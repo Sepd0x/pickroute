@@ -124,6 +124,14 @@ test('docs facts: our comparison row has the latest release date, and no old ver
   assert.match(setup, /run `Pickroute\.exe --restore`/);
 });
 
+// 28 Nov. 2026 (the owner's D1): the basis is consent, GDPR art. 6(1)(a). "Legitimate interest" never comes back, in any language.
+test('docs facts: no text gives legitimate interest as the basis of the stats, in any language', () => {
+  const OLD = /legitimate interest|6\(1\)\(f\)|interesse legítimo|interés legítimo|законный интерес|meşru menfaat/i;
+  for (const f of [...DOCS, ...PAGES, 'tools/site-legal.mjs']) if (existsSync(join(ROOT, f))) assert.doesNotMatch(read(f), OLD, f);
+  for (const lang of ['pt-br', 'es', 'ru', 'tr']) assert.doesNotMatch(read(`tools/i18n/${lang}.json`), OLD, `tools/i18n/${lang}.json`);
+  for (const f of ['README.md', 'docs/PRIVACY-AND-SECURITY.md', 'site/is-it-safe/index.html']) assert.match(read(f), /your consent \(GDPR art\. 6\(1\)\(a\)\)/, f);
+});
+
 // 28 Nov. 2026 (the owner's D2): with "ban" in the home's title, ChatGPT and Gemini refused or warned, and someone who only wants the
 // server picker didn't see it. The five home titles say the server picker first and the IP over mobile data next; the H1 and the
 // cs2-ip-ban guide stay.
