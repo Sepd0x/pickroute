@@ -291,17 +291,32 @@ public static partial class Updater
     /// </summary>
     public static async Task<Release> LatestFromWorker(string worker, bool test, string current, HttpMessageHandler handler = null, CancellationToken ct = default)
     {
-        using var http = new HttpClient(handler ?? new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }, handler == null) { Timeout = TimeSpan.FromSeconds(15) };
+        // Audit 28 Nov. (1): one limit for the whole answer, headers and body. HttpClient.Timeout ends with the headers (ResponseHeadersRead),
+        // so a body that trickled in held the check until the caller's own limit ran out, and then GitHub wasn't asked at all. This limit is
+        // the Worker's own: when it runs out, Check still has the caller's time to ask GitHub.
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(WorkerLimit);
+        using var http = new HttpClient(handler ?? new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }, handler == null) { Timeout = Timeout.InfiniteTimeSpan };
         using var req = new HttpRequestMessage(HttpMethod.Get, LatestUrl(worker, test));
         req.Headers.UserAgent.ParseAdd(AppIds.UserAgent);
-        using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
-        if (resp.StatusCode != System.Net.HttpStatusCode.OK) throw new HttpRequestException($"the server said {(int)resp.StatusCode}");
-        if (resp.Content.Headers.ContentType?.MediaType != "application/json") throw new InvalidDataException("not JSON");
-        if (resp.Content.Headers.ContentLength > 4096) throw new InvalidDataException("too big");
-        var body = await resp.Content.ReadAsStringAsync(ct);
-        if (body.Length > 4096) throw new InvalidDataException("too big");
-        return FromWorker(body, test, current);
+        try
+        {
+            using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, limit.Token);
+            if (resp.StatusCode != System.Net.HttpStatusCode.OK) throw new HttpRequestException($"the server said {(int)resp.StatusCode}");
+            if (resp.Content.Headers.ContentType?.MediaType != "application/json") throw new InvalidDataException("not JSON");
+            if (resp.Content.Headers.ContentLength > 4096) throw new InvalidDataException("too big");
+            var body = await resp.Content.ReadAsStringAsync(limit.Token);
+            if (body.Length > 4096) throw new InvalidDataException("too big");
+            return FromWorker(body, test, current);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new TimeoutException($"no whole answer in {WorkerLimit.TotalSeconds:0} s");
+        }
     }
+
+    /// <summary>How long the Worker has for its whole answer, headers and body (tests make it shorter).</summary>
+    public static TimeSpan WorkerLimit { get; set; } = TimeSpan.FromSeconds(15);
 
     /// <summary>What one check found: the release (null: nothing newer from the Worker), and whether the Worker answered (then it was counted).</summary>
     public sealed record CheckResult(Release Release, bool Worker);

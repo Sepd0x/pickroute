@@ -57,8 +57,19 @@ public partial class MainWindow
 
     async void PageRegions_VisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (!PageRegions.IsVisible || _demo || !_regionRulesReady) return;
+        // Audit 28 Nov. (6): leaving the page (or hiding the window) stops Test the connection, as its Stop does; what was measured stays
+        if (!PageRegions.IsVisible) { StopRegionTests(_regionGames); return; }
+        if (_demo || !_regionRulesReady) return;
         await OpenRegionGame(_regionGame);
+    }
+
+    /// <summary>Stops every Test the connection that runs (each game's own Stop). Returns how many it stopped.</summary>
+    static int StopRegionTests(IEnumerable<RegionGameState> games)
+    {
+        var n = 0;
+        foreach (var g in games ?? Enumerable.Empty<RegionGameState>())
+            if (g.Testing && g.TestStop is { IsCancellationRequested: false } stop) { stop.Cancel(); n++; }
+        return n;
     }
 
     /// <summary>

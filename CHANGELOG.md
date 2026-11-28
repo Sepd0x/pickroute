@@ -51,6 +51,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Usage stats rows with an install ID are now deleted after 90 days instead of 12 months. Counts added up for everyone, with no ID, stay. The notice at the first start, the README, the privacy page and the website say 90 days.
 
 ### Fixed
+- The daily update check no longer stops for a day or more after the PC's clock was put back (the last check then looked like it was in the future). Found in an audit of 1.1.0.
 - Website: the 3D monitor and the app window on the home showed the start of the old IP next to the new one ("19192.0.2.140") since the narrower sidebar of 1.0.1. The IP and the highlight rings are back in place, and the 3D pictures shown while the page loads come from today's app.
 - Website, on a phone: a guide's 3D band shows its picture while the 3D loads (it was an empty black space) and stays in place when you open "On this page".
 - Website: Pickroute's row in the CS2 server pickers comparison shows the date of the latest release (it still said 12 Nov 2026). The other projects' dates were checked again.

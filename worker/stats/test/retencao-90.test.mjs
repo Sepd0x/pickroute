@@ -67,7 +67,9 @@ test('90 days: the cron deletes the rows with an ID from 90 days back (the 90th 
 test('90 days: the written days (iday) go with them', async () => {
   const DB = world();
   await rollMissing(DB, NOW, 200);
-  assert.ok(DB.raw.prepare('SELECT COUNT(*) n FROM iday WHERE day < ?').get(ago(RETAIN_DAYS)).n > 0);
+  // Audit 28 Nov. (7): a day older than the kept ones (keptFrom) is never written to iday at all, the kept ones are
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM iday WHERE day < ?').get(keptFrom(NOW)).n, 0);
+  assert.ok(DB.raw.prepare('SELECT COUNT(*) n FROM iday WHERE day >= ?').get(keptFrom(NOW)).n > 0);
   await prune(DB, NOW);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM iday WHERE day < ?').get(ago(RETAIN_DAYS)).n, 0);
 });

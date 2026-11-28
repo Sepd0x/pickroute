@@ -290,12 +290,17 @@ public partial class MainWindow
 
     async void QueryServers_Click(object sender, RoutedEventArgs e) => await QueryServers(false);
 
+    /// <summary>The servers are asked (A2S and their ping) only while the Servers page's part is on.</summary>
+    public static bool ServersAsked(Parts parts) => PartOfPage("Servers") is not AppPart part || parts.Has(part);
+
     /// <summary>A Refresh or new servers came in while the servers were being asked: one more round right after (review C20).</summary>
     bool _queryAgain;
 
     async Task QueryServers(bool quiet, bool queue = false)
     {
-        if (_demo) return;
+        // Audit 28 Nov. (4): Servers off (the phone part, package F) asks no server, also on the home connection, where PhoneWork doesn't
+        // hold it: no A2S, no ping, and nothing queued for later
+        if (_demo || !ServersAsked(_s.Parts)) return;
         if (_querying)
         {
             if (!quiet || queue) _queryAgain = true;

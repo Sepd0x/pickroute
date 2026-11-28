@@ -204,6 +204,15 @@ public partial class MainWindow
             _ = RefreshPhone();
             _ = RefreshPublicIps();
         }
-        else WatchSteamAccounts();
+        else
+        {
+            WatchSteamAccounts();
+            // Audit 28 Nov. (5): copies queued before Configs was turned off waited for it; they go in now (still not while CS2 is open)
+            if (part == AppPart.Configs)
+            {
+                try { FlushCfgQueue(); }
+                catch (Exception ex) { Log.Warn("Config sync after turning Configs on: " + Cs2ConfigStore.Why(ex)); }
+            }
+        }
     }
 }

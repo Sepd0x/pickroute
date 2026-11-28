@@ -330,7 +330,7 @@ export function counting(C, today, L = null) {
   const I = C.counted.installs_with_stats || {}, E = C.estimated, S = E.stats_share_14d || {};
   const liveNow = L && L.now != null ? L.now : C.counted.live_with_stats ? C.counted.live_with_stats.value : null;
   const share = S.value != null && S.value > 0 ? S.value : null;
-  const est = (n) => (share && n != null ? Math.round(n / share) : null);
+  const est = (n) => (share && n != null ? Math.max(n, Math.round(n / share)) : null);   // never fewer than counted (audit 28 nov., D14)
   return {
     noTable: U.reason === 'table_missing',
     checks: { series, yesterday: U.yesterday ?? null, today: U.today ?? null, atCap: U.at_cap || [], any: series.some((p) => p.v) || !!U.today },

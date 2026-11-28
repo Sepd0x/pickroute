@@ -225,7 +225,8 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
   };
   // Tables made by the Worker the first time (heat, env, live): missing in an old database is a note, not an empty block with no word
   const soft = (name, p) => p.catch((e) => { warnings.push(`${name}: ${String(e?.message || e)}`); return []; });
-  const idsK = `SELECT DISTINCT id FROM counts WHERE name = 'id_install' AND ${W.sql}`;
+  // Audit 28 Nov. (7): from the kept days only (keep is a checked YYYY-MM-DD from keptFrom, written into the SQL as text)
+  const idsK = `SELECT DISTINCT id FROM counts WHERE name = 'id_install' AND ${W.sql} AND day >= '${keep}'`;
   // v4 (performance review 4.7): with sums 'sql' the counters that only add up (bands, screens, scroll, settings, regions…) are
   // summed by D1 over the real install-days of the view, and only the ones needed per install are read per install-day. At 50
   // install-days a day that is several times fewer rows for the Worker (its CPU, 10 ms on the free plan). 'js' is the old read,
@@ -773,10 +774,11 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
  */
 export function liveReal(now, t = 'live') {
   const since = day(now - 864e5), today = day(now);
+  // Audit 28 Nov. (7): a minute counts only from the kept days (keptFrom): an install whose only report is past them isn't real now
   return {
-    sql: `(EXISTS (SELECT 1 FROM pings p WHERE p.id = ${t}.id AND p.minutes >= 1) OR ${t}.id IN (SELECT id FROM counts WHERE day IN (?, ?) AND name = 'accounts' AND n >= 1)`
+    sql: `(EXISTS (SELECT 1 FROM pings p WHERE p.id = ${t}.id AND p.minutes >= 1 AND p.day >= ?) OR ${t}.id IN (SELECT id FROM counts WHERE day IN (?, ?) AND name = 'accounts' AND n >= 1)`
       + ` OR ${t}.id IN (SELECT id FROM clicks WHERE day IN (?, ?)))`,
-    args: [since, today, since, today],
+    args: [keptFrom(now), since, today, since, today],
   };
 }
 
