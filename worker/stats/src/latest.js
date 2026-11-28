@@ -35,8 +35,9 @@ export const UPDATE_CHECKS_DDL = 'CREATE TABLE IF NOT EXISTS update_checks (day 
 export const RELEASE_TAGS_DDL = 'CREATE TABLE IF NOT EXISTS release_tags (ch TEXT PRIMARY KEY, tag TEXT, at INTEGER NOT NULL) WITHOUT ROWID';
 
 const TAG = /^v?\d{1,6}\.\d{1,6}\.\d{1,6}(-[0-9A-Za-z.-]{1,30})?$/;
-// The exe the app downloads from a tag (Updater.FromTag: the links of releases/latest, CS2IPChanger.exe), with its .sha256 and its signature
-const EXE = 'CS2IPChanger.exe';
+// The exe the app downloads from a tag (Updater.FromTag: the links of releases/latest), with its .sha256 and its signature. From 1.1.0 a
+// release carries only Pickroute.exe (plan V); 1.0.1 had both names
+const EXE = 'Pickroute.exe';
 const bare = (t) => String(t).replace(/^v/, '');
 
 /**

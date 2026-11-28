@@ -148,7 +148,7 @@ public partial class MainWindow
 
     /// <summary>Why Update opens the release page instead of installing (null: it installs). Each case its own reason.</summary>
     public static string NoInstallReason(Updater.Release r, bool canSelfUpdate) =>
-        r.ExeUrl == null ? Loc.F("This release has no {0}. Opened the release page.", AppIds.ExeName)
+        r.ExeUrl == null ? Loc.F("This release has no {0}. Opened the release page.", Updater.ReleaseExe)   // plan V: the name releases carry since 1.1.0
         : r.ShaUrl == null ? Loc.T("This release has no .sha256 file, so the app won't install it. Opened the release page.")
         : r.SigUrl == null ? Loc.T("This release isn't signed with the project's key, so the app won't install it. Opened the release page.")
         : !canSelfUpdate ? Loc.T("This copy of the app can't replace itself (a development or recording build). Opened the release page.")
@@ -187,6 +187,7 @@ public partial class MainWindow
         _s.CheckUpdates = CheckUpdatesBox.IsChecked == true;
         CountUpdatesBox.IsEnabled = _s.CheckUpdates;
         SaveSettings();
+        ShowContacts();
         if (_s.CheckUpdates) _ = CheckForUpdates(force: true);
         else ShowUpdateNotice();
     }
@@ -196,6 +197,7 @@ public partial class MainWindow
     {
         _s.CountUpdateCheck = CountUpdatesBox.IsChecked == true;
         SaveSettings();
+        ShowContacts();
         Log.Info(_s.CountUpdateCheck == true ? "Update check count on: the daily check asks the project's server, which counts it (no ID, no IP kept)."
             : "Update check count off: the daily check asks GitHub.");
     }

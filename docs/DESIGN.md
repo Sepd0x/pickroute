@@ -232,6 +232,13 @@ there.
   `OptSub` line (the server adds the country; docs/TELEMETRY.md), and a read-only box (`StatsPreviewText`: `Field`, 1 px
   `Line`, `Mono` 11.5 px, 10,8 inside, 320 px high, scrolling both ways) with the three bodies under their names. No colour
   of its own: it shows, it doesn't ask.
+- **What the app contacts** (Settings > Privacy, 28 Nov 2026, package V): inside the See what is sent panel, under the box,
+  a `Text` line in SemiBold, one `OptSub` line, then `ContactsText`: for each service `On now` in `Good` (or `Off now` in
+  `Muted`), SemiBold, its name in SemiBold, its addresses in `Muted`, and under them what for in `Muted`. In that panel and not as
+  a fold of its own, so Privacy keeps its 7 things to click.
+- **Copy diagnostics** (Regions, 28 Nov 2026, package V): a `LinkBtn` inside the warning's fold, under the rule's line (the fold
+  opens by itself when the rule failed, which is when it is needed). Not in the top row: in Russian it pushed Refresh off the
+  page. Copies text; a toast says so. No colour of its own.
 - **Count my daily update check** (Settings > App, 28 Nov 2026, package U): a `Switch` right under Check for updates, with
   one `OptSub` line, the same as the switches around it. Greyed (`IsEnabled` false) while Check for updates is off: with no
   check there is nothing to count. No colour of its own.
@@ -379,7 +386,7 @@ programs) and the buttons are not named here.
 | Open with CS2 | |
 | Player flags | `AutoJoinBox` |
 | Steam | `ApiKeyPwd`, `ApiKeyBox`, `LaunchOptsBox` |
-| Privacy | `OptStreamer`, `AutoStreamerBox`, `StatsBox`, `StatsPreviewText` |
+| Privacy | `OptStreamer`, `AutoStreamerBox`, `StatsBox`, `StatsPreviewText`, `ContactsText` |
 | App | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox`, `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox` |
 | Maintenance | |
 | Remove the app | |

@@ -167,3 +167,24 @@ are checked exactly as before. The release notes never come from this server.
 The server keeps one number per UTC day and channel, adding 1 for each request, and nothing else: no IP, no country, no version,
 nothing per request. A sender over its per-IP limit gets the same answer and isn't counted. With the count off, a check by hand,
 once a week, or when the server doesn't answer, the app asks GitHub directly and nothing is counted.
+
+## What the app contacts
+
+Every service the app itself talks to, the same list as Settings > Privacy > What the app contacts (which also says, with your
+settings now, whether each one is on). Links the app opens, like GitHub issues, Leetify or csstats.gg, go through your browser,
+not the app. A test (`tests/ContatosVTests.cs`) reads every address in the app's code and fails when one has no line here or in
+`src/Core/Contacts.cs`, or when a line names an address the code no longer has.
+
+| Service | Addresses | What for, and when |
+|---|---|---|
+| Pickroute's server | `stats.cs2ipchanger.workers.dev` | The daily update check, counted per day and channel with no ID and no IP kept (Settings > Count my daily update check) |
+| Pickroute's server | `stats.cs2ipchanger.workers.dev` | Usage stats, only with Settings > Send usage stats on |
+| GitHub | `api.github.com`, `github.com` | The update check when the count is off, once a week, by hand or when our server doesn't answer, and the download of an update you accept |
+| Steam | `api.steampowered.com` | Valve's list of regions (no key) at the start and every hour while regions are off; bans and profiles with your Steam Web API key |
+| Steam | `steamcommunity.com`, `avatars.steamstatic.com`, `avatars.akamai.steamstatic.com`, `avatars.cloudflare.steamstatic.com`, `avatars.fastly.steamstatic.com` | Profiles, pictures and bans of your Steam accounts |
+| Steam | `login.steampowered.com` | Signing in to an account on the Profiles page, only when you do |
+| Public IP | `api.ipify.org`, `ipv4.icanhazip.com`, `checkip.amazonaws.com`, `1.0.0.1` | Your home IP and the phone's IP, only with the phone features on |
+| ipwho.is | `ipwho.is` | The carrier and city of your home IP and of the phone's IP, each asked through its own connection, only with the phone features on |
+| Google | `dl.google.com` | The ADB phone tool, when Phone setup or Install downloads it |
+| Valve's relays | (from Valve's list) | Their IPs from Valve's list: the ping and Test the connection on the Regions page (ICMP) |
+| Your servers | (from your Servers page) | The game servers on your Servers page: their name, map and players (A2S) and their ping |

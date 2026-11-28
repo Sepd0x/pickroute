@@ -84,7 +84,8 @@ static class BandejaRegioesTests
             && cmd.Contains("_trayRegionsAsked = state;") && cmd.Contains("finally { _trayRegionsAsked = null; }"), "");
         check("E: com a proteção ligada e sem telemóvel o Closest 3 mede pelo mesmo caminho e diz o mesmo que a página",
             Body(regions, "async Task<bool> Closest3(").Contains("await PingRegions(quiet: true, state);")
-            && Body(regions, "async Task<bool> Closest3(").Contains("Toast(ClosestText(state.Rows.Count(r => r.PingMs > -2), closest.Count, MeasureFirst), false);"), "");
+            // pacote V: a mesma mensagem da página, agora com o que a ronda mediu (ClosestOfRound)
+            && Body(regions, "async Task<bool> Closest3(").Contains("ClosestText(pick.Measured, pick.Valid, MeasureFirst)"), "");
         check("E: as estatísticas contam Tray_preset, nunca o id nem o nome do preset",
             Body(trayCs, "void TrayCommand(string key)").Contains("key = TrayPresetId(line) != null ? \"preset\" : line;"), "");
         check("E: o menu lê as regiões de cada vez que abre", trayCs.Contains("_quickName, PhoneKnown, TrayRegionsNow());"), "");

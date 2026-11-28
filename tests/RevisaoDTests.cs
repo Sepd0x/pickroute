@@ -32,7 +32,7 @@ static class RevisaoDTests
         var full = new Updater.Release("1.0.0", "v1.0.0", "https://x/r", "https://x/e", "https://x/s", 1, "https://x/sig");
         check("Revisão D15: sem assinatura diz que não está assinada", MainWindow.NoInstallReason(full with { SigUrl = null }, true) is string s1 && s1.Contains("isn't signed"), MainWindow.NoInstallReason(full with { SigUrl = null }, true) ?? "null");
         check("Revisão D15: sem exe, sem .sha256 e no build que não se substitui, cada um a sua razão",
-            MainWindow.NoInstallReason(full with { ExeUrl = null }, true) is string e1 && e1.Contains(AppIds.ExeName)
+            MainWindow.NoInstallReason(full with { ExeUrl = null }, true) is string e1 && e1.Contains(Updater.ReleaseExe)   // pacote V: o nome das releases
             && MainWindow.NoInstallReason(full with { ShaUrl = null }, true) is string e2 && e2.Contains(".sha256")
             && MainWindow.NoInstallReason(full, false) is string e3 && e3.Contains("can't replace itself"), "");
         check("Revisão D15: uma release completa instala", MainWindow.NoInstallReason(full, true) == null, "");

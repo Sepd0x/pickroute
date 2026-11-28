@@ -27,7 +27,14 @@ public static partial class Updater
     public static readonly string[] Repos = [Repo, "Sepd0x/pickroute"];
 
     /// <summary>The exe names a release may carry, the new one first: with both, Pickroute.exe (with its .sha256 and .sig) is taken.</summary>
-    public static readonly string[] AssetNames = ["Pickroute.exe", ExeName];
+    public static readonly string[] AssetNames = [ReleaseExe, ExeName];
+
+    /// <summary>
+    /// The exe a release carries from 1.1.0 on, alone (plan V, 28 Nov.: the old name confused people downloading). Only its name on
+    /// GitHub: the installed copy keeps its own name (<see cref="AppIds.ExeName"/>). CS2IPChanger.exe stays in <see cref="AssetNames"/>
+    /// so the releases up to 1.0.1 are still read.
+    /// </summary>
+    public const string ReleaseExe = "Pickroute.exe";
 
     /// <summary>A release on GitHub. <see cref="Size"/> is the exe's size in bytes (0 = not known). <see cref="Test"/>: marked
     /// pre-release, a test version (Settings > App > Get test versions). <see cref="Asset"/>: the exe's name in the release.</summary>
@@ -207,9 +214,10 @@ public static partial class Updater
         var prefix = "/" + repo + "/releases/tag/";
         var tag = Uri.UnescapeDataString(location.AbsolutePath[prefix.Length..]);
         if (!IsValid(tag) || tag.Contains('/') || tag.Contains('+')) return null;
-        // every release up to the rename's has CS2IPChanger.exe; one after it carries both names for 12 months (the plan, phase 2)
-        var dl = $"https://github.com/{repo}/releases/download/{tag}/{ExeName}";
-        return new Release(Clean(tag), tag, $"https://github.com/{repo}/releases/tag/{tag}", dl, dl + ".sha256", 0, dl + ".sha256.sig");
+        // 1.1.0 (plan V, the owner: the old name confuses people downloading): a release carries only Pickroute.exe, with its .sha256
+        // and .sig. 1.0.1 had both names; the latest release is never older than that now, so the links are Pickroute.exe's
+        var dl = $"https://github.com/{repo}/releases/download/{tag}/{ReleaseExe}";
+        return new Release(Clean(tag), tag, $"https://github.com/{repo}/releases/tag/{tag}", dl, dl + ".sha256", 0, dl + ".sha256.sig", Asset: ReleaseExe);
     }
 
     // ------------------------------------------------------------ The daily check through the project's server (1.1.0, package U)

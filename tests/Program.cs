@@ -743,6 +743,8 @@ await SoOQueUsasTests.Run(Check);
 EstatisticasGTests.Run(Check);
 // 28 nov.: pacote U, a procura de atualizações pelo Worker, contada por dia e canal, sem ID nem IP (ContagemUTests.cs)
 ContagemUTests.Run(Check);
+// 28 nov.: pacote V, Closest 3 de uma ronda, a ligação da última medição, Copy diagnostics, What the app contacts, e a release só com o Pickroute.exe (ContatosVTests.cs)
+ContatosVTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

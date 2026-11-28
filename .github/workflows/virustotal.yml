@@ -1,4 +1,4 @@
-# Sends a release's CS2IPChanger.exe to VirusTotal and writes the result (how many engines flag it, and the link) in the
+# Sends a release's exe (Pickroute.exe; CS2IPChanger.exe for releases before 1.1.0) to VirusTotal and writes the result (how many engines flag it, and the link) in the
 # run's summary, for the README and the site (docs/RELEASING.md). Runs by itself when a release is published, or by hand:
 #   gh workflow run virustotal.yml -f tag=v0.1.0-beta.9
 # Needs the repository secret VT_API_KEY (a free VirusTotal key: Settings > Secrets and variables > Actions). The key never
@@ -32,8 +32,12 @@ jobs:
         run: |
           [[ "$TAG" =~ ^v[0-9A-Za-z.-]+$ ]] || { echo "Not a release tag: $TAG"; exit 1; }
           [ -n "$VT_KEY" ] || { echo "The VT_API_KEY secret is missing (Settings > Secrets and variables > Actions)."; exit 1; }
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p CS2IPChanger.exe
-          echo "SHA=$(sha256sum CS2IPChanger.exe | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          # From 1.1.0 a release carries only Pickroute.exe; the older ones had CS2IPChanger.exe (1.0.1 both, the same file)
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p Pickroute.exe || gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p CS2IPChanger.exe
+          exe=$(ls Pickroute.exe CS2IPChanger.exe 2>/dev/null | head -1)
+          [ -n "$exe" ] || { echo "No exe in $TAG"; exit 1; }
+          echo "EXE=$exe" >> "$GITHUB_ENV"
+          echo "SHA=$(sha256sum "$exe" | cut -d' ' -f1)" >> "$GITHUB_ENV"
 
       - name: Send it to VirusTotal and wait for the result
         run: |
@@ -42,7 +46,7 @@ jobs:
           if ! vt "$api/files/$SHA" -o known.json 2>/dev/null; then
             # Files over 32 MB go to a one-time upload URL
             url=$(vt "$api/files/upload_url" | jq -r .data)
-            id=$(vt -F "file=@CS2IPChanger.exe" "$url" | jq -r .data.id)
+            id=$(vt -F "file=@$EXE" "$url" | jq -r .data.id)
             echo "Uploaded, analysis $id"
             for i in $(seq 1 50); do
               sleep 30   # the free key allows 4 requests a minute

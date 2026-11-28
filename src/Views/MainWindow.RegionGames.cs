@@ -27,6 +27,8 @@ public partial class MainWindow
         public int TestDone, TestTotal;
         public CancellationTokenSource TestStop;
         public DateTime TestedAt;
+        /// <summary>Plan V: the regions the last test measured (Closest 3 picks only among them when the test is the newest round).</summary>
+        public HashSet<string> TestedIds = new();
     }
 
     RegionGameState _cs2Regions, _regionGame;
