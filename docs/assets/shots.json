@@ -318,35 +318,35 @@
   "files": [
    {
     "file": "site/img/poster-1280.webp",
-    "sha256": "3f94775aa544d06c4b0a09e0da66722114cf4f258ab8f65df2bc653bf5005c5a"
+    "sha256": "44fed347413c62167892ab56b06885399472e27861c5d3adc07af0849a9e6884"
    },
    {
     "file": "site/img/poster-1366.webp",
-    "sha256": "cf0b0e09c389dafed7ca2b9ce0a17cc3ba4660e34291debd7578fd85ba5918bf"
+    "sha256": "faf6e7185d27acb16e7fa611dbd7ca42bc1199d962b9c23d62f055cefbe53dc6"
    },
    {
     "file": "site/img/poster-1440.webp",
-    "sha256": "641bbbf286ba988af4bfb47d7db76dacacd1174838b317df858dddcc27ff3eb2"
+    "sha256": "c6d425f00aa7f407e866ec3cf6280392e4c7ef47b1a61209e71b14e715551ffa"
    },
    {
     "file": "site/img/poster-1536.webp",
-    "sha256": "afb8e6364f8f03261885fae39f4c672e3b7c9a306f6e3a2177f17db98ee8c69c"
+    "sha256": "87595fb9a5452ad45643df56f934479b940190928761ea778d145142f0633683"
    },
    {
     "file": "site/img/poster-1920.webp",
-    "sha256": "1e32af5031cf4c184dffde9755587fa463e8e4ce3627491c1b8afbd91fcfabd7"
+    "sha256": "08770253fd8d7d78964070e4440dfdaf51ad91fe7078733601180d64b9f3559f"
    },
    {
     "file": "site/img/poster-390.webp",
-    "sha256": "3e90d4822a89e905ba46cbbc9d5bcf3c65843f842d18b9c200e0a93d22f173fd"
+    "sha256": "c7ea1b448a8f115e4a414d7b8e7f06263ad514545d676827694baf681aba491c"
    },
    {
     "file": "site/img/world-tower.webp",
-    "sha256": "aa0bc58e7a824415979b60892c028bd939cc196625122ef4502e3758129d55bb"
+    "sha256": "4fb9db96bd9f6663ac113014418401d2292496662429ea6f0fa9d67aac181009"
    },
    {
     "file": "site/img/world-plug.webp",
-    "sha256": "1ddaed1b4a631fec94dd622cb0804f2aee8963b7ee2693b6c3cc25a3199bbd91"
+    "sha256": "40bb2d7626f176e2691e33fe7302cf82eac9e95425ca20e275a2010879619fdd"
    }
   ]
  },

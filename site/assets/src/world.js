@@ -29,7 +29,6 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 const V3 = (x, y, z) => new Vector3(x, y, z);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -666,13 +665,14 @@ function* build(canvas, opts = {}) {
     scrG.drawImage(scrImg, 0, 0, 1240, 800);
     // the two places the app shows the IP servers see (as on the page's own window): the top bar's Protected pill and the big
     // IP under "IP servers see" (27 Nov. 2026: the places of the Dial capture; until then they were the old app's, over its sidebar)
+    // 28 Nov.: the big IP 64 px further left (of 1240), with the 1.0.1 sidebar; at 0.154 the patch began on its third digit
     const patch = (x, y, w, h, size, col) => {
       scrG.fillStyle = col; scrG.fillRect(x, y, w, h);
       scrG.fillStyle = cssv('--t-text'); scrG.font = `600 ${size}px "Fragment Mono", Consolas, monospace`; scrG.textBaseline = 'middle';
       scrG.fillText(ip, x + 2, y + h / 2 + 1);
     };
     if (!opts.plainScreen) patch(1240 * 0.6585, 800 * 0.016, 1240 * 0.074, 800 * 0.022, 11.5, '#111e19');
-    if (!opts.plainScreen) patch(1240 * 0.154, 800 * 0.262, 1240 * 0.25, 800 * 0.047, 37, cssv('--t-bg'));
+    if (!opts.plainScreen) patch(1240 * 0.1024, 800 * 0.262, 1240 * 0.25, 800 * 0.047, 37, cssv('--t-bg'));
     scrTex.needsUpdate = true;
   }
 
@@ -1430,13 +1430,13 @@ function* build(canvas, opts = {}) {
   // the bloom is taken from a second render of the scene in which the screens are black; then added on top of the real one
   const bloomIn = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 0 });
   const black = new MeshBasicMaterial({ color: 0 });
-  const addBloom = new ShaderPass(new ShaderMaterial({
-    uniforms: { tDiffuse: { value: null }, tBloom: { value: null } },
-    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  // 28 Nov.: the bloom is added and the picture graded in the output pass itself, the last one (it was a pass of its own, which
+  // wrote the whole frame to a half float buffer, with 4x MSAA as the composer's second buffer is a copy of the first, and the
+  // output pass read it back: on a phone a full size write, a resolve and a read for nothing). The same sums in the same order
+  const GRADE = `vec4 c = texture2D(tDiffuse,vUv) + vec4(texture2D(tBloom,vUv).rgb,0.);
     // 6b: the shadows graded to night blue and a hair deeper. The darks were a warm grey (the route's magenta and yellow halo
     // over neutral black) that the owner read as washed out and yellowish next to the generated pictures (blue-black darks,
     // measured by lab/session6b-tint.mjs). Only the darks move: the route, its glow and every highlight stay as they were
-    fragmentShader: `uniform sampler2D tDiffuse,tBloom; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse,vUv) + vec4(texture2D(tBloom,vUv).rgb,0.);
       float l = dot(c.rgb, vec3(.2126,.7152,.0722)), s = 1. - smoothstep(.004, .07, l);
       c.rgb = max(c.rgb*mix(vec3(1.), vec3(.76, .92, 1.16), s) - .0012*s, 0.);
       // 6c: an OLED toe. The darks go down towards black (0.4 at black, 0.7 at the page's own background), while the
@@ -1447,14 +1447,18 @@ function* build(canvas, opts = {}) {
       // (the hue and its saturation stay), with a fifth of the old clip kept for a hot centre. Nothing under 0.75 moves
       float mx = max(c.r, max(c.g, c.b));
       if (mx > .75) { float f = .75 + .25*(1. - exp(-(mx - .75)/.25)); c.rgb = mix(c.rgb*(f/mx), min(c.rgb, vec3(1.)), .2); }
-      gl_FragColor = c; }`,
-  }));
-  composer.addPass(addBloom);
+      gl_FragColor = c;`;
   const outPass = new OutputPass();
+  outPass.uniforms.tBloom = { value: null };
+  outPass.material.fragmentShader = outPass.material.fragmentShader.replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse, tBloom;')
+    .replace('gl_FragColor = texture2D( tDiffuse, vUv );', GRADE);
   // 6c (3D-011): the dither, last, in the screen's own 8-bit steps: interleaved gradient noise (no sine, the same on every GPU), half
   // a step either way, and none on black, so an OLED's black pixels stay off (the sky's old dither lit and unlit them)
   outPass.material.fragmentShader = outPass.material.fragmentShader.replace('gl_FragColor = sRGBTransferOETF( gl_FragColor );',
     'gl_FragColor = sRGBTransferOETF( gl_FragColor ); { float n = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); gl_FragColor.rgb += (n - .5)/255.*smoothstep(.5/255., 4./255., max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b))); }');
+  // it draws to the screen, so the composer has nothing to swap: the scene is always drawn to the first buffer and the second
+  // (a copy of it, MSAA included) is never made
+  outPass.needsSwap = false;
   composer.addPass(outPass);
   const noBloom = [sky, skyline, farMasts, dots];
   function renderAll() {
@@ -1476,7 +1480,7 @@ function* build(canvas, opts = {}) {
     scene.environmentIntensity = ENV_K; key.intensity = ki; rim.intensity = ri; hemi.intensity = hi;
     screen.material = sm; phScreen.material = pm; leds.uniforms.uK.value = 1;
     bloom.render(renderer, null, bloomIn, 0, false);
-    addBloom.uniforms.tBloom.value = bloom.renderTargetsHorizontal[0].texture;
+    outPass.uniforms.tBloom.value = bloom.renderTargetsHorizontal[0].texture;
     renderer.setRenderTarget(null);
     // the wet floor's reflection, drawn here and not from inside the main render: a render started inside another one keeps its
     // own light state in three.js, so every material both of them draw was worked out again, twice a frame (15 Nov., 4b). The
@@ -1642,8 +1646,12 @@ function* build(canvas, opts = {}) {
   // the first frame is drawn even off screen (hidden): it is what tells the page the world is ready (worldready), and the
   // loading screen waits for it. 9 Nov.: a guide's world below the fold (a phone on its side) never drew, so it never said so
   function request() { if (raf || destroyed || !ready || (hidden && first)) return; if (paused && !dirty) return; raf = requestAnimationFrame(frame); }
+  // 28 Nov.: a touch screen faster than 60 Hz (the owner's S21 runs at 120) that the world cannot keep up with draws 60 even
+  // frames a second instead of an uneven 70 to 90 (the lag he saw); one that keeps up keeps its own rate. See pacer() below
+  const pace = !still && matchMedia('(pointer: coarse)').matches ? pacer() : null;
   function frame(now) {
     raf = 0;
+    if (pace && !pace(now, last)) { raf = requestAnimationFrame(frame); return; }
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
     last = now;
     const moving = update(paused ? 0 : dt);
@@ -1755,7 +1763,6 @@ function* build(canvas, opts = {}) {
       const v = bloom[kk];
       if (v instanceof Material) addMat(toRT, v); else if (Array.isArray(v)) v.forEach(m => m instanceof Material && addMat(toRT, m));
     }
-    addMat(toRT, addBloom.material);
     addMat(toScreen, outPass.material);
     await comp(toRT, ortho, toRT, bloom.renderTargetBright);
     await comp(toScreen, ortho, toScreen, null);
@@ -1803,6 +1810,28 @@ function* build(canvas, opts = {}) {
       });
       composer.dispose(); bloom.dispose(); bloomIn.dispose(); if (envRT) envRT.dispose(); aoB.dispose(); mirror.dispose(); renderer.dispose();
     },
+  };
+}
+
+// Frame pacing (28 Nov.): pace(now, last) says whether this animation frame draws. It watches the time between frames: the
+// fifth shortest of the last 90 is the screen's own rate, the middle one what the world gets. While the middle one is within
+// 1.4 times the screen's rate it draws every frame. Once a screen faster than 83 Hz (frames under 12 ms) is seen to get much
+// less than its rate, it draws one frame per 16.7 ms from then on (120 Hz: every other one; 90 Hz: two in three), so the
+// motion is even. last = 0 means the world stopped: the next frame draws. Self-contained (tools/site-3d-revisao.test.mjs runs it).
+function pacer() {
+  const iv = []; let prev = 0, acc = 0, cap = false;
+  return (now, last) => {
+    if (!last) { prev = now; acc = 0; return true; }
+    const d = now - prev; prev = now;
+    if (!cap) {
+      if (d > 0 && d < 100) { iv.push(d); if (iv.length > 90) iv.shift(); }
+      if (iv.length === 90) { const s = iv.slice().sort((a, b) => a - b); if (s[4] < 12 && s[45] > s[4] * 1.4) cap = true; }
+      return true;
+    }
+    acc += d;
+    if (acc < 1000 / 60 - 2.5) return false;
+    acc = Math.min(Math.max(acc - 1000 / 60, 0), 1000 / 60);
+    return true;
   };
 }
 

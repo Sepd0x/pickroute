@@ -70,3 +70,13 @@
 .shotgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem;margin-top:1.25rem}
 .shotgrid .shotfig{margin:0}
 .shotgrid figcaption{font-size:.8125rem}
+/* 28 Nov.: on a phone the 3D band (.gw, with its picture until the scene is ready) sits on its room in the page (.groom). The
+   page's script puts it there only once the 3D script has loaded, and only on a resize: until then the band was 0 px high (an
+   empty black room while the 3D loaded on 4G), and opening "On this page" moved the room down and left the scene behind the
+   list. Where the browser can anchor (Chrome and Samsung Internet 125+, Safari 26), the band follows the room by itself */
+@media (max-width:999px){
+  @supports (anchor-name:--a){
+    .gstage .groom{anchor-name:--groom}
+    .gstage .gw{top:anchor(--groom top);height:anchor-size(--groom height);position-visibility:always}
+  }
+}
