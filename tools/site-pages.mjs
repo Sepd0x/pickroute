@@ -402,6 +402,23 @@ const GALLERY = [
 const capFor = (s) => GALLERY.find(([n]) => n === s)[1];
 const shotFig = (s, cap = esc(capFor(s))) => `<figure class="shotfig"><a class="zoom" href="../img/${shotFile(s)}.png"><picture><source type="image/webp" srcset="../img/${shotFile(s)}.webp"><img src="../img/${shotFile(s)}.png" alt="${esc(shotAlt(s, SHOT_ALT[s]))}" width="1240" height="800" loading="lazy" decoding="async"></picture></a><figcaption>${cap}</figcaption></figure>`;
 
+// 28 Nov. 2026 (ChatGPT looked for the region block in src/Core/Firewall.cs and never found src/Core/Network/): what the app
+// promises and the file and function that do it, the same rows as README.md > Where it is in the code and site/llms.txt
+// (tools/readme-code-links.test.mjs checks the three say the same and that each file and function exists).
+const inCode = (path, ...names) => `<a href="${REPO}/${path.includes('.') ? 'blob' : 'tree'}/main/${path}"><code>${path}</code></a>${names.length ? ` (${names.map((n) => `<code>${n}</code>`).join(', ')})` : ''}`;
+const CODE_ROWS = [
+  ['The region block: one rule per game, for that game\'s exe only', [['src/Core/Network/Regions.cs', 'Rule'], ['src/Core/Network/Firewall.cs', 'Apply']]],
+  ['The rule is read back every 30 seconds and put back if something changed it', [['src/Views/MainWindow.Regions.cs', 'KeepRegionRule'], ['src/Core/Network/Firewall.cs', 'Verify', 'RemoteOk']]],
+  ['Undo everything, the app\'s rules only', [['src/Core/Network/Guard.cs', 'RestoreAll'], ['tools/restore.cmd']]],
+  ['Updates: signature, SHA-256, never an older version', [['src/Core/Updater.cs', 'SignedByProject', 'Sha256Of', 'IsNewer']]],
+  ['Usage stats: the question before anything is sent, and what is sent', [['src/App.xaml.cs', 'StatsGate'], ['src/Core/Telemetry.cs'], ['worker/stats']]],
+  ['Steam sign-in (Profiles only): where the token is kept', [['src/Core/Steam/ProfileSwitcher.cs', 'SessionStore']]],
+  ['Start with Windows', [['src/Core/Autostart.cs']]],
+];
+const codeTable = `<div class="tbl"><table><thead><tr><th scope="col">What the app promises</th><th scope="col">Where it is</th></tr></thead><tbody>
+${CODE_ROWS.map(([what, where]) => `<tr><td>${what}</td><td>${where.map((w) => inCode(...w)).join(', ')}</td></tr>`).join('\n')}
+</tbody></table></div>`;
+
 // Each page answers one search and has one job. Facts come from the README and CHANGELOG; keep them in step when the app changes.
 // A question lives on one page only; the home FAQ links here.
 export const pages = [
@@ -419,6 +436,7 @@ export const pages = [
     sections: [
       ['How CS2 picks your region', `<p>When you queue, the game measures your ping to Valve's relays (Steam Datagram Relay) in each region and looks for a match where the ping is good. Max Acceptable Matchmaking Ping, in Settings &gt; Game, only sets the highest ping you accept; it doesn't choose a region.</p><p>So the only way to choose is to make the regions you don't want unreachable. If <code>cs2.exe</code> can't reach a region's relays, CS2 treats that region as unavailable and looks elsewhere. That's what a CS2 region picker or server picker does (people also call it a region changer, region selector, region blocker or region lock: it is the same tool), and it's what the Regions page does, with one Windows Firewall rule.</p>`],
       ['What the Regions page does', `<ul><li><b>The real list from Valve.</b> The regions come from Valve's own relay list (<code>GetSDRConfig</code>, app 730), grouped by city and continent. A city with more than one relay site, like Stockholm, is one row, and turning it off blocks all of them. The last list is saved, so the page works offline.</li><li><b>Ping for each region</b>, measured the way the game will feel it: through the phone while protection is on, through your home connection when it's off or in No phone mode. <a href="../cs2-ping-test/">How to test your ping and read the numbers</a>.</li><li><b>Shortcuts:</b> Only this region, Closest 3, your continent only (Europe only, North America only and so on), Ping under X ms, and Allow all (block off).</li><li><b>One firewall rule, for <code>cs2.exe</code> only.</b> Turned-off regions are blocked on Valve's relay IPs only. Steam, your friends list and community servers are not touched.</li><li><b>Kept up to date.</b> While regions are off, Valve's list is read again every hour, and when it changes the rule is rebuilt, so new relays in a region you turned off are blocked too. After a shortcut, a region Valve adds later stays off as well.</li><li><b>Checked every 30 seconds.</b> If something else removes or changes the rule, the app puts it back, with or without protection.</li></ul>`],
+      ['Check it in the code', `<p>The source is public, so you don't have to take this page's word for it. Each promise, and the file and function that keep it, on <code>main</code>:</p>${codeTable}<p>The tests for the region rule are in <a href="${REPO}/blob/main/tests/RegionTests.cs"><code>tests/RegionTests.cs</code></a>, and the CI runs them on every change.</p>`],
       // 12 Nov. 2026 (Search Console: "cs2 server picker", "server picker x", "cs2 mm server picker"): the other pickers, from each
       // project's own GitHub page on that day (platforms, licence, latest release). Check them again before changing a row.
       ['CS2 server pickers compared', `<p>Every CS2 server picker works the same way underneath: Windows Firewall rules that stop the game from reaching Valve's relays (Steam Datagram Relay) in the regions you don't want. None of them changes the game. They differ in where they run, how they keep the relay list up to date and what else they do. Checked on 12 Nov 2026 (Steam Route Tool on 15 Nov 2026), on each project's own page:</p><div class="tbl"><table><thead><tr><td></td><th scope="col">Runs on</th><th scope="col">Latest release on 12 Nov 2026</th><th scope="col">What sets it apart</th></tr></thead><tbody>

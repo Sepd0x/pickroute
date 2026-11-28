@@ -31,7 +31,7 @@
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="#is-it-safe">Is it safe?</a> &nbsp;·&nbsp; <a href="#faq">FAQ</a> &nbsp;·&nbsp; <a href="https://sepd0x.github.io/pickroute/">Website</a>
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="#is-it-safe">Is it safe?</a> &nbsp;·&nbsp; <a href="#where-it-is-in-the-code">In the code</a> &nbsp;·&nbsp; <a href="#faq">FAQ</a> &nbsp;·&nbsp; <a href="https://sepd0x.github.io/pickroute/">Website</a>
 </p>
 
 <p align="center">
@@ -174,6 +174,22 @@ Each release is also scanned on VirusTotal. <!--rel:vt-->1.0.1: flagged by [0 of
 
 An exe that isn't code-signed, asks for admin and changes firewall rules gets flagged by some engines on heuristics alone. That happened to an older beta: beta.6 was flagged by 2 of 70 engines (Google and Varist, generic "risk" labels), while Microsoft, Kaspersky, ESET, Bitdefender and Avast found nothing. The line above is always the latest release. If you see a detection that looks wrong, open an issue.
 </details>
+
+## Where it is in the code
+
+What the app promises, and the file and function that do it, so you can check it yourself. The links go to the code on `main`.
+
+| What the app promises | Where it is |
+|---|---|
+| The region block: one rule per game, for that game's exe only | [`src/Core/Network/Regions.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Regions.cs) (`Rule`), [`src/Core/Network/Firewall.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Firewall.cs) (`Apply`) |
+| The rule is read back every 30 seconds and put back if something changed it | [`src/Views/MainWindow.Regions.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Views/MainWindow.Regions.cs) (`KeepRegionRule`), [`src/Core/Network/Firewall.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Firewall.cs) (`Verify`, `RemoteOk`) |
+| Undo everything, the app's rules only | [`src/Core/Network/Guard.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Guard.cs) (`RestoreAll`), [`tools/restore.cmd`](https://github.com/Sepd0x/pickroute/blob/main/tools/restore.cmd) |
+| Updates: signature, SHA-256, never an older version | [`src/Core/Updater.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Updater.cs) (`SignedByProject`, `Sha256Of`, `IsNewer`) |
+| Usage stats: the question before anything is sent, and what is sent | [`src/App.xaml.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/App.xaml.cs) (`StatsGate`), [`src/Core/Telemetry.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Telemetry.cs), [`worker/stats`](https://github.com/Sepd0x/pickroute/tree/main/worker/stats) |
+| Steam sign-in (Profiles only): where the token is kept | [`src/Core/Steam/ProfileSwitcher.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Steam/ProfileSwitcher.cs) (`SessionStore`) |
+| Start with Windows | [`src/Core/Autostart.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Autostart.cs) |
+
+The tests that check these are in [`tests/`](https://github.com/Sepd0x/pickroute/tree/main/tests) (for the region rule, [`tests/RegionTests.cs`](https://github.com/Sepd0x/pickroute/blob/main/tests/RegionTests.cs)), and the CI runs them on every change.
 
 ## Pickroute or a VPN?
 

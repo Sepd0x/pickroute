@@ -568,7 +568,19 @@
   "Open source (GPL-3.0). Also for Dota 2 and Deadlock.": "Открытый код (GPL-3.0). Подходит и для Dota 2, и для Deadlock.",
   "Still landing in a region you turned off? <a1>What to check when a server picker doesn't work</a1>. The same page works for <a2>Dota 2 and Deadlock</a2>.": "Всё ещё попадаете в отключённый регион? <a1>Что проверить, если server picker не работает</a1>. Та же страница работает и для <a2>Dota 2 и Deadlock</a2>.",
   "On Linux, use Server Picker X. On Windows, Pickroute's Regions page is the quick way: open it, turn off the regions you don't want and close the app; the rule stays without the app open, and you don't need a phone for it. The block only touches cs2.exe, you see the ping of each region before you choose, and the rest of the app (the Steam account switcher, the config manager and your phone's IP on community servers) is there if you want it.": "На Linux берите Server Picker X. На Windows быстрее всего страница Regions в Pickroute: откройте её, выключите ненужные регионы и закройте приложение; правило остаётся и без открытого приложения, а телефон для этого не нужен. Блокировка трогает только cs2.exe, пинг каждого региона виден до выбора, а остальное в приложении (переключатель аккаунтов Steam, менеджер конфигов и IP вашего телефона на комьюнити-серверах) есть, если понадобится.",
-  "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones over the limit blocked for cs2.exe": "Pickroute, сервер пикер (выбор региона) для CS2. Страница Regions: все регионы матчмейкинга на круговой шкале и в списке по континентам, у каждого свой пинг, а те, что выше лимита, заблокированы для cs2.exe"
+  "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones over the limit blocked for cs2.exe": "Pickroute, сервер пикер (выбор региона) для CS2. Страница Regions: все регионы матчмейкинга на круговой шкале и в списке по континентам, у каждого свой пинг, а те, что выше лимита, заблокированы для cs2.exe",
+  "Check it in the code": "Проверьте в коде",
+  "The source is public, so you don't have to take this page's word for it. Each promise, and the file and function that keep it, on <code1/>:": "Исходный код открыт, так что не нужно верить этой странице на слово. Каждое обещание и файл с функцией, которые его выполняют, в <code1/>:",
+  "What the app promises": "Что обещает приложение",
+  "Where it is": "Где это в коде",
+  "The region block: one rule per game, for that game's exe only": "Блокировка регионов: одно правило на игру, только для exe этой игры",
+  "The rule is read back every 30 seconds and put back if something changed it": "Правило перечитывается каждые 30 секунд и восстанавливается, если что-то его изменило",
+  "Undo everything, the app's rules only": "Отменить всё, только правила приложения",
+  "Updates: signature, SHA-256, never an older version": "Обновления: подпись, SHA-256, никогда более старая версия",
+  "Usage stats: the question before anything is sent, and what is sent": "Статистика использования: вопрос до любой отправки и что отправляется",
+  "Steam sign-in (Profiles only): where the token is kept": "Вход в Steam (только Profiles): где хранится токен",
+  "Start with Windows": "Запуск вместе с Windows",
+  "The tests for the region rule are in <a1><code2/></a1>, and the CI runs them on every change.": "Тесты правила регионов лежат в <a1><code2/></a1>, и CI запускает их при каждом изменении."
  },
  "cs2-server-picker-not-working": {
   "CS2 server picker not working? What to check, in order": "Server picker CS2 не работает? Что проверить по порядку",

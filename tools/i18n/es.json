@@ -568,7 +568,19 @@
   "Open source (GPL-3.0). Also for Dota 2 and Deadlock.": "Código abierto (GPL-3.0). También para Dota 2 y Deadlock.",
   "Still landing in a region you turned off? <a1>What to check when a server picker doesn't work</a1>. The same page works for <a2>Dota 2 and Deadlock</a2>.": "¿Sigues cayendo en una región que apagaste? <a1>Qué revisar cuando un selector de servidores no funciona</a1>. La misma página sirve para <a2>Dota 2 y Deadlock</a2>.",
   "On Linux, use Server Picker X. On Windows, Pickroute's Regions page is the quick way: open it, turn off the regions you don't want and close the app; the rule stays without the app open, and you don't need a phone for it. The block only touches cs2.exe, you see the ping of each region before you choose, and the rest of the app (the Steam account switcher, the config manager and your phone's IP on community servers) is there if you want it.": "En Linux, usa Server Picker X. En Windows, la página Regions de Pickroute es la forma rápida: ábrela, desactiva las regiones que no quieres y cierra la app; la regla se queda sin la app abierta, y no necesitas un teléfono para esto. El bloqueo solo toca cs2.exe, ves el ping de cada región antes de elegir, y el resto de la app (el cambiador de cuentas de Steam, el gestor de configuración y la IP de tu teléfono en servidores de la comunidad) está ahí si lo quieres.",
-  "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones over the limit blocked for cs2.exe": "Pickroute, el selector de servidores (server picker) de CS2. La página Regions: cada región de matchmaking en un dial y en una lista por continente, cada una con su ping, y las que pasan del límite bloqueadas para cs2.exe"
+  "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones over the limit blocked for cs2.exe": "Pickroute, el selector de servidores (server picker) de CS2. La página Regions: cada región de matchmaking en un dial y en una lista por continente, cada una con su ping, y las que pasan del límite bloqueadas para cs2.exe",
+  "Check it in the code": "Compruébalo en el código",
+  "The source is public, so you don't have to take this page's word for it. Each promise, and the file and function that keep it, on <code1/>:": "El código es público, así que no tienes que creerle solo a esta página. Cada promesa, y el archivo y la función que la cumplen, en <code1/>:",
+  "What the app promises": "Lo que promete la app",
+  "Where it is": "Dónde está",
+  "The region block: one rule per game, for that game's exe only": "El bloqueo de regiones: una regla por juego, solo para el exe de ese juego",
+  "The rule is read back every 30 seconds and put back if something changed it": "La regla se vuelve a leer cada 30 segundos y se repone si algo la cambió",
+  "Undo everything, the app's rules only": "Deshacerlo todo, solo las reglas de la app",
+  "Updates: signature, SHA-256, never an older version": "Actualizaciones: firma, SHA-256, nunca una versión más antigua",
+  "Usage stats: the question before anything is sent, and what is sent": "Estadísticas de uso: la pregunta antes de enviar nada, y lo que se envía",
+  "Steam sign-in (Profiles only): where the token is kept": "Inicio de sesión en Steam (solo Profiles): dónde se guarda el token",
+  "Start with Windows": "Iniciar con Windows",
+  "The tests for the region rule are in <a1><code2/></a1>, and the CI runs them on every change.": "Las pruebas de la regla de regiones están en <a1><code2/></a1>, y la CI las ejecuta en cada cambio."
  },
  "cs2-server-picker-not-working": {
   "CS2 server picker not working? What to check, in order": "¿El server picker de CS2 no funciona? Qué revisar, en orden",

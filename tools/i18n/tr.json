@@ -559,7 +559,19 @@
   "Click Allow all (block off) on Regions. Pickroute.exe --restore also removes the rule.": "Regions'ta Allow all (block off)'a tıkla. Pickroute.exe --restore da kuralı kaldırır.",
   "Still landing in a region you turned off? <a1>What to check when a server picker doesn't work</a1>. The same page works for <a2>Dota 2 and Deadlock</a2>.": "Kapattığın bir region'a hâlâ mı düşüyorsun? <a1>Server picker çalışmadığında neye bakmalı</a1>. Aynı sayfa <a2>Dota 2 ve Deadlock</a2> için de çalışır.",
   "On Linux, use Server Picker X. On Windows, Pickroute's Regions page is the quick way: open it, turn off the regions you don't want and close the app; the rule stays without the app open, and you don't need a phone for it. The block only touches cs2.exe, you see the ping of each region before you choose, and the rest of the app (the Steam account switcher, the config manager and your phone's IP on community servers) is there if you want it.": "Linux'ta Server Picker X'i kullan. Windows'ta en hızlı yol Pickroute'un Regions sayfası: aç, istemediğin region'ları kapat ve uygulamayı kapat; kural uygulama açık olmadan da kalır ve bunun için telefona gerek yok. Engel sadece cs2.exe'ye dokunur, seçmeden önce her region'ın ping'ini görürsün, uygulamanın geri kalanı da (Steam hesap değiştirici, config yöneticisi ve community sunucularında telefonunun IP'si) istersen orada.",
-  "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones over the limit blocked for cs2.exe": "Pickroute, CS2 sunucu seçici (server picker). Regions sayfası: tüm matchmaking bölgeleri bir kadranda ve kıtalara göre bir listede, her birinin pingiyle; sınırı aşanlar cs2.exe için engelli"
+  "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones over the limit blocked for cs2.exe": "Pickroute, CS2 sunucu seçici (server picker). Regions sayfası: tüm matchmaking bölgeleri bir kadranda ve kıtalara göre bir listede, her birinin pingiyle; sınırı aşanlar cs2.exe için engelli",
+  "Check it in the code": "Kodda kontrol et",
+  "The source is public, so you don't have to take this page's word for it. Each promise, and the file and function that keep it, on <code1/>:": "Kaynak kod herkese açık, yani bu sayfanın sözüne güvenmek zorunda değilsin. Her söz ve onu tutan dosya ile fonksiyon, <code1/> dalında:",
+  "What the app promises": "Uygulamanın söz verdiği",
+  "Where it is": "Nerede",
+  "The region block: one rule per game, for that game's exe only": "Bölge engeli: her oyun için bir kural, yalnızca o oyunun exe dosyası için",
+  "The rule is read back every 30 seconds and put back if something changed it": "Kural her 30 saniyede bir geri okunur ve bir şey onu değiştirdiyse yeniden yazılır",
+  "Undo everything, the app's rules only": "Her şeyi geri al, yalnızca uygulamanın kuralları",
+  "Updates: signature, SHA-256, never an older version": "Güncellemeler: imza, SHA-256, asla daha eski bir sürüm",
+  "Usage stats: the question before anything is sent, and what is sent": "Kullanım istatistikleri: bir şey gönderilmeden önceki soru ve neyin gönderildiği",
+  "Steam sign-in (Profiles only): where the token is kept": "Steam girişi (yalnızca Profiles): token'ın saklandığı yer",
+  "Start with Windows": "Windows ile başlat",
+  "The tests for the region rule are in <a1><code2/></a1>, and the CI runs them on every change.": "Bölge kuralının testleri <a1><code2/></a1> içinde ve CI onları her değişiklikte çalıştırır."
  },
  "cs2-server-picker-not-working": {
   "CS2 server picker not working? What to check, in order": "CS2 server picker çalışmıyor mu? Sırayla neye bakmalı",

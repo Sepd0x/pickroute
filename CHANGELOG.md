@@ -4,6 +4,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+- README: "Where it is in the code", a table of what the app promises and the file and function that do it (the region rule, the 30-second check, undo, updates, usage stats, the Steam sign-in, Start with Windows). The region guide on the website, in every language, and llms.txt have the same links.
+
 ### Changed
 - README, the privacy page and the website no longer say the usage stats are "on by default". They say what the app does: the first start asks, with Accept and Turn off, before anything is sent, and closing the question counts as Turn off. Nothing changed in the app.
 - Usage stats rows with an install ID are now deleted after 90 days instead of 12 months. Counts added up for everyone, with no ID, stay. The notice at the first start, the README, the privacy page and the website say 90 days.

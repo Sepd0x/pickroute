@@ -73,3 +73,8 @@ jobs:
       # default") (no browser needed)
       - name: Check the docs say what the code does
         run: node --test tools/docs-facts.test.mjs
+
+      # README > Where it is in the code, the region guide and llms.txt: every linked file is in the repo, every function named
+      # next to it is declared there, and the three link the same (no browser needed)
+      - name: Check the links from the docs to the code
+        run: node --test tools/readme-code-links.test.mjs

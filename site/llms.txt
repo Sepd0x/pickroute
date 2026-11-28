@@ -97,6 +97,18 @@ Status: stable. Latest release 1.0.1 (2026-11-27). Free, no account. Not affilia
 - Third parties: ipwho.is receives the home IP and the phone's IP when the app shows their carrier and city (each asked only through its own connection); ipify, icanhazip, Amazon and Cloudflare see the IP they measure; Steam, Google (ADB download) and GitHub (updates) get normal requests.
 - It never opens CS2's memory and never injects into the game: it changes Windows routes and firewall rules, and which Steam account logs in.
 
+## Where it is in the code
+
+Each promise, and the file and function that keep it (the code is under src/Core/Network/, not src/Core/):
+
+- The region block, one rule per game for that game's exe only: https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Regions.cs (Rule), https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Firewall.cs (Apply)
+- The rule is read back every 30 seconds and put back if something changed it: https://github.com/Sepd0x/pickroute/blob/main/src/Views/MainWindow.Regions.cs (KeepRegionRule), https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Firewall.cs (Verify, RemoteOk)
+- Undo everything, the app's rules only: https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Guard.cs (RestoreAll), https://github.com/Sepd0x/pickroute/blob/main/tools/restore.cmd
+- Updates, signature, SHA-256 and never an older version: https://github.com/Sepd0x/pickroute/blob/main/src/Core/Updater.cs (SignedByProject, Sha256Of, IsNewer)
+- Usage stats, the question before anything is sent and what is sent: https://github.com/Sepd0x/pickroute/blob/main/src/App.xaml.cs (StatsGate), https://github.com/Sepd0x/pickroute/blob/main/src/Core/Telemetry.cs, https://github.com/Sepd0x/pickroute/tree/main/worker/stats
+- Steam sign-in (Profiles only), where the token is kept: https://github.com/Sepd0x/pickroute/blob/main/src/Core/Steam/ProfileSwitcher.cs (SessionStore)
+- Start with Windows: https://github.com/Sepd0x/pickroute/blob/main/src/Core/Autostart.cs
+
 ## Docs
 
 - [README](https://raw.githubusercontent.com/Sepd0x/pickroute/main/README.md): full feature list, setup, troubleshooting, FAQ, privacy and telemetry
