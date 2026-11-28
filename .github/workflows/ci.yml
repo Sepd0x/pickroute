@@ -68,3 +68,8 @@ jobs:
       # page, the app's languages on every page, the facts in llms.txt (no browser needed)
       - name: Check the site's screenshots for image search and AIs
         run: node --test tools/site-ai-images.test.mjs
+
+      # what the docs and the site say, held to the code: the usage stats are asked before anything is sent (never "on by
+      # default") (no browser needed)
+      - name: Check the docs say what the code does
+        run: node --test tools/docs-facts.test.mjs

@@ -141,7 +141,7 @@ Every detail of the setup (where the exe can run, the phone, ADB, launch options
 
 **Updates are checked with a signature.** Once a day at most the app looks for a new version, and you can turn that off. It installs one only if the exe matches the release's SHA-256 and that `.sha256` file is signed with the project's own key, which is kept off GitHub. Someone who got into this repo or its releases still couldn't push an exe of their own to your PC.
 
-**No account. Usage stats, on by default and easy to turn off.** At the first start the app shows what it sends when it opens, every 30 minutes and when it closes, with Accept and Turn off: a random ID made for this install, with no name, versions, your country as two letters, the mode and counters. Never IPs, accounts, names or server addresses. Nothing is sent before you answer, Turn off keeps the app working the same, and Settings > Send usage stats changes it any time. [What is sent](#telemetry).
+**No account. Usage stats are your choice.** The first start asks, with Accept and Turn off, before anything is sent, and closing the question counts as Turn off. The question shows what the app sends when it opens, every 30 minutes and when it closes: a random ID made for this install, with no name, versions, your country as two letters, the mode and counters. Never IPs, accounts, names or server addresses. Turn off keeps the app working the same, and Settings > Send usage stats changes it any time. [What is sent](#telemetry).
 
 **Easy to undo.** The **Turn off protection** button removes the routes and firewall rules and checks that they're gone. `Pickroute.exe --restore` removes everything, the region block too. More in [If something goes wrong](#if-something-goes-wrong).
 
@@ -242,14 +242,14 @@ There's no account. Besides the usage stats ([Telemetry](#telemetry)), the app o
 | Changing your profiles (only accounts you sign in to on the Profiles page) | steamcommunity.com, login.steampowered.com, api.steampowered.com and Steam's avatar servers |
 | Downloading ADB (Phone setup does it by itself when you open it, unless the phone is an iPhone or the PC is on the phone's mobile data; Install on the Phone page does it too) | dl.google.com |
 | Checking for updates (can be turned off) | api.github.com, github.com |
-| Usage stats, on by default and off with one switch ([Telemetry](#telemetry)) | the project's Cloudflare Worker (source in [`worker/stats`](worker/stats)) |
+| Usage stats, only if you accept them at the first start, and off with one switch any time ([Telemetry](#telemetry)) | the project's Cloudflare Worker (source in [`worker/stats`](worker/stats)) |
 
 The app measures the phone's IP by asking 1.0.0.1 (Cloudflare's `/cdn-cgi/trace`). A firewall rule keeps the app's own requests to it on the phone connection, and leaves other programs alone. Windows routes can't be set per program, though: while the phone is connected, anything on your PC that talks to 1.0.0.1 (for example, if you use it as your DNS server) goes through the phone too.
 </details>
 
 ## Telemetry
 
-Pickroute sends usage stats so bugs can be found and the parts people use get better. They are on by default, and you can turn them off at the first start or any time in Settings.
+Pickroute sends usage stats so bugs can be found and the parts people use get better, only if you say yes. The first start asks, with Accept and Turn off, before anything is sent. Closing the question counts as Turn off, and Settings changes your answer any time.
 
 - **You decide first.** At the first start, before the app opens, a notice lists what is sent, with Accept and Turn off. Until you answer, nothing is sent and no ID is made. Turn off (or <kbd>Esc</kbd>) opens the app the same, and nothing is sent.
 - **A switch, any time.** Settings > Send usage stats. Off: no report, no 5-minute signal, no setup report, no errors, and nothing new is counted. The ID and what was already counted and waiting to go stay on your PC, so turning it on again carries on with the same ID. The choice is saved with the other settings. Anyone who accepted in a beta sees the notice once more after updating, with Accept and Turn off, and keeps what they choose.
@@ -260,7 +260,7 @@ Pickroute sends usage stats so bugs can be found and the parts people use get be
 <details>
 <summary><b>The notice, the ID and the bands</b></summary>
 
-Your answer is saved and the notice doesn't show again, except once when what is sent or your choice changes: after beta.9, because the ID changed (below), after beta.11, because the notice got shorter and now says who keeps the stats and for how long, and after 1.0.0, because the stats are no longer required: they are on by default, and Turn off in the notice or Settings > Send usage stats turns them off. If you already turned them off, the notice doesn't come back.
+Your answer is saved and the notice doesn't show again, except once when what is sent or your choice changes: after beta.9, because the ID changed (below), after beta.11, because the notice got shorter and now says who keeps the stats and for how long, and after 1.0.0, because the stats are no longer required: the notice asks again, with Accept and Turn off, and Settings > Send usage stats changes the answer any time. If you already turned them off, the notice doesn't come back.
 
 The ID says nothing about who you are. Because it is kept, the usage report is pseudonymous rather than anonymous (that is the word the GDPR uses): one install's reports link up, but never to a person. Only the click map and the separate setup report below, which carry no ID, are anonymous. Since beta.9 it is kept (before, it was new every day), so the stats can tell a returning install from a new one and count how many use the app. The first report of each day also says how long ago the app was set up, only in rough bands (the same day, 1 day, 2 to 3, 4 to 6, 7 to 13, 14 to 29, 30 or more), never the date. List sizes go in rough bands, not exact numbers, for the same reason.
 </details>

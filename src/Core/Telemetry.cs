@@ -15,7 +15,7 @@ using System.Windows.Threading;
 namespace SRT.Core;
 
 /// <summary>
-/// Usage stats (pseudonymous: a kept random install ID), on by default since 1.0.0 with a switch to turn them off (Settings > Send usage stats,
+/// Usage stats (pseudonymous: a kept random install ID), asked at the first start since 1.0.0 (Accept or Turn off, nothing sent before), with a switch to turn them off (Settings > Send usage stats,
 /// or Turn off in the notice at the first start, before the app opens: App.StatsGate; README > Telemetry). Until the notice is answered
 /// nothing is sent and no ID is made; off, nothing is counted or sent and the ID stays for when they are turned on again. 20 s after the start, every 30 minutes while the app is open
 /// and something is new, when the PC goes to sleep, when Windows signs out or shuts down, and at close (Exit) it sends:
