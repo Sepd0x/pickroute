@@ -145,6 +145,19 @@ Every detail of the setup (where the exe can run, the phone, ADB, launch options
 
 **Why it needs admin.** Routes and firewall rules are system settings, and Windows only lets admins change them. For the same reason the exe only runs from a folder only admins can change. Started anywhere else, it offers to install itself there.
 
+| What needs administrator | Why |
+|---|---|
+| Windows Firewall rules: the region block and the kill switch | Only admins can add or change them |
+| Windows routes and the phone connection's metric (what goes through the phone) | Only admins can change them |
+| The Start with Windows task | It starts the app with its admin rights, without a UAC prompt each time |
+| The ADB folder in `C:\ProgramData\CS2IPChanger` | Made so only admins can change it, because the app runs ADB as admin |
+
+Measuring ping, reading Valve's relay list, the usage stats, Configs, Accounts and Profiles don't need admin, but the app is one process, so they run with the same rights. It doesn't split them out today. Before you run it, you can check that the exe was built from this repository's code:
+
+```powershell
+gh attestation verify Pickroute.exe -R Sepd0x/pickroute
+```
+
 **Updates are checked with a signature.** Once a day at most the app looks for a new version, and you can turn that off. It installs one only if the exe matches the release's SHA-256 and that `.sha256` file is signed with the project's own key, which is kept off GitHub. Someone who got into this repo or its releases still couldn't push an exe of their own to your PC.
 
 **No account. Usage stats are your choice.** The first start asks, with Accept and Turn off, before anything is sent, and closing the question counts as Turn off. The question shows what the app sends when it opens, every 30 minutes and when it closes: a random ID made for this install, with no name, versions, your country as two letters, the mode and counters. Never IPs, accounts, names or server addresses. Turn off keeps the app working the same, and Settings > Send usage stats changes it any time. [What is sent](#telemetry).

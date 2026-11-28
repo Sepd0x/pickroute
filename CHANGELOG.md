@@ -7,6 +7,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 ### Added
 - README: "Where it is in the code", a table of what the app promises and the file and function that do it (the region rule, the 30-second check, undo, updates, usage stats, the Steam sign-in, Start with Windows). The region guide on the website, in every language, and llms.txt have the same links.
 
+- README and the safety guide: "What needs administrator", a table of what needs admin (firewall rules, routes, the Start with Windows task, the ADB folder) and why, what doesn't but runs with the same rights, and the `gh attestation verify` command right under it.
+
 ### Changed
 - README, the privacy page and the website no longer say the usage stats are "on by default". They say what the app does: the first start asks, with Accept and Turn off, before anything is sent, and closing the question counts as Turn off. Nothing changed in the app.
 - README: the Quick start has two paths of the same weight, "Pick your CS2 regions (no phone)" and "Play on community servers through your phone". The phone is only asked for in the second. The setup page follows.

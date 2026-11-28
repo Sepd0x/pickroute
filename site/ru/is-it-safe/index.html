@@ -822,7 +822,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
       <p class="crumbs"><a href="../">Pickroute</a><i aria-hidden="true">/</i><span>Это безопасно?</span></p>
       <h1>Безопасен ли Pickroute?</h1>
       <p class="lead">Инструмент, который просит права администратора и меняет вашу сеть, должен всё объяснять. Вот что Pickroute меняет на вашем ПК, чего никогда не трогает и как вы сами можете проверить каждый релиз.</p>
-      <div class="guide-entry"><a class="guide-start" href="#what-it-changes-and-what-it-never-touches">Читать гайд</a><details class="guide-contents"><summary>На этой странице</summary><nav aria-label="Содержание гайда"><ol><li><a href="#what-it-changes-and-what-it-never-touches">Что меняет и чего никогда не трогает</a></li><li><a href="#check-your-download">Проверьте скачанный файл</a></li><li><a href="#your-data">Ваши данные</a></li><li><a href="#undo-everything">Отменить всё</a></li><li><a href="#faq">FAQ</a></li></ol></nav></details></div>
+      <div class="guide-entry"><a class="guide-start" href="#what-it-changes-and-what-it-never-touches">Читать гайд</a><details class="guide-contents"><summary>На этой странице</summary><nav aria-label="Содержание гайда"><ol><li><a href="#what-it-changes-and-what-it-never-touches">Что меняет и чего никогда не трогает</a></li><li><a href="#what-needs-administrator">Что требует прав администратора</a></li><li><a href="#check-your-download">Проверьте скачанный файл</a></li><li><a href="#your-data">Ваши данные</a></li><li><a href="#undo-everything">Отменить всё</a></li><li><a href="#faq">FAQ</a></li></ol></nav></details></div>
       <div class="groom" aria-hidden="true"></div>
       <div class="gw-foot">
         <p class="gw-cap">Опубликованный код, сборка в GitHub Actions с аттестацией, SHA-256 и проверка VirusTotal для каждого релиза.</p>
@@ -853,6 +853,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
           <h2 id="toc-h">На этой странице</h2>
           <ul>
             <li><a href="#what-it-changes-and-what-it-never-touches">Что меняет и чего никогда не трогает</a></li>
+            <li><a href="#what-needs-administrator">Что требует прав администратора</a></li>
             <li><a href="#check-your-download">Проверьте скачанный файл</a></li>
             <li><a href="#your-data">Ваши данные</a></li>
             <li><a href="#undo-everything">Отменить всё</a></li>
@@ -863,6 +864,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
     </aside>
     <nav class="gtoc-m" aria-label="На этой странице"><p aria-hidden="true">На этой странице</p><ol>
       <li><a href="#what-it-changes-and-what-it-never-touches">Что меняет и чего никогда не трогает</a></li>
+      <li><a href="#what-needs-administrator">Что требует прав администратора</a></li>
       <li><a href="#check-your-download">Проверьте скачанный файл</a></li>
       <li><a href="#your-data">Ваши данные</a></li>
       <li><a href="#undo-everything">Отменить всё</a></li>
@@ -879,6 +881,13 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
           <p class="safe">Windows предупредит один раз: у .exe пока нет подписи кода. Обновления проверяются по подписи. <a href="#check-your-download">Проверьте скачанный файл</a></p>
           <p class="req">Windows 10/11 · Android или iPhone, по USB-кабелю или через точку доступа · мобильный интернет · права администратора · приложение на русском (и на English, Português, Español, Türkçe)</p>
       </aside>
+      <h2 id="what-needs-administrator">Что требует прав администратора</h2>
+      <div class="tbl"><table><thead><tr><th scope="col">Что требует прав администратора</th><th scope="col">Почему</th></tr></thead><tbody>
+<tr><td data-label="Что требует прав администратора">Правила брандмауэра Windows: блокировка регионов и kill switch</td><td data-label="Почему">Только администраторы могут их добавлять и менять</td></tr>
+<tr><td data-label="Что требует прав администратора">Маршруты Windows и метрика подключения телефона (что идёт через телефон)</td><td data-label="Почему">Только администраторы могут их менять</td></tr>
+<tr><td data-label="Что требует прав администратора">Задача Start with Windows</td><td data-label="Почему">Она запускает приложение с правами администратора, без запроса UAC каждый раз</td></tr>
+<tr><td data-label="Что требует прав администратора">Папка ADB в <code>C:\ProgramData\CS2IPChanger</code></td><td data-label="Почему">Создана так, чтобы менять её могли только администраторы, потому что приложение запускает ADB от администратора</td></tr>
+</tbody></table></div><p>Измерение пинга, чтение списка релеев Valve, статистика использования, Configs, Accounts и Profiles не требуют прав администратора, но приложение работает одним процессом, поэтому они выполняются с теми же правами. Сейчас оно их не разделяет.</p><p><b>Проверьте, что exe собран из этого кода</b>, до запуска, с помощью GitHub CLI: <code>gh attestation verify Pickroute.exe -R Sepd0x/pickroute</code></p>
       <h2 id="check-your-download">Проверьте скачанный файл</h2>
       <ul><li>Каждый релиз собирает GitHub Actions из опубликованного кода, и к нему прилагается <b>аттестация сборки</b>. С GitHub CLI: <code>gh attestation verify Pickroute.exe -R Sepd0x/pickroute</code>.</li><li>Рядом с каждым exe в релизе лежит файл <b>SHA-256</b>. В PowerShell: <code>Get-FileHash .\Pickroute.exe</code>, и сравните.</li><li><b>Обновления проверяются по подписи.</b> Приложение ставит только то обновление, у которого SHA-256 совпадает с релизом и которое подписано офлайн-ключом проекта, с версией внутри, чтобы старый релиз не вернулся под новым тегом. Ключа нет на GitHub, поэтому одного доступа к репозиторию мало, чтобы отправить exe на установленные копии.</li><li><b>VirusTotal</b> для каждого релиза: у 1.0.1 срабатываний <a href="https://www.virustotal.com/gui/file/0073705e03a2aacb96570c7e9bdb22e325f21ff68097052280e43bc7a51a14ca/detection">0 из 67</a> (SHA-256 <code>0073705e03a2…</code>, тот же, что в файле <code>.sha256</code>).</li><li>У exe нет подписи кода, поэтому Windows SmartScreen может предупредить в первый раз. Нажмите «Подробнее» (More info), затем «Выполнить в любом случае» (Run anyway).</li></ul>
       <h2 id="your-data">Ваши данные</h2>

@@ -822,7 +822,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
       <p class="crumbs"><a href="../">Pickroute</a><i aria-hidden="true">/</i><span>¿Es seguro?</span></p>
       <h1>¿Pickroute es seguro?</h1>
       <p class="lead">Una herramienta que pide permisos de administrador y cambia tu red tiene que dar explicaciones. Esto es lo que Pickroute cambia en tu PC, lo que nunca toca, y cómo puedes verificar tú mismo cada versión.</p>
-      <div class="guide-entry"><a class="guide-start" href="#what-it-changes-and-what-it-never-touches">Leer la guía</a><details class="guide-contents"><summary>En esta página</summary><nav aria-label="Contenido de la guía"><ol><li><a href="#what-it-changes-and-what-it-never-touches">Qué cambia y qué nunca toca</a></li><li><a href="#check-your-download">Verifica tu descarga</a></li><li><a href="#your-data">Tus datos</a></li><li><a href="#undo-everything">Deshacer todo</a></li><li><a href="#faq">Preguntas frecuentes</a></li></ol></nav></details></div>
+      <div class="guide-entry"><a class="guide-start" href="#what-it-changes-and-what-it-never-touches">Leer la guía</a><details class="guide-contents"><summary>En esta página</summary><nav aria-label="Contenido de la guía"><ol><li><a href="#what-it-changes-and-what-it-never-touches">Qué cambia y qué nunca toca</a></li><li><a href="#what-needs-administrator">Qué necesita administrador</a></li><li><a href="#check-your-download">Verifica tu descarga</a></li><li><a href="#your-data">Tus datos</a></li><li><a href="#undo-everything">Deshacer todo</a></li><li><a href="#faq">Preguntas frecuentes</a></li></ol></nav></details></div>
       <div class="groom" aria-hidden="true"></div>
       <div class="gw-foot">
         <p class="gw-cap">Código público, una compilación de GitHub Actions con attestation, un SHA-256 y un análisis de VirusTotal por cada versión.</p>
@@ -853,6 +853,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
           <h2 id="toc-h">En esta página</h2>
           <ul>
             <li><a href="#what-it-changes-and-what-it-never-touches">Qué cambia y qué nunca toca</a></li>
+            <li><a href="#what-needs-administrator">Qué necesita administrador</a></li>
             <li><a href="#check-your-download">Verifica tu descarga</a></li>
             <li><a href="#your-data">Tus datos</a></li>
             <li><a href="#undo-everything">Deshacer todo</a></li>
@@ -863,6 +864,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
     </aside>
     <nav class="gtoc-m" aria-label="En esta página"><p aria-hidden="true">En esta página</p><ol>
       <li><a href="#what-it-changes-and-what-it-never-touches">Qué cambia y qué nunca toca</a></li>
+      <li><a href="#what-needs-administrator">Qué necesita administrador</a></li>
       <li><a href="#check-your-download">Verifica tu descarga</a></li>
       <li><a href="#your-data">Tus datos</a></li>
       <li><a href="#undo-everything">Deshacer todo</a></li>
@@ -879,6 +881,13 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
           <p class="safe">Windows avisa una vez: el .exe todavía no tiene firma de código. Las actualizaciones se verifican con una firma. <a href="#check-your-download">Verifica tu descarga</a></p>
           <p class="req">Windows 10/11 · Android o iPhone, por cable USB o hotspot · usa datos móviles · admin · app en español (y en English, Português, Русский, Türkçe)</p>
       </aside>
+      <h2 id="what-needs-administrator">Qué necesita administrador</h2>
+      <div class="tbl"><table><thead><tr><th scope="col">Qué necesita administrador</th><th scope="col">Por qué</th></tr></thead><tbody>
+<tr><td data-label="Qué necesita administrador">Reglas del Firewall de Windows: el bloqueo de regiones y el kill switch</td><td data-label="Por qué">Solo los administradores pueden crearlas o cambiarlas</td></tr>
+<tr><td data-label="Qué necesita administrador">Rutas de Windows y la métrica de la conexión del teléfono (lo que pasa por el teléfono)</td><td data-label="Por qué">Solo los administradores pueden cambiarlas</td></tr>
+<tr><td data-label="Qué necesita administrador">La tarea de Start with Windows</td><td data-label="Por qué">Abre la app con sus derechos de administrador, sin un aviso de UAC cada vez</td></tr>
+<tr><td data-label="Qué necesita administrador">La carpeta de ADB en <code>C:\ProgramData\CS2IPChanger</code></td><td data-label="Por qué">Hecha para que solo los administradores puedan cambiarla, porque la app ejecuta ADB como administrador</td></tr>
+</tbody></table></div><p>Medir el ping, leer la lista de relays de Valve, las estadísticas de uso, Configs, Accounts y Profiles no necesitan administrador, pero la app es un solo proceso, así que se ejecutan con los mismos derechos. Hoy no los separa.</p><p><b>Comprueba que el exe se compiló a partir de este código</b> antes de ejecutarlo, con GitHub CLI: <code>gh attestation verify Pickroute.exe -R Sepd0x/pickroute</code></p>
       <h2 id="check-your-download">Verifica tu descarga</h2>
       <ul><li>Cada versión la compila GitHub Actions desde el código público y viene con una <b>build attestation</b>. Con la GitHub CLI: <code>gh attestation verify Pickroute.exe -R Sepd0x/pickroute</code>.</li><li>Cada exe tiene un archivo <b>SHA-256</b> al lado en la versión. En PowerShell: <code>Get-FileHash .\Pickroute.exe</code>, y compara.</li><li><b>Actualizaciones verificadas con una firma.</b> La app solo instala una actualización cuyo SHA-256 coincide con la versión y está firmada con la clave offline del proyecto, con la versión dentro para que una versión vieja no pueda volver bajo una etiqueta nueva. La clave no está en GitHub, así que con acceso al repositorio solo no se puede enviar un exe a las copias instaladas.</li><li><b>VirusTotal</b> por cada versión: 1.0.1 está marcada por <a href="https://www.virustotal.com/gui/file/0073705e03a2aacb96570c7e9bdb22e325f21ff68097052280e43bc7a51a14ca/detection">0 de 67 motores</a> (SHA-256 <code>0073705e03a2…</code>, igual que su archivo <code>.sha256</code>).</li><li>El exe no tiene firma de código, así que Windows SmartScreen puede avisar la primera vez. More info &gt; Run anyway (Más información &gt; Ejecutar de todas formas).</li></ul>
       <h2 id="your-data">Tus datos</h2>

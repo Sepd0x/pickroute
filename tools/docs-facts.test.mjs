@@ -86,6 +86,25 @@ test('docs facts: the server picker sentences are in the README, the region guid
   for (const f of ['README.md', 'site/cs2-region-picker/index.html', 'site/index.html', 'site/llms.txt']) assert.doesNotMatch(read(f), /Other pickers block/, f);
 });
 
+// 28 Nov. 2026: what needs admin and what only runs with it (src/app.manifest asks for admin for the whole app; no helper), in the
+// README and the safety guide, the same rows, and the attestation check right under it.
+test('docs facts: What needs administrator is the same table in the README and the safety guide, with gh attestation verify', () => {
+  const plain = (s) => s.replace(/<[^>]+>|`/g, '').replace(/\\\\/g, '\\').replace(/&#39;/g, "'").trim();
+  const readme = read('README.md');
+  const md = readme.slice(readme.indexOf('| What needs administrator | Why |')).split('\n').filter((l, i, a) => a.slice(0, i + 1).every((x) => x.startsWith('|')))
+    .slice(2).map((l) => l.split('|').slice(1, 3).map(plain));
+  assert.equal(md.length, 4, 'four rows in the README');
+  const guide = read('site/is-it-safe/index.html');
+  const i = guide.indexOf('id="what-needs-administrator"');
+  assert.ok(i > 0, 'the safety guide has the section');
+  const html = [...guide.slice(i, guide.indexOf('</table>', i)).matchAll(/<tr><td[^>]*>(.*?)<\/td><td[^>]*>(.*?)<\/td><\/tr>/g)].map((m) => [plain(m[1]), plain(m[2])]);
+  assert.deepEqual(html, md, 'the guide has the README rows');
+  const cmd = 'gh attestation verify Pickroute.exe -R Sepd0x/pickroute';
+  assert.ok(readme.indexOf(cmd) > readme.indexOf('| What needs administrator |') && readme.indexOf(cmd) < readme.indexOf('**Updates are checked with a signature.**'), 'README: the command right under the table');
+  assert.ok(guide.indexOf(cmd, i) > i, 'the guide: the command in the section');
+  assert.match(read('src/app.manifest'), /requireAdministrator/, 'the whole app asks for admin (what the paragraph says)');
+});
+
 test('docs facts: README, the privacy page, llms.txt and the safety guide say what the first start does', () => {
   const said = /first start asks, with Accept and Turn off, before anything is sent/;
   for (const f of ['README.md', 'site/llms.txt', 'site/is-it-safe/index.html', 'site/index.html']) assert.match(read(f), said, f);

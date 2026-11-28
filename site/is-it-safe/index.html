@@ -822,7 +822,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
       <p class="crumbs"><a href="../">Pickroute</a><i aria-hidden="true">/</i><span>Is it safe?</span></p>
       <h1>Is Pickroute safe?</h1>
       <p class="lead">A tool that asks for admin and changes your network should explain itself. Here is what Pickroute changes on your PC, what it never touches, and how you can check every release yourself.</p>
-      <div class="guide-entry"><a class="guide-start" href="#what-it-changes-and-what-it-never-touches">Read the guide</a><details class="guide-contents"><summary>On this page</summary><nav aria-label="Guide contents"><ol><li><a href="#what-it-changes-and-what-it-never-touches">What it changes, and what it never touches</a></li><li><a href="#check-your-download">Check your download</a></li><li><a href="#your-data">Your data</a></li><li><a href="#undo-everything">Undo everything</a></li><li><a href="#faq">FAQ</a></li></ol></nav></details></div>
+      <div class="guide-entry"><a class="guide-start" href="#what-it-changes-and-what-it-never-touches">Read the guide</a><details class="guide-contents"><summary>On this page</summary><nav aria-label="Guide contents"><ol><li><a href="#what-it-changes-and-what-it-never-touches">What it changes, and what it never touches</a></li><li><a href="#what-needs-administrator">What needs administrator</a></li><li><a href="#check-your-download">Check your download</a></li><li><a href="#your-data">Your data</a></li><li><a href="#undo-everything">Undo everything</a></li><li><a href="#faq">FAQ</a></li></ol></nav></details></div>
       <div class="groom" aria-hidden="true"></div>
       <div class="gw-foot">
         <p class="gw-cap">Public source, a GitHub Actions build with an attestation, a SHA-256 and a VirusTotal scan for each release.</p>
@@ -853,6 +853,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
           <h2 id="toc-h">On this page</h2>
           <ul>
             <li><a href="#what-it-changes-and-what-it-never-touches">What it changes, and what it never touches</a></li>
+            <li><a href="#what-needs-administrator">What needs administrator</a></li>
             <li><a href="#check-your-download">Check your download</a></li>
             <li><a href="#your-data">Your data</a></li>
             <li><a href="#undo-everything">Undo everything</a></li>
@@ -863,6 +864,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
     </aside>
     <nav class="gtoc-m" aria-label="On this page"><p aria-hidden="true">On this page</p><ol>
       <li><a href="#what-it-changes-and-what-it-never-touches">What it changes, and what it never touches</a></li>
+      <li><a href="#what-needs-administrator">What needs administrator</a></li>
       <li><a href="#check-your-download">Check your download</a></li>
       <li><a href="#your-data">Your data</a></li>
       <li><a href="#undo-everything">Undo everything</a></li>
@@ -879,6 +881,13 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
           <p class="safe">Windows warns once: the .exe isn't code-signed yet. Updates are checked with a signature. <a href="#check-your-download">Check your download</a></p>
           <p class="req">Windows 10/11 · Android or iPhone, by USB cable or hotspot · uses mobile data · admin · app in English, Português, Español, Русский, Türkçe</p>
       </aside>
+      <h2 id="what-needs-administrator">What needs administrator</h2>
+      <div class="tbl"><table><thead><tr><th scope="col">What needs administrator</th><th scope="col">Why</th></tr></thead><tbody>
+<tr><td data-label="What needs administrator">Windows Firewall rules: the region block and the kill switch</td><td data-label="Why">Only admins can add or change them</td></tr>
+<tr><td data-label="What needs administrator">Windows routes and the phone connection's metric (what goes through the phone)</td><td data-label="Why">Only admins can change them</td></tr>
+<tr><td data-label="What needs administrator">The Start with Windows task</td><td data-label="Why">It starts the app with its admin rights, without a UAC prompt each time</td></tr>
+<tr><td data-label="What needs administrator">The ADB folder in <code>C:\ProgramData\CS2IPChanger</code></td><td data-label="Why">Made so only admins can change it, because the app runs ADB as admin</td></tr>
+</tbody></table></div><p>Measuring ping, reading Valve's relay list, the usage stats, Configs, Accounts and Profiles don't need admin, but the app is one process, so they run with the same rights. It doesn't split them out today.</p><p><b>Check that the exe was built from this code</b>, before you run it, with the GitHub CLI: <code>gh attestation verify Pickroute.exe -R Sepd0x/pickroute</code></p>
       <h2 id="check-your-download">Check your download</h2>
       <ul><li>Every release is built by GitHub Actions from the public source and comes with a <b>build attestation</b>. With the GitHub CLI: <code>gh attestation verify Pickroute.exe -R Sepd0x/pickroute</code>.</li><li>Each exe has a <b>SHA-256</b> file next to it in the release. In PowerShell: <code>Get-FileHash .\Pickroute.exe</code>, and compare.</li><li><b>Updates checked with a signature.</b> The app only installs an update whose SHA-256 matches the release and is signed with the project's offline key, with the version inside so an old release can't come back under a new tag. The key isn't on GitHub, so access to the repo alone can't push an exe to installed copies.</li><li><b>VirusTotal</b> for each release: 1.0.1 is flagged by <a href="https://www.virustotal.com/gui/file/0073705e03a2aacb96570c7e9bdb22e325f21ff68097052280e43bc7a51a14ca/detection">0 of 67 engines</a> (SHA-256 <code>0073705e03a2…</code>, the same as its <code>.sha256</code> file).</li><li>The exe isn't code-signed, so Windows SmartScreen may warn the first time. More info &gt; Run anyway.</li></ul>
       <h2 id="your-data">Your data</h2>

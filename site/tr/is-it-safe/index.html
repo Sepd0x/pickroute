@@ -822,7 +822,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
       <p class="crumbs"><a href="../">Pickroute</a><i aria-hidden="true">/</i><span>Güvenli mi?</span></p>
       <h1>Pickroute güvenli mi?</h1>
       <p class="lead">Admin isteyen ve ağını değiştiren bir araç kendini açıklamalı. Pickroute'un PC'nde neyi değiştirdiği, neye hiç dokunmadığı ve her sürümü kendin nasıl kontrol edebileceğin burada.</p>
-      <div class="guide-entry"><a class="guide-start" href="#what-it-changes-and-what-it-never-touches">Rehberi oku</a><details class="guide-contents"><summary>Bu sayfada</summary><nav aria-label="Rehber içeriği"><ol><li><a href="#what-it-changes-and-what-it-never-touches">Neyi değiştirir, neye hiç dokunmaz</a></li><li><a href="#check-your-download">İndirdiğin dosyayı kontrol et</a></li><li><a href="#your-data">Verilerin</a></li><li><a href="#undo-everything">Her şeyi geri al</a></li><li><a href="#faq">SSS</a></li></ol></nav></details></div>
+      <div class="guide-entry"><a class="guide-start" href="#what-it-changes-and-what-it-never-touches">Rehberi oku</a><details class="guide-contents"><summary>Bu sayfada</summary><nav aria-label="Rehber içeriği"><ol><li><a href="#what-it-changes-and-what-it-never-touches">Neyi değiştirir, neye hiç dokunmaz</a></li><li><a href="#what-needs-administrator">Yönetici izni gerektirenler</a></li><li><a href="#check-your-download">İndirdiğin dosyayı kontrol et</a></li><li><a href="#your-data">Verilerin</a></li><li><a href="#undo-everything">Her şeyi geri al</a></li><li><a href="#faq">SSS</a></li></ol></nav></details></div>
       <div class="groom" aria-hidden="true"></div>
       <div class="gw-foot">
         <p class="gw-cap">Herkesin görebildiği kaynak kod, attestation'lı GitHub Actions derlemesi, her sürüm için SHA-256 ve VirusTotal taraması.</p>
@@ -853,6 +853,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
           <h2 id="toc-h">Bu sayfada</h2>
           <ul>
             <li><a href="#what-it-changes-and-what-it-never-touches">Neyi değiştirir, neye hiç dokunmaz</a></li>
+            <li><a href="#what-needs-administrator">Yönetici izni gerektirenler</a></li>
             <li><a href="#check-your-download">İndirdiğin dosyayı kontrol et</a></li>
             <li><a href="#your-data">Verilerin</a></li>
             <li><a href="#undo-everything">Her şeyi geri al</a></li>
@@ -863,6 +864,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
     </aside>
     <nav class="gtoc-m" aria-label="Bu sayfada"><p aria-hidden="true">Bu sayfada</p><ol>
       <li><a href="#what-it-changes-and-what-it-never-touches">Neyi değiştirir, neye hiç dokunmaz</a></li>
+      <li><a href="#what-needs-administrator">Yönetici izni gerektirenler</a></li>
       <li><a href="#check-your-download">İndirdiğin dosyayı kontrol et</a></li>
       <li><a href="#your-data">Verilerin</a></li>
       <li><a href="#undo-everything">Her şeyi geri al</a></li>
@@ -879,6 +881,13 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
           <p class="safe">Windows bir kez uyarır: .exe henüz kod imzalı değil. Güncellemeler imzayla kontrol edilir. <a href="#check-your-download">İndirdiğin dosyayı kontrol et</a></p>
           <p class="req">Windows 10/11 · Android veya iPhone, USB kablo ya da hotspot ile · mobil veri kullanır · yönetici · uygulama Türkçe (ayrıca English, Português, Español, Русский)</p>
       </aside>
+      <h2 id="what-needs-administrator">Yönetici izni gerektirenler</h2>
+      <div class="tbl"><table><thead><tr><th scope="col">Yönetici izni gerektirenler</th><th scope="col">Neden</th></tr></thead><tbody>
+<tr><td data-label="Yönetici izni gerektirenler">Windows Güvenlik Duvarı kuralları: bölge engeli ve kill switch</td><td data-label="Neden">Yalnızca yöneticiler ekleyip değiştirebilir</td></tr>
+<tr><td data-label="Yönetici izni gerektirenler">Windows rotaları ve telefon bağlantısının metriği (telefondan ne geçeceği)</td><td data-label="Neden">Yalnızca yöneticiler değiştirebilir</td></tr>
+<tr><td data-label="Yönetici izni gerektirenler">Start with Windows görevi</td><td data-label="Neden">Uygulamayı yönetici haklarıyla, her seferinde UAC sorusu olmadan başlatır</td></tr>
+<tr><td data-label="Yönetici izni gerektirenler"><code>C:\ProgramData\CS2IPChanger</code> içindeki ADB klasörü</td><td data-label="Neden">Uygulama ADB'yi yönetici olarak çalıştırdığı için yalnızca yöneticilerin değiştirebileceği şekilde oluşturulur</td></tr>
+</tbody></table></div><p>Ping ölçmek, Valve'ın relay listesini okumak, kullanım istatistikleri, Configs, Accounts ve Profiles yönetici izni gerektirmez, ama uygulama tek bir süreç olduğu için aynı haklarla çalışırlar. Bugün bunları ayırmıyor.</p><p><b>exe dosyasının bu koddan derlendiğini</b> çalıştırmadan önce GitHub CLI ile kontrol et: <code>gh attestation verify Pickroute.exe -R Sepd0x/pickroute</code></p>
       <h2 id="check-your-download">İndirdiğin dosyayı kontrol et</h2>
       <ul><li>Her sürüm, herkesin görebildiği kaynak koddan GitHub Actions ile derlenir ve bir <b>build attestation</b> ile gelir. GitHub CLI ile: <code>gh attestation verify Pickroute.exe -R Sepd0x/pickroute</code>.</li><li>Her exe'nin sürümde yanında bir <b>SHA-256</b> dosyası var. PowerShell'de: <code>Get-FileHash .\Pickroute.exe</code>, ve karşılaştır.</li><li><b>Güncellemeler imzayla kontrol edilir.</b> Uygulama yalnızca SHA-256'sı sürümle eşleşen ve projenin çevrimdışı anahtarıyla imzalanmış bir güncellemeyi kurar; sürüm numarası imzanın içindedir, böylece eski bir sürüm yeni bir etiketle geri gelemez. Anahtar GitHub'da değil, bu yüzden tek başına repo erişimi kurulu kopyalara bir exe gönderemez.</li><li>Her sürüm için <b>VirusTotal</b>: 1.0.1 için işaretleyen motor <a href="https://www.virustotal.com/gui/file/0073705e03a2aacb96570c7e9bdb22e325f21ff68097052280e43bc7a51a14ca/detection">0 / 67</a> (SHA-256 <code>0073705e03a2…</code>, <code>.sha256</code> dosyasıyla aynı).</li><li>Exe kod imzalı değil, bu yüzden Windows SmartScreen ilk seferde uyarabilir. Daha fazla bilgi &gt; Yine de çalıştır.</li></ul>
       <h2 id="your-data">Verilerin</h2>

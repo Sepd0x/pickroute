@@ -822,7 +822,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
       <p class="crumbs"><a href="../">Pickroute</a><i aria-hidden="true">/</i><span>É seguro?</span></p>
       <h1>O Pickroute é seguro?</h1>
       <p class="lead">Uma ferramenta que pede admin e muda sua rede deve se explicar. Aqui está o que o Pickroute muda no seu PC, o que ele nunca toca, e como você mesmo pode conferir cada release.</p>
-      <div class="guide-entry"><a class="guide-start" href="#what-it-changes-and-what-it-never-touches">Ler o guia</a><details class="guide-contents"><summary>Nesta página</summary><nav aria-label="Conteúdo do guia"><ol><li><a href="#what-it-changes-and-what-it-never-touches">O que ele muda, e o que nunca toca</a></li><li><a href="#check-your-download">Confira seu download</a></li><li><a href="#your-data">Seus dados</a></li><li><a href="#undo-everything">Desfazer tudo</a></li><li><a href="#faq">FAQ</a></li></ol></nav></details></div>
+      <div class="guide-entry"><a class="guide-start" href="#what-it-changes-and-what-it-never-touches">Ler o guia</a><details class="guide-contents"><summary>Nesta página</summary><nav aria-label="Conteúdo do guia"><ol><li><a href="#what-it-changes-and-what-it-never-touches">O que ele muda, e o que nunca toca</a></li><li><a href="#what-needs-administrator">O que precisa de administrador</a></li><li><a href="#check-your-download">Confira seu download</a></li><li><a href="#your-data">Seus dados</a></li><li><a href="#undo-everything">Desfazer tudo</a></li><li><a href="#faq">FAQ</a></li></ol></nav></details></div>
       <div class="groom" aria-hidden="true"></div>
       <div class="gw-foot">
         <p class="gw-cap">Código público, build do GitHub Actions com atestação, um SHA-256 e uma análise do VirusTotal para cada release.</p>
@@ -853,6 +853,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
           <h2 id="toc-h">Nesta página</h2>
           <ul>
             <li><a href="#what-it-changes-and-what-it-never-touches">O que ele muda, e o que nunca toca</a></li>
+            <li><a href="#what-needs-administrator">O que precisa de administrador</a></li>
             <li><a href="#check-your-download">Confira seu download</a></li>
             <li><a href="#your-data">Seus dados</a></li>
             <li><a href="#undo-everything">Desfazer tudo</a></li>
@@ -863,6 +864,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
     </aside>
     <nav class="gtoc-m" aria-label="Nesta página"><p aria-hidden="true">Nesta página</p><ol>
       <li><a href="#what-it-changes-and-what-it-never-touches">O que ele muda, e o que nunca toca</a></li>
+      <li><a href="#what-needs-administrator">O que precisa de administrador</a></li>
       <li><a href="#check-your-download">Confira seu download</a></li>
       <li><a href="#your-data">Seus dados</a></li>
       <li><a href="#undo-everything">Desfazer tudo</a></li>
@@ -879,6 +881,13 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
           <p class="safe">O Windows avisa uma vez: o .exe ainda não tem assinatura de código. As atualizações são verificadas por assinatura. <a href="#check-your-download">Confira seu download</a></p>
           <p class="req">Windows 10/11 · Android ou iPhone, por cabo USB ou hotspot · usa dados móveis · admin · app em português (e em English, Español, Русский, Türkçe)</p>
       </aside>
+      <h2 id="what-needs-administrator">O que precisa de administrador</h2>
+      <div class="tbl"><table><thead><tr><th scope="col">O que precisa de administrador</th><th scope="col">Por quê</th></tr></thead><tbody>
+<tr><td data-label="O que precisa de administrador">Regras do Firewall do Windows: o bloqueio de regiões e o kill switch</td><td data-label="Por quê">Só administradores podem criá-las ou mudá-las</td></tr>
+<tr><td data-label="O que precisa de administrador">Rotas do Windows e a métrica da conexão do celular (o que passa pelo celular)</td><td data-label="Por quê">Só administradores podem mudá-las</td></tr>
+<tr><td data-label="O que precisa de administrador">A tarefa de Start with Windows</td><td data-label="Por quê">Ela abre o app com os direitos de administrador, sem um aviso do UAC a cada vez</td></tr>
+<tr><td data-label="O que precisa de administrador">A pasta do ADB em <code>C:\ProgramData\CS2IPChanger</code></td><td data-label="Por quê">Feita para que só administradores possam mudá-la, porque o app roda o ADB como administrador</td></tr>
+</tbody></table></div><p>Medir o ping, ler a lista de relays da Valve, as estatísticas de uso, Configs, Accounts e Profiles não precisam de administrador, mas o app é um processo só, então rodam com os mesmos direitos. Hoje ele não os separa.</p><p><b>Confira que o exe foi compilado a partir deste código</b> antes de rodá-lo, com o GitHub CLI: <code>gh attestation verify Pickroute.exe -R Sepd0x/pickroute</code></p>
       <h2 id="check-your-download">Confira seu download</h2>
       <ul><li>Cada release é compilada pelo GitHub Actions a partir do código público e vem com uma <b>atestação de build</b>. Com o GitHub CLI: <code>gh attestation verify Pickroute.exe -R Sepd0x/pickroute</code>.</li><li>Cada exe tem um arquivo <b>SHA-256</b> ao lado na release. No PowerShell: <code>Get-FileHash .\Pickroute.exe</code>, e compare.</li><li><b>Atualizações verificadas por assinatura.</b> O app só instala uma atualização cujo SHA-256 bate com o da release e que é assinada com a chave offline do projeto, com a versão dentro para uma release antiga não voltar sob uma tag nova. A chave não está no GitHub, então só ter acesso ao repositório não basta para empurrar um exe para as cópias instaladas.</li><li><b>VirusTotal</b> para cada release: a 1.0.1 é sinalizada por <a href="https://www.virustotal.com/gui/file/0073705e03a2aacb96570c7e9bdb22e325f21ff68097052280e43bc7a51a14ca/detection">0 de 67 engines</a> (SHA-256 <code>0073705e03a2…</code>, o mesmo do arquivo <code>.sha256</code>).</li><li>O exe não tem assinatura de código, então o Windows SmartScreen pode avisar na primeira vez. Mais informações &gt; Executar assim mesmo.</li></ul>
       <h2 id="your-data">Seus dados</h2>
