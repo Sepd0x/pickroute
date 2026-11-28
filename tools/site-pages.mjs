@@ -218,10 +218,10 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
    (1250 px for the footer from 760 to 999 px, 120 for the last line everywhere) the page got shorter as the end came on
    screen, and on a tablet held upright or a phone in Desktop site the name at the end jumped */
 .gtext{content-visibility:auto;contain-intrinsic-size:auto 3400px}.gfaq{content-visibility:auto;contain-intrinsic-size:auto 19rem}.gmore{content-visibility:auto;contain-intrinsic-size:auto 45rem}footer .fgrid{content-visibility:auto;contain-intrinsic-size:auto 22.6rem}
-@media (min-width:600px){.gmore{contain-intrinsic-size:auto 34.5rem}}@media (min-width:760px){.gmore{contain-intrinsic-size:auto 31rem}footer .fgrid{contain-intrinsic-size:auto 68.9rem}}@media (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 40.4rem}}@media (min-width:1000px){.gtext{contain-intrinsic-size:auto 2100px}.gmore{contain-intrinsic-size:auto 20rem}}.gshot{content-visibility:auto;contain-intrinsic-size:auto 400px}.gtoc-m{content-visibility:auto;contain-intrinsic-size:auto 260px}footer .legal{content-visibility:auto;contain-intrinsic-size:auto 6rem}
+@media (min-width:600px){.gmore{contain-intrinsic-size:auto 34.5rem}}@media (min-width:760px){.gmore{contain-intrinsic-size:auto 31rem}footer .fgrid{contain-intrinsic-size:auto 60.4rem}}@media (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 29.3rem}}@media (min-width:1000px){.gtext{contain-intrinsic-size:auto 2100px}.gmore{contain-intrinsic-size:auto 20rem}}.gshot{content-visibility:auto;contain-intrinsic-size:auto 400px}.gtoc-m{content-visibility:auto;contain-intrinsic-size:auto 260px}footer .legal{content-visibility:auto;contain-intrinsic-size:auto 6rem}
 @media (min-width:600px){footer .legal{contain-intrinsic-size:auto 4.6rem}}@media (min-width:820px){footer .legal{contain-intrinsic-size:auto 3.3rem}}@media (min-width:1000px){footer .legal{contain-intrinsic-size:auto 1.3rem}}
 /* a touch screen: the links are 44 px rows, so the guides list and the footer are taller */
-@media (pointer:coarse){.gmore{contain-intrinsic-size:auto 50rem}}@media (pointer:coarse) and (min-width:600px){.gmore{contain-intrinsic-size:auto 37rem}}@media (pointer:coarse) and (min-width:760px){.gmore{contain-intrinsic-size:auto 32.5rem}footer .fgrid{contain-intrinsic-size:auto 72.9rem}}@media (pointer:coarse) and (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 43.5rem}}
+@media (pointer:coarse){.gmore{contain-intrinsic-size:auto 50rem}}@media (pointer:coarse) and (min-width:600px){.gmore{contain-intrinsic-size:auto 37rem}}@media (pointer:coarse) and (min-width:760px){.gmore{contain-intrinsic-size:auto 32.5rem}footer .fgrid{contain-intrinsic-size:auto 63.3rem}}@media (pointer:coarse) and (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 31.2rem}}
 .gtext h2::before{content:counter(sec,decimal-leading-zero);content:counter(sec,decimal-leading-zero) / "";display:inline-block;width:3.2rem;font:400 .8rem/1 var(--mono);letter-spacing:0;color:var(--ink3);vertical-align:.55em}
 .gtext h2{background:linear-gradient(var(--t-accent),var(--t-accent)) 0 0/3rem 2px no-repeat;counter-increment:sec;color:var(--ink);font:500 clamp(1.7rem,1.1rem + 1.7vw,2.8rem)/1.06 var(--disp);letter-spacing:-.035em;margin:clamp(3.25rem,2.4rem + 2.6vw,5rem) 0 1.2rem;padding-top:clamp(1rem,.8rem + .6vw,1.4rem);border-top:0}
 .gtext h2:first-child{margin-top:0;padding-top:clamp(1rem,.8rem + .6vw,1.4rem)}
@@ -251,6 +251,45 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
   .gtext .tbl{padding:0;border-block:1px solid var(--line)}
   .gtext tbody tr:last-child>*{border-bottom:0}
   .gtext td.us{padding-left:0;background:none;font-weight:500}
+}
+/* the comparison (28 Nov. 2026): its big table takes the column's whole width, up to 58rem; the words keep their 42rem */
+.gtext.wide{max-width:58rem}
+.gtext.wide>:not(.vs){max-width:42rem}
+.gtext .vs td.us{font-weight:400}
+@media (min-width:761px){.gtext .vs table{font-size:.875rem;line-height:1.45;table-layout:fixed}.gtext .vs thead td:first-child,.gtext .vs tbody th{width:8.5rem}.gtext .vs th,.gtext .vs td{padding:.85rem 1rem .85rem 0}}
+.gtext .vs code{font-size:.8125rem;overflow-wrap:normal;font-variant-ligatures:none}.gtext .vs .nb{white-space:nowrap}
+@media (min-width:761px){.gtext .vs .us{padding-left:.9rem}.gtext .vs td.us{background:rgba(var(--t-accent-rgb),.06)}}
+/* its drawing: the same three games, a rule, and what they reach. Boxes and 1 px lines in the page's tokens, flat accent on
+   Pickroute's rule, red cross for blocked and the green square for reached (the app's StatusMark), no picture: it is
+   translated and read with the text */
+.flow{margin:1.75rem 0 1.5rem;display:grid;gap:1rem}
+.fl-panel{padding:1.1rem 1.25rem 1.3rem;border:1px solid var(--line);border-radius:12px;background:var(--t-surface)}
+.fl-h{margin:0 0 1.1rem!important;display:flex;flex-wrap:wrap;gap:.1rem .75rem;align-items:baseline}
+.fl-h b{font:500 1.05rem/1.3 var(--disp);letter-spacing:-.01em}
+.fl-h span{font-size:.875rem;color:var(--ink3)}
+.fl-grid{display:grid;grid-template-columns:max-content minmax(1.25rem,1fr) minmax(0,11rem) minmax(1.25rem,1fr) minmax(max-content,7.5rem);grid-template-rows:repeat(3,minmax(2.6rem,auto));row-gap:.5rem;align-items:center;font-size:.9rem;line-height:1.3}
+.fl-app{grid-column:1;padding:.5rem .75rem;border:1px solid var(--line2);border-radius:6px;background:var(--bg);color:var(--ink);white-space:nowrap}
+.fl-w{grid-column:2/4;height:1px;background:var(--line2)}
+.fl-w.thru{grid-column:2/5;position:relative}
+.fl-w.thru::after{content:"";position:absolute;right:0;top:-3px;width:6px;height:6px;border-top:1px solid var(--line2);border-right:1px solid var(--line2);transform:rotate(45deg)}
+.fl-fw{grid-column:3;position:relative;z-index:1;padding:.55rem .75rem;border:1px solid var(--line2);border-radius:6px;background:var(--t-surface2);color:var(--ink);text-align:center;font-size:.8125rem;line-height:1.35}
+.fl-fw.us{border-color:var(--t-accent)}
+.all .fl-fw{grid-row:1/4;align-self:stretch;display:flex;align-items:center;justify-content:center}
+.one .fl-fw{grid-row:1}
+.fl-grid .r1{grid-row:1}.fl-grid .r2{grid-row:2}.fl-grid .r3{grid-row:3}
+.fl-out{grid-column:5;display:flex;align-items:center;gap:.5rem;padding-left:.6rem;color:var(--ink2);white-space:nowrap}
+.fl-out i{position:relative;flex:none;width:.625rem;height:.625rem}
+.fl-out.ok i{background:var(--t-good);border-radius:2px}
+.fl-out.no{color:var(--ink)}
+.fl-out.no i::before,.fl-out.no i::after{content:"";position:absolute;left:50%;top:-.1rem;bottom:-.1rem;width:2px;margin-left:-1px;background:var(--t-bad);transform:rotate(45deg)}
+.fl-out.no i::after{transform:rotate(-45deg)}
+.flow figcaption{font-size:.875rem;line-height:1.5;color:var(--ink3)}
+@media (max-width:480px){
+  .fl-panel{padding:1rem .9rem 1.1rem;border-radius:16px}
+  .fl-grid{grid-template-columns:max-content minmax(.6rem,1fr) minmax(0,7.5rem) minmax(.6rem,1fr) minmax(max-content,5.75rem);font-size:.8125rem}
+  .fl-app{padding:.45rem .5rem}
+  .fl-fw{padding:.5rem .45rem;font-size:.75rem}
+  .fl-out{padding-left:.4rem;gap:.4rem}
 }
 /* FAQ and related guides */
 .gl .gfaq{max-width:42rem;margin-top:clamp(3.25rem,2.4rem + 2.6vw,5rem);padding:clamp(2rem,1.6rem + 1.4vw,3rem) 0 0;border-top:1px solid var(--line)}
@@ -355,7 +394,8 @@ const req = 'Windows 10/11 · Android or iPhone, by USB cable or hotspot · uses
 // The copy button and the screenshot viewer: the same code as the home page (between its /* shared */ marks).
 const shared = home.match(/\/\* shared \*\/([\s\S]*?)\/\* \/shared \*\//)[1];
 // The footer is the home page's, with its links pointing one folder up.
-const footer = home.match(/<footer>[\s\S]*?<\/footer>/)[0].replace(/(href|src)="(?!https?:|#|\.\.\/)([^"]*)"/g, (m, a, u) => `${a}="../${u.replace(/^\.\//, '')}"`);
+const footerOf = (h) => h.match(/<footer>[\s\S]*?<\/footer>/)[0].replace(/(href|src)="(?!https?:|#|\.\.\/)([^"]*)"/g, (m, a, u) => `${a}="../${u.replace(/^\.\//, '')}"`);
+let footer = footerOf(home);   // taken again once the guides are in their groups (below)
 // The trust line, the same as under the home page's buttons. Facts as in the README (the license isn't open source, so "Public source").
 const checks = `<ul class="checks" aria-label="At a glance"><li>Free</li><li>Public source</li><li>No account</li><li>Doesn't touch cs2.exe</li><li><a href="${VT}">VirusTotal report</a></li></ul>`;
 const safe = (here) => `Windows warns once: the .exe isn't code-signed yet. Updates are checked with a signature. ${here ? '<a href="#check-your-download">Check your download</a>' : '<a href="../is-it-safe/">How to check it</a>'}`;
@@ -419,6 +459,101 @@ const codeTable = `<div class="tbl"><table><thead><tr><th scope="col">What the a
 ${CODE_ROWS.map(([what, where]) => `<tr><td>${what}</td><td>${where.map((w) => inCode(...w)).join(', ')}</td></tr>`).join('\n')}
 </tbody></table></div>`;
 
+// 28 Nov. 2026 (package B4): the other server pickers, read in their code at the commit of the version you download, through
+// GitHub's API, without running any of them (publish/plano-28nov/B-concorrentes.md, outside git; the versions, dates, sizes and
+// stars read again with gh api on 28 Nov.). Every cell that says something about another picker links to its lines (a
+// permanent link: the commit, not main). Pickroute's column is the 1.0.1 release (290f0ae), the version that was compared.
+// Read them again before changing a cell; nothing here was measured yet (benchmarks/windows-region-blocking).
+const AT = {
+  us: 'https://github.com/Sepd0x/pickroute/blob/290f0ae950d6f98b3ac9aaad66c378130c637d7c/',
+  spx: 'https://github.com/FN-FAL113/server-picker-x/blob/29709bfb4defd8b399762ef40ded939bf41884b6/',
+  srt: 'https://github.com/eyyMinda/SteamRouteTool/blob/5f918d71dab99e39f507c349541fee830d5991b3/',
+  crp: 'https://github.com/oqyh/cs2-Region-Picker/blob/b4d5230bca376a514b43a8abea5beefe613dff61/',
+};
+const at = (who, path, from, to) => `${AT[who]}${path}${from ? `#L${from}${to ? `-L${to}` : ''}` : ''}`;
+const lnk = (href, words) => `<a href="${href}">${words}</a>`;
+const mb = (bytes) => `${(bytes / 1048576).toFixed(1)} MB`;
+const SPX_FW = 'ServerPickerX/Services/SystemFirewalls/WindowsFirewallService.cs', SRT_FW = 'SteamRouteTool/Services/FirewallService.cs';
+// [topic, Pickroute, Server Picker X, Steam Route Tool, CS2 Region Picker]
+const VS_ROWS = [
+  ['Who the rule blocks',
+    `${lnk(at('us', 'src/Core/Network/Regions.cs', 292, 299), 'The game\'s exe only')}: one rule per game for <code>cs2.exe</code>, <code>dota2.exe</code> or <code>deadlock.exe</code>. No exe found, no rule`,
+    `${lnk(at('spx', SPX_FW, 44, 54), 'Every program')}: the rule names no program`,
+    `${lnk(at('srt', SRT_FW, 213, 231), 'Every program')}: the rule names no program`,
+    `${lnk(at('crp', 'Firewall.cs', 60, 74), 'Every program')}, outbound and inbound: no <code>-Program</code>`],
+  ['Other programs',
+    'Not touched: Dota 2, Deadlock, Steam and the browser are not in the rule',
+    'Any program that reaches those relays, Dota 2 and Deadlock included',
+    'Any program that reaches those relays, Dota 2 and Deadlock included',
+    'Any program that reaches those relays, Dota 2 and Deadlock included'],
+  ['Rules it writes',
+    'One per game, with every region you turned off',
+    `${lnk(at('spx', SPX_FW, 44, 54), 'One per region')}`,
+    `${lnk(at('srt', SRT_FW, 128, 145), 'Three per region')}: UDP and TCP on the relays' ports, and ICMP`,
+    `${lnk(at('crp', 'Firewall.cs', 60, 74), 'Four per region')}: UDP and TCP, out and in`],
+  ['Stays when the app is closed',
+    `${lnk(at('us', 'src/Core/Network/Firewall.cs', 505, 511), 'Yes')}: closing the app and turning off protection keep it`,
+    'Yes: we found no code that removes the rules on close',
+    `Yes by default; ${lnk(at('srt', 'SteamRouteTool/App.xaml.cs', 68), 'Unblock on exit')} is an option, off by default`,
+    'Yes: we found no code that removes the rules on close'],
+  ['Checks the rule while open',
+    `${lnk(at('us', 'src/Views/MainWindow.Regions.cs', 460, 489), 'Every 30 seconds')}, and puts it back. In 1.0.1 the check ${lnk(at('us', 'src/Core/Network/Firewall.cs', 340, 345), 'lets extra IPs pass')}`,
+    'We found no check that runs while it is open',
+    `No check while open; ${lnk(at('srt', 'SteamRouteTool/ViewModels/RoutesViewModel.cs', 357, 391), 'when it opens')} it reads the firewall and follows what is there`,
+    `${lnk(at('crp', 'Firewall.cs', 84, 91), 'Looks for the rules by name')}, not their addresses. When it runs: not checked`],
+  ['How you undo it',
+    `Allow all (block off) or <code>Pickroute.exe <span class="nb">--restore</span></code>: ${lnk(at('us', 'src/Core/Network/Guard.cs', 995, 1039), 'only the app\'s own rules')}`,
+    `${lnk(at('spx', SPX_FW, 64, 82), 'Unblock removes only its rules')}. A separate ${lnk(at('spx', SPX_FW, 84, 122), 'Reset Firewall')} button (Settings, after a question) runs <code>netsh advfirewall reset</code>, which puts Windows Firewall back to its defaults and removes every rule on the PC`,
+    `${lnk(at('srt', SRT_FW, 72, 77), 'Unblock all')} removes only the rules whose names start with <code>SteamRouteTool-</code>`,
+    `${lnk(at('crp', 'Firewall.cs', 47), 'Turning it off')} removes every <code>CS2RegionPicker_*</code> rule`],
+  ['Valve\'s relay list',
+    `Read at start, on Refresh, and ${lnk(at('us', 'src/Views/MainWindow.Regions.cs', 462, 470), 'every hour')} while regions are off; the rule is rebuilt`,
+    `${lnk(at('spx', 'ServerPickerX/Services/Servers/ServerDefinition.cs', 15), 'Read at start')} and when you switch games; ${lnk(at('spx', 'ServerPickerX/Views/MainWindow.axaml.cs', 264, 276), 'a new revision')} unblocks all and puts your preset back`,
+    `${lnk(at('srt', 'SteamRouteTool/Services/SdrConfigClient.cs', 18), 'Read from Valve')}; ${lnk(at('srt', 'SteamRouteTool/ViewModels/RoutesViewModel.cs', 370, 376), 'new regions')} stay allowed, or blocked with Block new routes`,
+    `${lnk(at('crp', 'MainWindow.xaml.cs', 102), 'Read from Valve')}, CS2 only. How often: not checked`],
+  ['Updates',
+    `${lnk(at('us', 'src/Core/Updater.cs'), 'Downloads and swaps itself')}: a SHA-256 with an ECDSA signature, never an older version`,
+    `${lnk(at('spx', 'ServerPickerX/Services/Versions/VersionService.cs', 50, 81), 'Tells you')} and opens the releases page`,
+    `${lnk(at('srt', 'SteamRouteTool/Services/Updater.cs', 76, 100), 'Downloads and swaps itself')}: the SHA-256 from the same release, no signature`,
+    `${lnk(at('crp', 'Updater.cs', 111, 166), 'Downloads and swaps itself')} with no hash or signature; only files under 200 KB are refused`],
+  ['Exe signed (Authenticode)',
+    'No. Each release has a build attestation from GitHub Actions (<code>gh attestation verify</code>)',
+    `No, ${lnk(at('spx', 'README.md', 42, 43), 'its README says')}`,
+    `No: in the v2.2.1 release run ${lnk('https://github.com/eyyMinda/SteamRouteTool/actions/runs/41755141423', 'the signing steps were skipped')}`,
+    'Not checked'],
+  ['Runs on',
+    'Windows 10 and 11',
+    `${lnk('https://github.com/FN-FAL113/server-picker-x/releases/tag/v1.2.0', 'Windows and Linux')}`,
+    'Windows',
+    'Windows'],
+  ['Licence',
+    `${lnk(at('us', 'LICENSE'), 'All rights reserved')}: the source is public to read`,
+    `${lnk(at('spx', 'LICENSE'), 'GPL-3.0')}`,
+    `${lnk(at('srt', 'LICENSE'), 'GPL-3.0')}`,
+    `${lnk(at('crp', 'LICENSE'), 'GPL-3.0')}`],
+  ['Download',
+    `${mb(rel.size)}, .NET inside`,
+    `${mb(20510256)} (.zip), Linux ${mb(19043503)}`,
+    `${mb(61696470)} with .NET inside, or ${mb(877244)} if the .NET 10 Desktop Runtime is installed`,
+    `${lnk(at('crp', 'CS2RegionPicker.csproj', 17), mb(1057431))}, needs .NET 8`],
+  ['Latest release',
+    `${day(rel.published)} (${rel.version})`,
+    `${lnk('https://github.com/FN-FAL113/server-picker-x/releases/tag/v1.2.0', '25 Aug 2026')} (1.2.0)`,
+    `${lnk('https://github.com/eyyMinda/SteamRouteTool/releases/tag/v2.2.1', '4 Nov 2026')} (2.2.1)`,
+    `${lnk('https://github.com/oqyh/cs2-Region-Picker/releases/tag/1.0.2', '9 Aug 2026')} (1.0.2)`],
+];
+const vsTable = `<div class="tbl vs"><table><thead><tr><td></td><th scope="col" class="us">Pickroute 1.0.1</th><th scope="col">Server Picker X 1.2.0</th><th scope="col">Steam Route Tool 2.2.1</th><th scope="col">CS2 Region Picker 1.0.2</th></tr></thead><tbody>
+${VS_ROWS.map(([topic, us, ...them]) => `<tr><th scope="row">${topic}</th><td class="us">${us}</td>${them.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('\n')}
+</tbody></table></div>`;
+// The drawing (the owner, 28 Nov.: "like the drawings ChatGPT made"): the same three games and the same relays, above a rule with
+// no program, below a rule for cs2.exe. HTML and CSS, not a picture, so it is translated and read like the text around it.
+const flowRow = (r, app, cls, out) => `<span class="fl-app r${r}">${app}</span><span class="fl-w r${r}${cls}" aria-hidden="true"></span><span class="fl-out r${r} ${out === 'Blocked' ? 'no' : 'ok'}"><i aria-hidden="true"></i>${out}</span>`;
+const flow = `<figure class="flow">
+<div class="fl-panel"><p class="fl-h"><b>For every program</b><span>Server Picker X, Steam Route Tool, CS2 Region Picker</span></p><div class="fl-grid all"><span class="fl-fw">Rule with no program</span>${flowRow(1, 'CS2', '', 'Blocked')}${flowRow(2, 'Dota 2', '', 'Blocked')}${flowRow(3, 'Deadlock', '', 'Blocked')}</div></div>
+<div class="fl-panel"><p class="fl-h"><b>For the game's exe only</b><span>Pickroute</span></p><div class="fl-grid one"><span class="fl-fw us">Rule for <code>cs2.exe</code> only</span>${flowRow(1, 'CS2', '', 'Blocked')}${flowRow(2, 'Dota 2', ' thru', 'Reached')}${flowRow(3, 'Deadlock', ' thru', 'Reached')}</div></div>
+<figcaption>The same three games and the same relays, in a region you turned off. Above, a rule that names no program: Windows blocks those relay IPs for every program on the PC. Below, a rule that names <code>cs2.exe</code>: only CS2 loses them.</figcaption>
+</figure>`;
+
 // Each page answers one search and has one job. Facts come from the README and CHANGELOG; keep them in step when the app changes.
 // A question lives on one page only; the home FAQ links here.
 export const pages = [
@@ -432,22 +567,14 @@ export const pages = [
     h1: 'CS2 server picker: how to change your region in CS2, free',
     lead: 'CS2 has no region setting: matchmaking picks the region for you, by ping. The Regions page of Pickroute lists Valve\'s matchmaking regions with the ping of each one, and blocks the ones you turn off. Premier, Competitive, Casual, Deathmatch and Wingman then only find matches in the regions you left on.',
     crop: ['regions', 566, 160, 672, 594, 'The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones over the limit blocked for cs2.exe'],
-    related: ['copy-cs2-config', 'steam-account-switcher', 'is-it-safe'],
+    related: ['cs2-server-picker-comparison', 'copy-cs2-config', 'steam-account-switcher'],
     sections: [
       ['How CS2 picks your region', `<p>When you queue, the game measures your ping to Valve's relays (Steam Datagram Relay) in each region and looks for a match where the ping is good. Max Acceptable Matchmaking Ping, in Settings &gt; Game, only sets the highest ping you accept; it doesn't choose a region.</p><p>So the only way to choose is to make the regions you don't want unreachable. If <code>cs2.exe</code> can't reach a region's relays, CS2 treats that region as unavailable and looks elsewhere. That's what a CS2 region picker or server picker does (people also call it a region changer, region selector, region blocker or region lock: it is the same tool), and it's what the Regions page does, with one Windows Firewall rule.</p>`],
       ['What the Regions page does', `<ul><li><b>The real list from Valve.</b> The regions come from Valve's own relay list (<code>GetSDRConfig</code>, app 730), grouped by city and continent. A city with more than one relay site, like Stockholm, is one row, and turning it off blocks all of them. The last list is saved, so the page works offline.</li><li><b>Ping for each region</b>, measured the way the game will feel it: through the phone while protection is on, through your home connection when it's off or in No phone mode. <a href="../cs2-ping-test/">How to test your ping and read the numbers</a>.</li><li><b>Shortcuts:</b> Only this region, Closest 3, your continent only (Europe only, North America only and so on), Ping under X ms, and Allow all (block off).</li><li><b>One firewall rule, for <code>cs2.exe</code> only.</b> Turned-off regions are blocked on Valve's relay IPs only. Steam, your friends list and community servers are not touched.</li><li><b>Kept up to date.</b> While regions are off, Valve's list is read again every hour, and when it changes the rule is rebuilt, so new relays in a region you turned off are blocked too. After a shortcut, a region Valve adds later stays off as well.</li><li><b>Checked every 30 seconds.</b> If something else removes or changes the rule, the app puts it back, with or without protection.</li></ul>`],
       ['Check it in the code', `<p>Pickroute writes one outbound Windows Firewall rule per game, for that game's exe only, so Steam and everything else are not touched. The rule stays when Pickroute is closed, is read back every 30 seconds while it is open, and comes out with Allow all or <code>Pickroute.exe --restore</code>, without resetting Windows Firewall or touching other rules.</p><p>The source is public, so you don't have to take this page's word for it. Each promise, and the file and function that keep it, on <code>main</code>:</p>${codeTable}<p>The tests for the region rule are in <a href="${REPO}/blob/main/tests/RegionTests.cs"><code>tests/RegionTests.cs</code></a>, and the CI runs them on every change.</p>`],
-      // 12 Nov. 2026 (Search Console: "cs2 server picker", "server picker x", "cs2 mm server picker"): the other pickers, from each
-      // project's own GitHub page (platforms, licence, latest release; the dates read again with gh api on 28 Nov. 2026, the same).
-      // Check them again before changing a row. Pickroute's own date is its latest release, from site/release.json.
-      ['CS2 server pickers compared', `<p>Every CS2 server picker works the same way underneath: Windows Firewall rules that stop the game from reaching Valve's relays (Steam Datagram Relay) in the regions you don't want. None of them changes the game. They differ in where they run, how they keep the relay list up to date and what else they do. Checked on 28 Nov 2026, on each project's own page:</p><div class="tbl"><table><thead><tr><td></td><th scope="col">Runs on</th><th scope="col">Latest release</th><th scope="col">What sets it apart</th></tr></thead><tbody>
-<tr><th scope="row">Pickroute (the Regions page)</th><td class="us">Windows 10 and 11</td><td class="us">${day(rel.published)}</td><td class="us">One rule per game (CS2, Dota 2, Deadlock), for its exe only. Ping for each region, measured the way you'll play. Shortcuts for the closest 3, one continent or a ping limit, and presets you name. Reads Valve's list again every hour.</td></tr>
-<tr><th scope="row"><a href="https://github.com/eyyMinda/SteamRouteTool">Steam Route Tool</a>, by eyyMinda</th><td>Windows</td><td>4 Nov 2026</td><td>Open source (GPL-3.0). Also for Dota 2 and Deadlock.</td></tr>
-<tr><th scope="row"><a href="https://github.com/FN-FAL113/server-picker-x">Server Picker X</a></th><td>Windows and Linux</td><td>25 Aug 2026</td><td>Open source (GPL-3.0). Also for Deadlock and other Steam Datagram Relay games.</td></tr>
-<tr><th scope="row"><a href="https://github.com/FN-FAL113/cs2-server-picker">CS2 Server Picker</a>, by FN-FAL113</th><td>Windows</td><td>14 Mar 2026</td><td>Open source (GPL-3.0), and the one with the most stars on GitHub. Its author now marks it as legacy and points to Server Picker X.</td></tr>
-<tr><th scope="row"><a href="https://github.com/oqyh/cs2-Region-Picker">CS2 Region Picker</a>, by oqyh</th><td>Windows</td><td>9 Aug 2026</td><td>Open source (GPL-3.0). You pick the regions on a world map.</td></tr>
-<tr><th scope="row"><a href="https://github.com/Jyben/cs2-mm-server-picker">CS2 MM Server Picker</a>, by Jyben</th><td>Windows and Linux</td><td>3 Oct 2024</td><td>Source on GitHub, with builds for Windows and Linux.</td></tr>
-</tbody></table></div><p>On Linux, use Server Picker X. On Windows, Pickroute's Regions page is the quick way: open it, turn off the regions you don't want and close the app; the rule stays without the app open, and you don't need a phone for it. The block only touches cs2.exe, you see the ping of each region before you choose, and the rest of the app (the Steam account switcher, the config manager and your phone's IP on community servers) is there if you want it.</p>`],
+      // 12 Nov. 2026 (Search Console: "cs2 server picker", "server picker x", "cs2 mm server picker"); 28 Nov. 2026 (B4): the table
+      // moved to its own page, read in each picker's code; here a summary keeps the anchor llms.txt and old links point to.
+      ['CS2 server pickers compared', `<p>Every CS2 server picker works the same way underneath: Windows Firewall rules that stop the game from reaching Valve's relays (Steam Datagram Relay) in the regions you don't want. None of them changes the game. Where they differ most is the program the rule is for: Server Picker X, Steam Route Tool and CS2 Region Picker block the relays for every program on the PC, Dota 2 and Deadlock included, and Pickroute for the game's exe only. Checked on 28 Nov 2026 in each one's code: <a href="../cs2-server-picker-comparison/">CS2 server pickers compared</a>, with the lines of code, a drawing of the two ways to block, and where the others are the better pick (Linux, open source, a smaller download).</p>`],
       ['Do it by hand, without the app', `<p>You can build the same block yourself with Windows Firewall:</p><ol><li>Open Valve's relay list for CS2: <code>https://api.steampowered.com/ISteamApps/GetSDRConfig/v1/?appid=730</code>. Each site (a "pop", like <code>fra</code> for Frankfurt) lists the IPs of its relays.</li><li>Open Windows Defender Firewall with Advanced Security and add an Outbound rule: Program, the path to <code>cs2.exe</code> (in <code>steamapps\\common\\Counter-Strike Global Offensive\\game\\bin\\win64</code>), Block the connection.</li><li>In the rule's Scope, add the relay IPs of every region you don't want as remote IP addresses.</li></ol><p>It works, but it's dozens of IPs, some cities have more than one pop (Stockholm has two; Frankfurt, Vienna and London also have a partner's relays), and Valve changes the list from time to time, so a rule made by hand goes out of date. You also don't see the ping of each region. The app reads the list, groups the pops by city, shows the ping and rebuilds the rule when Valve changes it.</p>`],
       ['Things to know', `<ul><li>Changes apply at once, and CS2 measures the regions again on its next start. Don't change them during a match.</li><li>Blocking too much means long queues or no match at all, and Premier can take longer. Leave a few regions on; the app won't let you turn them all off.</li><li>CS2's Max Acceptable Matchmaking Ping still counts. If it's lower than the ping of your slowest region left on, CS2 never uses that region, and the page tells you which number to set.</li><li>Windows Firewall has to be on. If it's off, the page says the rule is in place but not enforced until the Firewall is back on.</li><li>It works with or without the phone. Regions don't depend on protection: they stay off until you click Allow all (block off).</li><li>Still landing in a region you turned off? <a href="../cs2-server-picker-not-working/">What to check when a server picker doesn't work</a>. The same page works for <a href="../dota-2-deadlock-region-picker/">Dota 2 and Deadlock</a>.</li></ul>`],
     ],
@@ -476,6 +603,40 @@ export const pages = [
       ['Does a server picker lower my ping?', 'It doesn\'t make any server faster. It keeps matchmaking away from regions that are far from you, so you stop landing on high-ping servers. The Regions page shows the ping of each region, so you know what you are choosing.'],
       ['Does it change community servers or my friends list?', 'No. The rule only covers cs2.exe and only Valve\'s relay IPs. Community servers, Steam and friends work as before.'],
       ['How do I undo it?', 'Click Allow all (block off) on the Regions page. Running the app with --restore, or tools/restore.cmd, also removes every rule the app made. Turn off protection and No phone mode leave the region rule on.'],
+    ],
+  },
+  {
+    // 28 Nov. 2026 (package B4, the owner: "one more guide comparing with the others, with drawings like ChatGPT's"): the
+    // server pickers read in their code (VS_ROWS above). No scores and no measured numbers until the benchmark has been run.
+    slug: 'cs2-server-picker-comparison',
+    title: 'Server Picker X vs Steam Route Tool vs Pickroute (CS2)',
+    desc: 'Four CS2 server pickers read in their code: which programs each firewall rule blocks, how to undo it, updates, size, licence, and where the others win.',
+    nav: 'Server pickers compared',
+    blurb: 'How each one blocks, read in its code.',
+    eyebrow: 'CS2 server picker comparison',
+    h1: 'CS2 server pickers compared, from their code',
+    lead: "Pickroute, Server Picker X, Steam Route Tool and CS2 Region Picker all pick your CS2 regions with Windows Firewall rules. What differs is what those rules block: three of them block Valve's relays for every program on the PC, Pickroute for the game's exe only. This page links each claim to the lines of code, and says where the others are the better pick.",
+    crop: ['regions', 566, 160, 672, 594, 'The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones over the limit blocked for cs2.exe'],
+    related: ['cs2-region-picker', 'cs2-server-picker-not-working', 'dota-2-deadlock-region-picker'],
+    article: true,
+    sections: [
+      ['Who wrote this, and what was checked', `<p>This page is written by Sepd0x, who makes Pickroute, so it is one side's page. To make it something you can check, every cell that says something about another picker links to the lines of its code, at the commit of the version you download today. Where we did not check something, the cell says so. There are no scores and no measured numbers here: the measurements on a PC with CS2 are not done yet.</p><p>Read on 28 Nov 2026 through GitHub, without running any of them:</p><div class="tbl"><table><thead><tr><td></td><th scope="col">Version read</th><th scope="col">Released</th><th scope="col">Commit</th><th scope="col">Stars on 28 Nov 2026</th></tr></thead><tbody>
+<tr><th scope="row"><a href="${REPO}">Pickroute</a>, by Sepd0x</th><td>1.0.1</td><td>27 Nov 2026</td><td><a href="https://github.com/Sepd0x/pickroute/tree/290f0ae950d6f98b3ac9aaad66c378130c637d7c"><code>290f0ae</code></a></td><td>15</td></tr>
+<tr><th scope="row"><a href="https://github.com/FN-FAL113/server-picker-x">Server Picker X</a>, by FN-FAL113</th><td>1.2.0</td><td>25 Aug 2026</td><td><a href="https://github.com/FN-FAL113/server-picker-x/tree/29709bfb4defd8b399762ef40ded939bf41884b6"><code>29709bf</code></a></td><td>209</td></tr>
+<tr><th scope="row"><a href="https://github.com/eyyMinda/SteamRouteTool">Steam Route Tool</a>, by eyyMinda</th><td>2.2.1</td><td>4 Nov 2026</td><td><a href="https://github.com/eyyMinda/SteamRouteTool/tree/5f918d71dab99e39f507c349541fee830d5991b3"><code>5f918d7</code></a></td><td>6</td></tr>
+<tr><th scope="row"><a href="https://github.com/oqyh/cs2-Region-Picker">CS2 Region Picker</a>, by oqyh</th><td>1.0.2</td><td>9 Aug 2026</td><td><a href="https://github.com/oqyh/cs2-Region-Picker/tree/b4d5230bca376a514b43a8abea5beefe613dff61"><code>b4d5230</code></a></td><td>5</td></tr>
+</tbody></table></div><p>Two more are often named, and their code was not read for this page: <a href="https://github.com/FN-FAL113/cs2-server-picker">CS2 Server Picker</a> by FN-FAL113 (2.5.1, 14 Mar 2026; its author marks it as legacy and points to Server Picker X) and <a href="https://github.com/Jyben/cs2-mm-server-picker">CS2 MM Server Picker</a> by Jyben (1.2.3, 3 Oct 2024).</p>`],
+      ['How each one blocks', `<p>A server picker makes the regions you don't want unreachable: a Windows Firewall rule blocks the IPs of Valve's relays there (Steam Datagram Relay). What differs is the program the rule is for. Dota 2 and Deadlock use the same relays as CS2: on 28 Nov 2026 all 175 relay IPs in Dota 2's list and all 151 in Deadlock's were also in CS2's list (Valve's <code>GetSDRConfig</code>).</p>${flow}<p>Server Picker X, Steam Route Tool and CS2 Region Picker write rules that name no program, so Windows applies them to every program on the PC (CS2 Region Picker blocks the same IPs inbound too). Pickroute writes one rule per game that names the game's exe, so a CS2 rule changes nothing for Dota 2, Deadlock, Steam or your browser. None of the four changes the game itself.</p>`],
+      ['Side by side', `<p>Each link goes to the lines of that picker's code at the version above. "Not checked" means we did not find it in the code, not that it is missing.</p>${vsTable}<p>Pickroute's own weak spot is in the table too: in 1.0.1 the 30-second check lets extra IPs in the rule pass. The code on <code>main</code> checks the rule exactly, and that comes with the next release.</p>`],
+      ['Where the others are the better pick', `<ul><li><b>Linux.</b> Server Picker X has a Linux build. Pickroute, Steam Route Tool and CS2 Region Picker are for Windows only.</li><li><b>Open source.</b> Server Picker X, Steam Route Tool and CS2 Region Picker are GPL-3.0: you can change the code and share your build. Pickroute's source is public to read, but its licence is All rights reserved.</li><li><b>A smaller download.</b> Steam Route Tool's small exe is ${mb(877244)} (it needs the .NET 10 Desktop Runtime) and CS2 Region Picker is ${mb(1057431)} (it needs .NET 8). Pickroute.exe is ${mb(rel.size)} because .NET is inside, so it needs nothing else.</li><li><b>More years and more stars.</b> Server Picker X has 209 stars on GitHub and Pickroute 15. The same author's older CS2 Server Picker, from June 2023, has 629, and CS2 MM Server Picker has been around since June 2019, from the CS:GO days, with 241.</li><li><b>Only CS2 on your PC?</b> If no other program you use talks to Valve's relays, a rule for every program blocks the same thing for CS2 as a rule for <code>cs2.exe</code>.</li></ul>`],
+      ['Run the test yourself', `<p>You can see what any picker wrote without a script: open <code>wf.msc</code> &gt; Outbound Rules, open the picker's rule and look at Programs and Services. "All programs that meet the specified conditions" means every program; "This program" with a path means one exe.</p><p>The scripts for the full test are in the repository, in <a href="${REPO}/tree/main/benchmarks/windows-region-blocking"><code>benchmarks/windows-region-blocking</code></a>: <code>snapshot.ps1</code> saves every outbound block rule with its program and addresses to a CSV and changes nothing, and <code>compare.ps1</code> says, for each new rule, whether it blocks every program or only <code>cs2.exe</code>. The steps are in <code>methodology.md</code>: a snapshot before, after Pickroute, after each other picker, and back. Our measurements on a PC with CS2 are not published yet. When they are, they go on this page with the CSV, and the cells that only quote the code today will say what was measured.</p>`],
+    ],
+    faq: [
+      ['What is the best CS2 server picker?', 'It depends on what you need, and this page is written by Pickroute\'s author. On Linux, Server Picker X. If you want GPL source you can change, Server Picker X, Steam Route Tool or CS2 Region Picker. If you want the block to touch cs2.exe only, so Dota 2, Deadlock and the rest of the PC keep every relay, Pickroute: of the four, it is the only one whose rule names the game\'s exe.'],
+      ['Server Picker X vs Pickroute: what is the difference?', 'Both block Valve\'s relays with Windows Firewall. Server Picker X writes one rule per region that names no program, so every program loses those relays, and it runs on Windows and Linux under GPL-3.0. Pickroute writes one rule per game for that game\'s exe, checks it every 30 seconds while it is open and updates itself with a signed checksum; it is for Windows only, with public source under All rights reserved.'],
+      ['Is there a Steam Route Tool alternative?', 'Yes. Server Picker X and CS2 Region Picker work the same way, with rules for every program, and the Regions page of Pickroute does it with one rule for the game\'s exe only, for CS2, Dota 2 and Deadlock. Steam Route Tool\'s small exe is the smallest download of the four.'],
+      ['Does a server picker block other games too?', 'One whose rule names no program does: Dota 2 and Deadlock use the same relays as CS2, so blocking a CS2 region that way blocks it for them too. Pickroute\'s rule names cs2.exe, so the other games are not touched.'],
+      ['How can I see which programs a picker\'s rule blocks?', 'Open wf.msc > Outbound Rules, open the picker\'s rule and look at Programs and Services. "All programs that meet the specified conditions" means every program; "This program" with a path means one exe.'],
     ],
   },
   {
@@ -800,11 +961,11 @@ export const pages = [
     h1: 'CS2 server picker not working? What to check, in order',
     lead: "Every CS2 server picker blocks Valve's relays in the regions you don't want with Windows Firewall rules. When you still land in a region you blocked, or the queue never finds a match, something is in the way of those rules. Go through this page in order: the first three checks fix most cases.",
     crop: ['regions', 566, 160, 672, 594, 'The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones over the limit blocked for cs2.exe'],
-    related: ['cs2-region-picker', 'cs2-ping-test', 'is-it-safe'],
+    related: ['cs2-region-picker', 'cs2-server-picker-comparison', 'cs2-ping-test'],
     sections: [
       ['Check these three first', `<ol><li><b>Windows Firewall is on.</b> Block rules only count while Windows Firewall is on for the network you are on (Windows calls it a profile: Domain, Private or Public). Open Windows Security &gt; Firewall &amp; network protection: the profile marked active has to say the firewall is on. Some antivirus suites turn it off and use a firewall of their own; then Windows' rules do nothing. The Regions page of Pickroute reads the firewall's state and says "Windows Firewall is off" when the block is in place but not enforced.</li><li><b>CS2 started after the change.</b> CS2 measures the regions when it starts, so a CS2 that was already open keeps the ones it measured. Close it completely and start it again, between matches.</li><li><b>Max Acceptable Matchmaking Ping.</b> In CS2, Settings &gt; Game. If it is lower than the ping of the slowest region you left on, CS2 never uses that region, and with few regions left that can mean no match at all. The Regions page tells you the number to set: "Your slowest allowed region is ... In CS2, open Settings &gt; Game and set Max Acceptable Matchmaking Ping to ... or more."</li></ol>`],
       ['Still in a region you blocked?', `<ul><li><b>The rule is for the wrong exe.</b> A firewall rule covers one program path. If CS2 is in another Steam library or moved to another drive, a rule made for the old path blocks nothing. Pickroute looks for the game's exe in your Steam libraries and makes the rule for the one it finds.</li><li><b>The relay list is old.</b> Valve adds and changes relays. A rule typed in by hand, or a picker that doesn't read the list again, misses the new ones, and the game reaches the region through them. While regions are off, Pickroute reads Valve's list again every hour and rebuilds the rule when it changes.</li><li><b>Something removed the rule.</b> Another tool, a firewall reset or a Windows update can take rules out. Pickroute checks its rule every 30 seconds and puts it back.</li><li><b>A match through a relay you allow.</b> Valve can still send a match to a blocked region through a relay you left on, because then the game never talks to the blocked relays at all. No server picker can stop that one. The app says so under the list.</li></ul>`],
-      ['No match, or very long queues', `<ul><li><b>Too few regions left on.</b> Fewer regions means fewer players to match with, and Premier can take longer. Turn a few more on, or use Closest 3 or Ping under X ms instead of Only this region. Pickroute won't let you turn them all off.</li><li><b>Rules from another picker.</b> Two server pickers at once each keep their own rules, and turning regions on in one doesn't remove what the other blocks. Use one. To see what is there, open <code>wf.msc</code> &gt; Outbound Rules and sort by name: Pickroute's rules start with "Pickroute -", and Allow all (block off) on the Regions page, or <code>Pickroute.exe --restore</code>, removes them.</li><li><b>Max Acceptable Matchmaking Ping too low.</b> See the first section: it caps every region, the ones you left on too.</li></ul>`],
+      ['No match, or very long queues', `<ul><li><b>Too few regions left on.</b> Fewer regions means fewer players to match with, and Premier can take longer. Turn a few more on, or use Closest 3 or Ping under X ms instead of Only this region. Pickroute won't let you turn them all off.</li><li><b>Rules from another picker.</b> Two server pickers at once each keep their own rules, and turning regions on in one doesn't remove what the other blocks. Use one. To see what is there, open <code>wf.msc</code> &gt; Outbound Rules and sort by name: Pickroute's rules start with "Pickroute -", and Allow all (block off) on the Regions page, or <code>Pickroute.exe --restore</code>, removes them. How the other pickers name their rules and remove them: <a href="../cs2-server-picker-comparison/">CS2 server pickers compared</a>.</li><li><b>Max Acceptable Matchmaking Ping too low.</b> See the first section: it caps every region, the ones you left on too.</li></ul>`],
       ['Check the block yourself', `<ol><li>On the Regions page, under the list: how many regions CS2 can play in, and "Block is on. Only CS2 is affected."</li><li>In <code>wf.msc</code> &gt; Outbound Rules: the rule "Pickroute - CS2 regions turned off" is enabled, its action is Block, its program is the <code>cs2.exe</code> you play with, and its scope lists remote IPs.</li><li>Start CS2 and queue. On the scoreboard (the Tab key) the Ping column shows your ping to the server you got, which should match a region you left on.</li></ol><p>The same checks work for Dota 2 and Deadlock, each with its own rule (<a href="../dota-2-deadlock-region-picker/">Dota 2 and Deadlock region picker</a>).</p>`],
     ],
     faq: [
@@ -830,7 +991,7 @@ export const pages = [
     crop: ['regions', 566, 160, 672, 594, 'The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones over the limit blocked for the game'],
     related: ['cs2-region-picker', 'cs2-server-picker-not-working', 'cs2-ping-test'],
     sections: [
-      ['How it works for each game', `<ul><li><b>Each game's own list.</b> The regions come from Valve's relay list for that game (<code>GetSDRConfig</code>, app 570 for Dota 2 and app 1422450 for Deadlock), grouped by city and continent. On 19 Nov 2026 the list had 30 regions for Dota 2 and 29 for Deadlock.</li><li><b>One rule per game, for its exe only.</b> Dota 2's turned-off regions are blocked for <code>dota2.exe</code> and Deadlock's for <code>deadlock.exe</code>, on Valve's relay IPs only, with the rules "Pickroute - Dota 2 regions turned off" and "Pickroute - Deadlock regions turned off". Steam, your friends list and your other games are not touched.</li><li><b>Separate from CS2.</b> Each game keeps its own regions, ping limit and presets. Turning regions off for Dota 2 changes nothing in CS2 or Deadlock.</li><li><b>Found where it is installed.</b> The app looks for the game in your Steam libraries.</li></ul>`],
+      ['How it works for each game', `<ul><li><b>Each game's own list.</b> The regions come from Valve's relay list for that game (<code>GetSDRConfig</code>, app 570 for Dota 2 and app 1422450 for Deadlock), grouped by city and continent. On 19 Nov 2026 the list had 30 regions for Dota 2 and 29 for Deadlock.</li><li><b>One rule per game, for its exe only.</b> Dota 2's turned-off regions are blocked for <code>dota2.exe</code> and Deadlock's for <code>deadlock.exe</code>, on Valve's relay IPs only, with the rules "Pickroute - Dota 2 regions turned off" and "Pickroute - Deadlock regions turned off". Steam, your friends list and your other games are not touched. A server picker whose rule names no program blocks Dota 2 and Deadlock too when you turn off a CS2 region, because the three games use the same relays (<a href="../cs2-server-picker-comparison/">CS2 server pickers compared</a>).</li><li><b>Separate from CS2.</b> Each game keeps its own regions, ping limit and presets. Turning regions off for Dota 2 changes nothing in CS2 or Deadlock.</li><li><b>Found where it is installed.</b> The app looks for the game in your Steam libraries.</li></ul>`],
       ['Things to know', `<ul><li>Change regions between matches. If the game keeps using the previous regions, restart it.</li><li>Leaving too few regions on can make the queue longer.</li><li>Only the game's access to Valve's relays changes. Valve can still send a match to a blocked region through a relay you allow.</li><li>Windows Firewall has to be on. If it's off, the block is in place but not enforced (<a href="../cs2-server-picker-not-working/">what to check when a server picker doesn't work</a>).</li><li>It works with or without the phone, like the CS2 regions.</li></ul>`],
     ],
     howto: { h: 'How to pick your Dota 2 or Deadlock regions, step by step', id: 'pick-your-regions-step-by-step', steps: [
@@ -879,6 +1040,45 @@ export const pages = [
 
 const bySlug = Object.fromEntries(pages.map((p) => [p.slug, p]));
 
+// 28 Nov. 2026 (B6, the owner: "organise and balance it, so things are better organised"): the guides in four groups, in this
+// order everywhere: the home's list and the footer (below), README.md > Guides, site/llms.txt > Guides and each guide's
+// related guides (sorted by it). No address changes. tools/site-seo.test.mjs checks that all five follow it.
+export const GROUPS = [
+  ['Server picker', ['cs2-region-picker', 'cs2-server-picker-comparison', 'cs2-server-picker-not-working', 'cs2-ping-test', 'dota-2-deadlock-region-picker']],
+  ['Community servers over mobile data', ['change-ip-with-phone', 'cs2-iphone-hotspot', 'cs2-mobile-data', 'hide-ip-cs2', 'cs2-ip-ban']],
+  ['Accounts and configs', ['steam-account-switcher', 'steam-profile-editor', 'copy-cs2-config', 'cs2-config-file-location']],
+  ['The app', ['is-it-safe', 'screenshots']],
+];
+const ORDER = GROUPS.flatMap(([, slugs]) => slugs);
+{
+  const loose = pages.map((p) => p.slug).filter((s) => !ORDER.includes(s)), gone = ORDER.filter((s) => !bySlug[s]);
+  if (loose.length || gone.length) throw new Error(`GROUPS: ${loose.length ? `no group for ${loose.join(', ')}` : ''}${gone.length ? ` no page for ${gone.join(', ')}` : ''}`);
+}
+for (const p of pages) p.related.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+// The home's list and the footer are written by hand (their words are the home's own); the build puts their rows in the
+// groups' order, numbers the home's rows 01, 02, ... and gives each group its heading. A new guide needs its row by hand
+// first: in the home's list (title, line and data-peek) and in the footer.
+{
+  const file = join(site, 'index.html');
+  let s = readText(file);
+  const listRe = /<!--guides-->[\s\S]*?<!--\/guides-->|<ul class="guides">[\s\S]*?<\/ul>/;
+  const list = s.match(listRe)?.[0];
+  if (!list) throw new Error('site/index.html: the guides list is missing');
+  const rows = Object.fromEntries([...list.matchAll(/<li data-peek="[^"]*">[\s\S]*?<\/li>/g)].map((m) => [m[0].match(/<a href="([^"/]+)\/">/)[1], m[0]]));
+  const footRe = /<nav aria-labelledby="f2">[\s\S]*?<\/nav>/;
+  const foot = s.match(footRe)?.[0];
+  if (!foot) throw new Error('site/index.html: the footer\'s Guides list is missing');
+  const links = Object.fromEntries([...foot.matchAll(/<li><a href="([^"/]+)\/">([^<]+)<\/a><\/li>/g)].map((m) => [m[1], m[0]]));
+  const no = ORDER.filter((g) => !rows[g] || !links[g]);
+  if (no.length) throw new Error(`site/index.html: no row for ${no.join(', ')} in the home's list or the footer (add it by hand: its title, its line and its data-peek)`);
+  let n = 0;
+  const groups = GROUPS.map(([name, slugs], i) => `\n        <div class="gset"><h3 id="gset-${i + 1}">${name}</h3><ul class="guides" aria-labelledby="gset-${i + 1}">${slugs.map((g) => `\n          ${rows[g].replace(/<span class="n">\d+<\/span>/, `<span class="n">${String(++n).padStart(2, '0')}</span>`)}`).join('')}\n        </ul></div>`).join('');
+  s = s.replace(listRe, `<!--guides--><div class="gsets">${groups}\n      </div><!--/guides-->`)
+    .replace(footRe, `<nav aria-labelledby="f2"><h3 id="f2">Guides</h3><ul class="fgroups">${GROUPS.map(([name, slugs]) => `<li><h4>${name}</h4><ul>${slugs.map((g) => links[g]).join('')}</ul></li>`).join('')}</ul></nav>`);
+  put(file, s);
+  footer = footerOf(s);
+}
+
 // The page's sections, with the how-to (if any) after the first one.
 const sectionsOf = (p) => p.howto
   ? [p.sections[0], [p.howto.h, `<ol class="howto">${p.howto.steps.map(([n, t, html], i) => `<li id="step-${i + 1}"><b>${esc(n)}.</b> ${html || esc(t)}</li>`).join('')}</ol>`, p.howto.id], ...p.sections.slice(1)]
@@ -895,6 +1095,7 @@ const SIG = {
   'steam-account-switcher': ['8/8', 'Accounts', 'Example', 'From the Accounts page of the app, with example names.'],
   'copy-cs2-config': ['7', 'Settings that differ between two accounts', 'Example', 'From Compare on the Configs page of the app.'],
   'cs2-region-picker': ['8/30', 'Regions CS2 can play in', 'Example', 'From the Regions page of the app.'],
+  'cs2-server-picker-comparison': ['1', 'Program the CS2 rule blocks', 'cs2.exe', 'The three other pickers we read write rules that name no program: every program.'],
   'cs2-ping-test': ['38 ms', 'Ping to the closest region', 'Example', 'From the Regions page of the app. Example values only.'],
   'cs2-config-file-location': ['4', 'Config files CS2 keeps per account', 'The ones the app copies', 'From the Configs page of the app.'],
   'steam-profile-editor': ['6/8', 'Accounts picked for one template', 'Example', 'From the Profiles page of the app, with example names.'],
@@ -915,6 +1116,7 @@ const WORLD = {
   'steam-account-switcher': ['accounts', "Example: the account banned on that server is skipped and the next one logs in, with no password typed.", 'Play it again'],
   'copy-cs2-config': ['configs', "Example: binds, crosshair, settings, video and HUD go to another account, with a backup of each change.", 'Play it again'],
   'cs2-region-picker': ['regions', "Example: the regions you turn off go dark, blocked for cs2.exe only; CS2 matches in the ones left on.", 'Play it again'],
+  'cs2-server-picker-comparison': ['regions', "Example: the regions you turn off go dark, blocked for cs2.exe only; CS2 matches in the ones left on.", 'Play it again'],
   'cs2-ping-test': ['regions', "Example: each region with its ping; the far ones go dark when you turn them off.", 'Play it again'],
   'cs2-config-file-location': ['configs', "Example: binds, crosshair, settings, video and HUD go to another account, with a backup of each change.", 'Play it again'],
   'steam-profile-editor': ['profiles', "Example: one template goes onto the accounts you pick, one after another, after a preview.", 'Play it again'],
@@ -938,6 +1140,12 @@ function render(p, modified) {
         isPartOf: { '@id': `${BASE}#website` }, about: { '@id': `${BASE}#app` }, author: { '@id': `${BASE}#author` },
         datePublished: firstAdded(`site/${p.slug}/index.html`), dateModified: modified,
         breadcrumb: { '@id': `${url}#crumbs` }, primaryImageOfPage: { '@type': 'ImageObject', url: image, width: 1240, height: 800, caption: imageAlt } },
+      // a page written as an article (the comparison): who wrote it, when, and the programs it is about
+      ...(p.article ? [{ '@type': 'TechArticle', '@id': `${url}#article`, headline: p.h1, description: p.desc, inLanguage: 'en',
+        author: { '@id': `${BASE}#author` }, datePublished: firstAdded(`site/${p.slug}/index.html`), dateModified: modified,
+        mainEntityOfPage: { '@id': `${url}#page` }, about: { '@id': `${BASE}#app` },
+        mentions: [['Server Picker X', 'https://github.com/FN-FAL113/server-picker-x'], ['Steam Route Tool', 'https://github.com/eyyMinda/SteamRouteTool'], ['CS2 Region Picker', 'https://github.com/oqyh/cs2-Region-Picker']]
+          .map(([name, u]) => ({ '@type': 'SoftwareApplication', name, url: u, operatingSystem: name === 'Server Picker X' ? 'Windows, Linux' : 'Windows', applicationCategory: 'UtilitiesApplication' })) }] : []),
       // The author once more here, so the page's own JSON-LD says who wrote it (a search engine doesn't follow an @id to another page).
       { '@type': 'Person', '@id': `${BASE}#author`, name: 'Sepd0x', url: 'https://github.com/Sepd0x' },
       { '@type': 'BreadcrumbList', '@id': `${url}#crumbs`, itemListElement: [
@@ -1118,7 +1326,7 @@ ${style}
       ${toc.map(([id, h]) => `<li><a href="#${id}">${esc(h)}</a></li>`).join('\n      ')}
     </ol></nav>
     <div class="gshot">${shot}</div>
-    <article class="gtext">
+    <article class="gtext${p.article ? ' wide' : ''}">
 ${sections.map(([h, html, id], i) => `      <h2 id="${id || slug(h)}">${esc(h)}</h2>
       ${steps(labelTables(html))}${i ? '' : `
       <aside class="gget gcard" aria-label="Download">

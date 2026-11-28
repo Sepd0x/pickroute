@@ -461,6 +461,13 @@ footer{position:relative;border-top:1px solid var(--line);color:var(--ink3);font
 .fstat i{width:.5rem;height:.5rem;border-radius:2px;background:var(--t-good)}
 footer nav h3{font:500 .9rem/1.4 var(--sans);color:var(--ink);margin:0 0 1rem}
 footer nav ul{list-style:none;margin:0;padding:0;display:grid;gap:0}
+/* the guides in their four groups (28 Nov. 2026): two groups side by side, each with its name over its links */
+.fgrid{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(0,2.2fr) minmax(0,.8fr)}
+footer nav ul.fgroups{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem 2rem}
+/* a group's name and its links are two rows shared across the columns, so a name on two lines (Russian) keeps the links level */
+footer nav ul.fgroups>li{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:0}
+footer nav ul.fgroups>li>ul{align-content:start}
+footer nav h4{font:500 .8125rem/1.4 var(--sans);color:var(--ink2);margin:0 0 .2rem}
 footer a{color:var(--ink3);text-decoration:none;transition:color .15s;display:inline-block;padding-block:.55rem}
 @media (hover:hover){footer a:hover{color:var(--ink)}}
 /* the name at the very end: its outline lit in the app's three colors, a packet of light that runs through the letters,
@@ -487,7 +494,7 @@ footer a{color:var(--ink3);text-decoration:none;transition:color .15s;display:in
 @keyframes wm-pk{to{stroke-dashoffset:-864}}
 .wm-spot{transition:opacity .4s;opacity:0}.wm-near .wm-spot{opacity:1}
 .legal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem 2rem;padding-block:1.6rem 2.2rem;font-size:.84rem}
-@media (max-width:900px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.fbrand{grid-column:1/-1}}
+@media (max-width:900px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.fbrand{grid-column:1/-1}.fgrid nav[aria-labelledby=f2]{grid-column:1/-1;order:3}}
 @media (max-width:420px){.fgrid{grid-template-columns:minmax(0,1fr)}}
 /* a phone (6 Nov.): the footer in two columns, Product and Project side by side and the guides two to a row, every link
    still there and a full 44 px row to tap. One column of twenty links was a fifth of a guide page */
@@ -496,6 +503,8 @@ footer a{color:var(--ink3);text-decoration:none;transition:color .15s;display:in
   .fbrand p{margin:.6rem 0 .8rem}
   .fgrid nav[aria-labelledby=f2]{grid-column:1/-1;order:3}
   .fgrid nav[aria-labelledby=f2] ul{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1rem}
+  .fgrid nav[aria-labelledby=f2] ul.fgroups{grid-template-columns:minmax(0,1fr);row-gap:.9rem}
+  footer nav h4{margin:0}
   footer nav h3{margin-bottom:.35rem}
   footer nav li a{display:flex;align-items:center;min-height:44px;padding-block:.35rem;line-height:1.3}
   .wordmark{margin-top:2rem}
@@ -811,6 +820,12 @@ code{font-size:max(12px,.86em)}
 .setup-foot p{margin:0;color:var(--ink3);font-size:.9rem}
 .setup-foot a{color:var(--ink2)}
 /* guides and FAQ */
+/* 28 Nov. 2026 (B6): the guides in four groups; each group is a short label after the 20 px accent line of the guides' own
+   headings, then its rows. The rows are numbered 01 to 16 across the groups (tools/site-pages.mjs puts them in order) */
+.gsets{margin-top:clamp(1.75rem,1.2rem + 1.4vw,2.75rem)}
+.gset+.gset{margin-top:clamp(2.5rem,1.9rem + 1.6vw,3.75rem)}
+.gset h3{display:flex;align-items:center;gap:.75rem;margin:0 0 1rem;font:500 1rem/1.35 var(--sans);letter-spacing:0;color:var(--ink)}
+.gset h3::before{content:"";flex:none;width:1.25rem;height:2px;background:var(--t-accent)}
 ul.guides{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 ul.guides li{position:relative;display:grid;grid-template-columns:3.5rem minmax(0,1.2fr) minmax(0,1fr) 1.4rem;gap:1.5rem;align-items:baseline;padding:1.45rem 0;border-bottom:1px solid var(--line)}
 ul.guides li::before{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--t-accent);transform:scaleX(0);transform-origin:left;transition:transform .6s var(--ease-out)}
@@ -1523,23 +1538,32 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
   <section id="guides" class="solid" aria-labelledby="guides-h">
     <div class="wrap">
       <h2 class="rv" id="guides-h">Rehberler. <span class="m">Her iş için bir sayfa.</span></h2>
-      <ul class="guides">
-        <li data-peek="198.51.100.23|Sunucuların gördüğü IP, örnek"><span class="n">01</span><a href="change-ip-with-phone/"><span class="t">Telefonunla IP değiştir</span></a><span>Kurulum, sadece oyun yönlendirmesi ve tek tıkla yeni IP.</span></li>
-        <li data-peek="198.51.100.23|iPhone ile sunucuların gördüğü IP, örnek"><span class="n">02</span><a href="cs2-iphone-hotspot/"><span class="t">iPhone ile CS2</span></a><span>Personal Hotspot (Kişisel Erişim Noktası) ve Airplane Mode (Uçak Modu) ile yeni IP.</span></li>
-        <li data-peek="198.51.100.23|Sunucuların gördüğü IP, örnek"><span class="n">03</span><a href="cs2-mobile-data/"><span class="t">Mobil veride CS2</span></a><span>Ping, lag ve bir maçın ne kadar veri harcadığı.</span></li>
-        <li data-peek="192.0.2.140|banın ardından yeni IP, örnek"><span class="n">04</span><a href="cs2-ip-ban/"><span class="t">CS2 IP banı</span></a><span>Hangi bana sahipsin ve nasıl geri girersin.</span></li>
-        <li data-peek="203.0.•••.•••|ev IP'n, gizlenmiş"><span class="n">05</span><a href="hide-ip-cs2/"><span class="t">VPN olmadan IP'ni gizle</span></a><span>IP'ni kimler görür, tüm yöntemler karşılaştırmalı.</span></li>
-        <li data-peek="0/67|motor son sürümü işaretliyor"><span class="n">06</span><a href="is-it-safe/"><span class="t">Güvenli mi?</span></a><span>Neyi değiştirir ve indirmeyi nasıl doğrularsın.</span></li>
-        <li data-peek="8/8|bu PC'de kayıtlı hesaplar, örnek"><span class="n">07</span><a href="steam-account-switcher/"><span class="t">Steam hesap değiştirici</span></a><span>Şifre yok, sunucu başına ban işareti.</span></li>
-        <li data-peek="7|iki hesap arasında farklı olan ayarlar, örnek"><span class="n">08</span><a href="copy-cs2-config/"><span class="t">CS2 ayarlarını kopyala</span></a><span>Nişangah, tuş atamaları ve video ayarları her hesapta.</span></li>
-        <li data-peek="8/30|CS2'de oynanabilen region'lar, örnek"><span class="n">09</span><a href="cs2-region-picker/"><span class="t">CS2 region seçici</span></a><span>Matchmaking'in seni nereye koyacağını seç.</span></li>
-        <li data-peek="6/8|bir şablon için seçilen hesaplar, örnek"><span class="n">10</span><a href="steam-profile-editor/"><span class="t">Steam profil düzenleyici</span></a><span>Ad, avatar ve gizlilik, birçok hesapta.</span></li>
-        <li data-peek="38 ms|en yakın region'a ping, örnek"><span class="n">11</span><a href="cs2-ping-test/"><span class="t">CS2 ping testi</span></a><span>Her region'a ping'in ve ping sıçramalarında ne yapacağın.</span></li>
-        <li data-peek="4|CS2'nin hesap başına tuttuğu config dosyaları"><span class="n">12</span><a href="cs2-config-file-location/"><span class="t">CS2 config dosyasının yeri</span></a><span>cfg klasörü nerede ve her dosyada ne var.</span></li>
-        <li data-peek="8/30|CS2'de oynanabilen region'lar, örnek"><span class="n">13</span><a href="cs2-server-picker-not-working/"><span class="t">Server picker çalışmıyor</span></a><span>Engellenen region'lar hâlâ çıkıyorsa neye bakmalı.</span></li>
-        <li data-peek="3|Regions sayfasındaki oyunlar"><span class="n">14</span><a href="dota-2-deadlock-region-picker/"><span class="t">Dota 2 ve Deadlock region'ları</span></a><span>Dota 2 ve Deadlock için aynı region seçici.</span></li>
-        <li data-peek="6|uygulama sayfaları, gerçek ekran görüntüleri"><span class="n">15</span><a href="screenshots/"><span class="t">Ekran görüntüleri</span></a><span>Uygulamanın tüm sayfaları, gerçekte nasıl görünüyorsa.</span></li>
-      </ul>
+      <!--guides--><div class="gsets">
+        <div class="gset"><h3 id="gset-1">Sunucu seçici</h3><ul class="guides" aria-labelledby="gset-1">
+          <li data-peek="8/30|CS2'de oynanabilen region'lar, örnek"><span class="n">01</span><a href="cs2-region-picker/"><span class="t">CS2 region seçici</span></a><span>Matchmaking'in seni nereye koyacağını seç.</span></li>
+          <li data-peek="1|CS2 kuralının engellediği program: cs2.exe"><span class="n">02</span><a href="cs2-server-picker-comparison/"><span class="t">Server picker karşılaştırması</span></a><span>Her biri nasıl engelliyor, kodundan okundu.</span></li>
+          <li data-peek="8/30|CS2'de oynanabilen region'lar, örnek"><span class="n">03</span><a href="cs2-server-picker-not-working/"><span class="t">Server picker çalışmıyor</span></a><span>Engellenen region'lar hâlâ çıkıyorsa neye bakmalı.</span></li>
+          <li data-peek="38 ms|en yakın region'a ping, örnek"><span class="n">04</span><a href="cs2-ping-test/"><span class="t">CS2 ping testi</span></a><span>Her region'a ping'in ve ping sıçramalarında ne yapacağın.</span></li>
+          <li data-peek="3|Regions sayfasındaki oyunlar"><span class="n">05</span><a href="dota-2-deadlock-region-picker/"><span class="t">Dota 2 ve Deadlock region'ları</span></a><span>Dota 2 ve Deadlock için aynı region seçici.</span></li>
+        </ul></div>
+        <div class="gset"><h3 id="gset-2">Mobil veriyle topluluk sunucuları</h3><ul class="guides" aria-labelledby="gset-2">
+          <li data-peek="198.51.100.23|Sunucuların gördüğü IP, örnek"><span class="n">06</span><a href="change-ip-with-phone/"><span class="t">Telefonunla IP değiştir</span></a><span>Kurulum, sadece oyun yönlendirmesi ve tek tıkla yeni IP.</span></li>
+          <li data-peek="198.51.100.23|iPhone ile sunucuların gördüğü IP, örnek"><span class="n">07</span><a href="cs2-iphone-hotspot/"><span class="t">iPhone ile CS2</span></a><span>Personal Hotspot (Kişisel Erişim Noktası) ve Airplane Mode (Uçak Modu) ile yeni IP.</span></li>
+          <li data-peek="198.51.100.23|Sunucuların gördüğü IP, örnek"><span class="n">08</span><a href="cs2-mobile-data/"><span class="t">Mobil veride CS2</span></a><span>Ping, lag ve bir maçın ne kadar veri harcadığı.</span></li>
+          <li data-peek="203.0.•••.•••|ev IP'n, gizlenmiş"><span class="n">09</span><a href="hide-ip-cs2/"><span class="t">VPN olmadan IP'ni gizle</span></a><span>IP'ni kimler görür, tüm yöntemler karşılaştırmalı.</span></li>
+          <li data-peek="192.0.2.140|banın ardından yeni IP, örnek"><span class="n">10</span><a href="cs2-ip-ban/"><span class="t">CS2 IP banı</span></a><span>Hangi bana sahipsin ve nasıl geri girersin.</span></li>
+        </ul></div>
+        <div class="gset"><h3 id="gset-3">Hesaplar ve config'ler</h3><ul class="guides" aria-labelledby="gset-3">
+          <li data-peek="8/8|bu PC'de kayıtlı hesaplar, örnek"><span class="n">11</span><a href="steam-account-switcher/"><span class="t">Steam hesap değiştirici</span></a><span>Şifre yok, sunucu başına ban işareti.</span></li>
+          <li data-peek="6/8|bir şablon için seçilen hesaplar, örnek"><span class="n">12</span><a href="steam-profile-editor/"><span class="t">Steam profil düzenleyici</span></a><span>Ad, avatar ve gizlilik, birçok hesapta.</span></li>
+          <li data-peek="7|iki hesap arasında farklı olan ayarlar, örnek"><span class="n">13</span><a href="copy-cs2-config/"><span class="t">CS2 ayarlarını kopyala</span></a><span>Nişangah, tuş atamaları ve video ayarları her hesapta.</span></li>
+          <li data-peek="4|CS2'nin hesap başına tuttuğu config dosyaları"><span class="n">14</span><a href="cs2-config-file-location/"><span class="t">CS2 config dosyasının yeri</span></a><span>cfg klasörü nerede ve her dosyada ne var.</span></li>
+        </ul></div>
+        <div class="gset"><h3 id="gset-4">Uygulama</h3><ul class="guides" aria-labelledby="gset-4">
+          <li data-peek="0/67|motor son sürümü işaretliyor"><span class="n">15</span><a href="is-it-safe/"><span class="t">Güvenli mi?</span></a><span>Neyi değiştirir ve indirmeyi nasıl doğrularsın.</span></li>
+          <li data-peek="6|uygulama sayfaları, gerçek ekran görüntüleri"><span class="n">16</span><a href="screenshots/"><span class="t">Ekran görüntüleri</span></a><span>Uygulamanın tüm sayfaları, gerçekte nasıl görünüyorsa.</span></li>
+        </ul></div>
+      </div><!--/guides-->
       <div class="peek" id="peek" aria-hidden="true"><b></b><span></span></div>
 
       <div class="faq" id="faq">
@@ -1600,7 +1624,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
       <span class="fstat"><i></i>Son sürüm: <!--rel:ver-->v1.0.1<!--/rel--></span>
     </div>
     <nav aria-labelledby="f1"><h3 id="f1">Ürün</h3><ul><li><a href="./#features">Özellikler</a></li><li><a href="./#how">Nasıl çalışır</a></li><li><a href="./#vpn">Pickroute mı, VPN mi?</a></li><li><a href="./#setup">Kurulum</a></li><li><a href="./#faq">SSS</a></li></ul></nav>
-    <nav aria-labelledby="f2"><h3 id="f2">Rehberler</h3><ul><li><a href="change-ip-with-phone/">Telefonunla IP değiştir</a></li><li><a href="cs2-iphone-hotspot/">iPhone ile CS2</a></li><li><a href="cs2-mobile-data/">Mobil veride CS2</a></li><li><a href="cs2-ip-ban/">CS2 IP banı</a></li><li><a href="hide-ip-cs2/">VPN olmadan IP'ni gizle</a></li><li><a href="is-it-safe/">Güvenli mi?</a></li><li><a href="steam-account-switcher/">Steam hesap değiştirici</a></li><li><a href="copy-cs2-config/">CS2 ayarlarını kopyala</a></li><li><a href="cs2-region-picker/">CS2 region seçici</a></li><li><a href="steam-profile-editor/">Steam profil düzenleyici</a></li><li><a href="cs2-ping-test/">CS2 ping testi</a></li><li><a href="cs2-config-file-location/">CS2 config dosyasının yeri</a></li><li><a href="cs2-server-picker-not-working/">Server picker çalışmıyor</a></li><li><a href="dota-2-deadlock-region-picker/">Dota 2 ve Deadlock region'ları</a></li><li><a href="screenshots/">Ekran görüntüleri</a></li></ul></nav>
+    <nav aria-labelledby="f2"><h3 id="f2">Rehberler</h3><ul class="fgroups"><li><h4>Sunucu seçici</h4><ul><li><a href="cs2-region-picker/">CS2 region seçici</a></li><li><a href="cs2-server-picker-comparison/">Server picker karşılaştırması</a></li><li><a href="cs2-server-picker-not-working/">Server picker çalışmıyor</a></li><li><a href="cs2-ping-test/">CS2 ping testi</a></li><li><a href="dota-2-deadlock-region-picker/">Dota 2 ve Deadlock region'ları</a></li></ul></li><li><h4>Mobil veriyle topluluk sunucuları</h4><ul><li><a href="change-ip-with-phone/">Telefonunla IP değiştir</a></li><li><a href="cs2-iphone-hotspot/">iPhone ile CS2</a></li><li><a href="cs2-mobile-data/">Mobil veride CS2</a></li><li><a href="hide-ip-cs2/">VPN olmadan IP'ni gizle</a></li><li><a href="cs2-ip-ban/">CS2 IP banı</a></li></ul></li><li><h4>Hesaplar ve config'ler</h4><ul><li><a href="steam-account-switcher/">Steam hesap değiştirici</a></li><li><a href="steam-profile-editor/">Steam profil düzenleyici</a></li><li><a href="copy-cs2-config/">CS2 ayarlarını kopyala</a></li><li><a href="cs2-config-file-location/">CS2 config dosyasının yeri</a></li></ul></li><li><h4>Uygulama</h4><ul><li><a href="is-it-safe/">Güvenli mi?</a></li><li><a href="screenshots/">Ekran görüntüleri</a></li></ul></li></ul></nav>
     <nav aria-labelledby="f3"><h3 id="f3">Proje</h3><ul><li><a href="https://github.com/Sepd0x/pickroute">GitHub'da kaynak kod</a></li><li><a href="https://github.com/Sepd0x/pickroute/releases">Releases</a></li><li><a href="https://github.com/Sepd0x/pickroute/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/Sepd0x/pickroute#privacy">Gizlilik</a></li><li><a href="https://github.com/Sepd0x/pickroute/issues/new/choose">Hata bildir</a></li></ul></nav>
   </div>
   <div class="wordmark" aria-hidden="true"><svg viewBox="7 0 1433 252" focusable="false">

@@ -78,3 +78,8 @@ jobs:
       # next to it is declared there, and the three link the same (no browser needed)
       - name: Check the links from the docs to the code
         run: node --test tools/readme-code-links.test.mjs
+
+      # the server picker comparison (each claim linked to a fixed commit, no score, the drawing in HTML) and the guides in
+      # four groups in the same order on the home, the footer, README, llms.txt and the related guides (no browser needed)
+      - name: Check the comparison and the guide groups
+        run: node --test tools/site-comparacao.test.mjs
