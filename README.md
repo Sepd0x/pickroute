@@ -293,6 +293,7 @@ Pickroute sends usage stats so bugs can be found and the parts people use get be
 - **Never sent:** IPs (yours, the phone's or servers'), server names or addresses, Steam accounts, logins, names or IDs, your carrier, city or region, players' names, file paths or anything you typed.
 - **A random ID**, made once for this install, never from your PC, Windows, Steam or you. It isn't tied to your name, PC, Steam or anything else.
 - **Delete it any time.** Settings > Delete my stats deletes everything the server keeps under your ID and gives the app a new one.
+- **See it, field by field.** Settings > Privacy > See what is sent shows the next report exactly as it would go out, and when the last one went. [docs/TELEMETRY.md](docs/TELEMETRY.md) lists every field and counter the app can send, one line each; a test checks it against the code.
 
 <details>
 <summary><b>The notice, the ID and the bands</b></summary>

@@ -1,0 +1,147 @@
+# What the usage stats send, field by field
+
+Pickroute sends usage stats only if you pick **Send stats** at the first start (or turn on Settings > Send usage stats later).
+**Don't send**, <kbd>Esc</kbd> or closing the question sends nothing, and the app works the same. Settings > Privacy >
+**See what is sent** shows the next report exactly as it would go out, and when the last one went. Why the stats exist, who
+keeps them, for how long and how to delete them is in [README > Telemetry](../README.md#telemetry) and
+[the privacy page](PRIVACY-AND-SECURITY.md).
+
+This page lists every field the app sends and every counter it can put in a report. It is checked against the code: a test
+(`tests/EstatisticasGTests.cs`) fails when the app sends a field or a counter that has no line here, or when a line here names
+one the app no longer sends. The server's side is in [`worker/stats`](../worker/stats) and the list of bands both sides use is
+[`worker/stats/contract.json`](../worker/stats/contract.json).
+
+Never sent, in any of the four requests: IPs (yours, the phone's or a server's), server names or addresses, Steam accounts,
+logins, names or IDs, your carrier, city or region, players' names, file paths, the text of an error, or anything you typed.
+
+## The report
+
+`POST /v1`. 20 seconds after the app opens, every 30 minutes while it stays open (only when something new was counted), before
+the PC sleeps, when Windows signs out or shuts down, and when you close the app. At most one every 10 minutes (one more at close).
+Fields with nothing to say are left out.
+
+| Field | What it is | Example |
+|---|---|---|
+| `v` | The format's version | `1` |
+| `id` | A random ID made once for this install, never from your PC, Windows, Steam or you. Delete my stats deletes what the server keeps under it and makes a new one | `"0123456789abcdef0123456789abcdef"` |
+| `idk` | Says the ID is kept for the install (since beta.9), in the first report of each day | `"install"` |
+| `app` | The app's version | `"1.1.0"` |
+| `os` | The Windows version | `"10.0.26100.0"` |
+| `mode` | The mode: `game` (Game only), `cs2open` (Whole PC while CS2 is open), `always` (Whole PC always) or `nophone` | `"game"` |
+| `link` | How the phone was connected, the best seen since the last report: `usb`, `hotspot`, `other` or `none` | `"usb"` |
+| `minutes` | Minutes the app was open since the last report (24 hours at most) | `31` |
+| `dev` | The developer's own PCs and builds, so they stay out of the numbers | `false` |
+| `exit` | The report was sent at close, sleep or sign-out, inside the 10 minutes | `true` |
+| `clicks` | How many times each button, menu item and hotkey was used, by the name of its code, never by what is written on it | `{"ChangeIp_Click": 4}` |
+| `counts` | The counters below | `{"app_start": 1, "tp_10_30": 1}` |
+| `errors` | Errors as their type and the place in the app's code (`type`, `at`, `n`), never their message. A crash's type starts with `Fatal_` | `[{"type": "IOException", "at": "Store.Save", "n": 2}]` |
+| `heat` | Clicks on each page as a cell of a coarse grid (24 columns, rows of about 40 pixels down the page), whether the click hit nothing (`d`) or was a quick repeat (`r`). The server adds these up for everyone, with no ID | `[["regions", "c", "s3,5", 2]]` |
+| `screens` | Minutes with each page open while the window was on screen | `{"connection": 20}` |
+| `paths` | How often people went from one page to another | `{"connection>regions": 1}` |
+| `age` | How long ago the stats were first on here, in bands: `0`, `1`, `2-3`, `4-6`, `7-13`, `14-29`, `30+` days. First report of each day | `"2-3"` |
+| `active7` | On how many of the last 7 days the app was open (the days stay on your PC). First report of each day | `3` |
+| `settings` | On/off settings and the mode changed from how they come, by name only. First report of each day, or when it changes | `["CloseToTray", "Mode"]` |
+| `regions` | The regions turned off on the Regions page, as Valve's public codes. First report of each day, or when it changes | `["fra", "mad"]` |
+| `data` | Mobile data through the phone that day, in bands: `lt250m`, `250_500m`, `500m_1g`, `1_2g`, `gt2g` | `"500m_1g"` |
+
+The server adds your country, as two letters, from the connection the report comes from (with a VPN, the VPN's country), and
+whether that connection is a hosting or cloud network (yes or no only). It never keeps the IP or the network.
+
+## Counters
+
+Inside `counts`. Each one is a name and how many times it happened since the last report. Names that end in a band never carry
+an exact number: the server refuses a name in a family below that isn't one of its bands. `<band>` is one of the values listed.
+
+| Counter | What it counts |
+|---|---|
+| `app_start` | The app started |
+| `start_auto`, `start_hand` | It started with Windows or by hand |
+| `first_start` | The first start on this PC, on the day the stats question was answered with Send stats |
+| `unclean_exit` | The last session ended without closing (a crash or a forced close) |
+| `crash` | A crash that closed the app |
+| `log_error` | An error line in the Log |
+| `st_<band>` | Time from the start until the window is ready: `lt1`, `1_2`, `2_4`, `4_8`, `gt8` seconds |
+| `tp_<band>` | Time from the start until Status first says Protected: `lt10`, `10_30`, `30_60` seconds, `1_3m`, `gt3m` |
+| `tr_<band>` | Since 1.1.0, once per install and only when the stats were on from the first start: minutes from the first start until the first region rule: `lt2`, `2_10`, `10_30`, `30_120`, `gt120` |
+| `sess_<band>` | How long a session lasted: `lt5`, `5_15`, `15_30`, `30_60` minutes, `1_2h`, `gt2h` |
+| `scl_<page>_<band>` | How far down a page was scrolled on a visit: `0`, `25`, `50`, `75`, `100` percent |
+| `fs_<page>` | The first page opened after the start |
+| `servers`, `accounts`, `flags`, `open_with`, `open_with_admin`, `regions_blocked` | How many servers, Steam accounts, flagged players, Open with CS2 programs (and of those, how many as administrator) and turned-off regions there are, in bands: `0`, `1`, `2` (2 to 5), `6` (6 to 20), `21` (21 to 100), `101` (more). First report of each day, or when they change |
+| `chk_<row>` | A row of the Checks panel is red when the report is made, by its short name: `egress`, `routes`, `cs2`, `kill`, `firewall`, `diff`, `data`, `quality`, `steam`, `pc`, `regions` |
+| `leak_ok`, `leak_bad` | Run leak test passed or failed |
+| `ip_changed`, `ip_same`, `ip_no_network`, `ip_home_back` | Change IP gave a new IP, the same IP or no network, or the home IP came back on the phone's connection |
+| `chg_air`, `chg_data`, `chg_retry` | A Change IP that gave a new IP used airplane mode or mobile data off and on, and whether it tried again for the jitter |
+| `chgt_<band>` | How long that Change IP took: `lt5`, `5_10`, `10_20`, `20_40`, `gt40` seconds |
+| `chga_<band>` | How many attempts it took: `1`, `2`, `3`, `4p` |
+| `chgq_<band>` | The quality measured after it: `good`, `fair`, `bad` |
+| `drop_<band>` | How many times the phone's connection dropped in a session: `0`, `1`, `2`, `3p` |
+| `cable_hint` | The app said to check the USB cable (3 drops in 10 minutes) |
+| `kick_seen`, `ban_seen`, `vpn_seen` | A kick, a ban or a VPN block seen in CS2's console log (never the server or the reason) |
+| `join` | CS2 joined a server (only how many times, never which) |
+| `cs2_start` | CS2 started while the app was open |
+| `min_cs2`, `min_prot` | Minutes with CS2 open and with protection on, counted every 5 minutes |
+| `m_<band>` | A CS2 match ended: `valve` or `comm` (community), `valve_lag` or `comm_lag` when it lagged, `home` when it was on the home connection. Never the server, the map or the time |
+| `ping_<band>` | That match's ping through the phone: `lt30`, `30_50`, `50_80`, `80_120`, `gt120` ms |
+| `jit_<band>`, `jitd_<band>` | Its jitter up and down: `lt5`, `5_10`, `10_20`, `20_40`, `gt40` ms |
+| `late_<band>` | Its late messages: `0`, `lt1`, `1_3`, `3_10`, `gt10` percent |
+| `loss_<band>` | Its lost packets: `0`, `1_10`, `11_100`, `gt100` |
+| `rej_<band>` | Rejoin: `try`, `back` (back on the server), `wait` (the server was full and the app waited for a slot) |
+| `upd_seen`, `upd_accepted`, `upd_declined`, `upd_failed`, `upd_done` | The update notice: seen, accepted, declined, failed, done |
+| `updfrom_<version>` | After an update, the version it came from (once) |
+| `phone_setup_<step>`, `phone_left_<step>` | Where Phone setup stood when it was opened and when it was closed, by the step's name (like `tetheroff`) |
+| `phone_btn_setup` | Set up the phone was pressed before any phone was set up |
+| `phone_hotspot_ask`, `phone_hotspot_ok` | Use the hotspot was pressed in Phone setup, and a hotspot was confirmed |
+| `adb_auto`, `adb_ok`, `adb_fail` | Phone setup's own download of the phone tool (ADB) started, worked or failed |
+| `tour_door_shown`, `tour_door_<door>` | The first start's question was shown, and what was picked: `regions`, `phone`, `tour`, `later` |
+| `tour_shown`, `tour_again`, `tour_done`, `tour_setup`, `tour_skip_<stop>` | The first-run tour was shown, opened again, read to the end (and Phone setup opened from it) or skipped at a stop (1 to 5) |
+| `pitch_shown` | The note on Regions about the phone was shown |
+
+The server keeps a few counters of its own made from the fields above, which the app can't send: `age_*`, `act_*`, `set_*`,
+`reg_*`, `data_*`, `scr_*`, `path_*`, `id_install`, `net_dc` and `rep_exit`.
+
+## The 5-minute signal
+
+`POST /v1/live`. Every 5 minutes while the app is open (and once 30 seconds after the start), so the dashboard knows how many
+use the app right now. The server keeps only the last one of each install.
+
+| Field | What it is | Example |
+|---|---|---|
+| `v` | The format's version | `1` |
+| `id` | The same install ID as the report | `"0123456789abcdef0123456789abcdef"` |
+| `app` | The app's version | `"1.1.0"` |
+| `mode` | The mode, as in the report | `"game"` |
+| `link` | How the phone is connected now | `"usb"` |
+| `screen` | The page open now, or nothing when the window is in the notification area | `"regions"` |
+| `cs2` | CS2 is open | `false` |
+| `prot` | Status says Protected | `true` |
+| `tray` | The window is hidden in the notification area | `false` |
+| `dev` | The developer's own PCs and builds | `false` |
+
+## The setup report
+
+`POST /v1/env`. Once a UTC day, separate from the report and with **no ID and no country**, so it can't be tied to an install.
+The server keeps only how many reports said each value that day.
+
+| Field | What it is | Example |
+|---|---|---|
+| `v` | The format's version | `1` |
+| `app` | The app's version | `"1.1.0"` |
+| `lang` | Windows' language, two or three letters | `"pt"` |
+| `win` | The window's width in bands: `s` (under 1100), `m` (under 1500), `l` | `"m"` |
+| `scale` | The screen's scale in bands: `100`, `125`, `150`, `175p` | `"125"` |
+| `build` | The Windows build number | `26100` |
+| `brand` | The phone's brand from a short list (never the model), or `other` | `"samsung"` |
+| `android` | The phone's Android version, the main number only | `"14"` |
+| `net` | The phone's network: `5g`, `4g`, `3g`, `2g` | `"4g"` |
+| `dev` | The developer's own PCs and builds | `false` |
+
+## Delete my stats
+
+`POST /v1/forget`. Only when you click Settings > Delete my stats. The server deletes every row kept under the ID, and the app
+makes a new one.
+
+| Field | What it is | Example |
+|---|---|---|
+| `v` | The format's version | `1` |
+| `id` | The install ID to delete | `"0123456789abcdef0123456789abcdef"` |
+| `app` | The app's version | `"1.1.0"` |

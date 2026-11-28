@@ -8,6 +8,8 @@ using SRT.Core;
 // 28 nov., pacote G do plano de 28 nov. (as estatísticas). G1: o aviso com dois botões do mesmo peso, "Send stats" e "Don't send",
 // nenhum azul, nenhum com o Enter; o Esc e fechar continuam a ser não enviar. Os outros avisos ficam com o botão azul. O que é enviado
 // não muda com os botões, por isso o NoticeVersion fica no 5 e quem já respondeu não volta a ver o aviso.
+// G2: Settings > Privacy > See what is sent, o próximo envio tal como sai, do mesmo código. G3: docs/TELEMETRY.md, campo a campo,
+// verificado contra o código (cada campo e contador tem a sua linha, nenhuma linha órfã).
 // G4: o tr_, o tempo do 1.º arranque à 1.ª regra das regiões, em faixas como o tp_, uma vez por instalação. Também não volta a
 // perguntar: os contadores novos do mesmo tipo de um item já nomeado (o tp_ na beta.9, o join, o tour_door_) entraram sempre sem
 // aviso novo, e o aviso já diz "how long ... the start takes" e "a few counters ... in rough bands".
@@ -28,6 +30,7 @@ static class EstatisticasGTests
     public static void Run(Action<string, bool, string> check)
     {
         Aviso(check);
+        Lista(check);
         var tmp = Path.Combine(Path.GetTempPath(), "pickroute-g-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(tmp);
         try { Regiao(check, tmp); Ver(check, tmp); }
@@ -183,6 +186,100 @@ static class EstatisticasGTests
     }
 
     static bool Run0(Func<bool> f) { try { return f(); } catch { return false; } }
+
+    // G3: docs/TELEMETRY.md, a lista pública campo a campo, como o DesignSyncTests faz com os tokens: cada campo que a app envia tem
+    // a sua linha na secção do seu pedido, cada contador do código tem a sua, e nenhuma linha fala de um que já não existe.
+    static void Lista(Action<string, bool, string> check)
+    {
+        var doc = Read("docs", "TELEMETRY.md");
+        var secs = doc.Split("\n## ").Skip(1).ToDictionary(s => s[..s.IndexOf('\n')].Trim(), s => s);
+        static List<string> Rows(string sec) => System.Text.RegularExpressions.Regex.Matches(sec, @"^\| `([^`|]+)`", System.Text.RegularExpressions.RegexOptions.Multiline)
+            .Select(m => m.Groups[1].Value).ToList();
+        static List<string> Fields(string json) => JsonDocument.Parse(json).RootElement.EnumerateObject().Select(p => p.Name).ToList();
+
+        // os corpos, com todos os campos preenchidos, saídos das funções que os enviam
+        var full = new Telemetry.Report
+        {
+            Id = new string('a', 32), App = "1.1.0", Os = "10.0.26100.0", Mode = "game", Link = "usb", Age = "2-3", Data = "lt250m", Minutes = 5, Dev = false,
+            Exit = true, Install = true, Active7 = 3, Clicks = new() { ["ChangeIp_Click"] = 1 }, Counts = new() { ["app_start"] = 1 },
+            Heat = new() { ["regions|c|s1,1"] = 1 }, Screens = new() { ["regions"] = 2 }, Paths = new() { ["connection>regions"] = 1 },
+            Errors = new() { new Telemetry.ErrorItem { Type = "E", At = "A.B", N = 1 } }, Settings = new() { "Mode" }, Regions = new() { "fra" },
+        };
+        var bodies = new (string Section, List<string> Sent)[]
+        {
+            ("The report", Fields(Telemetry.Body(full))),
+            ("The 5-minute signal", Fields(Telemetry.LiveBody(new string('a', 32), "game", "usb", "regions", true, true, false, false))),
+            ("The setup report", Fields(Telemetry.EnvBody("pt", 1240, 1.25, 26100, null, false))),
+            ("Delete my stats", Fields(Telemetry.ForgetBody(new string('a', 32)))),
+        };
+        foreach (var (section, sent) in bodies)
+        {
+            var rows = secs.TryGetValue(section, out var sec) ? Rows(sec) : new();
+            var missing = sent.Except(rows).ToList();
+            var gone = rows.Except(sent).ToList();
+            check($"G3: {section}: cada campo enviado tem a sua linha no docs/TELEMETRY.md", rows.Count > 0 && missing.Count == 0, string.Join(", ", missing));
+            check($"G3: {section}: nenhuma linha fala de um campo que já não é enviado", gone.Count == 0, string.Join(", ", gone));
+        }
+
+        // os contadores: os nomes que o código conta (as chamadas a Count, as listas que lhes dão os nomes e os tamanhos das listas)
+        var counted = CountersInCode();
+        var c = JsonDocument.Parse(Read("worker", "stats", "contract.json")).RootElement.GetProperty("bands");
+        var families = c.EnumerateObject().Select(p => p.Name + "_").ToList();
+        var table = secs.TryGetValue("Counters", out var cs) ? cs[..cs.IndexOf("\n\nThe server keeps", StringComparison.Ordinal)] : "";
+        var tokens = table.Split('\n').Where(l => l.StartsWith("| `", StringComparison.Ordinal))
+            .SelectMany(l => System.Text.RegularExpressions.Regex.Matches(l.Split('|')[1], "`([^`]+)`").Select(m => m.Groups[1].Value)).ToList();
+        var bases = tokens.Select(t => System.Text.RegularExpressions.Regex.Replace(t, @"<[^>]*>.*$", "")).ToList();
+        bool Listed(string name) => name.EndsWith('_') ? bases.Any(b => b.StartsWith(name, StringComparison.Ordinal)) : bases.Any(b => b == name || (b.EndsWith('_') && name.StartsWith(b, StringComparison.Ordinal)));
+        var semLinha = counted.Concat(families).Distinct().Where(n => !Listed(n)).OrderBy(n => n).ToList();
+        check("G3: os contadores do código estão todos no docs/TELEMETRY.md", counted.Count > 60 && semLinha.Count == 0, string.Join(", ", semLinha));
+        var orfas = bases.Where(b => !counted.Contains(b) && !families.Contains(b) && !counted.Any(n => n.EndsWith('_') && b.StartsWith(n, StringComparison.Ordinal))).ToList();
+        check("G3: nenhuma linha dos contadores fala de um que o código já não conta", tokens.Count > 60 && orfas.Count == 0, string.Join(", ", orfas));
+        check("G3: o tr_ novo está na lista, com as suas faixas", table.Contains("| `tr_<band>` |") && table.Contains("`lt2`, `2_10`, `10_30`, `30_120`, `gt120`"), "");
+
+        // ligada do README, da guia is-it-safe (5 línguas) e da Settings > Privacy
+        check("G3: o README liga a lista", Read("README.md").Contains("[docs/TELEMETRY.md](docs/TELEMETRY.md)"), "");
+        foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/" })
+            check($"G3: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} liga a lista", Read(("site/" + l + "is-it-safe/index.html").Split('/')).Contains("/blob/main/docs/TELEMETRY.md\">What the usage stats send</a>"), "");
+        check("G3: a Settings > Privacy diz onde está a lista", Read("src", "MainWindow.xaml").Contains("docs/TELEMETRY.md lists every field."), "");
+    }
+
+    /// <summary>
+    /// Os nomes de contadores no código: o que vai a Count(...) (até ao ";"), as linhas do Telemetry.cs que fazem listas de nomes
+    /// (list.Add, new List&lt;string&gt;, Counts["…"], "chk_"), as funções que dão nomes à janela (IphoneChangeCounts, ClosedCounts,
+    /// TourCounts, DoorCount, SetUpPhoneCount) e as chaves dos tamanhos das listas (TelemetryNow). Um nome a acabar em "_" é uma família.
+    /// </summary>
+    static HashSet<string> CountersInCode()
+    {
+        var lit = new System.Text.RegularExpressions.Regex("\\$?\"([a-z][a-z0-9]*(?:_[a-z0-9]*)*)");
+        var set = new HashSet<string>();
+        void Take(string text) { foreach (System.Text.RegularExpressions.Match m in lit.Matches(text)) set.Add(m.Groups[1].Value); }
+        static string Code(string line) { var i = line.IndexOf("//", StringComparison.Ordinal); return i < 0 ? line : line[..i]; }
+        static string Body(string src, string from) { var at = src.IndexOf(from, StringComparison.Ordinal); if (at < 0) return ""; var end = src.IndexOf("\n\n", at, StringComparison.Ordinal); return end < 0 ? src[at..] : src[at..end]; }
+        var root = Path.Combine(Repo, "src");
+        foreach (var f in Directory.GetFiles(root, "*.cs", SearchOption.AllDirectories))
+        {
+            var rel = Path.GetRelativePath(root, f);
+            if (rel.StartsWith("Privado", StringComparison.Ordinal) || rel.StartsWith("obj", StringComparison.Ordinal) || rel.StartsWith("bin", StringComparison.Ordinal)) continue;
+            var src = File.ReadAllText(f).Replace("\r\n", "\n");
+            var tele = rel == Path.Combine("Core", "Telemetry.cs");
+            foreach (var raw in src.Split('\n'))
+            {
+                var line = Code(raw);
+                foreach (var at in new[] { "Telemetry.Count(" }.Concat(tele ? new[] { " Count(", "(Count(" } : Array.Empty<string>()))
+                    for (var i = line.IndexOf(at, StringComparison.Ordinal); i >= 0; i = line.IndexOf(at, i + 1, StringComparison.Ordinal))
+                    {
+                        var end = line.IndexOf(';', i);
+                        Take(end < 0 ? line[i..] : line[i..end]);
+                    }
+                if (tele && (line.Contains("list.Add(") || line.Contains("new List<string> {") || line.Contains("Counts[\"") || line.Contains("\"chk_\""))) Take(line);
+            }
+            foreach (var fn in new[] { "public static List<string> IphoneChangeCounts(", "public static string[] ClosedCounts(", "public static string[] TourCounts(", "public static string DoorCount(", "public const string SetUpPhoneCount" })
+                Take(string.Join("\n", Body(src, fn).Split('\n').Select(Code)));
+            var now = Body(src, "(string, string, Dictionary<string, int>) TelemetryNow()");
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(now, "\\[\"([a-z_]+)\"\\]")) set.Add(m.Groups[1].Value);
+        }
+        return set;
+    }
 
     static void Set(string field, object value)
     {
