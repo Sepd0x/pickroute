@@ -242,6 +242,11 @@ there.
 - **Count my daily update check** (Settings > App, 28 Nov 2026, package U): a `Switch` right under Check for updates, with
   one `OptSub` line, the same as the switches around it. Greyed (`IsEnabled` false) while Check for updates is off: with no
   check there is nothing to count. No colour of its own.
+- **Settings > Pages** (28 Nov 2026, package F, the owner picked A): a group of its own between Privacy and App (so App keeps
+  its 7 things), with its row in the list. Four `Switch` rows in the sidebar's order, Connection and Servers, Accounts,
+  Configs, Profiles, each with one `OptSub` line, then a `SetRow` with one `OptSub` line: Regions is always on, and a page
+  that is off leaves the sidebar and runs nothing in the background. Connection and Servers stays on while protection is on
+  (a toast says to turn protection off first). No colour of its own.
 - The route's colours (`Top1` to `Top3`) only on the window's top line and the toast's strip, the brand's mark. Since 26 Nov at
   night (the owner: gradients elsewhere read as AI slop) the sidebar's mark, the route on Connection (`RouteOn`, `RouteMid`) and the
   dial's lit arc are the flat accent, and no other fill is a gradient. Everything else uses the one accent.
@@ -369,7 +374,7 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Configs | `PageConfigs` | list | `24,16,24,18` | `CfgAccountsList` | Backups and snapshots, Snapshots | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |
 | Log | `PageLog` | list | `24,16,24,18` | `LogList` | | |
-| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, New IP + next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, Privacy, App, Maintenance, Remove the app | |
+| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, New IP + next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, Privacy, Pages, App, Maintenance, Remove the app | |
 
 ### Settings, option by option
 
@@ -387,6 +392,7 @@ programs) and the buttons are not named here.
 | Player flags | `AutoJoinBox` |
 | Steam | `ApiKeyPwd`, `ApiKeyBox`, `LaunchOptsBox` |
 | Privacy | `OptStreamer`, `AutoStreamerBox`, `StatsBox`, `StatsPreviewText`, `ContactsText` |
+| Pages | `PartPhoneBox`, `PartAccountsBox`, `PartConfigsBox`, `PartProfilesBox` |
 | App | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox`, `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox` |
 | Maintenance | |
 | Remove the app | |
@@ -410,7 +416,16 @@ To move or add an option: change it here and in `MainWindow.xaml` in the same st
   the page the door opens, made of the app's own parts (the Regions rows with real check boxes and green or red pings; the
   phone as Phone setup draws it with the home IP and the carrier's IP), the title 16 px SemiBold, one line in
   `Sub`, and the action in `Accent` with a chevron at the bottom. Show me around and Later on the right under them. One door
-  = one page; nothing else is decided there.
+  = one page. Package F (28 Nov 2026, the owner picked A from the sheet): on the left of that row, Choose what shows in `LinkBtn`
+  with a 10 px chevron (down closed, up open) opens, between the doors and the row, a 1 px `Line` and 12 px under it one line
+  in 12 px `Sub` and the pages' ticks in one wrapping row (`Check`, 20 px apart): Regions ticked and greyed (always on),
+  Connection and Servers, Accounts, Configs, Profiles, ticked as the parts are. Closed at every start. The door still decides
+  the phone (Pick my regions off, Play through my phone on) unless its tick was changed by hand; the ticks decide the rest
+  (`DoorParts`). Nothing else is asked there.
+- **Pages that are off** (package F, `MainWindow.Parts.cs`): a part turned off in Settings > Pages (or by Pick my regions)
+  leaves the sidebar, and the rows under it move up; Regions, Log and Settings never leave. A page on screen that goes off
+  goes to Regions. With the phone off the top bar has no state chip and the status line under the page goes (all of it is
+  the phone's); the quick switch stays only as the account switch ("Log in to atlas"), and only with Accounts on.
 - **The page the window opens on:** Connection, but Regions while no phone was ever checked on this PC (unless the phone door
   was picked). Until then Connection's first button is "Set up the phone" in grey, and Phone setup (on the title's line of
   Connection > Phone) is the page's filled button; the notification area menu says "Set up the phone" on that line too.

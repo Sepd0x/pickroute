@@ -638,7 +638,8 @@
                         <ProgressBar x:Name="ActivityLine" VerticalAlignment="Bottom" Height="2" IsIndeterminate="True" Background="Transparent" Visibility="Collapsed"/>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <!-- the state chip: 24 px, rounded, a 10 % wash of the state's colour behind the mark, the state and the IP -->
-                            <Grid VerticalAlignment="Center" Height="24" Cursor="Hand" Background="Transparent"
+                            <!-- package F (28 Nov): the phone's, so it leaves with the phone part off (MainWindow.Parts.cs, ApplyPartsUi) -->
+                            <Grid x:Name="SideStatusChip" VerticalAlignment="Center" Height="24" Cursor="Hand" Background="Transparent"
                                   MouseLeftButtonUp="SideStatus_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Click to go to Connection.">
                                 <Border CornerRadius="12" Background="{Binding Fill, ElementName=SideDot}" Opacity="0.1"/>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0">
@@ -3894,6 +3895,7 @@
                                 <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Player flags"/>
                                 <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Steam"/>
                                 <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Privacy"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Pages"/>
                                 <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="App"/>
                                 <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Maintenance"/>
                                 <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Remove the app" Foreground="{StaticResource Bad}"/>
@@ -4264,6 +4266,41 @@
                                     </StackPanel>
                                 </HeaderedContentControl>
 
+                                <!-- Package F (28 Nov, the owner picked A): a part of the app on or off. Off, its pages leave the sidebar and nothing
+                                     of it runs in the background (MainWindow.Parts.cs). Regions has no switch -->
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="Pages">
+                                    <StackPanel>
+                                        <CheckBox x:Name="PartPhoneBox" Style="{StaticResource Switch}" Click="PartSwitch_Click" Tag="Phone">
+                                            <StackPanel>
+                                                <TextBlock Text="Connection and Servers"/>
+                                                <TextBlock Text="The phone: protection, Change IP and the server list. Off: no phone checks and no IP questions to anyone." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="PartAccountsBox" Style="{StaticResource Switch}" Click="PartSwitch_Click" Tag="Accounts">
+                                            <StackPanel>
+                                                <TextBlock Text="Accounts"/>
+                                                <TextBlock Text="Steam accounts in one click, with ban and cooldown marks." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="PartConfigsBox" Style="{StaticResource Switch}" Click="PartSwitch_Click" Tag="Configs">
+                                            <StackPanel>
+                                                <TextBlock Text="Configs"/>
+                                                <TextBlock Text="CS2 configs per account: backups and copies." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="PartProfilesBox" Style="{StaticResource Switch}" Click="PartSwitch_Click" Tag="Profiles">
+                                            <StackPanel>
+                                                <TextBlock Text="Profiles"/>
+                                                <TextBlock Text="The same look on several Steam accounts." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <TextBlock Style="{StaticResource OptSub}" Margin="0" TextWrapping="Wrap"
+                                                       Text="Regions is always on. A page that is off leaves the sidebar and runs nothing in the background."/>
+                                        </Border>
+                                    </StackPanel>
+                                </HeaderedContentControl>
+
                                 <HeaderedContentControl Style="{StaticResource Group}" Header="App">
                                     <StackPanel>
                                         <Border Style="{StaticResource SetRow}">
@@ -4350,8 +4387,9 @@
                     </Grid>
 
                     <!-- Status line (26 Nov, App v3): the phone as Connection shows it, the mobile data, and the quick switch's hotkey.
-                         Only bindings to what the app already shows (Connection > Phone, Settings > Hotkeys and sounds) -->
-                    <Border Grid.Row="2" Height="28" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="24,0">
+                         Only bindings to what the app already shows (Connection > Phone, Settings > Hotkeys and sounds). Package F: all of it
+                         is the phone's, so the line leaves with the phone part off -->
+                    <Border x:Name="StatusLine" Grid.Row="2" Height="28" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="24,0">
                         <DockPanel VerticalAlignment="Center" LastChildFill="True">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0">
                                 <TextBlock Text="New IP + next account" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
@@ -4553,10 +4591,31 @@
                                 </Grid>
                             </Button>
                         </Grid>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-                            <Button x:Name="DoorTourBtn" Click="DoorTour_Click" Content="{x:Static local:Texts.DoorTour}"/>
-                            <Button x:Name="DoorLaterBtn" Click="DoorLater_Click" Margin="0" Content="{x:Static local:Texts.TourLater}"/>
-                        </StackPanel>
+                        <!-- Package F (28 Nov, the owner picked A): Choose what shows opens the pages' ticks under the doors. The door still
+                             decides the phone; the ticks decide Accounts, Configs and Profiles (MainWindow.Parts.cs, DoorParts) -->
+                        <Border x:Name="DoorTicksPane" Margin="0,16,0,0" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,12,0,0" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"
+                                           Text="Pages in the sidebar. Regions is always there; change this later in Settings &gt; Pages."/>
+                                <WrapPanel Margin="0,10,0,0">
+                                    <CheckBox Style="{StaticResource Check}" IsChecked="True" IsEnabled="False" Margin="0,0,20,6" Content="Regions"/>
+                                    <CheckBox x:Name="DoorPartPhone" Style="{StaticResource Check}" Margin="0,0,20,6" Click="DoorPart_Click" Content="Connection and Servers"/>
+                                    <CheckBox x:Name="DoorPartAccounts" Style="{StaticResource Check}" Margin="0,0,20,6" Click="DoorPart_Click" Content="Accounts"/>
+                                    <CheckBox x:Name="DoorPartConfigs" Style="{StaticResource Check}" Margin="0,0,20,6" Click="DoorPart_Click" Content="Configs"/>
+                                    <CheckBox x:Name="DoorPartProfiles" Style="{StaticResource Check}" Margin="0,0,0,6" Click="DoorPart_Click" Content="Profiles"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                        <DockPanel Margin="0,16,0,0" LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button x:Name="DoorTourBtn" Click="DoorTour_Click" Content="{x:Static local:Texts.DoorTour}"/>
+                                <Button x:Name="DoorLaterBtn" Click="DoorLater_Click" Margin="0" Content="{x:Static local:Texts.TourLater}"/>
+                            </StackPanel>
+                            <Button x:Name="DoorChooseBtn" DockPanel.Dock="Left" Style="{StaticResource LinkBtn}" Click="DoorChoose_Click" Margin="-8,0,0,0" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Choose what shows">
+                                <TextBlock><Run Text="Choose what shows"/><Run x:Name="DoorChooseChev" Text="  &#xE70D;" FontFamily="{StaticResource Icons}" FontSize="10"/></TextBlock>
+                            </Button>
+                        </DockPanel>
                     </StackPanel>
                 </HeaderedContentControl>
             </Grid>

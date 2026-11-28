@@ -27,6 +27,7 @@ static class SoOQueUsasTests
         Tique(check);
         await Porteiro(check);
         Janela(check);
+        Desenho(check);
     }
 
     // Quem já tem a app fica com tudo ligado: as definições de antes não têm os campos novos
@@ -66,8 +67,10 @@ static class SoOQueUsasTests
         check("F1: as portas só abrem numa instalação nova (quem já viu a visita ou tem telemóvel nunca passa por aqui)",
             MainWindow.DoorsDue(false, false, false, false) && !MainWindow.DoorsDue(true, false, false, false) && !MainWindow.DoorsDue(false, true, false, false), "");
         var start = Src("Views", "MainWindow.Start.cs");
+        // F2: o fecho passa pelo DoorParts (a porta e os vistos de Choose what shows), cada parte guardada pelo SetPart
         check("F1: a porta desliga o telemóvel quando fecha, guardado pelo SetPart",
-            Body(start, "void CloseDoors(Texts.Door door)").Contains("if (!AfterDoor(_s.Parts, door, _protOn).Phone) SetPart(AppPart.Phone, false, \"Pick my regions\");"), "");
+            Body(start, "void CloseDoors(Texts.Door door)").Contains("var parts = DoorParts(DoorTicks(), _doorPhoneTouched, door, _protOn);")
+            && Body(start, "void CloseDoors(Texts.Door door)").Contains("if (parts.Has(part) != _s.Parts.Has(part)) SetPart(part, parts.Has(part), door == Texts.Door.Regions ? \"Pick my regions\" : \"Choose what shows\");"), "");
     }
 
     // O tique de 5 s: com tudo ligado as condições de antes, com o telemóvel desligado nenhuma das três
@@ -190,9 +193,93 @@ static class SoOQueUsasTests
         check("F1: com tudo ligado, ligar uma parte não faz nada (SetPart sai logo)",
             Body(parts, "void SetPart(AppPart part, bool on, string why)").Contains("if (_s == null || _s.Parts.Has(part) == on) return;"), "");
         check("F1: a linha do Log diz o que fica parado e como voltar",
-            MainWindow.PartLogText(AppPart.Phone, false, "Pick my regions") == "Phone features (Connection, Servers) are off: no adb, no iPhone search, no quality pings and no home IP questions until you open Connection or Phone setup (Pick my regions)."
+            MainWindow.PartLogText(AppPart.Phone, false, "Pick my regions") == "Phone features (Connection, Servers) are off: no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Pages or open Phone setup (Pick my regions)."
             && MainWindow.PartLogText(AppPart.Phone, true, "Connection opened") == "Phone features (Connection, Servers) are on (Connection opened)."
             && MainWindow.PartLogText(AppPart.Accounts, false, null) == "Accounts is off.", MainWindow.PartLogText(AppPart.Accounts, false, null));
-        check("F1: nenhum XAML mudou nesta parte (o desenho é o F2, depois do sim)", !Src("MainWindow.xaml").Contains("PartPhone"), "");
+    }
+
+    // F2 (28 nov., escolhas do dono: A, o grupo Pages à parte, o telemóvel desligado sem as coisas dele nas barras)
+    static void Desenho(Action<string, bool, string> check)
+    {
+        var off = Parts.All.With(AppPart.Phone, false);
+        check("F2: com o telemóvel desligado Connection e Servers saem da barra lateral; Regions, Log e Settings ficam sempre",
+            !MainWindow.NavShown(off, "Connection") && !MainWindow.NavShown(off, "Servers") && MainWindow.NavShown(off, "Accounts")
+            && new[] { "Regions", "Log", "Settings" }.All(p => MainWindow.NavShown(new Parts(false, false, false, false), p))
+            && new[] { "Connection", "Servers", "Regions", "Accounts", "Configs", "Profiles", "Log", "Settings" }.All(p => MainWindow.NavShown(Parts.All, p)), "");
+        check("F2: cada página segue o seu interruptor",
+            !MainWindow.NavShown(Parts.All.With(AppPart.Accounts, false), "Accounts") && !MainWindow.NavShown(Parts.All.With(AppPart.Configs, false), "Configs")
+            && !MainWindow.NavShown(Parts.All.With(AppPart.Profiles, false), "Profiles") && MainWindow.NavShown(Parts.All.With(AppPart.Profiles, false), "Configs"), "");
+        check("F2: a barra de cima e a linha de baixo do telemóvel só com o telemóvel ligado",
+            MainWindow.PhoneBarsShown(Parts.All) && !MainWindow.PhoneBarsShown(off) && MainWindow.PhoneBarsShown(new Parts(true, false, false, false)), "");
+
+        // New IP + next account: com tudo ligado igual; com o telemóvel desligado só a troca de conta
+        int same = 0, onlyAcc = 0, n = 0;
+        foreach (var ip in new[] { false, true })
+        foreach (var acc in new[] { false, true })
+        foreach (var rejoin in new[] { false, true })
+        foreach (var open in new[] { false, true })
+        {
+            n++;
+            var s = new MainWindow.SwitchSteps(ip, acc, rejoin, open);
+            if (MainWindow.PartSteps(s, Parts.All) == s) same++;
+            var o = MainWindow.PartSteps(s, off);
+            if (!o.Ip && !o.Rejoin && o.Account == acc && o.OpenWith == open) onlyAcc++;
+        }
+        check("F2: com tudo ligado o atalho de cima faz o mesmo que antes", same == n, $"{same}/{n}");
+        check("F2: com o telemóvel desligado o atalho fica só a troca de conta (sem IP nem rejoin)", onlyAcc == n, $"{onlyAcc}/{n}");
+        var s1 = new MainWindow.SwitchSteps(true, true, true, false);
+        check("F2: com Accounts desligada não há passo de conta; o atalho só aparece sem telemóvel se trocar de conta",
+            !MainWindow.PartSteps(s1, Parts.All.With(AppPart.Accounts, false)).Account && !MainWindow.PartSteps(s1, new Parts(false, false, true, true)).Account
+            && MainWindow.QuickShown(off, MainWindow.PartSteps(s1, off)) && !MainWindow.QuickShown(new Parts(false, false, true, true), MainWindow.PartSteps(s1, new Parts(false, false, true, true)))
+            && MainWindow.QuickShown(Parts.All, new MainWindow.SwitchSteps(false, false, false, false)), "");
+
+        // As portas e Choose what shows
+        var ticks = new Parts(true, false, true, false);
+        check("F2: Pick my regions com os vistos por mexer: telemóvel desligado, o resto pelos vistos",
+            MainWindow.DoorParts(ticks, false, Texts.Door.Regions, false) == new Parts(false, false, true, false), "");
+        check("F2: Pick my regions com o visto do telemóvel mexido à mão fica como o visto",
+            MainWindow.DoorParts(ticks, true, Texts.Door.Regions, false).Phone && !MainWindow.DoorParts(ticks.With(AppPart.Phone, false), true, Texts.Door.Later, false).Phone, "");
+        check("F2: Play through my phone liga sempre o telemóvel; Later e Show me around seguem os vistos",
+            MainWindow.DoorParts(ticks.With(AppPart.Phone, false), true, Texts.Door.Phone, false) == new Parts(true, false, true, false)
+            && MainWindow.DoorParts(ticks, false, Texts.Door.Later, false) == ticks && MainWindow.DoorParts(ticks, false, Texts.Door.Tour, false) == ticks, "");
+        check("F2: com a proteção ligada o telemóvel nunca sai pela porta",
+            MainWindow.DoorParts(ticks.With(AppPart.Phone, false), true, Texts.Door.Regions, true).Phone && MainWindow.DoorParts(ticks, false, Texts.Door.Regions, true).Phone, "");
+        check("F2: sem abrir Choose what shows tudo é como no F1", MainWindow.DoorParts(Parts.All, false, Texts.Door.Regions, false) == MainWindow.AfterDoor(Parts.All, Texts.Door.Regions, false)
+            && MainWindow.DoorParts(Parts.All, false, Texts.Door.Later, false) == Parts.All, "");
+        check("F2: a seta de Choose what shows aponta para baixo fechada e para cima aberta",
+            MainWindow.DoorChevron(false).EndsWith("") && MainWindow.DoorChevron(true).EndsWith(""), "");
+
+        // O XAML
+        var xaml = Src("MainWindow.xaml");
+        var pages = xaml.IndexOf("Header=\"Pages\"", StringComparison.Ordinal);
+        var app = xaml.IndexOf("Header=\"App\"", StringComparison.Ordinal);
+        var privacy = xaml.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal);
+        check("F2: Settings tem o grupo Pages entre Privacy e App, e a sua linha na lista da esquerda antes de App",
+            privacy > 0 && pages > privacy && app > pages && xaml.Contains("Click=\"SetNav_Click\" Content=\"Pages\"/>\n                                <RadioButton Style=\"{StaticResource SetNavItem}\" Click=\"SetNav_Click\" Content=\"App\"/>"), "");
+        var group = pages < 0 ? "" : xaml[pages..app];
+        var tags = System.Text.RegularExpressions.Regex.Matches(group, "Click=\"PartSwitch_Click\" Tag=\"(\\w+)\"").Select(m => m.Groups[1].Value).ToList();
+        check("F2: quatro interruptores, um por parte, pela ordem da barra lateral", tags.SequenceEqual(new[] { "Phone", "Accounts", "Configs", "Profiles" })
+            && tags.All(t => Enum.TryParse<AppPart>(t, out _)) && group.Contains("Text=\"Connection and Servers\"")
+            && group.Contains("Regions is always on. A page that is off leaves the sidebar and runs nothing in the background."), string.Join(",", tags));
+        check("F2: as portas têm Choose what shows (palavra simples) e os vistos fechados por baixo",
+            xaml.Contains("x:Name=\"DoorChooseBtn\" DockPanel.Dock=\"Left\" Style=\"{StaticResource LinkBtn}\" Click=\"DoorChoose_Click\"")
+            && xaml.Contains("<Border x:Name=\"DoorTicksPane\"") && System.Text.RegularExpressions.Regex.IsMatch(xaml, "x:Name=\"DoorTicksPane\"[^>]*Visibility=\"Collapsed\"")
+            && System.Text.RegularExpressions.Regex.Matches(xaml, "Click=\"DoorPart_Click\"").Count == 4, "");
+        check("F2: o chip do estado e a linha de baixo têm nome para sair com o telemóvel desligado",
+            xaml.Contains("<Grid x:Name=\"SideStatusChip\"") && xaml.Contains("<Border x:Name=\"StatusLine\" Grid.Row=\"2\""), "");
+
+        var parts = Src("Views", "MainWindow.Parts.cs");
+        var ui = Body(parts, "void ApplyPartsUi()");
+        check("F2: a janela segue as partes (barra lateral, página que saiu, barras, interruptores, atalho)",
+            ui.Contains("nav.Visibility = Shown(NavShown(p, page));") && ui.Contains("if (lost) NavRegions.IsChecked = true;")
+            && ui.Contains("SideStatusChip.Visibility = StatusLine.Visibility = Shown(PhoneBarsShown(p));") && ui.Contains("UpdateQuickInfo();")
+            && Body(parts, "void SetPart(AppPart part, bool on, string why)").Contains("ApplyPartsUi();"), "");
+        check("F2: o interruptor do telemóvel não desliga com a proteção ligada, e diz porquê",
+            Body(parts, "void PartSwitch_Click(").Contains("if (!on && PartOffHeld(part, _protOn))") && Body(parts, "void PartSwitch_Click(").Contains("Turn protection off first: it uses the phone."), "");
+        check("F2: a janela abre em Regions quando Connection está desligada",
+            Body(Src("Views", "MainWindow.Start.cs"), "void PickStartPage()").Contains("if (!NavShown(_s.Parts, \"Connection\")) NavRegions.IsChecked = true;"), "");
+        check("F2: o atalho de cima passa pelas partes", Src("Views", "MainWindow.Kick.cs").Contains("SwitchSteps QuickChoice => PartSteps(QuickSteps(")
+            && Src("Views", "MainWindow.Accounts.cs").Contains("&& QuickShown(_s.Parts, c);"), "");
+        check("F2: Find a setting encontra Pages por sidebar e hide", MainWindow.SettingWords.TryGetValue("Pages", out var w) && w.Contains("sidebar") && w.Contains("hide"), "");
     }
 }

@@ -322,7 +322,8 @@ public partial class MainWindow
         // The whole name, for the top bar while it runs, the Log and the notification area's menu
         _quickName = head + (who ?? "") + tail;
         // With fewer than two accounts there is nothing to rotate to: the command isn't offered.
-        var offered = !c.Account || _accounts.Count >= 2;
+        // Package F: with the phone off it shows only to switch an account (QuickShown)
+        var offered = (!c.Account || _accounts.Count >= 2) && QuickShown(_s.Parts, c);
         SideQuick.Visibility = QuickBtn.Visibility = offered ? Visibility.Visible : Visibility.Collapsed;
         // Always clickable: a click that can't run says why, instead of a grey button that doesn't answer.
         var steps = new List<string>();

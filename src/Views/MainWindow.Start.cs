@@ -37,6 +37,8 @@ public partial class MainWindow
     {
         _doorsDue = DoorsDue(_s.TourSeen, _s.PhoneSeen, _demo, Rec.On);
         if (StartOnRegions(_s.PhoneSeen, _s.StartDoor, _demo)) NavRegions.IsChecked = true;
+        if (!NavShown(_s.Parts, "Connection")) NavRegions.IsChecked = true;   // package F: Connection is off and out of the sidebar
+        ApplyPartsUi();
     }
 
     /// <summary>What a screen reader says for each door: its title, in the app's language.</summary>
@@ -56,6 +58,7 @@ public partial class MainWindow
         var (regions, phone) = DoorNames();
         System.Windows.Automation.AutomationProperties.SetName(DoorRegionsBtn, regions);
         System.Windows.Automation.AutomationProperties.SetName(DoorPhoneBtn, phone);
+        ResetDoorTicks();   // Choose what shows starts closed, its ticks as the parts are
         StartPane.Visibility = Visibility.Visible;
         Dispatcher.BeginInvoke(() => DoorRegionsBtn.Focus(), System.Windows.Threading.DispatcherPriority.Loaded);
     }
@@ -72,8 +75,11 @@ public partial class MainWindow
             _s.StartDoor = door == Texts.Door.Phone ? "phone" : "regions";
             try { SaveSettings(); } catch (Exception ex) { Log.Warn("Couldn't save the first start's choice: " + ex.Message); }
         }
-        // Package F: Pick my regions leaves the phone off until Connection or Phone setup is opened (saved in SetPart)
-        if (!AfterDoor(_s.Parts, door, _protOn).Phone) SetPart(AppPart.Phone, false, "Pick my regions");
+        // Package F: the parts after the doors (DoorParts, saved in SetPart). Pick my regions leaves the phone off until it is turned
+        // on in Settings > Pages or Phone setup opens; the ticks under Choose what shows decide Accounts, Configs and Profiles
+        var parts = DoorParts(DoorTicks(), _doorPhoneTouched, door, _protOn);
+        foreach (var part in Enum.GetValues<AppPart>())
+            if (parts.Has(part) != _s.Parts.Has(part)) SetPart(part, parts.Has(part), door == Texts.Door.Regions ? "Pick my regions" : "Choose what shows");
     }
 
     void DoorRegions_Click(object sender, RoutedEventArgs e)
