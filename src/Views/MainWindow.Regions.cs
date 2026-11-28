@@ -481,6 +481,7 @@ public partial class MainWindow
             {
                 settings.RegionsRevision = rev;
                 SaveSettings();
+                if (rule != null && !_demo) Telemetry.RegionRule();   // 1.1.0 (G4): the first rule since the first start, once (tr_)
                 Log.Ok(rule == null ? $"Regions: {game.Name}, all allowed, rule removed."
                     : $"Regions: {game.Exe} blocked from {rule.RemoteIps.Count} Valve relays ({state.Rows.Count(r => !r.Allowed)} regions off).");
             }

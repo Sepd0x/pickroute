@@ -5,6 +5,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Usage stats: one more counter, sent once per install: how long from the first start until the first region rule, in rough bands (under 2 minutes, 2 to 10, 10 to 30, 30 to 120, more), the same way the time until Protected is sent. Only installs whose stats were on from their first start send it; it is listed in the notice's full list and in README > Telemetry. The stats dashboard shows it next to the day the regions were picked.
+
 - README: "Where it is in the code", a table of what the app promises and the file and function that do it (the region rule, the 30-second check, undo, updates, usage stats, the Steam sign-in, Start with Windows). The region guide on the website, in every language, and llms.txt have the same links.
 
 - The notification area icon's menu now changes CS2's regions without opening the window: it says how many regions CS2 can play in, and has Closest 3, your continent only, your saved CS2 presets and Allow all (block off). They do exactly what the same buttons on the Regions page do, with the same checks and messages; a message shows as a Windows notification while the window is closed. Closest 3 measures the ping first when it wasn't measured yet. Regions in the menu still opens the page.

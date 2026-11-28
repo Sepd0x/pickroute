@@ -210,8 +210,18 @@ export function buildHome({ B, G = null, L = null }) {
       // 28 Nov. 2026 (package I): when the people who picked regions did it, in days (the counters are kept by day, not by hour)
       const rw = act.regions ? (closed ? act.regions.when : act.regions.running_when) : null;
       if (Array.isArray(rw) && reg) journey.regionsWhen = reg === 1
-        ? `Quem escolheu regiões fê-lo ${rw[0] ? 'no dia em que instalou' : rw[1] ? 'no dia seguinte' : 'entre o 2.º e o 6.º dia'} (contado em dias: a app não manda a hora).`
-        : `Das ${num(reg)} pessoas que escolheram regiões, ${num(rw[0])} fizeram-no no dia em que instalaram, ${num(rw[1])} no dia seguinte e ${num(rw[2])} entre o 2.º e o 6.º dia (contado em dias: a app não manda a hora).`;
+        ? `Quem escolheu regiões fê-lo ${rw[0] ? 'no dia em que instalou' : rw[1] ? 'no dia seguinte' : 'entre o 2.º e o 6.º dia'} (contado em dias).`
+        : `Das ${num(reg)} pessoas que escolheram regiões, ${num(rw[0])} fizeram-no no dia em que instalaram, ${num(rw[1])} no dia seguinte e ${num(rw[2])} entre o 2.º e o 6.º dia (contado em dias).`;
+      // 1.1.0 (plan G4): the same in minutes, from the installs that send it (tr_, once, from the first start to the first region rule)
+      const rm = act.regions ? (closed ? act.regions.minutes : act.regions.running_minutes) : null;
+      const rmN = Array.isArray(rm) ? rm.reduce((s, x) => s + (x || 0), 0) : 0;
+      if (rmN) {
+        const words = ['em menos de 2 minutos', 'entre 2 e 10 minutos', 'entre 10 e 30 minutos', 'entre 30 minutos e 2 horas', 'depois de 2 horas'];
+        const parts = rm.map((x, k) => (x ? `${num(x)} ${words[k]}` : null)).filter(Boolean);
+        journey.regionsMinutes = rmN === 1
+          ? `Do primeiro arranque à primeira regra das regiões: a única instalação que já manda o tempo (1.1.0 ou mais nova) fê-lo ${words[rm.findIndex((x) => x)]}.`
+          : `Do primeiro arranque à primeira regra das regiões, das ${num(rmN)} instalações que já mandam o tempo (1.1.0 ou mais nova): ${parts.length > 1 ? parts.slice(0, -1).join(', ') + ' e ' + parts.at(-1) : parts[0]}.`;
+      }
       // The biggest bucket, said for what it is. With the Regions door, "reached the end but no match" is mostly people who picked
       // regions: the block stays in the firewall with the app closed, so they can play without it open (no match is counted then).
       const stk = B.stuck && closed ? B.stuck.buckets.filter((x) => x.id !== 'reached_match' && x.n).sort((a, b) => b.n - a.n)[0] : null;

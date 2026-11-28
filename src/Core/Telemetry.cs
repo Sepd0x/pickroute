@@ -71,6 +71,14 @@ public static class Telemetry
         /// <summary>Nov. 2026. The UTC day and the content of the list sizes, regions and settings last sent: they only go again on a new day or when they change.</summary>
         public string ExtrasDay { get; set; }
         public string ExtrasSig { get; set; }
+        /// <summary>
+        /// 1.1.0 (plan G4). When this install first started, UTC, only when the stats were on from that first start (FirstStart):
+        /// the time to the first region rule (tr_) is counted from it. Null for an install from before 1.1.0 or one that said
+        /// Don't send at first, so those never send tr_. Never sent itself.
+        /// </summary>
+        public DateTime? FirstRun { get; set; }
+        /// <summary>1.1.0. tr_ was counted, or can't be any more (the stats were turned off before the first region rule): never again.</summary>
+        public bool RegionTimed { get; set; }
     }
     public sealed class ErrorItem { public string Type { get; set; } public string At { get; set; } public int N { get; set; } }
 
@@ -124,7 +132,7 @@ public static class Telemetry
         + Loc.T("•  the app and Windows versions, and your country as two letters") + "\n"
         + Loc.T("•  the mode, how the phone is connected, minutes the app was open and on each screen, and every few minutes while it's open what is on (screen, CS2 open, protection on)") + "\n"
         + Loc.T("•  how often each button and hotkey is used, where on each screen you click (a coarse grid, added up with everyone's, anonymous), a few counters (IP changes, kicks seen, leak tests passed or failed, which Checks rows are red) and how long your lists are, in rough bands") + "\n"
-        + Loc.T("•  in rough bands: each CS2 match's ping, jitter and lag (Valve or community, never the server), how long sessions last and the start takes, how far you scroll, and which on/off settings you changed") + "\n"
+        + Loc.T("•  in rough bands: each CS2 match's ping, jitter and lag (Valve or community, never the server), how long sessions last and the start takes, how long until your first region rule (once), how far you scroll, and which on/off settings you changed") + "\n"
         + Loc.T("•  errors and crashes, as their type and place in the app's code") + "\n"
         + Loc.T("•  in a separate anonymous daily report with no ID or country: Windows language and build, window size and scale, the phone's brand (never the model), Android version and 4G or 5G");
 
@@ -193,6 +201,8 @@ public static class Telemetry
         if (off)
         {
             if (!_on) return;
+            // G4: a first region rule written while off isn't seen, so the time to it can't be told any more
+            lock (Gate) if (_st != null && _st.FirstRun != null) _st.RegionTimed = true;
             Save();
             _on = false;
             _phoneEnv = null;   // A15: a phone seen before or while off is never sent after turning stats on again
@@ -551,6 +561,8 @@ public static class Telemetry
     public static string SessionBand(TimeSpan t) => t.TotalMinutes < 5 ? "lt5" : t.TotalMinutes < 15 ? "5_15" : t.TotalMinutes < 30 ? "15_30" : t.TotalMinutes < 60 ? "30_60" : t.TotalMinutes < 120 ? "1_2h" : "gt2h";
     public static string StartupBand(TimeSpan t) => t.TotalSeconds < 1 ? "lt1" : t.TotalSeconds < 2 ? "1_2" : t.TotalSeconds < 4 ? "2_4" : t.TotalSeconds < 8 ? "4_8" : "gt8";
     public static string ProtectedBand(TimeSpan t) => t.TotalSeconds < 10 ? "lt10" : t.TotalSeconds < 30 ? "10_30" : t.TotalSeconds < 60 ? "30_60" : t.TotalSeconds < 180 ? "1_3m" : "gt3m";
+    /// <summary>1.1.0 (G4): minutes from the first start to the first region rule, in bands: under 2, 2 to 10, 10 to 30, 30 to 120, more.</summary>
+    public static string RegionBand(TimeSpan t) => t.TotalMinutes < 2 ? "lt2" : t.TotalMinutes < 10 ? "2_10" : t.TotalMinutes < 30 ? "10_30" : t.TotalMinutes < 120 ? "30_120" : "gt120";
     /// <summary>How far down a screen was scrolled (0 top, 1 bottom), in bands of 25%.</summary>
     public static string ScrollBand(double f) => f >= 0.99 ? "100" : f >= 0.75 ? "75" : f >= 0.5 ? "50" : f >= 0.25 ? "25" : "0";
 
@@ -700,6 +712,40 @@ public static class Telemetry
         if (!_on || _protCounted) return;
         _protCounted = true;
         Count("tp_" + ProtectedBand(DateTime.UtcNow - ProcessStart));
+    }
+
+    /// <summary>
+    /// 1.1.0 (G4): the first start of this install, with the stats on (MainWindow, where first_start is counted). Keeps the time the
+    /// exe started, so the first region rule can say how long it took (<see cref="RegionRule"/>). Once: a later start changes nothing.
+    /// </summary>
+    public static void FirstRunNow()
+    {
+        if (!_on) return;
+        lock (Gate) { if (_st == null || _st.FirstRun != null || _st.RegionTimed) return; _st.FirstRun = ProcessStart; }
+        Save();
+    }
+
+    /// <summary>
+    /// 1.1.0 (G4): a region rule was written (Regions, any game). The first one after a first start with the stats on counts tr_ and
+    /// its band of minutes since that start, once for the install (telemetry.json keeps that it was sent). An install from before
+    /// 1.1.0, or one whose stats were off at its first start or before its first rule, sends nothing.
+    /// </summary>
+    public static void RegionRule() => RegionRule(DateTime.UtcNow);
+
+    /// <summary>The same at <paramref name="utcNow"/> (the tests). The band counted, or null.</summary>
+    public static string RegionRule(DateTime utcNow)
+    {
+        if (!_on) return null;
+        string band;
+        lock (Gate)
+        {
+            if (_st == null || _st.RegionTimed || _st.FirstRun is not DateTime first) return null;
+            _st.RegionTimed = true;
+            band = RegionBand(utcNow - first);
+        }
+        Count("tr_" + band);
+        Save();
+        return band;
     }
 
     /// <summary>
