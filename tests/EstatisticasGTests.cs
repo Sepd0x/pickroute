@@ -314,7 +314,7 @@ static class EstatisticasGTests
 
         // os botões não mudam o que é enviado: quem respondeu ao aviso 5 não volta a ver
         check("G1: o NoticeVersion fica no 5 (os botões não mudam o que é enviado)", Telemetry.NoticeVersion == 5, Telemetry.NoticeVersion.ToString());
-        check("G1: as frases do aviso citam o botão novo", Telemetry.NoticeShort.Contains("Don't send means nothing is sent, and the app works the same.")
+        check("G1: as frases do aviso citam o botão novo", Telemetry.NoticeShort.Contains(Telemetry.NoticeDontSend)
             && Telemetry.NoticeChangedFor(4).Contains("(Don't send)") && Telemetry.NoticeChangedFor(1).Contains("(Don't send)")
             && !Telemetry.NoticeShort.Contains("Turn off") && !Telemetry.NoticeChangedFor(1).Contains("Turn off"), "");
 
@@ -326,7 +326,7 @@ static class EstatisticasGTests
                 t.TryGetValue("Send stats", out var s) && t.TryGetValue("Don't send", out var d) && s != "" && d != "" && s != d && d != t["Turn off"]
                 && !t.ContainsKey("Turn off sends nothing, and the app works the same.") && !t.ContainsKey("Accept"), lang);
             check($"G1: {lang} cita o Don't send nas frases do aviso",
-                t.TryGetValue("Don't send means nothing is sent, and the app works the same.", out var m) && m.Contains(t["Don't send"].Trim('"'))
+                t.TryGetValue(Telemetry.NoticeDontSend, out var m) && m.Contains(t["Don't send"].Trim('"'))
                 && t.TryGetValue("Changed since you last accepted: the stats are no longer required. Turn them off here (Don't send) or any time in Settings > Send usage stats.", out var c)
                 && c.Contains(t["Don't send"]), lang);
         }

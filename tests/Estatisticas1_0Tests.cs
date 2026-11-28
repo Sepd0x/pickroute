@@ -339,9 +339,14 @@ static class Estatisticas1_0Tests
         check("Revisão 25 nov. (5): o comentário do aviso não diz que a linha Kept by dá a base legal, e diz onde ela está",
             !doc.Contains("why, the legal basis, where") && doc.Contains("The legal basis is not in the notice") && doc.Contains("README > Telemetry") && doc.Contains("docs/PRIVACY-AND-SECURITY.md"), doc);
         // 28 nov. (decisão D1 do dono): a base passa a consentimento, GDPR art. 6(1)(a)
+        // 28 nov. (pacote U): o interesse legítimo só aparece na secção da procura de atualizações (a contagem por dia, sem ID), nunca
+        // nas estatísticas, que continuam com o consentimento
+        static string SemProcura(string s, string from, string to) { var a = s.IndexOf(from, StringComparison.Ordinal); var b = a < 0 ? -1 : s.IndexOf(to, a, StringComparison.Ordinal); return a < 0 || b < 0 ? s : s[..a] + s[b..]; }
+        var readmeStats = SemProcura(Read("README.md"), "### Update check", "<details>");
+        var privacyStats = SemProcura(Read("docs", "PRIVACY-AND-SECURITY.md"), "## The update check", "## What stays on your PC");
         check("Revisão 25 nov. (5): a base legal está no README e no PRIVACY, a mesma nos dois",
             Read("README.md").Contains("your consent (GDPR art. 6(1)(a))") && Read("docs", "PRIVACY-AND-SECURITY.md").Contains("your consent (GDPR art. 6(1)(a))")
-            && !Read("README.md").Contains("legitimate interest") && !Read("docs", "PRIVACY-AND-SECURITY.md").Contains("legitimate interest")
+            && !readmeStats.Contains("legitimate interest") && !privacyStats.Contains("legitimate interest")
             && !Telemetry.NoticeShort.Contains("because you accept") && !Telemetry.NoticeShort.Contains("consent"), "");
         // (13): comentários do tempo em que o aviso tinha Quit
         check("Revisão 25 nov. (13): nenhum comentário fala do Quit do aviso, que já não existe",

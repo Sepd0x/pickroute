@@ -14,6 +14,7 @@ const LANGS = ['', 'pt-br/', 'es/', 'ru/', 'tr/'];
 const read = (f) => readFileSync(join(SITE, f), 'utf8');
 const guides = readdirSync(SITE, { withFileTypes: true })
   .filter((d) => d.isDirectory() && !LANGS.includes(d.name + '/') && existsSync(join(SITE, d.name, 'index.html'))).map((d) => d.name);
+import { withoutUpdateCheck } from './update-check-parts.mjs';
 const plain = (s) => s.replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const walk = (d) => readdirSync(join(SITE, d), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
 const noCode = (h) => h.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, '');
@@ -57,9 +58,10 @@ test('Stats review: "Is it safe?" gives the legal basis the README and the priva
   assert.ok(readme.includes(sentence), 'README > Telemetry');
   assert.ok(readFileSync(join(ROOT, 'docs', 'PRIVACY-AND-SECURITY.md'), 'utf8').includes(`**Legal basis:** ${basis}.`), 'docs/PRIVACY-AND-SECURITY.md');
   assert.ok(plain(read('is-it-safe/index.html')).includes(sentence), 'is-it-safe: the sentence of the README');
-  for (const f of ['README.md', 'docs/PRIVACY-AND-SECURITY.md']) assert.ok(!readFileSync(join(ROOT, f), 'utf8').includes('legitimate interest'), `${f}: still says legitimate interest`);
+  // package U: legitimate interest only for the update check's count, in its own part
+  for (const f of ['README.md', 'docs/PRIVACY-AND-SECURITY.md']) assert.ok(!withoutUpdateCheck(readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n')).includes('legitimate interest'), `${f}: still says legitimate interest`);
   for (const l of LANGS) {
-    const h = plain(read(`${l}is-it-safe/index.html`));
+    const h = plain(withoutUpdateCheck(read(`${l}is-it-safe/index.html`)));
     assert.ok(!/The basis is that you accept|La base es que aceptes|A base é você aceitar|Основание: вы принимаете|Dayanak, bildirimi kabul/.test(h), `${l}is-it-safe: the basis is still "you accept the notice"`);
     assert.ok(h.includes('6(1)(a)') && !h.includes('6(1)(f)'), `${l}is-it-safe: the legal basis is consent (GDPR art. 6(1)(a))`);
   }

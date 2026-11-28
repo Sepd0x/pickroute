@@ -29,6 +29,7 @@ public partial class MainWindow
         ["Close to the notification area"] = "tray minimize system tray background hide close x quit",
         ["Check for updates"] = "update upgrade new version",
         ["Get test versions"] = "beta preview test update",
+        ["Count my daily update check"] = "update stats telemetry privacy server count tracking",
         ["Language"] = "translate english portuguese spanish russian turkish idioma",
         ["Hotkeys and sounds"] = "shortcut keyboard key hotkey sound audio volume beep mute",
         ["Privacy"] = "stats telemetry tracking data streamer obs hide usernames",

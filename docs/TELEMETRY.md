@@ -1,7 +1,8 @@
 # What the usage stats send, field by field
 
 Pickroute sends usage stats only if you pick **Send stats** at the first start (or turn on Settings > Send usage stats later).
-**Don't send**, <kbd>Esc</kbd> or closing the question sends nothing, and the app works the same. Settings > Privacy >
+**Don't send**, <kbd>Esc</kbd> or closing the question sends no usage stats, and the app works the same. The daily update
+check is apart from the stats: [Update check](#update-check), at the end. Settings > Privacy >
 **See what is sent** shows the next report exactly as it would go out, and when the last one went. Why the stats exist, who
 keeps them, for how long and how to delete them is in [README > Telemetry](../README.md#telemetry) and
 [the privacy page](PRIVACY-AND-SECURITY.md).
@@ -11,7 +12,7 @@ This page lists every field the app sends and every counter it can put in a repo
 one the app no longer sends. The server's side is in [`worker/stats`](../worker/stats) and the list of bands both sides use is
 [`worker/stats/contract.json`](../worker/stats/contract.json).
 
-Never sent, in any of the four requests: IPs (yours, the phone's or a server's), server names or addresses, Steam accounts,
+Never sent, in any of these requests (the update check included): IPs (yours, the phone's or a server's), server names or addresses, Steam accounts,
 logins, names or IDs, your carrier, city or region, players' names, file paths, the text of an error, or anything you typed.
 
 ## The report
@@ -145,3 +146,24 @@ makes a new one.
 | `v` | The format's version | `1` |
 | `id` | The install ID to delete | `"0123456789abcdef0123456789abcdef"` |
 | `app` | The app's version | `"1.1.0"` |
+
+## Update check
+
+`GET /v1/latest?ch=stable` (or `ch=test` with Settings > App > Get test versions), to the same server, since 1.1.0. Not part of
+the usage stats: it is how the app finds a new version, so it goes with Don't send too, as long as
+Settings > App > Count my daily update check is on (on for a new install, and for an install from before 1.1.0 whose stats were on; off for one that had said
+Don't send). The update check asks our server for the latest version once a day, at most. We count those requests per day and
+channel, keep no IP and no ID, and you can turn the count off (Settings > Count my daily update check) or the whole check off.
+
+Only the query below, with the app's constant User-Agent (`CS2IPChanger/0.1`, the same for every version): no body, no cookies, no ID, no
+version. The server answers with the newest tags only (`{"stable":"v1.1.0","test":"v1.2.0-beta.1"}`); the app checks them, never
+takes a version equal to or older than its own, and makes the GitHub links itself, so the download, its SHA-256 and its signature
+are checked exactly as before. The release notes never come from this server.
+
+| Field | What it is | Example |
+|---|---|---|
+| `ch` | The channel asked for: `stable`, or `test` with Get test versions on | `stable` |
+
+The server keeps one number per UTC day and channel, adding 1 for each request, and nothing else: no IP, no country, no version,
+nothing per request. A sender over its per-IP limit gets the same answer and isn't counted. With the count off, a check by hand,
+once a week, or when the server doesn't answer, the app asks GitHub directly and nothing is counted.

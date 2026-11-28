@@ -24,6 +24,9 @@ export const AGE_FROM = { age_0: 0, age_1: 1, age_2_3: 2, age_4_6: 4, age_7_13: 
 export const ACT_DAYS = 7;
 // v4: builds before beta.10 send at start, at a UTC day change and at close only (data audit D1): their share is a data caveat
 export const NEW_CADENCE = '0.1.0-beta.10';
+// 1.1.0 (package U): the first version whose daily update check is counted (GET /v1/latest, latest.js). usersCounted per day is the
+// installs on it or newer, the base of the owner's page's "part that sends stats"
+export const COUNTED_FROM = '1.1.0';
 
 /** Order of app versions: 0.1.0-beta.10 after 0.1.0-beta.9, a release after its betas. */
 export function compareVersions(a, b) {
@@ -354,7 +357,7 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
   // tests failed, the home IP back, errors written to the Log, failed updates, reports sent at close (rep_exit) and the
   // automated install-days on a hosting network
   const dayRow = (date) => ({ date, users: 0, fresh: 0, minutes: 0, ipNew: 0, ipSame: 0, ipNone: 0, errors: 0, automated: 0, sessions: 0, crashes: 0, matches: 0, laggy: 0,
-    reports: 0, oldReports: 0, usersOld: 0, none: 0, unclean: 0, leakBad: 0, leakOk: 0, homeBack: 0, logErr: 0, updFailed: 0, exits: 0, automatedDc: 0, updates: 0, home: 0 });
+    reports: 0, oldReports: 0, usersOld: 0, none: 0, unclean: 0, leakBad: 0, leakOk: 0, homeBack: 0, logErr: 0, updFailed: 0, exits: 0, automatedDc: 0, updates: 0, home: 0, usersCounted: 0 });
   for (let t = period - 1; t >= 0; t--) days.push(dayRow(day(now - t * 864e5)));
   const byDay = new Map(days.map((x) => [x.date, x]));
   const addDay = (x, i) => {
@@ -365,6 +368,7 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
     x.matches += (i.c.m_valve || 0) + (i.c.m_comm || 0); x.laggy += (i.c.m_valve_lag || 0) + (i.c.m_comm_lag || 0);
     x.home += i.c.m_home || 0;   // 10 nov. (P8): of those matches, the ones on the home connection (no lag measured for them)
     x.reports += i.r; if (compareVersions(i.app, NEW_CADENCE) < 0) { x.oldReports += i.r; x.usersOld++; }
+    if (compareVersions(i.app, COUNTED_FROM) >= 0) x.usersCounted++;
     if (i.link === 'none') x.none++;
     x.unclean += i.c.unclean_exit || 0; x.leakBad += i.c.leak_bad || 0; x.leakOk += i.c.leak_ok || 0; x.homeBack += i.c.ip_home_back || 0;
     x.logErr += i.c.log_error || 0; x.updFailed += i.c.upd_failed || 0; x.exits += i.c.rep_exit || 0;

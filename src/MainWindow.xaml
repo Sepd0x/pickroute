@@ -4285,7 +4285,15 @@
                                         <CheckBox x:Name="CheckUpdatesBox" Style="{StaticResource Switch}" Click="CheckUpdates_Click">
                                             <StackPanel>
                                                 <TextBlock Text="Check for updates"/>
-                                                <TextBlock Text="Once a day, on GitHub. Nothing installs without your OK and a matching SHA-256." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="Once a day at most. Nothing installs without your OK and a matching SHA-256." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <!-- 1.1.0 (package U): the daily check asks our server, which counts it per day and channel. Off: GitHub, uncounted -->
+                                        <CheckBox x:Name="CountUpdatesBox" Style="{StaticResource Switch}" Click="CountUpdates_Click" ToolTipService.ShowOnDisabled="True"
+                                                  ToolTip="The update check asks our server for the latest version once a day, at most. We count those requests per day and channel, keep no IP and no ID, and you can turn the count off here or the whole check off. Off: the check asks GitHub. Once a week, and when you check by hand, it asks GitHub anyway.">
+                                            <StackPanel>
+                                                <TextBlock Text="Count my daily update check"/>
+                                                <TextBlock Text="Counted per day, with no ID and no IP kept. Off: the check asks GitHub." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <CheckBox x:Name="TestVersionsBox" Style="{StaticResource Switch}" Click="TestVersions_Click"

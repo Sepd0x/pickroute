@@ -218,7 +218,7 @@ static class SecurityTests
                 check("Telemetria: o texto do Settings não chama anónimo ao relatório com ID", File.ReadAllText(Path.Combine(Repo(), "src", "MainWindow.xaml"))
                     is var xs && xs.Contains("Text=\"A random ID made for this install, with no name") && !xs.Contains("required while the app is in beta") && !xs.Contains("Anonymous usage stats"));
                 check("Telemetria: o aviso diz o que vai e o que nunca vai", n.Contains("random ID made for this install") && n.Contains("Delete my stats") && n.Contains("country") && n.Contains("errors")
-                    && n.Contains("Never IPs, servers, accounts") && n.Contains("Don't send means nothing is sent"));
+                    && n.Contains("Never IPs, servers, accounts") && n.Contains("Don't send turns off the usage stats"));
             }
 
             // o192 (beta.8): o instalador. Oferecido só quando a pasta da app é o problema; copia o próprio exe e o SRT_Dados sem links

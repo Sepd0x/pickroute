@@ -182,6 +182,8 @@ test('F-01: cachedSummary writes a day after working the summary out, the 10-min
   assert.equal(done(), 1);
   await dash.cachedSummary(DB, { period: 30, f: ALL, dev: false, now: NOW, exclude: [] }, NOW);
   assert.equal(done(), 2);
+  // 1.1.0 (package U): the 10-minute run also asks GitHub for the release tags: no network in tests
+  globalThis.fetch = async () => new Response('{}', { status: 403 });
   await dash.default.scheduled({ cron: '*/10 * * * *', scheduledTime: NOW }, { DB });
   assert.equal(done(), 3, 'the 10-minute cron writes one');
   globalThis.fetch = async () => new Response('{}', { status: 403 });

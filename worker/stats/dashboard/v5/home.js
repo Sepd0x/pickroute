@@ -215,6 +215,40 @@ function renderQuality() {
     <div class="pr"><div class="ps"><span class="ps-n">${c.sessions >= 10 ? `${Math.floor(1000 * c.value) / 10}%`.replace('.', ',') : `${num(c.sessions - c.crashes)} de ${num(c.sessions)}`}</span><span class="ps-l">Sessões sem crash</span><span class="ps-s">${esc(q.text)}</span></div></div>
     <p class="note">Uma sessão é cada vez que a app abre. Os erros e onde a app fechou estão em <a href="/data#qualidade">Dados</a>.</p>`;
 }
+// 28 Nov. 2026 (package U): what is counted and what is estimated, side by side and never mixed. The estimate shows its sum.
+function renderCounting() {
+  const c = H.counting, el = $('#counting');
+  el.hidden = !c;
+  if (!c) return;
+  const cell = (n, label, sub) => `<div class="ps"><span class="ps-n">${n == null ? '—' : num(n)}</span><span class="ps-l">${esc(label)}</span>${sub ? `<span class="ps-s">${esc(sub)}</span>` : ''}</div>`;
+  const est = (n, label) => `<div class="ps"><span class="ps-n">${n == null ? '—' : `≈ ${num(n)}`}</span><span class="ps-l">${esc(label)}</span></div>`;
+  const max = Math.max(1, ...c.downloads.map((x) => x.n));
+  const dl = c.downloads.length ? `<div class="bars">${c.downloads.map((x) => `<div class="br"><span class="br-l">${esc(x.name)}</span><span class="br-t"><i style="width:${x.n ? Math.max(1.5, (100 * x.n) / max).toFixed(1) : 0}%"></i></span><span class="br-n">${num(x.n)}</span></div>`).join('')}</div>`
+    : '<p class="none">O GitHub não respondeu.</p>';
+  const s = c.share;
+  el.innerHTML = `<h2>Quantas pessoas usam a app</h2><p class="lead">O que se conta à esquerda; o que se estima a partir disso à direita, com a conta à vista.</p>
+    <div class="ct">
+      <div class="ct-c"><h3 class="grp">Contado</h3>
+        <p class="ct-h">Procuras de atualizações por dia <span class="ct-d">(versão 1.1.0 ou mais nova, sem ID)</span></p>
+        ${c.noTable ? '<p class="none">Ainda não chegou nenhuma procura: aparecem quando houver quem use a 1.1.0.</p>' : `<div class="plotbox ct-plot"></div>
+        <p class="ct-y">Ontem: <b>${num(c.checks.yesterday)}</b>${c.checks.today != null ? ` · hoje, até agora: <b>${num(c.checks.today)}</b>` : ''}</p>`}
+        ${c.checks.atCap.length ? `<p class="note warn">Em ${c.checks.atCap.length === 1 ? '1 dia' : `${c.checks.atCap.length} dias`} a contagem chegou ao limite de 10 000: o número real é maior.</p>` : ''}
+        <div class="pr ct-r">${cell(c.live, 'Ao vivo, com estatísticas')}${cell(c.installs.yesterday, 'Ontem, com estatísticas')}${cell(c.installs.d7, 'Últimos 7 dias, com estatísticas')}${cell(c.installs.d30, 'Últimos 30 dias, com estatísticas')}</div>
+        <p class="ct-h ct-h2">Downloads do GitHub por versão <span class="ct-d">(o total de cada uma)</span></p>${dl}
+      </div>
+      <div class="ct-c ct-e"><h3 class="grp">Estimado</h3>
+        ${s ? `<div class="ct-s"><span class="ps-n">${esc(c.pct)}</span><span class="ps-l">Parte que manda estatísticas</span>
+          <span class="ps-s">${num(s.num)} instalações com estatísticas em ${num(s.den)} procuras, de ${dayPt(s.from)} a ${dayPt(s.to)}${s.low ? ' (ainda poucas: a estimativa mexe muito)' : ''}</span></div>
+        <div class="pr ct-r">${est(c.est.live, 'Ao vivo, todos')}${est(c.est.d7, 'Últimos 7 dias, todos')}${est(c.est.d30, 'Últimos 30 dias, todos')}</div>`
+    : '<p class="none">Ainda sem estimativa: aparece quando houver procuras e instalações 1.1.0 com estatísticas nos 14 dias completos antes de hoje.</p>'}
+        <p class="ct-f"><b>A conta:</b> todos ≈ com estatísticas × (procuras ÷ instalações 1.1.0 ou mais nova com estatísticas), com a razão dos 14 dias completos antes de hoje, nunca a do próprio dia. A parte que manda estatísticas é o inverso dessa razão.</p>
+        <p class="note">São procuras por dia, não pessoas: sem ID, quem abre a app duas vezes com mais de 24 horas entre elas conta duas, e quem desliga a procura ou a contagem não conta. A procura semanal e a feita à mão vão ao GitHub e não contam. Estes números estimados só se mostram aqui.</p>
+      </div>
+    </div>`;
+  const plot = $('.ct-plot', el);
+  if (plot) drawChart(plot, { id: 'checks', series: c.checks.series, what: 'Procuras de atualizações por dia', unit: ['procura', 'procuras'] }, []);
+}
+
 function renderEmpty() {
   $('#welcome').innerHTML = `<h2>Ainda não há números</h2><p>Quando alguém instalar e abrir a app, aparecem aqui:</p>
     <ul><li>quantas pessoas a usam e quantas são novas;</li><li>os downloads e as estrelas no GitHub;</li><li>quantas chegam a jogar com a proteção ligada.</li></ul>
@@ -225,7 +259,7 @@ function render() {
   document.body.classList.toggle('empty', H.empty);
   renderHero(); pill(); renderChanges();
   const cap = document.querySelector('.b-cap'); if (cap && H.cap) cap.textContent = H.cap;   // beta.13: the cards' days, said with their dates
-  if (H.empty) renderEmpty(); else { renderBoard(); renderPath(); renderArrive(); renderJourney(); renderPages(); renderQuality(); }
+  if (H.empty) renderEmpty(); else { renderBoard(); renderCounting(); renderPath(); renderArrive(); renderJourney(); renderPages(); renderQuality(); }
   document.body.classList.add('ready');
   first = false;
 }
@@ -249,7 +283,7 @@ async function liveTick() {
   } catch { /* o próximo minuto tenta outra vez */ }
 }
 let rz = 0, lastW = innerWidth;
-addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rz); rz = setTimeout(() => { if (H && !H.empty) renderPanel(); }, 120); });
+addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rz); rz = setTimeout(() => { if (H && !H.empty) { renderPanel(); renderCounting(); } }, 120); });
 addEventListener('pointerdown', (e) => { if (!e.target.closest || !e.target.closest('.hit')) { const h = $('#panel .plotbox'); if (h && h._hide) h._hide(); } });
 addEventListener('scroll', () => { const t = $('#tip'); if (t && !t.hidden) t.hidden = true; }, { passive: true });
 load();

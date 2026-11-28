@@ -57,8 +57,8 @@ h1, h2 { margin: 0; font-family: var(--font-d); }
 main { max-width: 1160px; margin: 0 auto; padding: 36px max(20px, env(safe-area-inset-left)) 48px; display: grid; gap: var(--gap); grid-template-columns: repeat(12, minmax(0, 1fr)); }
 .hero, .changes, .board, .welcome, .foot { grid-column: 1 / -1; }
 .arrive { grid-column: span 6; } .journey { grid-column: span 6; }
-.path, .pages, .quality { grid-column: 1 / -1; }
-body:not(.empty) .welcome, body.empty .board, body.empty .arrive, body.empty .journey, body.empty .path, body.empty .pages, body.empty .quality { display: none; }
+.path, .pages, .quality, .counting { grid-column: 1 / -1; }
+body:not(.empty) .welcome, body.empty .board, body.empty .arrive, body.empty .journey, body.empty .path, body.empty .pages, body.empty .quality, body.empty .counting { display: none; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 24px; min-width: 0; box-shadow: var(--shadow); }
 .card h2 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
 .lead { margin: 2px 0 18px; color: var(--ink3); font-size: 13px; }
@@ -220,6 +220,25 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
   .pb, .pb:first-child { padding: 0; border-left: 0; }
   .pb + .pb { padding-top: 18px; border-top: 1px solid var(--line); }
 }
+/* ------------------------------------------------ 28 nov. (pacote U): o contado e o estimado, lado a lado */
+.ct { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0; }
+.ct-c { min-width: 0; }
+.ct-e { padding-left: 24px; margin-left: 24px; border-left: 1px solid var(--line); }
+.counting h3.grp { margin: 0 0 10px; font-size: 12px; font-weight: 600; color: var(--ink3); }
+.ct-h { margin: 0 0 6px; font-size: 14px; color: var(--ink); }
+.ct-h2 { margin-top: 22px; margin-bottom: 12px; }
+.ct-d { color: var(--ink3); font-size: 12.5px; }
+.ct-y { margin: 4px 0 18px; color: var(--ink2); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.ct-r { flex-wrap: wrap; gap: 14px 16px; }
+.ct-r .ps { flex: 1 1 8.5em; }
+.ct-s { display: flex; flex-direction: column; gap: 2px; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.ct-f { margin: 18px 0 0; color: var(--ink2); font-size: 13.5px; }
+.note.warn { color: var(--warn, var(--ink2)); }
+@media (max-width: 860px) {
+  .ct { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .ct-e { padding-left: 0; margin-left: 0; border-left: 0; padding-top: 22px; border-top: 1px solid var(--line); }
+}
+
 @media (max-width: 640px) {
   :root { --gap: 14px; }
   main { padding-top: 22px; }

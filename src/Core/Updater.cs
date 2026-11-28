@@ -212,6 +212,109 @@ public static partial class Updater
         return new Release(Clean(tag), tag, $"https://github.com/{repo}/releases/tag/{tag}", dl, dl + ".sha256", 0, dl + ".sha256.sig");
     }
 
+    // ------------------------------------------------------------ The daily check through the project's server (1.1.0, package U)
+
+    /// <summary>
+    /// The project's own Cloudflare Worker (worker/stats, GET /v1/latest). Since 1.1.0 the automatic check asks it for the newest
+    /// tags: one Worker with the answer kept doesn't run into GitHub's 60 requests an hour per IP that mobile data shares (audit C6),
+    /// and it counts those requests per UTC day and channel, nothing else (no ID, no IP, no version: README > Telemetry > Update check).
+    /// </summary>
+    public const string WorkerBase = "https://stats.cs2ipchanger.workers.dev";
+
+    /// <summary>
+    /// The Worker the automatic check uses: the real one only in a release build without the dev folder. Debug builds, the dev build
+    /// (PRIVADO) and the tests use SRT_UPDATE_URL (a local Worker) or none, and then go to GitHub as before: they never add to the count.
+    /// </summary>
+    public static string WorkerInUse =>
+#if DEBUG || PRIVADO
+        Environment.GetEnvironmentVariable("SRT_UPDATE_URL") is { Length: > 0 } local ? local : null;
+#else
+        WorkerBase;
+#endif
+
+    /// <summary>The one request: GET &lt;worker&gt;/v1/latest?ch=stable or ?ch=test. Never the app's version, an ID or anything else.</summary>
+    public static string LatestUrl(string worker, bool test) => worker.TrimEnd('/') + "/v1/latest?ch=" + (test ? "test" : "stable");
+
+    /// <summary>Once a week the automatic check goes to GitHub itself, so a Worker that stopped or was tampered with can't keep anyone on an old version.</summary>
+    public static readonly TimeSpan GithubEvery = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// The automatic check asks the Worker: only when it isn't a check by hand (Update, the switches), the count is on, there is a
+    /// Worker in this build, and GitHub itself was asked less than a week ago (never: GitHub first). Anything else goes to GitHub.
+    /// </summary>
+    public static bool ViaWorker(bool manual, bool count, string worker, DateTime? lastGithub, DateTime now) =>
+        !manual && count && !string.IsNullOrEmpty(worker) && lastGithub is DateTime g && g <= now && now - g < GithubEvery;
+
+    /// <summary>
+    /// The Worker's answer, {"stable":"v1.1.0","test":"v1.2.0-beta.1"} (test may be null): only tags, which this app checks and
+    /// turns into GitHub links itself (<see cref="FromTag"/>). <paramref name="test"/>: the test channel, so the newer of the two.
+    /// Throws on anything else (not an object, a tag that isn't a version, another field): the caller then asks GitHub. Returns null
+    /// when the tag isn't newer than <paramref name="current"/>: an equal or older version is never offered.
+    /// </summary>
+    public static Release FromWorker(string json, bool test, string current)
+    {
+        using var doc = JsonDocument.Parse(json ?? "");
+        var root = doc.RootElement;
+        if (root.ValueKind != JsonValueKind.Object) throw new InvalidDataException("not an object");
+        string tag(string name) => root.TryGetProperty(name, out var v) ? v.ValueKind switch
+        {
+            JsonValueKind.String when TagOk(v.GetString()) => v.GetString(),
+            JsonValueKind.Null => null,
+            _ => throw new InvalidDataException($"{name} isn't a version"),
+        } : null;
+        if (root.EnumerateObject().Any(p => p.Name is not ("stable" or "test"))) throw new InvalidDataException("unknown field");
+        var stable = tag("stable") ?? throw new InvalidDataException("no stable version");
+        var testTag = tag("test");
+        var pick = test && testTag != null && Compare(testTag, stable) > 0 ? testTag : stable;
+        if (!IsNewer(pick, current)) return null;
+        return FromTag(pick, test: pick == testTag && pick != stable);
+    }
+
+    /// <summary>A tag that can go into a link: a version, nothing after it, no slash.</summary>
+    static bool TagOk(string t) => t != null && t.Length <= 40 && IsValid(t) && !t.Contains('/') && !t.Contains('+') && !t.Any(char.IsWhiteSpace);
+
+    /// <summary>The release of a tag, with the links the redirect of releases/latest gives (<see cref="FromLatestRedirect"/>), under the repo's name now.</summary>
+    public static Release FromTag(string tag, bool test = false) =>
+        TagOk(tag) && FromLatestRedirect(new Uri($"https://github.com/{Repos[1]}/releases/tag/{tag}")) is { } r ? r with { Test = test } : null;
+
+    /// <summary>
+    /// GET <see cref="LatestUrl"/>, with only the app's constant User-Agent (no version in it), no cookies and no body. Throws when the
+    /// Worker doesn't answer 200 with JSON in 15 s, or the answer is odd: the caller asks GitHub then, without counting.
+    /// </summary>
+    public static async Task<Release> LatestFromWorker(string worker, bool test, string current, HttpMessageHandler handler = null, CancellationToken ct = default)
+    {
+        using var http = new HttpClient(handler ?? new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }, handler == null) { Timeout = TimeSpan.FromSeconds(15) };
+        using var req = new HttpRequestMessage(HttpMethod.Get, LatestUrl(worker, test));
+        req.Headers.UserAgent.ParseAdd(AppIds.UserAgent);
+        using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (resp.StatusCode != System.Net.HttpStatusCode.OK) throw new HttpRequestException($"the server said {(int)resp.StatusCode}");
+        if (resp.Content.Headers.ContentType?.MediaType != "application/json") throw new InvalidDataException("not JSON");
+        if (resp.Content.Headers.ContentLength > 4096) throw new InvalidDataException("too big");
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        if (body.Length > 4096) throw new InvalidDataException("too big");
+        return FromWorker(body, test, current);
+    }
+
+    /// <summary>What one check found: the release (null: nothing newer from the Worker), and whether the Worker answered (then it was counted).</summary>
+    public sealed record CheckResult(Release Release, bool Worker);
+
+    /// <summary>
+    /// One update check. The Worker when <see cref="ViaWorker"/> says so; GitHub (<paramref name="github"/>, <see cref="Latest"/> by
+    /// default) otherwise, and also when the Worker fails or answers oddly. Nothing is sent to the Worker by a check that goes to GitHub.
+    /// </summary>
+    public static async Task<CheckResult> Check(bool test, bool manual, bool count, DateTime? lastGithub, DateTime now, string current,
+        string worker, HttpMessageHandler handler = null, Func<bool, CancellationToken, Task<Release>> github = null, CancellationToken ct = default)
+    {
+        if (Rec.On) return new(null, false);   // the recording build never replaces itself, so it asks nobody
+        if (ViaWorker(manual, count, worker, lastGithub, now))
+        {
+            try { return new(await LatestFromWorker(worker, test, current, handler, ct), true); }
+            catch (Exception ex) when (!ct.IsCancellationRequested) { Log.Info("Update check: the project's server didn't answer (" + ex.Message + "), so GitHub is asked."); }
+        }
+        github ??= Latest;
+        return new(await github(test, ct), false);
+    }
+
     // ------------------------------------------------------------ The release signature
 
     /// <summary>What the key signs: "CS2IPChanger &lt;version&gt;\n" followed by the .sha256 file as it is. The version is in it,

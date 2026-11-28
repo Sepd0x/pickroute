@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Net.Http;
 using System.Windows;
 using SRT.Core;
 
@@ -18,11 +19,11 @@ public partial class MainWindow
         _checkingUpdate = true;
         try
         {
-            Updater.Release r;
+            Updater.CheckResult res;
             try
             {
-                using var cts = new CancellationTokenSource(20000);
-                r = await Updater.Latest(_s.TestVersions, cts.Token);
+                using var cts = new CancellationTokenSource(35000);   // the Worker's 15 s, then GitHub's
+                res = await RunCheck(_s, force, DateTime.Now, Updater.WorkerInUse, ct: cts.Token);
             }
             catch (Exception ex)
             {
@@ -30,10 +31,16 @@ public partial class MainWindow
                 Log.Info("Update check failed: " + ex.Message);
                 return;
             }
+            if (res == null) return;
+            var r = res.Release;
             _s.LastUpdateCheck = DateTime.Now;
             var wasKnown = _s.UpdateLatest;
-            _s.UpdateLatest = r?.Version;
-            _s.UpdateLatestTest = r?.Test == true;
+            // The server only names a version newer than this one: "nothing newer" from it leaves what GitHub said last as it is
+            if (!res.Worker || r != null)
+            {
+                _s.UpdateLatest = r?.Version;
+                _s.UpdateLatestTest = r?.Test == true;
+            }
             // The check itself worked: a settings file that can't be written is its own Log line, and the new version is still said
             try { SaveSettings(); }
             catch (Exception ex) { Log.Warn("Couldn't save the settings after the update check: " + ex.Message); }
@@ -49,6 +56,21 @@ public partial class MainWindow
             }
         }
         finally { _checkingUpdate = false; ShowUpdateNotice(); }
+    }
+
+    /// <summary>
+    /// One update check with these settings (package U). None with Check for updates off. By hand (<paramref name="manual"/>: the
+    /// switches) it asks GitHub; the automatic one asks <paramref name="worker"/> when the count is on and GitHub was asked in the last
+    /// week (Updater.ViaWorker), else GitHub. A check that asked GitHub is noted, for the weekly one. Static, with the network passed
+    /// in, so the tests see every request.
+    /// </summary>
+    public static async Task<Updater.CheckResult> RunCheck(Settings s, bool manual, DateTime now, string worker, HttpMessageHandler handler = null,
+        Func<bool, CancellationToken, Task<Updater.Release>> github = null, CancellationToken ct = default)
+    {
+        if (!s.CheckUpdates) return null;
+        var res = await Updater.Check(s.TestVersions, manual, s.CountUpdateCheck == true, s.LastGithubCheck, now, AppInfo.Version, worker, handler, github, ct);
+        if (!res.Worker) s.LastGithubCheck = now;
+        return res;
     }
 
     /// <summary>The toast when the check finds a newer version; a test version (pre-release) says so.</summary>
@@ -163,9 +185,19 @@ public partial class MainWindow
     void CheckUpdates_Click(object sender, RoutedEventArgs e)
     {
         _s.CheckUpdates = CheckUpdatesBox.IsChecked == true;
+        CountUpdatesBox.IsEnabled = _s.CheckUpdates;
         SaveSettings();
         if (_s.CheckUpdates) _ = CheckForUpdates(force: true);
         else ShowUpdateNotice();
+    }
+
+    /// <summary>Settings > App > Count my daily update check (package U). Takes effect at the next automatic check; nothing is sent now.</summary>
+    void CountUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        _s.CountUpdateCheck = CountUpdatesBox.IsChecked == true;
+        SaveSettings();
+        Log.Info(_s.CountUpdateCheck == true ? "Update check count on: the daily check asks the project's server, which counts it (no ID, no IP kept)."
+            : "Update check count off: the daily check asks GitHub.");
     }
 
     /// <summary>Settings > App > Get test versions. Turned off, a test version already seen is no longer offered.</summary>

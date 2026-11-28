@@ -41,6 +41,8 @@ public partial class MainWindow
             HotkeySwitchBox.Text = _s.HotkeySwitch;
             HotkeyRejoinBox.Text = _s.HotkeyRejoin;
             CheckUpdatesBox.IsChecked = _s.CheckUpdates;
+            CountUpdatesBox.IsChecked = _s.CountUpdateCheck == true;
+            CountUpdatesBox.IsEnabled = _s.CheckUpdates;   // with no check there is nothing to count
             TestVersionsBox.IsChecked = _s.TestVersions;
             KeepOffBox.IsChecked = _s.KeepPcOffPhone;
             LockCs2Box.IsChecked = _s.LockCs2;

@@ -16,6 +16,7 @@ import { rollMissing, lastRolled } from './roll.js';
 import { ASSETS } from './assets.js';
 import { buildBrief, renderMd } from './brief.js';
 import { annotations } from './annotations.js';
+import { refreshTags, readChecks } from './latest.js';
 
 export { compareVersions };
 
@@ -69,6 +70,8 @@ export default {
       return;
     }
     await sampleLive(env.DB, { now, exclude });
+    // 1.1.0 (package U, latest.js): the newest release tags for the stats Worker's /v1/latest, so a request there never asks GitHub
+    await refreshTags(env.DB, env, fetch, now, repoOf(env)).catch(() => false);
     await rollMissing(env.DB, now, 1);   // F-01: one day a run until the days that have ended are written; after that one read
     // The daily picture failed (GitHub's public API has a small limit per address): tried again once an hour until there is one
     if (new Date(now).getUTCMinutes() < 10 && new Date(now).getUTCHours() >= 4) {
@@ -215,6 +218,14 @@ function serveAsset(request, a, url) {
 
 const ALL = { version: 'all', country: 'all', mode: 'all', link: 'all' };
 /** The tables in the database (the brief's health check), or null when the list can't be read. */
+/**
+ * 1.1.0 (package U): the update check's requests per UTC day and channel, the last 45 days (the brief's 30 and the 14 complete days
+ * of the share before them). No ID in the table. Null before the stats Worker made it.
+ */
+export async function updateChecks(db, now, until = null) {
+  return readChecks(db, ymd(now - 44 * 864e5), until);
+}
+
 export async function tableNames(db) {
   try { return ((await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()).results ?? []).map((r) => r.name); } catch { return null; }
 }
@@ -229,14 +240,15 @@ export async function readBrief(env, { now, dev = false, date = null, fetchFn = 
   const exclude = excludeIds(env.EXCLUDE_IDS);
   let at = now, historical = false;
   if (date && date < ymd(now) && date >= ymd(now - BRIEF_BACK_DAYS * 864e5)) { at = Date.parse(date + 'T23:59:59Z'); historical = true; }
-  const [S, L, G, GH, tables] = await Promise.all([
+  const [S, L, G, GH, tables, UC] = await Promise.all([
     cachedSummary(env.DB, { period: 30, f: ALL, dev, now: at, exclude, until: historical ? date : null }, now),
     historical ? null : live(env.DB, { dev, now: at, exclude, peaks: cachedPeaks(now) }).catch(() => null),
     historical ? null : github(env, fetchFn, now).catch(() => null),
     cachedGithubHistory(env.DB, at, now, 120, historical ? date : null).catch(() => ({ days: [] })),
     tableNames(env.DB),
+    updateChecks(env.DB, at, historical ? date : null).catch(() => null),
   ]);
-  return buildBrief({ S, L, G, GH, tables, now: at, dev, excluded: exclude.length, historical, requested: date });
+  return buildBrief({ S, L, G, GH, tables, now: at, dev, excluded: exclude.length, historical, requested: date, UC });
 }
 // 12 Nov. 2026 (D1 over its free reads, see memo.js): what a load reads, kept in the memo table. The summary is worked out again
 // when it is SUMMARY_MAX_AGE old and something was written since (the day's budget rows, the live share left out: it changes every

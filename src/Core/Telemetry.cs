@@ -113,7 +113,13 @@ public static class Telemetry
         + Loc.T("Never sent: IPs, servers, accounts, Steam names or IDs, your carrier, anything you type.") + "\n"
         + Loc.T("Kept by the author (Sepd0x on GitHub) on Cloudflare, only to fix bugs and improve the app, for 90 days. "
         + "Delete them any time: Settings > Delete my stats. Questions: GitHub issues. You can also complain to your data protection authority.") + "\n\n"
-        + Loc.T("Don't send means nothing is sent, and the app works the same.");
+        + Loc.T(NoticeDontSend);
+
+    /// <summary>
+    /// The notice's last line, in the short notice and the full list (1.1.0, package U): Don't send turns the usage stats off, and the
+    /// daily update check is counted apart (Settings.CountUpdateCheck: on for a new install, whatever the answer here).
+    /// </summary>
+    public const string NoticeDontSend = "Don't send turns off the usage stats. The daily update check is counted apart, with no ID and no IP kept: Settings > Count my daily update check.";
 
     /// <summary>The "Sent:" line of the notice, also the tooltip of the stats line in Settings > Privacy (one text, never a shorter copy).</summary>
     public static string NoticeSent =>
@@ -124,7 +130,7 @@ public static class Telemetry
         Loc.T("Pickroute sends usage stats when it opens and closes (and every 30 minutes while it's open), so bugs get found and fixed. You can turn them off in Settings:") + "\n\n"
         + NoticeList + "\n\n"
         + Loc.T("Never IPs, servers, accounts, Steam names or IDs, your carrier or anything you type.") + "\n\n"
-        + Loc.T("Don't send means nothing is sent, and the app works the same.");
+        + Loc.T(NoticeDontSend);
 
     /// <summary>The 7 items of the full list, unchanged since beta.10.</summary>
     public static string NoticeList =>

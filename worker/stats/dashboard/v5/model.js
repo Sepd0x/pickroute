@@ -313,5 +313,33 @@ export function buildHome({ B, G = null, L = null }) {
 
   const at = B.generated_at ? new Date(B.generated_at) : null;
   const updated = at ? new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' }).format(at) : null;
-  return { empty: !anyData, status, headline, tiles, changes, journey, arrive, cap, rate, refs: refs.slice(0, 5), live, markers, updated, path, pages, langs, countries, quality };
+  return { empty: !anyData, status, headline, tiles, changes, journey, arrive, cap, rate, refs: refs.slice(0, 5), live, markers, updated, path, pages, langs, countries, quality,
+    counting: counting(B.counting, today, L) };
+}
+
+/**
+ * 28 nov. (pacote U): o contado e o estimado, separados. O contado: as procuras de atualizações por dia (só a 1.1.0 ou mais nova, sem ID),
+ * o ao vivo e as instalações com estatísticas, os downloads do GitHub por versão. O estimado, com a conta à vista: todos = com
+ * estatísticas ÷ "parte que manda estatísticas" (a dos 14 dias completos antes de hoje). Null quando o servidor ainda não manda o bloco.
+ */
+export function counting(C, today, L = null) {
+  if (!C || !C.counted || !C.estimated) return null;
+  const U = C.counted.update_checks || {}, days = U.days || [];
+  const cut = days.length && days.at(-1) === today ? days.length - 1 : days.length;
+  const series = days.slice(0, cut).map((date, i) => ({ date, v: U.total ? U.total[i] ?? null : null }));
+  const I = C.counted.installs_with_stats || {}, E = C.estimated, S = E.stats_share_14d || {};
+  const liveNow = L && L.now != null ? L.now : C.counted.live_with_stats ? C.counted.live_with_stats.value : null;
+  const share = S.value != null && S.value > 0 ? S.value : null;
+  const est = (n) => (share && n != null ? Math.round(n / share) : null);
+  return {
+    noTable: U.reason === 'table_missing',
+    checks: { series, yesterday: U.yesterday ?? null, today: U.today ?? null, atCap: U.at_cap || [], any: series.some((p) => p.v) || !!U.today },
+    live: liveNow,
+    installs: { today: I.today ?? null, yesterday: I.yesterday ?? null, d7: I.d7 ?? null, d30: I.d30 ?? null },
+    downloads: (C.counted.github_downloads_by_version || []).map((r) => ({ name: relName(r.version), date: r.date, n: r.exe || 0 })),
+    share: share ? { value: share, num: S.num, den: S.den, from: S.from, to: S.to, low: !!S.low_n } : null,
+    // o ao vivo de todos pela mesma razão, com o número de agora (o /api/live, que a página lê a cada minuto)
+    est: { live: est(liveNow), d7: E.d7_all ?? est(I.d7), d30: E.d30_all ?? est(I.d30) },
+    pct: share ? pct(share) : null,
+  };
 }

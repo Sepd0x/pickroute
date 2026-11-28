@@ -102,6 +102,17 @@ public partial class MainWindow : Window
             try { SaveSettings(); }
             catch (Exception ex) { Log.Warn("Couldn't save the answer to the usage stats notice (" + ex.Message + "); it shows again at the next start."); }
         }
+        // 1.1.0 (package U): the update check's count, decided once. A settings file from before has no value: on with the stats on
+        // or for a new install (its notice says so), off for someone who already had the app and said Don't send
+        if (_s.CountUpdateCheck == null)
+        {
+            _s.CountUpdateCheck = Settings.CountDefault(stats.FirstStart || _demo, _s.StatsAccepted && !_s.StatsOff);   // the demo shows it as a new install has it
+            if (!_demo)
+            {
+                try { SaveSettings(); }
+                catch (Exception ex) { Log.Warn("Couldn't save the update check's count setting (" + ex.Message + "); it is decided again at the next start."); }
+            }
+        }
         Telemetry.Start(_demo, TelemetryNow, _s.StatsAccepted, off: _s.StatsOff);
         // 25 Nov: the page the window opens on, before it is on screen and before the stats read the screen that is open
         PickStartPage();

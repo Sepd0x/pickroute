@@ -1,6 +1,6 @@
 // Anonymous usage stats for Pickroute, on the project's own Cloudflare account. Deploy (from this folder): first
 // npx wrangler d1 execute cs2ipc-stats --remote --file=schema.sql (new tables and indexes, safe to run again; it has the CREATEs of every
-// migration), then once each the migrations that change what exists (migrations/0003-site-budget.sql: the site counter's trigger), then npx wrangler deploy.
+// migration), then once each the migrations that change what exists (migrations/0003-site-budget.sql: the site counter's trigger; 0004-update-checks.sql: the update check's two tables), then npx wrangler deploy.
 {
   "name": "stats",
   "main": "src/index.js",
@@ -12,10 +12,12 @@
   "observability": { "enabled": false, "logs": { "enabled": false, "invocation_logs": false } },
   // Nov. 2026 (security audit): requests per sender IP and minute, keyed on a SHA-256 of the IP (src/index.js ipAllowed; the IP is
   // never written). RL_APP: the app's routes together (an install sends about one every 4 minutes, so this leaves room for many
-  // installs behind one mobile network IP). RL_SITE: the website's visit counter. The namespace_id only has to be unique in the account.
+  // installs behind one mobile network IP). RL_SITE: the website's visit counter. RL_LATEST (1.1.0, package U): the daily update check
+  // (GET /v1/latest); over it the answer is the same but not counted, so it is wide (an install asks once a day). The namespace_id only has to be unique in the account.
   "ratelimits": [
     { "name": "RL_APP", "namespace_id": "1106", "simple": { "limit": 20, "period": 60 } },
-    { "name": "RL_SITE", "namespace_id": "1107", "simple": { "limit": 30, "period": 60 } }
+    { "name": "RL_SITE", "namespace_id": "1107", "simple": { "limit": 30, "period": 60 } },
+    { "name": "RL_LATEST", "namespace_id": "1108", "simple": { "limit": 30, "period": 60 } }
   ],
   "d1_databases": [
     { "binding": "DB", "database_name": "cs2ipc-stats", "database_id": "4c55f7d0-849d-4e6b-8b46-b8a0b7a9e19f" }

@@ -741,6 +741,8 @@ QualidadeRegioesTests.Run(Check);
 await SoOQueUsasTests.Run(Check);
 // 28 nov.: pacote G, as estatísticas: o aviso com Send stats e Don't send do mesmo peso, See what is sent, a lista campo a campo e o tr_ (EstatisticasGTests.cs)
 EstatisticasGTests.Run(Check);
+// 28 nov.: pacote U, a procura de atualizações pelo Worker, contada por dia e canal, sem ID nem IP (ContagemUTests.cs)
+ContagemUTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;
