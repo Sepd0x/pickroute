@@ -293,11 +293,14 @@ there.
   you, unless Show all), Phone (its buttons on the title's line), Previous IPs, How it works (it folds).
 - **Servers:** the paste box with Default port, Add, Paste, Import and Where to find IPs? on one line; the bar with the
   search, Refresh every 30 s, Refresh all, Copy IPs and Remove; the follow and slot bars when they show (`Field`, rounded 8,
-  an `AccentLine` outline); the table Server, Map, Players 140, Ping 78, Route 112, Join 80 (46 px rows, Protected with its
-  mark, cut with an ellipsis 8 px before Join; the ping in mono coloured against Regions > Ping under).
+  an `AccentLine` outline); the table Server (up to 560), Map 116, Players 140, Ping 78, Route 112, Join 80 (46 px rows, Protected
+  with its mark, cut with an ellipsis 8 px before Join; the ping in mono coloured against Regions > Ping under). A wider window
+  puts its extra room between Route and Join (28 Nov 2026), so the numbers stay next to their server; "—" (nothing yet) in
+  Map, Players and Ping is the same mono dash.
 - **Searches:** 200 px on every page (Servers, Accounts, Configs, Log).
 - **Regions:** the title's line counts (8 allowed · best 24 ms · block on), the list's source and Refresh on its right;
-  the bar with the game tabs, Preset (a pill that opens the presets) and the pills Closest 3, Europe only and Allow all
+  the bar with the game tabs, Preset (a pill that opens the presets; the preset's name in a 96 px slot, so the pills after
+  it never move) and the pills Closest 3, Europe only and Allow all
   (block off); Ping under with Block slower; the regions by continent (a continent folds to one line), each with a round
   tick, its ping and a short bar; Only this region on the row under the mouse; the warning and the tip as one line each
   that opens; the dial on the right. Test the connection (28 Nov 2026) is a `LinkBtn` word before Refresh, and Stop the test
@@ -308,11 +311,12 @@ there.
   menu has CS2's regions too (the title line, the quick picks, the saved presets, Allow all), the same words as the page.
 - **Accounts:** the title's line counts and says the account in use; On login (Open CS2, Start Steam minimized, Offline
   mode) and Add on its right (its arrow holds New IP + next account and Choose what New IP + next account does); the bar
-  with the search, the filters, the cards or rows switch, Most recent, Refresh and Show hidden; cards 236 px wide
+  with the search, the filters, the cards or rows switch, Most recent, Refresh and Show hidden (its place kept, as wide as
+  the longer of Show hidden and Hide hidden, so nothing on the bar moves when an account is hidden); cards 236 px wide
   (`Surface`, rounded 10, the account in use with an accent outline).
 - **Configs:** the Sync line ("Sync: from main account nightfall · last run …") opens its menu (the four modes, When,
   What it copies, Sync now, Undo last sync); the bar with the search (from 8 accounts), the count, Compare and Copy
-  config…; the table Account, Last change, Sync status, Gets sync (54 px rows, the crosshair in a 36 px box, … for more;
+  config…; the table Account, Last change (up to 180), Sync status (up to 200), Gets sync (54 px rows, the crosshair in a 36 px box, … for more;
   a custom crosshair colour said as a word, the box draws it; with Sync off every Gets sync switch draws off at 40 % and keeps
   its value); Backups and snapshots folded under it (Backups, then Snapshots folded inside).
 - **Profiles:** 1 The look (the template and its fields, the picture, Privacy; Copy the look of an account…), 2 Accounts
@@ -333,7 +337,8 @@ there.
 - One option, one place. A command can show in more than one place (New IP + next account in the top bar and under
   Accounts' Add); an option can't. Another page can point to it (Choose what New IP + next account does, under Accounts'
   Add, opens Settings > New IP + next account; the grey line under the modes on Connection names Settings > Mobile data).
-- A button that only makes sense sometimes shows only then (Show hidden, while some accounts are hidden).
+- A button that only makes sense sometimes shows only then (Show hidden, while some accounts are hidden), in a place kept
+  for it when it sits before other buttons, so showing it never moves what was under the mouse.
 - A button that shows something switches back with the opposite name (Show hidden, then Hide hidden), never a one-way
   button that disappears.
 - A command's name says every step a click runs (New IP + atlas + rejoin), so it never does more than it says.
@@ -657,7 +662,8 @@ At every release the version changes, so the captures (the sidebar shows it) are
 - Dates the app shows go through `Fmt.When` ("6 Nov 16:40", "6 нояб. 16:40"): the month in the app's language (`Loc.Culture`), never
   the culture of Windows and never English in another language (27 Nov). A text on one line that can run out of room (a list of
   names, a status line) ends in "..." (`TextTrimming`) inside a panel that gives it a width (`DockPanel`, `Grid`), never a horizontal
-  `StackPanel`.
+  `StackPanel`, and with `local:Look.TrimTip` its whole text is its tooltip while it is cut (28 Nov). A label of two or three words
+  in a narrow column goes onto two lines instead (Profiles > Privacy).
 - A button that shows only an icon has a name for screen readers: its tooltip (`IconNames`, 27 Nov), or its own
   `AutomationProperties.Name`.
 - `tools/loc-keys.mjs` lists the keys, `tools/loc-merge.mjs` folds translations in, `tests/LocTests.cs` fails when a key is missing

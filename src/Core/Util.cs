@@ -377,7 +377,7 @@ public static class Log
                 _lastAt = now;
                 return;
             }
-            if (_repeats > 0) repeated = new LogEntry { Time = e.Time, Level = _lastLevel, Text = $"(the line above repeated {Fmt.Count(_repeats, "more time")})" };
+            if (_repeats > 0) repeated = new LogEntry { Time = e.Time, Level = _lastLevel, Text = RepeatedText(_lastText, _repeats) };
             _lastText = text; _lastLevel = level; _lastAt = now; _repeats = 0;
             try
             {
@@ -393,6 +393,18 @@ public static class Log
         }
         if (repeated != null) Added?.Invoke(repeated);
         Added?.Invoke(e);
+    }
+
+    /// <summary>
+    /// The line that counts a repeat. QA 28 Nov (Q9): "the line above" pointed the wrong way on the Log page, which shows the newest
+    /// first (the file has it right): the line names the start of the text it counts instead, so it reads the same in both. English,
+    /// like every Log line.
+    /// </summary>
+    public static string RepeatedText(string text, int repeats)
+    {
+        var t = (text ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim();
+        if (t.Length > 60) t = t[..60].TrimEnd() + "…";
+        return $"(\"{t}\" repeated {Fmt.CountEn(repeats, "more time")})";
     }
 
     // Invariant: FirstLineAt reads this date back, and a Windows in Finnish writes "14.30.05", one in Thai the year 2569
@@ -519,6 +531,11 @@ public static class Fmt
     public static bool Stale(DateTime at, TimeSpan age) { var d = AppClock.Now - at; return d >= age || d < TimeSpan.Zero; }
 
     public static string Count(int n, string one, string many = null) => Loc.Lang != "en" && Loc.Plural(n, one) is string p ? p : n == 1 ? "1 " + one : $"{n} {many ?? one + "s"}";
+    /// <summary>
+    /// <see cref="Count"/> always in English, for the Log (which stays in English). QA 28 Nov (Q4): in pt-BR and ru the Log said
+    /// "4 Conta Steam on this PC.", only the counted word translated.
+    /// </summary>
+    public static string CountEn(int n, string one, string many = null) => n == 1 ? "1 " + one : $"{n} {many ?? one + "s"}";
 
     public static string Ago(DateTime? t)
     {

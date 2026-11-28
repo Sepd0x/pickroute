@@ -512,6 +512,12 @@ public partial class MainWindow
         !(rep.PcDefaultName is null or "—" && !rep.Adapters.Any(a => a.Index == rep.PcDefaultIndex)) && HomeIsPhone(rep);
 
     /// <summary>Protection off or No phone: whether anything is blocked. The Regions block stays in every state.</summary>
+    /// <summary>
+    /// The regions the Firewall blocks now: the ones turned off, only while the Regions rule is in place. QA 28 Nov (Q5): with CS2 not
+    /// found (no rule written) Connection said "only the regions you turned off are blocked" while Regions said "block not on".
+    /// </summary>
+    public static int BlockingNow(int turnedOff, bool ruleOn, string error) => ruleOn && error == null ? turnedOff : 0;
+
     public static string NothingBlocked(int blockedRegions) => blockedRegions > 0 ? Loc.T("only the regions you turned off are blocked") : Loc.T("nothing is blocked");
 
     /// <summary>
@@ -571,7 +577,7 @@ public partial class MainWindow
         EgressDetail.Visibility = Visibility.Collapsed;
         var onPhone = PcOnPhone(rep);
         PcRouteText.Text = onPhone ? RestOfPc(rep).Detail : Loc.F("Everything stays on: {0}", rep.PcDefaultName);
-        var regions = _s.BlockedRegions?.Count ?? 0;
+        var regions = BlockingNow(_s.BlockedRegions?.Count ?? 0, _cs2Regions?.RuleOn == true, _cs2Regions?.Error);
         if (rep.FirewallProblem != null)
             SetHero("bad", Loc.T("Windows Firewall is off"), rep.FirewallProblem + ". " + FirewallHint(Loc.T("the Regions block does nothing")));
         else if (off)

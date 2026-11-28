@@ -29,6 +29,9 @@ Change CS2's regions from the notification area icon, test the connection to eve
 - The daily update check no longer stops for a day or more after the PC's clock was put back.
 - Regions: when Valve takes the last region you left on out of its list, the app no longer writes a rule that blocks every region. The rule stays as it was, and the Log says why.
 - `tools/restore.cmd` also removes the Start with Windows task, like `Pickroute.exe --restore` does.
+- Accounts: a hidden account's In rotation box no longer takes it out of the rotation, and the bar no longer jumps when you hide an account.
+- Connection no longer says regions are blocked while the Regions block isn't in place.
+- The Log is in English in every language, Servers keeps its columns together when maximised, and texts cut with "..." show in full in their tip.
 
 ### Website
 - Two new guides, in five languages: CS2 server pickers compared, and CS2 packet loss test.

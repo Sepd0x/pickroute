@@ -592,7 +592,10 @@ public sealed class AccountItem : Observable
         : Excluded
         ? Loc.T("Not in rotation: New IP + next account never picks this account. Tick to put it back.")
         : Loc.T("In rotation: New IP + next account can pick this account. Untick to leave it out.");
-    public string QuickMenuText => Excluded ? Loc.T("Put back in rotation") : Loc.T("Take out of rotation");
+    // QA 28 nov. (Q1): a hidden account's box shows empty and did the opposite (a click took it out of the rotation for when it came
+    // back). While hidden the box and the menu line are off: Show in list is what brings it back, with its own In rotation.
+    public bool RotationEditable => !Meta.Hidden;
+    public string QuickMenuText => Meta.Hidden ? Loc.T("Out of rotation while hidden") : Excluded ? Loc.T("Put back in rotation") : Loc.T("Take out of rotation");
     /// <summary>Hidden from the list, on it only while Show hidden is on: dimmed, and its menu brings it back for good.</summary>
     public double ListOpacity => Meta.Hidden ? 0.5 : 1;
     public string HideMenuText => Meta.Hidden ? Loc.T("Show in list") : Loc.T("Hide from list");
@@ -667,7 +670,7 @@ public sealed class AccountItem : Observable
             nameof(Name), nameof(Initial), nameof(Checked), nameof(HasVac), nameof(HasGameBan), nameof(HasTradeBan), nameof(HasCommunityBan),
             nameof(Limited), nameof(Private), nameof(Clean), nameof(VacText), nameof(GameBanText), nameof(BanAgeText), nameof(LevelText),
             nameof(HoursText), nameof(HasLevel), nameof(HasHours), nameof(InCooldown), nameof(CooldownText), nameof(Tip), nameof(Note),
-            nameof(HasNote), nameof(Tags), nameof(HasTags), nameof(StarGlyph), nameof(Favorite), nameof(Excluded), nameof(InRotation), nameof(Usable), nameof(QuickGlyph), nameof(QuickBrush), nameof(QuickTip), nameof(QuickMenuText), nameof(ListOpacity), nameof(HideMenuText),
+            nameof(HasNote), nameof(Tags), nameof(HasTags), nameof(StarGlyph), nameof(Favorite), nameof(Excluded), nameof(InRotation), nameof(Usable), nameof(QuickGlyph), nameof(QuickBrush), nameof(QuickTip), nameof(QuickMenuText), nameof(RotationEditable), nameof(ListOpacity), nameof(HideMenuText),
             nameof(HasLastServer), nameof(LastServerText), nameof(HasServerBans), nameof(ServerBansText), nameof(ServerBansTip),
         }) Raise(n);
     }

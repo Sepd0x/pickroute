@@ -544,7 +544,7 @@ public partial class MainWindow
             var n = Cfg.UndoLast(NewSyncId(), failed);
             if (n < 0) { Toast(Loc.T("Close CS2 first: it would save over the undo."), false); return; }
             if (n == 0 && failed.Count == 0) { Toast(Loc.T("Nothing to undo yet."), false); return; }
-            if (n > 0) Log.Ok($"Config: undid the last sync ({Fmt.Count(n, "account")} back as {(n == 1 ? "it was" : "they were")}).");
+            if (n > 0) Log.Ok($"Config: undid the last sync ({Fmt.CountEn(n, "account")} back as {(n == 1 ? "it was" : "they were")}).");
             if (failed.Count > 0)
             {
                 var names = string.Join(", ", failed.Select(CfgName));

@@ -61,7 +61,7 @@ static class RevisaoHTests
         // H3, H4, H6, H10: nomes que não existem ou que dizem outra coisa
         check("Revisão H3: sem 'under Steps'", !xaml.Contains("under Steps") && xaml.Contains("The steps ticked in this group, in order."), "");
         check("Revisão H3: o rejoin só muda o IP quando pode", xaml.Contains("it changes the IP when it can and rejoins"), "");
-        check("Revisão H4: sem o nome antigo Remove everything nos textos", !xaml.Contains("Remove everything") && xaml.Contains("Turning this off, Settings > Remove the app and --restore delete the task."), "");
+        check("Revisão H4: sem o nome antigo Remove everything nos textos", !xaml.Contains("Remove everything") && xaml.Contains("Turning this off or Settings > Remove the app deletes the task.")   /* QA 28 nov. (Q3): sem --restore */, "");
         check("Revisão H6: sem 'Wait for a slot on the Servers page'", !Src("Views", "MainWindow.Kick.cs").Contains("Wait for a slot on the Servers page"), "");
         check("Revisão H10: o atalho do rejoin funciona em qualquer lado", !xaml.Contains("Works while CS2 is in front") && xaml.Contains("Works anywhere, also in game."), "");
 

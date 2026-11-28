@@ -158,7 +158,7 @@ public partial class MainWindow
         settings.BlockedRegions = settings.BlockedRegions.Union(added).OrderBy(x => x, StringComparer.Ordinal).ToList();
         SaveSettings();
         foreach (var r in state.Rows) r.Allowed = !settings.BlockedRegions.Contains(r.Id);
-        Log.Info($"Regions: Valve added {Fmt.Count(added.Count, "region")}, kept off by your shortcut: {string.Join(", ", added)}.");
+        Log.Info($"Regions: Valve added {Fmt.CountEn(added.Count, "region")}, kept off by your shortcut: {string.Join(", ", added)}.");
         return true;
     }
 

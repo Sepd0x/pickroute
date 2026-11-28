@@ -383,7 +383,7 @@ public static class Program
             if (!Adb.Elevated || !Directory.Exists(SafeBase) || !Adb.AdminOnly(SafeBase)) return;
             var stale = StaleUnpacked(SafeBase, CurrentUnpacked());
             var removed = stale.Count(DeleteTree);
-            if (removed > 0) Log.Info($"Removed {Fmt.Count(removed, "unpacked folder")} of older versions from {SafeBase}.");
+            if (removed > 0) Log.Info($"Removed {Fmt.CountEn(removed, "unpacked folder")} of older versions from {SafeBase}.");
             if (removed < stale.Count) Log.Info($"{stale.Count - removed} older unpacked folder(s) in {SafeBase} are still in use; they go on a later start.");
         }
         catch (Exception ex) { Log.Warn("Cleaning up older unpacked versions: " + ex.Message); }

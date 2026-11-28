@@ -181,8 +181,9 @@ public sealed class RegionDial : FrameworkElement
         {
             var t = T(ms == 200 ? Loc.F("{0} ms", 200) : ms.ToString(CultureInfo.InvariantCulture), mono, 11, faint);
             var p = C + (R0 + ms * K) * 0.7071;
-            dc.DrawRectangle(bg, null, new Rect(p - t.Width / 2 - 3, p - t.Height / 2, t.Width + 6, t.Height));
-            dc.DrawText(t, new Point(p - t.Width / 2, p - t.Height / 2));
+            var left = C + ScaleLabelLeft(p - C, t.Width, t.Height);
+            dc.DrawRectangle(bg, null, new Rect(left - 3, p - t.Height / 2, t.Width + 6, t.Height));
+            dc.DrawText(t, new Point(left, p - t.Height / 2));
         }
 
         var (spokes, names) = Layout(items);
@@ -293,6 +294,29 @@ public sealed class RegionDial : FrameworkElement
         dc.DrawText(nt, new Point(C - nt.Width / 2, top - (nt.Height - 44) / 2));
         dc.DrawText(of, new Point(C - of.Width / 2, top + 44));
         dc.Pop();
+    }
+
+    /// <summary>
+    /// Where a scale number starts (from the centre), on its ring down to the right at <paramref name="p"/> on both axes. Centred on the
+    /// ring, unless its box would reach past the arc (180 px): then it moves left until it doesn't. QA 28 Nov (Q8): "200 ms" ran up to
+    /// 189 px and touched a continent's name, which starts at 190 ("MIDDLE EAST", "ORIENTE MÉDIO", "БЛИЖНИЙ ВОСТОК").
+    /// </summary>
+    public static double ScaleLabelLeft(double p, double width, double height)
+    {
+        var left = p - width / 2;
+        var bottom = p + height / 2;
+        var room = ArcR - 1;
+        if (bottom >= room) return left;
+        var maxRight = Math.Sqrt(room * room - bottom * bottom) - 3;   // the 3 px of background after the text
+        return Math.Min(left, maxRight - width);
+    }
+
+    /// <summary>The farthest corner of a scale number's box from the centre (its background included).</summary>
+    public static double ScaleLabelReach(double p, double width, double height)
+    {
+        var right = ScaleLabelLeft(p, width, height) + width + 3;
+        var bottom = p + height / 2;
+        return Math.Sqrt(right * right + bottom * bottom);
     }
 
     static bool Flip(double deg)

@@ -66,7 +66,7 @@ public partial class MainWindow
     /// on 35 accounts" and one left): the line says which accounts it means.
     /// </summary>
     public static string AddedText(int added) =>
-        $"CS2 launch options: added -condebug -conclearlog for {Fmt.Count(added, "Steam account")} that logged in on this PC at some point, "
+        $"CS2 launch options: added -condebug -conclearlog for {Fmt.CountEn(added, "Steam account")} that logged in on this PC at some point, "
         + "including any no longer in Steam's list (backup in SRT_Dados\\launch-options). Kicks and bans are now seen when Steam opens CS2 too.";
 
     /// <summary>

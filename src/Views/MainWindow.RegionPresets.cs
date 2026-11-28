@@ -68,6 +68,7 @@ public partial class MainWindow
         var state = _regionGame;
         var settings = state.Settings;
         var id = preset?.Id ?? Guid.NewGuid();
+        RegionPresetsPanel.IsExpanded = false;   // Q11: the presets' popup closes before the question, not left lit on top of its dimming
         DialogInput.Text = preset?.Name ?? "";
         DialogInput.Tag = "";
         var title = preset == null ? Texts.RegionPresetSave : Texts.RegionPresetRename;
@@ -88,6 +89,7 @@ public partial class MainWindow
     {
         var state = _regionGame;
         var settings = state.Settings;
+        RegionPresetsPanel.IsExpanded = false;   // Q11, as in EditRegionPreset
         if (RegionPresetPicker.SelectedItem is not RegionPreset preset ||
             !await Ask(Texts.RegionPresetRemove, Loc.F("Remove the saved preset “{0}”?", preset.Name), Loc.T("Remove"), danger: true)) return;
         settings.RegionPresets = RegionPresets.Remove(settings.RegionPresets, preset.Id);

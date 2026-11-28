@@ -456,7 +456,7 @@ public sealed class NetReport
         $"CS2 network for the last {(Seconds >= 60 ? $"{Seconds / 60} min" : $"{Seconds} s")}" + (server != null ? $" on {server}" : "") + $" ({via}): "
         + $"ping {N(PingP50)} ms (P95 {N(PingP95)}), jitter {N(JitterUp)} ms up, {N(JitterDown)} ms down, "
         + $"your messages late {P(UpLate)}, lost late {P(UpMissedLate)}, server ticks lost late {P(DownMissedLate)}, "
-        + Fmt.Count(Dropped, "packet") + " dropped.";
+        + Fmt.CountEn(Dropped, "packet") + " dropped.";
 
     /// <summary>
     /// What usually helps on mobile data, for a laggy match and at the end of Phone setup. Only things on the phone and the cable:

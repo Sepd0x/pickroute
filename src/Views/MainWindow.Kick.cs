@@ -474,7 +474,7 @@ public partial class MainWindow
         ApplyServerBans();
         UpdateQuickInfo();
         var same = _servers.Count(x => x.Key != key && ServerNetwork.Same(key, name, network, x.Key, x.ServerName, x.Network));
-        Log.Warn($"{a.Name} marked as banned on {key}" + (same > 0 ? $" and {Fmt.Count(same, "other server")} of the same community" : "")
+        Log.Warn($"{a.Name} marked as banned on {key}" + (same > 0 ? $" and {Fmt.CountEn(same, "other server")} of the same community" : "")
             + (minutes > 0 ? $" until {DateTime.Now.AddMinutes(minutes.Value):g}" : "") + ". New IP + next account skips it there.");
         Diag.Write("server-ban", new { steamId = a.SteamId, server = key, name, minutes });
     }

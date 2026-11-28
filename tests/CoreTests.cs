@@ -347,8 +347,8 @@ static class CoreTests
             Log.Info("repetida " + tag); Log.Info("repetida " + tag); Log.Info("repetida " + tag); Log.Info("outra " + tag);
             Log.Added -= On;
             List<string> mine;
-            lock (seen) mine = seen.Where(t => t.Contains(tag) || t.StartsWith("(the line above")).ToList();
-            check("Log: linha repetida escrita uma vez, com a contagem", mine.SequenceEqual(new[] { "repetida " + tag, "(the line above repeated 2 more times)", "outra " + tag }), string.Join(" | ", mine));
+            lock (seen) mine = seen.Where(t => t.Contains(tag)).ToList();
+            check("Log: linha repetida escrita uma vez, com a contagem", mine.SequenceEqual(new[] { "repetida " + tag, $"(\"repetida {tag}\" repeated 2 more times)", "outra " + tag }), string.Join(" | ", mine));
 
             // beta.8: uma notificação também fica no Log, sem duplicar a linha que o código acabou de escrever
             Log.Added += On;

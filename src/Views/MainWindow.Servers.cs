@@ -36,13 +36,13 @@ public partial class MainWindow
         // and the repeats get their own line
         var bad = list.Where(s => !ValidIp(s.Ip)).ToList();
         var local = bad.Count(s => IsLocalNet(s.Ip));
-        if (local > 0) Log.Warn($"Removed {Fmt.Count(local, "address", "addresses")} from the server list: local network addresses can't be game servers.");
-        if (bad.Count > local) Log.Warn($"Removed {Fmt.Count(bad.Count - local, "address", "addresses")} from the server list: not a valid public IPv4 ("
+        if (local > 0) Log.Warn($"Removed {Fmt.CountEn(local, "address", "addresses")} from the server list: local network addresses can't be game servers.");
+        if (bad.Count > local) Log.Warn($"Removed {Fmt.CountEn(bad.Count - local, "address", "addresses")} from the server list: not a valid public IPv4 ("
             + string.Join(", ", bad.Where(s => !IsLocalNet(s.Ip)).Take(5).Select(s => s.Ip ?? "empty")) + (bad.Count - local > 5 ? "…" : "") + ").");
         var badPort = list.Count(s => ValidIp(s.Ip) && s.Port is < 1 or > 65535);
         var twice = list.Where(s => ValidIp(s.Ip) && s.Port is >= 1 and <= 65535).GroupBy(s => s.Key).Sum(g => g.Count() - 1);
-        if (badPort > 0) Log.Warn($"Removed {Fmt.Count(badPort, "server")} from the server list: the port isn't between 1 and 65535.");
-        if (twice > 0) Log.Info($"Removed {Fmt.Count(twice, "server")} from the server list that {(twice == 1 ? "was" : "were")} in it twice.");
+        if (badPort > 0) Log.Warn($"Removed {Fmt.CountEn(badPort, "server")} from the server list: the port isn't between 1 and 65535.");
+        if (twice > 0) Log.Info($"Removed {Fmt.CountEn(twice, "server")} from the server list that {(twice == 1 ? "was" : "were")} in it twice.");
         foreach (var s in list.Where(s => ValidIp(s.Ip) && s.Port is >= 1 and <= 65535).GroupBy(s => s.Key).Select(g => g.First()))
         {
             s.PlayersText = "—"; s.PingText = "—"; s.Map = "—";
@@ -178,7 +178,7 @@ public partial class MainWindow
             Toast(NothingAdded(dupes, 0), false);
             return;
         }
-        Log.Info($"Added {Fmt.Count(n, "server")}." + (ignored.Count > 0 ? " Ignored (not a public IP:port): " + string.Join(", ", ignored.Take(20)) + (ignored.Count > 20 ? $" and {ignored.Count - 20} more" : "") : ""));
+        Log.Info($"Added {Fmt.CountEn(n, "server")}." + (ignored.Count > 0 ? " Ignored (not a public IP:port): " + string.Join(", ", ignored.Take(20)) + (ignored.Count > 20 ? $" and {ignored.Count - 20} more" : "") : ""));
         Toast(n > 0 ? AddedText(n, ignored.Count, _protOn, _s.NoPhone, _last?.Egress != null) : NothingAdded(dupes, ignored.Count), n > 0);
         _s.DefaultPort = int.TryParse(DefaultPortBox.Text, out var dp) ? dp : 27015;
         SaveSettings();
@@ -423,7 +423,7 @@ public partial class MainWindow
         var gone = sel.Select(s => s.Ip).Where(ip => !still.Contains(ip)).Distinct().ToList();
         // The kill switch stops covering these IPs only after their routes are gone (no leak window for the ones that stay).
         if (!_demo && gone.Count > 0) await _guard.RemoveIps(gone, _s);
-        Log.Info($"Removed {Fmt.Count(sel.Count, "server")}.");
+        Log.Info($"Removed {Fmt.CountEn(sel.Count, "server")}.");
         UpdateQuickInfo();   // the last server may be gone: no "+ rejoin" then
         await SyncNow(force: true);
         UpdateStatusUi();

@@ -243,7 +243,7 @@ public sealed class Guard
         }
         catch (Exception ex) { Log.Warn("owned.json was not read: " + ex.Message); return null; }
         var st = Trusted(Store.Load(file, () => new OwnedState()), out var dropped);
-        if (dropped > 0) Log.Warn($"owned.json: {Fmt.Count(dropped, "entry", "entries")} that the app never writes left out.");
+        if (dropped > 0) Log.Warn($"owned.json: {Fmt.CountEn(dropped, "entry", "entries")} that the app never writes left out.");
         return st;
     }
 
@@ -890,7 +890,7 @@ public sealed class Guard
     async Task EnsurePrefixRoutes(string[] prefixes, Adapter via, List<Adapter> adapters)
     {
         var added = await EnsureVia(prefixes, Net.ProbeIp, via, adapters);
-        if (added > 0) Log.Info($"Steam through the phone: {Fmt.Count(added, "Valve block")} {(added == 1 ? "goes" : "go")} through \"{via.Name}\".");
+        if (added > 0) Log.Info($"Steam through the phone: {Fmt.CountEn(added, "Valve block")} {(added == 1 ? "goes" : "go")} through \"{via.Name}\".");
     }
 
     /// <summary>
