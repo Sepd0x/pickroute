@@ -8,7 +8,7 @@ using System.Windows.Media;
 using SRT;
 using SRT.Core;
 
-// 28 nov. à noite, a janela maximizada (publish/plano-28nov/MAX-critica.md, "O que entra hoje"): o Rafael num 2560x1440 a 100 % achou a
+// 28 nov. à noite, a janela maximizada (publish/plano-28nov/MAX-critica.md, "O que entra hoje"): o dono num 2560x1440 a 100 % achou a
 // app "bué pequena". Um teste por mudança: o zoom por degraus em cada tamanho, o recurso nas dicas e menus (e não nos Popup, que já o
 // herdam), o mapa de cliques dividido pelo zoom, a lista da Regions mais larga e os tetos de Configs e Profiles.
 static class JanelaGrandeTests
