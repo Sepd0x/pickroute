@@ -145,7 +145,7 @@ static class RevisaoCTests
         var missingExe = regions[regions.IndexOf("if (exe == null && hasBlockedRelays)", StringComparison.Ordinal)..];
         missingExe = missingExe[..missingExe.IndexOf("state.NoGame = false;", StringComparison.Ordinal)];
         check("Revisão C16: sem cs2.exe um clique diz porquê", missingExe.Contains("CS2 wasn't found on this PC")
-            && missingExe.Contains("if (!quiet && state == _regionGame) Toast(state.Error, false);"), "");
+            && missingExe.Contains("if (!quiet && Speaks(state)) Toast(state.Error, false);"), "");   // 28 nov.: Speaks = o jogo da página ou o que a bandeja muda
 
         // C17: sem a Valve, a cópia vem marcada e o Log diz porquê
         {

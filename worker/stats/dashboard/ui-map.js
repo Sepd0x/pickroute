@@ -66,6 +66,7 @@ const UI = {
       buttons: [
         { id: 'PageSettingsLink', label: 'Settings for this page', r: [218,58,147,24] },
         { id: 'Quick', label: 'New IP + atlas', r: [928,8,169,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'RegionsTest', label: 'Test the connection', r: [1039,75,119,28], note: '28 nov.: 20 ecos ICMP por região permitida; a correr diz Stop the test' },
         { id: 'RegionsRefresh', label: 'Refresh', r: [1168,75,55,28] },
         { id: 'RegionsClosest', label: 'Closest 3', r: [500,118,77,28] },
         { id: 'RegionsContinent', label: 'Europe only', r: [587,118,93,28] },

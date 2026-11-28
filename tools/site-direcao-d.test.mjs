@@ -96,9 +96,10 @@ test('D: on a phone the footer\'s lists open in place, and "Send the link to my 
   const mid = await page.evaluate(() => { const r = document.querySelector('.wordmark .wm-base').getBoundingClientRect(), w = document.querySelector('.wordmark svg').getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - (w.left + w.right) / 2); });
   assert.ok(mid < 4, `the footer's name is ${Math.round(mid)} px off the middle`);
   assert.equal(await fold.count(), 3, 'three footer lists with a button');
-  assert.equal(await page.locator('footer nav.fold ul:visible').count(), 0, 'a footer list is open before a tap');
+  // the footer's own lists (since 28 Nov. 2026 the Guides list holds a list per group)
+  assert.equal(await page.locator('footer nav.fold > ul:visible').count(), 0, 'a footer list is open before a tap');
   await fold.nth(1).click();
-  assert.equal(await page.locator('footer nav.fold ul:visible').count(), 1);
+  assert.equal(await page.locator('footer nav.fold > ul:visible').count(), 1);
   const bar = async (sel, at = 0.2) => { await page.evaluate(([sel, at]) => { const e = document.querySelector(sel); scrollTo(0, e.getBoundingClientRect().top + scrollY - innerHeight * at); }, [sel, at]); await page.waitForTimeout(700); return page.evaluate(() => document.querySelector('.thumb').classList.contains('on')); };
   assert.equal(await bar('#how'), false, 'the bar covers the story');
   assert.equal(await bar('#safety'), true, 'no bar after the app');

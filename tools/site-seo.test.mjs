@@ -25,7 +25,8 @@ const nodes = (html) => jsonLd(html).flatMap((d) => d['@graph'] || [d]);
 test('SEO: every guide is in the home list, the footer, llms.txt and the sitemap in the four languages', () => {
   assert.ok(guides.length >= 10, `guides found: ${guides.length}`);
   const home = read('index.html'), llms = read('llms.txt'), map = read('sitemap.xml');
-  const list = home.match(/<ul class="guides">[\s\S]*?<\/ul>/)[0], footer = home.match(/<footer>[\s\S]*?<\/footer>/)[0];
+  // since 28 Nov. 2026 the home's list is four groups, one list each (B6)
+  const list = [...home.matchAll(/<ul class="guides"[^>]*>[\s\S]*?<\/ul>/g)].map((m) => m[0]).join('\n'), footer = home.match(/<footer>[\s\S]*?<\/footer>/)[0];
   const miss = [];
   for (const g of guides) {
     if (!list.includes(`href="${g}/"`)) miss.push(`${g}: not in the home's guide list`);
@@ -83,7 +84,10 @@ test('SEO: the structured data of every page is valid, and each FAQ question in 
 test('SEO: the questions people search have their answer on the right page', () => {
   const has = (page, ...words) => { const h = plain(read(`${page}/index.html`)); for (const w of words) assert.ok(h.includes(w), `${page}: "${w}"`); };
   has('cs2-region-picker', 'CS2 server picker', 'What is a CS2 server picker?', 'Is a CS2 server picker safe? Can it get you VAC banned?', 'How do I change my region in CS2?',
-    'CS2 server pickers compared', 'github.com/FN-FAL113/server-picker-x', 'github.com/FN-FAL113/cs2-server-picker', 'github.com/oqyh/cs2-Region-Picker', 'github.com/Jyben/cs2-mm-server-picker');
+    'CS2 server pickers compared', 'href="../cs2-server-picker-comparison/"');
+  // 28 Nov. 2026 (B4): the comparison has its own page, with every picker people name ("server picker x vs", "steam route tool alternative")
+  has('cs2-server-picker-comparison', 'What is the best CS2 server picker?', 'Server Picker X vs Pickroute: what is the difference?', 'Is there a Steam Route Tool alternative?',
+    'github.com/FN-FAL113/server-picker-x', 'github.com/eyyMinda/SteamRouteTool', 'github.com/oqyh/cs2-Region-Picker', 'github.com/FN-FAL113/cs2-server-picker', 'github.com/Jyben/cs2-mm-server-picker');
   has('cs2-ip-ban', 'Does CS2 IP ban?', 'Can you get IP banned in CS2?', 'Is a VAC ban an IP ban?', 'How do I know if I am IP banned on a CS2 server?');
   has('copy-cs2-config', 'How to copy CS2 settings to another account', 'Where is the CS2 config file?', 'How do I save or export my CS2 settings?');
   has('hide-ip-cs2', 'Why is my VPN blocked on CS2 community servers?', 'What is a VPN alternative for CS2?');
@@ -100,7 +104,7 @@ test('SEO: the questions people search have their answer on the right page', () 
   assert.match(plain(read('cs2-region-picker/index.html')), /Checked on \d+ \w+ 20\d\d/);
   // llms.txt: the short answers an AI can quote, and the comparison's address
   const llms = read('llms.txt');
-  for (const w of ['## What people use it for', '## Short answers', 'Is a VAC ban an IP ban?', 'server picker', `${BASE}cs2-region-picker/#cs2-server-pickers-compared`]) assert.ok(llms.includes(w), `llms.txt: "${w}"`);
+  for (const w of ['## What people use it for', '## Short answers', 'Is a VAC ban an IP ban?', 'server picker', `${BASE}cs2-server-picker-comparison/`]) assert.ok(llms.includes(w), `llms.txt: "${w}"`);
   assert.ok(read('cs2-region-picker/index.html').includes('id="cs2-server-pickers-compared"'), "the comparison keeps the anchor llms.txt points to");
 });
 

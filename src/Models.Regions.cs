@@ -47,6 +47,36 @@ public sealed class RegionItem : Observable
         get => _pingMs;
         set { if (Set(ref _pingMs, value)) { Raise(nameof(PingText)); Raise(nameof(PingBrush)); Raise(nameof(SortPing)); } }
     }
+    RegionQuality _quality;
+    /// <summary>
+    /// 28 Nov: the last Test the connection of this region (null: not tested). Kept in memory only, never saved or sent. The row shows
+    /// its word, jitter and loss in place of the ping's bar, and the dial a dot by the ping.
+    /// </summary>
+    public RegionQuality Quality
+    {
+        get => _quality;
+        set
+        {
+            if (!Set(ref _quality, value)) return;
+            Raise(nameof(Tested)); Raise(nameof(QualityWord)); Raise(nameof(QualityDetail)); Raise(nameof(QualityBrush)); Raise(nameof(QualityTip));
+        }
+    }
+    public bool Tested => _quality != null;
+    public string QualityWord => _quality?.Word ?? "";
+    public string QualityDetail => _quality?.Detail ?? "";
+    public string QualityTip => _quality?.Tip;
+    /// <summary>Green, amber, red for good, fair, weak (a state, as the phone's quality); Faint for no answer.</summary>
+    public Brush QualityBrush => QualityTone(_quality) switch { "Good" => Ui.Good, "Warn" => Ui.Warn, "Bad" => Ui.Bad, _ => Ui.Faint };
+
+    /// <summary>The theme brush of a test result's word and dot.</summary>
+    public static string QualityTone(RegionQuality q) => q == null || q.NoAnswer ? "Faint" : q.Level switch
+    {
+        QualityLevel.Good => "Good",
+        QualityLevel.Fair => "Warn",
+        QualityLevel.Bad => "Bad",
+        _ => "Faint",
+    };
+
     public int SortPing => PingMs < 0 ? int.MaxValue : PingMs;
     public string PingText => PingMs switch { -2 => "—", -1 => Loc.T("no answer"), _ => Loc.F("{0} ms", PingMs) };
     // The same colors as the Servers page.

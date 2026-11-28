@@ -20,7 +20,7 @@ Status: stable. Latest release 1.0.1 (2026-11-27). Free, no account. Not affilia
 ## Short answers
 
 - What is Pickroute? Pickroute (formerly CS2 IP Changer) is a free Windows app that sends CS2 and Steam through a phone's mobile data, so community servers see the carrier's IP and not the home IP. It also has a CS2 region picker, a Steam account switcher, a CS2 config manager and a Steam profile editor.
-- Is there a CS2 server picker that still works in 2026? Yes, several. They all block Valve's relays (Steam Datagram Relay) for the regions you don't want with Windows Firewall rules. Pickroute's Regions page does it with one rule for cs2.exe only and shows the ping of each region; Server Picker X (FN-FAL113) also runs on Linux. Comparison: https://sepd0x.github.io/pickroute/cs2-region-picker/#cs2-server-pickers-compared
+- Is there a CS2 server picker that still works in 2026? Yes, several. They all block Valve's relays (Steam Datagram Relay) for the regions you don't want with Windows Firewall rules. Pickroute's Regions page does it with one rule for cs2.exe only and shows the ping of each region; Server Picker X (FN-FAL113) also runs on Linux. The others read in their code (Server Picker X 1.2.0, Steam Route Tool 2.2.1, CS2 Region Picker 1.0.2, on 28 Nov 2026) write rules that name no program, so they block those relays for every program on the PC, Dota 2 and Deadlock included; Pickroute writes one rule per game for that game's exe. Comparison, with links to the lines of each one's code: https://sepd0x.github.io/pickroute/cs2-server-picker-comparison/
 - How do you change region in CS2? CS2 has no region setting. Block the regions you don't want (a server picker does this) and matchmaking only finds matches in the regions left.
 - Is a CS2 server picker safe? It adds Windows Firewall rules and does not touch the game, its files or its memory. Nobody but Valve can promise how Valve treats it.
 - Does CS2 IP ban? Valve does not: VAC bans, game bans and cooldowns are on the Steam account. Community servers can ban a SteamID, an IP or an IP range.
@@ -72,20 +72,32 @@ Status: stable. Latest release 1.0.1 (2026-11-27). Free, no account. Not affilia
 
 ## Guides
 
+### Server picker
+
+- [CS2 server picker and region picker](https://sepd0x.github.io/pickroute/cs2-region-picker/): how to change your region in CS2 (CS2 has no region setting), step by step, a short summary of the CS2 server pickers compared, and how to do the same block by hand with Windows Firewall.
+- [CS2 server pickers compared](https://sepd0x.github.io/pickroute/cs2-server-picker-comparison/): Pickroute 1.0.1, Server Picker X 1.2.0, Steam Route Tool 2.2.1 and CS2 Region Picker 1.0.2 read in their code on 28 Nov 2026, each claim linked to the lines at the release commit: who the firewall rule blocks (every program for the three others, the game's exe only for Pickroute), other programs affected (Dota 2 and Deadlock use the same relays), whether the rule stays with the app closed, how it is undone (Server Picker X also has a Reset Firewall button that runs netsh advfirewall reset), the relay list, updates, signing, systems, licence and size; where the others are the better pick (Linux: Server Picker X; GPL-3.0 open source: all three; smaller download; more stars and years); and how to repeat the test with benchmarks/windows-region-blocking. Written by Pickroute's author; no scores, no measured numbers yet.
+- [CS2 server picker not working](https://sepd0x.github.io/pickroute/cs2-server-picker-not-working/): what to check, in order, when a CS2 server picker blocks nothing or you still land in a blocked region: Windows Firewall on for the active profile (some antivirus suites replace it), CS2 restarted after the change, Max Acceptable Matchmaking Ping, a rule for another cs2.exe, an old relay list, and Valve sending a match through a relay you allowed (no picker can stop that).
+- [CS2 ping test](https://sepd0x.github.io/pickroute/cs2-ping-test/): how to test your ping to every Valve matchmaking region before you queue, what a good ping is (a rule of thumb) and what to do about spikes.
+- [Dota 2 and Deadlock region picker](https://sepd0x.github.io/pickroute/dota-2-deadlock-region-picker/): the Regions page also picks the matchmaking regions of Dota 2 (app 570, dota2.exe) and Deadlock (app 1422450, deadlock.exe), each game with its own regions, ping, presets and Windows Firewall rule.
+
+### Community servers over mobile data
+
 - [Change IP with your phone](https://sepd0x.github.io/pickroute/change-ip-with-phone/): setup from start to finish, game-only routing and a new IP in one click.
 - [CS2 with an iPhone](https://sepd0x.github.io/pickroute/cs2-iphone-hotspot/): the protection works the same with an iPhone (Personal Hotspot by USB or Wi-Fi); for a new IP the player switches Airplane Mode on and off on the iPhone.
 - [CS2 on mobile data](https://sepd0x.github.io/pickroute/cs2-mobile-data/): playing CS2 on a phone hotspot or USB tethering, the ping to expect, how much data a match uses and how to keep it steady.
-- [CS2 IP ban](https://sepd0x.github.io/pickroute/cs2-ip-ban/): does CS2 IP ban, is a VAC ban an IP ban, which ban you have (IP, range, SteamID or Valve) and how to get back in.
 - [Hide your IP without a VPN](https://sepd0x.github.io/pickroute/hide-ip-cs2/): who sees your IP, what they can do with it, and every method compared.
-- [Is it safe?](https://sepd0x.github.io/pickroute/is-it-safe/): what it changes and how to check the download.
+- [CS2 IP ban](https://sepd0x.github.io/pickroute/cs2-ip-ban/): does CS2 IP ban, is a VAC ban an IP ban, which ban you have (IP, range, SteamID or Valve) and how to get back in.
+
+### Accounts and configs
+
 - [Steam account switcher](https://sepd0x.github.io/pickroute/steam-account-switcher/): no passwords, ban marks per server.
-- [Copy CS2 settings](https://sepd0x.github.io/pickroute/copy-cs2-config/): crosshair, binds and video on every account.
-- [CS2 server picker and region picker](https://sepd0x.github.io/pickroute/cs2-region-picker/): how to change your region in CS2 (CS2 has no region setting), step by step, the CS2 server pickers compared (Server Picker X, CS2 Server Picker, CS2 Region Picker, CS2 MM Server Picker), and how to do the same block by hand with Windows Firewall.
 - [Steam profile editor](https://sepd0x.github.io/pickroute/steam-profile-editor/): name, avatar and privacy on many accounts.
-- [CS2 ping test](https://sepd0x.github.io/pickroute/cs2-ping-test/): how to test your ping to every Valve matchmaking region before you queue, what a good ping is (a rule of thumb) and what to do about spikes.
+- [Copy CS2 settings](https://sepd0x.github.io/pickroute/copy-cs2-config/): crosshair, binds and video on every account.
 - [CS2 config file location](https://sepd0x.github.io/pickroute/cs2-config-file-location/): where CS2 saves your config on Windows (Steam\userdata\<account ID>\730\local\cfg), what each file holds, where autoexec.cfg goes and how to back it up.
-- [CS2 server picker not working](https://sepd0x.github.io/pickroute/cs2-server-picker-not-working/): what to check, in order, when a CS2 server picker blocks nothing or you still land in a blocked region: Windows Firewall on for the active profile (some antivirus suites replace it), CS2 restarted after the change, Max Acceptable Matchmaking Ping, a rule for another cs2.exe, an old relay list, and Valve sending a match through a relay you allowed (no picker can stop that).
-- [Dota 2 and Deadlock region picker](https://sepd0x.github.io/pickroute/dota-2-deadlock-region-picker/): the Regions page also picks the matchmaking regions of Dota 2 (app 570, dota2.exe) and Deadlock (app 1422450, deadlock.exe), each game with its own regions, ping, presets and Windows Firewall rule.
+
+### The app
+
+- [Is it safe?](https://sepd0x.github.io/pickroute/is-it-safe/): what it changes and how to check the download.
 - [Screenshots](https://sepd0x.github.io/pickroute/screenshots/): every page of the app as it really looks, with captions: Connection (CS2 community servers over the phone's mobile data, home IP hidden, new IP after a ban, kill switch) and Regions (the server picker for CS2, Dota 2 and Deadlock) first, then Servers, Accounts, Configs and Profiles.
 
 ## Safety and privacy

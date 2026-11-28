@@ -102,18 +102,21 @@ public partial class MainWindow
 
     async void RegionPresetApply_Click(object sender, RoutedEventArgs e)
     {
-        if (RegionPresetPicker.SelectedItem is RegionPreset preset)
-        {
-            _regionGame.PendingPreset = null;
-            await ApplyRegionPreset(_regionGame, preset, onStart: false);
-        }
+        if (RegionPresetPicker.SelectedItem is RegionPreset preset) await ApplyRegionPresetNow(_regionGame, preset);
+    }
+
+    /// <summary>A preset picked by hand: on the page (Apply) or in the notification area's menu (28 Nov). Same path, same checks.</summary>
+    Task<bool> ApplyRegionPresetNow(RegionGameState state, RegionPreset preset)
+    {
+        state.PendingPreset = null;
+        return ApplyRegionPreset(state, preset, onStart: false);
     }
 
     async Task<bool> ApplyRegionPreset(RegionGameState state, RegionPreset preset, bool onStart)
     {
         if (RegionPresets.Resolve(preset, state.Infos) is not { } selection)
         {
-            if (state == _regionGame)
+            if (Speaks(state))
                 Toast(Loc.T("This preset no longer leaves a region available. Choose a different preset."), false);
             else Log.Warn($"Regions: skipped the startup preset for {state.Game.Name}, since no region would be left available.");
             return false;

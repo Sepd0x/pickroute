@@ -82,8 +82,10 @@ test('docs facts: the server picker sentences are in the README, the region guid
   assert.ok(read('site/llms.txt').includes(only), 'llms.txt says it');
   assert.match(read('site/index.html'), /<meta name="description" content="[^"]*server picker\? No phone, VPN or Steam sign-in\.">/);
   for (const lang of ['pt-br/', 'es/', 'ru/', 'tr/']) assert.doesNotMatch(read(`site/${lang}index.html`), /Only want the CS2 server picker/, `site/${lang}: translated`);
-  // never what the other pickers do, until it is read in their code
-  for (const f of ['README.md', 'site/cs2-region-picker/index.html', 'site/index.html', 'site/llms.txt']) assert.doesNotMatch(read(f), /Other pickers block/, f);
+  // what the other pickers do only where it links to their code (read on 28 Nov. 2026, site/cs2-server-picker-comparison/): the
+  // README's sentence carries the link; the home, the region guide and llms.txt say it in their own words, next to that page
+  assert.match(read('README.md'), /Other pickers block the relay IPs for every program on the PC \(\[[^\]]+\]\(https:\/\/sepd0x\.github\.io\/pickroute\/cs2-server-picker-comparison\/\)\)/);
+  for (const f of ['site/cs2-region-picker/index.html', 'site/index.html', 'site/llms.txt']) assert.doesNotMatch(read(f), /Other pickers block/, f);
 });
 
 // 28 Nov. 2026: what needs admin and what only runs with it (src/app.manifest asks for admin for the whole app; no helper), in the
@@ -110,11 +112,11 @@ test('docs facts: What needs administrator is the same table in the README and t
 test('docs facts: our comparison row has the latest release date, and no old version or exe name is left', () => {
   const rel = JSON.parse(read('site/release.json'));
   const day = new Date(`${rel.published}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-  const guide = read('site/cs2-region-picker/index.html');
-  const row = guide.match(/<tr><th scope="row">Pickroute \(the Regions page\)<\/th>(.*?)<\/tr>/)?.[1] || '';
-  assert.match(row, new RegExp(`<td class="us"[^>]*>${day}</td>`), `Pickroute's row says ${day}`);
-  assert.match(guide, /<th scope="col">Latest release<\/th>/, 'the column has no fixed date');
-  assert.match(read('tools/site-pages.mjs'), /<td class="us">\$\{day\(rel\.published\)\}<\/td>/, 'the builder reads it from release.json');
+  // since 28 Nov. 2026 the comparison is its own page (B4); its row Latest release reads the date from release.json
+  const guide = read('site/cs2-server-picker-comparison/index.html');
+  const row = guide.match(/<tr><th scope="row">Latest release<\/th>(.*?)<\/tr>/)?.[1] || '';
+  assert.match(row, new RegExp(`<td class="us"[^>]*>${day} \\(${rel.version.replace(/\./g, '\\.')}\\)</td>`), `Pickroute's cell says ${day}`);
+  assert.match(read('tools/site-pages.mjs'), /`\$\{day\(rel\.published\)\} \(\$\{rel\.version\}\)`/, 'the builder reads it from release.json');
   const llms = read('site/llms.txt');
   assert.doesNotMatch(llms, /Version: 1\.0\.0 \(27 November 2026\) is the first stable release/);
   assert.match(llms, /stable since 1\.0\.0 \(27 November 2026\)/);

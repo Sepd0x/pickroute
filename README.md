@@ -93,7 +93,7 @@ Click a picture for the details of that page.
   <a href="docs/FEATURES.md#cs2-config-manager"><picture><source srcset="docs/assets/shots/crop-configs.webp" type="image/webp"><img src="docs/assets/shots/crop-configs.png" alt="Pickroute, copy CS2 settings between accounts. Configs: the accounts with their crosshairs, the settings of each and when it last changed" width="408"></picture></a>
 </p>
 
-**Regions (CS2 server picker).** Pick your matchmaking regions by their ping, on a dial of every region or in the list by continent, for CS2, Dota 2 or Deadlock, and save your picks as presets. One Windows Firewall rule blocks the others for `cs2.exe`, on the IPs of Valve's relays only. It works with or without the phone ([how to change your region in CS2, and the server pickers compared](https://sepd0x.github.io/pickroute/cs2-region-picker/)).
+**Regions (CS2 server picker).** Pick your matchmaking regions by their ping, on a dial of every region or in the list by continent, for CS2, Dota 2 or Deadlock, and save your picks as presets. One Windows Firewall rule blocks the others for `cs2.exe`, on the IPs of Valve's relays only. It works with or without the phone ([how to change your region in CS2](https://sepd0x.github.io/pickroute/cs2-region-picker/), and [the server pickers compared](https://sepd0x.github.io/pickroute/cs2-server-picker-comparison/)).
 
 **Configs.** Copy binds, crosshair, game settings and video between your accounts, with backups.
 
@@ -196,7 +196,7 @@ An exe that isn't code-signed, asks for admin and changes firewall rules gets fl
 
 ## Where it is in the code
 
-Pickroute writes one outbound Windows Firewall rule per game, for that game's exe only, so Steam and everything else are not touched. The rule stays when Pickroute is closed, is read back every 30 seconds while it is open, and comes out with **Allow all (block off)** or `Pickroute.exe --restore`, without resetting Windows Firewall or touching other rules.
+Other pickers block the relay IPs for every program on the PC ([read in their code, line by line](https://sepd0x.github.io/pickroute/cs2-server-picker-comparison/)). Pickroute writes one outbound Windows Firewall rule per game, for that game's exe only, so Steam and everything else are not touched. The rule stays when Pickroute is closed, is read back every 30 seconds while it is open, and comes out with **Allow all (block off)** or `Pickroute.exe --restore`, without resetting Windows Firewall or touching other rules.
 
 What the app promises, and the file and function that do it, so you can check it yourself. The links go to the code on `main`.
 
@@ -354,20 +354,32 @@ The server is a Cloudflare Worker whose code is in this repo ([`worker/stats`](w
 
 Step by step, on the website:
 
+**Server picker**
+
+- [CS2 region picker](https://sepd0x.github.io/pickroute/cs2-region-picker/): Choose where matchmaking puts you.
+- [Server pickers compared](https://sepd0x.github.io/pickroute/cs2-server-picker-comparison/): How each one blocks, read in its code.
+- [Server picker not working](https://sepd0x.github.io/pickroute/cs2-server-picker-not-working/): What to check when blocked regions still show up.
+- [CS2 ping test](https://sepd0x.github.io/pickroute/cs2-ping-test/): Your ping to every region, and what to do about spikes.
+- [Dota 2 and Deadlock regions](https://sepd0x.github.io/pickroute/dota-2-deadlock-region-picker/): The same region picker for Dota 2 and Deadlock.
+
+**Community servers over mobile data**
+
 - [Change IP with your phone](https://sepd0x.github.io/pickroute/change-ip-with-phone/): Setup, game-only routing and a new IP in one click.
 - [CS2 with an iPhone](https://sepd0x.github.io/pickroute/cs2-iphone-hotspot/): Personal Hotspot, and a new IP by Airplane Mode.
 - [CS2 on mobile data](https://sepd0x.github.io/pickroute/cs2-mobile-data/): Ping, lag and how much data a match uses.
-- [CS2 IP ban](https://sepd0x.github.io/pickroute/cs2-ip-ban/): Which ban you have and how to get back in.
 - [Hide your IP without a VPN](https://sepd0x.github.io/pickroute/hide-ip-cs2/): Who sees your IP, and every method compared.
-- [Is it safe?](https://sepd0x.github.io/pickroute/is-it-safe/): What it changes and how to check the download.
+- [CS2 IP ban](https://sepd0x.github.io/pickroute/cs2-ip-ban/): Which ban you have and how to get back in.
+
+**Accounts and configs**
+
 - [Steam account switcher](https://sepd0x.github.io/pickroute/steam-account-switcher/): No passwords, ban marks per server.
-- [Copy CS2 settings](https://sepd0x.github.io/pickroute/copy-cs2-config/): Crosshair, binds and video on every account.
-- [CS2 region picker](https://sepd0x.github.io/pickroute/cs2-region-picker/): Choose where matchmaking puts you.
 - [Steam profile editor](https://sepd0x.github.io/pickroute/steam-profile-editor/): Name, avatar and privacy on many accounts.
-- [CS2 ping test](https://sepd0x.github.io/pickroute/cs2-ping-test/): Your ping to every region, and what to do about spikes.
+- [Copy CS2 settings](https://sepd0x.github.io/pickroute/copy-cs2-config/): Crosshair, binds and video on every account.
 - [CS2 config file location](https://sepd0x.github.io/pickroute/cs2-config-file-location/): Where the cfg folder is, and what each file holds.
-- [Server picker not working](https://sepd0x.github.io/pickroute/cs2-server-picker-not-working/): What to check when blocked regions still show up.
-- [Dota 2 and Deadlock regions](https://sepd0x.github.io/pickroute/dota-2-deadlock-region-picker/): The same region picker for Dota 2 and Deadlock.
+
+**The app**
+
+- [Is it safe?](https://sepd0x.github.io/pickroute/is-it-safe/): What it changes and how to check the download.
 - [Screenshots](https://sepd0x.github.io/pickroute/screenshots/): Every page of the app, as it really looks.
 
 The app is in English, Português (Brasil), Español, Русский and Türkçe: Settings > App > Language. The website is also in [Português](https://sepd0x.github.io/pickroute/pt-br/), [Español](https://sepd0x.github.io/pickroute/es/), [Русский](https://sepd0x.github.io/pickroute/ru/) and [Türkçe](https://sepd0x.github.io/pickroute/tr/).

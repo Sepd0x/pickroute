@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.0.1",
- "ui": "653391df5a9817801aaba70fcb2816f9a3673ec8fd76e90c2e8773e06dc74558",
+ "ui": "6d20f88eeb171fd89c4c42f7b1d748ae14932c635633fa24975298da927ef0c6",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -9,7 +9,7 @@
   "src/Views/NoticeWindow.xaml",
   "src/Views/SteamLoginWindow.xaml"
  ],
- "made": "2026-11-27",
+ "made": "2026-11-28",
  "scale": 2,
  "base": [
   1240,
@@ -34,7 +34,7 @@
   },
   {
    "file": "docs/screenshots/regions.png",
-   "sha256": "9f8105df89fbaf73630593c4a057ee79dd724bd6235979282b855653fc7e65d5",
+   "sha256": "fd6accd3da9498213b1f9628b66a43dd1e60d2b8781e9c127c718596aadd4a8f",
    "size": [
     2480,
     1600
@@ -210,7 +210,7 @@
   },
   {
    "file": "docs/assets/shots/regions.png",
-   "sha256": "330d14139a8aaa6221a0a04db8c81eeb018cd83c545f45b377fb238ac61ed44d",
+   "sha256": "09020cb6c1cf6524aa75e19d38653a338b45051cf10b1082516c5fb2d8e8264a",
    "size": [
     2572,
     1692
@@ -218,7 +218,7 @@
   },
   {
    "file": "docs/assets/shots/regions.webp",
-   "sha256": "56797ff86d9ba3a1656a1eeb9ba1c49d7888a11d968e49b883b3c4aeddaee876"
+   "sha256": "fda775dca94c24861cfc7bf6ae1f015749518451e607b958df07b59bd3420a18"
   },
   {
    "file": "docs/assets/shots/servers.png",
@@ -250,7 +250,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/regions.png",
-   "sha256": "e8af5714c78bf3ce8d3a5fcf8c8cd9315771709c0f34dfb2c6a51355a7641dab",
+   "sha256": "297ac006f3a43b1867c8902f1fd085d8ab86383163f611d61dd12c3b129b4201",
    "size": [
     1240,
     800
@@ -290,7 +290,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/settings.png",
-   "sha256": "29a1fc6203eb745fed29d4d071c39857d4c3c964a3b4d7fbeec0ba960635f548",
+   "sha256": "bb778088e3667604dad22932b31414c634ee4a6b572ef27f98beab65b6f682fb",
    "size": [
     1240,
     3215
