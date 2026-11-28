@@ -773,7 +773,7 @@
  "Keeps every region in {0} and turns the rest off": "Mantiene todas las regiones en {0} y apaga el resto",
  "Keeps only the regions that answered with a ping at or under this value": "Deja solo las regiones que respondieron con un ping igual o menor a este valor",
  "Keeps the 3 regions with the lowest ping and turns the rest off": "Deja las 3 regiones con menor ping y desactiva el resto",
- "Kept by the author (Sepd0x on GitHub) on Cloudflare, only to fix bugs and improve the app, for 12 months. Delete them any time: Settings > Delete my stats. Questions: GitHub issues. You can also complain to your data protection authority.": "Las guarda el autor (Sepd0x en GitHub) en Cloudflare, solo para corregir errores y mejorar la app, durante 12 meses. Bórralas cuando quieras: Ajustes > Borrar mis estadísticas. Preguntas: issues de GitHub. También puedes reclamar ante tu autoridad de protección de datos.",
+ "Kept by the author (Sepd0x on GitHub) on Cloudflare, only to fix bugs and improve the app, for 90 days. Delete them any time: Settings > Delete my stats. Questions: GitHub issues. You can also complain to your data protection authority.": "Las guarda el autor (Sepd0x en GitHub) en Cloudflare, solo para corregir errores y mejorar la app, durante 90 días. Bórralas cuando quieras: Ajustes > Borrar mis estadísticas. Preguntas: issues de GitHub. También puedes reclamar ante tu autoridad de protección de datos.",
  "Kept: {0}. Delete that folder if you won't install the app again.": "Se conservó: {0}. Borra esa carpeta si no vas a instalar la app otra vez.",
  "Key {0}": "Tecla {0}",
  "Kicked with \"No Steam logon\": Steam lost its session.": "Expulsado con \"No Steam logon\": Steam perdió su sesión.",

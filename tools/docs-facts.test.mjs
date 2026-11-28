@@ -34,6 +34,21 @@ test('docs facts: no text says the usage stats are on by default (the app asks b
   }
 });
 
+// 28 Nov. 2026: rows with an install ID are deleted after 90 days, not 12 months (worker/stats, RETAIN_DAYS; the push of the
+// texts goes out with the deploy of that Worker). Every text that says how long, and the app's notice, says 90 days.
+test('docs facts: the stats are kept 90 days, everywhere it is said', () => {
+  const long = /12 months|12 meses|12 месяц|12 ay\b|one year|a year/i;
+  for (const f of ['README.md', 'docs/PRIVACY-AND-SECURITY.md', 'site/llms.txt', 'src/Core/Telemetry.cs', ...PAGES.filter((p) => p.includes('is-it-safe'))]) {
+    const t = read(f);
+    assert.match(t, /90 days|90 dias|90 días|90 дней|90 gün/, `${f} says how long the stats are kept`);
+    assert.deepEqual(sentences(t).filter((x) => long.test(x) && /deleted|kept|apagad|borran|удаляются|silinir/i.test(x)).map((x) => x.trim().slice(0, 120)), [], `${f} still says 12 months`);
+  }
+  for (const lang of ['pt-BR', 'es', 'ru', 'tr']) {
+    const notice = Object.entries(JSON.parse(read(`src/Lang/${lang}.json`))).find(([k]) => k.startsWith('Kept by the author'));
+    assert.ok(notice && notice[0].includes('for 90 days') && /90/.test(notice[1]) && !/12/.test(notice[1]), `src/Lang/${lang}.json: the notice says 90 days`);
+  }
+});
+
 test('docs facts: README, the privacy page, llms.txt and the safety guide say what the first start does', () => {
   const said = /first start asks, with Accept and Turn off, before anything is sent/;
   for (const f of ['README.md', 'site/llms.txt', 'site/is-it-safe/index.html', 'site/index.html']) assert.match(read(f), said, f);

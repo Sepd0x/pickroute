@@ -6,6 +6,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ### Changed
 - README, the privacy page and the website no longer say the usage stats are "on by default". They say what the app does: the first start asks, with Accept and Turn off, before anything is sent, and closing the question counts as Turn off. Nothing changed in the app.
+- Usage stats rows with an install ID are now deleted after 90 days instead of 12 months. Counts added up for everyone, with no ID, stay. The notice at the first start, the README, the privacy page and the website say 90 days.
 
 ### Fixed
 - Regions: the check every 30 seconds now also puts the rule back when something adds a relay of a region you left on to it. Before, a rule that blocked more than you picked still passed the check. Windows merging the IPs into ranges is fine.
