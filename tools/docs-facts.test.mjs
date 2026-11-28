@@ -66,6 +66,26 @@ test('docs facts: the Quick start has two paths of the same weight, and only the
   assert.match(read('docs/SETUP.md'), /\(\.\.\/README\.md#pick-your-cs2-regions-no-phone\).*\(\.\.\/README\.md#play-on-community-servers-through-your-phone\)/);
 });
 
+// 28 Nov. 2026: the sentences an AI asked for to cite the server picker, only our half (what the others do is said only once it is
+// read in their code, plan B3). Each is what the code does: Regions.Rule (one rule, the game's exe), KeepRegionRule (30 s), Allow all
+// and --restore (Firewall.Remove and Guard.RestoreAll, the app's rules only).
+test('docs facts: the server picker sentences are in the README, the region guide, the home page and llms.txt', () => {
+  const perGame = "Pickroute writes one outbound Windows Firewall rule per game, for that game's exe only, so Steam and everything else are not touched.";
+  const stays = /The rule stays when Pickroute is closed, is read back every 30 seconds while it is open, and comes out with (\*\*)?Allow all( \(block off\))?(\*\*)? or (`|<code>)?Pickroute\.exe --restore(`|<\/code>)?, without resetting Windows Firewall or touching other rules\./;
+  for (const f of ['README.md', 'site/cs2-region-picker/index.html', 'site/llms.txt']) {
+    const t = read(f).replace(/&#39;/g, "'");
+    assert.ok(t.includes(perGame), `${f}: one rule per game, for its exe only`);
+    assert.match(t, stays, `${f}: stays, read back every 30 s, comes out without resetting the Firewall`);
+  }
+  const only = 'Only want the CS2 server picker? It works without a phone, a VPN or a Steam sign-in';
+  assert.ok(read('site/index.html').includes(only), 'the home page says it on the Regions card');
+  assert.ok(read('site/llms.txt').includes(only), 'llms.txt says it');
+  assert.match(read('site/index.html'), /<meta name="description" content="[^"]*server picker\? No phone, VPN or Steam sign-in\.">/);
+  for (const lang of ['pt-br/', 'es/', 'ru/', 'tr/']) assert.doesNotMatch(read(`site/${lang}index.html`), /Only want the CS2 server picker/, `site/${lang}: translated`);
+  // never what the other pickers do, until it is read in their code
+  for (const f of ['README.md', 'site/cs2-region-picker/index.html', 'site/index.html', 'site/llms.txt']) assert.doesNotMatch(read(f), /Other pickers block/, f);
+});
+
 test('docs facts: README, the privacy page, llms.txt and the safety guide say what the first start does', () => {
   const said = /first start asks, with Accept and Turn off, before anything is sent/;
   for (const f of ['README.md', 'site/llms.txt', 'site/is-it-safe/index.html', 'site/index.html']) assert.match(read(f), said, f);

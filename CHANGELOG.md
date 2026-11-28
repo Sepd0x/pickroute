@@ -10,6 +10,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 ### Changed
 - README, the privacy page and the website no longer say the usage stats are "on by default". They say what the app does: the first start asks, with Accept and Turn off, before anything is sent, and closing the question counts as Turn off. Nothing changed in the app.
 - README: the Quick start has two paths of the same weight, "Pick your CS2 regions (no phone)" and "Play on community servers through your phone". The phone is only asked for in the second. The setup page follows.
+- README, the region guide and llms.txt say in plain words how the region block works: one outbound Windows Firewall rule per game, for that game's exe only; it stays with the app closed, is read back every 30 seconds while the app is open, and comes out with Allow all or `--restore` without resetting Windows Firewall. The home page says the server picker works without a phone, a VPN or a Steam sign-in, in every language.
 - Usage stats rows with an install ID are now deleted after 90 days instead of 12 months. Counts added up for everyone, with no ID, stay. The notice at the first start, the README, the privacy page and the website say 90 days.
 
 ### Fixed

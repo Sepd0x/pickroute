@@ -183,6 +183,8 @@ An exe that isn't code-signed, asks for admin and changes firewall rules gets fl
 
 ## Where it is in the code
 
+Pickroute writes one outbound Windows Firewall rule per game, for that game's exe only, so Steam and everything else are not touched. The rule stays when Pickroute is closed, is read back every 30 seconds while it is open, and comes out with **Allow all (block off)** or `Pickroute.exe --restore`, without resetting Windows Firewall or touching other rules.
+
 What the app promises, and the file and function that do it, so you can check it yourself. The links go to the code on `main`.
 
 | What the app promises | Where it is |
