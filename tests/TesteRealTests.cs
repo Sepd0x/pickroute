@@ -13,7 +13,7 @@ static class TesteRealTests
         check("Teste real: o script existe e está no SMOKE.md", ps.Length > 0
             && File.ReadAllText(Path.Combine(SecurityTests.Repo(), "docs", "SMOKE.md")).Contains("tools/teste-real.ps1"), "");
         check("Teste real: nunca apaga (a pasta de dados velha muda de nome)",
-            !ps.Contains("Remove-Item") && !ps.Contains(" del ") && !ps.Contains("rmdir") && ps.Contains("Rename-Item $data"), "");
+            !ps.Contains("Remove-Item") && !ps.Contains(" del ") && !ps.Contains("rmdir") && ps.Contains("Rename-Item $DataDir"), "");
         check("Teste real: não toca em passwords nem lê as contas",
             !ps.Contains("Password", StringComparison.OrdinalIgnoreCase) && !ps.Contains("loginusers"), "");
         check("Teste real: acaba sempre com --restore e conta as regras pelos três prefixos da app",
