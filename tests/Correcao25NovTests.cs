@@ -496,7 +496,7 @@ static class Correcao25NovTests
         check("Correção 10: a linha corre o comando setup, que abre o Phone setup", ran.SequenceEqual(new[] { "setup" }) && MainWindow.TrayDoes("setup", false) == "setup", string.Join(",", ran));
         check("Correção 10: o texto da linha está nas 4 línguas", Langs.All(c => Loc.Load(c).ContainsKey(Texts.SetUpPhone)), "");
         check("Correção 10: o menu lê se já houve telemóvel de cada vez que abre",
-            Src("Views", "MainWindow.Tray.cs").Contains("return TrayItems(SideState.Text, _protOn && !_s.NoPhone, !_s.NoPhone, TrayCommand, _quickName, PhoneKnown);"), "");
+            Src("Views", "MainWindow.Tray.cs").Contains("return TrayItems(SideState.Text, _protOn && !_s.NoPhone, !_s.NoPhone, TrayCommand, _quickName, PhoneKnown"), "");
 
         var design = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "docs", "DESIGN.md"));
         check("Correção 10: o DESIGN.md tem a regra do fim do Phone setup (Close cinzento e Turn on protection azul)",

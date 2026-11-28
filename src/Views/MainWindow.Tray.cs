@@ -31,30 +31,114 @@ public partial class MainWindow
     /// (25 Nov): false while no phone was ever checked on this PC; the line then says what it does, "Set up the phone", as
     /// Connection's top button (TurnOnLook), with its own key (and usage count, Tray_setup).
     /// </summary>
-    public static List<(string Text, string Key, bool Enabled)> TrayLayout(string state, bool on, bool phone, string quick = "New IP + next account", bool phoneKnown = true) =>
-    [
-        (string.IsNullOrWhiteSpace(state) ? "Pickroute" : state, "state", false),
-        (null, null, false),
-        (Loc.T("Open"), "open", true),
-        on ? (Loc.T("Turn off protection"), "off", true)
-            : phone && !phoneKnown ? (Loc.T(Texts.SetUpPhone), "setup", true)
-            : (Loc.T("Turn on protection"), "on", phone),
-        (string.IsNullOrWhiteSpace(quick) ? Loc.T("New IP + next account") : Loc.T(quick), "switch", true),
-        (Loc.T("Change IP"), "changeip", phone),
-        (Loc.T("Regions"), "regions", true),
-        (null, null, false),
-        (Loc.T("Quit"), "quit", true),
-    ];
+    public static List<(string Text, string Key, bool Enabled)> TrayLayout(string state, bool on, bool phone, string quick = "New IP + next account", bool phoneKnown = true,
+        TrayRegions regions = null)
+    {
+        var menu = new List<(string Text, string Key, bool Enabled)>
+        {
+            (string.IsNullOrWhiteSpace(state) ? "Pickroute" : state, "state", false),
+            (null, null, false),
+            (Loc.T("Open"), "open", true),
+            on ? (Loc.T("Turn off protection"), "off", true)
+                : phone && !phoneKnown ? (Loc.T(Texts.SetUpPhone), "setup", true)
+                : (Loc.T("Turn on protection"), "on", phone),
+            (string.IsNullOrWhiteSpace(quick) ? Loc.T("New IP + next account") : Loc.T(quick), "switch", true),
+            (Loc.T("Change IP"), "changeip", phone),
+        };
+        if (regions != null)
+        {
+            // 28 Nov (plan E): CS2's regions from the menu, as the page's bar has them: its state, the quick picks, the saved presets,
+            // Allow all. Greyed while Valve's list isn't here, as the page's pills are (Allow all works without it, A5).
+            menu.Add((null, null, false));
+            menu.Add((string.IsNullOrWhiteSpace(regions.Line) ? Loc.T("Regions") : regions.Line, "regionsstate", false));
+            menu.Add((Loc.T("Closest 3"), "closest", regions.ListReady));
+            if (regions.Continent != null) menu.Add((Loc.F("{0} only", Loc.T(regions.Continent)), "continent", regions.ListReady));
+            foreach (var p in regions.Presets ?? []) if (p != null) menu.Add((p.Name, PresetKey + p.Id.ToString("N"), regions.ListReady));
+            menu.Add((Loc.T("Allow all (block off)"), "allowall", regions.AllowAll));
+        }
+        menu.Add((Loc.T("Regions"), "regions", true));
+        menu.Add((null, null, false));
+        menu.Add((Loc.T("Quit"), "quit", true));
+        return menu;
+    }
 
-    /// <summary>Built each time the menu opens, from the state of that moment. The state line has no command, so it is greyed.</summary>
-    public static List<Tray.Item> TrayItems(string state, bool on, bool phone, Action<string> command, string quick = "New IP + next account", bool phoneKnown = true) =>
-        TrayLayout(state, on, phone, quick, phoneKnown).Select(l => l.Text == null ? new Tray.Item(null)
-            : new Tray.Item(l.Text, l.Key == "state" ? null : () => command(l.Key), l.Enabled, l.Key == "open")).ToList();
+    /// <summary>
+    /// What the menu shows of CS2's regions (28 Nov). <paramref name="Line"/>: the page's title line ("CS2 can play in 8 of 30
+    /// regions"); <paramref name="ListReady"/>: Valve's list is here, so the quick picks and presets work; <paramref name="Continent"/>:
+    /// the "Europe only" pick, null while the app doesn't know where you play from (the page hides it too); <paramref name="Presets"/>:
+    /// CS2's saved presets; <paramref name="AllowAll"/>: as the page's Allow all (block off).
+    /// </summary>
+    public sealed record TrayRegions(string Line, bool ListReady, string Continent, IReadOnlyList<RegionPreset> Presets, bool AllowAll);
+
+    /// <summary>A saved preset's line: "preset:" and its id. Counted as Tray_preset, never with the id or the name.</summary>
+    public const string PresetKey = "preset:";
+
+    /// <summary>The preset a line's key picks, or null.</summary>
+    public static Guid? TrayPresetId(string key) =>
+        key != null && key.StartsWith(PresetKey, StringComparison.Ordinal) && Guid.TryParseExact(key[PresetKey.Length..], "N", out var id) ? id : null;
+
+    /// <summary>The lines that change CS2's regions (the tray runs them on CS2, whatever game the page shows).</summary>
+    public static bool TrayChangesRegions(string key) => key is "closest" or "continent" or "allowall" || TrayPresetId(key) != null;
+
+    /// <summary>
+    /// The region line of the menu: the page's title line once Valve's list is here, before it "Loading regions…" or "Couldn't
+    /// load the regions", as the page says.
+    /// </summary>
+    public static string TrayRegionLine(int total, int off, bool failed, bool noGame, bool loading) =>
+        total > 0 ? RegionsTitle(total - off, total, failed, noGame) : loading ? Loc.T("Loading regions…") : Loc.T("Couldn't load the regions");
+
+    /// <summary>Built each time the menu opens, from the state of that moment. The state lines have no command, so they are greyed.</summary>
+    public static List<Tray.Item> TrayItems(string state, bool on, bool phone, Action<string> command, string quick = "New IP + next account", bool phoneKnown = true,
+        TrayRegions regions = null) =>
+        TrayLayout(state, on, phone, quick, phoneKnown, regions).Select(l => l.Text == null ? new Tray.Item(null)
+            : new Tray.Item(l.Text, l.Key is "state" or "regionsstate" ? null : () => command(l.Key), l.Enabled, l.Key == "open")).ToList();
 
     IReadOnlyList<Tray.Item> TrayMenu()
     {
         UpdateQuickInfo();   // the switch's name as of now
-        return TrayItems(SideState.Text, _protOn && !_s.NoPhone, !_s.NoPhone, TrayCommand, _quickName, PhoneKnown);
+        return TrayItems(SideState.Text, _protOn && !_s.NoPhone, !_s.NoPhone, TrayCommand, _quickName, PhoneKnown, TrayRegionsNow());
+    }
+
+    /// <summary>CS2's regions as of now, for the menu (null before the Regions page started: no region lines).</summary>
+    TrayRegions TrayRegionsNow()
+    {
+        var st = _cs2Regions;
+        if (st == null) return null;
+        var off = st.Rows.Count(r => !r.Allowed);
+        var hasList = st.Infos != null;
+        return new TrayRegions(TrayRegionLine(st.Rows.Count, off, st.Error != null, st.NoGame, st.Loading || !_regionRulesReady && !_demo),
+            hasList, hasList ? ContinentOf(st) : null, (st.Settings.RegionPresets ?? new()).Where(p => p != null).ToList(),
+            AllowAllEnabled(hasList, false, st.Settings.BlockedRegions.Count, st.RuleOn));
+    }
+
+    /// <summary>
+    /// A region line of the menu, on CS2: the same functions as the page's pills and Apply (same Log, same Firewall check, same
+    /// messages: not found, no list yet, protection on). Closest 3 measures the ping first when nothing was measured (the window may
+    /// never have shown the page). What changed is said as a notification while the window is in the notification area.
+    /// </summary>
+    async Task TrayRegionCommand(string key)
+    {
+        var state = _cs2Regions;
+        if (state == null) return;
+        _trayRegionsAsked = state;
+        bool ok;
+        try
+        {
+            ok = key switch
+            {
+                "closest" => await Closest3(state, measureFirst: true),
+                "continent" => await ContinentOnly(state, ContinentOf(state)),
+                "allowall" => await AllowAll(state),
+                _ => TrayPresetId(key) is Guid id && (state.Settings.RegionPresets ?? new()).FirstOrDefault(p => p?.Id == id) is { } preset
+                    ? await ApplyRegionPresetNow(state, preset) && state.Error == null
+                    : false,
+            };
+        }
+        finally { _trayRegionsAsked = null; }
+        if (!ok || state.Rows.Count == 0) return;   // what went wrong was said on the way; Allow all without the list says its own line
+        var off = state.Rows.Count(r => !r.Allowed);
+        Toast(TrayRegionLine(state.Rows.Count, off, state.Error != null, state.NoGame, false)
+            + (state.Game.IsRunning ? " " + Cs2OpenRegionsText(off) : ""), Tone.Ok);
     }
 
     /// <summary>
@@ -66,6 +150,15 @@ public partial class MainWindow
     void TrayCommand(string key)
     {
         key = TrayDoes(key, PhoneKnown);
+        if (TrayChangesRegions(key))
+        {
+            var line = key;
+            key = TrayPresetId(line) != null ? "preset" : line;   // the stats get "Tray_preset", never the preset's id or name
+            Telemetry.Click("Tray_" + key);
+            Log.Info($"Regions: \"{(TrayPresetId(line) != null ? "saved preset" : line)}\" picked in the notification area menu (CS2).");
+            _ = TrayRegionCommand(line);
+            return;
+        }
         Telemetry.Click("Tray_" + key);
         switch (key)
         {

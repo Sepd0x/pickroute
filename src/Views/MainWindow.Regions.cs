@@ -165,10 +165,11 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ Ping
 
-    async Task PingRegions(bool quiet)
+    /// <summary>The ping of every region of <paramref name="state"/> (null = the game on the page; the tray asks for CS2's).</summary>
+    async Task PingRegions(bool quiet, RegionGameState state = null)
     {
-        var state = _regionGame;
-        if (_demo || state.Pinging || state.Infos == null) return;
+        state ??= _regionGame;
+        if (_demo || state == null || state.Pinging || state.Infos == null) return;
         var local = PingVia?.LocalIp;
         if (local == null)
         {
@@ -189,7 +190,7 @@ public partial class MainWindow
             state.PingedHome = pingedHome;
             state.HomeIsPhone = homeIsPhone;
             state.View?.Refresh();
-            if (!quiet && state == _regionGame) Toast(Loc.F("{0} of {1} regions answered.", pings.Count(p => p.Value >= 0), pings.Count), pings.Any(p => p.Value >= 0));
+            if (!quiet && Speaks(state)) Toast(Loc.F("{0} of {1} regions answered.", pings.Count(p => p.Value >= 0), pings.Count), pings.Any(p => p.Value >= 0));
         }
         finally
         {
@@ -224,7 +225,15 @@ public partial class MainWindow
         ? Loc.T(" · the ping waits until the phone's connection is checked (protection is on)")
         : Loc.T(" · connect the phone to measure ping (protection is on)");
 
-    Dictionary<string, int> MeasuredPings() => _regions.Where(r => r.PingMs >= 0).ToDictionary(r => r.Id, r => r.PingMs);
+    Dictionary<string, int> MeasuredPings(RegionGameState state = null) => (state ?? _regionGame).Rows.Where(r => r.PingMs >= 0).ToDictionary(r => r.Id, r => r.PingMs);
+
+    /// <summary>
+    /// 28 Nov: a toast about <paramref name="state"/> is said when it is the game on the page, or the game a command from the
+    /// notification area is changing (CS2's, while the page may show Dota 2). Background work on another game stays quiet.
+    /// </summary>
+    bool Speaks(RegionGameState state) => state != null && (state == _regionGame || state == _trayRegionsAsked);
+
+    RegionGameState _trayRegionsAsked;
 
     // ------------------------------------------------------------ Turning regions on and off
 
@@ -261,12 +270,20 @@ public partial class MainWindow
         _ = SetBlocked(Regions.AllExcept(_regionInfos, new[] { r.Id }), keep: new[] { r.Id });
     }
 
-    void RegionsClosest_Click(object sender, RoutedEventArgs e)
+    void RegionsClosest_Click(object sender, RoutedEventArgs e) => _ = Closest3(_regionGame);
+
+    /// <summary>
+    /// Closest 3 for <paramref name="state"/>: the page's pill and the notification area's line. <paramref name="measureFirst"/> (the
+    /// tray, 28 Nov): with nothing measured yet, the ping is measured first on the same path as Refresh; when it can't be (protection
+    /// on, no phone) the message is the page's.
+    /// </summary>
+    async Task<bool> Closest3(RegionGameState state, bool measureFirst = false)
     {
-        if (NoRegionList()) return;
-        var closest = Regions.Closest(MeasuredPings(), 3);
-        if (closest.Count < 3) { Toast(ClosestText(_regions.Count(r => r.PingMs > -2), closest.Count, MeasureFirst), false); return; }
-        _ = SetBlocked(Regions.AllExcept(_regionInfos, closest), keep: closest);
+        if (NoRegionList(state)) return false;
+        if (measureFirst && !state.Rows.Any(r => r.PingMs >= 0)) await PingRegions(quiet: true, state);
+        var closest = Regions.Closest(MeasuredPings(state), 3);
+        if (closest.Count < 3) { Toast(ClosestText(state.Rows.Count(r => r.PingMs > -2), closest.Count, MeasureFirst), false); return false; }
+        return await SetBlocked(Regions.AllExcept(state.Infos, closest), keep: closest, state: state);
     }
 
     /// <summary>
@@ -279,24 +296,41 @@ public partial class MainWindow
         : Loc.F("Only {0} answered the ping, so there aren't 3 to keep. Use Only this region, or Refresh to measure again.", Fmt.Count(answered, "region"));
 
     /// <summary>Your continent: from the lowest ping, else from your home country (null = the shortcut hides).</summary>
-    string MyContinent => Regions.HomeContinent(_regions.Select(r => r.Info).ToList(), MeasuredPings(), _homeInfo?.Country ?? _egressInfo?.Country);
+    string MyContinent => ContinentOf(_regionGame);
+
+    /// <summary>The continent of <paramref name="state"/>'s "… only" shortcut (null: unknown, the shortcut hides).</summary>
+    string ContinentOf(RegionGameState state) =>
+        state == null ? null : Regions.HomeContinent(state.Rows.Select(r => r.Info).ToList(), MeasuredPings(state), _homeInfo?.Country ?? _egressInfo?.Country);
 
     void RegionsContinent_Click(object sender, RoutedEventArgs e)
     {
-        if (NoRegionList()) return;
-        if (RegionsContinentBtn.Tag is not string c) return;
-        _ = SetBlocked(Regions.AllExcept(_regionInfos, _regionInfos.Where(r => r.Continent == c).Select(r => r.Id)), keep: new[] { Regions.ContinentKey(c) });
+        if (RegionsContinentBtn.Tag is string c) _ = ContinentOnly(_regionGame, c);
     }
 
-    void RegionsAllowAll_Click(object sender, RoutedEventArgs e) =>
-        _ = _regionGame?.Infos == null && _regionGame != null && !_demo ? AllowAllWithoutList(_regionGame) : SetBlocked(new HashSet<string>());
+    /// <summary>"Europe only" for <paramref name="state"/>: every region of <paramref name="continent"/> on, the rest off.</summary>
+    async Task<bool> ContinentOnly(RegionGameState state, string continent)
+    {
+        if (NoRegionList(state) || continent == null) return false;
+        return await SetBlocked(Regions.AllExcept(state.Infos, state.Infos.Where(r => r.Continent == continent).Select(r => r.Id)),
+            keep: new[] { Regions.ContinentKey(continent) }, state: state);
+    }
+
+    void RegionsAllowAll_Click(object sender, RoutedEventArgs e) => _ = AllowAll(_regionGame);
+
+    /// <summary>Allow all (block off) for <paramref name="state"/>, with or without Valve's list (A5).</summary>
+    async Task<bool> AllowAll(RegionGameState state)
+    {
+        if (state == null) return false;
+        if (state.Infos == null && !_demo) return await AllowAllWithoutList(state);
+        return await SetBlocked(new HashSet<string>(), state: state);
+    }
 
     /// <summary>
     /// Allow all needs no list (audit 26 nov., A5): with Valve out of reach and no saved copy, the regions turned off before still had
     /// their Firewall rule and the page had no way to lift it (only --restore, which also takes protection off). The rule goes by its
     /// name and is read back before the page says so.
     /// </summary>
-    async Task AllowAllWithoutList(RegionGameState state)
+    async Task<bool> AllowAllWithoutList(RegionGameState state)
     {
         state.Settings.BlockedRegions = new();
         state.Settings.RegionsKeep = null;
@@ -317,6 +351,7 @@ public partial class MainWindow
         Log.Info(left ? $"Regions: Allow all couldn't remove the {state.Game.Name} block (no region list to rebuild it)." : $"Regions: Allow all, the {state.Game.Name} block is off.");
         Toast(left ? Loc.T("Couldn't remove the regions block. Run the app with --restore, or restart it and try again.") : Loc.T("Every region is allowed again."), !left);
         ShowRegionsStatus();
+        return !left;
     }
 
     /// <summary>Allow all works with or without Valve's list when something is still blocked (A5); the other shortcuts need the list.</summary>
@@ -341,9 +376,9 @@ public partial class MainWindow
         _ = SetBlocked(Regions.AllExcept(_regionInfos, keep), keep: keep);
     }
 
-    bool NoRegionList()
+    bool NoRegionList(RegionGameState state = null)
     {
-        if (_regionInfos != null) return false;
+        if ((state ?? _regionGame)?.Infos != null) return false;
         Toast(Loc.T("No regions yet: press Refresh when you're online."), false);
         return true;
     }
@@ -351,12 +386,13 @@ public partial class MainWindow
     /// <summary>
     /// Saves the new set and puts the rule in place. <paramref name="keepUnknown"/>: a single toggle keeps cities that are
     /// blocked but not in today's list (Valve may bring them back); the shortcuts start over. <paramref name="keep"/>: what a
-    /// shortcut keeps on, saved so cities Valve adds later stay off too; a single toggle or Allow all clears it.
+    /// shortcut keeps on, saved so cities Valve adds later stay off too; a single toggle or Allow all clears it. True when the set was
+    /// saved and the Firewall rule is in line with it (28 Nov: the notification area says so).
     /// </summary>
-    async Task SetBlocked(HashSet<string> blocked, bool keepUnknown = false, IEnumerable<string> keep = null, bool onStart = false, RegionGameState state = null)
+    async Task<bool> SetBlocked(HashSet<string> blocked, bool keepUnknown = false, IEnumerable<string> keep = null, bool onStart = false, RegionGameState state = null)
     {
         state ??= _regionGame;
-        if (state.Infos == null) return;
+        if (state.Infos == null) return false;
         var settings = state.Settings;
         var known = state.Infos.Select(r => r.Id).ToHashSet();
         if (!keepUnknown) blocked.IntersectWith(known);
@@ -365,18 +401,19 @@ public partial class MainWindow
             Toast(state == _cs2Regions ? Loc.T("Keep at least one region on, or CS2 can't find any match.")
                 : Loc.F("Keep at least one region on, or {0} can't find any match.", state.Game.Name), false);
             foreach (var r in state.Rows) r.Allowed = !settings.BlockedRegions.Contains(r.Id);
-            return;
+            return false;
         }
         settings.BlockedRegions = blocked.OrderBy(x => x, StringComparer.Ordinal).ToList();
         settings.RegionsKeep = keep?.OrderBy(x => x, StringComparer.Ordinal).ToList();
         SaveSettings();
         foreach (var r in state.Rows) r.Allowed = !blocked.Contains(r.Id);
         ShowRegionsStatus();
-        if (_demo) return;
+        if (_demo) return true;
         await ApplyRegions(state, quiet: onStart);
-        if (!onStart && state == _regionGame && state.Error == null && state.Game.IsRunning)
+        if (!onStart && Speaks(state) && state.Error == null && state.Game.IsRunning)
             Toast(state == _cs2Regions ? Cs2OpenRegionsText(blocked.Count)
                 : Loc.F("{0} is open. Restart it between matches if it still uses the previous regions.", state.Game.Name), Tone.Info);
+        return state.Error == null;
     }
 
     /// <summary>After a change with CS2 open (review C13: Allow all also said "the block is already on").</summary>
@@ -411,7 +448,7 @@ public partial class MainWindow
                 state.NoGame = true;
                 // A click on a shortcut said nothing before (review C16); the Log says it once until CS2 is found
                 Log.WarnOnce(missingKey, $"Regions: {game.Exe} wasn't found.");
-                if (!quiet && state == _regionGame) Toast(state.Error, false);
+                if (!quiet && Speaks(state)) Toast(state.Error, false);
                 return;
             }
             state.NoGame = false;
@@ -443,7 +480,7 @@ public partial class MainWindow
             else if (!quiet || was == null)
             {
                 Log.Error($"Regions: {game.Name}: " + Loc.En(state.Error));
-                if (!quiet && state == _regionGame) Toast(state.Error, Tone.Error);
+                if (!quiet && Speaks(state)) Toast(state.Error, Tone.Error);
             }
         }
         finally

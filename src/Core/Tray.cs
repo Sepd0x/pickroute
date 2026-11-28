@@ -114,6 +114,12 @@ public sealed class Tray : IDisposable
     public static (uint Flags, bool Default) MenuFlags(Item it) =>
         it.Text == null ? (MfSeparator, false) : (MfString | (it.Enabled && it.Run != null ? 0 : MfGrayed), it.Bold && it.Run != null);
 
+    /// <summary>
+    /// The text as Windows draws it: a "&amp;" marks the next letter as the line's key, so a preset named "EU &amp; Dubai" showed
+    /// "EU _Dubai" (28 Nov, the presets in the menu). Doubled, it is drawn as itself. Null stays null (a separator).
+    /// </summary>
+    public static string MenuText(string text) => text?.Replace("&", "&&", StringComparison.Ordinal);
+
     /// <summary>Opens the menu at the pointer. Windows places it (above the taskbar, on the right screen, at its DPI) and closes it on a
     /// click elsewhere, Escape or a command; the arrows and Enter work as in any Windows menu.</summary>
     public void ShowMenu()
@@ -126,7 +132,7 @@ public sealed class Tray : IDisposable
             for (var i = 0; i < items.Count; i++)
             {
                 var (flags, isDefault) = MenuFlags(items[i]);
-                AppendMenuW(m, flags, flags == MfSeparator ? UIntPtr.Zero : (UIntPtr)(uint)(i + 1), items[i].Text);
+                AppendMenuW(m, flags, flags == MfSeparator ? UIntPtr.Zero : (UIntPtr)(uint)(i + 1), MenuText(items[i].Text));
                 if (isDefault) SetMenuDefaultItem(m, (uint)(i + 1), 0);
             }
             GetCursorPos(out var pt);

@@ -714,6 +714,8 @@ Correcoes27NoiteTests.Run(Check);
 Rename1Tests.Run(Check);
 // 28 nov.: pacotes A e C do plano de 28 nov., as provas à vista e o restore completo (Provas28NovTests.cs; a regra exata em RegionTests.cs)
 Provas28NovTests.Run(Check);
+// 28 nov.: pacote E, o menu do ícone muda as regiões do CS2 (BandejaRegioesTests.cs)
+BandejaRegioesTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;
