@@ -4,7 +4,7 @@
 // day after it ends the cron (or the first summary that finds it missing) writes one row per install-day into iday, with what
 // the summary needs of that day already added up, and the summary reads that row (one row read) instead of the 20 to 130 it
 // came from. The day's own tables stay as they are: nothing is deleted or changed, iday is a copy that can be dropped and
-// made again (rows: the same pseudonymous install ID the other tables have, so Delete my stats and the 12-month cleanup
+// made again (rows: the same pseudonymous install ID the other tables have, so Delete my stats and the 90-day cleanup
 // remove it too: src/index.js forget, src/dashboard.js prune).
 //
 // What is kept per install-day is the raw material of the summary, never a result: the sums of the day's minutes, the newest
@@ -139,13 +139,21 @@ export function expand(recs, perInstall) {
   return { pings, counts, clicks, errors, hours };
 }
 
-/** All the install IDs kept (id_install) with their first day, from the days written before `to`, and the (day, id) pairs from `from` on. */
-export async function readKept(db, W, from, to) {
+/**
+ * All the install IDs kept (id_install) with their first day, from the days written before `to`, and the (day, id) pairs from `from` on.
+ * 28 Nov. 2026 (package I, 90-day retention): the first day is looked for from `keep` on (keptFrom: a day older may be half
+ * deleted), and each comes with the install age bands its first day had (ages: names like 'age_30p'), so the summary can tell a
+ * first day left after the cleanup from a real first day (one primary-key read per ID).
+ */
+export async function readKept(db, W, from, to, keep = null) {
+  const lo = keep ? ' AND day >= ?' : '', la = keep ? [keep] : [];
   const [first, days] = await Promise.all([
-    db.prepare(`SELECT id, MIN(day) AS d, MAX(kept) AS kept FROM iday WHERE ${W.sql} AND day < ? GROUP BY id`).bind(...W.args, to).all(),
+    db.prepare(`SELECT f.id, f.d, f.kept, (SELECT x.j FROM iday x WHERE x.day = f.d AND x.id = f.id LIMIT 1) AS j0
+       FROM (SELECT id, MIN(day) AS d, MAX(kept) AS kept FROM iday WHERE ${W.sql}${lo} AND day < ? GROUP BY id) f`).bind(...W.args, ...la, to).all(),
     db.prepare(`SELECT day, id FROM iday WHERE ${W.sql} AND day >= ? AND day < ?`).bind(...W.args, from, to).all(),
   ]);
-  return { first: first.results ?? [], days: days.results ?? [] };
+  const ages = (j) => { try { return Object.keys(JSON.parse(j).c || {}).filter((n) => n.startsWith('age_')); } catch { return []; } };
+  return { first: (first.results ?? []).map(({ j0, ...r }) => ({ ...r, ages: ages(j0) })), days: days.results ?? [] };
 }
 
 /** The time of the newest report among the days written in [from, to) (W null: any PC), or null. Looks at one day only. */

@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS memo (k TEXT PRIMARY KEY, at INTEGER NOT NULL, stamp 
 -- 15 Nov. 2026 (audit F-01, src/roll.js, migrations/0002-iday.sql): one row per install-day for each day that has ended, with what the
 -- dashboard's summary needs of it already added up, so the summary reads that row instead of the day's reports, counters, clicks and
 -- errors. A copy made by the dashboard Worker's cron (it can be dropped and made again); it has the install ID the other tables
--- have, so Delete my stats (src/index.js forget, by iday_id) and the 12-month cleanup (src/dashboard.js prune) remove it too.
+-- have, so Delete my stats (src/index.js forget, by iday_id) and the 90-day cleanup (src/dashboard.js prune) remove it too.
 -- iday_done: the days written, oldest first. Made by the Workers if missing.
 CREATE TABLE IF NOT EXISTS iday (day TEXT NOT NULL, id TEXT NOT NULL, dev INTEGER NOT NULL DEFAULT 0, ms INTEGER, ta TEXT, tm TEXT, country TEXT, lk INTEGER, os TEXT, r INTEGER NOT NULL DEFAULT 0, kept INTEGER NOT NULL DEFAULT 0, j TEXT NOT NULL, PRIMARY KEY (day, id, dev));
 CREATE INDEX IF NOT EXISTS iday_id ON iday (id);

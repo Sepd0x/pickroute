@@ -180,7 +180,7 @@ function renderJourney() {
       ${j.end.length ? `<ol class="steps end">${j.end.map(step).join('')}</ol>` : ''}`
     : `<ol class="steps">${j.steps.map(step).join('')}</ol>`;
   $('#journey').innerHTML = `<h2>Depois de instalar</h2><p class="lead">${esc(j.text)}</p>${body}
-    ${j.note ? `<p class="note">${esc(j.note)}</p>` : ''}${j.doors ? `<p class="note">${esc(j.doors)}</p>` : ''}`;
+    ${j.note ? `<p class="note">${esc(j.note)}</p>` : ''}${j.doors ? `<p class="note">${esc(j.doors)}</p>` : ''}${j.regionsWhen ? `<p class="note">${esc(j.regionsWhen)}</p>` : ''}`;
 }
 // 27 Nov. 2026: the whole way, from the site to coming back, in three blocks that are never divided by each other (different bases)
 function renderPath() {
@@ -188,7 +188,7 @@ function renderPath() {
   const cell = (x, i, all) => `<div class="ps"><span class="ps-n">${x.n == null ? '—' : num(x.n)}</span><span class="ps-l">${esc(x.label)}</span>${x.n == null ? '<span class="ps-s">sem dados</span>' : ''}${x.note ? `<span class="ps-s">${esc(x.note)}</span>` : ''}${x.rate != null ? `<span class="ps-s">${Math.round(100 * x.rate)}% das visitas</span>` : ''}${x.of != null ? `<span class="ps-s">de ${num(x.of)}${x.of >= 10 ? ` · ${Math.round(100 * x.share)}%` : ''}</span>` : ''}</div>${i < all.length - 1 ? '<span class="ps-a" aria-hidden="true"></span>' : ''}`;
   const block = (title, sub, list) => `<div class="pb"><h3 class="grp">${esc(title)}</h3><p class="pb-s">${esc(sub)}</p><div class="pr">${list.map(cell).join('')}</div></div>`;
   $('#path').innerHTML = `<h2>O caminho, do site a voltar</h2><p class="lead">Cada bloco tem a sua base: não se dividem uns pelos outros (o site não sabe quem instala).</p>
-    <div class="pbs">${block('Antes de instalar', 'Últimos 7 dias completos', p.before)}
+    <div class="pbs${p.back && p.back.length > 2 ? ' b3' : ''}">${block('Antes de instalar', 'Últimos 7 dias completos', p.before)}
     ${p.after ? block('Depois de instalar', p.after.text, p.after.steps) : ''}
     ${p.back ? block('Voltar', 'Quem instalou nos últimos 30 dias e já teve esse dia', p.back) : ''}</div>
     ${p.lines.length ? `<ul class="plines">${p.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}`;
@@ -205,6 +205,16 @@ function renderPages() {
     <div class="col">${H.langs && H.langs.length ? `<h2>Em que língua</h2><p class="lead">Visitas por língua do site</p>${share(H.langs)}` : ''}
       ${H.countries && H.countries.length ? `<h2 class="h2b">De que países</h2><p class="lead">Visitas por país</p>${share(H.countries)}` : ''}</div>`;
 }
+// 28 Nov. 2026 (package I): the sessions without a crash of the 7 complete days, always on the page (before only a sentence at
+// the top, when it was one of the 3)
+function renderQuality() {
+  const q = H.quality, el = $('#quality');
+  if (!q) { el.innerHTML = '<h2>A app a funcionar</h2><p class="none">Ainda sem sessões nos últimos 7 dias completos.</p>'; return; }
+  const c = q.crashFree;
+  el.innerHTML = `<h2>A app a funcionar</h2><p class="lead">Últimos 7 dias completos</p>
+    <div class="pr"><div class="ps"><span class="ps-n">${c.sessions >= 10 ? `${Math.floor(1000 * c.value) / 10}%`.replace('.', ',') : `${num(c.sessions - c.crashes)} de ${num(c.sessions)}`}</span><span class="ps-l">Sessões sem crash</span><span class="ps-s">${esc(q.text)}</span></div></div>
+    <p class="note">Uma sessão é cada vez que a app abre. Os erros e onde a app fechou estão em <a href="/data#qualidade">Dados</a>.</p>`;
+}
 function renderEmpty() {
   $('#welcome').innerHTML = `<h2>Ainda não há números</h2><p>Quando alguém instalar e abrir a app, aparecem aqui:</p>
     <ul><li>quantas pessoas a usam e quantas são novas;</li><li>os downloads e as estrelas no GitHub;</li><li>quantas chegam a jogar com a proteção ligada.</li></ul>
@@ -215,7 +225,7 @@ function render() {
   document.body.classList.toggle('empty', H.empty);
   renderHero(); pill(); renderChanges();
   const cap = document.querySelector('.b-cap'); if (cap && H.cap) cap.textContent = H.cap;   // beta.13: the cards' days, said with their dates
-  if (H.empty) renderEmpty(); else { renderBoard(); renderPath(); renderArrive(); renderJourney(); renderPages(); }
+  if (H.empty) renderEmpty(); else { renderBoard(); renderPath(); renderArrive(); renderJourney(); renderPages(); renderQuality(); }
   document.body.classList.add('ready');
   first = false;
 }
