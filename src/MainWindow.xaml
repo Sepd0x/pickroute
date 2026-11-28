@@ -4189,7 +4189,7 @@
                                                 <TextBlock Text="So a login or your home IP never ends up on a stream." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
-                                        <!-- Telemetry: asked once before the app opens (nothing is sent before the answer) (App.StatsGate), this switch turns it off, README > Telemetry -->
+                                        <!-- Telemetry: on by default, answered once before the app opens (App.StatsGate), this switch turns it off, README > Telemetry -->
                                         <CheckBox x:Name="StatsBox" Style="{StaticResource Switch}" Click="StatsSwitch_Click"
                                                   ToolTip="Off: nothing is counted or sent. The random ID stays, so turning it on again carries on with the same one.">
                                             <StackPanel>
