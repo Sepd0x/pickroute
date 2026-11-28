@@ -278,6 +278,49 @@ public partial class MainWindow
     /// </summary>
     public static (double Tile, double NameGap) NavTileFit(double row) => row >= 56 ? (4, 6) : (2, 2);
 
+    /// <summary>The steps the content grows in, and the most it grows (1.5 already gives 19 px text, too big).</summary>
+    public const double ZoomStep = 0.125, ZoomMax = 1.25;
+
+    /// <summary>
+    /// 28 Nov (the owner: maximised on a 2560 x 1440 screen the app was "very small"): how much the window's content grows for the
+    /// window's size. Half the room over 1240 x 800 goes to size, half to space, rounded down to steps of 0.125 (dragging the edge
+    /// doesn't make it breathe at every pixel: it jumps only at about 1550 x 1000 and 1860 x 1200), at most 1.25. 1 at 1240 x 800
+    /// and on laptops, 1.125 maximised at 1920 x 1080, 1.25 at 2560 x 1440. The window's size, never the screen's.
+    /// </summary>
+    public static double ZoomFor(double w, double h)
+    {
+        if (w <= 0 || h <= 0) return 1;
+        var r = Math.Min(w / 1240, h / 800);
+        var z = Math.Floor((1 + (r - 1) / 2) / ZoomStep + 1e-9) * ZoomStep;
+        return Math.Clamp(z, 1, ZoomMax);
+    }
+
+    double _zoom = 1;
+
+    /// <summary>The zoom now (1 until the window is big enough).</summary>
+    public double Zoom => _zoom;
+
+    /// <summary>
+    /// The window's SizeChanged: when the step changes, the Zoom resource is swapped (not changed: what the templates hold is
+    /// frozen) and the title bar's drag height follows the 40 px top bar. At 1 the window keeps Theme's own, so nothing changes.
+    /// </summary>
+    void ApplyZoom(double z)
+    {
+        if (z == _zoom) return;
+        _zoom = z;
+        Resources["Zoom"] = ZoomTransform(z);
+        if (System.Windows.Shell.WindowChrome.GetWindowChrome(this) is { } chrome) chrome.CaptionHeight = 40 * z;
+    }
+
+    /// <summary>The Zoom resource for a step: Transform.Identity at 1 (as Theme's), else a frozen ScaleTransform.</summary>
+    public static Transform ZoomTransform(double z)
+    {
+        if (z == 1) return Transform.Identity;
+        var t = new ScaleTransform(z, z);
+        t.Freeze();
+        return t;
+    }
+
     public static (double MinW, double MinH, double W, double H) FitWorkArea(double minW, double minH, double w, double h, double areaW, double areaH) =>
         (Math.Min(minW, areaW), Math.Min(minH, areaH), Math.Min(w, areaW), Math.Min(h, areaH));
 

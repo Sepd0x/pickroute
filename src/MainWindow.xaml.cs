@@ -173,6 +173,8 @@ public partial class MainWindow : Window
             // 27 nov. (Codex C12): the tip, and the name screen readers read from it (IconNames), follow the button
             MaxBtn.ToolTip = MaxTip(WindowState == WindowState.Maximized);
         };
+        // 28 Nov: on a big window the content grows in steps (ZoomFor)
+        SizeChanged += (_, e) => ApplyZoom(ZoomFor(e.NewSize.Width, e.NewSize.Height));
         Closing += OnClosing;
         if (!_startHidden) ContentRendered += async (_, _) => await Startup();   // hidden (--tray): Startup runs when it's loaded
     }

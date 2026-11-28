@@ -751,6 +751,8 @@ AuditoriaAstraTests.Run(Check);
 Auditoria2Tests.Run(Check);
 // 28 nov.: o QA à mão da 1.1.0, Q1 a Q24 corrigidos (QaManualTests.cs)
 QaManualTests.Run(Check);
+// 28 nov. à noite: a janela maximizada, o zoom por degraus, a lista da Regions e os tetos de Configs e Profiles (JanelaGrandeTests.cs)
+JanelaGrandeTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

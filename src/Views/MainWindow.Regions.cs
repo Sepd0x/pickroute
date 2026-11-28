@@ -79,9 +79,21 @@ public partial class MainWindow
     void RegionDialRoom_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (PageRegions.ColumnDefinitions.Count < 3 || PageRegions.RowDefinitions.Count < 3) return;
-        var left = DialLeft(PageRegions.ColumnDefinitions[2].ActualWidth, PageRegions.RowDefinitions[2].ActualHeight - 16);
+        // 28 Nov: the list grows with the page (RegionListWidth); the dial's column is what is left, worked out here because the
+        // grid hasn't measured it again yet inside this same event
+        var page = PageRegions.ActualWidth;
+        var list = RegionListWidth(page);
+        var col = PageRegions.ColumnDefinitions[0];
+        if (Math.Abs(col.Width.Value - list) > 0.5) col.Width = new GridLength(list);
+        var left = DialLeft(Math.Max(0, page - list - 28), PageRegions.RowDefinitions[2].ActualHeight - 16);
         if (Math.Abs(RegionDialView.Margin.Left - left) > 0.5) RegionDialView.Margin = new Thickness(left, 16, 0, 0);
     }
+
+    /// <summary>
+    /// 28 Nov (the owner, maximised at 2560 x 1440: the list stayed a narrow column with the dial alone growing): the list's width for
+    /// the page's. 420 up to a 1100 px page (the 1240 x 800 window's is about 1086), then 0.3 of every pixel more, 600 at most.
+    /// </summary>
+    public static double RegionListWidth(double page) => Math.Clamp(420 + (page - 1100) * 0.3, 420, 600);
 
     /// <summary>The room next to the dial that is still the 1240 x 800 window's (about 63 px): up to it the dial stays by the list.</summary>
     public const double DialSlack = 70;

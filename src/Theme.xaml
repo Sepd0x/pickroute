@@ -182,8 +182,16 @@
         </Setter>
     </Style>
 
+    <!-- ============================================================ Big windows (28 Nov)
+         The window's content grows in steps with the window (MainWindow.ZoomFor: 1, 1.125, 1.25), as a LayoutTransform on the grid in
+         RootBorder. The main window puts its own Zoom in its resources; here it stays 1, so the notice and the Steam sign-in windows
+         and their tips stay as they are. Popups take the zoom of what they open from by themselves; tooltips and context menus don't,
+         so their styles below take it -->
+    <x:Static x:Key="Zoom" Member="Transform.Identity"/>
+
     <!-- ============================================================ Tooltip -->
     <Style TargetType="ToolTip">
+        <Setter Property="LayoutTransform" Value="{DynamicResource Zoom}"/>
         <Setter Property="Background" Value="{StaticResource Surface2}"/>
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="BorderBrush" Value="{StaticResource LineStrong}"/>
@@ -1318,6 +1326,7 @@
     </Style>
 
     <Style TargetType="ContextMenu">
+        <Setter Property="LayoutTransform" Value="{DynamicResource Zoom}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContextMenu">

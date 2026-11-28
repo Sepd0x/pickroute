@@ -246,7 +246,8 @@ public partial class MainWindow
 
     void TplCopyFrom_Click(object sender, RoutedEventArgs e)
     {
-        var menu = new ContextMenu { PlacementTarget = TplCopyBtn };
+        // a menu made here belongs to no element, so the window's zoom is given to it (28 Nov, ZoomFor)
+        var menu = new ContextMenu { PlacementTarget = TplCopyBtn, LayoutTransform = ZoomTransform(_zoom) };
         foreach (var r in _profRows)
         {
             var mi = new MenuItem { Header = r.Name + (r.SignedIn ? "" : "  " + Loc.T("(public profile)")), Tag = "" };
