@@ -22,6 +22,11 @@ public partial class MainWindow
         public DateTime PingedAt, RetryAt, TriedAt;
         public (int Pid, DateTime Start, Guid Id)? PendingPreset;
         public DateTime LastObservedStart, PresetSetAt;
+        // 28 Nov: Test the connection (MainWindow.RegionTest.cs)
+        public bool Testing;
+        public int TestDone, TestTotal;
+        public CancellationTokenSource TestStop;
+        public DateTime TestedAt;
     }
 
     RegionGameState _cs2Regions, _regionGame;

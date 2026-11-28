@@ -17,6 +17,25 @@ if (args.Length > 3 && args[0] == "--a2s")
     return 0;
 }
 
+// "--qualidade-real [appid]": o Test the connection da Regions a sério, deste PC (lista da Valve, ICMP pelo IP local da rota por
+// defeito, 20 ecos por região, 8 de cada vez). Só lê: não mexe na Firewall nem nas rotas.
+if (args.Length > 0 && args[0] == "--qualidade-real")
+{
+    var game = RegionGames.All.FirstOrDefault(g => args.Length > 1 && g.AppId.ToString() == args[1]) ?? RegionGames.Cs2;
+    var cfg = await Regions.Load(Path.Combine(Path.GetTempPath(), "pickroute-qualidade-sdr.json"), game: game);
+    if (cfg == null) { Console.WriteLine("sem a lista da Valve"); return 1; }
+    string local;
+    using (var u = new System.Net.Sockets.UdpClient()) { u.Connect("1.1.1.1", 53); local = ((System.Net.IPEndPoint)u.Client.LocalEndPoint!).Address.ToString(); }
+    var regions = Regions.Group(cfg);
+    Console.WriteLine($"{game.Name}: {regions.Count} regiões, revisão {cfg.Revision}, a partir de {local}");
+    var t0 = DateTime.Now;
+    var res = await RegionTest.All(regions, ip => Regions.PingFrom(ip, local), CancellationToken.None);
+    foreach (var r in regions.OrderBy(r => res.TryGetValue(r.Id, out var q) && !q.NoAnswer ? q.AvgMs : int.MaxValue))
+        if (res.TryGetValue(r.Id, out var q)) Console.WriteLine($"  {r.City,-22} {q.Word,-10} média {q.AvgMs,4} ms  jitter {q.JitterMs,3} ms  perda {q.LossPct,3}%  ({q.Sent} ecos)");
+    Console.WriteLine($"{res.Count} regiões em {(DateTime.Now - t0).TotalSeconds:0} s: {res.Values.Count(q => q.Level == QualityLevel.Good)} boas, {res.Values.Count(q => q.Level == QualityLevel.Fair)} razoáveis, {res.Values.Count(q => q.Level == QualityLevel.Bad)} fracas, {res.Values.Count(q => q.NoAnswer)} sem resposta");
+    return 0;
+}
+
 // Testes só de leitura: não mexem em rotas, Firewall nem no Steam deste PC.
 var fails = 0;
 void Check(string name, bool ok, string detail = "")
@@ -716,6 +735,8 @@ Rename1Tests.Run(Check);
 Provas28NovTests.Run(Check);
 // 28 nov.: pacote E, o menu do ícone muda as regiões do CS2 (BandejaRegioesTests.cs)
 BandejaRegioesTests.Run(Check);
+// 28 nov.: pacote D, Regions > Test the connection, jitter e perda por região (QualidadeRegioesTests.cs)
+QualidadeRegioesTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

@@ -83,7 +83,7 @@ public sealed class RegionDial : FrameworkElement
 
     void Item_Changed(object s, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(RegionItem.Allowed) or nameof(RegionItem.PingMs)) InvalidateVisual();
+        if (e.PropertyName is nameof(RegionItem.Allowed) or nameof(RegionItem.PingMs) or nameof(RegionItem.Quality)) InvalidateVisual();
     }
 
     /// <summary>Square: as big as the room allows (576 when the room has no end).</summary>
@@ -234,6 +234,14 @@ public sealed class RegionDial : FrameworkElement
             var flip = Flip(deg);
             dc.PushTransform(new RotateTransform(flip ? deg + 180 : deg, C, C));
             var y = C - 9;
+            // 28 Nov: a tested region's word as a 4 px dot in the 8 px gap between its ping and its city (a ring for no answer)
+            if (r.Quality != null)
+            {
+                var at = new Point(flip ? C - LabelR - 26 : C + LabelR + 26, C);
+                var tone = RegionItem.QualityTone(r.Quality);
+                if (tone == "Faint") dc.DrawEllipse(null, new Pen(faint, 1.2), at, 1.7, 1.7);
+                else dc.DrawEllipse(B(tone, Color.FromRgb(0x46, 0xC5, 0x8A)), null, at, 2, 2);
+            }
             if (!flip)
             {
                 dc.DrawText(pt, new Point(C + LabelR + 22 - pt.Width, C - pt.Height / 2));

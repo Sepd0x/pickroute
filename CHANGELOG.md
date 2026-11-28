@@ -9,6 +9,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 - The notification area icon's menu now changes CS2's regions without opening the window: it says how many regions CS2 can play in, and has Closest 3, your continent only, your saved CS2 presets and Allow all (block off). They do exactly what the same buttons on the Regions page do, with the same checks and messages; a message shows as a Windows notification while the window is closed. Closest 3 measures the ping first when it wasn't measured yet. Regions in the menu still opens the page.
 
+- Regions: Test the connection. It sends 20 pings (ICMP) to each region you allow, 8 regions at a time, on the connection the game uses, and each region shows good, fair or weak with its jitter and loss, using the same limits as the phone's connection quality. A region whose relays don't answer pings says "no answer", never weak. It runs only when you press it, the same button stops it, and the window keeps working. It is not the game's own ping, and the page says so. Nothing is saved or sent. Works for CS2, Dota 2 and Deadlock.
+
 - README and the safety guide: "What needs administrator", a table of what needs admin (firewall rules, routes, the Start with Windows task, the ADB folder) and why, what doesn't but runs with the same rights, and the `gh attestation verify` command right under it.
 
 ### Changed

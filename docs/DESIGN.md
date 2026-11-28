@@ -276,7 +276,12 @@ there.
   the bar with the game tabs, Preset (a pill that opens the presets) and the pills Closest 3, Europe only and Allow all
   (block off); Ping under with Block slower; the regions by continent (a continent folds to one line), each with a round
   tick, its ping and a short bar; Only this region on the row under the mouse; the warning and the tip as one line each
-  that opens; the dial on the right.
+  that opens; the dial on the right. Test the connection (28 Nov 2026) is a `LinkBtn` word before Refresh, and Stop the test
+  while it runs; it adds no block of text: a tested row has, in its bar's place, the word (good, fair, weak in `Good`, `Warn`,
+  `Bad`; no answer in `Faint`, never weak) at 12 px and then ` ±jitter · loss%` in 11 px mono `Faint`, the whole result in its
+  tooltip; the test's average is the row's ping; the dial puts a 4 px dot of the same colour in the 8 px gap between the ping and the
+  city (a 1.2 px `Faint` ring for no answer); the source line says "tested 2 min ago (ICMP, not the game's ping)". The notification area
+  menu has CS2's regions too (the title line, the quick picks, the saved presets, Allow all), the same words as the page.
 - **Accounts:** the title's line counts and says the account in use; On login (Open CS2, Start Steam minimized, Offline
   mode) and Add on its right (its arrow holds New IP + next account and Choose what New IP + next account does); the bar
   with the search, the filters, the cards or rows switch, Most recent, Refresh and Show hidden; cards 236 px wide

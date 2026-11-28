@@ -66,7 +66,7 @@ public partial class MainWindow
     /// (27 nov., Codex C25: in Spanish at 1080p and 200 % Refresh ended 126 px past the window's edge).
     /// </summary>
     void RegionsHead_SizeChanged(object sender, SizeChangedEventArgs e) =>
-        RegionsSource.MaxWidth = RegionsSourceRoom(RegionsHead.ActualWidth, RegionsRefreshBtn.ActualWidth);
+        RegionsSource.MaxWidth = RegionsSourceRoom(RegionsHead.ActualWidth, RegionsRefreshBtn.ActualWidth + RegionsTestBtn.ActualWidth + 10);
 
     /// <summary>The header's width less the title's 240, the 16 between them, Refresh and its 10 px gap; 560 at most.</summary>
     public static double RegionsSourceRoom(double header, double refresh) => Math.Clamp(header - 240 - 16 - 10 - refresh + 8, 0, 560);
@@ -155,11 +155,14 @@ public partial class MainWindow
     void ShowRegionRows(RegionGameState state, List<RegionInfo> infos)
     {
         state.Infos = infos;
-        var old = state.Rows.ToDictionary(r => r.Id, r => r.PingMs);
+        var old = state.Rows.ToDictionary(r => r.Id, r => (r.PingMs, r.Quality));
         var blocked = state.Settings.BlockedRegions.ToHashSet();
         state.Rows.Clear();
         foreach (var info in infos)
-            state.Rows.Add(new RegionItem { Info = info, Allowed = !blocked.Contains(info.Id), PingMs = old.GetValueOrDefault(info.Id, -2) });
+        {
+            var (ping, quality) = old.TryGetValue(info.Id, out var o) ? o : (-2, null);
+            state.Rows.Add(new RegionItem { Info = info, Allowed = !blocked.Contains(info.Id), PingMs = ping, Quality = quality });
+        }
         ShowRegionsStatus();
     }
 
@@ -169,12 +172,12 @@ public partial class MainWindow
     async Task PingRegions(bool quiet, RegionGameState state = null)
     {
         state ??= _regionGame;
-        if (_demo || state == null || state.Pinging || state.Infos == null) return;
+        if (_demo || state == null || state.Pinging || state.Testing || state.Infos == null) return;
         var local = PingVia?.LocalIp;
         if (local == null)
         {
             // Through the phone while protection is on (the number has to be what the game feels, never from the home IP), else at home
-            if (!quiet) Toast(PingedOnHome ? Loc.T("No connection to measure the ping through.") : NoLinkWhy(_last) + Loc.T(" With protection on, the ping is only measured through the phone. Turning regions on and off still works."), false);
+            if (!quiet) Toast(NoPingPathText, false);
             ShowRegionsStatus();
             return;
         }
@@ -205,6 +208,10 @@ public partial class MainWindow
     /// the home IP while you asked for the phone. The page says where the ping was measured.
     /// </summary>
     Adapter PingVia => PingOnHome(_s.NoPhone, _protOn) ? HomeAdapter : _last?.Egress;
+
+    /// <summary>Why nothing can be measured now (the ping and Test the connection say the same).</summary>
+    string NoPingPathText => PingedOnHome ? Loc.T("No connection to measure the ping through.")
+        : NoLinkWhy(_last) + Loc.T(" With protection on, the ping is only measured through the phone. Turning regions on and off still works.");
 
     public static bool PingOnHome(bool noPhone, bool protOn) => noPhone || !protOn;
 
@@ -568,8 +575,8 @@ public partial class MainWindow
     {
         var state = _regionGame;
         if (_demo || state.Pinging || !PingsStale(_regions.Any(r => r.PingMs >= 0), state.PingedHome, PingedOnHome)) return;
-        foreach (var r in _regions) r.PingMs = -2;
-        state.PingedAt = DateTime.MinValue;
+        foreach (var r in _regions) { r.PingMs = -2; r.Quality = null; }   // a test on the other path goes with its pings
+        state.PingedAt = state.TestedAt = DateTime.MinValue;
         state.View?.Refresh();
         if (PageRegions.IsVisible && PingVia?.LocalIp != null) _ = PingRegions(quiet: true);
     }
@@ -603,8 +610,11 @@ public partial class MainWindow
         var off = _regions.Count(r => !r.Allowed);
         var on = total - off;
         RegionHeader.Visibility = total == 0 ? Visibility.Hidden : Visibility.Visible;
-        RegionsRefreshBtn.IsEnabled = !state.Pinging;
+        RegionsRefreshBtn.IsEnabled = !state.Pinging && !state.Testing;
         RegionsRefreshBtn.Content = Loc.T(state.Pinging ? "Measuring…" : "Refresh");
+        // 28 Nov: Test the connection, which turns into Stop the test while this game's test runs (one test at a time)
+        RegionsTestBtn.Content = TestButtonText(state.Testing);
+        RegionsTestBtn.IsEnabled = (_regionInfos != null || _demo && _sdr != null) && !state.Pinging && (state.Testing || !_regionGames.Any(g => g.Testing));
         // No list yet: one line on top, and the reason in the empty list (no blank lines under the status).
         RegionsEmpty.Visibility = _sdr == null || total == 0 ? Visibility.Visible : Visibility.Collapsed;
         RegionsRule.Visibility = RegionsSource.Visibility = _sdr == null ? Visibility.Collapsed : Visibility.Visible;
@@ -654,6 +664,7 @@ public partial class MainWindow
         if (_sdr.FromCache) src = Loc.F("Offline: using the list saved on {0}", Fmt.When(_sdr.FetchedAt));
         var pinged = _regions.Any(r => r.PingMs >= 0);
         src += state.Pinging ? Loc.T(" · measuring ping…")
+            : TestSourceText(state.Testing, state.TestDone, state.TestTotal, state.TestedAt, state.PingedAt) is { } tested ? tested
             : pinged ? Loc.F(" · ping measured {0}", Fmt.Ago(state.PingedAt)) + (state.HomeIsPhone ? Loc.T(" on the phone's connection (the PC has no other network)") : state.PingedHome ? Loc.T(" without the phone") : Loc.T(" through the phone"))
             : PingVia == null && !PingedOnHome ? NoPingSuffix(_last)
             : "";
