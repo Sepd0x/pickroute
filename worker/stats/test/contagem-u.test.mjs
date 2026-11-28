@@ -44,7 +44,7 @@ test('U: the Worker writes only (UTC day, channel, n), adding 1 in one statement
   assert.deepEqual(rows(DB), [{ day: today(), ch: 'stable', n: 2 }, { day: today(), ch: 'test', n: 1 }]);
   // the table has nothing else to hold: no IP, country, version, time or ID column
   assert.deepEqual(DB.raw.prepare('PRAGMA table_info(update_checks)').all().map((c) => c.name), ['day', 'ch', 'n']);
-  const src = readFileSync(new URL('../src/latest.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../src/latest.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');   // a checkout with CRLF too
   assert.match(src, /ON CONFLICT \(day, ch\) DO UPDATE SET n = n \+ 1 WHERE n < \$\{LATEST_CAP\}/);
   const fn = src.slice(src.indexOf('export async function latest('), src.indexOf('\n}\n', src.indexOf('export async function latest(')));
   assert.ok(fn.includes('(url, env,') && !/request|headers\.get|cf-connecting-ip|user-agent/i.test(fn.replace(/^\s*\/\/.*$/gm, '')), 'latest() is given the URL only, never the request');
