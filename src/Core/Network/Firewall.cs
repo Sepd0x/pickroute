@@ -139,8 +139,10 @@ public static class Firewall
     /// One outbound block rule. <see cref="RemoteIps"/> null = any destination; <see cref="Program"/> null = any program;
     /// <see cref="AllowLocalIp"/> null = blocks every source. <see cref="LocalAddresses"/>, when given, is the exact source list instead.
     /// </summary>
+    /// <param name="KeepOpen">Destinations the rule must never cover (the relays of the regions left on): <see cref="Verify(FwRule)"/>
+    /// fails when the rule read back blocks one of them. Null for the protection rules, where extra destinations only block more.</param>
     public sealed record FwRule(string Name, IReadOnlyCollection<string> RemoteIps, string Program, string AllowLocalIp, string Description,
-        int Protocol = NET_FW_IP_PROTOCOL_ANY, string RemotePorts = null, string LocalAddresses = null);
+        int Protocol = NET_FW_IP_PROTOCOL_ANY, string RemotePorts = null, string LocalAddresses = null, IReadOnlyCollection<string> KeepOpen = null);
 
     // Windows Firewall's COM classes by their fixed CLSIDs (HNetCfg.FwPolicy2, HNetCfg.FWRule): a name (ProgID) is looked up in
     // the registry, where your own part (HKCU\Software\Classes) can be changed by any program of yours.
@@ -335,12 +337,7 @@ public static class Firewall
 
             var remote = (string)Get(rule, "RemoteAddresses") ?? "*";
             if (remoteIps == null) { if (!IsAny(remote, "*")) return false; }
-            else
-            {
-                // Extra destinations only block more; a missing one is a hole. Windows may merge neighbours into a range.
-                var parts = remote.Split(',').Select(x => x.Trim()).ToList();
-                if (!remoteIps.All(ip => parts.Any(p => Covers(p, ip)))) return false;
-            }
+            else if (!RemoteOk(remote, remoteIps, r.KeepOpen)) return false;
 
             var local = (string)Get(rule, "LocalAddresses") ?? "*";
             if (r.LocalAddresses == AllIpv6) return CoversAllIpv6(local);
@@ -353,6 +350,19 @@ public static class Firewall
             Log.Warn($"Could not read rule {name}: " + (ex.InnerException ?? ex).Message);
             return false;
         }
+    }
+
+    /// <summary>
+    /// The destinations of a rule as Windows reads them back (<paramref name="remote"/>: IPs, ranges and CIDR or masks, comma
+    /// separated; Windows may merge neighbours into a range) cover every IP in <paramref name="required"/> (a missing one is a hole)
+    /// and, when <paramref name="keepOpen"/> is given, none of those (a region left on that the rule blocks too). Without
+    /// <paramref name="keepOpen"/> extra destinations are accepted, since they only block more. Pure, no COM, so the tests can read it.
+    /// </summary>
+    public static bool RemoteOk(string remote, IReadOnlyCollection<string> required, IReadOnlyCollection<string> keepOpen = null)
+    {
+        var parts = (remote ?? "*").Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+        if (!required.All(ip => parts.Any(p => Covers(p, ip)))) return false;
+        return keepOpen == null || !keepOpen.Any(ip => parts.Any(p => IsAny(p, "Any") || Covers(p, ip)));
     }
 
     static bool IsAny(string value, string any) => string.IsNullOrEmpty(value) || value == "*" || string.Equals(value, any, StringComparison.OrdinalIgnoreCase);
