@@ -1320,7 +1320,8 @@
                     <!-- 26 Nov (App v3 design "Regions"): no group boxes. On top the title and the state, the game's tabs,
                          Preset and the shortcuts on one row; under it on the left Ping under and the list by continent, on the right the
                          dial, which draws the same list (spoke = ping, ring = Ping under, the lit arc = where CS2 may play) -->
-                    <Grid x:Name="PageRegions" Grid.Row="1" Margin="24,16,24,0" Visibility="Collapsed" Loaded="PageRegions_Loaded" IsVisibleChanged="PageRegions_VisibleChanged">
+                    <Grid x:Name="PageRegions" Grid.Row="1" Margin="24,16,24,0" Visibility="Collapsed" Loaded="PageRegions_Loaded" IsVisibleChanged="PageRegions_VisibleChanged"
+                          SizeChanged="RegionDialRoom_SizeChanged">
                         <Grid.Resources>
                             <local:RegionPingBrush x:Key="RegionPingBrush"/>
                             <local:RegionBarLength x:Key="RegionBarLength"/>
@@ -1846,7 +1847,8 @@
                             </StackPanel>
                         </ScrollViewer>
 
-                        <!-- Right: the dial, as big as the room, 576 px in the 1240 x 800 window -->
+                        <!-- Right: the dial, as big as the room, 576 px in the 1240 x 800 window. QA 28 Nov (Q13): a wider window (maximised)
+                             puts it in the middle of the room left (DialLeft), not by the list with the rest empty -->
                         <local:RegionDial x:Name="RegionDialView" Grid.Row="2" Grid.Column="2" Margin="0,16,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                                           Limit="{Binding Value, ElementName=RegionsMaxPing}"/>
                     </Grid>

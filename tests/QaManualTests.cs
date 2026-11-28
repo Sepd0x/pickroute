@@ -170,6 +170,14 @@ static class QaManualTests
             Math.Abs(RegionDial.ScaleLabelLeft(P(50), 14, H) - (P(50) - 7)) < 0.01 && Math.Abs(RegionDial.ScaleLabelLeft(P(150), W150, H) - (P(150) - W150 / 2)) < 0.01
             && bottom150 < top200, $"{bottom150:0} < {top200:0}");
 
+        // Q13: a 1240 x 800 a coluna da roda tem ~639 px para uma roda de 576; maximizada sobram ~450 px ao lado
+        check("QA Q13: a 1240 a roda fica onde estava; maximizada fica a meio do espaço; pelo meio desliza sem saltar",
+            MainWindow.DialLeft(639, 576) == 0 && MainWindow.DialLeft(576 + MainWindow.DialSlack, 576) == 0
+            && Math.Abs(MainWindow.DialLeft(1620, 1170) - 225) < 0.01 && Math.Abs(MainWindow.DialLeft(576 + 2 * MainWindow.DialSlack, 576) - MainWindow.DialSlack) < 0.01
+            && MainWindow.DialLeft(576 + 105, 576) is > 0 and < 52.5 && MainWindow.DialLeft(500, 900) == 0 && MainWindow.DialLeft(0, 0) == 0
+            && xaml.Contains("IsVisibleChanged=\"PageRegions_VisibleChanged\"\n                          SizeChanged=\"RegionDialRoom_SizeChanged\">"),
+            MainWindow.DialLeft(1620, 1170).ToString("0.0"));
+
         var presets = Src("Views", "MainWindow.RegionPresets.cs");
         var edit = Body(presets, "async Task EditRegionPreset(");
         var remove = Body(presets, "async void RegionPresetRemove_Click(");

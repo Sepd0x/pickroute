@@ -303,7 +303,8 @@ there.
   it never move) and the pills Closest 3, Europe only and Allow all
   (block off); Ping under with Block slower; the regions by continent (a continent folds to one line), each with a round
   tick, its ping and a short bar; Only this region on the row under the mouse; the warning and the tip as one line each
-  that opens; the dial on the right. Test the connection (28 Nov 2026) is a `LinkBtn` word before Refresh, and Stop the test
+  that opens; the dial on the right (as tall as the room; in a wider window than 1240 x 800 it sits in the middle of what is
+  left, so maximised it is not by the list with the rest empty). Test the connection (28 Nov 2026) is a `LinkBtn` word before Refresh, and Stop the test
   while it runs; it adds no block of text: a tested row has, in its bar's place, the word (good, fair, weak in `Good`, `Warn`,
   `Bad`; no answer in `Faint`, never weak) at 12 px and then ` ±jitter · loss%` in 11 px mono `Faint`, the whole result in its
   tooltip; the test's average is the row's ping; the dial puts a 4 px dot of the same colour in the 8 px gap between the ping and the
