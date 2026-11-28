@@ -3,10 +3,9 @@
 //
 //   node tools/release-key.mjs new [--out <file>]     once: makes the key (asks for a passphrase), writes its public half to src/Core/UpdateKey.cs
 //   node tools/release-key.mjs sign <tag> [--key <file>] [--no-publish]
-//                                                      per release, after the workflow made the draft: checks each exe (Pickroute.exe
-//                                                      and CS2IPChanger.exe, the same file) against its .sha256 and its build
-//                                                      attestation, signs both .sha256, uploads Pickroute.exe.sha256.sig and
-//                                                      CS2IPChanger.exe.sha256.sig, publishes it as a pre-release (the test channel)
+//                                                      per release, after the workflow made the draft: checks Pickroute.exe against
+//                                                      its .sha256 and its build attestation, signs the .sha256, uploads
+//                                                      Pickroute.exe.sha256.sig, publishes it as a pre-release (the test channel)
 //
 // The private key never goes in the repo or on GitHub (the tool refuses a path inside the repo, and *.pem is in .gitignore).
 // Keep a copy somewhere offline: losing it means the installed apps can't update by themselves any more.
@@ -21,9 +20,10 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const REPO = 'Sepd0x/pickroute';
-// From 1.0.1 a release carries the exe under both names (.github/workflows/release.yml): 1.0.0 and newer update from Pickroute.exe,
-// older copies from CS2IPChanger.exe (Updater.AssetNames). Each name has its own .sha256 and .sig.
-const EXES = ['Pickroute.exe', 'CS2IPChanger.exe'];
+// From 1.1.0 a release carries only Pickroute.exe, with its .sha256 and .sig (.github/workflows/release.yml; the owner, 28 Nov.: the
+// old name confused people downloading). 1.0.0 and newer update from it (Updater.ReleaseExe); 1.0.1 was the last with CS2IPChanger.exe
+// too, and the betas up to beta.14 open the release page to download it by hand.
+const EXES = ['Pickroute.exe'];
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const KEY_CS = path.join(ROOT, 'src', 'Core', 'UpdateKey.cs');
 const DEFAULT_KEY = path.join(os.homedir(), 'cs2ipchanger-release-key.pem');

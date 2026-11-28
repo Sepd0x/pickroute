@@ -287,11 +287,27 @@ public partial class MainWindow
     async Task<bool> Closest3(RegionGameState state, bool measureFirst = false)
     {
         if (NoRegionList(state)) return false;
-        if (measureFirst && !state.Rows.Any(r => r.PingMs >= 0)) await PingRegions(quiet: true, state);
-        var closest = Regions.Closest(MeasuredPings(state), 3);
-        if (closest.Count < 3) { Toast(ClosestText(state.Rows.Count(r => r.PingMs > -2), closest.Count, MeasureFirst), false); return false; }
-        return await SetBlocked(Regions.AllExcept(state.Infos, closest), keep: closest, state: state);
+        bool Stale() => PingsStale(state.Rows.Any(r => r.PingMs >= 0), state.PingedHome, PingedOnHome);
+        if (measureFirst && (Stale() || !state.Rows.Any(r => r.PingMs >= 0))) await PingRegions(quiet: true, state);
+        // Plan V: numbers measured on the other connection are kept on the page, marked old, but never picked from
+        if (Stale()) { Toast(Loc.T("The ping on the page was measured on another connection. Press Refresh to measure it on the one the game uses now."), false); return false; }
+        var pick = Regions.ClosestOfRound(ClosestRows(state), TestIsNewest(state), 3);
+        if (pick.Ids.Count < 3) { Toast(pick.FromTest ? ClosestTestText(pick.Measured, pick.Valid) : ClosestText(pick.Measured, pick.Valid, MeasureFirst), false); return false; }
+        return await SetBlocked(Regions.AllExcept(state.Infos, pick.Ids), keep: pick.Ids, state: state);
     }
+
+    /// <summary>Plan V: Test the connection is the newest round on the page (its regions, not the older pings, are what Closest 3 reads).</summary>
+    public static bool TestIsNewest(DateTime testedAt, DateTime pingedAt, int tested) => testedAt != default && testedAt >= pingedAt && tested > 0;
+
+    static bool TestIsNewest(RegionGameState s) => TestIsNewest(s.TestedAt, s.PingedAt, s.TestedIds.Count);
+
+    /// <summary>Each row for Closest 3: its ping, and the test's result only for a region the last test measured.</summary>
+    static IEnumerable<(string, int, RegionQuality)> ClosestRows(RegionGameState s) => s.Rows.Select(r => (r.Id, r.PingMs, s.TestedIds.Contains(r.Id) ? r.Quality : null));
+
+    /// <summary>Closest 3 after a test with fewer than 3 usable results (an answer, under the weak loss).</summary>
+    public static string ClosestTestText(int tested, int usable) =>
+        Loc.F("The last test measured {0} and only {1} gave a usable result (answers, under 20% loss). Press Refresh to measure every region, then Closest 3 again.",
+            Fmt.Count(tested, "region"), usable);
 
     /// <summary>
     /// Closest 3 with fewer than 3 pings: measure first only when nothing was measured (review C15: with 2 answers it asked to measure,
@@ -570,17 +586,23 @@ public partial class MainWindow
 
     /// <summary>
     /// Protection or No phone changed since the ping (review C14: the line said "through the phone" while the game went home, and
-    /// Closest 3 picked from those numbers): the old pings go, and with the page open they are measured again on the new path.
+    /// Closest 3 picked from those numbers). Plan V (28 Nov.): the old numbers stay on the page, and the source line says when and on
+    /// which connection they were measured, marked old (StaleText); Closest 3 never picks from them. With the page open they are
+    /// measured again on the new path, as before.
     /// </summary>
     void RemeasureIfPathChanged()
     {
         var state = _regionGame;
-        if (_demo || state.Pinging || !PingsStale(_regions.Any(r => r.PingMs >= 0), state.PingedHome, PingedOnHome)) return;
-        foreach (var r in _regions) { r.PingMs = -2; r.Quality = null; }   // a test on the other path goes with its pings
-        state.PingedAt = state.TestedAt = DateTime.MinValue;
-        state.View?.Refresh();
+        if (_demo || state.Pinging || state.Testing || !PingsStale(_regions.Any(r => r.PingMs >= 0), state.PingedHome, PingedOnHome)) return;
         if (PageRegions.IsVisible && PingVia?.LocalIp != null) _ = PingRegions(quiet: true);
     }
+
+    /// <summary>Plan V: the connection the numbers on the page were measured on, in the page's own words.</summary>
+    public static string PathText(bool pingedHome, bool homeIsPhone) =>
+        homeIsPhone ? Loc.T(" on the phone's connection (the PC has no other network)") : pingedHome ? Loc.T(" without the phone") : Loc.T(" through the phone");
+
+    /// <summary>Plan V: said after the numbers when the connection changed since they were measured (they stay, marked old).</summary>
+    public static string StaleText(bool stale) => stale ? Loc.T(" · old: the connection changed since") : "";
 
     /// <summary>
     /// The rule's line while it is on (<paramref name="game"/> null = CS2). 24 Nov: it says the rule stays when the app is closed and
@@ -664,17 +686,20 @@ public partial class MainWindow
         var src = Loc.F("Region list updated {0}", Fmt.Ago(_sdr.FetchedAt));
         if (_sdr.FromCache) src = Loc.F("Offline: using the list saved on {0}", Fmt.When(_sdr.FetchedAt));
         var pinged = _regions.Any(r => r.PingMs >= 0);
+        var path = PathText(state.PingedHome, state.HomeIsPhone);
+        var old = StaleText(PingsStale(pinged, state.PingedHome, PingedOnHome));
         src += state.Pinging ? Loc.T(" · measuring ping…")
-            : TestSourceText(state.Testing, state.TestDone, state.TestTotal, state.TestedAt, state.PingedAt) is { } tested ? tested
-            : pinged ? Loc.F(" · ping measured {0}", Fmt.Ago(state.PingedAt)) + (state.HomeIsPhone ? Loc.T(" on the phone's connection (the PC has no other network)") : state.PingedHome ? Loc.T(" without the phone") : Loc.T(" through the phone"))
+            : TestSourceText(state.Testing, state.TestDone, state.TestTotal, state.TestedAt, state.PingedAt, path) is { } tested ? tested + old
+            : pinged ? Loc.F(" · ping measured {0}", Fmt.Ago(state.PingedAt)) + path + old
             : PingVia == null && !PingedOnHome ? NoPingSuffix(_last)
             : "";
         RegionsSource.Text = src;
         // The path of the pings shown (the same as the line), else the one the next measure takes
         var pingPath = (pinged ? state.PingedHome : PingedOnHome) ? Loc.T("without the phone (protection off or No phone)") : Loc.T("through the phone");
-        RegionsSource.ToolTip = state == _cs2Regions
+        // plan V: the whole line first, since a longer language can cut it (the connection of the last measurement made it longer)
+        RegionsSource.ToolTip = src + "\n" + (state == _cs2Regions
             ? Loc.F("Valve list revision {0}. Ping is measured {1}, the same path the game uses now.", _sdr.Revision, pingPath)
-            : Loc.F("Valve list revision {0}. Ping is measured {1}. The Regions page does not route {2} through the phone.", _sdr.Revision, pingPath, state.Game.Name);
+            : Loc.F("Valve list revision {0}. Ping is measured {1}. The Regions page does not route {2} through the phone.", _sdr.Revision, pingPath, state.Game.Name));
 
         // CS2's own limit: a ping cap below the slowest region you allow means that region never comes up.
         var slowest = _regions.Where(r => r.Allowed && r.PingMs >= 0).OrderByDescending(r => r.PingMs).FirstOrDefault();

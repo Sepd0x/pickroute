@@ -184,7 +184,8 @@ static class Uso27NovTests
         check("Rename 0: links de outro repo continuam recusados", alheio is { ExeUrl: null, SigUrl: null }, alheio?.ToString() ?? "");
         var redirect = Updater.FromLatestRedirect(new Uri("https://github.com/Sepd0x/pickroute/releases/tag/v1.0.1"));
         check("Rename 0: o releases/latest que já aponta para o repo novo dá links no repo novo",
-            redirect is { Version: "1.0.1" } && redirect.ExeUrl == "https://github.com/Sepd0x/pickroute/releases/download/v1.0.1/CS2IPChanger.exe"
+            // 28 nov. (pacote V, 3c): o Pickroute.exe, o único nome das releases a partir da 1.1.0 (a 1.0.1 tinha os dois)
+            redirect is { Version: "1.0.1", Asset: "Pickroute.exe" } && redirect.ExeUrl == "https://github.com/Sepd0x/pickroute/releases/download/v1.0.1/Pickroute.exe"
             && Updater.FromLatestRedirect(new Uri("https://github.com/Other/pickroute/releases/tag/v1.0.1")) == null, redirect?.ToString() ?? "");
         check("Rename 0: o .sha256 lê-se com o nome do exe escolhido",
             Updater.ParseSha256(new string('a', 64) + "  Pickroute.exe", "Pickroute.exe") == new string('a', 64) && Updater.ParseSha256(new string('a', 64) + "  Pickroute.exe") == null, "");

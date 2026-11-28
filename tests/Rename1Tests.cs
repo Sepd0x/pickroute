@@ -11,17 +11,18 @@ static class Rename1Tests
     public static void Run(Action<string, bool, string> check)
     {
         var wf = Repo(".github", "workflows", "release.yml");
-        check("Rename 1: o workflow copia o exe para Pickroute.exe e confirma que é o mesmo ficheiro",
-            wf.Contains("Copy-Item out/CS2IPChanger.exe out/Pickroute.exe") && wf.Contains("-ne $hash) { throw 'Pickroute.exe is not the same file as CS2IPChanger.exe' }"), "");
-        check("Rename 1: cada nome tem o seu .sha256 com o seu nome (a linha que o release-key e o Updater leem)",
-            wf.Contains("foreach ($name in 'CS2IPChanger.exe', 'Pickroute.exe')") && wf.Contains("WriteAllText(\"$PWD/out/$name.sha256\", \"$hash  $name`n\")"), "");
-        check("Rename 1: os dois exe são atestados e os quatro ficheiros vão para o rascunho",
-            wf.Contains("subject-path: |\n            out/CS2IPChanger.exe\n            out/Pickroute.exe\n")
-            && wf.Contains("$files = 'out/Pickroute.exe', 'out/Pickroute.exe.sha256', 'out/CS2IPChanger.exe', 'out/CS2IPChanger.exe.sha256'"), "");
+        // 28 nov. (pacote V, 3c, decisão do dono): a partir da 1.1.0 a release só leva o Pickroute.exe; o nome antigo confundia quem
+        // descarrega. O exe do build continua CS2IPChanger.exe (o nome instalado não muda) e é renomeado no workflow.
+        check("Rename 1: o workflow dá ao exe o nome Pickroute.exe",
+            wf.Contains("Move-Item out/CS2IPChanger.exe out/Pickroute.exe") && !wf.Contains("Copy-Item out/CS2IPChanger.exe"), "");
+        check("Rename 1: o .sha256 tem o nome Pickroute.exe (a linha que o release-key e o Updater leem)",
+            wf.Contains("WriteAllText(\"$PWD/out/Pickroute.exe.sha256\", \"$hash  Pickroute.exe`n\")"), "");
+        check("Rename 1: só o Pickroute.exe é atestado e só ele e o .sha256 vão para o rascunho",
+            wf.Contains("subject-path: out/Pickroute.exe\n") && wf.Contains("$files = 'out/Pickroute.exe', 'out/Pickroute.exe.sha256'\n"), "");
 
         var key = Repo("tools", "release-key.mjs");
-        check("Rename 1: o release-key.mjs assina os nomes do Updater, o novo primeiro",
-            key.Contains("const EXES = ['Pickroute.exe', 'CS2IPChanger.exe'];") && Updater.AssetNames.SequenceEqual(new[] { "Pickroute.exe", "CS2IPChanger.exe" }), "");
+        check("Rename 1: o release-key.mjs assina o Pickroute.exe, o primeiro nome do Updater",
+            key.Contains("const EXES = ['Pickroute.exe'];") && Updater.AssetNames[0] == "Pickroute.exe" && Updater.ReleaseExe == "Pickroute.exe", "");
         check("Rename 1: verifica cada .sha256 exato, que são o mesmo ficheiro e a atestação de cada um",
             key.Contains("if (shaFile.toString('utf8') !== `${actual}  ${name}\\n`)") && key.Contains("if (new Set(files.map((f) => f.actual)).size !== 1)")
             && key.Contains("for (const { name, exe } of files) {") && !key.Contains("const EXE ="), "");

@@ -43,6 +43,7 @@ public partial class MainWindow
             CheckUpdatesBox.IsChecked = _s.CheckUpdates;
             CountUpdatesBox.IsChecked = _s.CountUpdateCheck == true;
             CountUpdatesBox.IsEnabled = _s.CheckUpdates;   // with no check there is nothing to count
+            ShowContacts();   // plan V: Settings > Privacy > What the app contacts, when it is open
             TestVersionsBox.IsChecked = _s.TestVersions;
             KeepOffBox.IsChecked = _s.KeepPcOffPhone;
             LockCs2Box.IsChecked = _s.LockCs2;

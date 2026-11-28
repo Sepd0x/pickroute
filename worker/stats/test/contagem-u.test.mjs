@@ -100,11 +100,13 @@ test('U: a database without the table yet gets it on the first request', async (
   assert.deepEqual(rows(DB), [{ day: today(), ch: 'stable', n: 1 }]);
 });
 
-const rel = (tag, { draft = false, pre = false, files = ['CS2IPChanger.exe', 'CS2IPChanger.exe.sha256', 'CS2IPChanger.exe.sha256.sig'] } = {}) =>
+const rel = (tag, { draft = false, pre = false, files = ['Pickroute.exe', 'Pickroute.exe.sha256', 'Pickroute.exe.sha256.sig'] } = {}) =>
   ({ tag_name: tag, draft, prerelease: pre, assets: files.map((name) => ({ name })) });
 
 test('U: the tags are picked as the app picks them: no drafts, pre-releases are the test channel, only an installable release', () => {
-  const t = pickTags([rel('v1.0.1'), rel('v1.1.0'), rel('v1.2.0', { draft: true }), rel('v1.1.1', { files: ['CS2IPChanger.exe', 'CS2IPChanger.exe.sha256'] }),
+  const t = pickTags([rel('v1.0.1'), rel('v1.1.0'), rel('v1.2.0', { draft: true }), rel('v1.1.1', { files: ['Pickroute.exe', 'Pickroute.exe.sha256'] }),
+    // package V (3c): only Pickroute.exe from 1.1.0, so a release with the old name alone is not one the app can update to now
+    rel('v1.1.2', { files: ['CS2IPChanger.exe', 'CS2IPChanger.exe.sha256', 'CS2IPChanger.exe.sha256.sig'] }),
     rel('v1.2.0-beta.9', { pre: true }), rel('v1.2.0-beta.10', { pre: true }), rel('latest'), rel('v9.9.9/../x')]);
   assert.deepEqual(t, { stable: 'v1.1.0', test: 'v1.2.0-beta.10' });
   assert.deepEqual(pickTags(null), { stable: null, test: null });

@@ -1567,7 +1567,8 @@
                                 <TextBlock x:Name="RegionsStatus" Text="Loading regions…" FontSize="12.5" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="16,0,0,0">
-                                <TextBlock x:Name="RegionsSource" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="560" Visibility="Collapsed"/>
+                                <!-- plan V: 620 (was 560), room for the connection of the last measurement in Russian -->
+                                <TextBlock x:Name="RegionsSource" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="620" Visibility="Collapsed"/>
                                 <!-- 28 Nov: 20 ICMP echoes to each allowed region; the result goes on the rows and the dial, the same word stops it -->
                                 <Button x:Name="RegionsTestBtn" Style="{StaticResource LinkBtn}" Margin="10,0,0,0" Click="RegionsTest_Click" Content="Test the connection" IsEnabled="False"
                                         ToolTip="Sends 20 ICMP echoes to each region you allow, 8 at a time, on the connection the game uses now, and shows the jitter and the loss. ICMP, not the game's own ping."/>
@@ -1799,6 +1800,10 @@
                                                            Text="Never change them during a match. Allowing too few regions means long queues or no match."/>
                                                 <!-- What the rule does now, and that it stays after the app closes (24 Nov); open by itself when it failed -->
                                                 <TextBlock x:Name="RegionsRule" Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                                                <!-- Plan V (28 Nov): the page's state as text for a bug report, never an IP, account, preset name or user path.
+                                                     Here, with the rule's line: this fold opens by itself when the rule failed, when it is needed -->
+                                                <Button x:Name="RegionsDiagBtn" Style="{StaticResource LinkBtn}" Margin="-8,4,0,0" HorizontalAlignment="Left" Click="RegionsDiag_Click" Content="Copy diagnostics"
+                                                        ToolTip="Copies this page's state as text, for a bug report: the app version, the game, Windows Firewall, whether the rule checks out, the regions allowed, the age of Valve's list, the last measurement and the last error. No IPs, accounts, preset names or paths with your Windows user name."/>
                                             </StackPanel>
                                         </Expander>
                                     </Border>
@@ -4235,7 +4240,7 @@
                                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                                             <!-- G2 (28 Nov.): the next report as it would go out, read only, from the same code that makes it (Telemetry.NextSends) -->
                                             <Button x:Name="StatsSeeBtn" Click="StatsSee_Click" Margin="0,0,8,0" HorizontalAlignment="Left" Content="See what is sent"
-                                                    ToolTip="Shows the next report, the 5-minute signal and the setup report exactly as they would go out now, and when the last report went. Only shows: nothing is sent from here."/>
+                                                    ToolTip="Shows the next report, the 5-minute signal and the setup report exactly as they would go out now, and when the last report went. Only shows: nothing is sent from here. Under them, every service the app contacts."/>
                                             <Button Click="DeleteStats_Click" Margin="0,0,8,0" HorizontalAlignment="Left" Content="Delete my stats"
                                                     ToolTip="Deletes everything the stats server keeps under this install's ID, then the app starts over with a new ID."/>
                                             <Button Click="DeleteLogs_Click" Margin="0" Content="Delete log files" ToolTip="Deletes the log files in SRT_Dados (they hold your home IP, Steam names and servers). The log keeps about 14 days on its own."/>
@@ -4249,6 +4254,12 @@
                                                      Background="{StaticResource Field}" Foreground="{StaticResource Text}" BorderBrush="{StaticResource Line}" BorderThickness="1"
                                                      Padding="10,8" Height="320" TextWrapping="NoWrap" AcceptsReturn="True"
                                                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="What is sent"/>
+                                            <!-- Plan V (28 Nov): under what is sent, where: every service the app itself talks to, what for, and on or off with
+                                                 the settings now (Core/Contacts.cs). In this panel so the group keeps its 7 things to click (DESIGN.md) -->
+                                            <TextBlock Text="What the app contacts" FontWeight="SemiBold" Margin="0,16,0,2"/>
+                                            <TextBlock Style="{StaticResource OptSub}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                                       Text="Only what the app itself talks to, with your settings now. Links you open go through your browser. docs/TELEMETRY.md has the same list."/>
+                                            <TextBlock x:Name="ContactsText" TextWrapping="Wrap" FontSize="12.5" LineHeight="18" AutomationProperties.Name="What the app contacts"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </HeaderedContentControl>

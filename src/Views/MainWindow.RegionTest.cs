@@ -41,6 +41,7 @@ public partial class MainWindow
             if (results.Count > 0)
             {
                 ShowQuality(state.Rows, results);
+                state.TestedIds = results.Keys.ToHashSet();
                 state.TestedAt = state.PingedAt = DateTime.Now;
                 state.PingedHome = pingedHome;
                 state.HomeIsPhone = homeIsPhone;
@@ -77,11 +78,12 @@ public partial class MainWindow
     public static string TestButtonText(bool testing) => testing ? Loc.T("Stop the test") : Loc.T("Test the connection");
 
     /// <summary>
-    /// The part of the source line about the test: " · testing 3 of 8…" while it runs, " · tested 2 min ago (ICMP, not the game's ping)"
-    /// when the pings on the page are the test's, else null (the ping's own words).
+    /// The part of the source line about the test: " · testing 3 of 8…" while it runs, " · tested 2 min ago through the phone (ICMP, not
+    /// the game's ping)" when the pings on the page are the test's (plan V: with the connection it ran on, <paramref name="path"/>,
+    /// MainWindow.PathText), else null (the ping's own words).
     /// </summary>
-    public static string TestSourceText(bool testing, int done, int total, DateTime testedAt, DateTime pingedAt) =>
+    public static string TestSourceText(bool testing, int done, int total, DateTime testedAt, DateTime pingedAt, string path = "") =>
         testing ? Loc.F(" · testing {0} of {1}…", done, total)
-        : testedAt != default && testedAt >= pingedAt ? Loc.F(" · tested {0} (ICMP, not the game's ping)", Fmt.Ago(testedAt))
+        : testedAt != default && testedAt >= pingedAt ? Loc.F(" · tested {0}{1} (ICMP, not the game's ping)", Fmt.Ago(testedAt), path ?? "")
         : null;
 }

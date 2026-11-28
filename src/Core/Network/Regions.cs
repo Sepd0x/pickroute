@@ -222,6 +222,25 @@ public static class Regions
     public static List<string> Closest(IReadOnlyDictionary<string, int> pings, int n) =>
         pings.Where(kv => kv.Value >= 0).OrderBy(kv => kv.Value).ThenBy(kv => kv.Key).Take(n).Select(kv => kv.Key).ToList();
 
+    /// <summary>What Closest 3 picked from one round, and what that round had: regions measured in it and regions with a usable number.</summary>
+    public sealed record ClosestPick(List<string> Ids, int Measured, int Valid, bool FromTest);
+
+    /// <summary>
+    /// Plan V (28 Nov.): the closest <paramref name="n"/> from one kind of measurement, made in one round, never two mixed. When the
+    /// newest round on the page is Test the connection (<paramref name="testRound"/>), only the regions it measured count, by their
+    /// average over the 20 echoes; one with no answer, or weak by loss alone (<see cref="Quality.BadLossPct"/> or more), never wins
+    /// on its average. Otherwise the Refresh's ping (one per region; -1 no answer, -2 not measured). No answer is never 0.
+    /// </summary>
+    public static ClosestPick ClosestOfRound(IEnumerable<(string Id, int PingMs, RegionQuality Test)> rows, bool testRound, int n)
+    {
+        var list = rows.ToList();
+        var measured = testRound ? list.Where(r => r.Test != null).ToList() : list.Where(r => r.PingMs > -2).ToList();
+        var valid = testRound
+            ? measured.Where(r => r.Test is { Sent: > 0, NoAnswer: false } q && q.LossPct < Quality.BadLossPct).ToDictionary(r => r.Id, r => r.Test.AvgMs)
+            : measured.Where(r => r.PingMs >= 0).ToDictionary(r => r.Id, r => r.PingMs);
+        return new ClosestPick(Closest(valid, n), measured.Count, valid.Count, testRound);
+    }
+
     /// <summary>Everything except <paramref name="keep"/>: what a shortcut turns off.</summary>
     public static HashSet<string> AllExcept(IEnumerable<RegionInfo> regions, IEnumerable<string> keep)
     {

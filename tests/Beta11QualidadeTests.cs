@@ -170,7 +170,8 @@ static class Beta11QualidadeTests
         // ---------------- 9. Updates sem o limite da API (C6)
         var ok = Updater.FromLatestRedirect(new Uri("https://github.com/Sepd0x/cs2-ip-changer/releases/tag/v0.1.0-beta.11"));
         check("Updates: o redirect dá a versão", ok?.Version == "0.1.0-beta.11" && ok.Tag == "v0.1.0-beta.11", ok?.Version);
-        check("Updates: os ficheiros são os da release, com a assinatura", ok?.ExeUrl == "https://github.com/Sepd0x/cs2-ip-changer/releases/download/v0.1.0-beta.11/CS2IPChanger.exe"
+        // 28 nov. (pacote V, 3c): a release só leva o Pickroute.exe a partir da 1.1.0, e o redirect aponta sempre para a mais nova
+        check("Updates: os ficheiros são os da release, com a assinatura", ok?.ExeUrl == "https://github.com/Sepd0x/cs2-ip-changer/releases/download/v0.1.0-beta.11/Pickroute.exe"
             && ok.ShaUrl == ok.ExeUrl + ".sha256" && ok.SigUrl == ok.ExeUrl + ".sha256.sig", ok?.ExeUrl);
         check("Updates: outro site não", Updater.FromLatestRedirect(new Uri("https://evil.example/Sepd0x/cs2-ip-changer/releases/tag/v9.9.9")) == null, "");
         check("Updates: outro repo não", Updater.FromLatestRedirect(new Uri("https://github.com/someone/cs2-ip-changer/releases/tag/v9.9.9")) == null, "");

@@ -86,6 +86,7 @@ public partial class MainWindow
         }
         Log.Info(_s.StatsOff ? "Usage stats turned off. Nothing is counted or sent." : "Usage stats turned on.");
         if (StatsPreview.Visibility == Visibility.Visible) ShowStatsPreview();   // G2: what is shown follows the switch
+        ShowContacts();   // plan V: What the app contacts says on or off with the switch
     }
 
     /// <summary>
@@ -116,6 +117,7 @@ public partial class MainWindow
         var open = StatsPreview.Visibility != Visibility.Visible;
         if (open) ShowStatsPreview();
         StatsPreview.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        ShowContacts();   // plan V: What the app contacts, under what is sent
         StatsSeeBtn.Content = Loc.T(open ? "Hide what is sent" : "See what is sent");
     }
 

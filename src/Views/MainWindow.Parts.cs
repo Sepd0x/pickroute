@@ -76,6 +76,7 @@ public partial class MainWindow
         }
         Log.Info(PartLogText(part, on, why));
         if (on) StartPart(part);
+        ShowContacts();   // plan V: Settings > Privacy > What the app contacts follows the parts
     }
 
     /// <summary>Turns a part on if it was off (a page of it opened, Phone setup, protection turned on). Nothing happens when it is on.</summary>

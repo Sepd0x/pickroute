@@ -122,7 +122,7 @@ static class ContagemUTests
         check("U: uma mais velha não é oferecida", Updater.FromWorker("{\"stable\":\"v0.1.0-beta.9\",\"test\":null}", false, cur) == null, "");
         var nova = Updater.FromWorker("{\"stable\":\"v99.0.0\",\"test\":\"v99.1.0-beta.1\"}", false, cur)!;
         check("U: a nova estável com os endereços do releases/latest", nova.Version == "99.0.0" && !nova.Test
-            && nova.ExeUrl == "https://github.com/Sepd0x/pickroute/releases/download/v99.0.0/CS2IPChanger.exe"
+            && nova.ExeUrl == "https://github.com/Sepd0x/pickroute/releases/download/v99.0.0/Pickroute.exe"   // pacote V: o único nome das releases
             && nova.ShaUrl == nova.ExeUrl + ".sha256" && nova.SigUrl == nova.ExeUrl + ".sha256.sig"
             && nova.PageUrl == "https://github.com/Sepd0x/pickroute/releases/tag/v99.0.0", nova.ExeUrl);
         var teste = Updater.FromWorker("{\"stable\":\"v99.0.0\",\"test\":\"v99.1.0-beta.1\"}", true, cur)!;

@@ -22,10 +22,13 @@ public static class Quality
     /// For CS2 over mobile data. Bad: loss of 20% or more (2 of 8 pings), 150 ms or more, jitter of 40 ms or more, or a 2G/3G network.
     /// Fair: any loss, 80 ms or more, or jitter of 20 ms or more. Good otherwise.
     /// </summary>
+    /// <summary>Loss that makes a connection weak by itself, whatever the average (Regions' Closest 3 leaves such a region out too).</summary>
+    public const int BadLossPct = 20;
+
     public static QualityLevel Rate(LinkQuality q)
     {
         if (q == null || q.Sent == 0) return QualityLevel.Unknown;
-        if (q.LossPct >= 20 || q.AvgMs >= 150 || q.JitterMs >= 40 || SlowNets.Contains(q.NetType ?? "", StringComparer.OrdinalIgnoreCase)) return QualityLevel.Bad;
+        if (q.LossPct >= BadLossPct || q.AvgMs >= 150 || q.JitterMs >= 40 || SlowNets.Contains(q.NetType ?? "", StringComparer.OrdinalIgnoreCase)) return QualityLevel.Bad;
         if (q.Lost > 0 || q.AvgMs >= 80 || q.JitterMs >= 20) return QualityLevel.Fair;
         return QualityLevel.Good;
     }
