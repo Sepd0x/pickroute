@@ -149,10 +149,10 @@ static class RevisaoGTests
         var (err2, _) = await Adb.Cycle("adb.exe", "SER1", Adb.Method.MobileData, 0, shell: cmd => Task.FromResult(new ProcResult(1, "error: device offline")));
         check("Revisão G3: um off que não passou não deixa nada pendente", err2 != null && Adb.PendingOn == null, err2 ?? "");
         check("Revisão G3: o Exit manda o on pendente antes de parar o servidor do ADB", app.Contains("Exit += (_, _) => { Crash.Ended(); Adb.SendPendingOn(); Adb.KillOwnServer(); };"), "");
-        check("Revisão G3: fora da thread da janela e com limite", Body(adb, "public static void SendPendingOn()").Contains("Task.Run(() => Run(p.Adb, $\"-s {p.Serial} shell {p.On}\", 5000)).Wait(6000)"), "");
+        check("Revisão G3: fora da thread da janela e com limite", Body(adb, "public static void SendPendingOn()").Contains("Task.Run(() => Run(p.Adb, $\"-s {p.Serial} shell {p.On}\", 5000, always: true)).Wait(6000)"), "");
 
         // N1. O kill-server do Exit não espera sempre os 4 s inteiros (o Proc.Run voltava à thread da janela, presa no Wait)
-        check("Revisão G N1: o kill-server corre fora da thread da janela", Body(adb, "public static void KillOwnServer()").Contains("Task.Run(() => Run(_used, \"kill-server\", 3000)).Wait(4000)")
-            && Body(adb, "public static void StopServer()").Contains("Task.Run(() => Run(copy, \"kill-server\", 3000)).Wait(4000)"), "");
+        check("Revisão G N1: o kill-server corre fora da thread da janela", Body(adb, "public static void KillOwnServer()").Contains("Task.Run(() => Run(_used, \"kill-server\", 3000, always: true)).Wait(4000)")
+            && Body(adb, "public static void StopServer()").Contains("Task.Run(() => Run(copy, \"kill-server\", 3000, always: true)).Wait(4000)"), "");
     }
 }

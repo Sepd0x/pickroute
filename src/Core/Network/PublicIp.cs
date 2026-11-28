@@ -61,6 +61,7 @@ public static partial class Net
     public static async Task<string> EgressPublicIp(Adapter egress, CancellationToken ct = default)
     {
         if (egress == null) { LastEgressError = "no phone connection"; return null; }
+        if (!PhoneWork.May("phone-ip")) { LastEgressError = "phone features are off"; return null; }
         if (BestInterface(EchoIp) != egress.Index) { LastEgressError = $"Windows would send {EchoIp} through another adapter"; return null; }
         using var http = ClientVia(egress.Index, egress.LocalIp);
         try
@@ -85,7 +86,7 @@ public static partial class Net
     /// <summary>The public IP of the rest of the PC (home network). Only answers if the request really leaves through that adapter.</summary>
     public static async Task<string> HomePublicIp(int homeIf, CancellationToken ct = default)
     {
-        if (homeIf <= 0) return null;
+        if (homeIf <= 0 || !PhoneWork.May("home-ip")) return null;
         using var http = ClientVia(homeIf, null);
         foreach (var url in HomeEndpoints)
         {
@@ -168,7 +169,7 @@ public static partial class Net
         if (ip == null) return null;
         IpInfo Fallback() { lock (InfoCache) return TraceCountry.TryGetValue(ip, out var country) ? new IpInfo(null, null, country, false, false) : null; }
         lock (InfoCache) if (InfoCache.TryGetValue(ip, out var c)) return c;
-        if (viaIf <= 0) return Fallback();
+        if (viaIf <= 0 || !PhoneWork.May("ipwho.is")) return Fallback();
         try
         {
             // HTTPS only: the home IP and the phone's IP don't travel in the clear.

@@ -80,6 +80,7 @@ public static class PhoneUsb
 
     public static PhoneUsbState Scan()
     {
+        if (!PhoneWork.May("usb")) return PhoneUsbState.None;   // phone features off: no USB phone search (the iPhone's either)
         try { return Summarize(Read()); }
         catch { return PhoneUsbState.None; }
     }

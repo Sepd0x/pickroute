@@ -46,7 +46,9 @@ static class Beta11Tests
         var (ip4, _) = SRT.MainWindow.EgressAfterCheck(null, "198.51.100.129", "8|192.168.42.129", null);
         check("IP: sem telemóvel limpa", ip4 == null, ip4);
         check("IP: o tick espera pela medição anterior (antes a nova passava à frente e nenhuma chegava)",
-            Src("MainWindow.xaml.cs").Contains("_ipRunning == 0 && (DateTime.Now - _lastIpCheck)"), "");
+            // 28 nov. (pacote F1): a condição passou para o MainWindow.JobsAt, que o tique chama com o _ipRunning
+            !SRT.MainWindow.JobsAt(Parts.All, false, 1, 1000, false, 0).PublicIps && SRT.MainWindow.JobsAt(Parts.All, false, 0, 1000, false, 0).PublicIps
+            && Src("MainWindow.xaml.cs").Contains("JobsAt(_s.Parts, _changingIp, _ipRunning, (DateTime.Now - _lastIpCheck).TotalSeconds"), "");
 
         // ---------------- 3. -condebug -conclearlog nas opções de arranque
         check("Opções: vazio fica com as duas", Cs2LaunchOptions.Add("") == "-condebug -conclearlog" && Cs2LaunchOptions.Add(null) == "-condebug -conclearlog", Cs2LaunchOptions.Add(""));

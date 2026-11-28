@@ -13,7 +13,7 @@ public partial class MainWindow
     /// <summary>Every 30 s with a trusted phone connection (the pings take about 2 s and use almost no data).</summary>
     async Task WatchQuality()
     {
-        if (_demo || _measuring || _changingIp || _last?.Egress == null || (DateTime.Now - _qualityAt).TotalSeconds < 30) return;
+        if (_demo || !_s.PartPhone || _measuring || _changingIp || _last?.Egress == null || (DateTime.Now - _qualityAt).TotalSeconds < 30) return;
         _measuring = true;
         _qualityAt = DateTime.Now;
         try
