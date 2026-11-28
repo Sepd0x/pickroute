@@ -223,6 +223,10 @@ there.
   accounts. Log: Save bug report. Settings has none. The rest are pills (`Pill`; `Btn` and `Primary` turn into pills on a
   page with `Look.Round`), plain words (`LinkBtn`) or a red word (`DangerLink`). A word at the right end of a line has a
   -8 px right margin, so its text ends where the pills end (its hover wash keeps the 8 px).
+- The app's own message windows (`NoticeWindow`: install, already running, --restore, the usage stats question) have one
+  `Primary` button, taken by Enter, and Esc on the other. The usage stats question is the one exception (28 Nov 2026):
+  Send stats and Don't send are both the grey `Btn` and Enter presses neither, so no answer is picked for you
+  (`NoticeWindow.OkLook`, `even`); Esc and closing it are Don't send.
 - The route's colours (`Top1` to `Top3`) only on the window's top line and the toast's strip, the brand's mark. Since 26 Nov at
   night (the owner: gradients elsewhere read as AI slop) the sidebar's mark, the route on Connection (`RouteOn`, `RouteMid`) and the
   dial's lit arc are the flat accent, and no other fill is a gradient. Everything else uses the one accent.

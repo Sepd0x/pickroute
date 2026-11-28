@@ -15,8 +15,8 @@ using System.Windows.Threading;
 namespace SRT.Core;
 
 /// <summary>
-/// Usage stats (pseudonymous: a kept random install ID), asked at the first start since 1.0.0 (Accept or Turn off, nothing sent before), with a switch to turn them off (Settings > Send usage stats,
-/// or Turn off in the notice at the first start, before the app opens: App.StatsGate; README > Telemetry). Until the notice is answered
+/// Usage stats (pseudonymous: a kept random install ID), asked at the first start since 1.0.0 (Send stats or Don't send since 1.1.0, Accept or Turn off before; nothing sent before the answer), with a switch to turn them off (Settings > Send usage stats,
+/// or Don't send in the notice at the first start, before the app opens: App.StatsGate; README > Telemetry). Until the notice is answered
 /// nothing is sent and no ID is made; off, nothing is counted or sent and the ID stays for when they are turned on again. 20 s after the start, every 30 minutes while the app is open
 /// and something is new, when the PC goes to sleep, when Windows signs out or shuts down, and at close (Exit) it sends:
 /// a random ID for the install (since beta.9 kept, before new every day; never made from the PC or the user),
@@ -93,7 +93,7 @@ public static class Telemetry
     public const string NoticeTitle = "Usage stats";
 
     /// <summary>
-    /// The notice at the first start (Accept or Turn off), since beta.11 (NoticeVersion 4): short, with every kind of stat named, and the
+    /// The notice at the first start (Send stats or Don't send, two buttons of the same weight since 1.1.0), since beta.11 (NoticeVersion 4): short, with every kind of stat named, and the
     /// full list (<see cref="NoticeList"/>) under See the full list. The "Kept by" line says who, what for, where, how long and how
     /// to delete, ask or complain, and the notice says twice that the stats can be turned off. The legal basis is not in the notice
     /// since 1.0.0 (it said "because you accept this notice" while Accept was the only way in): it is in README > Telemetry and
@@ -105,7 +105,7 @@ public static class Telemetry
         + Loc.T("Never sent: IPs, servers, accounts, Steam names or IDs, your carrier, anything you type.") + "\n"
         + Loc.T("Kept by the author (Sepd0x on GitHub) on Cloudflare, only to fix bugs and improve the app, for 90 days. "
         + "Delete them any time: Settings > Delete my stats. Questions: GitHub issues. You can also complain to your data protection authority.") + "\n\n"
-        + Loc.T("Turn off sends nothing, and the app works the same.");
+        + Loc.T("Don't send means nothing is sent, and the app works the same.");
 
     /// <summary>The "Sent:" line of the notice, also the tooltip of the stats line in Settings > Privacy (one text, never a shorter copy).</summary>
     public static string NoticeSent =>
@@ -116,7 +116,7 @@ public static class Telemetry
         Loc.T("Pickroute sends usage stats when it opens and closes (and every 30 minutes while it's open), so bugs get found and fixed. You can turn them off in Settings:") + "\n\n"
         + NoticeList + "\n\n"
         + Loc.T("Never IPs, servers, accounts, Steam names or IDs, your carrier or anything you type.") + "\n\n"
-        + Loc.T("Turn off sends nothing, and the app works the same.");
+        + Loc.T("Don't send means nothing is sent, and the app works the same.");
 
     /// <summary>The 7 items of the full list, unchanged since beta.10.</summary>
     public static string NoticeList =>
@@ -131,7 +131,7 @@ public static class Telemetry
     /// <summary>
     /// The notice's version (Settings.StatsNotice). 2 since beta.9: the ID is kept for the install. 3 since beta.10: the stats also go
     /// out every 30 minutes while the app is open. 4 since beta.11: the short notice, which says who keeps the stats, for how long and
-    /// how to ask. 5 since 1.0.0: the stats are no longer required (Turn off in the notice, a switch in Settings), which nobody who
+    /// how to ask. 5 since 1.0.0: the stats are no longer required (Turn off in the notice, Don't send since 1.1.0, a switch in Settings), which nobody who
     /// accepted in a beta was told. An older accept is asked again once, unless the stats are already off (App.StatsGate).
     /// </summary>
     public const int NoticeVersion = 5;
@@ -148,13 +148,13 @@ public static class Telemetry
     {
         if (had <= 0 || had >= NoticeVersion) return "";
         // notice 4 (beta.11 to beta.14) only differs in this: the stats can be turned off now
-        if (had >= 4) return Loc.T("Changed since you last accepted: the stats are no longer required. Turn them off here (Turn off) or any time in Settings > Send usage stats.");
+        if (had >= 4) return Loc.T("Changed since you last accepted: the stats are no longer required. Turn them off here (Don't send) or any time in Settings > Send usage stats.");
         var s = Loc.T("Changed since you last accepted: this notice is shorter, with every item still under See the full list, and it now says "
             + "who keeps the stats, for how long and how to ask about them or complain.");
         if (had < 3) s += " " + Loc.T("The stats now also go out every 30 minutes while the app is open (and before the PC sleeps), not only when it opens and closes.");
         if (had < 2) s += " " + Loc.T("The ID is now kept for this install instead of new every day, so the stats can tell people who come back from new installs. "
             + "It is still random and has no name.");
-        return s + " " + Loc.T("The stats are also no longer required: turn them off here (Turn off) or any time in Settings > Send usage stats.");
+        return s + " " + Loc.T("The stats are also no longer required: turn them off here (Don't send) or any time in Settings > Send usage stats.");
     }
 
     /// <summary>Stats are on (the notice was answered, they aren't turned off, and this isn't the demo or the recording build).</summary>
@@ -183,7 +183,7 @@ public static class Telemetry
     public static Func<string, string, Task<bool>> TestSend;
 
     /// <summary>
-    /// 1.0.0: Settings > Send usage stats, and "Turn off" in the first notice. Off: what is counted is saved, the timers stop and
+    /// 1.0.0: Settings > Send usage stats, and "Don't send" (before 1.1.0 "Turn off") in the first notice. Off: what is counted is saved, the timers stop and
     /// nothing is counted, kept or sent any more (no report, no 5-minute signal, no environment report, no errors), not even at close.
     /// The install ID stays in telemetry.json, so turning it on again carries on with the same one.
     /// </summary>
@@ -826,7 +826,7 @@ public static class Telemetry
     }
 
     /// <summary>
-    /// This install has a stats ID (what <see cref="Forget"/> deletes by). None when the stats were never on here (Turn off at the
+    /// This install has a stats ID (what <see cref="Forget"/> deletes by). None when the stats were never on here (Don't send at the
     /// first start): then Delete my stats has nothing to delete and makes no new ID. Only reads; with the stats off, from the file.
     /// </summary>
     public static bool HasId()

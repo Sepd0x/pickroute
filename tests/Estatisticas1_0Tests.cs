@@ -147,7 +147,7 @@ static class Estatisticas1_0Tests
             wasOn && !Telemetry.Running && Telemetry.TestSend == null, $"wasOn={wasOn} on={Telemetry.Running}");
     }
 
-    /// <summary>The notice: Accept and Turn off both open the app; the choice is kept with the settings and survives a restart.</summary>
+    /// <summary>The notice: Send stats and Don't send (Accept and Turn off before 1.1.0) both open the app; the choice is kept with the settings and survives a restart.</summary>
     static void Gate(Action<string, bool, string> check, string tmp)
     {
         var file = Path.Combine(tmp, "settings.json");
@@ -185,13 +185,13 @@ static class Estatisticas1_0Tests
         check("Aviso 5: quem aceitou o aviso 4 (betas 11 a 14) vê o aviso ao atualizar, e não conta como 1.º arranque",
             asked == 1 && accept is { Go: true, JustAccepted: true, AskedAgain: true, Off: false } && !accept.FirstStart, accept.ToString());
         var esc = App.StatsGate(Array.Empty<string>(), () => { asked++; return false; }, beta);
-        check("Aviso 5: Turn off, Escape ou fechar o aviso desligam e a app abre, como no 1.º arranque",
+        check("Aviso 5: Don't send, Escape ou fechar o aviso desligam e a app abre, como no 1.º arranque",
             asked == 2 && esc is { Go: true, JustAccepted: true, AskedAgain: true, Off: true }, esc.ToString());
         var mudou = Telemetry.NoticeChangedFor(4);
         var corpo = App.StatsNoticeBody(4);
         check("Aviso 5: a quem aceitou o 4 o aviso diz que já não são obrigatórias e onde se desligam, e só isso",
             mudou != "" && corpo == Telemetry.NoticeShort + "\n\n" + mudou && mudou.StartsWith("Changed since you last accepted: ") && mudou.Contains("no longer required")
-            && mudou.Contains("(Turn off)") && mudou.Contains("Settings > Send usage stats") && !mudou.Contains("shorter") && !mudou.Contains("every 30 minutes") && mudou.Length < 200, mudou);
+            && mudou.Contains("(Don't send)") && mudou.Contains("Settings > Send usage stats") && !mudou.Contains("shorter") && !mudou.Contains("every 30 minutes") && mudou.Length < 200, mudou);
         check("Aviso 5: quem aceitou um aviso mais antigo lê isso e o resto que mudou",
             new[] { 1, 2, 3 }.All(h => Telemetry.NoticeChangedFor(h) is var m && m.Contains("no longer required") && m.Contains("Settings > Send usage stats") && m.Contains("shorter")), Telemetry.NoticeChangedFor(3));
         // o que a janela principal grava ao responder (o aviso de agora e a escolha): não volta a perguntar, e a escolha fica
@@ -218,8 +218,8 @@ static class Estatisticas1_0Tests
         {
             var j = Read("src", "Lang", lang + ".json");
             check($"Aviso 5: {lang} tem as duas frases do que mudou",
-                j.Contains("\"Changed since you last accepted: the stats are no longer required. Turn them off here (Turn off) or any time in Settings > Send usage stats.\": \"")
-                && j.Contains("\"The stats are also no longer required: turn them off here (Turn off) or any time in Settings > Send usage stats.\": \""), lang);
+                j.Contains("\"Changed since you last accepted: the stats are no longer required. Turn them off here (Don't send) or any time in Settings > Send usage stats.\": \"")
+                && j.Contains("\"The stats are also no longer required: turn them off here (Don't send) or any time in Settings > Send usage stats.\": \""), lang);
         }
         var readme = Read("README.md");
         var log = Read("CHANGELOG.md");

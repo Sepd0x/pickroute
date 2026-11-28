@@ -39,7 +39,7 @@ public partial class App : Application
         }
         // Uninstall in Windows Settings, no copy running: only the Remove question, without the main window (nothing is set up first)
         if (uninstall) { UninstallAndExit(); return; }
-        // The usage stats notice, before the app makes a folder, a rule or a route: Accept or Turn off, and the app opens either way.
+        // The usage stats notice, before the app makes a folder, a rule or a route: Send stats or Don't send, and the app opens either way.
         // The notice would become the app's MainWindow and closing it would end the app, so the main window decides that again below.
         var updated = args.Contains(AppIds.Args.Updated);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -212,7 +212,7 @@ public partial class App : Application
 
     /// <summary>
     /// The notice is answered once, before the app opens (settings.json, read only, says if it was). <paramref name="ask"/> gives true
-    /// for Accept, false for Turn off (or Escape): the app opens in both, and Turn off sends nothing. The demo and the recording build
+    /// for Send stats, false for Don't send (or Escape, or closing it): the app opens in both, and Don't send sends nothing. The demo and the recording build
     /// send nothing, so they don't ask. An older notice is shown again once (1.0.0, notice 5: to everyone who accepted in a beta,
     /// when the stats were required), but not to someone who already has the stats off: nothing is sent, so there is nothing to ask.
     /// </summary>
@@ -246,10 +246,13 @@ public partial class App : Application
     public static bool ProtectionLeftOn(string[] args) =>
         args.Contains(AppIds.Args.Updated) && Guard.OnAtStart(true, args, false, false, false, noPhone: false);
 
-    /// <summary>The usage stats notice: the short text, the full list under See the full list, Accept and Turn off.</summary>
+    /// <summary>
+    /// The usage stats notice: the short text, the full list under See the full list, Send stats and Don't send. Since 1.1.0 the two
+    /// buttons have the same weight (NoticeWindow even): both grey, none on Enter, so neither answer is picked for you.
+    /// </summary>
     /// <param name="had">The notice accepted before (<see cref="StatsNoticeIn"/>): above 0, what changed since then is added.</param>
     internal static NoticeWindow StatsNoticeWindow(int had = 0) =>
-        new(Loc.T(Telemetry.NoticeTitle), StatsNoticeBody(had), Loc.T("Accept"), Loc.T("Turn off"), more: Telemetry.NoticeList);
+        new(Loc.T(Telemetry.NoticeTitle), StatsNoticeBody(had), Loc.T("Send stats"), Loc.T("Don't send"), more: Telemetry.NoticeList, even: true);
 
     /// <summary>The notice's visible text (<see cref="StatsNoticeWindow"/>), without the full list.</summary>
     public static string StatsNoticeBody(int had)

@@ -29,8 +29,10 @@ public partial class NoticeWindow : Window
     /// <param name="choices">Options to pick one of, each "title\nwhat it means"; the first is picked at the start (<see cref="Choice"/>).</param>
     /// <param name="danger">The main button in red: it deletes something.</param>
     /// <param name="more">A longer text under a See the full list button, hidden at the start (the usage stats notice).</param>
+    /// <param name="even">Two buttons of the same weight (the usage stats notice since 1.1.0): both grey, none taken by Enter;
+    /// Escape and closing are still the other button. Every other notice keeps its one blue button.</param>
     public NoticeWindow(string title, string text, string ok = "OK", string other = null, bool problem = false, Func<NoticeWindow, Task> action = null,
-        string[] choices = null, bool danger = false, string more = null)
+        string[] choices = null, bool danger = false, string more = null, bool even = false)
     {
         InitializeComponent();
         Loc.Apply(this);
@@ -43,7 +45,10 @@ public partial class NoticeWindow : Window
         OtherBtn.Visibility = other == null ? Visibility.Collapsed : Visibility.Visible;
         OkBtn.IsCancel = other == null;   // with one button, Escape closes too
         if (problem) Heading.Foreground = (Brush)FindResource("Bad");
-        if (danger) OkBtn.Style = (Style)FindResource("DangerStrong");
+        Even = even && other != null;
+        var (style, isDefault) = OkLook(danger, Even);
+        if (style != null) OkBtn.Style = (Style)FindResource(style);
+        OkBtn.IsDefault = isDefault;
         _action = action;
         for (var i = 0; i < (choices?.Length ?? 0); i++)
         {
@@ -58,6 +63,16 @@ public partial class NoticeWindow : Window
         }
         ChoiceList.Visibility = choices?.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    /// <summary>The two buttons have the same weight (<c>even</c>): neither is blue nor the Enter key's.</summary>
+    public bool Even { get; }
+
+    /// <summary>
+    /// The main button's style (null: the XAML's blue Primary) and whether Enter presses it. Two even buttons: the plain grey Btn,
+    /// the same as the other button, and no Enter. A delete: red, with Enter as before. Anything else: blue, with Enter.
+    /// </summary>
+    public static (string Style, bool IsDefault) OkLook(bool danger, bool even) =>
+        even ? ("Btn", false) : danger ? ("DangerStrong", true) : (null, true);
 
     /// <summary>The option picked (0 = the first).</summary>
     public int Choice { get; private set; }
@@ -106,12 +121,12 @@ public partial class NoticeWindow : Window
 
     void Other_Click(object sender, RoutedEventArgs e) { Accepted = false; Close(); }
 
-    // See the full list / Hide the full list: only shows or hides the text, Accept and Turn off stay as they are
+    // See the full list / Hide the full list: only shows or hides the text, Send stats and Don't send stay as they are
     void More_Click(object sender, RoutedEventArgs e)
     {
         var open = MoreBox.Visibility != Visibility.Visible;
         var wa = SystemParameters.WorkArea;
-        // 27 nov. (Codex C4): on 1366x768 at 125 % the list pushed Accept and Turn off under the bottom of the screen; it gets only the
+        // 27 nov. (Codex C4): on 1366x768 at 125 % the list pushed the two buttons under the bottom of the screen; it gets only the
         // room the screen has left, and the window moves up to keep its buttons in view
         if (open) MoreBox.MaxHeight = MoreRoom(wa.Height, ActualHeight);
         MoreBox.Visibility = open ? Visibility.Visible : Visibility.Collapsed;

@@ -739,6 +739,8 @@ BandejaRegioesTests.Run(Check);
 QualidadeRegioesTests.Run(Check);
 // 28 nov.: pacote F1, "Só o que usas": um interruptor por parte, o telemóvel desligado não pergunta nada (SoOQueUsasTests.cs)
 await SoOQueUsasTests.Run(Check);
+// 28 nov.: pacote G, as estatísticas: o aviso com Send stats e Don't send do mesmo peso, See what is sent, a lista campo a campo e o tr_ (EstatisticasGTests.cs)
+EstatisticasGTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

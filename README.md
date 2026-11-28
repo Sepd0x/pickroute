@@ -117,7 +117,7 @@ Two ways to use it, and you can do both. Either way you need Windows 10 or 11 (6
 
 ### Pick your CS2 regions (no phone)
 
-1. **Open the app.** It asks for admin. The first start asks about usage stats (Accept or Turn off) and what you want to do first: pick **Pick my regions**.
+1. **Open the app.** It asks for admin. The first start asks about usage stats (Send stats or Don't send) and what you want to do first: pick **Pick my regions**.
 2. **Turn off the regions you don't want** on Regions, one by one or with a shortcut: Only this region, Closest 3, your continent only or Ping under X ms. Keep at least one on.
 3. **Close the app, start CS2 and queue.** The block stays with the app closed, for `cs2.exe` only, until you click **Allow all (block off)**.
 
@@ -160,7 +160,7 @@ gh attestation verify Pickroute.exe -R Sepd0x/pickroute
 
 **Updates are checked with a signature.** Once a day at most the app looks for a new version, and you can turn that off. It installs one only if the exe matches the release's SHA-256 and that `.sha256` file is signed with the project's own key, which is kept off GitHub. Someone who got into this repo or its releases still couldn't push an exe of their own to your PC.
 
-**No account. Usage stats are your choice.** The first start asks, with Accept and Turn off, before anything is sent, and closing the question counts as Turn off. The question shows what the app sends when it opens, every 30 minutes and when it closes: a random ID made for this install, with no name, versions, your country as two letters, the mode and counters. Never IPs, accounts, names or server addresses. Turn off keeps the app working the same, and Settings > Send usage stats changes it any time. [What is sent](#telemetry).
+**No account. Usage stats are your choice.** The first start asks, with Send stats and Don't send, before anything is sent, and closing the question counts as Don't send. The question shows what the app sends when it opens, every 30 minutes and when it closes: a random ID made for this install, with no name, versions, your country as two letters, the mode and counters. Never IPs, accounts, names or server addresses. Don't send keeps the app working the same, and Settings > Send usage stats changes it any time. [What is sent](#telemetry).
 
 **Easy to undo.** The **Turn off protection** button removes the routes and firewall rules and checks that they're gone. `Pickroute.exe --restore` removes everything, the region block too. More in [If something goes wrong](#if-something-goes-wrong).
 
@@ -286,10 +286,10 @@ The app measures the phone's IP by asking 1.0.0.1 (Cloudflare's `/cdn-cgi/trace`
 
 ## Telemetry
 
-Pickroute sends usage stats so bugs can be found and the parts people use get better, only if you say yes. The first start asks, with Accept and Turn off, before anything is sent. Closing the question counts as Turn off, and Settings changes your answer any time.
+Pickroute sends usage stats so bugs can be found and the parts people use get better, only if you say yes. The first start asks, with Send stats and Don't send, before anything is sent. Closing the question counts as Don't send, and Settings changes your answer any time.
 
-- **You decide first.** At the first start, before the app opens, a notice lists what is sent, with Accept and Turn off. Until you answer, nothing is sent and no ID is made. Turn off (or <kbd>Esc</kbd>) opens the app the same, and nothing is sent.
-- **A switch, any time.** Settings > Send usage stats. Off: no report, no 5-minute signal, no setup report, no errors, and nothing new is counted. The ID and what was already counted and waiting to go stay on your PC, so turning it on again carries on with the same ID. The choice is saved with the other settings. Anyone who accepted in a beta sees the notice once more after updating, with Accept and Turn off, and keeps what they choose.
+- **You decide first.** At the first start, before the app opens, a notice lists what is sent, with Send stats and Don't send, two buttons of the same weight: neither is highlighted and Enter picks neither. Until you answer, nothing is sent and no ID is made. Don't send (or <kbd>Esc</kbd>) opens the app the same, and nothing is sent.
+- **A switch, any time.** Settings > Send usage stats. Off: no report, no 5-minute signal, no setup report, no errors, and nothing new is counted. The ID and what was already counted and waiting to go stay on your PC, so turning it on again carries on with the same ID. The choice is saved with the other settings. Anyone who accepted in a beta sees the notice once more after updating, with Send stats and Don't send, and keeps what they choose.
 - **Never sent:** IPs (yours, the phone's or servers'), server names or addresses, Steam accounts, logins, names or IDs, your carrier, city or region, players' names, file paths or anything you typed.
 - **A random ID**, made once for this install, never from your PC, Windows, Steam or you. It isn't tied to your name, PC, Steam or anything else.
 - **Delete it any time.** Settings > Delete my stats deletes everything the server keeps under your ID and gives the app a new one.
@@ -297,7 +297,7 @@ Pickroute sends usage stats so bugs can be found and the parts people use get be
 <details>
 <summary><b>The notice, the ID and the bands</b></summary>
 
-Your answer is saved and the notice doesn't show again, except once when what is sent or your choice changes: after beta.9, because the ID changed (below), after beta.11, because the notice got shorter and now says who keeps the stats and for how long, and after 1.0.0, because the stats are no longer required: the notice asks again, with Accept and Turn off, and Settings > Send usage stats changes the answer any time. If you already turned them off, the notice doesn't come back.
+Your answer is saved and the notice doesn't show again, except once when what is sent or your choice changes: after beta.9, because the ID changed (below), after beta.11, because the notice got shorter and now says who keeps the stats and for how long, and after 1.0.0, because the stats are no longer required: the notice asks again, and Settings > Send usage stats changes the answer any time. If you already turned them off, the notice doesn't come back. In 1.1.0 the notice's buttons became Send stats and Don't send (replacing Accept / Turn off) and the time until the first region rule joined the counters, in bands like the time until Protected: neither changes the kind of thing that is sent, so the notice doesn't show again for them.
 
 The ID says nothing about who you are. Because it is kept, the usage report is pseudonymous rather than anonymous (that is the word the GDPR uses): one install's reports link up, but never to a person. Only the click map and the separate setup report below, which carry no ID, are anonymous. Since beta.9 it is kept (before, it was new every day), so the stats can tell a returning install from a new one and count how many use the app. The first report of each day also says how long ago the app was set up, only in rough bands (the same day, 1 day, 2 to 3, 4 to 6, 7 to 13, 14 to 29, 30 or more), never the date. List sizes go in rough bands, not exact numbers, for the same reason.
 </details>

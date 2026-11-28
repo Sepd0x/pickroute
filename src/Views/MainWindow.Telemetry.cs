@@ -109,7 +109,7 @@ public partial class MainWindow
     async void DeleteStats_Click(object sender, RoutedEventArgs e)
     {
         if (_demo) { Toast(Loc.T("Demo: delete my stats."), true); return; }
-        // The stats were never on here (Turn off at the first start): no ID was made, so there is nothing to delete and no new ID
+        // The stats were never on here (Don't send at the first start): no ID was made, so there is nothing to delete and no new ID
         if (!Telemetry.HasId()) { Toast(Loc.T("Nothing to delete: there is no stats ID on this PC. One is only made when the stats are on."), Tone.Info); return; }
         if (!await Ask(Loc.T("Delete my stats"), Loc.T("Delete everything the stats server keeps under this install's ID? The app then starts over with a new ID. The stats stay as they are, on or off."), Loc.T("Delete"))) return;
         if (await Telemetry.Forget()) { Log.Ok("Usage stats deleted on the server. New stats ID made."); Toast(Loc.T("Your stats were deleted. The app has a new stats ID."), true); }
