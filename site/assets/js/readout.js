@@ -668,6 +668,10 @@
         if (!near) return;
         var m = svg.getScreenCTM(); if (!m) return;
         pt.x = e.clientX; pt.y = e.clientY; var q = pt.matrixTransform(m.inverse());
+        /* the spot is in the lit group's mask, and that group is moved to centre the name (.wordmark svg>g, 26 Nov.): the
+           pointer is read in the group's own units, or the light sat that far right of it (the owner, 28 Nov.) */
+        var lit = svg.querySelector('g[mask]'), tf = lit && getComputedStyle(lit).transform;
+        if (tf && tf !== 'none' && W.DOMMatrix) { var k = new DOMMatrix(tf).inverse(); q = { x: k.a * q.x + k.c * q.y + k.e, y: k.b * q.x + k.d * q.y + k.f }; }
         if (sx < -300) { sx = q.x; sy = q.y; }
         tx2 = q.x; ty2 = q.y; if (!spr) spr = requestAnimationFrame(spMove);
       }, { passive: true });

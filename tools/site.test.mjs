@@ -116,6 +116,39 @@ test('Site: o nome do rodape acende com uma frente suave, sem corte a direito, e
 
 // Point 10: with Windows set to fewer animations the home and the guides start still and offer Play motion (beta.12);
 // the 404 had no Play motion, and ignored it when pressed on another page: its world stayed still and the button hidden.
+// 28 Nov. (the owner: the footer name's light "isn't where the mouse is, it's more to the right"): since the name was centred
+// (26 Nov., .wordmark svg>g moved 282 units) the spot was set in the svg's units but drawn in the moved group, so it sat 282 units
+// right of the pointer. The spot's place on screen is the svg's matrix, then the group's CSS move, then cx/cy.
+test('Site: a luz do nome do rodape fica debaixo do rato, em varias larguras', async (t) => {
+  if (!browser) return t.skip(why);
+  for (const width of [1280, 1920]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    await page.goto(origin, { waitUntil: 'load' });
+    await page.waitForFunction(() => !document.documentElement.classList.contains('ld'), null, { timeout: 15000 });
+    await page.evaluate(() => {
+      const wm = document.querySelector('.wordmark');
+      const y = wm.getBoundingClientRect().top + scrollY - innerHeight / 2;
+      if (window.__lenis) window.__lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y);
+    });
+    await page.waitForTimeout(800);
+    const box = await page.evaluate(() => { const r = document.querySelector('.wordmark .wm-base').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    for (const f of [0.2, 0.5, 0.8]) {
+      const mx = box.x + box.w * f, my = box.y + box.h * 0.5;
+      await page.mouse.move(mx - 40, my, { steps: 2 });
+      await page.mouse.move(mx, my, { steps: 4 });
+      await page.waitForTimeout(900);   // the spot eases to the pointer (.16 a frame)
+      const at = await page.evaluate(() => {
+        const svg = document.querySelector('.wordmark svg'), g = svg.querySelector('g[mask]'), s = document.querySelector('.wm-spot');
+        const tf = getComputedStyle(g).transform, k = tf && tf !== 'none' ? new DOMMatrix(tf) : new DOMMatrix();
+        const p = new DOMPoint(+s.getAttribute('cx'), +s.getAttribute('cy')).matrixTransform(k).matrixTransform(svg.getScreenCTM());
+        return { x: p.x, y: p.y };
+      });
+      assert.ok(Math.abs(at.x - mx) < 6 && Math.abs(at.y - my) < 6, `${width} px, at ${Math.round(f * 100)}% of the name: the light is at ${Math.round(at.x)},${Math.round(at.y)}, the pointer at ${Math.round(mx)},${Math.round(my)}`);
+    }
+    await page.close();
+  }
+});
+
 test('Site: a 404 tambem oferece Play motion com menos animacoes no Windows, e lembra a escolha das outras paginas', async (t) => {
   if (!browser) return t.skip(why);
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });

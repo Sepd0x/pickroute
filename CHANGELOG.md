@@ -56,6 +56,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - The daily update check no longer stops for a day or more after the PC's clock was put back (the last check then looked like it was in the future). Found in an audit of 1.1.0.
 - Regions: when Valve takes the last region you left on out of its list, the app no longer writes a rule that blocks every region (CS2 then found no match at all). The rule stays as it was, and the Log says why: turn a region on, or press Allow all. Found in an audit of 1.1.0.
 - Website: the 3D monitor and the app window on the home showed the start of the old IP next to the new one ("19192.0.2.140") since the narrower sidebar of 1.0.1. The IP and the highlight rings are back in place, and the 3D pictures shown while the page loads come from today's app.
+- Website: the light on the big Pickroute name at the bottom of every page follows the mouse again (since the name was centred it lit the letters to the right of the pointer).
 - Website, on a phone: a guide's 3D band shows its picture while the 3D loads (it was an empty black space) and stays in place when you open "On this page".
 - Website: Pickroute's row in the CS2 server pickers comparison shows the date of the latest release (it still said 12 Nov 2026). The other projects' dates were checked again.
 - Dependabot now also checks the app's NuGet packages once a month, not only the GitHub Actions.
