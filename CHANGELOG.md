@@ -11,6 +11,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 - Regions: Test the connection. It sends 20 pings (ICMP) to each region you allow, 8 regions at a time, on the connection the game uses, and each region shows good, fair or weak with its jitter and loss, using the same limits as the phone's connection quality. A region whose relays don't answer pings says "no answer", never weak. It runs only when you press it, the same button stops it, and the window keeps working. It is not the game's own ping, and the page says so. Nothing is saved or sent. Works for CS2, Dota 2 and Deadlock.
 
+- New guide on the website: CS2 server pickers compared (Pickroute, Server Picker X, Steam Route Tool and CS2 Region Picker), in five languages. Each claim about another picker links to the line of its code, with a drawing of the two ways a picker can block, and it says where the others are the better pick (Linux, open source, a smaller download, more stars).
+
 - README and the safety guide: "What needs administrator", a table of what needs admin (firewall rules, routes, the Start with Windows task, the ADB folder) and why, what doesn't but runs with the same rights, and the `gh attestation verify` command right under it.
 
 ### Changed
@@ -19,6 +21,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - README, the privacy page and the website no longer say the usage stats are "on by default". They say what the app does: the first start asks, with Accept and Turn off, before anything is sent, and closing the question counts as Turn off. Nothing changed in the app.
 - README: the Quick start has two paths of the same weight, "Pick your CS2 regions (no phone)" and "Play on community servers through your phone". The phone is only asked for in the second. The setup page follows.
 - README, the region guide and llms.txt say in plain words how the region block works: one outbound Windows Firewall rule per game, for that game's exe only; it stays with the app closed, is read back every 30 seconds while the app is open, and comes out with Allow all or `--restore` without resetting Windows Firewall. The home page says the server picker works without a phone, a VPN or a Steam sign-in, in every language.
+- The guides on the website are now in four groups, in the same order everywhere: Server picker, Community servers over mobile data, Accounts and configs, and The app. No address changed.
+- README: the guides in the same four groups, and "Where it is in the code" says what the other pickers do, with a link to the comparison.
 - Usage stats rows with an install ID are now deleted after 90 days instead of 12 months. Counts added up for everyone, with no ID, stay. The notice at the first start, the README, the privacy page and the website say 90 days.
 
 ### Fixed
