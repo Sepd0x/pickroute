@@ -4611,7 +4611,7 @@
                                 <Button x:Name="DoorTourBtn" Click="DoorTour_Click" Content="{x:Static local:Texts.DoorTour}"/>
                                 <Button x:Name="DoorLaterBtn" Click="DoorLater_Click" Margin="0" Content="{x:Static local:Texts.TourLater}"/>
                             </StackPanel>
-                            <Button x:Name="DoorChooseBtn" DockPanel.Dock="Left" Style="{StaticResource LinkBtn}" Click="DoorChoose_Click" VerticalAlignment="Center"
+                            <Button x:Name="DoorChooseBtn" DockPanel.Dock="Left" Style="{StaticResource LinkBtn}" Click="DoorChoose_Click" Margin="-8,0,0,0" VerticalAlignment="Center"
                                     AutomationProperties.Name="Choose what shows">
                                 <TextBlock><Run Text="Choose what shows"/><Run x:Name="DoorChooseChev" Text="  &#xE70D;" FontFamily="{StaticResource Icons}" FontSize="10"/></TextBlock>
                             </Button>
