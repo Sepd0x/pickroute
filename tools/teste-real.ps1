@@ -4,7 +4,7 @@
 #   powershell -ExecutionPolicy Bypass -File tools\teste-real.ps1             phases 0 to 3, without the game
 #   powershell -ExecutionPolicy Bypass -File tools\teste-real.ps1 -Jogo       also Join a server in CS2 (left after 20 s)
 #   powershell -ExecutionPolicy Bypass -File tools\teste-real.ps1 -SoCodigo   phases 0 and 1 only, no UAC
-# It never types or reads sign-in secrets, changes no Steam profiles, CS2 configs or accounts, sends no stats (Turn off at the first start), uses its own data
+# It never types or reads sign-in secrets, changes no Steam profiles, CS2 configs or accounts, sends no stats (Don't send at the first start), uses its own data
 # folder in C:\Program Files\Pickroute teste, and ends with --restore and a check that no Firewall rule of the app is left.
 param([switch]$Jogo, [switch]$SoCodigo, [switch]$Site, [string]$Out, [string]$Exe, [switch]$Elevado)
 $ErrorActionPreference = 'Stop'
@@ -118,7 +118,7 @@ function Start-App([hashtable]$envs = @{}) {
   $script:App = [System.Diagnostics.Process]::Start($psi)
   $script:Win = Wait-For {
     foreach ($w in (Windows-Of $script:App.Id)) {
-      $off = ByName $w 'Turn off'; $acc = ByName $w 'Accept'
+      $off = ByName $w "Don't send"; $acc = ByName $w 'Send stats'
       if ($off -and $acc) { [void](Click $off); continue }   # the stats notice: nothing is sent
       if (ById $w 'NavRegions') { return $w }
     }

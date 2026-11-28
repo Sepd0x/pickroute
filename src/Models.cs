@@ -54,7 +54,7 @@ public sealed partial class Settings
     /// </summary>
     public int StatsNotice { get; set; }
     /// <summary>
-    /// 1.0.0: Settings > Send usage stats is off (or Turn off was picked in the first notice). Off: nothing is counted or sent and the
+    /// 1.0.0: Settings > Send usage stats is off (or Don't send, Turn off before 1.1.0, was picked in the first notice). Off: nothing is counted or sent and the
     /// install ID is kept. False (also in an older settings file, so everyone who accepted in the beta stays on) means on.
     /// </summary>
     public bool StatsOff { get; set; }

@@ -27,7 +27,7 @@ static class AvisoTests
             kept.Contains("Cloudflare") && kept.Contains("for 90 days") && !kept.Contains("12 months") && kept.Contains("Settings > Delete my stats") && kept.Contains("GitHub issues")
             && kept.Contains("data protection authority") && !kept.Contains("because you accept this notice") && kept.Contains("only to fix bugs"), kept);
         check("Aviso: o curto diz quando envia e que se pode desligar (nunca obrigatório)", !curto.Contains("required") && !curto.Contains("beta") && curto.Contains("every 30 minutes")
-            && curto.Contains("turn them off here or any time in Settings") && curto.Contains("Turn off sends nothing, and the app works the same.") && !curto.Contains("Quit"), "");
+            && curto.Contains("turn them off here or any time in Settings") && curto.Contains("Don't send means nothing is sent, and the app works the same.") && !curto.Contains("Quit"), "");
         check("Aviso: o curto nunca chama anónimo ao relatório com ID", !curto.Contains("anonymous", StringComparison.OrdinalIgnoreCase), "");
         // cada categoria da lista de antes tem a sua palavra no curto
         var sent = linhas.First(l => l.StartsWith("Sent: "));
@@ -42,12 +42,12 @@ static class AvisoTests
         check("Aviso: a lista inteira tem os 7 pontos", lista.Length == 7 && lista.All(l => l.StartsWith("•  ")), lista.Length.ToString());
         check("Aviso: cada ponto da lista está no texto de antes", lista.All(Telemetry.NoticeText.Contains), "");
         var app = Src("App.xaml.cs");
-        check("Aviso: a janela leva a lista inteira em See the full list", app.Contains("Loc.T(\"Accept\"), Loc.T(\"Turn off\"), more: Telemetry.NoticeList"), "");
+        check("Aviso: a janela leva a lista inteira em See the full list", app.Contains("Loc.T(\"Send stats\"), Loc.T(\"Don't send\"), more: Telemetry.NoticeList, even: true"), "");
         var xaml = Src("Views", "NoticeWindow.xaml");
         var cs = Src("Views", "NoticeWindow.xaml.cs");
         check("Aviso: o botão See the full list mostra e esconde a lista", xaml.Contains("Content=\"See the full list\"") && xaml.Contains("x:Name=\"MoreText\"")
             && cs.Contains("MoreText.Text = Loc.T(more") && cs.Contains("\"Hide the full list\""), "");
-        check("Aviso: Accept e Turn off (Enter aceita, Escape desliga; nenhum fecha a app)", xaml.Contains("x:Name=\"OkBtn\"") && xaml.Contains("IsDefault=\"True\"")
+        check("Aviso: os outros avisos guardam o OK com o Enter e o Escape no outro botão (o das estatísticas tira o Enter no código, EstatisticasGTests)", xaml.Contains("x:Name=\"OkBtn\"") && xaml.Contains("IsDefault=\"True\"")
             && xaml.Contains("x:Name=\"OtherBtn\"") && xaml.Contains("IsCancel=\"True\"") && cs.Contains("void Other_Click(object sender, RoutedEventArgs e) { Accepted = false; Close(); }"), "");
 
         // quem aceitou o aviso 3 (beta.10) vê o curto uma vez mais, com o que mudou e só isso

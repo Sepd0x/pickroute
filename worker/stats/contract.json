@@ -32,6 +32,7 @@
     "sess": ["lt5", "5_15", "15_30", "30_60", "1_2h", "gt2h"],
     "st": ["lt1", "1_2", "2_4", "4_8", "gt8"],
     "tp": ["lt10", "10_30", "30_60", "1_3m", "gt3m"],
+    "tr": ["lt2", "2_10", "10_30", "30_120", "gt120"],
     "start": ["auto", "hand"],
     "upd": ["seen", "accepted", "declined", "failed", "done"],
     "chg": ["air", "data", "retry"],

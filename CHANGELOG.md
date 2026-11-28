@@ -5,6 +5,12 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- docs/TELEMETRY.md: every field and counter the usage stats can send, one line each, with what it is and an example, for the report, the 5-minute signal, the setup report and Delete my stats. A test checks it against the app's code, so it can't fall behind. README > Telemetry and the safety guide on the website link to it.
+
+- Settings > Privacy > See what is sent: shows the next usage stats report, the 5-minute signal and the setup report exactly as they would go out now (made by the same code that sends them, read only), and when the last report went. With the stats off it says nothing is sent and shows what would be. Opening it sends nothing.
+
+- Usage stats: one more counter, sent once per install: how long from the first start until the first region rule, in rough bands (under 2 minutes, 2 to 10, 10 to 30, 30 to 120, more), the same way the time until Protected is sent. Only installs whose stats were on from their first start send it; it is listed in the notice's full list and in README > Telemetry. The stats dashboard shows it next to the day the regions were picked.
+
 - README: "Where it is in the code", a table of what the app promises and the file and function that do it (the region rule, the 30-second check, undo, updates, usage stats, the Steam sign-in, Start with Windows). The region guide on the website, in every language, and llms.txt have the same links.
 
 - The notification area icon's menu now changes CS2's regions without opening the window: it says how many regions CS2 can play in, and has Closest 3, your continent only, your saved CS2 presets and Allow all (block off). They do exactly what the same buttons on the Regions page do, with the same checks and messages; a message shows as a Windows notification while the window is closed. Closest 3 measures the ping first when it wasn't measured yet. Regions in the menu still opens the page.
@@ -18,10 +24,11 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - README and the safety guide: "What needs administrator", a table of what needs admin (firewall rules, routes, the Start with Windows task, the ADB folder) and why, what doesn't but runs with the same rights, and the `gh attestation verify` command right under it.
 
 ### Changed
+- The usage stats question at the first start now has two buttons of the same weight, Send stats and Don't send (they were Accept, in blue and taken by Enter, and Turn off). Neither is picked for you: Enter presses neither, and Esc or closing the question still means Don't send. What is sent doesn't change, so anyone who already answered isn't asked again. README, the privacy page, llms.txt and the website say the new names.
 - A new install that picks "Pick my regions" at the first start leaves the phone features off: the app doesn't look for a phone (adb or an iPhone on USB), doesn't measure the phone's connection and doesn't ask api.ipify.org, icanhazip.com, checkip.amazonaws.com or ipwho.is for your IP, which before happened every 90 seconds also with only Regions in use. Opening Connection, Servers or Phone setup, or turning protection on, turns them back on at once, without a restart. If you already have the app, nothing changes: everything stays on.
 - Website: the home page's title, in every language, is "Pickroute: CS2 server picker and mobile data IP changer" (it led with "IP ban bypass"). The README's tagline says the same two things, the server picker first. The CS2 IP ban guide stays.
 - The usage stats' legal basis is your consent (GDPR art. 6(1)(a)), which is what the app does since 1.0.0: it asks before it sends anything. README, the privacy page and the safety guide say so.
-- README, the privacy page and the website no longer say the usage stats are "on by default". They say what the app does: the first start asks, with Accept and Turn off, before anything is sent, and closing the question counts as Turn off. Nothing changed in the app.
+- README, the privacy page and the website no longer say the usage stats are "on by default". They say what the app does: the first start asks, with Send stats and Don't send, before anything is sent, and closing the question counts as Don't send.
 - README: the Quick start has two paths of the same weight, "Pick your CS2 regions (no phone)" and "Play on community servers through your phone". The phone is only asked for in the second. The setup page follows.
 - README, the region guide and llms.txt say in plain words how the region block works: one outbound Windows Firewall rule per game, for that game's exe only; it stays with the app closed, is read back every 30 seconds while the app is open, and comes out with Allow all or `--restore` without resetting Windows Firewall. The home page says the server picker works without a phone, a VPN or a Steam sign-in, in every language.
 - The guides on the website are now in four groups, in the same order everywhere: Server picker, Community servers over mobile data, Accounts and configs, and The app. No address changed.

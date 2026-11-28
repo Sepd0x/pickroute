@@ -180,7 +180,7 @@ function renderJourney() {
       ${j.end.length ? `<ol class="steps end">${j.end.map(step).join('')}</ol>` : ''}`
     : `<ol class="steps">${j.steps.map(step).join('')}</ol>`;
   $('#journey').innerHTML = `<h2>Depois de instalar</h2><p class="lead">${esc(j.text)}</p>${body}
-    ${j.note ? `<p class="note">${esc(j.note)}</p>` : ''}${j.doors ? `<p class="note">${esc(j.doors)}</p>` : ''}${j.regionsWhen ? `<p class="note">${esc(j.regionsWhen)}</p>` : ''}`;
+    ${j.note ? `<p class="note">${esc(j.note)}</p>` : ''}${j.doors ? `<p class="note">${esc(j.doors)}</p>` : ''}${j.regionsWhen ? `<p class="note">${esc(j.regionsWhen)}</p>` : ''}${j.regionsMinutes ? `<p class="note">${esc(j.regionsMinutes)}</p>` : ''}`;
 }
 // 27 Nov. 2026: the whole way, from the site to coming back, in three blocks that are never divided by each other (different bases)
 function renderPath() {

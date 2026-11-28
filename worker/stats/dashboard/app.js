@@ -754,6 +754,7 @@
       ${box('Jitter de receção', 'ms', [['e', 'cs2.jitterDown']], linkTab(C.jitterDown), 's4')}
       ${box('Mensagens atrasadas e pacotes perdidos', 'por partida', [['e', 'cs2.late'], ['e', 'cs2.loss']], `<h3>Mensagens atrasadas</h3>${bandBl(C.late, 'Sem partidas.')}<h3>Pacotes perdidos</h3>${bandBl(C.loss, 'Sem partidas.')}`, 's4')}
       ${box('Regiões mais bloqueadas', `instalações-dia que bloqueiam cada datacenter da Valve · de ${N(C.regionsDen)}`, [['e', 'cs2.regions']], C.regions.length ? `<div class="envg">${[C.regions.slice(0, Math.ceil(C.regions.length / 2)), C.regions.slice(Math.ceil(C.regions.length / 2))].filter((p) => p.length).map((p) => `<div>${bl(p.map((r) => [`${r.code} · ${r.name}`, r.n]), { max: Math.max(1, ...C.regions.map((r) => r.n)), fmt: (v) => (C.regionsDen >= 10 ? `${Math.round((100 * v) / C.regionsDen)}%` : `${v} de ${C.regionsDen}`) })}</div>`).join('')}</div>` : empty('Ninguém bloqueou regiões no período.'), 's12')}
+      ${R.sessions.toRegions ? box('Do 1.º arranque à 1.ª região', 'por instalação, uma vez · 1.1.0 ou mais nova', [['e', 'sessions.toRegions']], bandBl(R.sessions.toRegions, 'Nenhuma instalação nova escreveu a regra das regiões no período (só a 1.1.0 ou mais nova manda isto).'), 's4') : ''}
     </div>`;
   }
 

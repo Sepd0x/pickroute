@@ -151,7 +151,7 @@ static class SecurityTests
                 check("API key: o .prev da beta.7 também perde o texto", !File.ReadAllText(b7).Contains("CHAVEB7") && !File.ReadAllText(b7 + ".prev").Contains("CHAVEB7"));
             }
 
-            // beta.8 (o195): estatísticas com aviso antes da app abrir. Desde a 1.0.0 já não são obrigatórias: Accept ou Turn off, e a app abre nos dois
+            // beta.8 (o195): estatísticas com aviso antes da app abrir. Desde a 1.0.0 já não são obrigatórias: Send stats ou Don't send (Accept ou Turn off até à 1.1.0), e a app abre nos dois
             {
                 var tf = Path.Combine(tmp, "telemetry.json");
                 (string, string, Dictionary<string, int>) Now() => ("cs2open", "none", new());
@@ -218,7 +218,7 @@ static class SecurityTests
                 check("Telemetria: o texto do Settings não chama anónimo ao relatório com ID", File.ReadAllText(Path.Combine(Repo(), "src", "MainWindow.xaml"))
                     is var xs && xs.Contains("Text=\"A random ID made for this install, with no name") && !xs.Contains("required while the app is in beta") && !xs.Contains("Anonymous usage stats"));
                 check("Telemetria: o aviso diz o que vai e o que nunca vai", n.Contains("random ID made for this install") && n.Contains("Delete my stats") && n.Contains("country") && n.Contains("errors")
-                    && n.Contains("Never IPs, servers, accounts") && n.Contains("Turn off sends nothing"));
+                    && n.Contains("Never IPs, servers, accounts") && n.Contains("Don't send means nothing is sent"));
             }
 
             // o192 (beta.8): o instalador. Oferecido só quando a pasta da app é o problema; copia o próprio exe e o SRT_Dados sem links

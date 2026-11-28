@@ -54,6 +54,7 @@ export const DEFINITIONS = {
   retention_d1: 'New installs of the last 30 days whose day 1 is over that were open again on day 1 (the day after the first day).',
   retention_d7: 'New installs of the last 30 days whose day 13 is over that were open again on day 7 to 13 (a fixed window, so older cohorts get no extra days).',
   retention_d30: 'New installs of the last 60 days whose day 36 is over that were open again on day 30 to 36 (a fixed week a month on, like retention_d7). The brief reads 60 days, so the base is the installs of days 37 to 59 ago.',
+  regions_minutes: 'Installs of 1.1.0 or newer whose stats were on from their first start send, once, the minutes from that start to their first region rule, in bands: under 2, 2 to 10, 10 to 30, 30 to 120, more (tr_). Counts per band for the same windows as regions_when; an older install sends none, so the sum can be under regions.n.',
   regions_when: 'Of the installs that picked regions within their first 7 days (funnel.activation.regions), how many first had regions off on day 0 (the day they installed), day 1 and day 2 to 6. Days, not hours: the counters are stored by day, never by time.',
   d7: 'The last 7 complete days (to yesterday, today left out); prev7 the 7 days before them. Today is compared with yesterday and last week at the same time.',
   dod_abs: 'Today so far minus yesterday at the same time (absolute).',
@@ -212,7 +213,9 @@ export function buildBrief({ S, L = null, G = null, GH = { days: [] }, tables = 
   // The Regions door and the matches played by any door, per window (installs, not matches)
   const doorOf = (list) => ({ regions: door(list, 'regions', () => 0), regions_match: door(list, 'regions_match', () => 0), played: door(list, 'played', (c) => c.steps[3]), activated: door(list, 'activated', (c) => c.steps[2]),
     // 28 Nov. 2026 (package I): the day of the first regions, null when no cohort row has it (a summary from before)
-    regions_when: list.some((c) => Array.isArray(c.regions_when)) ? [0, 1, 2].map((q) => list.reduce((s, c) => s + (Array.isArray(c.regions_when) ? c.regions_when[q] || 0 : 0), 0)) : null });
+    regions_when: list.some((c) => Array.isArray(c.regions_when)) ? [0, 1, 2].map((q) => list.reduce((s, c) => s + (Array.isArray(c.regions_when) ? c.regions_when[q] || 0 : 0), 0)) : null,
+    // 1.1.0 (plan G4): the minutes to the first region rule in bands, null when no cohort row has them (a summary from before)
+    regions_minutes: list.some((c) => Array.isArray(c.regions_minutes)) ? [0, 1, 2, 3, 4].map((q) => list.reduce((s, c) => s + (Array.isArray(c.regions_minutes) ? c.regions_minutes[q] || 0 : 0), 0)) : null });
   const dC = doorOf(cC), dCP = doorOf(cCP), d7r = doorOf(c7);
   const c60 = cohIn(addD(today, -59), today);
   const retOf = (k, list = c30, days = 30) => { const l = list.filter((c) => c[k]); const den = l.reduce((s, c) => s + c[k].n, 0), num = l.reduce((s, c) => s + c[k].back, 0);
@@ -270,7 +273,7 @@ export function buildBrief({ S, L = null, G = null, GH = { days: [] }, tables = 
       ip_changed: { n: cC.reduce((s, c) => s + c.ip_changed, 0), of: sC[1] }, biggest_drop: biggest,
       // The other door and the end by either door, installs of each window (closed, the one before, running)
       regions: { n: dC.regions, match: dC.regions_match, of_first: sC[0] ? r3(dC.regions / sC[0]) : null, prev_n: dCP.regions, running_n: d7r.regions, running_match: d7r.regions_match,
-        when: dC.regions_when, running_when: d7r.regions_when },
+        when: dC.regions_when, running_when: d7r.regions_when, minutes: dC.regions_minutes, running_minutes: d7r.regions_minutes },
       played: { n: dC.played, of_first: sC[0] ? r3(dC.played / sC[0]) : null, prev_n: dCP.played, running_n: d7r.played },
       activated: { n: dC.activated, of_first: sC[0] ? r3(dC.activated / sC[0]) : null, prev_n: dCP.activated, running_n: d7r.activated } },
     // The first start's question and the door picked, among the new installs of the view (null until an install sends them)

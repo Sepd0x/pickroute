@@ -23,8 +23,8 @@ static class TesteRealTests
         check("Teste real: o --restore do teste fecha a sua cópia e repõe o Start with Windows da instalação real",
             ps.Contains("if (-not $r.HasExited) { try { $r.Kill()") && ps.Contains("$taskFile = Save-Task") && ps.Contains("Put-Task $taskFile")
             && !ps.Contains("WaitForExit(120000)"), "");
-        check("Teste real: o aviso das estatísticas responde Turn off (nada é enviado) e o jogo só com -Jogo",
-            ps.Contains("ByName $w 'Turn off'") && ps.Contains("if ($Jogo -and $rows -gt 0)"), "");
+        check("Teste real: o aviso das estatísticas responde Don't send (nada é enviado) e o jogo só com -Jogo",
+            ps.Contains("ByName $w \"Don't send\"") && ps.Contains("if ($Jogo -and $rows -gt 0)"), "");
         check("Teste real: os botões que carrega existem na janela",
             new[] { "TurnOnBtn", "TurnOffBtn", "ChangeIpBtn", "EgressIp", "SideState", "PhoneState", "QueryBtn", "ServerList", "OptStreamer", "NavSettings", "DoorLaterBtn", "TourSkipBtn" }
                 .All(id => ps.Contains($"'{id}'") && File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml")).Contains($"x:Name=\"{id}\"")), "");

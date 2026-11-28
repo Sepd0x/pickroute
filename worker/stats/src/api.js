@@ -105,6 +105,8 @@ const BANDS = {
   drop: [['0', '0'], ['1', '1'], ['2', '2'], ['3p', '3+']],
   data: [['lt250m', '<250 MB'], ['250_500m', '250-500'], ['500m_1g', '0,5-1 GB'], ['1_2g', '1-2 GB'], ['gt2g', '>2 GB']],
   tp: [['lt10', '<10 s'], ['10_30', '10-30 s'], ['30_60', '30-60 s'], ['1_3m', '1-3 min'], ['gt3m', '>3 min']],
+  // 1.1.0 (plan G4): minutes from the first start to the first region rule, sent once per install (tr_)
+  tr: [['lt2', '<2 min'], ['2_10', '2-10 min'], ['10_30', '10-30 min'], ['30_120', '30 min-2 h'], ['gt120', '>2 h']],
 };
 // v4: the counters read per install-day (funnel, cohorts, real or automated, per day, per version, list sizes); every other one is
 // summed by D1 (summary's sums 'sql')
@@ -112,7 +114,7 @@ const INSTALL_NAMES = ['first_start', 'accounts', 'net_dc', 'app_start', 'crash'
   'm_valve_lag', 'm_comm_lag', 'unclean_exit', 'leak_ok', 'leak_bad', 'log_error', 'upd_failed', 'rep_exit', 'cable_hint', 'cs2_start', 'upd_done', 'join', 'm_home', ...SIZES];
 // beta.13 (10 Nov, onboarding): the first-run tour (tour_shown, tour_skip_<stop>, tour_done, tour_setup), Phone setup's own ADB
 // download (adb_auto, adb_ok, adb_fail) and the Regions note (pitch_shown), per install for the funnel
-const INSTALL_GLOBS = ['tp_*', 'phone_*', 'chk_*', 'data_*', 'age_*', 'tour_*', 'adb_*', 'pitch_*'];
+const INSTALL_GLOBS = ['tp_*', 'tr_*', 'phone_*', 'chk_*', 'data_*', 'age_*', 'tour_*', 'adb_*', 'pitch_*'];
 // Phone setup steps (PhoneSetup.Key of PhoneStep, contract.setup), in the app's order, with the dashboard's label
 const SETUP_LABEL = { noadbtool: 'Sem ADB', adbfailed: 'ADB falhou', nousb: 'Sem cabo USB', usbdrivererror: 'Driver USB', nousbdebugging: 'Depuração USB desligada',
   unauthorized: 'Depuração por autorizar', offline: 'Telemóvel offline', tetheroff: 'Tethering desligado', wifion: 'Wi-Fi do telemóvel ligado', pconphone: 'PC no telemóvel', done: 'Pronto' };
@@ -467,6 +469,8 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
   const sessions = {
     starts: C('app_start'), auto: C('start_auto'), hand: C('start_hand'), unclean: C('unclean_exit'), crashes: C('crash'),
     len: bandRows('sess', (b) => ({ n: C(`sess_${b}`) })), startup: bandRows('st', (b) => ({ n: C(`st_${b}`) })), toProtected: bandRows('tp', (b) => ({ n: C(`tp_${b}`) })),
+    // 1.1.0 (plan G4): minutes from the first start to the first region rule, once per install (tr_), installs not sessions
+    toRegions: bandRows('tr', (b) => ({ n: C(`tr_${b}`) })),
   };
   const updates = { seen: C('upd_seen'), accepted: C('upd_accepted'), done: C('upd_done'), declined: C('upd_declined'), failed: C('upd_failed') };
   const scroll = {};
@@ -880,6 +884,8 @@ function v4Blocks({ now, today, since, prevSince, okAll, inWin, seen, errors, er
     members.push({
       d0, phone, prot, match, region,
       regDay: regAt ? Math.round((Date.parse(regAt.day + 'T00:00:00Z') - Date.parse(d0 + 'T00:00:00Z')) / 864e5) : null,
+      // 1.1.0 (plan G4): the band of minutes from the first start to the first region rule (tr_), when the app sends it
+      regMin: BANDS.tr.map(([b]) => b).find((b) => sum(`tr_${b}`) > 0) ?? null,
       // Reached the end by either door: the phone with Protected, or regions picked
       activated: (phone && prot) || region,
       ipNew: sum('ip_changed') > 0, ipSame: sum('ip_same') + sum('ip_no_network') > 0,
@@ -923,6 +929,8 @@ function v4Blocks({ now, today, since, prevSince, okAll, inWin, seen, errors, er
       regions: { n: ms.filter((m) => m.region).length, match: ms.filter((m) => m.region && m.match).length },
       // 28 Nov. 2026 (package I): of those, how many first had regions off on day 0, day 1 and day 2 to 6
       regions_when: [ms.filter((m) => m.regDay === 0).length, ms.filter((m) => m.regDay === 1).length, ms.filter((m) => m.regDay >= 2).length],
+      // 1.1.0 (plan G4): the same in minutes, one count per tr_ band (only installs of 1.1.0 or newer send it)
+      regions_minutes: BANDS.tr.map(([b]) => ms.filter((m) => m.regMin === b).length),
       played: ms.filter((m) => m.match).length, activated: ms.filter((m) => m.activated).length,
       ip_changed: { n: ms.filter((m) => m.phone && m.ipNew).length, of: c[1], same_only: ms.filter((m) => m.phone && !m.ipNew && m.ipSame).length },
       d1: { n: d1.length, back: d1.filter((m) => m.d1).length }, d7: { n: d7.length, back: d7.filter((m) => m.d7).length },
@@ -939,7 +947,7 @@ function v4Blocks({ now, today, since, prevSince, okAll, inWin, seen, errors, er
     // The Phone setup step at open of the installs that never got the phone up, per day (the brief's top step)
     const setup = {};
     for (const m of byD0[d0]) if (m.bucket === 0) for (const s of m.open) setup[s] = (setup[s] || 0) + 1;
-    return { day: d0, n: a.n, steps: a.steps.map((s) => s.n), ip_changed: a.ip_changed.n, regions: a.regions.n, regions_match: a.regions.match, regions_when: a.regions_when, played: a.played, activated: a.activated, d1: a.d1.n ? a.d1 : null, d7: a.d7.n ? a.d7 : null, d30: a.d30.n ? a.d30 : null, buckets: a.buckets, immature: a.immature, setup };
+    return { day: d0, n: a.n, steps: a.steps.map((s) => s.n), ip_changed: a.ip_changed.n, regions: a.regions.n, regions_match: a.regions.match, regions_when: a.regions_when, regions_minutes: a.regions_minutes, played: a.played, activated: a.activated, d1: a.d1.n ? a.d1 : null, d7: a.d7.n ? a.d7 : null, d30: a.d30.n ? a.d30 : null, buckets: a.buckets, immature: a.immature, setup };
   });
   const segOf = (k) => {
     const m = {};

@@ -25,7 +25,7 @@ static class TelemetryTests
             All("ping", ints, Telemetry.PingBand) && All("jit", ints, Telemetry.JitterBand) && All("loss", ints, Telemetry.LossBand)
             && All("late", ints.Select(i => i / 10.0), Telemetry.LateBand), "");
         check("Contrato: as bandas de tempo estão no contrato",
-            All("sess", secs, Telemetry.SessionBand) && All("st", secs.Select(s => s / 60), Telemetry.StartupBand) && All("tp", secs, Telemetry.ProtectedBand)
+            All("sess", secs, Telemetry.SessionBand) && All("st", secs.Select(s => s / 60), Telemetry.StartupBand) && All("tp", secs, Telemetry.ProtectedBand) && All("tr", secs, Telemetry.RegionBand)
             && All("chgt", secs.Select(s => s / 30), Telemetry.ChangeBand), "");
         check("Contrato: tentativas, quedas e dados móveis estão no contrato",
             All("chga", ints, Telemetry.AttemptsBand) && All("drop", ints, Telemetry.DropsBand)
