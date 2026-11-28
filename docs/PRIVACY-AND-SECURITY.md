@@ -16,7 +16,8 @@ There's no account and no server of ours that sees your IPs. The app talks to th
 | api.steampowered.com | Regions (Valve's relay list, no key); bans and profiles if you add a Steam Web API key; Profiles sign-in | The key in the request, if you added one; your Steam login and the password encrypted with Steam's own key, only when you sign in on the Profiles page |
 | steamcommunity.com, login.steampowered.com, Steam's picture servers (`*.steamstatic.com`) | Account profiles, avatars and bans; profile changes on the Profiles page | Public profile requests; for accounts you signed in to on Profiles, that account's Steam session |
 | dl.google.com | The ADB phone tool: Phone setup downloads it by itself when you open it (not for an iPhone, and not while the PC is on the phone's mobile data, where it waits for Install); Install on the Phone page does it too | A normal download |
-| api.github.com, github.com | Update check, once a day (can be turned off) | A normal request; release files come from GitHub's download servers |
+| stats.cs2ipchanger.workers.dev (the same Worker) | Update check, once a day at most, since 1.1.0 (can be turned off, and its count too: Settings > Count my daily update check) | `GET /v1/latest?ch=stable` or `ch=test`, with no version, ID, body or cookies. It answers with the newest tags and counts the request per UTC day and channel; no IP, country or version is kept ([Update check](#the-update-check)) |
+| api.github.com, github.com | Update check when the count is off, once a week, when you check by hand or when our server doesn't answer; the update's download always | A normal request; release files come from GitHub's download servers |
 | stats.cs2ipchanger.workers.dev (Cloudflare Worker, source in [`worker/stats`](../worker/stats)) | Usage stats with a random install ID and no name, only if you accept them at the first start (the question comes before anything is sent; Don't send there or Settings > Send usage stats any time) | What's listed in [Telemetry](../README.md#telemetry). Never IPs, servers, accounts or names |
 | stats.cs2ipchanger.workers.dev, from the website (not the app) | Each page of the website you open, and a click on Download. Never with Do Not Track or Global Privacy Control on | The page, the name of the site you came from, visit or Download, and the country Cloudflare works out, added into counts per day. No cookies, no ID, no IP |
 
@@ -28,11 +29,19 @@ DNS: names like `ipwho.is` are looked up by Windows' normal DNS, which is your h
 
 - **Who keeps them:** the author of this project (Sepd0x on GitHub). Contact: [GitHub issues](https://github.com/Sepd0x/pickroute/issues) (don't paste your install ID there).
 - **What for:** finding and fixing bugs and making the app better. Never sold, shared or used for ads.
-- **Legal basis:** your consent (GDPR art. 6(1)(a)). The app asks before it sends anything, you can change your answer any time in Settings > Send usage stats, and Delete my stats removes what was kept. Off, nothing is sent and nothing is counted.
+- **Legal basis:** your consent (GDPR art. 6(1)(a)). The app asks before it sends anything, you can change your answer any time in Settings > Send usage stats, and Delete my stats removes what was kept. Off, nothing is sent and nothing is counted (the update check is apart: [The update check](#the-update-check)).
 - **Where:** Cloudflare (Workers and D1) processes and stores them for the project.
 - **How long:** rows with an install ID are deleted after 90 days. Counts added up for everyone with no ID (the click map, the setup report, the website counter) stay.
 - **Your rights:** Settings > Delete my stats deletes everything kept under your ID at once. For anything else (what is kept, a correction), open an issue. You can also complain to your data protection authority (in Portugal, the CNPD).
 - **The website** counts visits and Download clicks with no cookies and no ID, only as counts per day, and sends nothing with Do Not Track or Global Privacy Control on. GitHub Pages, which hosts it, keeps its own logs.
+
+## The update check
+
+- **What:** The update check asks our server for the latest version once a day, at most. We count those requests per day and channel, keep no IP and no ID, and you can turn the count off (Settings > Count my daily update check) or the whole check off. It is not part of the usage stats, so Don't send doesn't stop it; field by field in [TELEMETRY.md](TELEMETRY.md#update-check).
+- **Why our server:** GitHub's API allows 60 requests an hour per IP, and mobile data puts many people behind one IP. The count is the second use, said here and in the first start's question.
+- **Legal basis:** legitimate interest (GDPR art. 6(1)(f)). The weighing: an added-up count of a request the app already makes, with no identifier, with its own switch, against knowing how many people use the app. For the ePrivacy rules (art. 5(3)), the app reads nothing from your PC for it beyond the channel (stable or test), which the check needs.
+- **Who is counted:** new installs, and installs from before 1.1.0 whose usage stats were on. One that had said Don't send keeps the count off.
+- **Kept:** one number per UTC day and channel, for as long as the other added-up counts. Nothing per request, so there is nothing to delete per install.
 
 ## What stays on your PC
 

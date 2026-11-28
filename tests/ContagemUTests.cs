@@ -1,0 +1,195 @@
+#nullable enable
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using SRT;
+using SRT.Core;
+
+// 28 nov., pacote U (publish/plano-28nov/U-contagem.md): a procura de atualizações automática passa pelo Worker do projeto, que conta
+// os pedidos por dia e canal, sem ID, sem IP e sem versão. A app manda só o canal, valida as tags, recusa versão igual ou mais velha e
+// monta os endereços do GitHub; à mão, uma vez por semana, com o contador desligado ou com o Worker em baixo vai ao GitHub sem contar.
+// Interruptor "Count my daily update check": ligado em instalações novas e com as estatísticas ligadas, desligado em quem já tinha a app
+// e disse Don't send. Aqui nenhum pedido sai do PC: o Worker é um handler falso e o GitHub uma função falsa.
+static class ContagemUTests
+{
+    static string Repo => SecurityTests.Repo();
+    static string Read(params string[] p) => File.ReadAllText(Path.Combine(new[] { Repo }.Concat(p).ToArray())).Replace("\r\n", "\n");
+
+    /// <summary>Um Worker falso: guarda cada pedido tal como chegou e responde o que lhe mandarem.</summary>
+    sealed class FakeWorker : HttpMessageHandler
+    {
+        public readonly List<(string Method, string Url, string[] Headers, bool Body, string Ua)> Seen = new();
+        public Func<HttpResponseMessage> Answer = () => Json("{\"stable\":\"v99.0.0\",\"test\":\"v99.1.0-beta.1\"}");
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct)
+        {
+            Seen.Add((r.Method.Method, r.RequestUri!.AbsoluteUri, r.Headers.Select(h => h.Key).ToArray(), r.Content != null, r.Headers.UserAgent.ToString()));
+            return Task.FromResult(Answer());
+        }
+    }
+
+    static HttpResponseMessage Json(string body, HttpStatusCode code = HttpStatusCode.OK, string type = "application/json") =>
+        new(code) { Content = new StringContent(body, Encoding.UTF8, type) };
+
+    const string W = Updater.WorkerBase;
+
+    public static void Run(Action<string, bool, string> check)
+    {
+        var now = new DateTime(2026, 12, 1, 12, 0, 0);
+        var gh = new Updater.Release("99.0.0", "v99.0.0", "https://github.com/Sepd0x/pickroute/releases/tag/v99.0.0", "x", "x");
+        int ghCalls = 0;
+        Task<Updater.Release> Github(bool test, CancellationToken ct) { ghCalls++; return Task.FromResult(gh); }
+        Settings S(bool count = true, DateTime? lastGh = null, bool on = true, bool test = false) =>
+            new() { CheckUpdates = on, CountUpdateCheck = count, LastGithubCheck = lastGh ?? now.AddDays(-2), TestVersions = test };
+
+        // ---- o pedido, letra a letra: GET, só ?ch=, nada de versão, ID, corpo, cookies ou cabeçalhos extra
+        check("U: o URL é exatamente o do Worker com ?ch=stable", Updater.LatestUrl(W, false) == "https://stats.cs2ipchanger.workers.dev/v1/latest?ch=stable", Updater.LatestUrl(W, false));
+        check("U: o canal de teste é ?ch=test", Updater.LatestUrl(W, true) == "https://stats.cs2ipchanger.workers.dev/v1/latest?ch=test", "");
+        var w = new FakeWorker();
+        var r1 = MainWindow.RunCheck(S(), false, now, W, w, Github).Result!;
+        var (method, url, heads, body, ua) = w.Seen.Single();
+        check("U: a procura automática pergunta ao Worker (e conta)", r1.Worker && ghCalls == 0 && r1.Release?.Version == "99.0.0", $"{r1.Worker} {ghCalls}");
+        check("U: o pedido é um GET ao URL exato, com a query só com ch", method == "GET" && url == Updater.LatestUrl(W, false)
+            && new Uri(url).Query == "?ch=stable", url);
+        check("U: sem corpo e sem cabeçalhos além do User-Agent constante (sem versão)", !body && heads.SequenceEqual(new[] { "User-Agent" }) && ua == AppIds.UserAgent
+            && !ua.Contains(AppInfo.Version), string.Join(",", heads) + " " + ua);
+        check("U: o URL nunca leva a versão da app", !url.Contains(AppInfo.Version) && !url.Contains("1.0.1") && !url.Contains("version"), url);
+        // teste de literal: o URL só se faz em LatestUrl, a partir do endereço e do canal, sem a versão
+        var upd = Read("src", "Core", "Updater.cs");
+        var lu = upd[upd.IndexOf("public static string LatestUrl(", StringComparison.Ordinal)..];
+        lu = lu[..lu.IndexOf('\n')];
+        check("U: literal: LatestUrl só tem o endereço e o canal (nada de Version)", lu.Contains("\"/v1/latest?ch=\"") && !lu.Contains("Version") && !lu.Contains("AppInfo"), lu);
+        check("U: literal: só um sítio no código monta /v1/latest", System.Text.RegularExpressions.Regex.Matches(upd, "/v1/latest").Count == 3   // a doc, o resumo de LatestUrl e o próprio
+            && Directory.GetFiles(Path.Combine(Repo, "src"), "*.cs", SearchOption.AllDirectories).Where(f => !f.Contains(Path.DirectorySeparatorChar + "bin") && !f.Contains(Path.DirectorySeparatorChar + "obj") && !f.EndsWith("Updater.cs"))
+                .All(f => !File.ReadAllText(f).Contains("/v1/latest")), "");
+        check("U: a ligação ao Worker não guarda cookies nem segue redirecionamentos", upd.Contains("new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }"), "");
+
+        // ---- zero pedidos ao Worker: contador desligado, procura desligada, à mão, sem procura ao GitHub há uma semana
+        w = new FakeWorker(); ghCalls = 0;
+        var off = MainWindow.RunCheck(S(count: false), false, now, W, w, Github).Result!;
+        check("U: contador desligado: zero pedidos ao Worker, vai ao GitHub", w.Seen.Count == 0 && ghCalls == 1 && !off.Worker, $"{w.Seen.Count} {ghCalls}");
+        w = new FakeWorker(); ghCalls = 0;
+        var none = MainWindow.RunCheck(S(on: false), false, now, W, w, Github).Result;
+        check("U: procura desligada: zero pedidos ao Worker e ao GitHub", none == null && w.Seen.Count == 0 && ghCalls == 0, "");
+        w = new FakeWorker(); ghCalls = 0;
+        var nullCount = new Settings { CheckUpdates = true, CountUpdateCheck = null, LastGithubCheck = now.AddDays(-1) };
+        MainWindow.RunCheck(nullCount, false, now, W, w, Github).Wait();
+        check("U: contador por decidir (null) conta como desligado", w.Seen.Count == 0 && ghCalls == 1, "");
+        w = new FakeWorker(); ghCalls = 0;
+        MainWindow.RunCheck(S(), true, now, W, w, Github).Wait();
+        check("U: à mão (os interruptores, force): vai ao GitHub e não conta", w.Seen.Count == 0 && ghCalls == 1, "");
+        w = new FakeWorker(); ghCalls = 0;
+        var week = S(lastGh: now.AddDays(-7).AddMinutes(-1));
+        MainWindow.RunCheck(week, false, now, W, w, Github).Wait();
+        check("U: uma vez por semana a automática vai ao GitHub, e marca a data", w.Seen.Count == 0 && ghCalls == 1 && week.LastGithubCheck == now, "");
+        w = new FakeWorker(); ghCalls = 0;
+        MainWindow.RunCheck(week, false, now.AddHours(25), W, w, Github).Wait();
+        check("U: no dia seguinte volta ao Worker", w.Seen.Count == 1 && ghCalls == 0, "");
+        w = new FakeWorker(); ghCalls = 0;
+        var fresh = new Settings { CheckUpdates = true, CountUpdateCheck = true };
+        MainWindow.RunCheck(fresh, false, now, W, w, Github).Wait();
+        check("U: nunca perguntou ao GitHub: a primeira vai ao GitHub", w.Seen.Count == 0 && ghCalls == 1 && fresh.LastGithubCheck == now, "");
+        check("U: uma data do futuro não deixa ir ao Worker", !Updater.ViaWorker(false, true, W, now.AddDays(3), now), "");
+        w = new FakeWorker(); ghCalls = 0;
+        MainWindow.RunCheck(S(), false, now, null, w, Github).Wait();
+        check("U: sem Worker nesta build (Debug, testes): GitHub", w.Seen.Count == 0 && ghCalls == 1, "");
+        check("U: os testes e as builds Debug nunca usam o Worker verdadeiro", Updater.WorkerInUse != Updater.WorkerBase
+            && upd.Contains("#if DEBUG || PRIVADO") && upd.Contains("\"SRT_UPDATE_URL\""), Updater.WorkerInUse ?? "null");
+
+        // ---- Worker em baixo ou resposta estranha: GitHub, sem contar
+        foreach (var (name, answer) in new (string, Func<HttpResponseMessage>)[]
+        {
+            ("503", () => Json("later", HttpStatusCode.ServiceUnavailable, "text/plain")),
+            ("HTML", () => Json("<html>", HttpStatusCode.OK, "text/html")),
+            ("tag que não é versão", () => Json("{\"stable\":\"latest\",\"test\":null}")),
+            ("tag com barra", () => Json("{\"stable\":\"v9.9.9/../x\",\"test\":null}")),
+            ("campo a mais", () => Json("{\"stable\":\"v99.0.0\",\"test\":null,\"notes\":\"x\"}")),
+            ("sem stable", () => Json("{\"test\":\"v99.0.0-beta.1\"}")),
+            ("lista", () => Json("[]")),
+            ("enorme", () => Json("{\"stable\":\"v99.0.0\",\"test\":null}" + new string(' ', 5000))),
+            ("sem rede", () => throw new HttpRequestException("no route")),
+        })
+        {
+            w = new FakeWorker { Answer = answer }; ghCalls = 0;
+            var res = MainWindow.RunCheck(S(), false, now, W, w, Github).Result!;
+            check($"U: Worker {name}: pergunta ao GitHub, sem contar", w.Seen.Count == 1 && ghCalls == 1 && !res.Worker && res.Release == gh, $"{w.Seen.Count} {ghCalls}");
+        }
+
+        // ---- tags: igual ou mais velha ignorada, a nova com os endereços do GitHub montados pela app
+        var cur = Updater.Clean(AppInfo.Version);   // sem o "+commit" da build
+        check("U: a mesma versão não é oferecida", Updater.FromWorker($"{{\"stable\":\"v{cur}\",\"test\":null}}", false, cur) == null, cur);
+        check("U: uma mais velha não é oferecida", Updater.FromWorker("{\"stable\":\"v0.1.0-beta.9\",\"test\":null}", false, cur) == null, "");
+        var nova = Updater.FromWorker("{\"stable\":\"v99.0.0\",\"test\":\"v99.1.0-beta.1\"}", false, cur)!;
+        check("U: a nova estável com os endereços do releases/latest", nova.Version == "99.0.0" && !nova.Test
+            && nova.ExeUrl == "https://github.com/Sepd0x/pickroute/releases/download/v99.0.0/CS2IPChanger.exe"
+            && nova.ShaUrl == nova.ExeUrl + ".sha256" && nova.SigUrl == nova.ExeUrl + ".sha256.sig"
+            && nova.PageUrl == "https://github.com/Sepd0x/pickroute/releases/tag/v99.0.0", nova.ExeUrl);
+        var teste = Updater.FromWorker("{\"stable\":\"v99.0.0\",\"test\":\"v99.1.0-beta.1\"}", true, cur)!;
+        check("U: no canal de teste a de teste, se for mais nova", teste.Version == "99.1.0-beta.1" && teste.Test, teste.Version);
+        var velhaTeste = Updater.FromWorker("{\"stable\":\"v99.0.0\",\"test\":\"v98.0.0-beta.1\"}", true, cur)!;
+        check("U: no canal de teste a estável, se a de teste for mais velha", velhaTeste.Version == "99.0.0" && !velhaTeste.Test, "");
+        w = new FakeWorker { Answer = () => Json($"{{\"stable\":\"v{cur}\",\"test\":null}}") }; ghCalls = 0;
+        var igual = MainWindow.RunCheck(S(), false, now, W, w, Github).Result!;
+        check("U: o Worker diz a mesma versão: nada novo, nada ao GitHub", igual.Worker && igual.Release == null && ghCalls == 0, "");
+        var mw = Read("src", "Views", "MainWindow.Update.cs");
+        check("U: \"nada novo\" do Worker não apaga a versão que o GitHub disse", mw.Contains("if (!res.Worker || r != null)"), "");
+        check("U: as notas da versão nunca vêm do Worker (FromWorker só lê stable e test)", upd.Contains("p.Name is not (\"stable\" or \"test\")"), "");
+        check("U: a assinatura e o SHA-256 ficam iguais (o Download não mudou de caminho)", upd.Contains("if (!SignedByProject(r.Version, shaFile, await http.GetStringAsync(r.SigUrl, ct)))"), "");
+
+        // ---- a migração: quem já tinha a app e disse Don't send fica desligado; instalação nova e estatísticas ligadas, ligado
+        check("U: instalação nova: ligado (mesmo que responda Don't send)", Settings.CountDefault(firstStart: true, statsOn: false), "");
+        check("U: já tinha a app e aceitou as estatísticas: ligado", Settings.CountDefault(firstStart: false, statsOn: true), "");
+        check("U: já tinha a app e disse Don't send: desligado", !Settings.CountDefault(firstStart: false, statsOn: false), "");
+        var old = JsonSerializer.Deserialize<Settings>("{\"StatsAccepted\":true,\"StatsNotice\":5,\"StatsOff\":true,\"CheckUpdates\":true}")!;
+        check("U: um settings.json de antes da 1.1.0 não tem o valor (null, decide-se uma vez)", old.CountUpdateCheck == null && new Settings().CountUpdateCheck == null, "");
+        var ctor = Read("src", "MainWindow.xaml.cs");
+        var at = ctor.IndexOf("if (_s.CountUpdateCheck == null)", StringComparison.Ordinal);
+        check("U: o arranque decide pelo estado das estatísticas, depois da resposta ao aviso, e guarda", at > ctor.IndexOf("_s.StatsOff = stats.Off;", StringComparison.Ordinal) && at > 0
+            && ctor.Contains("Settings.CountDefault(stats.FirstStart || _demo, _s.StatsAccepted && !_s.StatsOff)"), "");
+        check("U: um valor já decidido nunca é mudado no arranque", ctor.IndexOf("_s.CountUpdateCheck = Settings.CountDefault", StringComparison.Ordinal) > at
+            && System.Text.RegularExpressions.Regex.Matches(ctor, @"_s\.CountUpdateCheck = ").Count == 1, "");
+
+        // ---- Settings e o aviso
+        var xaml = Read("src", "MainWindow.xaml");
+        var cu = xaml.IndexOf("x:Name=\"CheckUpdatesBox\"", StringComparison.Ordinal);
+        check("U: o interruptor está logo a seguir ao Check for updates", cu > 0 && xaml.IndexOf("x:Name=\"CountUpdatesBox\"", StringComparison.Ordinal) is var cn && cn > cu
+            && cn < xaml.IndexOf("x:Name=\"TestVersionsBox\"", StringComparison.Ordinal) && xaml.Contains("Text=\"Count my daily update check\""), "");
+        check("U: o Check for updates já não diz que é só no GitHub", !xaml.Contains("Once a day, on GitHub.") && xaml.Contains("Once a day at most."), "");
+        check("U: o aviso diz a frase nova nas duas listas", Telemetry.NoticeShort.Contains(Telemetry.NoticeDontSend) && Telemetry.NoticeText.Contains(Telemetry.NoticeDontSend)
+            && Telemetry.NoticeDontSend == "Don't send turns off the usage stats. The daily update check is counted apart, with no ID and no IP kept: Settings > Count my daily update check.", "");
+        check("U: o NoticeVersion fica no 5", Telemetry.NoticeVersion == 5, "");
+        foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
+        {
+            var t = JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", lang + ".json"))!;
+            var keys = new[] { "Count my daily update check", "Counted per day, with no ID and no IP kept. Off: the check asks GitHub.", Telemetry.NoticeDontSend,
+                "Once a day at most. Nothing installs without your OK and a matching SHA-256." };
+            check($"U: {lang} tem os textos novos, e o aviso nomeia o interruptor como a Settings o chama", keys.All(k => t.TryGetValue(k, out var v) && v.Length > 0)
+                && t[Telemetry.NoticeDontSend].Contains(t["Count my daily update check"]) && t[Telemetry.NoticeDontSend].Contains(t["Settings"])
+                && !t.ContainsKey("Once a day, on GitHub. Nothing installs without your OK and a matching SHA-256."), lang);
+        }
+
+        // ---- docs/TELEMETRY.md: a secção Update check tem uma linha por campo da query e nenhuma a mais (sincronização do G)
+        var doc = Read("docs", "TELEMETRY.md");
+        var secs = doc.Split("\n## ").Skip(1).ToDictionary(s => s[..s.IndexOf('\n')].Trim(), s => s);
+        var rows = secs.TryGetValue("Update check", out var sec)
+            ? System.Text.RegularExpressions.Regex.Matches(sec, @"^\| `([^`|]+)`", System.Text.RegularExpressions.RegexOptions.Multiline).Select(m => m.Groups[1].Value).ToList() : new();
+        var sent = new Uri(Updater.LatestUrl(W, false)).Query.TrimStart('?').Split('&').Select(p => p.Split('=')[0]).ToList();
+        check("U: docs/TELEMETRY.md > Update check tem cada campo enviado e nenhum a mais", rows.Count > 0 && rows.SequenceEqual(sent), string.Join(",", rows));
+        check("U: docs/TELEMETRY.md diz o pedido exato", sec != null && sec.Contains("`GET /v1/latest?ch=stable`"), "");
+        foreach (var (f, must) in new[] { ("README.md", "### Update check"), ("docs/PRIVACY-AND-SECURITY.md", "## The update check") })
+        {
+            var text = Read(f.Split('/'));
+            check($"U: {f} explica a contagem e a base legal", text.Contains(must) && text.Contains("legitimate interest (GDPR art. 6(1)(f))")
+                && text.Contains("The update check asks our server for the latest version once a day, at most."), f);
+        }
+        check("U: a página de privacidade já não diz que a procura só fala com o GitHub", !Read("docs", "PRIVACY-AND-SECURITY.md").Contains("| api.github.com, github.com | Update check, once a day (can be turned off) |"), "");
+        foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/" })
+        {
+            var page = Read(("site/" + l + "is-it-safe/index.html").Split('/'));
+            check($"U: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} fala da contagem e não diz que desligar não manda nada", page.Contains("Count my daily update check")
+                && !page.Contains("nothing is sent then"), "");
+        }
+        check("U: llms.txt fala da contagem", Read("site", "llms.txt").Contains("Count my daily update check"), "");
+    }
+}

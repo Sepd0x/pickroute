@@ -48,7 +48,9 @@ static class CanaisTests
         // A app usa o canal da opção nas duas procuras, e lembra-se se o que viu era de teste
         var upd = Src("Views", "MainWindow.Update.cs");
         check("Canais: a procura diária e o Update usam o canal da opção",
-            upd.Contains("r = await Updater.Latest(_s.TestVersions, cts.Token);") && upd.Contains("_update = await Updater.Latest(_s.TestVersions, cts.Token) ?? _update;"), "");
+            // 1.1.0 (pacote U): a diária passa pelo RunCheck, que leva o canal da opção ao Worker e ao GitHub
+            upd.Contains("res = await RunCheck(_s, force, DateTime.Now, Updater.WorkerInUse, ct: cts.Token);") && upd.Contains("await Updater.Check(s.TestVersions,")
+            && upd.Contains("_update = await Updater.Latest(_s.TestVersions, cts.Token) ?? _update;"), "");
         check("Canais: a app guarda se a versão vista é de teste", upd.Contains("_s.UpdateLatestTest = r?.Test == true;"), "");
         check("Canais: desligar a opção esquece uma versão de teste já vista e procura a estável",
             upd.Contains("if (!_s.TestVersions && _s.UpdateLatestTest) { _s.UpdateLatest = null; _s.UpdateLatestTest = false; _update = null; }"), "");
@@ -61,7 +63,7 @@ static class CanaisTests
         check("Canais: o nome e a linha cinzenta", app.Contains("Text=\"Get test versions\"") && app.Contains("Text=\"New versions before they are fully tested. Off: only stable versions.\""), "");
         check("Canais: o grupo App tem no máximo 7 coisas", System.Text.RegularExpressions.Regex.Matches(app, "<(CheckBox|Button|TextBox|ComboBox|PasswordBox)\\b").Count <= 7, "");
         check("Canais: o Settings mostra o valor guardado", Src("Views", "MainWindow.Settings.cs").Contains("TestVersionsBox.IsChecked = _s.TestVersions;"), "");
-        check("Canais: o DESIGN tem a opção no grupo App", File.ReadAllText(Path.Combine(repo, "docs", "DESIGN.md")).Contains("| App | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox`, `CheckUpdatesBox`, `TestVersionsBox` |"), "");
+        check("Canais: o DESIGN tem a opção no grupo App", File.ReadAllText(Path.Combine(repo, "docs", "DESIGN.md")).Contains("| App | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox`, `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox` |"), "");
 
         // Telemetria: conta a opção quando sai do default, como UseWithProtectionOff
         check("Canais: a telemetria conta Get test versions ligada", Telemetry.SettingNames.Contains("TestVersions")

@@ -58,3 +58,8 @@ CREATE TABLE IF NOT EXISTS memo (k TEXT PRIMARY KEY, at INTEGER NOT NULL, stamp 
 CREATE TABLE IF NOT EXISTS iday (day TEXT NOT NULL, id TEXT NOT NULL, dev INTEGER NOT NULL DEFAULT 0, ms INTEGER, ta TEXT, tm TEXT, country TEXT, lk INTEGER, os TEXT, r INTEGER NOT NULL DEFAULT 0, kept INTEGER NOT NULL DEFAULT 0, j TEXT NOT NULL, PRIMARY KEY (day, id, dev));
 CREATE INDEX IF NOT EXISTS iday_id ON iday (id);
 CREATE TABLE IF NOT EXISTS iday_done (day TEXT PRIMARY KEY);
+-- 28 Nov. 2026 (1.1.0, package U, src/latest.js, migrations/0004-update-checks.sql): the app's daily update check (GET /v1/latest).
+-- update_checks: requests per UTC day and channel, a number only (no IP, country, version or ID). release_tags: the newest stable and
+-- test tags, from the dashboard Worker's cron. Same text as src/latest.js; made by the Workers if missing.
+CREATE TABLE IF NOT EXISTS update_checks (day TEXT NOT NULL, ch TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, ch)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS release_tags (ch TEXT PRIMARY KEY, tag TEXT, at INTEGER NOT NULL) WITHOUT ROWID;

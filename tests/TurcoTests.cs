@@ -83,6 +83,6 @@ static class TurcoTests
         // "Sunucudan {0}{1}." leva a palavra na 2.ª pessoa, como atıldın, engellendin e geri çevrildin
         check("Turco: banido, expulso, bloqueado e recusado na 2.ª pessoa", new[] { "banned", "kicked", "blocked", "turned away" }.All(k => tr[k].EndsWith('n')), tr["banned"]);
         // o botão "Don't send" é "Gönderme": a frase do aviso diz o botão entre aspas e o que ele faz
-        check("Turco: a frase do aviso das estatísticas nomeia o botão entre aspas", tr["Don't send means nothing is sent, and the app works the same."].StartsWith("\"" + tr["Don't send"] + "\"", StringComparison.Ordinal), tr["Don't send means nothing is sent, and the app works the same."]);
+        check("Turco: a frase do aviso das estatísticas nomeia o botão entre aspas", tr[Telemetry.NoticeDontSend].StartsWith("\"" + tr["Don't send"] + "\"", StringComparison.Ordinal), tr[Telemetry.NoticeDontSend]);
     }
 }

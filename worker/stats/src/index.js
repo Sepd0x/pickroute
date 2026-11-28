@@ -13,6 +13,7 @@
 import contract from '../contract.json' with { type: 'json' };
 export { contract };
 import { IDAY_DDL } from './roll.js';
+import { latest } from './latest.js';
 
 const MAX_BODY = contract.limits.bodyBytes;
 // Rows written a day, index updates included (D1 counts them). Well under D1's free 100,000: the per-install limit below is keyed
@@ -364,6 +365,12 @@ export default {
           ? new Response(null, { status: 204, headers: siteHeaders({ 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' }) })
           : new Response('origin', { status: 403 });
       if (request.method === 'POST') return siteHit(request, env);
+    }
+    // 1.1.0 (package U, src/latest.js): the app's daily update check. Counted per UTC day and channel, nothing else; a sender over
+    // its per-IP limit (RL_LATEST, wide: mobile networks put many people behind one IP) gets the same answer, uncounted
+    if (url.pathname === '/v1/latest') {
+      if (request.method !== 'GET') return new Response('GET only', { status: 405, headers: { allow: 'GET' } });
+      return latest(url, env, { counted: await ipAllowed(request, env.RL_LATEST) });
     }
     if (request.method !== 'POST') return new Response('Pickroute stats. See the README.', { status: 404 });
     if (['/v1', '/v1/live', '/v1/env', '/v1/forget'].includes(url.pathname) && !await ipAllowed(request, env.RL_APP)) return slowDown();

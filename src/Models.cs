@@ -59,6 +59,20 @@ public sealed partial class Settings
     /// </summary>
     public bool StatsOff { get; set; }
     public DateTime? LastUpdateCheck { get; set; }
+    /// <summary>
+    /// 1.1.0 (package U): Settings > App > Count my daily update check. On, the automatic check asks the project's server, which
+    /// counts the requests per day and channel (no ID, no IP kept); off, it asks GitHub. Null in a settings file from before 1.1.0:
+    /// decided once at the start (<see cref="CountDefault"/>), so nobody who said Don't send gets it turned on.
+    /// </summary>
+    public bool? CountUpdateCheck { get; set; }
+    /// <summary>The last check that asked GitHub itself (by hand, or the weekly one): the Worker is asked only within a week of it (Updater.ViaWorker).</summary>
+    public DateTime? LastGithubCheck { get; set; }
+
+    /// <summary>
+    /// The count's first value: on for a new install (the stats notice of this first start says so, whatever the answer) and for an
+    /// install whose usage stats are on; off for an install from before 1.1.0 that said Don't send (or turned the stats off).
+    /// </summary>
+    public static bool CountDefault(bool firstStart, bool statsOn) => firstStart || statsOn;
     public string UpdateLatest { get; set; }              // highest version seen on GitHub at the last check
     /// <summary>That version is a test version (a pre-release on GitHub).</summary>
     public bool UpdateLatestTest { get; set; }
