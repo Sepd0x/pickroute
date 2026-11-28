@@ -20,8 +20,9 @@ static class EstatisticasGTests
 
     static void Call(string name)
     {
-        var m = typeof(Telemetry).GetMethod(name, Priv, Type.EmptyTypes) ?? throw new Exception("sem " + name);
-        if (m.Invoke(null, null) is Task t) t.Wait(TimeSpan.FromSeconds(10));
+        var m = typeof(Telemetry).GetMethods(Priv).FirstOrDefault(x => x.Name == name) ?? throw new Exception("sem " + name);
+        var args = m.GetParameters().Select(p => p.HasDefaultValue ? p.DefaultValue : null).ToArray();
+        if (m.Invoke(null, args) is Task t) t.Wait(TimeSpan.FromSeconds(10));
     }
 
     public static void Run(Action<string, bool, string> check)
@@ -29,12 +30,13 @@ static class EstatisticasGTests
         Aviso(check);
         var tmp = Path.Combine(Path.GetTempPath(), "pickroute-g-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(tmp);
-        try { Regiao(check, tmp); }
+        try { Regiao(check, tmp); Ver(check, tmp); }
         finally
         {
             // como o Estatisticas1_0Tests: desligadas e "por responder", para o resto da suite
             Telemetry.SetOff(true);
             Telemetry.TestSend = null;
+            Telemetry.SettingsFrom(null!); Telemetry.RegionsFrom(null!); Telemetry.LiveFrom(null!);
             Telemetry.Start(false, () => (null!, null!, new()), false, Path.Combine(tmp, "reset.json"));
             try { Directory.Delete(tmp, true); } catch { }
         }
@@ -109,6 +111,78 @@ static class EstatisticasGTests
         var c = JsonDocument.Parse(Read("worker", "stats", "contract.json")).RootElement.GetProperty("bands").GetProperty("tr").EnumerateArray().Select(x => x.GetString()).ToList();
         check("G4: o contrato do Worker tem as cinco faixas do tr_", c.SequenceEqual(new[] { "lt2", "2_10", "10_30", "30_120", "gt120" }), string.Join(",", c));
     }
+
+    // G2: Settings > Privacy > See what is sent: o próximo envio tal como vai sair, do mesmo código, e nada muda por o ver
+    static void Ver(Action<string, bool, string> check, string tmp)
+    {
+        var sent = new List<(string Url, string Body)>();
+        Telemetry.TestSend = (url, body) => { lock (sent) sent.Add((url, body)); return Task.FromResult(true); };
+        (string, string, Dictionary<string, int>) Now() => ("cs2open", "usb", new() { ["servers"] = 7, ["regions_blocked"] = 2 });
+        Telemetry.SettingsFrom(() => new List<string> { "CloseToTray" });
+        Telemetry.RegionsFrom(() => new[] { "fra", "mad" });
+        Telemetry.LiveFrom(() => ("settings", false, true, false));
+
+        check("G2: antes de responder ao aviso não há nada para mostrar", Run0(() => { Telemetry.Start(false, Now, false, Path.Combine(tmp, "sem.json")); return Telemetry.NextSends() == null; }), "");
+
+        var file = Path.Combine(tmp, "ver.json");
+        Telemetry.Start(false, Now, true, file);
+        Telemetry.Count("probe_ver");
+        Telemetry.Click("ChangeIp_Click");
+        Call("Send");   // o primeiro relatório do dia (leva os extras); o seguinte é o que se compara
+        Telemetry.Count("probe_ver2");
+        Set("LastSent", new DateTime(2026, 11, 28, 13, 5, 0, DateTimeKind.Utc));
+        Call("Save");
+        var before = File.ReadAllText(file);
+        lock (sent) sent.Clear();
+        var p = Telemetry.NextSends();
+        check("G2: ver não envia, não grava e não conta nada", p != null && sent.Count == 0 && File.ReadAllText(file) == before, "");
+        check("G2: ligado, diz que está ligado e a hora do último envio", p!.On && p.LastSent == new DateTime(2026, 11, 28, 13, 5, 0, DateTimeKind.Utc)
+            && MainWindow.StatsPreviewHeadText(p, DateTime.UtcNow).StartsWith("Usage stats are on.") && MainWindow.StatsPreviewHeadText(p, DateTime.UtcNow).Contains("Last report sent: "), "");
+        Call("Send");
+        string report; lock (sent) report = sent.Where(x => x.Url.EndsWith("/v1", StringComparison.Ordinal)).Select(x => x.Body).FirstOrDefault() ?? "";
+        check("G2: o relatório mostrado é o que sai a seguir, byte a byte", report != "" && report == p.Report && p.Report.Contains("probe_ver2"), report.Length > 200 ? report[..200] : report);
+        lock (sent) sent.Clear();
+        Call("SendLive");
+        string live; lock (sent) live = sent.Where(x => x.Url.EndsWith("/live", StringComparison.Ordinal)).Select(x => x.Body).FirstOrDefault() ?? "";
+        check("G2: o sinal de 5 minutos mostrado é o que sai", live != "" && live == Telemetry.NextSends()!.Live, live);
+        var env = Telemetry.NextSends()!.Env;
+        check("G2: o relatório de configuração mostrado não tem ID nem país", env.Contains("\"v\":1") && !env.Contains("\"id\"") && !env.Contains("country"), env);
+
+        // desligadas: diz que nada sai e mostra o que sairia, sem enviar
+        Telemetry.SetOff(true);
+        lock (sent) sent.Clear();
+        var off = Telemetry.NextSends();
+        check("G2: desligadas, diz que nada sai e mostra o que sairia", off != null && !off.On && sent.Count == 0 && off.Report.Contains("\"id\":")
+            && MainWindow.StatsPreviewHeadText(off, DateTime.UtcNow).StartsWith("Usage stats are off: nothing is sent. This is what would go out if you turned them on."), "");
+        check("G2: sem nenhum envio ainda, diz isso", MainWindow.StatsPreviewHeadText(off with { LastSent = null }, DateTime.UtcNow).EndsWith("No report sent yet."), "");
+
+        // o texto da caixa: os três corpos com o seu nome, indentados mas com os mesmos campos e valores
+        var body = MainWindow.StatsPreviewBody(p);
+        var blocks = body.Split("\n\n");
+        bool Same(string a, string b) => System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(a), System.Text.Json.Nodes.JsonNode.Parse(b));
+        check("G2: a caixa tem os três envios com o seu nome, e cada JSON é o que sai",
+            blocks.Length == 3 && blocks[0].StartsWith("Report (") && blocks[1].StartsWith("5-minute signal") && blocks[2].StartsWith("Setup report")
+            && Same(blocks[0][(blocks[0].IndexOf('\n') + 1)..], p.Report) && Same(blocks[1][(blocks[1].IndexOf('\n') + 1)..], p.Live) && Same(blocks[2][(blocks[2].IndexOf('\n') + 1)..], p.Env), "");
+
+        // o mesmo código: o relatório, o sinal e o apagar passam pelas funções que a pré-visualização usa
+        var t = Read("src", "Core", "Telemetry.cs");
+        check("G2: o envio e a pré-visualização usam o mesmo Compose, LiveBody e EnvBody",
+            t.Contains("return Compose(_st, input, exit, _st.Minutes, _st.Screens, DateTime.UtcNow);") && t.Contains("var report = Compose(st, input, false, minutes, screens, now).Body;")
+            && t.Contains("await Post(LiveBody(id, mode, link, screen, cs2, prot, tray, Dev || _st.Mine)") && t.Contains("var liveBody = LiveBody(")
+            && t.Contains("if (!await Post(ForgetBody(id),") && t.Contains("var body = EnvBody(") && t.Contains("var env = EnvBody("), "");
+        var x = Read("src", "MainWindow.xaml");
+        var privacy = x[x.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal)..x.IndexOf("Header=\"App\"", StringComparison.Ordinal)];
+        check("G2: Settings > Privacy tem See what is sent e a caixa só de leitura",
+            privacy.Contains("x:Name=\"StatsSeeBtn\" Click=\"StatsSee_Click\"") && privacy.Contains("Content=\"See what is sent\"")
+            && privacy.Contains("x:Name=\"StatsPreviewText\" IsReadOnly=\"True\"") && privacy.Contains("x:Name=\"StatsPreview\" Margin=\"0,0,0,12\" Visibility=\"Collapsed\""), "");
+        var w = Read("src", "Views", "MainWindow.Telemetry.cs");
+        check("G2: o interruptor atualiza o que está aberto, e o demo mostra um exemplo pelo mesmo código",
+            w.Contains("if (StatsPreview.Visibility == Visibility.Visible) ShowStatsPreview();") && w.Contains("var p = _demo ? Telemetry.DemoSends(TelemetryNow) : Telemetry.NextSends();"), "");
+        var demo = Telemetry.DemoSends(Now);
+        check("G2: o exemplo do demo tem um ID de exemplo e o que a janela do demo diz", demo.Report.Contains("\"id\":\"0123456789abcdef0123456789abcdef\"") && demo.Report.Contains("\"mode\":\"cs2open\""), "");
+    }
+
+    static bool Run0(Func<bool> f) { try { return f(); } catch { return false; } }
 
     static void Set(string field, object value)
     {

@@ -85,6 +85,7 @@ public partial class MainWindow
             Toast(Loc.T("Couldn't save your usage stats choice. It holds while the app is open; check this switch after the next start."), Tone.Warn);
         }
         Log.Info(_s.StatsOff ? "Usage stats turned off. Nothing is counted or sent." : "Usage stats turned on.");
+        if (StatsPreview.Visibility == Visibility.Visible) ShowStatsPreview();   // G2: what is shown follows the switch
     }
 
     /// <summary>
@@ -103,6 +104,52 @@ public partial class MainWindow
             return null;
         }
         catch (Exception ex) { return ex; }
+    }
+
+    /// <summary>
+    /// G2 (28 Nov.): Settings > Privacy > See what is sent opens (or closes) the next sends as they would go out now, made by the
+    /// same code that makes them (Telemetry.NextSends), and when the last report went. Off: it says nothing is sent and shows what
+    /// would. Only shows: nothing is sent, saved or counted from here. Each opening reads them again.
+    /// </summary>
+    void StatsSee_Click(object sender, RoutedEventArgs e)
+    {
+        var open = StatsPreview.Visibility != Visibility.Visible;
+        if (open) ShowStatsPreview();
+        StatsPreview.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        StatsSeeBtn.Content = Loc.T(open ? "Hide what is sent" : "See what is sent");
+    }
+
+    void ShowStatsPreview()
+    {
+        var p = _demo ? Telemetry.DemoSends(TelemetryNow) : Telemetry.NextSends();
+        StatsPreviewHead.Text = StatsPreviewHeadText(p, DateTime.UtcNow);
+        StatsPreviewText.Text = p == null ? "" : StatsPreviewBody(p);
+        StatsPreviewText.ScrollToHome();
+    }
+
+    /// <summary>The line over the JSON: on or off, and when the last report went (local time).</summary>
+    public static string StatsPreviewHeadText(Telemetry.Preview p, DateTime utcNow)
+    {
+        if (p == null) return Loc.T("Nothing to show: the usage stats question wasn't answered here.");
+        var last = p.LastSent is DateTime t
+            ? Loc.F("Last report sent: {0}.", Fmt.When(t.ToLocalTime()))
+            : Loc.T("No report sent yet.");
+        return (p.On
+            ? Loc.T("Usage stats are on. This is the next report as it would go out now, with the 5-minute signal and the setup report.")
+            : Loc.T("Usage stats are off: nothing is sent. This is what would go out if you turned them on.")) + " " + last;
+    }
+
+    /// <summary>The three bodies, each under its name and indented to read; the fields and values are the ones sent.</summary>
+    public static string StatsPreviewBody(Telemetry.Preview p)
+    {
+        static string Pretty(string json)
+        {
+            try { return System.Text.Json.Nodes.JsonNode.Parse(json)!.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }); }
+            catch { return json; }
+        }
+        return Loc.T("Report (20 s after the start, every 30 minutes when something is new, before the PC sleeps and at close)") + "\n" + Pretty(p.Report) + "\n\n"
+            + Loc.T("5-minute signal (while the app is open)") + "\n" + Pretty(p.Live) + "\n\n"
+            + Loc.T("Setup report (once a day, with no ID and no country)") + "\n" + Pretty(p.Env);
     }
 
     /// <summary>Settings > Delete my stats: the server deletes what it keeps under this install's ID, and the app takes a new one.</summary>

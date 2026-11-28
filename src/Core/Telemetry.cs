@@ -541,15 +541,20 @@ public static class Telemetry
             SeenLink(link);
             string id;
             lock (Gate) { if (_st == null) return; id = _st.Id; }
-            var body = JsonSerializer.Serialize(new
-            {
-                v = 1, id, app = Updater.Clean(AppInfo.Version.Split('+')[0]), mode, link,
-                screen = screen != null && ScreenId.IsMatch(screen) ? screen : null, cs2, prot, tray, dev = Dev || _st.Mine,
-            });
-            await Post(body, TimeSpan.FromSeconds(8), Url + "/live");
+            await Post(LiveBody(id, mode, link, screen, cs2, prot, tray, Dev || _st.Mine), TimeSpan.FromSeconds(8), Url + "/live");
         }
         catch (Exception ex) { NotSent(Url + "/live", Kind(ex)); }
     }
+
+    /// <summary>The 5-minute signal's body (SendLive, and See what is sent): the ID, the version, the mode, the link and what is on now.</summary>
+    public static string LiveBody(string id, string mode, string link, string screen, bool cs2, bool prot, bool tray, bool dev) => JsonSerializer.Serialize(new
+    {
+        v = 1, id, app = Updater.Clean(AppInfo.Version.Split('+')[0]), mode, link,
+        screen = screen != null && ScreenId.IsMatch(screen) ? screen : null, cs2, prot, tray, dev,
+    });
+
+    /// <summary>Delete my stats' body (Forget): only the ID and the version.</summary>
+    public static string ForgetBody(string id) => JsonSerializer.Serialize(new { v = 1, id, app = Updater.Clean(AppInfo.Version.Split('+')[0]) });
 
     // ------------------------------------------------------------------ beta.9 part 2: matches, sessions, scroll, environment
 
@@ -894,7 +899,7 @@ public static class Telemetry
         try
         {
             if (!IdShape.IsMatch(id ?? "")) return true;   // never turned on here: no ID, nothing kept on the server or here
-            if (!await Post(JsonSerializer.Serialize(new { v = 1, id, app = Updater.Clean(AppInfo.Version.Split('+')[0]) }), TimeSpan.FromSeconds(8), Url + "/forget", always: true)) return false;
+            if (!await Post(ForgetBody(id), TimeSpan.FromSeconds(8), Url + "/forget", always: true)) return false;
         }
         catch { return false; }
         lock (Gate)
@@ -1092,57 +1097,139 @@ public static class Telemetry
     sealed record Snapshot(string Body, Dictionary<string, int> Clicks, Dictionary<string, int> Counts, List<ErrorItem> Errors, int Minutes,
         Dictionary<string, int> Heat, Dictionary<string, int> Screens, Dictionary<string, int> Paths, string ExtrasDay, string ExtrasSig);
 
-    /// <summary>The window's thread or not (the mode and list sizes are plain fields): the install ID, the minutes so far and the body.</summary>
-    static Snapshot Build(bool exit = false)
+    /// <summary>What the window says at send time: the mode, the phone link, list sizes, settings changed, regions and red Checks rows.</summary>
+    sealed record Inputs(string Mode, string Link, Dictionary<string, int> Sizes, List<string> Changed, List<string> Regions, List<string> Red);
+
+    /// <summary>Asks the window (each part on its own: one that throws only leaves its part out).</summary>
+    static Inputs Gather()
     {
-        lock (Gate) MarkActive(_st, DateTime.UtcNow);   // the app can stay open past midnight (UTC)
-        Save();
         (string mode, string link, Dictionary<string, int> sizes) = (null, null, null);
         try { if (_now != null) (mode, link, sizes) = _now(); } catch { }
         List<string> changed = null, regions = null, red = null;
         try { changed = _settings?.Invoke()?.Where(SettingNames.Contains).ToList(); } catch { }
         try { red = RedChecks(_redChecks?.Invoke()); } catch { }
         try { regions = _regions?.Invoke()?.Where(r => r != null && RegionCodeShape.IsMatch(r)).Distinct().Take(60).ToList(); } catch { }
-        var today = DateTime.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        return new(mode, link, sizes, changed, regions, red);
+    }
+
+    /// <summary>The window's thread or not (the mode and list sizes are plain fields): the install ID, the minutes so far and the body.</summary>
+    static Snapshot Build(bool exit = false)
+    {
+        lock (Gate) MarkActive(_st, DateTime.UtcNow);   // the app can stay open past midnight (UTC)
+        Save();
+        var input = Gather();
         lock (Gate)
         {
             // The server takes at most a day of minutes in one report (more is refused, not stored). More than that waiting
             // here is from days without a report: the rest is dropped instead of piling up.
             if (_st.Minutes > MaxMinutes) _st.Minutes = MaxMinutes;
-            var first = DateTime.TryParse(_st.FirstDay, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal, out var fd) ? fd : DateTime.UtcNow;
-            var r = new Report
-            {
-                Id = _st.Id, App = Updater.Clean(AppInfo.Version.Split('+')[0]), Os = Environment.OSVersion.Version.ToString(), Mode = mode,
-                Link = BestLink(_st.BestLink, link), Minutes = (int)Math.Round(_st.Minutes), Dev = Dev || _st.Mine, Exit = exit,
-                Errors = _st.Errors.Values.Take(MaxErrors).Select(x => new ErrorItem { Type = x.Type, At = x.At, N = x.N }).ToList(),
-                // beta.9: the server takes 300 heat cells, 12 screens and 60 moves a report; the rest waits for the next one
-                Heat = _st.Heat.OrderByDescending(x => x.Value).Take(MaxHeat).ToDictionary(x => x.Key, x => x.Value),
-                Screens = _st.Screens.Where(x => x.Value >= 1).Take(12).ToDictionary(x => x.Key, x => (int)Math.Min(MaxMinutes, Math.Floor(x.Value))),
-                Paths = _st.Paths.Take(60).ToDictionary(x => x.Key, x => x.Value),
-                Clicks = _st.Clicks.Take(MaxClicks).ToDictionary(x => x.Key, x => x.Value),
-            };
-            // A state at send time, first in the counters so they always fit: the red Checks rows (every report) and, once a day or
-            // when they change, the list sizes in bands with the regions, settings, age, days active and data band
-            var states = new Dictionary<string, int>();
-            foreach (var k in red ?? new()) states[k] = 1;
-            var bands = (sizes ?? new()).ToDictionary(x => x.Key, x => Band(x.Value));
-            var age = AgeBand((int)(DateTime.UtcNow.Date - first.Date).TotalDays);
-            var active7 = ActiveDays(_st.Active, DateTime.UtcNow);
-            var data = _st.DataBytes > 0 && _st.DataDay == today ? DataBand(_st.DataBytes) : null;
-            var sig = ExtrasSig(_st.Id, bands, regions, changed, age, active7, data);
-            var extras = ExtrasDue(_st.ExtrasDay, _st.ExtrasSig, today, sig);
-            if (extras)
-            {
-                foreach (var (k, v) in bands) states[k] = v;
-                r.Install = true; r.Age = age; r.Active7 = active7; r.Settings = changed; r.Regions = regions; r.Data = data;
-            }
-            var counts = _st.Counts.Where(x => !states.ContainsKey(x.Key)).Take(Math.Max(0, MaxCounts - states.Count)).ToDictionary(x => x.Key, x => x.Value);
-            r.Counts = states.Concat(counts).ToDictionary(x => x.Key, x => x.Value);
-            var body = Fit(r, states.Keys.ToArray());
-            // Sent takes away only what went: the counters without the states, and what Fit kept
-            var sentCounts = r.Counts.Where(x => counts.ContainsKey(x.Key)).ToDictionary(x => x.Key, x => x.Value);
-            return new Snapshot(body, r.Clicks, sentCounts, r.Errors, r.Minutes, r.Heat, r.Screens, r.Paths, extras ? today : null, extras ? sig : null);
+            return Compose(_st, input, exit, _st.Minutes, _st.Screens, DateTime.UtcNow);
         }
+    }
+
+    /// <summary>
+    /// The report from what is waiting in <paramref name="st"/> (read only: nothing in it changes), the window's
+    /// <paramref name="input"/>, the minutes and the minutes per screen. Build sends it; See what is sent shows it (G2), so what
+    /// Settings shows is made by the same code that makes what goes out.
+    /// </summary>
+    static Snapshot Compose(State st, Inputs input, bool exit, double minutes, Dictionary<string, double> screens, DateTime utcNow)
+    {
+        var today = utcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var first = DateTime.TryParse(st.FirstDay, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal, out var fd) ? fd : utcNow;
+        var r = new Report
+        {
+            Id = st.Id, App = Updater.Clean(AppInfo.Version.Split('+')[0]), Os = Environment.OSVersion.Version.ToString(), Mode = input.Mode,
+            Link = BestLink(st.BestLink, input.Link), Minutes = (int)Math.Round(minutes), Dev = Dev || st.Mine, Exit = exit,
+            Errors = (st.Errors ?? new()).Values.Take(MaxErrors).Select(x => new ErrorItem { Type = x.Type, At = x.At, N = x.N }).ToList(),
+            // beta.9: the server takes 300 heat cells, 12 screens and 60 moves a report; the rest waits for the next one
+            Heat = (st.Heat ?? new()).OrderByDescending(x => x.Value).Take(MaxHeat).ToDictionary(x => x.Key, x => x.Value),
+            Screens = (screens ?? new()).Where(x => x.Value >= 1).Take(12).ToDictionary(x => x.Key, x => (int)Math.Min(MaxMinutes, Math.Floor(x.Value))),
+            Paths = (st.Paths ?? new()).Take(60).ToDictionary(x => x.Key, x => x.Value),
+            Clicks = (st.Clicks ?? new()).Take(MaxClicks).ToDictionary(x => x.Key, x => x.Value),
+        };
+        // A state at send time, first in the counters so they always fit: the red Checks rows (every report) and, once a day or
+        // when they change, the list sizes in bands with the regions, settings, age, days active and data band
+        var states = new Dictionary<string, int>();
+        foreach (var k in input.Red ?? new()) states[k] = 1;
+        var bands = (input.Sizes ?? new()).ToDictionary(x => x.Key, x => Band(x.Value));
+        var age = AgeBand((int)(utcNow.Date - first.Date).TotalDays);
+        var active7 = ActiveDays(st.Active, utcNow);
+        var data = st.DataBytes > 0 && st.DataDay == today ? DataBand(st.DataBytes) : null;
+        var sig = ExtrasSig(st.Id, bands, input.Regions, input.Changed, age, active7, data);
+        var extras = ExtrasDue(st.ExtrasDay, st.ExtrasSig, today, sig);
+        if (extras)
+        {
+            foreach (var (k, v) in bands) states[k] = v;
+            r.Install = true; r.Age = age; r.Active7 = active7; r.Settings = input.Changed; r.Regions = input.Regions; r.Data = data;
+        }
+        var counts = (st.Counts ?? new()).Where(x => !states.ContainsKey(x.Key)).Take(Math.Max(0, MaxCounts - states.Count)).ToDictionary(x => x.Key, x => x.Value);
+        r.Counts = states.Concat(counts).ToDictionary(x => x.Key, x => x.Value);
+        var body = Fit(r, states.Keys.ToArray());
+        // Sent takes away only what went: the counters without the states, and what Fit kept
+        var sentCounts = r.Counts.Where(x => counts.ContainsKey(x.Key)).ToDictionary(x => x.Key, x => x.Value);
+        return new Snapshot(body, r.Clicks, sentCounts, r.Errors, r.Minutes, r.Heat, r.Screens, r.Paths, extras ? today : null, extras ? sig : null);
+    }
+
+    /// <summary>What Settings > Privacy > See what is sent shows (G2): each body as it would go now, and when the last report went.</summary>
+    /// <param name="On">The stats are on (off: nothing goes, these are what would).</param>
+    /// <param name="Report">The report (20 s after the start, every 30 minutes when something is new, before sleep and at close).</param>
+    /// <param name="Live">The 5-minute signal.</param>
+    /// <param name="Env">The setup report (once a UTC day, no ID and no country).</param>
+    /// <param name="LastSent">When the server last took a report, UTC; null before the first.</param>
+    public sealed record Preview(bool On, string Report, string Live, string Env, DateTime? LastSent);
+
+    /// <summary>
+    /// G2 (28 Nov.): the next sends as they would go out now, made by the same code as the real ones (Compose, LiveBody, EnvBody), and
+    /// nothing changes: nothing is saved, counted, marked sent or sent. With the stats off, from what telemetry.json keeps (off counts
+    /// nothing new) and the window as it is now. Null before the notice was answered, in the demo and in the recording build.
+    /// </summary>
+    public static Preview NextSends()
+    {
+        if (!_canRun) return null;
+        var input = Gather();
+        (string screen, bool cs2, bool prot, bool tray) live = (null, false, false, false);
+        try { if (_liveNow != null) live = _liveNow(); } catch { }
+        (double w, double sc) = (0, 0);
+        try { if (_window != null) (w, sc) = _window(); } catch { }
+        var now = DateTime.UtcNow;
+        lock (Gate)
+        {
+            var on = _on;
+            var st = _st ?? Store.Load(File_, () => new State());
+            // while on, the minutes since the last save are part of the next report (Build saves them first)
+            var minutes = Math.Min(MaxMinutes, st.Minutes + (on && _since != default ? (now - _since).TotalMinutes : 0));
+            var screens = new Dictionary<string, double>(st.Screens ?? new());
+            if (on && _visible && _screen != null && _screenSince != default) screens[_screen] = screens.GetValueOrDefault(_screen) + (now - _screenSince).TotalMinutes;
+            var report = Compose(st, input, false, minutes, screens, now).Body;
+            var dev = Dev || st.Mine;
+            var liveBody = LiveBody(st.Id, input.Mode, input.Link, live.screen, live.cs2, live.prot, live.tray, dev);
+            var env = EnvBody(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, w, sc, Environment.OSVersion.Version.Build, _phoneEnv, dev);
+            return new Preview(on, report, liveBody, env, st.LastSent == default ? null : st.LastSent);
+        }
+    }
+
+    /// <summary>
+    /// The demo's See what is sent (the demo sends nothing and keeps no stats): an example install, 3 days old, with a few clicks and
+    /// counters, through the same Compose, LiveBody and EnvBody, and the demo window's mode and lists (<paramref name="now"/>).
+    /// </summary>
+    public static Preview DemoSends(Func<(string, string, Dictionary<string, int>)> now)
+    {
+        var utc = DateTime.UtcNow;
+        (string mode, string link, Dictionary<string, int> sizes) = (null, null, null);
+        try { if (now != null) (mode, link, sizes) = now(); } catch { }
+        var st = new State
+        {
+            Id = "0123456789abcdef0123456789abcdef", Install = true, Minutes = 14, FirstDay = utc.AddDays(-3).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            Active = new() { utc.AddDays(-3).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), utc.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) },
+            Clicks = new() { ["ChangeIp_Click"] = 2, ["RegionsClosest_Click"] = 1 },
+            Counts = new() { ["app_start"] = 1, ["start_hand"] = 1, ["st_1_2"] = 1, ["tp_10_30"] = 1, ["ip_changed"] = 2, ["chgt_10_20"] = 2 },
+            Screens = new() { ["connection"] = 9, ["regions"] = 5 }, Paths = new() { ["connection>regions"] = 1 },
+            LastSent = utc.AddMinutes(-12),
+        };
+        var input = new Inputs(mode, link, sizes, new() { "CloseToTray" }, new() { "fra", "mad" }, new());
+        var report = Compose(st, input, false, st.Minutes, st.Screens, utc).Body;
+        return new Preview(true, report, LiveBody(st.Id, mode, link, "settings", false, true, false, false),
+            EnvBody(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, 1240, 1, Environment.OSVersion.Version.Build, null, false), st.LastSent);
     }
 
     /// <summary>No await comes back to the window's thread, so the close can wait for it.</summary>

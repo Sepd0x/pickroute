@@ -4233,9 +4233,22 @@
                                             </StackPanel>
                                         </CheckBox>
                                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                            <!-- G2 (28 Nov.): the next report as it would go out, read only, from the same code that makes it (Telemetry.NextSends) -->
+                                            <Button x:Name="StatsSeeBtn" Click="StatsSee_Click" Margin="0,0,8,0" HorizontalAlignment="Left" Content="See what is sent"
+                                                    ToolTip="Shows the next report, the 5-minute signal and the setup report exactly as they would go out now, and when the last report went. Only shows: nothing is sent from here."/>
                                             <Button Click="DeleteStats_Click" Margin="0,0,8,0" HorizontalAlignment="Left" Content="Delete my stats"
                                                     ToolTip="Deletes everything the stats server keeps under this install's ID, then the app starts over with a new ID."/>
                                             <Button Click="DeleteLogs_Click" Margin="0" Content="Delete log files" ToolTip="Deletes the log files in SRT_Dados (they hold your home IP, Steam names and servers). The log keeps about 14 days on its own."/>
+                                        </StackPanel>
+                                        <!-- See what is sent: what the switch above means, said first, then the JSON in a read-only box (copy works) -->
+                                        <StackPanel x:Name="StatsPreview" Margin="0,0,0,12" Visibility="Collapsed">
+                                            <TextBlock x:Name="StatsPreviewHead" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                            <TextBlock x:Name="StatsPreviewNote" Style="{StaticResource OptSub}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                                       Text="The server adds your country, as two letters, from the connection the report comes from, and keeps no IP. docs/TELEMETRY.md lists every field."/>
+                                            <TextBox x:Name="StatsPreviewText" IsReadOnly="True" IsReadOnlyCaretVisible="False" FontFamily="{StaticResource Mono}" FontSize="11.5"
+                                                     Background="{StaticResource Field}" Foreground="{StaticResource Text}" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                                                     Padding="10,8" Height="320" TextWrapping="NoWrap" AcceptsReturn="True"
+                                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="What is sent"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </HeaderedContentControl>
