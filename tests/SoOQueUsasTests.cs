@@ -3,7 +3,7 @@ using System.IO;
 using SRT;
 using SRT.Core;
 
-// 28 nov., pacote F do plano de 28 nov. ("Só o que usas", pedido do Rafael), F1: o motor sem mexer no que se vê. Um interruptor
+// 28 nov., pacote F do plano de 28 nov. ("Só o que usas", pedido do dono), F1: o motor sem mexer no que se vê. Um interruptor
 // por parte (telemóvel, Accounts, Configs, Profiles; Regions sempre). Com o telemóvel desligado não arrancam o adb, a procura de
 // iPhone, a medição de qualidade nem as perguntas do IP de casa (api.ipify.org, ipv4.icanhazip.com, checkip.amazonaws.com, ipwho.is).
 // O que decide testa-se sem janela (JobsAt, AfterDoor, PartOfPage); a última porta (PhoneWork) com contadores injetados, sem enviar

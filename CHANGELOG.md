@@ -13,6 +13,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 - New guide on the website: CS2 server pickers compared (Pickroute, Server Picker X, Steam Route Tool and CS2 Region Picker), in five languages. Each claim about another picker links to the line of its code, with a drawing of the two ways a picker can block, and it says where the others are the better pick (Linux, open source, a smaller download, more stars).
 
+- New guide on the website: CS2 packet loss test, in five languages. How to see packet loss and jitter in CS2's own telemetry, why jitter hurts more than a higher steady ping, how Regions > Test the connection rates every region good, fair or weak, and what to do with a weak one.
+
 - README and the safety guide: "What needs administrator", a table of what needs admin (firewall rules, routes, the Start with Windows task, the ADB folder) and why, what doesn't but runs with the same rights, and the `gh attestation verify` command right under it.
 
 ### Changed
@@ -24,9 +26,14 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - README, the region guide and llms.txt say in plain words how the region block works: one outbound Windows Firewall rule per game, for that game's exe only; it stays with the app closed, is read back every 30 seconds while the app is open, and comes out with Allow all or `--restore` without resetting Windows Firewall. The home page says the server picker works without a phone, a VPN or a Steam sign-in, in every language.
 - The guides on the website are now in four groups, in the same order everywhere: Server picker, Community servers over mobile data, Accounts and configs, and The app. No address changed.
 - README: the guides in the same four groups, and "Where it is in the code" says what the other pickers do, with a link to the comparison.
+- The CS2 ping test guide has a new part on jitter and packet loss per region, and README says what Test the connection and the notification area menu do.
+- The drawing in the server picker comparison now shows where each line goes: Valve's relay in the region you turned off, reached or blocked.
+- Website: the 3D does one full-screen step less per frame (about a tenth less work for the graphics on a phone, a sixth on a PC), with the same picture. On a phone with a screen faster than 60 Hz that cannot keep up, it now draws 60 even frames a second instead of an uneven rate.
 - Usage stats rows with an install ID are now deleted after 90 days instead of 12 months. Counts added up for everyone, with no ID, stay. The notice at the first start, the README, the privacy page and the website say 90 days.
 
 ### Fixed
+- Website: the 3D monitor and the app window on the home showed the start of the old IP next to the new one ("19192.0.2.140") since the narrower sidebar of 1.0.1. The IP and the highlight rings are back in place, and the 3D pictures shown while the page loads come from today's app.
+- Website, on a phone: a guide's 3D band shows its picture while the 3D loads (it was an empty black space) and stays in place when you open "On this page".
 - Website: Pickroute's row in the CS2 server pickers comparison shows the date of the latest release (it still said 12 Nov 2026). The other projects' dates were checked again.
 - Dependabot now also checks the app's NuGet packages once a month, not only the GitHub Actions.
 - The setup page and llms.txt: `Pickroute.exe --restore`, the name of the download since 1.0.1, and "stable since 1.0.0".
