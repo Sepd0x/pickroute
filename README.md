@@ -222,7 +222,7 @@ The firewall rules stay in place when you close the app, on purpose, so your IP 
 
 - **The app is open:** press **Turn off protection**, on Connection or in the icon's menu next to the clock. Regions you turned off stay off: **Allow all (block off)** on Regions lifts them.
 - **The window won't open:** run `Pickroute.exe --restore`. It removes everything, the region block too.
-- **You already deleted the app:** run [tools/restore.cmd](tools/restore.cmd) as administrator, then restart the PC.
+- **You already deleted the app:** run [tools/restore.cmd](tools/restore.cmd) as administrator, then restart the PC. It removes the app's rules and its Start with Windows task.
 
 Found a bug? [Open an issue](https://github.com/Sepd0x/pickroute/issues/new/choose) with the version (bottom left of the window) and the diagnostics (Log page > Save bug report). Lag, the bug report and the rest: [docs/SETUP.md](docs/SETUP.md#if-something-goes-wrong).
 

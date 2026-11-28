@@ -712,6 +712,8 @@ SegundaPassagem27Tests.Run(Check);
 Correcoes27NoiteTests.Run(Check);
 // 27 nov.: fase 1 do rename, a 1.0.1 sai como Pickroute.exe com CS2IPChanger.exe ao lado (Rename1Tests.cs)
 Rename1Tests.Run(Check);
+// 28 nov.: pacotes A e C do plano de 28 nov., as provas à vista e o restore completo (Provas28NovTests.cs; a regra exata em RegionTests.cs)
+Provas28NovTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;
