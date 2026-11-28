@@ -1,3 +1,4 @@
+using System.Windows;
 using SRT.Core;
 
 namespace SRT;
@@ -52,7 +53,7 @@ public partial class MainWindow
     {
         var text = part != AppPart.Phone ? part + (on ? " is on" : " is off")
             : on ? "Phone features (Connection, Servers) are on"
-            : "Phone features (Connection, Servers) are off: no adb, no iPhone search, no quality pings and no home IP questions until you open Connection or Phone setup";
+            : "Phone features (Connection, Servers) are off: no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Pages or open Phone setup";
         return text + (string.IsNullOrEmpty(why) ? "." : " (" + why + ").");
     }
 
@@ -77,7 +78,118 @@ public partial class MainWindow
         Log.Info(PartLogText(part, on, why));
         if (on) StartPart(part);
         ShowContacts();   // plan V: Settings > Privacy > What the app contacts follows the parts
+        ApplyPartsUi();
     }
+
+    // ------------------------------------------------------------ F2: what shows (the sidebar, Settings > Pages, the top bar and the status line)
+
+    /// <summary>A page shows in the sidebar while its part is on; Regions, Log and Settings always.</summary>
+    public static bool NavShown(Parts parts, string page) => PartOfPage(page) is not AppPart part || parts.Has(part);
+
+    /// <summary>
+    /// The top bar's state chip and the status line under the page are the phone's (its state, IP, mobile data and the quick switch's
+    /// hotkey): they show only with the phone part on.
+    /// </summary>
+    public static bool PhoneBarsShown(Parts parts) => parts.Phone;
+
+    /// <summary>
+    /// New IP + next account with the parts as they are: with the phone off it is only the account switch (no IP, no rejoin), and only
+    /// with Accounts on; with Accounts off it has no account step.
+    /// </summary>
+    public static SwitchSteps PartSteps(SwitchSteps steps, Parts parts) =>
+        steps with
+        {
+            Ip = steps.Ip && parts.Phone,
+            Rejoin = steps.Rejoin && parts.Phone,
+            Account = steps.Account && parts.Accounts,
+        };
+
+    /// <summary>The quick switch shows with the phone on (as before), and with it off only when it switches an account.</summary>
+    public static bool QuickShown(Parts parts, SwitchSteps steps) => parts.Phone || steps.Account;
+
+    /// <summary>
+    /// The parts when the first start's doors close: the ticks under Choose what shows for Accounts, Configs and Profiles; the
+    /// phone from the door (Pick my regions off, Play through my phone on), unless its tick was changed by hand with any door
+    /// but the phone's. Protection on keeps the phone.
+    /// </summary>
+    public static Parts DoorParts(Parts ticks, bool phoneTouched, Texts.Door door, bool protOn)
+    {
+        var p = AfterDoor(ticks, door, protOn);
+        if (door == Texts.Door.Phone) p = p.With(AppPart.Phone, true);
+        else if (phoneTouched) p = p.With(AppPart.Phone, ticks.Phone || protOn);
+        return p;
+    }
+
+    static Visibility Shown(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>The window follows the parts: the sidebar, a page that went off, the bars and the Settings > Pages switches.</summary>
+    void ApplyPartsUi()
+    {
+        if (_s == null || NavNet == null) return;
+        var p = _s.Parts;
+        var navs = new (System.Windows.Controls.RadioButton Nav, string Page)[]
+            { (NavNet, "Connection"), (NavServers, "Servers"), (NavAccounts, "Accounts"), (NavConfigs, "Configs"), (NavProfiles, "Profiles") };
+        var lost = false;
+        foreach (var (nav, page) in navs)
+        {
+            nav.Visibility = Shown(NavShown(p, page));
+            if (!NavShown(p, page) && nav.IsChecked == true) lost = true;
+        }
+        if (lost) NavRegions.IsChecked = true;   // the page on screen went off: Regions, which is always there
+        SideStatusChip.Visibility = StatusLine.Visibility = Shown(PhoneBarsShown(p));
+        PartPhoneBox.IsChecked = p.Phone;
+        PartAccountsBox.IsChecked = p.Accounts;
+        PartConfigsBox.IsChecked = p.Configs;
+        PartProfilesBox.IsChecked = p.Profiles;
+        if (IsLoaded) UpdateQuickInfo();
+    }
+
+    /// <summary>Settings > Pages: a switch turns its part on or off now. The phone stays on while protection is on, and says why.</summary>
+    void PartSwitch_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.CheckBox box || !Enum.TryParse<AppPart>(box.Tag as string, out var part)) return;
+        var on = box.IsChecked == true;
+        if (!on && PartOffHeld(part, _protOn))
+        {
+            box.IsChecked = true;
+            Toast(Loc.T("Turn protection off first: it uses the phone."), false);
+            return;
+        }
+        SetPart(part, on, "Settings > Pages");
+    }
+
+    // The doors' Choose what shows (A, 28 Nov): the ticks start as the parts are; the phone's tick counts only if it was changed
+    bool _doorPhoneTouched;
+
+    void ResetDoorTicks()
+    {
+        var p = _s.Parts;
+        DoorPartPhone.IsChecked = p.Phone;
+        DoorPartAccounts.IsChecked = p.Accounts;
+        DoorPartConfigs.IsChecked = p.Configs;
+        DoorPartProfiles.IsChecked = p.Profiles;
+        _doorPhoneTouched = false;
+        DoorTicksPane.Visibility = Visibility.Collapsed;
+        DoorChooseChev.Text = DoorChevron(false);
+        // Screen readers get its name in the app's language, as the doors (Loc.Apply only swaps visible texts)
+        System.Windows.Automation.AutomationProperties.SetName(DoorChooseBtn, Loc.T("Choose what shows"));
+    }
+
+    /// <summary>The chevron after Choose what shows: down while the ticks are closed, up while they are open.</summary>
+    public static string DoorChevron(bool open) => open ? "  " : "  ";
+
+    void DoorChoose_Click(object sender, RoutedEventArgs e)
+    {
+        var open = DoorTicksPane.Visibility != Visibility.Visible;
+        DoorTicksPane.Visibility = Shown(open);
+        DoorChooseChev.Text = DoorChevron(open);    }
+
+    void DoorPart_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender == DoorPartPhone) _doorPhoneTouched = true;
+    }
+
+    Parts DoorTicks() => new(DoorPartPhone.IsChecked == true, DoorPartAccounts.IsChecked == true, DoorPartConfigs.IsChecked == true, DoorPartProfiles.IsChecked == true);
 
     /// <summary>Turns a part on if it was off (a page of it opened, Phone setup, protection turned on). Nothing happens when it is on.</summary>
     void PartWanted(AppPart part, string why) => SetPart(part, true, why);

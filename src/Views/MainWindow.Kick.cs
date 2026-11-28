@@ -650,10 +650,11 @@ public partial class MainWindow
         choice with { Ip = choice.Ip && !noPhone && !(iphoneByHand && choice.Account) && (adbReady || iphoneByHand) };
 
     // An iPhone that isn't connected now can't run its guided change either (ChangeIpReady, the Change IP button's rule): no IP step then
-    SwitchSteps QuickChoice => QuickSteps(SwitchChoice, _s.NoPhone, IphoneByHand && (_demo || ChangeIpReady), _demo || _adb != null && _phone?.Ready == true);
+    // Package F: with the phone part off only the account step is left (PartSteps), with Accounts off no account step
+    SwitchSteps QuickChoice => PartSteps(QuickSteps(SwitchChoice, _s.NoPhone, IphoneByHand && (_demo || ChangeIpReady), _demo || _adb != null && _phone?.Ready == true), _s.Parts);
 
     /// <summary>Why <see cref="QuickSteps"/> left the IP step out now, for the Log and the "nothing to do" toast.</summary>
-    string IpLeftOutWhy => _s.NoPhone ? "no phone mode" : IphoneByHand ? "the iPhone changes its IP by hand" : "the phone isn't ready on ADB";
+    string IpLeftOutWhy => !_s.PartPhone ? "the phone features are off (Settings > Pages)" : _s.NoPhone ? "no phone mode" : IphoneByHand ? "the iPhone changes its IP by hand" : "the phone isn't ready on ADB";
 
     /// <summary>
     /// The normal Change IP, the next account by the quick switch rules, then the normal join to the last server: each step only if asked.

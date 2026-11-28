@@ -30,6 +30,7 @@ public partial class MainWindow
         ["Check for updates"] = "update upgrade new version",
         ["Get test versions"] = "beta preview test update",
         ["Count my daily update check"] = "update stats telemetry privacy server count tracking",
+        ["Pages"] = "sidebar hide show page phone features off disable turn",
         ["Language"] = "translate english portuguese spanish russian turkish idioma",
         ["Hotkeys and sounds"] = "shortcut keyboard key hotkey sound audio volume beep mute",
         ["Privacy"] = "stats telemetry tracking data streamer obs hide usernames",

@@ -88,7 +88,7 @@ static class Uso27NovTests
         var find = Src("Views", "MainWindow.SettingsFind.cs");
         check("Uso 4: a caixa está sobre a lista de grupos, a lista continua lá, e Ctrl+F leva à caixa",
             xaml.Contains("<TextBox x:Name=\"SetFind\" Style=\"{StaticResource FieldBox}\" Tag=\"Find a setting\"") && xaml.Contains("<StackPanel x:Name=\"SetNav\"")
-            && Count(xaml, "Style=\"{StaticResource SetNavItem}\" Click=\"SetNav_Click\"") == 12 && Src("Views", "MainWindow.Feedback.cs").Contains("e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control"), "");
+            && Count(xaml, "Style=\"{StaticResource SetNavItem}\" Click=\"SetNav_Click\"") == 13 /* 28 nov.: + Pages (F2) */ && Src("Views", "MainWindow.Feedback.cs").Contains("e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control"), "");
         check("Uso 4: o aviso só ganha Open Settings quando não tem já um botão",
             find.Contains("if (ToastActionBtn.Visibility == Visibility.Visible || !IsLoaded) return;") && Src("Views", "MainWindow.Feedback.cs").Contains("LinkToSettings(text);"), "");
 
@@ -136,7 +136,7 @@ static class Uso27NovTests
             tags.SequenceEqual(new[] { "net", "servers", "regions", "accounts", "configs", "profiles" }) && tags.All(MainWindow.PageSettingsGroups.ContainsKey), string.Join(",", tags));
         var headers = System.Text.RegularExpressions.Regex.Matches(mw, "<HeaderedContentControl (?:x:Name=\"\\w+\" )?Style=\"\\{StaticResource Group\\}\" Header=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToHashSet();
         var unknown = MainWindow.PageSettingsGroups.SelectMany(kv => kv.Value.Where(g => !headers.Contains(g)).Select(g => $"{kv.Key}: {g}")).ToList();
-        check("Uso 8: cada grupo para onde um link aponta existe nas Settings", unknown.Count == 0 && headers.Count == 12, string.Join(" | ", unknown) + " / " + headers.Count);
+        check("Uso 8: cada grupo para onde um link aponta existe nas Settings", unknown.Count == 0 && headers.Count == 13 /* 28 nov.: + Pages (F2) */, string.Join(" | ", unknown) + " / " + headers.Count);
         check("Uso 8: Connection leva à proteção, aos dados móveis, ao Change IP e às teclas; Accounts ao New IP + next account",
             MainWindow.PageSettingsGroups["net"].SequenceEqual(new[] { "Protection", "Mobile data", "Change IP", "Hotkeys and sounds" })
             && MainWindow.PageSettingsGroups["accounts"][0] == "New IP + next account", "");
