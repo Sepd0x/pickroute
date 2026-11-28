@@ -19,5 +19,11 @@ static class Provas28NovTests
             line.IndexOf("/Query", StringComparison.Ordinal) < line.IndexOf("&& schtasks /Delete", StringComparison.Ordinal)
             && line.TrimEnd().EndsWith("&& echo Removed the Start with Windows task.", StringComparison.Ordinal), line);
         check("C2: a tarefa sai antes do pause do fim", cmd.IndexOf(line, StringComparison.Ordinal) < cmd.LastIndexOf("pause", StringComparison.Ordinal), "");
+
+        // A8: o dependabot vê também os pacotes NuGet da app e dos testes, não só as GitHub Actions
+        var dep = Repo(".github", "dependabot.yml");
+        check("A8: o dependabot vê os pacotes NuGet de src e de tests, e continua a ver as Actions",
+            dep.Contains("package-ecosystem: nuget") && dep.Contains("- /src") && dep.Contains("- /tests") && dep.Contains("package-ecosystem: github-actions")
+            && File.Exists(Path.Combine(SecurityTests.Repo(), "src", "ServerRouteTool.csproj")) && File.Exists(Path.Combine(SecurityTests.Repo(), "tests", "Tests.csproj")), "");
     }
 }

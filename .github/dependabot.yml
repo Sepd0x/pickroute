@@ -1,7 +1,15 @@
-# Keeps the pinned actions in .github/workflows up to date (one pull request a month at most).
+# Keeps the pinned actions in .github/workflows and the app's NuGet packages up to date (checked once a month).
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+  # the app (src/ServerRouteTool.csproj) and the tests (tests/Tests.csproj); the stats Worker has no npm packages
+  - package-ecosystem: nuget
+    directories:
+      - /src
+      - /tests
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
