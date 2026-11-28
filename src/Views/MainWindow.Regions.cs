@@ -295,11 +295,21 @@ public partial class MainWindow
     /// tray, 28 Nov): with nothing measured yet, the ping is measured first on the same path as Refresh; when it can't be (protection
     /// on, no phone) the message is the page's.
     /// </summary>
-    async Task<bool> Closest3(RegionGameState state, bool measureFirst = false)
+    /// <param name="stillWanted">The notification area's Closest 3 (second audit of 1.1.0, E7): asked after measuring, false when a later
+    /// pick in the menu came first, and then nothing changes.</param>
+    async Task<bool> Closest3(RegionGameState state, bool measureFirst = false, Func<bool> stillWanted = null)
     {
         if (NoRegionList(state)) return false;
-        bool Stale() => PingsStale(state.Rows.Any(r => r.PingMs >= 0), state.PingedHome, PingedOnHome);
-        if (measureFirst && (Stale() || !state.Rows.Any(r => r.PingMs >= 0))) await PingRegions(quiet: true, state);
+        bool Stale() => RoundStale(state);
+        if (measureFirst && (Stale() || !state.Rows.Any(r => r.PingMs >= 0)))
+        {
+            await PingRegions(quiet: true, state);
+            if (stillWanted?.Invoke() == false)
+            {
+                Log.Info("Regions: Closest 3 from the notification area menu changed nothing: a later pick in the menu came while it measured.");
+                return false;
+            }
+        }
         // Plan V: numbers measured on the other connection are kept on the page, marked old, but never picked from
         if (Stale()) { Toast(Loc.T("The ping on the page was measured on another connection. Press Refresh to measure it on the one the game uses now."), false); return false; }
         var pick = Regions.ClosestOfRound(ClosestRows(state), TestIsNewest(state), 3);
@@ -402,13 +412,37 @@ public partial class MainWindow
     {
         if (NoRegionList()) return;
         SaveSettings();
-        var max = (int)RegionsMaxPing.Value;
-        var pings = MeasuredPings();
-        if (pings.Count == 0) { Toast(ClosestText(_regions.Count(r => r.PingMs > -2), 0, MeasureFirst), false); return; }
-        var keep = pings.Where(p => p.Value <= max).Select(p => p.Key).ToList();
-        if (keep.Count == 0) { Toast(Loc.F("No region answered under {0} ms. Move the slider up.", max), false); return; }
-        _ = SetBlocked(Regions.AllExcept(_regionInfos, keep), keep: keep);
+        _ = PingUnder(_regionGame, (int)RegionsMaxPing.Value);
     }
+
+    /// <summary>
+    /// Ping under <paramref name="max"/> ms (second audit of 1.1.0, E9): the same rules as Closest 3, never numbers measured on another
+    /// connection, and one round only (after Test the connection its average for the regions it measured, else the last Refresh).
+    /// </summary>
+    async Task<bool> PingUnder(RegionGameState state, int max)
+    {
+        var pick = Regions.UnderOfRound(ClosestRows(state), TestIsNewest(state), max);
+        if (PingUnderRefusal(RoundStale(state), pick, max, MeasureFirst) is string no) { Toast(no, false); return false; }
+        return await SetBlocked(Regions.AllExcept(state.Infos, pick.Ids), keep: pick.Ids, state: state);
+    }
+
+    /// <summary>Why Ping under changes nothing (null: it goes ahead): old numbers, nothing usable in the round, or none under the limit.</summary>
+    public static string PingUnderRefusal(bool stale, Regions.ClosestPick pick, int max, string measureFirst) =>
+        stale ? Loc.T("The ping on the page was measured on another connection. Press Refresh to measure it on the one the game uses now.")
+        : pick.Valid == 0 ? ClosestText(pick.Measured, 0, measureFirst)
+        : pick.Ids.Count == 0 ? Loc.F("No region answered under {0} ms. Move the slider up.", max)
+        : null;
+
+    /// <summary>
+    /// Something was measured on the page, also a round where no region answered (second audit of 1.1.0, D9: such a round wasn't
+    /// marked old when the connection changed): a Refresh's ping (-1 no answer, -2 not measured) or a test.
+    /// </summary>
+    public static bool AnyMeasured(IEnumerable<int> pings, int tested) => tested > 0 || pings.Any(p => p > -2);
+
+    static bool AnyMeasured(RegionGameState s) => AnyMeasured(s.Rows.Select(r => r.PingMs), s.TestedIds.Count);
+
+    /// <summary>The numbers on the page were measured on another connection than the game uses now (Closest 3, Ping under, the line).</summary>
+    bool RoundStale(RegionGameState s) => PingsStale(AnyMeasured(s), s.PingedHome, PingedOnHome);
 
     bool NoRegionList(RegionGameState state = null)
     {
@@ -430,7 +464,7 @@ public partial class MainWindow
         var settings = state.Settings;
         var known = state.Infos.Select(r => r.Id).ToHashSet();
         if (!keepUnknown) blocked.IntersectWith(known);
-        if (known.Count > 0 && known.All(blocked.Contains))
+        if (Regions.BlocksAll(state.Infos, blocked))
         {
             Toast(state == _cs2Regions ? Loc.T("Keep at least one region on, or CS2 can't find any match.")
                 : Loc.F("Keep at least one region on, or {0} can't find any match.", state.Game.Name), false);
@@ -469,6 +503,15 @@ public partial class MainWindow
             var infos = state.Infos;
             var blocked = settings.BlockedRegions.ToList();
             var rev = state.Config.Revision;
+            // Second audit of 1.1.0 (D5): Valve took the last region left on out of its list (with or without a shortcut). A rule with
+            // every region would leave the game with no match, so the rule stays as it was, as SetBlocked refuses that set, and the Log
+            // says why once per list (the hourly read is quiet otherwise).
+            if (Regions.BlocksAll(infos, blocked))
+            {
+                Log.WarnOnce($"regions-all-off|{game.AppId}|{rev}", $"Regions: none of the regions left on for {game.Name} is in Valve's list any more (revision {rev}). "
+                    + "The rule wasn't rewritten, because it would block every region and leave no match. Turn a region on, or press Allow all.");
+                return;
+            }
             var blockedIds = blocked.ToHashSet(StringComparer.Ordinal);
             var hasBlockedRelays = infos.Any(info => info.RelayIps.Count > 0 && blockedIds.Contains(info.Id));
             var exe = hasBlockedRelays ? RegionGameExe(state) : null;
@@ -544,7 +587,8 @@ public partial class MainWindow
         {
             if (refresh) await LoadRegions(atStart: false, quiet: true, state: state);
             else if (retry) await ApplyRegions(state, quiet: true);
-            else if (state.RuleOn && _regionGate.CurrentCount > 0)   // ApplyRegions running: it reads back its own write
+            // ApplyRegions running: it reads back its own write. Every region off (D5): the old rule is kept on purpose, not checked
+            else if (state.RuleOn && _regionGate.CurrentCount > 0 && !Regions.BlocksAll(state.Infos, blocked))
             {
                 // The rule carries the relays of the regions left on (Regions.Rule, KeepOpen): one of them added to it from outside
                 // fails the check like a removed IP does, and the rule is written again with the exact list.
@@ -604,7 +648,7 @@ public partial class MainWindow
     void RemeasureIfPathChanged()
     {
         var state = _regionGame;
-        if (_demo || state.Pinging || state.Testing || !PingsStale(_regions.Any(r => r.PingMs >= 0), state.PingedHome, PingedOnHome)) return;
+        if (_demo || state.Pinging || state.Testing || !RoundStale(state)) return;
         if (PageRegions.IsVisible && PingVia?.LocalIp != null) _ = PingRegions(quiet: true);
     }
 
@@ -696,7 +740,7 @@ public partial class MainWindow
 
         var src = Loc.F("Region list updated {0}", Fmt.Ago(_sdr.FetchedAt));
         if (_sdr.FromCache) src = Loc.F("Offline: using the list saved on {0}", Fmt.When(_sdr.FetchedAt));
-        var pinged = _regions.Any(r => r.PingMs >= 0);
+        var pinged = AnyMeasured(state);   // D9: a round where no region answered is said too, and marked old like the others
         var path = PathText(state.PingedHome, state.HomeIsPhone);
         var old = StaleText(PingsStale(pinged, state.PingedHome, PingedOnHome));
         src += state.Pinging ? Loc.T(" · measuring ping…")

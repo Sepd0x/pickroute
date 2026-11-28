@@ -393,6 +393,7 @@ public static class Adb
     static async Task<ProcResult> Run(string adb, string args, int timeout = 12000, bool always = false)
     {
         if (!always && !PhoneWork.May("adb")) return new ProcResult(-1, PhoneOff);
+        if (always && PhoneWork.Probe?.Invoke("adb-cleanup " + args) == false) return new ProcResult(-1, PhoneOff);   // the tests count the cleanup too
         // The copy in %ProgramData%\CS2IPChanger\adb was checked when it was made; adb runs every few seconds, so the folder is checked
         // again each time (programs without admin rights must not have been able to swap a DLL since).
         if (Elevated && !AdminOnly(Path.GetDirectoryName(adb)!))
@@ -424,13 +425,15 @@ public static class Adb
     /// <summary><see cref="Cycle"/>'s answer when the phone went away before the command (nothing changed on the phone).</summary>
     public const string Gone = "The phone isn't connected any more (the cable or USB debugging dropped).";
 
-    /// <summary>On exit: an adb server started by the app runs with its admin rights and keeps the adb folder locked, so it is
-    /// stopped. One the app never talked to (Android Studio's, say) is left alone.</summary>
+    /// <summary>On exit, and when the phone features are turned off (second audit of 1.1.0, E4): an adb server started by the app runs
+    /// with its admin rights, keeps the adb folder locked and keeps watching USB, so it is stopped. One the app never talked to (Android
+    /// Studio's, say) is left alone. Once stopped it isn't stopped again until the app runs adb again.</summary>
     public static void KillOwnServer()
     {
-        if (_used == null) return;
+        if (_used is not string adb) return;
         // Off the window thread: Proc.Run's awaits would come back to it, blocked here, and the wait would always run its 4 s
-        try { Task.Run(() => Run(_used, "kill-server", 3000, always: true)).Wait(4000); } catch { }
+        try { Task.Run(() => Run(adb, "kill-server", 3000, always: true)).Wait(4000); } catch { }
+        Interlocked.CompareExchange(ref _used, null, adb);
     }
 
     /// <summary>The phone's data (or airplane mode) turned off by Change IP and not on again yet: what turns it back on. Null otherwise.</summary>

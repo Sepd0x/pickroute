@@ -125,6 +125,11 @@ public sealed record SyncRequest(IReadOnlyCollection<string> Ips)
     public bool Cs2Running { get; init; }
     public string VerifiedKey { get; init; }
     public bool On { get; init; } = true;
+    /// <summary>
+    /// The phone features are on (Settings.PartPhone). Off, protection off and No phone add nothing on the phone (no IP check rule, no
+    /// route to 1.0.0.1, no Save mobile data): only what the app put there before is taken off (second audit of 1.1.0, E1).
+    /// </summary>
+    public bool Phone { get; init; } = true;
 }
 
 /// <summary>
@@ -341,6 +346,14 @@ public sealed class Guard
 
     static readonly IReadOnlySet<string> NoServers = new HashSet<string>();
 
+    /// <summary>
+    /// The phone protection off and No phone work with: none while the phone features are off (second audit of 1.1.0, E1). With a
+    /// phone on the cable and the part off, the sync wrote the IP check rule, the route to 1.0.0.1 and Save mobile data's change to
+    /// the phone's adapter. With none, HomeMode only takes off what the app put there before (its routes, its rules, the metric).
+    /// Protection on never gets here: it turns the part on first, and the part can't go off while it is on.
+    /// </summary>
+    public static Adapter HomePhone(bool phonePart, Adapter candidate) => phonePart ? candidate : null;
+
     public static string KeyOf(Adapter a) => a == null ? null : $"{a.Index}|{a.LocalIp}";
 
     /// <summary>Applies protection for <paramref name="r"/>. <paramref name="s"/> is only read: what belongs in it comes back in the report.</summary>
@@ -350,7 +363,7 @@ public sealed class Guard
             await _gate.WaitAsync();
             // Closing (Keep) or Windows signing out: a sync that was already on its way doesn't put back what the close took off
             if (_released) { _gate.Release(); return new GuardReport { Error = Loc.T("The app is closing.") }; }
-            try { return await SyncCore(s, r.Ips.Distinct().ToList(), r.Force, r.Distrust, r.Cs2Running, r.VerifiedKey, r.On); }
+            try { return await SyncCore(s, r.Ips.Distinct().ToList(), r.Force, r.Distrust, r.Cs2Running, r.VerifiedKey, r.On, r.Phone); }
             catch (Exception ex)
             {
                 Log.Error("Sync: " + ex.Message);
@@ -462,7 +475,7 @@ public sealed class Guard
 
     static bool IsBlockedLine(string line) => line != null && line.Contains(" blocked (", StringComparison.Ordinal);
 
-    async Task<GuardReport> SyncCore(Settings s, List<string> ips, bool force, Distrust distrust, bool cs2Running, string verifiedKey, bool on)
+    async Task<GuardReport> SyncCore(Settings s, List<string> ips, bool force, Distrust distrust, bool cs2Running, string verifiedKey, bool on, bool phonePart = true)
     {
         var adapters = Net.Scan();
         var candidate = Net.PickEgress(adapters, s.EgressAdapterId, s.EgressSsid, out var problem);
@@ -477,7 +490,7 @@ public sealed class Guard
         if (Problems.Next(mode is "home" or "off", problem, distrust) is string blocked) Log.Warn(blocked);
         if (mode is "home" or "off") _killLine = null;   // back on protection the kill switch line is said again
         var fwProblem = Firewall.CheckEnabled();
-        if (mode is "home" or "off") return await HomeMode(s, ips, adapters, candidate, fwProblem, force, mode, distrust);
+        if (mode is "home" or "off") return await HomeMode(s, ips, adapters, HomePhone(phonePart, candidate), fwProblem, force, mode, distrust);
         var cs2 = s.LockCs2 && (s.PhoneSeen || egress != null) ? Steam.FindCs2(s.Cs2Path) : null;
         var legacyCleaned = false;
         var rulesRenamed = false;

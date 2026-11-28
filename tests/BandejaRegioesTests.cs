@@ -29,9 +29,9 @@ static class BandejaRegioesTests
         var pe = MainWindow.PresetKey + eu.Id.ToString("N");
         var pn = MainWindow.PresetKey + night.Id.ToString("N");
         check("E: o menu tem o estado das regiões, Closest 3, o continente, os presets guardados, Allow all e Regions, antes de Quit",
-            keys.SequenceEqual(new[] { "state", "open", "on", "switch", "changeip", "regionsstate", "closest", "continent", pe, pn, "allowall", "regions", "quit" }), string.Join(",", keys));
+            keys.SequenceEqual(new[] { "state", "open", "on", "switch", "changeip", "regionsstate", "closest", MainWindow.ContinentKey + "Europe", pe, pn, "allowall", "regions", "quit" }), string.Join(",", keys));
         check("E: a linha do estado diz o título da página e não se clica", menu.Any(l => l.Key == "regionsstate" && l.Text == "CS2 can play in 22 of 30 regions" && !l.Enabled), "");
-        check("E: os nomes são os dos botões da página", menu.First(l => l.Key == "closest").Text == "Closest 3" && menu.First(l => l.Key == "continent").Text == "Europe only"
+        check("E: os nomes são os dos botões da página", menu.First(l => l.Key == "closest").Text == "Closest 3" && menu.First(l => l.Key == MainWindow.ContinentKey + "Europe").Text == "Europe only"
             && menu.First(l => l.Key == "allowall").Text == "Allow all (block off)" && menu.First(l => l.Key == pe).Text == "EU & Dubai", "");
         check("E: três separadores (as regiões num grupo seu)", menu.Count(l => l.Text == null) == 3, "");
         check("E: sem o estado das regiões o menu é o de antes", MainWindow.TrayLayout("x", false, false).Where(l => l.Key != null).Select(l => l.Key)
@@ -40,7 +40,7 @@ static class BandejaRegioesTests
         // A lista ainda não carregou: como os botões da página, os atalhos e os presets ficam cinzentos; Allow all segue AllowAllEnabled
         var loading = new MainWindow.TrayRegions(MainWindow.TrayRegionLine(0, 0, false, false, loading: true), false, null, new[] { eu }, MainWindow.AllowAllEnabled(false, false, 8, false));
         var lm = MainWindow.TrayLayout("x", false, false, regions: loading);
-        check("E: sem a lista, Closest 3 e os presets cinzentos, o continente não aparece", !lm.First(l => l.Key == "closest").Enabled && !lm.First(l => l.Key == pe).Enabled && lm.All(l => l.Key != "continent"), "");
+        check("E: sem a lista, Closest 3 e os presets cinzentos, o continente não aparece", !lm.First(l => l.Key == "closest").Enabled && !lm.First(l => l.Key == pe).Enabled && lm.All(l => MainWindow.TrayContinent(l.Key) == null), "");
         check("E: sem a lista e com regiões desligadas, Allow all continua a funcionar (A5)", lm.First(l => l.Key == "allowall").Enabled
             && !MainWindow.AllowAllEnabled(false, false, 0, false), "");
         check("E: sem a lista a linha diz o que a página diz", MainWindow.TrayRegionLine(0, 0, false, false, true) == "Loading regions…"
@@ -56,7 +56,7 @@ static class BandejaRegioesTests
         var items = MainWindow.TrayItems("x", false, false, ran.Add, regions: ready);
         check("E: a linha do estado das regiões não tem comando (cinzenta)", items.First(i => i.Text == ready.Line) is { Run: null } st && Tray.MenuFlags(st).Flags == Tray.MfGrayed, "");
         foreach (var t in new[] { "Closest 3", "Europe only", "EU & Dubai", "Allow all (block off)", "Regions" }) items.First(i => i.Text == t).Run!();
-        check("E: cada linha corre o seu comando, Regions continua a abrir a página", ran.SequenceEqual(new[] { "closest", "continent", pe, "allowall", "regions" }), string.Join(",", ran));
+        check("E: cada linha corre o seu comando, Regions continua a abrir a página", ran.SequenceEqual(new[] { "closest", MainWindow.ContinentKey + "Europe", pe, "allowall", "regions" }), string.Join(",", ran));
         check("E: as chaves dos presets dão o id e só elas mudam regiões além dos atalhos",
             MainWindow.TrayPresetId(pe) == eu.Id && MainWindow.TrayPresetId("preset:xyz") == null && MainWindow.TrayPresetId("regions") == null
             && MainWindow.TrayChangesRegions("closest") && MainWindow.TrayChangesRegions(pn) && !MainWindow.TrayChangesRegions("regions") && !MainWindow.TrayChangesRegions("quit"), "");
@@ -72,7 +72,7 @@ static class BandejaRegioesTests
             && regions.Contains("if (RegionsContinentBtn.Tag is string c) _ = ContinentOnly(_regionGame, c);")
             && regions.Contains("void RegionsAllowAll_Click(object sender, RoutedEventArgs e) => _ = AllowAll(_regionGame);")
             && Src("Views", "MainWindow.RegionPresets.cs").Contains("if (RegionPresetPicker.SelectedItem is RegionPreset preset) await ApplyRegionPresetNow(_regionGame, preset);")
-            && cmd.Contains("await Closest3(state, measureFirst: true)") && cmd.Contains("await ContinentOnly(state, ContinentOf(state))")
+            && cmd.Contains("await Closest3(state, measureFirst: true, stillWanted: () => _trayAsks.Latest(ask))") && cmd.Contains("_ when TrayContinent(key) is string continent => await ContinentOnly(state, continent)")
             && cmd.Contains("await AllowAll(state)") && cmd.Contains("await ApplyRegionPresetNow(state, preset)"), "");
         check("E: a bandeja muda sempre as regiões do CS2, seja qual for o jogo na página", cmd.Contains("var state = _cs2Regions;"), "");
         check("E: sem lista diz o mesmo que a página (No regions yet), também no Closest 3 e no continente",
@@ -81,13 +81,13 @@ static class BandejaRegioesTests
         check("E: CS2 não encontrado e o erro da Firewall chegam à bandeja (Speaks), não só ao jogo da página",
             regions.Contains("if (!quiet && Speaks(state)) Toast(state.Error, false);") && regions.Contains("if (!quiet && Speaks(state)) Toast(state.Error, Tone.Error);")
             && regions.Contains("bool Speaks(RegionGameState state) => state != null && (state == _regionGame || state == _trayRegionsAsked);")
-            && cmd.Contains("_trayRegionsAsked = state;") && cmd.Contains("finally { _trayRegionsAsked = null; }"), "");
+            && cmd.Contains("_trayRegionsAsked = state;") && cmd.Contains("finally { if (_trayAsks.Latest(ask)) _trayRegionsAsked = null; }"), "");
         check("E: com a proteção ligada e sem telemóvel o Closest 3 mede pelo mesmo caminho e diz o mesmo que a página",
             Body(regions, "async Task<bool> Closest3(").Contains("await PingRegions(quiet: true, state);")
             // pacote V: a mesma mensagem da página, agora com o que a ronda mediu (ClosestOfRound)
             && Body(regions, "async Task<bool> Closest3(").Contains("ClosestText(pick.Measured, pick.Valid, MeasureFirst)"), "");
         check("E: as estatísticas contam Tray_preset, nunca o id nem o nome do preset",
-            Body(trayCs, "void TrayCommand(string key)").Contains("key = TrayPresetId(line) != null ? \"preset\" : line;"), "");
+            Body(trayCs, "void TrayCommand(string key)").Contains("key = TrayPresetId(line) != null ? \"preset\" : TrayContinent(line) != null ? \"continent\" : line;"), "");
         check("E: o menu lê as regiões de cada vez que abre", trayCs.Contains("_quickName, PhoneKnown, TrayRegionsNow());"), "");
         check("E: os textos do menu estão nas 4 línguas", Langs.All(c => Loc.Load(c) is var t && new[] { "Closest 3", "{0} only", "Allow all (block off)", "Loading regions…", "Couldn't load the regions", "Europe" }.All(t.ContainsKey)), "");
     }

@@ -125,6 +125,7 @@ public partial class MainWindow
         SaveFlags();
         Toast(on ? Loc.F("Following {0}. You get a notice when they show up on another server in your list.", f.Shown)
                  : Loc.F("You no longer follow {0}.", f.Shown), true);
+        ShowContacts();   // D15: What the app contacts says steamcommunity.com is on while someone is followed
         if (on) _ = CheckFollowed();
     }
 

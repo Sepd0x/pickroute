@@ -173,15 +173,17 @@ once a week, or when the server doesn't answer, the app asks GitHub directly and
 Every service the app itself talks to, the same list as Settings > Privacy > What the app contacts (which also says, with your
 settings now, whether each one is on). Links the app opens, like GitHub issues, Leetify or csstats.gg, go through your browser,
 not the app. A test (`tests/ContatosVTests.cs`) reads every address in the app's code and fails when one has no line here or in
-`src/Core/Contacts.cs`, or when a line names an address the code no longer has.
+`src/Core/Contacts.cs`, or when a line names an address the code no longer has. The addresses an update's download and a
+Steam picture's link lead to (`*.githubusercontent.com`, `*.steamstatic.com`, `steamcdn-a.akamaihd.net`) aren't written in the
+code, so the test checks them against what the code accepts. `*.` is any name under it.
 
 | Service | Addresses | What for, and when |
 |---|---|---|
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | The daily update check, counted per day and channel with no ID and no IP kept (Settings > Count my daily update check) |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Usage stats, only with Settings > Send usage stats on |
-| GitHub | `api.github.com`, `github.com` | The update check when the count is off, once a week, by hand or when our server doesn't answer, and the download of an update you accept |
+| GitHub | `api.github.com`, `github.com`, `*.githubusercontent.com` | The update check when the count is off, once a week, by hand or when our server doesn't answer, and the download of an update you accept |
 | Steam | `api.steampowered.com` | Valve's list of regions (no key) at the start and every hour while regions are off; bans and profiles with your Steam Web API key |
-| Steam | `steamcommunity.com`, `avatars.steamstatic.com`, `avatars.akamai.steamstatic.com`, `avatars.cloudflare.steamstatic.com`, `avatars.fastly.steamstatic.com` | Profiles, pictures and bans of your Steam accounts |
+| Steam | `steamcommunity.com`, `avatars.steamstatic.com`, `avatars.akamai.steamstatic.com`, `avatars.cloudflare.steamstatic.com`, `avatars.fastly.steamstatic.com`, `*.steamstatic.com`, `steamcdn-a.akamaihd.net` | Profiles, pictures and bans of your Steam accounts, and the Steam profile of a player you flag or follow on Servers |
 | Steam | `login.steampowered.com` | Signing in to an account on the Profiles page, only when you do |
 | Public IP | `api.ipify.org`, `ipv4.icanhazip.com`, `checkip.amazonaws.com`, `1.0.0.1` | Your home IP and the phone's IP, only with the phone features on |
 | ipwho.is | `ipwho.is` | The carrier and city of your home IP and of the phone's IP, each asked through its own connection, only with the phone features on |

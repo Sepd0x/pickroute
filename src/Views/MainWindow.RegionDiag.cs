@@ -22,7 +22,7 @@ public partial class MainWindow
             var r = state.Infos == null ? null : Regions.Rule(state.Infos, state.Settings.BlockedRegions.ToList(), RegionGameExe(state), state.Game);
             rule = r == null ? "not in place" : await Task.Run(() => { try { return Firewall.Verify(r) ? "in place, checks out" : "in place, does not check out"; } catch (Exception ex) { return "couldn't be read (" + ex.Message + ")"; } });
         }
-        var pinged = state.Rows.Any(x => x.PingMs >= 0);
+        var pinged = AnyMeasured(state);   // D9: a round with no answer is a measurement too
         var test = TestIsNewest(state);
         var text = RegionsDiagnostics(new RegionDiag(
             Updater.Clean(AppInfo.Version), $"{state.Game.Name} ({state.Game.AppId})", _last?.FirewallProblem, rule,

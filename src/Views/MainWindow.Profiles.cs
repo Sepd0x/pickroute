@@ -802,6 +802,7 @@ public partial class MainWindow
     /// <summary>Every 10 s: an account that appears in Steam after the first run is offered the auto template, once.</summary>
     async void WatchNewAccounts()
     {
+        if (ProfilesOffRemember()) return;
         if (_demo || Rec.On || _profBusy || _accounts.Count == 0 || Dialog.Visibility == Visibility.Visible || OwnedWindows.Count > 0) return;
         // No file yet (or an empty one) is the first run: the ones there now are not "new"
         if (_profKnown == null && Store.Load(ProfilePaths.Known, () => new List<string>()) is { Count: > 0 } saved) _profKnown = saved;
@@ -828,6 +829,21 @@ public partial class MainWindow
             nextN = n + 1;
             await RunProfileJobs(Plan(t, new[] { r }, clearAliases: false, firstN: n), new() { r });
         }
+    }
+
+    /// <summary>
+    /// Second audit of 1.1.0 (E3), as Configs in the first one: with Profiles off, a new account gets no question and no profile job
+    /// (they changed the profile on Steam with the page hidden). It is only remembered, so turning Profiles on later doesn't offer the
+    /// look to it as new. True when Profiles is off and the tick stops here.
+    /// </summary>
+    bool ProfilesOffRemember()
+    {
+        if (_s.PartProfiles) return false;
+        if (_demo || Rec.On || _steamIds is not { Count: > 0 }) return true;   // no accounts read yet: nothing to remember
+        if (_profKnown == null && Store.Load(ProfilePaths.Known, () => new List<string>()) is { Count: > 0 } saved) _profKnown = saved;
+        var first = _profKnown == null;
+        if (NewAccounts(ref _profKnown, _steamIds).Count > 0 || first) SaveKnown();
+        return true;
     }
 
     void SaveKnown()

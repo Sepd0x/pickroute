@@ -824,12 +824,19 @@ public static class Telemetry
             .Where(x => x >= from && x <= utcNow.Date).Distinct().Count() ?? 0;
     }
 
-    static void MarkActive(State st, DateTime utcNow)
+    static void MarkActive(State st, DateTime utcNow) => st.Active = ActiveWith(st.Active, utcNow);
+
+    /// <summary>
+    /// The days active with today in them, the last 7, as a new list (<paramref name="days"/> isn't changed). Each send marks today
+    /// first; See what is sent uses the same list without saving it (second audit of 1.1.0, D12: in the first minutes after midnight
+    /// UTC the preview counted one day less than the report that went out).
+    /// </summary>
+    public static List<string> ActiveWith(IEnumerable<string> days, DateTime utcNow)
     {
-        st.Active ??= new();
+        var list = (days ?? Array.Empty<string>()).ToList();
         var today = utcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-        if (!st.Active.Contains(today)) st.Active.Add(today);
-        st.Active = st.Active.Where(d => ActiveDays(new[] { d }, utcNow) == 1).TakeLast(7).ToList();
+        if (!list.Contains(today)) list.Add(today);
+        return list.Where(d => ActiveDays(new[] { d }, utcNow) == 1).TakeLast(7).ToList();
     }
 
     // The environment: once a day, in its own report with no ID (worker/stats /v1/env keeps only counts per day)
@@ -1138,7 +1145,8 @@ public static class Telemetry
     /// <paramref name="input"/>, the minutes and the minutes per screen. Build sends it; See what is sent shows it (G2), so what
     /// Settings shows is made by the same code that makes what goes out.
     /// </summary>
-    static Snapshot Compose(State st, Inputs input, bool exit, double minutes, Dictionary<string, double> screens, DateTime utcNow)
+    /// <param name="active">The days active to count, when not st.Active (the preview's, with today marked as a send marks it).</param>
+    static Snapshot Compose(State st, Inputs input, bool exit, double minutes, Dictionary<string, double> screens, DateTime utcNow, List<string> active = null)
     {
         var today = utcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         var first = DateTime.TryParse(st.FirstDay, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal, out var fd) ? fd : utcNow;
@@ -1159,7 +1167,7 @@ public static class Telemetry
         foreach (var k in input.Red ?? new()) states[k] = 1;
         var bands = (input.Sizes ?? new()).ToDictionary(x => x.Key, x => Band(x.Value));
         var age = AgeBand((int)(utcNow.Date - first.Date).TotalDays);
-        var active7 = ActiveDays(st.Active, utcNow);
+        var active7 = ActiveDays(active ?? st.Active, utcNow);
         var data = st.DataBytes > 0 && st.DataDay == today ? DataBand(st.DataBytes) : null;
         var sig = ExtrasSig(st.Id, bands, input.Regions, input.Changed, age, active7, data);
         var extras = ExtrasDue(st.ExtrasDay, st.ExtrasSig, today, sig);
@@ -1206,7 +1214,8 @@ public static class Telemetry
             var minutes = Math.Min(MaxMinutes, st.Minutes + (on && _since != default ? (now - _since).TotalMinutes : 0));
             var screens = new Dictionary<string, double>(st.Screens ?? new());
             if (on && _visible && _screen != null && _screenSince != default) screens[_screen] = screens.GetValueOrDefault(_screen) + (now - _screenSince).TotalMinutes;
-            var report = Compose(st, input, false, minutes, screens, now).Body;
+            // D12: a send marks today active before it composes; the preview counts the same days, on a copy
+            var report = Compose(st, input, false, minutes, screens, now, ActiveWith(st.Active, now)).Body;
             var dev = Dev || st.Mine;
             var liveBody = LiveBody(st.Id, input.Mode, input.Link, live.screen, live.cs2, live.prot, live.tray, dev);
             var env = EnvBody(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, w, sc, Environment.OSVersion.Version.Build, _phoneEnv, dev);

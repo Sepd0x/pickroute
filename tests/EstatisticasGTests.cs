@@ -170,7 +170,7 @@ static class EstatisticasGTests
         // o mesmo código: o relatório, o sinal e o apagar passam pelas funções que a pré-visualização usa
         var t = Read("src", "Core", "Telemetry.cs");
         check("G2: o envio e a pré-visualização usam o mesmo Compose, LiveBody e EnvBody",
-            t.Contains("return Compose(_st, input, exit, _st.Minutes, _st.Screens, DateTime.UtcNow);") && t.Contains("var report = Compose(st, input, false, minutes, screens, now).Body;")
+            t.Contains("return Compose(_st, input, exit, _st.Minutes, _st.Screens, DateTime.UtcNow);") && t.Contains("var report = Compose(st, input, false, minutes, screens, now, ActiveWith(st.Active, now)).Body;")
             && t.Contains("await Post(LiveBody(id, mode, link, screen, cs2, prot, tray, Dev || _st.Mine)") && t.Contains("var liveBody = LiveBody(")
             && t.Contains("if (!await Post(ForgetBody(id),") && t.Contains("var body = EnvBody(") && t.Contains("var env = EnvBody("), "");
         var x = Read("src", "MainWindow.xaml");
