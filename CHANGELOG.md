@@ -9,6 +9,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ### Changed
 - README, the privacy page and the website no longer say the usage stats are "on by default". They say what the app does: the first start asks, with Accept and Turn off, before anything is sent, and closing the question counts as Turn off. Nothing changed in the app.
+- README: the Quick start has two paths of the same weight, "Pick your CS2 regions (no phone)" and "Play on community servers through your phone". The phone is only asked for in the second. The setup page follows.
 - Usage stats rows with an install ID are now deleted after 90 days instead of 12 months. Counts added up for everyone, with no ID, stay. The notice at the first start, the README, the privacy page and the website say 90 days.
 
 ### Fixed

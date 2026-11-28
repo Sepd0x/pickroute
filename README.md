@@ -111,19 +111,25 @@ The app is in English, Brazilian Portuguese, Spanish, Russian and Turkish, and f
 
 ## Quick start
 
-**You need**
+Two ways to use it, and you can do both. Either way you need Windows 10 or 11 (64-bit), admin rights and Windows Firewall on.
 
-- Windows 10 or 11 (64-bit), admin rights, and Windows Firewall on
-- a phone with mobile data: Android, or an iPhone where you change the IP by hand
-- the `IP:port` of the server you play on (in CS2's console: `status`)
-- no VPN on the PC while you play: turn it off first
+**Download** [`Pickroute.exe`](https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe) (<!--rel:size-->63.9 MB<!--/rel-->, from the [latest release](https://github.com/Sepd0x/pickroute/releases/latest)). Put it in a folder only admins can change, like `C:\Program Files\CS2 IP Changer`. Started from Downloads or the Desktop, it offers to install itself there in one click.
 
-**Steps**
+### Pick your CS2 regions (no phone)
 
-1. **Download** [`Pickroute.exe`](https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe) (<!--rel:size-->63.9 MB<!--/rel-->, from the [latest release](https://github.com/Sepd0x/pickroute/releases/latest)). Put it in a folder only admins can change, like `C:\Program Files\CS2 IP Changer`. Started from Downloads or the Desktop, it offers to install itself there in one click.
-2. **Connect the phone.** Plug it in by USB, turn on USB tethering (Personal Hotspot on an iPhone) and turn off the phone's Wi-Fi.
-3. **Open the app.** It asks for admin. Open **Phone setup** (under Phone): each step checks itself and turns green, and where the app can do a step it has a button. Paste the servers you play on into **Servers**. Then press **Turn on protection** on the Connection page. Protection starts off each time the app opens; Settings > Protection can turn it on by itself.
-4. **Check.** Open **Connection** with CS2 and Steam running. Every check should be green, and the IP servers see must not be your home IP.
+1. **Open the app.** It asks for admin. The first start asks about usage stats (Accept or Turn off) and what you want to do first: pick **Pick my regions**.
+2. **Turn off the regions you don't want** on Regions, one by one or with a shortcut: Only this region, Closest 3, your continent only or Ping under X ms. Keep at least one on.
+3. **Close the app, start CS2 and queue.** The block stays with the app closed, for `cs2.exe` only, until you click **Allow all (block off)**.
+
+No phone, no VPN and no Steam sign-in. Step by step, with Dota 2 and Deadlock too: [the CS2 server picker guide](https://sepd0x.github.io/pickroute/cs2-region-picker/).
+
+### Play on community servers through your phone
+
+You also need a phone with mobile data (Android, or an iPhone where you change the IP by hand), the `IP:port` of the server you play on (in CS2's console: `status`), and no VPN on the PC while you play.
+
+1. **Connect the phone.** Plug it in by USB, turn on USB tethering (Personal Hotspot on an iPhone) and turn off the phone's Wi-Fi.
+2. **Open the app.** It asks for admin. At the first start, pick **Play through my phone**: it opens **Phone setup**, where each step checks itself and turns green, and where the app can do a step it has a button. Paste the servers you play on into **Servers**. Then press **Turn on protection** on the Connection page. Protection starts off each time the app opens; Settings > Protection can turn it on by itself.
+3. **Check.** Open **Connection** with CS2 and Steam running. Every check should be green, and the IP servers see must not be your home IP.
 
 > [!NOTE]
 > Windows warns once: the exe isn't code-signed yet, so SmartScreen may stop it the first time. Click **More info > Run anyway**, or [check your download](#check-your-download) first. Updates are different: the app checks them with a signature ([Is it safe?](#is-it-safe)).

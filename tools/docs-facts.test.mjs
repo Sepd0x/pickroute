@@ -49,6 +49,23 @@ test('docs facts: the stats are kept 90 days, everywhere it is said', () => {
   }
 });
 
+// 28 Nov. 2026: the Quick start put the phone first as a must, so someone who only wants the server picker read that they need a
+// phone. Two paths of the same weight now, and the phone is only asked in the second.
+test('docs facts: the Quick start has two paths of the same weight, and only the phone path asks for a phone', () => {
+  const readme = read('README.md');
+  const qs = readme.slice(readme.indexOf('## Quick start'), readme.indexOf('\n## ', readme.indexOf('## Quick start') + 5));
+  const regions = qs.indexOf('### Pick your CS2 regions (no phone)'), phone = qs.indexOf('### Play on community servers through your phone');
+  assert.ok(regions > 0 && phone > regions, 'the two paths, regions first');
+  const steps = (s) => (s.match(/^\d\. \*\*/gm) || []).length;
+  const a = qs.slice(regions, phone), b = qs.slice(phone);
+  assert.equal(steps(a), 3, 'three steps to pick regions');
+  assert.equal(steps(b), 3, 'three steps through the phone');
+  assert.doesNotMatch(qs.slice(0, phone), /phone with mobile data/, 'no phone asked before the phone path');
+  assert.match(a, /Pick my regions/);
+  assert.match(b, /Play through my phone/);
+  assert.match(read('docs/SETUP.md'), /\(\.\.\/README\.md#pick-your-cs2-regions-no-phone\).*\(\.\.\/README\.md#play-on-community-servers-through-your-phone\)/);
+});
+
 test('docs facts: README, the privacy page, llms.txt and the safety guide say what the first start does', () => {
   const said = /first start asks, with Accept and Turn off, before anything is sent/;
   for (const f of ['README.md', 'site/llms.txt', 'site/is-it-safe/index.html', 'site/index.html']) assert.match(read(f), said, f);
