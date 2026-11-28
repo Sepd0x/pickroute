@@ -52,7 +52,8 @@ public partial class MainWindow
             menu.Add((null, null, false));
             menu.Add((string.IsNullOrWhiteSpace(regions.Line) ? Loc.T("Regions") : regions.Line, "regionsstate", false));
             menu.Add((Loc.T("Closest 3"), "closest", regions.ListReady));
-            if (regions.Continent != null) menu.Add((Loc.F("{0} only", Loc.T(regions.Continent)), "continent", regions.ListReady));
+            // E8 (second audit of 1.1.0): the key carries the continent the line shows, as the page's button keeps it in its Tag
+            if (regions.Continent != null) menu.Add((Loc.F("{0} only", Loc.T(regions.Continent)), ContinentKey + regions.Continent, regions.ListReady));
             foreach (var p in regions.Presets ?? []) if (p != null) menu.Add((p.Name, PresetKey + p.Id.ToString("N"), regions.ListReady));
             menu.Add((Loc.T("Allow all (block off)"), "allowall", regions.AllowAll));
         }
@@ -77,8 +78,28 @@ public partial class MainWindow
     public static Guid? TrayPresetId(string key) =>
         key != null && key.StartsWith(PresetKey, StringComparison.Ordinal) && Guid.TryParseExact(key[PresetKey.Length..], "N", out var id) ? id : null;
 
+    /// <summary>The "Europe only" line: "continent:" and the continent its text names (counted as Tray_continent).</summary>
+    public const string ContinentKey = "continent:";
+
+    /// <summary>The continent a line's key picks, or null (second audit of 1.1.0, E8: the click applied the continent of that moment).</summary>
+    public static string TrayContinent(string key) =>
+        key != null && key.StartsWith(ContinentKey, StringComparison.Ordinal) && key.Length > ContinentKey.Length ? key[ContinentKey.Length..] : null;
+
     /// <summary>The lines that change CS2's regions (the tray runs them on CS2, whatever game the page shows).</summary>
-    public static bool TrayChangesRegions(string key) => key is "closest" or "continent" or "allowall" || TrayPresetId(key) != null;
+    public static bool TrayChangesRegions(string key) => key is "closest" or "allowall" || TrayContinent(key) != null || TrayPresetId(key) != null;
+
+    /// <summary>
+    /// The menu's region commands in the order they were clicked (second audit of 1.1.0, E7): a Closest 3 that is still measuring
+    /// goes on only while it is the last one, so a later Allow all or preset isn't undone when the measurement ends.
+    /// </summary>
+    public sealed class TrayAsks
+    {
+        int _last;
+        public int Begin() => Interlocked.Increment(ref _last);
+        public bool Latest(int ask) => Volatile.Read(ref _last) == ask;
+    }
+
+    readonly TrayAsks _trayAsks = new();
 
     /// <summary>
     /// The region line of the menu: the page's title line once Valve's list is here, before it "Loading regions…" or "Couldn't
@@ -120,21 +141,22 @@ public partial class MainWindow
     {
         var state = _cs2Regions;
         if (state == null) return;
+        var ask = _trayAsks.Begin();
         _trayRegionsAsked = state;
         bool ok;
         try
         {
             ok = key switch
             {
-                "closest" => await Closest3(state, measureFirst: true),
-                "continent" => await ContinentOnly(state, ContinentOf(state)),
+                "closest" => await Closest3(state, measureFirst: true, stillWanted: () => _trayAsks.Latest(ask)),
                 "allowall" => await AllowAll(state),
+                _ when TrayContinent(key) is string continent => await ContinentOnly(state, continent),
                 _ => TrayPresetId(key) is Guid id && (state.Settings.RegionPresets ?? new()).FirstOrDefault(p => p?.Id == id) is { } preset
                     ? await ApplyRegionPresetNow(state, preset) && state.Error == null
                     : false,
             };
         }
-        finally { _trayRegionsAsked = null; }
+        finally { if (_trayAsks.Latest(ask)) _trayRegionsAsked = null; }   // E7: the first to end no longer silences a later one
         if (!ok || state.Rows.Count == 0) return;   // what went wrong was said on the way; Allow all without the list says its own line
         var (text, warn) = TrayRegionToast(state.Rows.Count, state.Rows.Count(r => !r.Allowed), state.Error != null, state.NoGame, _last?.FirewallProblem, state.Game.IsRunning);
         Toast(text, warn ? Tone.Warn : Tone.Ok);
@@ -163,9 +185,10 @@ public partial class MainWindow
         if (TrayChangesRegions(key))
         {
             var line = key;
-            key = TrayPresetId(line) != null ? "preset" : line;   // the stats get "Tray_preset", never the preset's id or name
+            // the stats get "Tray_preset" and "Tray_continent", never the preset's id or name
+            key = TrayPresetId(line) != null ? "preset" : TrayContinent(line) != null ? "continent" : line;
             Telemetry.Click("Tray_" + key);
-            Log.Info($"Regions: \"{(TrayPresetId(line) != null ? "saved preset" : line)}\" picked in the notification area menu (CS2).");
+            Log.Info($"Regions: \"{(TrayPresetId(line) != null ? "saved preset" : TrayContinent(line) is string c ? c + " only" : line)}\" picked in the notification area menu (CS2).");
             _ = TrayRegionCommand(line);
             return;
         }

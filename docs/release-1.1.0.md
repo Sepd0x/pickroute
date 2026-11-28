@@ -4,7 +4,7 @@ Change CS2's regions from the notification area icon, test the connection to eve
 
 ### Regions
 - **Test the connection:** 20 pings to each region you allow, on the connection the game uses. Each region shows good, fair or weak with its jitter and loss. A region whose relays don't answer pings says "no answer", never weak. It runs only when you press it, and the same button stops it. Nothing is saved or sent.
-- **Closest 3** picks from one kind of measurement: after a test, by the test's average (a region with no answer, or with 20% loss or more, never wins); otherwise the last Refresh. With fewer than 3 usable regions it changes nothing and says why.
+- **Closest 3** picks from one kind of measurement: after a test, by the test's average (a region with no answer, or with 20% loss or more, never wins); otherwise the last Refresh. With fewer than 3 usable regions it changes nothing and says why. Ping under follows the same rules.
 - The line with the last measurement says which connection it was made on. When the connection changes, the numbers stay marked old, and Closest 3 never picks from old numbers.
 - **The notification area icon** now changes CS2's regions without opening the window: Closest 3, your continent only, your saved presets and Allow all. They do exactly what the buttons on the Regions page do.
 - **Copy diagnostics** copies the page's state for a bug report, with no IPs, accounts, preset names or your Windows user name.

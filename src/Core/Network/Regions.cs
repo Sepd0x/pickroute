@@ -233,12 +233,30 @@ public static class Regions
     /// </summary>
     public static ClosestPick ClosestOfRound(IEnumerable<(string Id, int PingMs, RegionQuality Test)> rows, bool testRound, int n)
     {
+        var (measured, valid) = OfRound(rows, testRound);
+        return new ClosestPick(Closest(valid, n), measured, valid.Count, testRound);
+    }
+
+    /// <summary>
+    /// Ping under <paramref name="maxMs"/> from the same one round as Closest 3 (second audit of 1.1.0, E9: it mixed a test's average
+    /// with an older single ping). The regions kept are the valid ones at or under the limit, lowest first.
+    /// </summary>
+    public static ClosestPick UnderOfRound(IEnumerable<(string Id, int PingMs, RegionQuality Test)> rows, bool testRound, int maxMs)
+    {
+        var (measured, valid) = OfRound(rows, testRound);
+        var keep = valid.Where(p => p.Value <= maxMs).OrderBy(p => p.Value).ThenBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Key).ToList();
+        return new ClosestPick(keep, measured, valid.Count, testRound);
+    }
+
+    /// <summary>The regions one round measured, and those with a usable number (the test's average, or the Refresh's ping).</summary>
+    static (int Measured, Dictionary<string, int> Valid) OfRound(IEnumerable<(string Id, int PingMs, RegionQuality Test)> rows, bool testRound)
+    {
         var list = rows.ToList();
         var measured = testRound ? list.Where(r => r.Test != null).ToList() : list.Where(r => r.PingMs > -2).ToList();
         var valid = testRound
             ? measured.Where(r => r.Test is { Sent: > 0, NoAnswer: false } q && q.LossPct < Quality.BadLossPct).ToDictionary(r => r.Id, r => r.Test.AvgMs)
             : measured.Where(r => r.PingMs >= 0).ToDictionary(r => r.Id, r => r.PingMs);
-        return new ClosestPick(Closest(valid, n), measured.Count, valid.Count, testRound);
+        return (measured.Count, valid);
     }
 
     /// <summary>Everything except <paramref name="keep"/>: what a shortcut turns off.</summary>

@@ -34,8 +34,9 @@ static class Auditoria2Tests
         GuardPhoneOff(check).GetAwaiter().GetResult();
         Contactos(check);
         Bandeja(check);
+        MeiaNoite(check);
         Exception? error = null;
-        var t = new Thread(() => { try { Janela(check); } catch (Exception ex) { error = ex.GetBaseException(); } });
+        var t = new Thread(() => { try { Janela(check); Ronda2(check); } catch (Exception ex) { error = ex.GetBaseException(); } });
         t.SetApartmentState(ApartmentState.STA);
         t.Start();
         t.Join();
@@ -264,5 +265,131 @@ static class Auditoria2Tests
         check("D5: o SetBlocked e o ApplyRegions usam a mesma regra, e o 30 s não 'repõe' a regra que ficou", Body(reg, "async Task<bool> SetBlocked(").Contains("if (Regions.BlocksAll(state.Infos, blocked))")
             && Body(reg, "async Task ApplyRegions(").Contains("if (Regions.BlocksAll(infos, blocked))")
             && reg.Contains("else if (state.RuleOn && _regionGate.CurrentCount > 0 && !Regions.BlocksAll(state.Infos, blocked))"), "");
+    }
+
+    // ---------------- E7, E8, E9 e D9 (o sim do dono a 28 nov., depois da primeira ronda)
+    static void Ronda2(Action<string, bool, string> check)
+    {
+        RegionInfo R(string id, string continent = "Europe") => new(id, id, id, "PT", continent, new[] { id }, new[] { "198.51.100." + id.Length });
+        RegionQuality Q(int lost, int avg) => new(20, lost, avg, 1);
+        var stateType = typeof(MainWindow).GetNestedType("RegionGameState", BindingFlags.NonPublic)!;
+        object State(Settings s, params (string Id, int Ping)[] rows)
+        {
+            var st = Activator.CreateInstance(stateType, RegionGames.Cs2, s)!;
+            stateType.GetField("Infos")!.SetValue(st, rows.Select(r => R(r.Id)).ToList());
+            stateType.GetField("Config")!.SetValue(st, new SdrConfig { Revision = 3 });
+            var list = (ObservableCollection<RegionItem>)stateType.GetField("Rows")!.GetValue(st)!;
+            foreach (var r in rows) list.Add(new RegionItem { Info = R(r.Id), PingMs = r.Ping });
+            return st;
+        }
+
+        // ---------------- E7: Closest 3 da bandeja a medir, depois Allow all: fica o último clique
+        var asks = new MainWindow.TrayAsks();
+        var closest = asks.Begin();
+        var allow = asks.Begin();
+        check("E7: o último pedido da bandeja é o que conta", !asks.Latest(closest) && asks.Latest(allow), "");
+        var s7 = new Settings { BlockedRegions = new() { "fra" } };
+        var w7 = Window(s7);
+        Set(w7, "_demo", true);   // o demo não mede nem escreve na Firewall: a ordem é o que se testa
+        var st7 = State(s7, ("fra", -2), ("ams", -2), ("lis", -2), ("mad", -2));
+        var lines = new List<string>();
+        void Line(LogEntry e) { lines.Add(e.Text); }
+        Log.Added += Line;
+        bool allowed, picked;
+        try
+        {
+            allowed = ((Task<bool>)Call(w7, "AllowAll", st7)!).GetAwaiter().GetResult();
+            picked = ((Task<bool>)Call(w7, "Closest3", st7, true, (Func<bool>)(() => asks.Latest(closest)))!).GetAwaiter().GetResult();
+        }
+        finally { Log.Added -= Line; }
+        check("E7: o Closest 3 que acaba de medir depois de um Allow all não muda nada (BlockedRegions vazio no fim)", allowed && !picked && s7.BlockedRegions.Count == 0
+            && lines.Any(l => l.Contains("Closest 3 from the notification area menu changed nothing")), string.Join(" | ", lines));
+        var tray = Src("Views", "MainWindow.Tray.cs");
+        var body = Body(Src("Views", "MainWindow.Regions.cs"), "async Task<bool> Closest3(");
+        check("E7: a pergunta vem logo depois de medir e antes do SetBlocked; o primeiro a acabar já não cala o seguinte",
+            body.IndexOf("if (stillWanted?.Invoke() == false)", StringComparison.Ordinal) > body.IndexOf("await PingRegions(quiet: true, state);", StringComparison.Ordinal)
+            && body.IndexOf("if (stillWanted?.Invoke() == false)", StringComparison.Ordinal) < body.IndexOf("return await SetBlocked(", StringComparison.Ordinal)
+            && tray.Contains("var ask = _trayAsks.Begin();") && tray.Contains("finally { if (_trayAsks.Latest(ask)) _trayRegionsAsked = null; }"), "");
+
+        // ---------------- E8: "Europe only" aplica o continente que a linha mostrava
+        var menu = MainWindow.TrayLayout("x", false, false, regions: new MainWindow.TrayRegions("CS2 can play in 30 of 30 regions", true, "Europe", Array.Empty<RegionPreset>(), true));
+        var line = menu.Single(l => l.Text == "Europe only");
+        // depois de o menu abrir, uma ronda de pings dá a Ásia como a mais perto: a linha continua a ser a da Europa
+        var after = Regions.HomeContinent(new[] { R("fra"), R("sgp", "Asia") }, new Dictionary<string, int> { ["sgp"] = 10, ["fra"] = 60 }, "PT");
+        check("E8: a chave da linha leva o continente que ela mostra", after == "Asia" && MainWindow.TrayContinent(line.Key) == "Europe" && MainWindow.TrayChangesRegions(line.Key)
+            && MainWindow.TrayContinent("continent:") == null && MainWindow.TrayContinent("closest") == null, line.Key);
+        check("E8: o comando usa o da linha, não o de agora", tray.Contains("_ when TrayContinent(key) is string continent => await ContinentOnly(state, continent),")
+            && !tray.Contains("ContinentOnly(state, ContinentOf(state))"), "");
+        check("E8: as estatísticas contam Tray_continent, sem o continente", Body(tray, "void TrayCommand(string key)").Contains("TrayContinent(line) != null ? \"continent\" : line;"), "");
+
+        // ---------------- E9: Ping under com as regras do Closest 3
+        var rows = new (string, int, RegionQuality?)[] { ("a", 30, Q(0, 25)), ("b", 5, null), ("c", 60, Q(0, 45)), ("d", 20, Q(5, 15)) };
+        var under = Regions.UnderOfRound(rows!, testRound: true, 40);
+        check("E9: depois do teste só conta a ronda do teste (a média), sem o ping antigo de 5 ms nem a fraca por perda", under.Ids.SequenceEqual(new[] { "a" }) && under.FromTest && under.Valid == 2, string.Join(",", under.Ids));
+        var refresh = Regions.UnderOfRound(rows!, testRound: false, 40);
+        check("E9: depois de um Refresh, o ping desse Refresh", refresh.Ids.SequenceEqual(new[] { "b", "d", "a" }) && !refresh.FromTest, string.Join(",", refresh.Ids));
+        var s9 = new Settings();
+        var w9 = Window(s9);
+        Set(w9, "_protOn", true);   // agora pelo telemóvel; os números foram medidos sem ele
+        var st9 = State(s9, ("fra", 20), ("ams", 25), ("lis", 30));
+        stateType.GetField("PingedHome")!.SetValue(st9, true);
+        var stale = (bool)Call(w9, "RoundStale", st9)!;
+        var pick9 = Regions.UnderOfRound(((IEnumerable<(string, int, RegionQuality)>)typeof(MainWindow).GetMethod("ClosestRows", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, new[] { st9 })!)!, false, 100);
+        check("E9: números de outra ligação: o aviso do Refresh e nada muda", stale && pick9.Ids.Count == 3
+            && MainWindow.PingUnderRefusal(stale, pick9, 100, "x") == "The ping on the page was measured on another connection. Press Refresh to measure it on the one the game uses now."
+            && MainWindow.PingUnderRefusal(false, pick9, 100, "x") == null, "");
+        var regs = Src("Views", "MainWindow.Regions.cs");
+        check("E9: o botão passa pela mesma porta e pela mesma ronda antes do SetBlocked", Body(regs, "async Task<bool> PingUnder(").Contains("Regions.UnderOfRound(ClosestRows(state), TestIsNewest(state), max)")
+            && Body(regs, "async Task<bool> PingUnder(").Contains("if (PingUnderRefusal(RoundStale(state), pick, max, MeasureFirst) is string no) { Toast(no, false); return false; }")
+            && Body(regs, "void RegionsUnder_Click(").Contains("_ = PingUnder(_regionGame, (int)RegionsMaxPing.Value);"), "");
+
+        // ---------------- D9: uma ronda sem respostas também fica antiga
+        check("D9: uma ronda sem respostas conta como medida, uma por medir não", MainWindow.AnyMeasured(new[] { -1, -1 }, 0) && !MainWindow.AnyMeasured(new[] { -2, -2 }, 0)
+            && MainWindow.AnyMeasured(new[] { -2 }, 3), "");
+        var st9b = State(s9, ("fra", -1), ("ams", -1));
+        stateType.GetField("PingedHome")!.SetValue(st9b, true);
+        check("D9: sem respostas, medida em casa e agora pelo telemóvel, fica antiga (antes não ficava)", (bool)Call(w9, "RoundStale", st9b)!
+            && !MainWindow.PingsStale(false, true, false), "");
+        check("D9: a linha da página, o Copy diagnostics e a nova medição ao mudar de ligação contam a ronda sem respostas",
+            regs.Contains("var pinged = AnyMeasured(state);") && Src("Views", "MainWindow.RegionDiag.cs").Contains("var pinged = AnyMeasured(state);")
+            && regs.Contains("if (_demo || state.Pinging || state.Testing || !RoundStale(state)) return;"), "");
+    }
+
+    // ---------------- D12: a pré-visualização logo depois da meia-noite UTC conta os mesmos dias ativos que o envio
+    static void MeiaNoite(Action<string, bool, string> check)
+    {
+        const BindingFlags Static = BindingFlags.NonPublic | BindingFlags.Static;
+        var root = Path.Combine(Path.GetTempPath(), "pickroute-aud2-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(root);
+        var file = Path.Combine(root, "stats.json");
+        var oldSender = Telemetry.TestSend;
+        string? sent = null;
+        try
+        {
+            Telemetry.TestSend = (url, json) => { if (url.EndsWith("/v1", StringComparison.Ordinal)) sent = json; return Task.FromResult(true); };
+            Telemetry.Start(false, () => ("home", "none", new Dictionary<string, int>()), true, file);
+            var st = typeof(Telemetry).GetField("_st", Static)!.GetValue(null)!;
+            // o último dia ativo é ontem: a app ficou aberta depois da meia-noite e o tique de 5 min ainda não marcou hoje
+            var yesterday = DateTime.UtcNow.AddDays(-1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            st.GetType().GetProperty("Active")!.SetValue(st, new List<string> { yesterday });
+            var preview = Telemetry.NextSends()!.Report;
+            var kept = (List<string>)st.GetType().GetProperty("Active")!.GetValue(st)!;
+            check("D12: ver não marca o dia (só o envio o faz)", kept.Count == 1 && kept[0] == yesterday, string.Join(",", kept));
+            ((Task)typeof(Telemetry).GetMethod("Send", Static)!.Invoke(null, null)!).GetAwaiter().GetResult();
+            using var shown = System.Text.Json.JsonDocument.Parse(preview);
+            using var transmitted = System.Text.Json.JsonDocument.Parse(sent ?? "{}");
+            var a = shown.RootElement.TryGetProperty("active7", out var x) ? x.GetInt32() : -1;
+            var b = transmitted.RootElement.TryGetProperty("active7", out var y) ? y.GetInt32() : -2;
+            check("D12: depois da meia-noite a pré-visualização tem os mesmos dias ativos do envio", a == b && a == 2, $"{a}/{b}");
+        }
+        finally
+        {
+            Telemetry.SetOff(true);
+            Telemetry.Start(false, () => (null, null, new()), false, file);
+            Telemetry.TestSend = oldSender;
+            try { Directory.Delete(root, true); } catch { }
+        }
+        check("D12: o envio e a pré-visualização usam a mesma lista de dias", Telemetry.ActiveWith(new[] { "2026-11-27" }, new DateTime(2026, 11, 28, 0, 1, 0, DateTimeKind.Utc))
+            .SequenceEqual(new[] { "2026-11-27", "2026-11-28" }) && Src("Core", "Telemetry.cs").Contains("static void MarkActive(State st, DateTime utcNow) => st.Active = ActiveWith(st.Active, utcNow);"), "");
     }
 }
