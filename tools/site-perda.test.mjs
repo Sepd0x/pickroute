@@ -105,7 +105,7 @@ test('Packet loss guide: CS2\'s telemetry said with care, the Regions page after
   const webp = readFileSync(join(ROOT, 'site/img', img[1]));
   assert.equal(webp.toString('ascii', 0, 4) + webp.toString('ascii', 8, 16), 'RIFFWEBPVP8L', 'a lossless WebP');
   const bits = webp.readUInt32LE(21);
-  assert.deepEqual([(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1], [1240, 800]);
+  assert.deepEqual([(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1], [2480, 1600], 'at 2x, like the site captures (1.1.0)');
   for (const g of ['cs2-ping-test', 'cs2-region-picker', 'cs2-mobile-data']) assert.ok(article.includes(`href="../${g}/"`), `links to ${g}`);
   assert.ok(articleOf(read('site/cs2-ping-test/index.html')).includes(`href="../${SLUG}/"`), 'the ping test links to it in its text');
   assert.ok(ping.includes('Jitter and packet loss per region'), 'the ping test\'s new section');
