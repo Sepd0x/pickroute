@@ -134,8 +134,9 @@ test('SEO: the end of lines gives no page a new date (site-pages.mjs on a copy w
     const made = {};
     for (const [name, eol] of [['lf', '\n'], ['crlf', '\r\n']]) {
       const dir = join(tmp, name), site = join(dir, 'site');
-      // the pages, scripts and styles only: the builder reads no picture and no font
-      cpSync(SITE, site, { recursive: true, filter: (src) => statSync(src).isDirectory() || TEXT.test(src) });
+      // the pages, scripts and styles only: the builder reads no picture and no font, it only asks whether a guide's poster
+      // (img/gp-<slug>.webp) is there, so those are copied too (without them every guide came out with a new date)
+      cpSync(SITE, site, { recursive: true, filter: (src) => statSync(src).isDirectory() || TEXT.test(src) || /[\\/]img[\\/]gp-[^\\/]+\.webp$/.test(src) });
       cpSync(join(ROOT, 'README.md'), join(dir, 'README.md'));
       for (const f of [...walk(site).map((x) => join(site, x)), join(dir, 'README.md')]) writeFileSync(f, lf(f).replace(/\n/g, eol));
       const r = spawnSync(process.execPath, [join(ROOT, 'tools/site-pages.mjs'), '--root', dir], { encoding: 'utf8' });

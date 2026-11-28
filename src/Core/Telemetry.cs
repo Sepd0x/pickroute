@@ -15,7 +15,7 @@ using System.Windows.Threading;
 namespace SRT.Core;
 
 /// <summary>
-/// Usage stats (pseudonymous: a kept random install ID), on by default since 1.0.0 with a switch to turn them off (Settings > Send usage stats,
+/// Usage stats (pseudonymous: a kept random install ID), asked at the first start since 1.0.0 (Accept or Turn off, nothing sent before), with a switch to turn them off (Settings > Send usage stats,
 /// or Turn off in the notice at the first start, before the app opens: App.StatsGate; README > Telemetry). Until the notice is answered
 /// nothing is sent and no ID is made; off, nothing is counted or sent and the ID stays for when they are turned on again. 20 s after the start, every 30 minutes while the app is open
 /// and something is new, when the PC goes to sleep, when Windows signs out or shuts down, and at close (Exit) it sends:
@@ -103,7 +103,7 @@ public static class Telemetry
         Loc.T("Pickroute sends usage stats when it opens and closes and every 30 minutes while it's open, so bugs get found and fixed. You can turn them off here or any time in Settings.") + "\n\n"
         + NoticeSent + "\n"
         + Loc.T("Never sent: IPs, servers, accounts, Steam names or IDs, your carrier, anything you type.") + "\n"
-        + Loc.T("Kept by the author (Sepd0x on GitHub) on Cloudflare, only to fix bugs and improve the app, for 12 months. "
+        + Loc.T("Kept by the author (Sepd0x on GitHub) on Cloudflare, only to fix bugs and improve the app, for 90 days. "
         + "Delete them any time: Settings > Delete my stats. Questions: GitHub issues. You can also complain to your data protection authority.") + "\n\n"
         + Loc.T("Turn off sends nothing, and the app works the same.");
 

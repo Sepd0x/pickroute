@@ -773,7 +773,7 @@
  "Keeps every region in {0} and turns the rest off": "{0} içindeki tüm region'ları açık tutar, kalanını kapatır",
  "Keeps only the regions that answered with a ping at or under this value": "Yalnızca bu değerde ya da altında ping ile cevap veren region'ları bırakır",
  "Keeps the 3 regions with the lowest ping and turns the rest off": "En düşük pingli 3 region'ı bırakır, kalanını kapatır",
- "Kept by the author (Sepd0x on GitHub) on Cloudflare, only to fix bugs and improve the app, for 12 months. Delete them any time: Settings > Delete my stats. Questions: GitHub issues. You can also complain to your data protection authority.": "Yalnızca hataları düzeltmek ve uygulamayı geliştirmek amacıyla yazar (GitHub'da Sepd0x) tarafından Cloudflare'de 12 ay boyunca saklanır. İstediğin zaman sil: Ayarlar > İstatistiklerimi sil. Sorular için: GitHub issues. Veri koruma otoritene de şikâyet edebilirsin.",
+ "Kept by the author (Sepd0x on GitHub) on Cloudflare, only to fix bugs and improve the app, for 90 days. Delete them any time: Settings > Delete my stats. Questions: GitHub issues. You can also complain to your data protection authority.": "Yalnızca hataları düzeltmek ve uygulamayı geliştirmek amacıyla yazar (GitHub'da Sepd0x) tarafından Cloudflare'de 90 gün boyunca saklanır. İstediğin zaman sil: Ayarlar > İstatistiklerimi sil. Sorular için: GitHub issues. Veri koruma otoritene de şikâyet edebilirsin.",
  "Kept: {0}. Delete that folder if you won't install the app again.": "Korundu: {0}. Uygulamayı bir daha kurmayacaksan o klasörü sil.",
  "Key {0}": "{0} tuşu",
  "Kicked with \"No Steam logon\": Steam lost its session.": "\"No Steam logon\" ile atıldın: Steam oturumunu kaybetti.",

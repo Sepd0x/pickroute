@@ -57,8 +57,8 @@ h1, h2 { margin: 0; font-family: var(--font-d); }
 main { max-width: 1160px; margin: 0 auto; padding: 36px max(20px, env(safe-area-inset-left)) 48px; display: grid; gap: var(--gap); grid-template-columns: repeat(12, minmax(0, 1fr)); }
 .hero, .changes, .board, .welcome, .foot { grid-column: 1 / -1; }
 .arrive { grid-column: span 6; } .journey { grid-column: span 6; }
-.path, .pages { grid-column: 1 / -1; }
-body:not(.empty) .welcome, body.empty .board, body.empty .arrive, body.empty .journey, body.empty .path, body.empty .pages { display: none; }
+.path, .pages, .quality { grid-column: 1 / -1; }
+body:not(.empty) .welcome, body.empty .board, body.empty .arrive, body.empty .journey, body.empty .path, body.empty .pages, body.empty .quality { display: none; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 24px; min-width: 0; box-shadow: var(--shadow); }
 .card h2 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
 .lead { margin: 2px 0 18px; color: var(--ink3); font-size: 13px; }
@@ -169,6 +169,9 @@ svg { display: block; }
 .doors .steps { gap: 12px; }
 .steps.end { margin-top: 0; }
 .pbs { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 2fr); gap: 0; }
+/* 28 Nov. 2026: three cells to come back to (the day after, the second week, a month on) get the room of three */
+.pbs.b3 { grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 3fr); }
+.quality .pr { max-width: 260px; }
 .pb { min-width: 0; padding: 0 24px; border-left: 1px solid var(--line); }
 .pb:first-child { padding-left: 0; border-left: 0; }
 .pb:last-child { padding-right: 0; }
@@ -213,7 +216,7 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
   .tile:nth-child(n+4) { border-top: 1px solid var(--line); }
   .arrive, .journey { grid-column: 1 / -1; }
   .arrive { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
-  .pbs { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .pbs, .pbs.b3 { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .pb, .pb:first-child { padding: 0; border-left: 0; }
   .pb + .pb { padding-top: 18px; border-top: 1px solid var(--line); }
 }
@@ -244,6 +247,7 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
   .pr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 16px; }
   .ps-a { display: none; }
   .ps-n { font-size: 23px; }
+  .quality .pr { grid-template-columns: minmax(0, 1fr); }
   .pages { grid-template-columns: 1fr; gap: 26px; }
   .pg-h, .pg-r { grid-template-columns: minmax(0, 1fr) 3.6em 4.6em; gap: 8px; }
   .pg-h span:last-child { white-space: normal; line-height: 1.2; }

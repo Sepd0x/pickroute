@@ -474,6 +474,8 @@ public partial class MainWindow
             else if (retry) await ApplyRegions(state, quiet: true);
             else if (state.RuleOn && _regionGate.CurrentCount > 0)   // ApplyRegions running: it reads back its own write
             {
+                // The rule carries the relays of the regions left on (Regions.Rule, KeepOpen): one of them added to it from outside
+                // fails the check like a removed IP does, and the rule is written again with the exact list.
                 var rule = Regions.Rule(state.Infos, blocked, RegionGameExe(state), state.Game);
                 var gone = rule != null && await Task.Run(() => !Firewall.Verify(rule));
                 if (gone && state.RuleOn && _regionGate.CurrentCount > 0 && !_restored)

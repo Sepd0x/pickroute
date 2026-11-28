@@ -1,6 +1,6 @@
 // Usage stats for Pickroute (beta), with a random install ID (pseudonymous; the heat map and /v1/env have no ID). README > Telemetry says what the app sends.
 // Nov. 2026: also the website's visit counter (/v1/site), with no ID and no cookie, only counts per day. Rows with an install ID are
-// deleted after 12 months by the dashboard Worker's daily cron (src/dashboard.js), the added-up counts stay.
+// deleted after 90 days (since 28 Nov. 2026; 12 months before) by the dashboard Worker's daily cron (src/dashboard.js, src/retain.js), the added-up counts stay.
 //
 // What is kept: a random ID made on the PC (fixed per install until beta.7, new every day in beta.8, fixed per install again
 // since beta.9 so returns can be counted; never made from the PC or the user, and Delete my stats in the app deletes it all here), the app and Windows versions, the mode, how the phone is connected,

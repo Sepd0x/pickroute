@@ -53,6 +53,8 @@ export const DEFINITIONS = {
   activation_7d: 'Closed cohort: new installs whose first day was 7 to 13 days ago (their first 7 days are over), that reached the end by either door within day 0 to day 6: the phone with Protected, or picking regions on the Regions page (regions_blocked above 0). prev: the cohort 14 to 20 days ago, at the same age. running: the last 7 days so far (still going, never compared).',
   retention_d1: 'New installs of the last 30 days whose day 1 is over that were open again on day 1 (the day after the first day).',
   retention_d7: 'New installs of the last 30 days whose day 13 is over that were open again on day 7 to 13 (a fixed window, so older cohorts get no extra days).',
+  retention_d30: 'New installs of the last 60 days whose day 36 is over that were open again on day 30 to 36 (a fixed week a month on, like retention_d7). The brief reads 60 days, so the base is the installs of days 37 to 59 ago.',
+  regions_when: 'Of the installs that picked regions within their first 7 days (funnel.activation.regions), how many first had regions off on day 0 (the day they installed), day 1 and day 2 to 6. Days, not hours: the counters are stored by day, never by time.',
   d7: 'The last 7 complete days (to yesterday, today left out); prev7 the 7 days before them. Today is compared with yesterday and last week at the same time.',
   dod_abs: 'Today so far minus yesterday at the same time (absolute).',
   wow_abs: 'Today so far minus the same weekday last week at the same time (absolute).',
@@ -208,10 +210,13 @@ export function buildBrief({ S, L = null, G = null, GH = { days: [] }, tables = 
     prev: { value: sCP[0] ? r3(aCP / sCP[0]) : null, num: aCP, den: sCP[0], window: [fromCP, toCP] }, low_n_prev: sCP[0] < 30,
     running: { value: s7[0] ? r3(a7 / s7[0]) : null, num: a7, den: s7[0], window: [run7, today] }, ...(sC[0] ? {} : { reason: 'no_source_rows' }) };
   // The Regions door and the matches played by any door, per window (installs, not matches)
-  const doorOf = (list) => ({ regions: door(list, 'regions', () => 0), regions_match: door(list, 'regions_match', () => 0), played: door(list, 'played', (c) => c.steps[3]), activated: door(list, 'activated', (c) => c.steps[2]) });
+  const doorOf = (list) => ({ regions: door(list, 'regions', () => 0), regions_match: door(list, 'regions_match', () => 0), played: door(list, 'played', (c) => c.steps[3]), activated: door(list, 'activated', (c) => c.steps[2]),
+    // 28 Nov. 2026 (package I): the day of the first regions, null when no cohort row has it (a summary from before)
+    regions_when: list.some((c) => Array.isArray(c.regions_when)) ? [0, 1, 2].map((q) => list.reduce((s, c) => s + (Array.isArray(c.regions_when) ? c.regions_when[q] || 0 : 0), 0)) : null });
   const dC = doorOf(cC), dCP = doorOf(cCP), d7r = doorOf(c7);
-  const retOf = (k) => { const l = c30.filter((c) => c[k]); const den = l.reduce((s, c) => s + c[k].n, 0), num = l.reduce((s, c) => s + c[k].back, 0);
-    return { value: den ? r3(num / den) : null, num, den, mature_only: true, cohort_window_days: 30, low_n: den < 30, ...(den ? {} : { reason: 'not_mature' }) }; };
+  const c60 = cohIn(addD(today, -59), today);
+  const retOf = (k, list = c30, days = 30) => { const l = list.filter((c) => c[k]); const den = l.reduce((s, c) => s + c[k].n, 0), num = l.reduce((s, c) => s + c[k].back, 0);
+    return { value: den ? r3(num / den) : null, num, den, mature_only: true, cohort_window_days: days, low_n: den < 30, ...(den ? {} : { reason: 'not_mature' }) }; };
   const ses7 = sum(d7, 'sessions'), cr7 = sum(d7, 'crashes');
   const kpis = {
     live_now: historical ? { value: null, reason: 'not_historical' } : L ? { value: L.now, in_game: L.inGame, protected: L.protectedN, peak_today: peakToday ? peakToday.n : null, peak_today_hour: peakToday ? peakToday.hour : null,
@@ -229,6 +234,7 @@ export function buildBrief({ S, L = null, G = null, GH = { days: [] }, tables = 
     activation_7d: act,
     retention_d1: retOf('d1'),
     retention_d7: retOf('d7'),
+    retention_d30: retOf('d30', c60, 60),
     crash_free_sessions_7d: ses7 ? { value: r3(1 - cr7 / ses7), num: ses7 - cr7, den: ses7, low_n: ses7 < 30 } : { value: null, num: 0, den: 0, low_n: true, reason: 'no_source_rows' },
     minutes_median_active_d7: S.windows.c7 ? S.windows.c7.minutes_median : null,
     stars: (() => { const l = pics.filter((x) => x.day > from7 && x.day <= today && x.starsDay != null);
@@ -263,7 +269,8 @@ export function buildBrief({ S, L = null, G = null, GH = { days: [] }, tables = 
       window: [fromC, toC], steps: actSteps, prev_steps: ACT_STEPS.map((id, k) => ({ id, n: sCP[k] })), running_steps: stepRows(s7),
       ip_changed: { n: cC.reduce((s, c) => s + c.ip_changed, 0), of: sC[1] }, biggest_drop: biggest,
       // The other door and the end by either door, installs of each window (closed, the one before, running)
-      regions: { n: dC.regions, match: dC.regions_match, of_first: sC[0] ? r3(dC.regions / sC[0]) : null, prev_n: dCP.regions, running_n: d7r.regions, running_match: d7r.regions_match },
+      regions: { n: dC.regions, match: dC.regions_match, of_first: sC[0] ? r3(dC.regions / sC[0]) : null, prev_n: dCP.regions, running_n: d7r.regions, running_match: d7r.regions_match,
+        when: dC.regions_when, running_when: d7r.regions_when },
       played: { n: dC.played, of_first: sC[0] ? r3(dC.played / sC[0]) : null, prev_n: dCP.played, running_n: d7r.played },
       activated: { n: dC.activated, of_first: sC[0] ? r3(dC.activated / sC[0]) : null, prev_n: dCP.activated, running_n: d7r.activated } },
     // The first start's question and the door picked, among the new installs of the view (null until an install sends them)
@@ -475,7 +482,7 @@ export function renderMd(b) {
   L.push(`| site visits | ${fmtN(K.site_visits.today)} | - | - | ${fmtN(K.site_visits.d7)} | ${fmtN(K.site_visits.prev7)} |`);
   const ac = K.activation_7d, ln = (x) => (x && x.low_n ? ' (low n)' : '');
   L.push(`| activation (closed cohort 7-13 d / the one before) | running ${fmtR(ac.running)} | - | - | ${fmtR(ac)}${ac.ci95 ? ` CI ${ac.ci95.map((x) => Math.round(x * 100) + '%').join('-')}` : ''}${ln(ac)} | ${fmtR(ac.prev)}${ac.low_n_prev ? ' (low n)' : ''} |`);
-  L.push(`| retention D1 / D7 (30 d) | - | - | - | ${fmtR(K.retention_d1)}${ln(K.retention_d1)} / ${fmtR(K.retention_d7)}${ln(K.retention_d7)} | - |`);
+  L.push(`| retention D1 / D7 (30 d) / D30 (60 d) | - | - | - | ${fmtR(K.retention_d1)}${ln(K.retention_d1)} / ${fmtR(K.retention_d7)}${ln(K.retention_d7)} / ${fmtR(K.retention_d30)}${ln(K.retention_d30)} | - |`);
   L.push(`| crash-free sessions | - | - | - | ${fmtR(K.crash_free_sessions_7d)}${ln(K.crash_free_sessions_7d)} | - |`);
   const yc = K.yesterday_complete;
   if (yc && yc.date) L.push(`Yesterday (${yc.date}, complete): ${yc.new_installs} new, ${yc.active_installs} active, ${yc.sessions} sessions, ${yc.crashes} crashes${yc.exe_downloads != null ? `, ${yc.exe_downloads} exe downloads` : ''}; the day before ${yc.day_before ? `${yc.day_before.new_installs} new, ${yc.day_before.active_installs} active` : '-'}; same weekday last week ${yc.same_weekday_last_week ? `${yc.same_weekday_last_week.new_installs} new, ${yc.same_weekday_last_week.active_installs} active` : '-'}.`);

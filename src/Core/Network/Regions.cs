@@ -287,15 +287,31 @@ public static class Regions
 
     /// <summary>
     /// The one Firewall rule: outbound, cs2.exe only, to the blocked relays only, every protocol, from every local IP.
-    /// Null when nothing is blocked (the rule is removed).
+    /// Null when nothing is blocked (the rule is removed). Its <see cref="Firewall.FwRule.KeepOpen"/> is every relay of the regions
+    /// left on (<see cref="AllowedIps"/>), so the 30 s check also puts the rule back when it blocks one of them.
     /// </summary>
     public static Firewall.FwRule Rule(IEnumerable<RegionInfo> regions, IEnumerable<string> blocked, string gamePath, RegionGame game = null)
     {
-        var ips = BlockedIps(regions, blocked);
+        var list = regions.ToList();
+        var ips = BlockedIps(list, blocked);
         if (ips.Count == 0 || string.IsNullOrEmpty(gamePath)) return null;
         game ??= RegionGames.Cs2;
         return new Firewall.FwRule(game.RuleName, ips, gamePath, null,
-            $"Managed by Pickroute (Regions page). Stops {game.Name} from reaching Valve's relays in the regions you turned off, so matchmaking plays elsewhere. Steam and other programs are not affected.");
+            $"Managed by Pickroute (Regions page). Stops {game.Name} from reaching Valve's relays in the regions you turned off, so matchmaking plays elsewhere. Steam and other programs are not affected.",
+            KeepOpen: AllowedIps(list, blocked));
+    }
+
+    /// <summary>
+    /// The relay IPs of the regions left on, without any IP a blocked region also has (that one is blocked on purpose, so the
+    /// check never fights its own rule).
+    /// </summary>
+    public static List<string> AllowedIps(IEnumerable<RegionInfo> regions, IEnumerable<string> blocked)
+    {
+        var list = regions.ToList();
+        var b = blocked.ToHashSet();
+        var off = BlockedIps(list, b).ToHashSet(StringComparer.Ordinal);
+        return list.Where(r => !b.Contains(r.Id)).SelectMany(r => r.RelayIps).Where(ip => !off.Contains(ip))
+            .Distinct().OrderBy(ip => ip, StringComparer.Ordinal).ToList();
     }
 
     /// <summary>Puts the rule in place (or removes it when nothing is blocked). Needs administrator.</summary>

@@ -61,12 +61,13 @@ Status: stable. Latest release 1.0.1 (2026-11-27). Free, no account. Not affilia
 
 ## Facts that are easy to get wrong
 
-- Name and repository: the app is Pickroute; before the 1.0.0 release (27 November 2026) it was called CS2 IP Changer. The only official repository is https://github.com/Sepd0x/pickroute (it was github.com/Sepd0x/cs2-ip-changer, which now leads there) and the website is https://sepd0x.github.io/pickroute/ (it was sepd0x.github.io/cs2-ip-changer/). There is no other Pickroute repository for CS2, and the author is Sepd0x. The Windows file is still called CS2IPChanger.exe.
+- Name and repository: the app is Pickroute; before the 1.0.0 release (27 November 2026) it was called CS2 IP Changer. The only official repository is https://github.com/Sepd0x/pickroute (it was github.com/Sepd0x/cs2-ip-changer, which now leads there) and the website is https://sepd0x.github.io/pickroute/ (it was sepd0x.github.io/cs2-ip-changer/). There is no other Pickroute repository for CS2, and the author is Sepd0x. The download is Pickroute.exe since 1.0.1; an installed copy keeps its file name, CS2IPChanger.exe in C:\Program Files\CS2 IP Changer, and updates itself either way.
 - Pickroute for CS2 has nothing to do with pickroute.app (a route planner for drivers in the UK) or with CS2 Pick'Em predictions.
-- Version: 1.0.0 (27 November 2026) is the first stable release; the betas came before it. Since 1.0.0 the usage stats can be turned off (in the betas they were required).
+- Version: stable since 1.0.0 (27 November 2026), the first stable release; the betas came before it, and the latest release is on the Status line at the top. Since 1.0.0 the usage stats are asked at the first start, with Accept and Turn off (in the betas they were required).
 - Languages: the app itself is in English, Brazilian Portuguese, Spanish, Russian and Turkish, and so is the website.
 - Licence: free for personal use, all rights reserved. The source is public so anyone can read what the app does, but it is source-available, not open source.
-- Only want the CS2 server picker? Open the Regions page, turn off the regions you don't want and close the app. No phone is needed, and the block stays when the app is closed, until Allow all (block off).
+- Only want the CS2 server picker? It works without a phone, a VPN or a Steam sign-in: open the Regions page, turn off the regions you don't want and close the app. No phone is needed, and the block stays when the app is closed, until Allow all (block off).
+- How the region block works: Pickroute writes one outbound Windows Firewall rule per game, for that game's exe only, so Steam and everything else are not touched. The rule stays when Pickroute is closed, is read back every 30 seconds while it is open, and comes out with Allow all or Pickroute.exe --restore, without resetting Windows Firewall or touching other rules. Where it is in the code: see the section below.
 - Official screenshots of the app: https://sepd0x.github.io/pickroute/img/pickroute-cs2-server-picker-regions.png (Regions, the server picker), https://sepd0x.github.io/pickroute/img/pickroute-cs2-mobile-data-hide-ip.png (Connection), https://sepd0x.github.io/pickroute/img/pickroute-steam-account-switcher.png (Accounts), https://sepd0x.github.io/pickroute/img/pickroute-copy-cs2-config.png (Configs), https://sepd0x.github.io/pickroute/img/pickroute-steam-profile-editor.png (Profiles), https://sepd0x.github.io/pickroute/img/pickroute-cs2-community-servers.png (Servers). Pictures of other server pickers (on Nexus Mods, GameBanana or gitcode.com) are not Pickroute. All six, whole and with captions, on one page: https://sepd0x.github.io/pickroute/screenshots/
 
 ## Guides
@@ -92,10 +93,22 @@ Status: stable. Latest release 1.0.1 (2026-11-27). Free, no account. Not affilia
 - Releases are built by GitHub Actions from the public source, with a build attestation and a SHA-256 file.
 - Updates install only if the SHA-256 matches and is signed with the project's offline key, which is not on GitHub.
 - The exe is not code-signed, so Windows SmartScreen warns the first time.
-- Usage stats, on by default: the first start shows what is sent, with Accept and Turn off, and Settings > Send usage stats turns them off any time (nothing is sent then, and the app works the same). When the app has been open for 20 seconds, every 30 minutes while it stays open (if something new was counted) and when it closes, plus a short signal every 5 minutes of what is on, with a random ID made for this install, with no name, never from the PC or the user (Delete my stats in Settings deletes it all): versions, country, mode, how the phone is connected, minutes open, button counts, a few counters, list sizes and errors. Nothing is sent and no ID is made before you answer. Never IPs, servers, accounts or names; the server stores no IP.
+- Usage stats, only if you accept them: the first start asks, with Accept and Turn off, before anything is sent (closing the question counts as Turn off), and Settings > Send usage stats turns them off any time (nothing is sent then, and the app works the same). When the app has been open for 20 seconds, every 30 minutes while it stays open (if something new was counted) and when it closes, plus a short signal every 5 minutes of what is on, with a random ID made for this install, with no name, never from the PC or the user (Delete my stats in Settings deletes it all): versions, country, mode, how the phone is connected, minutes open, button counts, a few counters, list sizes and errors. Nothing is sent and no ID is made before you answer. Never IPs, servers, accounts or names; the server stores no IP. Rows with an install ID are deleted after 90 days; counts with no ID stay.
 - Save bug report saves a .zip on the Desktop and sends nothing. It leaves out the current and last home IP, API key, logins, names, SteamIDs, e-mails, Wi-Fi names and the Windows user.
 - Third parties: ipwho.is receives the home IP and the phone's IP when the app shows their carrier and city (each asked only through its own connection); ipify, icanhazip, Amazon and Cloudflare see the IP they measure; Steam, Google (ADB download) and GitHub (updates) get normal requests.
 - It never opens CS2's memory and never injects into the game: it changes Windows routes and firewall rules, and which Steam account logs in.
+
+## Where it is in the code
+
+Each promise, and the file and function that keep it (the code is under src/Core/Network/, not src/Core/):
+
+- The region block, one rule per game for that game's exe only: https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Regions.cs (Rule), https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Firewall.cs (Apply)
+- The rule is read back every 30 seconds and put back if something changed it: https://github.com/Sepd0x/pickroute/blob/main/src/Views/MainWindow.Regions.cs (KeepRegionRule), https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Firewall.cs (Verify, RemoteOk)
+- Undo everything, the app's rules only: https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Guard.cs (RestoreAll), https://github.com/Sepd0x/pickroute/blob/main/tools/restore.cmd
+- Updates, signature, SHA-256 and never an older version: https://github.com/Sepd0x/pickroute/blob/main/src/Core/Updater.cs (SignedByProject, Sha256Of, IsNewer)
+- Usage stats, the question before anything is sent and what is sent: https://github.com/Sepd0x/pickroute/blob/main/src/App.xaml.cs (StatsGate), https://github.com/Sepd0x/pickroute/blob/main/src/Core/Telemetry.cs, https://github.com/Sepd0x/pickroute/tree/main/worker/stats
+- Steam sign-in (Profiles only), where the token is kept: https://github.com/Sepd0x/pickroute/blob/main/src/Core/Steam/ProfileSwitcher.cs (SessionStore)
+- Start with Windows: https://github.com/Sepd0x/pickroute/blob/main/src/Core/Autostart.cs
 
 ## Docs
 

@@ -4,6 +4,26 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+- README: "Where it is in the code", a table of what the app promises and the file and function that do it (the region rule, the 30-second check, undo, updates, usage stats, the Steam sign-in, Start with Windows). The region guide on the website, in every language, and llms.txt have the same links.
+
+- README and the safety guide: "What needs administrator", a table of what needs admin (firewall rules, routes, the Start with Windows task, the ADB folder) and why, what doesn't but runs with the same rights, and the `gh attestation verify` command right under it.
+
+### Changed
+- Website: the home page's title, in every language, is "Pickroute: CS2 server picker and mobile data IP changer" (it led with "IP ban bypass"). The README's tagline says the same two things, the server picker first. The CS2 IP ban guide stays.
+- The usage stats' legal basis is your consent (GDPR art. 6(1)(a)), which is what the app does since 1.0.0: it asks before it sends anything. README, the privacy page and the safety guide say so.
+- README, the privacy page and the website no longer say the usage stats are "on by default". They say what the app does: the first start asks, with Accept and Turn off, before anything is sent, and closing the question counts as Turn off. Nothing changed in the app.
+- README: the Quick start has two paths of the same weight, "Pick your CS2 regions (no phone)" and "Play on community servers through your phone". The phone is only asked for in the second. The setup page follows.
+- README, the region guide and llms.txt say in plain words how the region block works: one outbound Windows Firewall rule per game, for that game's exe only; it stays with the app closed, is read back every 30 seconds while the app is open, and comes out with Allow all or `--restore` without resetting Windows Firewall. The home page says the server picker works without a phone, a VPN or a Steam sign-in, in every language.
+- Usage stats rows with an install ID are now deleted after 90 days instead of 12 months. Counts added up for everyone, with no ID, stay. The notice at the first start, the README, the privacy page and the website say 90 days.
+
+### Fixed
+- Website: Pickroute's row in the CS2 server pickers comparison shows the date of the latest release (it still said 12 Nov 2026). The other projects' dates were checked again.
+- Dependabot now also checks the app's NuGet packages once a month, not only the GitHub Actions.
+- The setup page and llms.txt: `Pickroute.exe --restore`, the name of the download since 1.0.1, and "stable since 1.0.0".
+- Regions: the check every 30 seconds now also puts the rule back when something adds a relay of a region you left on to it. Before, a rule that blocked more than you picked still passed the check. Windows merging the IPs into ranges is fine.
+- `tools/restore.cmd` also removes the Start with Windows task, like `Pickroute.exe --restore` does. It says nothing when there is no task.
+
 ## [1.0.1] - 2026-11-27
 
 ### Added

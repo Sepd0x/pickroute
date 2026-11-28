@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <b>CS2 IP ban bypass and home IP protection for community servers. Free, for Windows.</b><br>
-  CS2 plays through your phone's mobile data, so servers see your carrier's IP.
+  <b>CS2 server picker, and your phone's mobile data IP on community servers. Free, for Windows.</b><br>
+  Pick your matchmaking regions with one firewall rule for cs2.exe, or play through your phone so servers see your carrier's IP, not your home IP.
 </p>
 
 <p align="center">
@@ -31,7 +31,7 @@
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="#is-it-safe">Is it safe?</a> &nbsp;·&nbsp; <a href="#faq">FAQ</a> &nbsp;·&nbsp; <a href="https://sepd0x.github.io/pickroute/">Website</a>
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="#is-it-safe">Is it safe?</a> &nbsp;·&nbsp; <a href="#where-it-is-in-the-code">In the code</a> &nbsp;·&nbsp; <a href="#faq">FAQ</a> &nbsp;·&nbsp; <a href="https://sepd0x.github.io/pickroute/">Website</a>
 </p>
 
 <p align="center">
@@ -111,19 +111,25 @@ The app is in English, Brazilian Portuguese, Spanish, Russian and Turkish, and f
 
 ## Quick start
 
-**You need**
+Two ways to use it, and you can do both. Either way you need Windows 10 or 11 (64-bit), admin rights and Windows Firewall on.
 
-- Windows 10 or 11 (64-bit), admin rights, and Windows Firewall on
-- a phone with mobile data: Android, or an iPhone where you change the IP by hand
-- the `IP:port` of the server you play on (in CS2's console: `status`)
-- no VPN on the PC while you play: turn it off first
+**Download** [`Pickroute.exe`](https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe) (<!--rel:size-->63.9 MB<!--/rel-->, from the [latest release](https://github.com/Sepd0x/pickroute/releases/latest)). Put it in a folder only admins can change, like `C:\Program Files\CS2 IP Changer`. Started from Downloads or the Desktop, it offers to install itself there in one click.
 
-**Steps**
+### Pick your CS2 regions (no phone)
 
-1. **Download** [`Pickroute.exe`](https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe) (<!--rel:size-->63.9 MB<!--/rel-->, from the [latest release](https://github.com/Sepd0x/pickroute/releases/latest)). Put it in a folder only admins can change, like `C:\Program Files\CS2 IP Changer`. Started from Downloads or the Desktop, it offers to install itself there in one click.
-2. **Connect the phone.** Plug it in by USB, turn on USB tethering (Personal Hotspot on an iPhone) and turn off the phone's Wi-Fi.
-3. **Open the app.** It asks for admin. Open **Phone setup** (under Phone): each step checks itself and turns green, and where the app can do a step it has a button. Paste the servers you play on into **Servers**. Then press **Turn on protection** on the Connection page. Protection starts off each time the app opens; Settings > Protection can turn it on by itself.
-4. **Check.** Open **Connection** with CS2 and Steam running. Every check should be green, and the IP servers see must not be your home IP.
+1. **Open the app.** It asks for admin. The first start asks about usage stats (Accept or Turn off) and what you want to do first: pick **Pick my regions**.
+2. **Turn off the regions you don't want** on Regions, one by one or with a shortcut: Only this region, Closest 3, your continent only or Ping under X ms. Keep at least one on.
+3. **Close the app, start CS2 and queue.** The block stays with the app closed, for `cs2.exe` only, until you click **Allow all (block off)**.
+
+No phone, no VPN and no Steam sign-in. Step by step, with Dota 2 and Deadlock too: [the CS2 server picker guide](https://sepd0x.github.io/pickroute/cs2-region-picker/).
+
+### Play on community servers through your phone
+
+You also need a phone with mobile data (Android, or an iPhone where you change the IP by hand), the `IP:port` of the server you play on (in CS2's console: `status`), and no VPN on the PC while you play.
+
+1. **Connect the phone.** Plug it in by USB, turn on USB tethering (Personal Hotspot on an iPhone) and turn off the phone's Wi-Fi.
+2. **Open the app.** It asks for admin. At the first start, pick **Play through my phone**: it opens **Phone setup**, where each step checks itself and turns green, and where the app can do a step it has a button. Paste the servers you play on into **Servers**. Then press **Turn on protection** on the Connection page. Protection starts off each time the app opens; Settings > Protection can turn it on by itself.
+3. **Check.** Open **Connection** with CS2 and Steam running. Every check should be green, and the IP servers see must not be your home IP.
 
 > [!NOTE]
 > Windows warns once: the exe isn't code-signed yet, so SmartScreen may stop it the first time. Click **More info > Run anyway**, or [check your download](#check-your-download) first. Updates are different: the app checks them with a signature ([Is it safe?](#is-it-safe)).
@@ -139,9 +145,22 @@ Every detail of the setup (where the exe can run, the phone, ADB, launch options
 
 **Why it needs admin.** Routes and firewall rules are system settings, and Windows only lets admins change them. For the same reason the exe only runs from a folder only admins can change. Started anywhere else, it offers to install itself there.
 
+| What needs administrator | Why |
+|---|---|
+| Windows Firewall rules: the region block and the kill switch | Only admins can add or change them |
+| Windows routes and the phone connection's metric (what goes through the phone) | Only admins can change them |
+| The Start with Windows task | It starts the app with its admin rights, without a UAC prompt each time |
+| The ADB folder in `C:\ProgramData\CS2IPChanger` | Made so only admins can change it, because the app runs ADB as admin |
+
+Measuring ping, reading Valve's relay list, the usage stats, Configs, Accounts and Profiles don't need admin, but the app is one process, so they run with the same rights. It doesn't split them out today. Before you run it, you can check that the exe was built from this repository's code:
+
+```powershell
+gh attestation verify Pickroute.exe -R Sepd0x/pickroute
+```
+
 **Updates are checked with a signature.** Once a day at most the app looks for a new version, and you can turn that off. It installs one only if the exe matches the release's SHA-256 and that `.sha256` file is signed with the project's own key, which is kept off GitHub. Someone who got into this repo or its releases still couldn't push an exe of their own to your PC.
 
-**No account. Usage stats, on by default and easy to turn off.** At the first start the app shows what it sends when it opens, every 30 minutes and when it closes, with Accept and Turn off: a random ID made for this install, with no name, versions, your country as two letters, the mode and counters. Never IPs, accounts, names or server addresses. Nothing is sent before you answer, Turn off keeps the app working the same, and Settings > Send usage stats changes it any time. [What is sent](#telemetry).
+**No account. Usage stats are your choice.** The first start asks, with Accept and Turn off, before anything is sent, and closing the question counts as Turn off. The question shows what the app sends when it opens, every 30 minutes and when it closes: a random ID made for this install, with no name, versions, your country as two letters, the mode and counters. Never IPs, accounts, names or server addresses. Turn off keeps the app working the same, and Settings > Send usage stats changes it any time. [What is sent](#telemetry).
 
 **Easy to undo.** The **Turn off protection** button removes the routes and firewall rules and checks that they're gone. `Pickroute.exe --restore` removes everything, the region block too. More in [If something goes wrong](#if-something-goes-wrong).
 
@@ -174,6 +193,24 @@ Each release is also scanned on VirusTotal. <!--rel:vt-->1.0.1: flagged by [0 of
 
 An exe that isn't code-signed, asks for admin and changes firewall rules gets flagged by some engines on heuristics alone. That happened to an older beta: beta.6 was flagged by 2 of 70 engines (Google and Varist, generic "risk" labels), while Microsoft, Kaspersky, ESET, Bitdefender and Avast found nothing. The line above is always the latest release. If you see a detection that looks wrong, open an issue.
 </details>
+
+## Where it is in the code
+
+Pickroute writes one outbound Windows Firewall rule per game, for that game's exe only, so Steam and everything else are not touched. The rule stays when Pickroute is closed, is read back every 30 seconds while it is open, and comes out with **Allow all (block off)** or `Pickroute.exe --restore`, without resetting Windows Firewall or touching other rules.
+
+What the app promises, and the file and function that do it, so you can check it yourself. The links go to the code on `main`.
+
+| What the app promises | Where it is |
+|---|---|
+| The region block: one rule per game, for that game's exe only | [`src/Core/Network/Regions.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Regions.cs) (`Rule`), [`src/Core/Network/Firewall.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Firewall.cs) (`Apply`) |
+| The rule is read back every 30 seconds and put back if something changed it | [`src/Views/MainWindow.Regions.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Views/MainWindow.Regions.cs) (`KeepRegionRule`), [`src/Core/Network/Firewall.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Firewall.cs) (`Verify`, `RemoteOk`) |
+| Undo everything, the app's rules only | [`src/Core/Network/Guard.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Network/Guard.cs) (`RestoreAll`), [`tools/restore.cmd`](https://github.com/Sepd0x/pickroute/blob/main/tools/restore.cmd) |
+| Updates: signature, SHA-256, never an older version | [`src/Core/Updater.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Updater.cs) (`SignedByProject`, `Sha256Of`, `IsNewer`) |
+| Usage stats: the question before anything is sent, and what is sent | [`src/App.xaml.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/App.xaml.cs) (`StatsGate`), [`src/Core/Telemetry.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Telemetry.cs), [`worker/stats`](https://github.com/Sepd0x/pickroute/tree/main/worker/stats) |
+| Steam sign-in (Profiles only): where the token is kept | [`src/Core/Steam/ProfileSwitcher.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Steam/ProfileSwitcher.cs) (`SessionStore`) |
+| Start with Windows | [`src/Core/Autostart.cs`](https://github.com/Sepd0x/pickroute/blob/main/src/Core/Autostart.cs) |
+
+The tests that check these are in [`tests/`](https://github.com/Sepd0x/pickroute/tree/main/tests) (for the region rule, [`tests/RegionTests.cs`](https://github.com/Sepd0x/pickroute/blob/main/tests/RegionTests.cs)), and the CI runs them on every change.
 
 ## Pickroute or a VPN?
 
@@ -222,7 +259,7 @@ The firewall rules stay in place when you close the app, on purpose, so your IP 
 
 - **The app is open:** press **Turn off protection**, on Connection or in the icon's menu next to the clock. Regions you turned off stay off: **Allow all (block off)** on Regions lifts them.
 - **The window won't open:** run `Pickroute.exe --restore`. It removes everything, the region block too.
-- **You already deleted the app:** run [tools/restore.cmd](tools/restore.cmd) as administrator, then restart the PC.
+- **You already deleted the app:** run [tools/restore.cmd](tools/restore.cmd) as administrator, then restart the PC. It removes the app's rules and its Start with Windows task.
 
 Found a bug? [Open an issue](https://github.com/Sepd0x/pickroute/issues/new/choose) with the version (bottom left of the window) and the diagnostics (Log page > Save bug report). Lag, the bug report and the rest: [docs/SETUP.md](docs/SETUP.md#if-something-goes-wrong).
 
@@ -242,14 +279,14 @@ There's no account. Besides the usage stats ([Telemetry](#telemetry)), the app o
 | Changing your profiles (only accounts you sign in to on the Profiles page) | steamcommunity.com, login.steampowered.com, api.steampowered.com and Steam's avatar servers |
 | Downloading ADB (Phone setup does it by itself when you open it, unless the phone is an iPhone or the PC is on the phone's mobile data; Install on the Phone page does it too) | dl.google.com |
 | Checking for updates (can be turned off) | api.github.com, github.com |
-| Usage stats, on by default and off with one switch ([Telemetry](#telemetry)) | the project's Cloudflare Worker (source in [`worker/stats`](worker/stats)) |
+| Usage stats, only if you accept them at the first start, and off with one switch any time ([Telemetry](#telemetry)) | the project's Cloudflare Worker (source in [`worker/stats`](worker/stats)) |
 
 The app measures the phone's IP by asking 1.0.0.1 (Cloudflare's `/cdn-cgi/trace`). A firewall rule keeps the app's own requests to it on the phone connection, and leaves other programs alone. Windows routes can't be set per program, though: while the phone is connected, anything on your PC that talks to 1.0.0.1 (for example, if you use it as your DNS server) goes through the phone too.
 </details>
 
 ## Telemetry
 
-Pickroute sends usage stats so bugs can be found and the parts people use get better. They are on by default, and you can turn them off at the first start or any time in Settings.
+Pickroute sends usage stats so bugs can be found and the parts people use get better, only if you say yes. The first start asks, with Accept and Turn off, before anything is sent. Closing the question counts as Turn off, and Settings changes your answer any time.
 
 - **You decide first.** At the first start, before the app opens, a notice lists what is sent, with Accept and Turn off. Until you answer, nothing is sent and no ID is made. Turn off (or <kbd>Esc</kbd>) opens the app the same, and nothing is sent.
 - **A switch, any time.** Settings > Send usage stats. Off: no report, no 5-minute signal, no setup report, no errors, and nothing new is counted. The ID and what was already counted and waiting to go stay on your PC, so turning it on again carries on with the same ID. The choice is saved with the other settings. Anyone who accepted in a beta sees the notice once more after updating, with Accept and Turn off, and keeps what they choose.
@@ -260,7 +297,7 @@ Pickroute sends usage stats so bugs can be found and the parts people use get be
 <details>
 <summary><b>The notice, the ID and the bands</b></summary>
 
-Your answer is saved and the notice doesn't show again, except once when what is sent or your choice changes: after beta.9, because the ID changed (below), after beta.11, because the notice got shorter and now says who keeps the stats and for how long, and after 1.0.0, because the stats are no longer required: they are on by default, and Turn off in the notice or Settings > Send usage stats turns them off. If you already turned them off, the notice doesn't come back.
+Your answer is saved and the notice doesn't show again, except once when what is sent or your choice changes: after beta.9, because the ID changed (below), after beta.11, because the notice got shorter and now says who keeps the stats and for how long, and after 1.0.0, because the stats are no longer required: the notice asks again, with Accept and Turn off, and Settings > Send usage stats changes the answer any time. If you already turned them off, the notice doesn't come back.
 
 The ID says nothing about who you are. Because it is kept, the usage report is pseudonymous rather than anonymous (that is the word the GDPR uses): one install's reports link up, but never to a person. Only the click map and the separate setup report below, which carry no ID, are anonymous. Since beta.9 it is kept (before, it was new every day), so the stats can tell a returning install from a new one and count how many use the app. The first report of each day also says how long ago the app was set up, only in rough bands (the same day, 1 day, 2 to 3, 4 to 6, 7 to 13, 14 to 29, 30 or more), never the date. List sizes go in rough bands, not exact numbers, for the same reason.
 </details>
@@ -268,7 +305,7 @@ The ID says nothing about who you are. Because it is kept, the usage report is p
 <details>
 <summary><b>Who keeps the stats, and your rights</b></summary>
 
-The stats are kept by the author of this project (Sepd0x on GitHub), who decides what is collected and why. They are used only to find and fix bugs and to make the app better: never sold, never shared, never used for ads. The legal basis is the author's legitimate interest in finding and fixing bugs (GDPR art. 6(1)(f)); you can object at any time by turning the stats off, at the first start or in Settings. They are stored on Cloudflare (Workers and D1), which processes them for the project and nothing else. Rows with an install ID are deleted after 12 months; counts added up for everyone, with no ID, stay. Settings > Delete my stats deletes everything kept under your ID at once, with no account and no email. For anything else (what is kept, a correction, a question), open an [issue on GitHub](https://github.com/Sepd0x/pickroute/issues) and don't paste your install ID there. You can also complain to your data protection authority (in Portugal, the CNPD).
+The stats are kept by the author of this project (Sepd0x on GitHub), who decides what is collected and why. They are used only to find and fix bugs and to make the app better: never sold, never shared, never used for ads. The legal basis is your consent (GDPR art. 6(1)(a)): the app asks before it sends anything, you can change your answer any time in Settings > Send usage stats, and Delete my stats removes what was kept. They are stored on Cloudflare (Workers and D1), which processes them for the project and nothing else. Rows with an install ID are deleted after 90 days; counts added up for everyone, with no ID, stay. Settings > Delete my stats deletes everything kept under your ID at once, with no account and no email. For anything else (what is kept, a correction, a question), open an [issue on GitHub](https://github.com/Sepd0x/pickroute/issues) and don't paste your install ID there. You can also complain to your data protection authority (in Portugal, the CNPD).
 </details>
 
 <details>

@@ -207,6 +207,11 @@ export function buildHome({ B, G = null, L = null }) {
         { id: 'phone', title: 'Pelo telemóvel', rows: [row('Ligaram o telemóvel', stepN('phone_seen')), row('Ligaram a proteção', stepN('protected')), row('e jogaram uma partida', stepN('first_match'))] },
       ];
       journey.end = [...(activated != null ? [row('Usaram uma das portas', activated)] : []), ...(played != null ? [row(STEP.played, played)] : [])];
+      // 28 Nov. 2026 (package I): when the people who picked regions did it, in days (the counters are kept by day, not by hour)
+      const rw = act.regions ? (closed ? act.regions.when : act.regions.running_when) : null;
+      if (Array.isArray(rw) && reg) journey.regionsWhen = reg === 1
+        ? `Quem escolheu regiões fê-lo ${rw[0] ? 'no dia em que instalou' : rw[1] ? 'no dia seguinte' : 'entre o 2.º e o 6.º dia'} (contado em dias: a app não manda a hora).`
+        : `Das ${num(reg)} pessoas que escolheram regiões, ${num(rw[0])} fizeram-no no dia em que instalaram, ${num(rw[1])} no dia seguinte e ${num(rw[2])} entre o 2.º e o 6.º dia (contado em dias: a app não manda a hora).`;
       // The biggest bucket, said for what it is. With the Regions door, "reached the end but no match" is mostly people who picked
       // regions: the block stays in the firewall with the app closed, so they can play without it open (no match is counted then).
       const stk = B.stuck && closed ? B.stuck.buckets.filter((x) => x.id !== 'reached_match' && x.n).sort((a, b) => b.n - a.n)[0] : null;
@@ -221,7 +226,7 @@ export function buildHome({ B, G = null, L = null }) {
   // ---------------- o caminho todo, do site a voltar (27 nov.: "mais utilizadores": onde se perde gente). Três blocos com bases
   // diferentes, nunca somados nem divididos entre si: o site e o GitHub não sabem quem instala (sem ID, por escolha).
   const ret = (k) => { const r = K[k]; return r && r.den ? { n: r.num, of: r.den, share: r.value } : null; };
-  const d1 = ret('retention_d1'), d7r = ret('retention_d7');
+  const d1 = ret('retention_d1'), d7r = ret('retention_d7'), d30 = ret('retention_d30');
   const clk = K.site_download_clicks ? K.site_download_clicks.d7 ?? null : null;
   const path = { before: [
     { label: 'Visitas ao site', n: sv.d7 ?? null },
@@ -230,7 +235,9 @@ export function buildHome({ B, G = null, L = null }) {
     { label: 'Instalações novas', n: K.new_installs.d7 ?? null }] };
   if (journey) path.after = { text: journey.text.replace(/ Na primeira semana de uso:| Até agora:/, ''), base: journey.base,
     steps: [journey.opened, ...journey.end].filter((x) => x && x.n != null) };
-  if (d1 || d7r) path.back = [...(d1 ? [{ label: 'Voltaram no dia seguinte', ...d1 }] : []), ...(d7r ? [{ label: 'Voltaram na segunda semana', ...d7r }] : [])];
+  if (d1 || d7r || d30) path.back = [...(d1 ? [{ label: 'Voltaram no dia seguinte', ...d1 }] : []), ...(d7r ? [{ label: 'Voltaram na segunda semana', ...d7r }] : []),
+    // 28 Nov. 2026 (package I): a month on (day 30 to 36), of the installs of 37 to 59 days ago: its own base, said under it
+    ...(d30 ? [{ label: 'Voltaram passado um mês', ...d30, note: 'dias 30 a 36; instalaram há 37 a 59 dias' }] : [])];
   // One plain sentence per block, only with enough people to mean something
   path.lines = [];
   if (sv.d7 >= 20 && clk != null) path.lines.push(clk ? `Das visitas ao site, 1 em cada ${num(Math.max(1, Math.round(sv.d7 / clk)))} acaba num clique em Download.` : 'Nenhuma visita ao site acabou num clique em Download.');
@@ -289,7 +296,12 @@ export function buildHome({ B, G = null, L = null }) {
     .concat((G && Array.isArray(G.annotations) ? G.annotations : []).filter((a) => a.kind !== 'release').map((a) => ({ date: a.date, kind: a.kind, label: a.label })))
     .filter((m) => m.date && days.includes(m.date));
 
+  // ---------------- a app a funcionar (28 nov., pacote I): as sessões sem crash dos 7 dias completos, sempre à vista (antes só
+  // numa frase do topo, e só quando entrava nas 3)
+  const quality = cf && cf.den ? { crashFree: { value: cf.value, sessions: cf.den, crashes: cf.den - cf.num },
+    text: cf.den - cf.num ? `A app fechou sozinha ${plural(cf.den - cf.num, 'vez', 'vezes')} em ${plural(cf.den, 'sessão', 'sessões')}.` : `Nenhum crash em ${plural(cf.den, 'sessão', 'sessões')}.` } : null;
+
   const at = B.generated_at ? new Date(B.generated_at) : null;
   const updated = at ? new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' }).format(at) : null;
-  return { empty: !anyData, status, headline, tiles, changes, journey, arrive, cap, rate, refs: refs.slice(0, 5), live, markers, updated, path, pages, langs, countries };
+  return { empty: !anyData, status, headline, tiles, changes, journey, arrive, cap, rate, refs: refs.slice(0, 5), live, markers, updated, path, pages, langs, countries, quality };
 }

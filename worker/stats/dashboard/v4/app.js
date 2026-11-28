@@ -472,7 +472,9 @@
     const RT = (R.retention || { points: [] }).points;
     const act = (R.active || []).filter((a) => a.n > 0);
     const C = R.cs2;
-    return `${title('Crescimento', `quantas, novas e as que voltam · ${periodTxt(D)}, contra os ${R.period} dias antes`)}
+    // 28 Nov. 2026 (package I): the rows with an ID are kept 90 days, so the 90 days before the 90-day view are not there to compare
+    const noPrev = R.kept && R.kept.prevCovered === false;
+    return `${title('Crescimento', `quantas, novas e as que voltam · ${periodTxt(D)}, ${noPrev ? `sem comparação: os ${R.period} dias antes já não estão guardados (guardam-se ${R.kept.days} dias)` : `contra os ${R.period} dias antes`}`)}
     <div class="g">${rulesBand(D, 'crescimento')}
       ${box('Resumo', periodTxt(D), [['e', 'installs'], ['e', 'activation'], ['e', 'windows'], ['e', 'github.history']], `<div class="kstrip">
         ${k('Instalações ativas', N(I.active), `diferentes no período · antes <b>${N(I.prev)}</b>`, delta(I.active, I.prev))}

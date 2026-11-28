@@ -9,6 +9,7 @@
 // 12 Nov. 2026 the pages also keep their added-up answers in the memo table (memo.js), to stay inside D1's free reads.
 
 import { verifyAccess } from './access.js';
+import { RETAIN_DAYS } from './retain.js';
 import { params, summary, live, livePeaks, liveReal, who, compareVersions } from './api.js';
 import { memo, fnv, pruneMemo, forgetMemo } from './memo.js';
 import { rollMissing, lastRolled } from './roll.js';
@@ -26,8 +27,9 @@ const BAND = { 0: '0', 1: '1', 2: '2-5', 6: '6-20', 21: '21-100', 101: '100+' };
 const BANDS = Object.values(BAND);
 // Counted once by the app on the day its usage stats notice is accepted (MainWindow): new users
 const FIRST = 'first_start';
-// Rows with an install ID (pings, clicks, counts, errors, live) are kept this long, then the daily cron deletes them
-export const RETAIN_DAYS = 365;
+// Rows with an install ID (pings, clicks, counts, errors, live, iday) are kept this long, then the daily cron deletes them.
+// 28 Nov. 2026: 90 days (was 365), in retain.js so the summary's reads (api.js) stop at the same day
+export { RETAIN_DAYS };
 export const DAILY_CRON = '7 3 * * *';
 const GH_TABLE = 'CREATE TABLE IF NOT EXISTS gh_daily (day TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, kind, name))';
 const LIVE_HOURLY_TABLE = 'CREATE TABLE IF NOT EXISTS live_hourly (hour INTEGER NOT NULL, dev INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL, game INTEGER NOT NULL, prot INTEGER NOT NULL, PRIMARY KEY (hour, dev))';
@@ -47,7 +49,7 @@ const LINKS = { usb: 'USB cable', hotspot: 'Wi-Fi hotspot', other: 'Other adapte
 const LISTS = { servers: 'Servers', accounts: 'Accounts', flags: 'Flagged players', open_with: 'Open with CS2', open_with_admin: 'Open with CS2 (as admin)', regions_blocked: 'Regions off' };
 
 export default {
-  /** The cron: the live signal every 10 minutes, GitHub's public numbers and the 12-month cleanup once a day. */
+  /** The cron: the live signal every 10 minutes, GitHub's public numbers and the 90-day cleanup once a day. */
   async scheduled(controller, env) {
     const now = controller?.scheduledTime || Date.now();
     const exclude = excludeIds(env.EXCLUDE_IDS);
@@ -218,12 +220,15 @@ export async function tableNames(db) {
 }
 /**
  * Everything the brief needs, in one D1 round trip next to GitHub: summary(30), live, the GitHub pictures, the table list. With
- * date (a past UTC day, up to 89 days back) the brief is that day's, as at its end: live and GitHub are not historical.
+ * date (a past UTC day, up to BRIEF_BACK_DAYS back) the brief is that day's, as at its end: live and GitHub are not historical.
+ * 28 Nov. 2026 (package I, 90-day retention): was 89 days back. The brief of a day reads the 60 days to it (summary(30) and the
+ * 30 before), so a day further back than RETAIN_DAYS - 60 would be made from days already deleted.
  */
+export const BRIEF_BACK_DAYS = RETAIN_DAYS - 60;
 export async function readBrief(env, { now, dev = false, date = null, fetchFn = fetch }) {
   const exclude = excludeIds(env.EXCLUDE_IDS);
   let at = now, historical = false;
-  if (date && date < ymd(now) && date >= ymd(now - 89 * 864e5)) { at = Date.parse(date + 'T23:59:59Z'); historical = true; }
+  if (date && date < ymd(now) && date >= ymd(now - BRIEF_BACK_DAYS * 864e5)) { at = Date.parse(date + 'T23:59:59Z'); historical = true; }
   const [S, L, G, GH, tables] = await Promise.all([
     cachedSummary(env.DB, { period: 30, f: ALL, dev, now: at, exclude, until: historical ? date : null }, now),
     historical ? null : live(env.DB, { dev, now: at, exclude, peaks: cachedPeaks(now) }).catch(() => null),
@@ -255,7 +260,7 @@ export function cachedSummary(db, opt, clock = opt.now) {
   // F-01: after working it out, a day that has ended and is not written yet is (one: the free plan allows 50 queries a request), so the next one reads less
   const compute = async () => {
     const rolledTo = opt.until ? null : await lastRolled(db).catch(() => null);
-    const r = await summary(db, { ...opt, rolledTo });
+    const r = await summary(db, { ...opt, rolledTo, clock });
     if (!opt.until) await rollMissing(db, clock, 1);
     return r;
   };

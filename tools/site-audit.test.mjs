@@ -49,19 +49,21 @@ test('Final audit: the README says what the website keeps in the browser (langua
 
 // Review of the stats switch (25 Nov. 2026, findings 3, 6 and 12): the site said the basis was accepting the notice while the
 // README and the privacy page said legitimate interest, and three sentences still read as when the stats were required.
+// 28 Nov. 2026 (the owner's D1): the basis is consent, GDPR art. 6(1)(a), what the app does since 1.0.0 (it asks before it sends).
 test('Stats review: "Is it safe?" gives the legal basis the README and the privacy page give, in every language', () => {
-  const basis = "legitimate interest in finding and fixing bugs (GDPR art. 6(1)(f))";
+  const basis = 'your consent (GDPR art. 6(1)(a))';
+  const sentence = `The legal basis is ${basis}: the app asks before it sends anything, you can change your answer any time in Settings > Send usage stats, and Delete my stats removes what was kept.`;
   const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
-  assert.ok(readme.includes(`The legal basis is the author's ${basis}; you can object at any time by turning the stats off, at the first start or in Settings.`), 'README > Telemetry');
-  assert.ok(readFileSync(join(ROOT, 'docs', 'PRIVACY-AND-SECURITY.md'), 'utf8').includes(basis), 'docs/PRIVACY-AND-SECURITY.md');
-  assert.ok(plain(read('is-it-safe/index.html')).includes(`The legal basis is the author's ${basis}; you can object at any time by turning the stats off, at the first start or in Settings.`),
-    'is-it-safe: the sentence of the README');
+  assert.ok(readme.includes(sentence), 'README > Telemetry');
+  assert.ok(readFileSync(join(ROOT, 'docs', 'PRIVACY-AND-SECURITY.md'), 'utf8').includes(`**Legal basis:** ${basis}.`), 'docs/PRIVACY-AND-SECURITY.md');
+  assert.ok(plain(read('is-it-safe/index.html')).includes(sentence), 'is-it-safe: the sentence of the README');
+  for (const f of ['README.md', 'docs/PRIVACY-AND-SECURITY.md']) assert.ok(!readFileSync(join(ROOT, f), 'utf8').includes('legitimate interest'), `${f}: still says legitimate interest`);
   for (const l of LANGS) {
     const h = plain(read(`${l}is-it-safe/index.html`));
     assert.ok(!/The basis is that you accept|La base es que aceptes|A base é você aceitar|Основание: вы принимаете|Dayanak, bildirimi kabul/.test(h), `${l}is-it-safe: the basis is still "you accept the notice"`);
-    assert.ok(h.includes('6(1)(f)'), `${l}is-it-safe: no legal basis (GDPR art. 6(1)(f))`);
+    assert.ok(h.includes('6(1)(a)') && !h.includes('6(1)(f)'), `${l}is-it-safe: the legal basis is consent (GDPR art. 6(1)(a))`);
   }
-  for (const l of LANGS.slice(1)) assert.ok(!plain(read(`${l}is-it-safe/index.html`)).includes('legitimate interest'), `${l}is-it-safe: the basis is still in English`);
+  for (const l of LANGS.slice(1)) assert.ok(!plain(read(`${l}is-it-safe/index.html`)).includes('your consent'), `${l}is-it-safe: the basis is still in English`);
 });
 
 test('Stats review: no sentence is left from when the stats were required (README, llms.txt)', () => {
