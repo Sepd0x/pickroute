@@ -16,6 +16,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Usage stats rows with an install ID are now deleted after 90 days instead of 12 months. Counts added up for everyone, with no ID, stay. The notice at the first start, the README, the privacy page and the website say 90 days.
 
 ### Fixed
+- Website: Pickroute's row in the CS2 server pickers comparison shows the date of the latest release (it still said 12 Nov 2026). The other projects' dates were checked again.
+- The setup page and llms.txt: `Pickroute.exe --restore`, the name of the download since 1.0.1, and "stable since 1.0.0".
 - Regions: the check every 30 seconds now also puts the rule back when something adds a relay of a region you left on to it. Before, a rule that blocked more than you picked still passed the check. Windows merging the IPs into ranges is fine.
 - `tools/restore.cmd` also removes the Start with Windows task, like `Pickroute.exe --restore` does. It says nothing when there is no task.
 

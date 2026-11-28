@@ -105,6 +105,25 @@ test('docs facts: What needs administrator is the same table in the README and t
   assert.match(read('src/app.manifest'), /requireAdministrator/, 'the whole app asks for admin (what the paragraph says)');
 });
 
+// 28 Nov. 2026: lines that went old with a release. Pickroute's row of the comparison said "Latest release 12 Nov 2026" after 1.0.1;
+// it now comes from site/release.json, like the download lines.
+test('docs facts: our comparison row has the latest release date, and no old version or exe name is left', () => {
+  const rel = JSON.parse(read('site/release.json'));
+  const day = new Date(`${rel.published}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const guide = read('site/cs2-region-picker/index.html');
+  const row = guide.match(/<tr><th scope="row">Pickroute \(the Regions page\)<\/th>(.*?)<\/tr>/)?.[1] || '';
+  assert.match(row, new RegExp(`<td class="us"[^>]*>${day}</td>`), `Pickroute's row says ${day}`);
+  assert.match(guide, /<th scope="col">Latest release<\/th>/, 'the column has no fixed date');
+  assert.match(read('tools/site-pages.mjs'), /<td class="us">\$\{day\(rel\.published\)\}<\/td>/, 'the builder reads it from release.json');
+  const llms = read('site/llms.txt');
+  assert.doesNotMatch(llms, /Version: 1\.0\.0 \(27 November 2026\) is the first stable release/);
+  assert.match(llms, /stable since 1\.0\.0 \(27 November 2026\)/);
+  assert.doesNotMatch(llms, /The Windows file is still called CS2IPChanger\.exe/);
+  const setup = read('docs/SETUP.md');
+  assert.doesNotMatch(setup.replace(/\(`CS2IPChanger\.exe --restore` in an installed copy\)|in an installed copy, `CS2IPChanger\.exe --restore`/g, ''), /CS2IPChanger\.exe --restore/, 'SETUP says Pickroute.exe --restore');
+  assert.match(setup, /run `Pickroute\.exe --restore`/);
+});
+
 test('docs facts: README, the privacy page, llms.txt and the safety guide say what the first start does', () => {
   const said = /first start asks, with Accept and Turn off, before anything is sent/;
   for (const f of ['README.md', 'site/llms.txt', 'site/is-it-safe/index.html', 'site/index.html']) assert.match(read(f), said, f);

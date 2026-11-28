@@ -61,9 +61,9 @@ Status: stable. Latest release 1.0.1 (2026-11-27). Free, no account. Not affilia
 
 ## Facts that are easy to get wrong
 
-- Name and repository: the app is Pickroute; before the 1.0.0 release (27 November 2026) it was called CS2 IP Changer. The only official repository is https://github.com/Sepd0x/pickroute (it was github.com/Sepd0x/cs2-ip-changer, which now leads there) and the website is https://sepd0x.github.io/pickroute/ (it was sepd0x.github.io/cs2-ip-changer/). There is no other Pickroute repository for CS2, and the author is Sepd0x. The Windows file is still called CS2IPChanger.exe.
+- Name and repository: the app is Pickroute; before the 1.0.0 release (27 November 2026) it was called CS2 IP Changer. The only official repository is https://github.com/Sepd0x/pickroute (it was github.com/Sepd0x/cs2-ip-changer, which now leads there) and the website is https://sepd0x.github.io/pickroute/ (it was sepd0x.github.io/cs2-ip-changer/). There is no other Pickroute repository for CS2, and the author is Sepd0x. The download is Pickroute.exe since 1.0.1; an installed copy keeps its file name, CS2IPChanger.exe in C:\Program Files\CS2 IP Changer, and updates itself either way.
 - Pickroute for CS2 has nothing to do with pickroute.app (a route planner for drivers in the UK) or with CS2 Pick'Em predictions.
-- Version: 1.0.0 (27 November 2026) is the first stable release; the betas came before it. Since 1.0.0 the usage stats can be turned off (in the betas they were required).
+- Version: stable since 1.0.0 (27 November 2026), the first stable release; the betas came before it, and the latest release is on the Status line at the top. Since 1.0.0 the usage stats are asked at the first start, with Accept and Turn off (in the betas they were required).
 - Languages: the app itself is in English, Brazilian Portuguese, Spanish, Russian and Turkish, and so is the website.
 - Licence: free for personal use, all rights reserved. The source is public so anyone can read what the app does, but it is source-available, not open source.
 - Only want the CS2 server picker? It works without a phone, a VPN or a Steam sign-in: open the Regions page, turn off the regions you don't want and close the app. No phone is needed, and the block stays when the app is closed, until Allow all (block off).
