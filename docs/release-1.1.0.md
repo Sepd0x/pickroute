@@ -27,6 +27,7 @@ Change CS2's regions from the notification area icon, test the connection to eve
 
 ### Fixed
 - The daily update check no longer stops for a day or more after the PC's clock was put back.
+- Regions: when Valve takes the last region you left on out of its list, the app no longer writes a rule that blocks every region. The rule stays as it was, and the Log says why.
 - `tools/restore.cmd` also removes the Start with Windows task, like `Pickroute.exe --restore` does.
 
 ### Website

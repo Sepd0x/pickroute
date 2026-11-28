@@ -297,6 +297,17 @@ public static class Regions
         blocked > 0 ? !ruleOn && (error == null || noCs2 || now >= retryAt)
                     : error != null && !noCs2 && now >= retryAt;
 
+    /// <summary>
+    /// Every region of this list is in <paramref name="blocked"/>: a rule for it leaves the game with no match. SetBlocked refuses such a
+    /// set, and ApplyRegions doesn't write it when Valve took the last region left on out of its list (second audit of 1.1.0, D5).
+    /// </summary>
+    public static bool BlocksAll(IEnumerable<RegionInfo> regions, IEnumerable<string> blocked)
+    {
+        var b = blocked as ISet<string> ?? blocked.ToHashSet();
+        var ids = regions.Select(r => r.Id).ToList();
+        return ids.Count > 0 && ids.All(b.Contains);
+    }
+
     /// <summary>The relay IPs of the blocked regions that exist in this list (a blocked city Valve dropped adds nothing).</summary>
     public static List<string> BlockedIps(IEnumerable<RegionInfo> regions, IEnumerable<string> blocked)
     {

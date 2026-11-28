@@ -430,7 +430,7 @@ public partial class MainWindow
         var settings = state.Settings;
         var known = state.Infos.Select(r => r.Id).ToHashSet();
         if (!keepUnknown) blocked.IntersectWith(known);
-        if (known.Count > 0 && known.All(blocked.Contains))
+        if (Regions.BlocksAll(state.Infos, blocked))
         {
             Toast(state == _cs2Regions ? Loc.T("Keep at least one region on, or CS2 can't find any match.")
                 : Loc.F("Keep at least one region on, or {0} can't find any match.", state.Game.Name), false);
@@ -469,6 +469,15 @@ public partial class MainWindow
             var infos = state.Infos;
             var blocked = settings.BlockedRegions.ToList();
             var rev = state.Config.Revision;
+            // Second audit of 1.1.0 (D5): Valve took the last region left on out of its list (with or without a shortcut). A rule with
+            // every region would leave the game with no match, so the rule stays as it was, as SetBlocked refuses that set, and the Log
+            // says why once per list (the hourly read is quiet otherwise).
+            if (Regions.BlocksAll(infos, blocked))
+            {
+                Log.WarnOnce($"regions-all-off|{game.AppId}|{rev}", $"Regions: none of the regions left on for {game.Name} is in Valve's list any more (revision {rev}). "
+                    + "The rule wasn't rewritten, because it would block every region and leave no match. Turn a region on, or press Allow all.");
+                return;
+            }
             var blockedIds = blocked.ToHashSet(StringComparer.Ordinal);
             var hasBlockedRelays = infos.Any(info => info.RelayIps.Count > 0 && blockedIds.Contains(info.Id));
             var exe = hasBlockedRelays ? RegionGameExe(state) : null;
@@ -544,7 +553,8 @@ public partial class MainWindow
         {
             if (refresh) await LoadRegions(atStart: false, quiet: true, state: state);
             else if (retry) await ApplyRegions(state, quiet: true);
-            else if (state.RuleOn && _regionGate.CurrentCount > 0)   // ApplyRegions running: it reads back its own write
+            // ApplyRegions running: it reads back its own write. Every region off (D5): the old rule is kept on purpose, not checked
+            else if (state.RuleOn && _regionGate.CurrentCount > 0 && !Regions.BlocksAll(state.Infos, blocked))
             {
                 // The rule carries the relays of the regions left on (Regions.Rule, KeepOpen): one of them added to it from outside
                 // fails the check like a removed IP does, and the rule is written again with the exact list.

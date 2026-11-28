@@ -8,11 +8,22 @@ namespace SRT.Core;
 /// </summary>
 public static class Contacts
 {
-    /// <summary>The settings that decide whether a service is asked now.</summary>
-    public sealed record State(bool CheckUpdates, bool CountUpdates, bool Stats, bool Phone, bool Accounts, bool Profiles);
+    /// <summary>
+    /// The settings that decide whether a service is asked now. <paramref name="Following"/>: the phone features are on and a player is
+    /// followed on Servers, whose Steam profile is read every 2 minutes (second audit of 1.1.0, D15).
+    /// </summary>
+    public sealed record State(bool CheckUpdates, bool CountUpdates, bool Stats, bool Phone, bool Accounts, bool Profiles, bool Following = false);
 
-    /// <summary>One line: the addresses (none for Valve's relays and your servers, which come from lists), what for and when, and whether it is on now.</summary>
-    public sealed record Contact(string Name, string[] Hosts, string What, Func<State, bool> On);
+    /// <summary>
+    /// One line: the addresses (none for Valve's relays and your servers, which come from lists), what for and when, and whether it is on
+    /// now. <paramref name="Redirects"/>: where those addresses send the app on (a download, a picture's link), which the code never
+    /// writes out, so the test checks them against what the code accepts (second audit of 1.1.0, E10). "*." is any name under it.
+    /// </summary>
+    public sealed record Contact(string Name, string[] Hosts, string What, Func<State, bool> On, string[] Redirects = null)
+    {
+        /// <summary>The addresses shown: the code's, then the redirects'.</summary>
+        public IEnumerable<string> Shown => Hosts.Concat(Redirects ?? Array.Empty<string>());
+    }
 
     public static readonly Contact[] All =
     {
@@ -21,11 +32,13 @@ public static class Contacts
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
             "Usage stats, only with Settings > Send usage stats on.", s => s.Stats),
         new("GitHub", ["api.github.com", "github.com"],
-            "The update check when the count is off, once a week, by hand or when our server doesn't answer, and the download of an update you accept.", s => s.CheckUpdates),
+            "The update check when the count is off, once a week, by hand or when our server doesn't answer, and the download of an update you accept.", s => s.CheckUpdates,
+            ["*.githubusercontent.com"]),   // github.com/.../releases/download/... answers with a redirect to GitHub's file servers
         new("Steam", ["api.steampowered.com"],
             "Valve's list of regions (no key) at the start and every hour while regions are off; bans and profiles with your Steam Web API key.", _ => true),
         new("Steam", ["steamcommunity.com", "avatars.steamstatic.com", "avatars.akamai.steamstatic.com", "avatars.cloudflare.steamstatic.com", "avatars.fastly.steamstatic.com"],
-            "Profiles, pictures and bans of your Steam accounts.", s => s.Accounts || s.Profiles),
+            "Profiles, pictures and bans of your Steam accounts, and the Steam profile of a player you flag or follow on Servers.", s => s.Accounts || s.Profiles || s.Following,
+            ["*.steamstatic.com", "steamcdn-a.akamaihd.net"]),   // a picture's link comes from the profile (SteamProfiles.AvatarUrl accepts these)
         new("Steam", ["login.steampowered.com"],
             "Signing in to an account on the Profiles page, only when you do.", s => s.Profiles),
         new("Public IP", ["api.ipify.org", "ipv4.icanhazip.com", "checkip.amazonaws.com", Net.EchoIp],
@@ -43,6 +56,14 @@ public static class Contacts
     /// <summary>Addresses in the code that the app only opens in your browser (or that aren't addresses at all, like XAML's namespaces).</summary>
     public static readonly string[] BrowserOnly = { "leetify.com", "csstats.gg", "schemas.microsoft.com" };
 
-    /// <summary>Every address of the list, once.</summary>
+    /// <summary>Every address of the list that the code writes out, once.</summary>
     public static IEnumerable<string> Hosts => All.SelectMany(c => c.Hosts).Distinct(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Every address shown, the redirects too, once.</summary>
+    public static IEnumerable<string> Shown => All.SelectMany(c => c.Shown).Distinct(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The list names <paramref name="host"/>, itself or under a "*." line (which also covers the name without a part in front).</summary>
+    public static bool Listed(string host) => Shown.Any(h => h.StartsWith("*.", StringComparison.Ordinal)
+        ? host.EndsWith(h[1..], StringComparison.OrdinalIgnoreCase) || host.Equals(h[2..], StringComparison.OrdinalIgnoreCase)
+        : host.Equals(h, StringComparison.OrdinalIgnoreCase));
 }

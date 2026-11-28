@@ -717,10 +717,13 @@ public partial class MainWindow
         SlotBar.Visibility = Visibility.Collapsed;
     }
 
-    async void SlotTick(object sender, EventArgs e)
+    async void SlotTick(object sender, EventArgs e) => await SlotCheck();
+
+    async Task SlotCheck()
     {
         var s = _slotServer;
         if (s == null || _slotChecking) return;
+        if (!ServersAsked(_s.Parts)) return;   // second audit of 1.1.0 (E5): Servers off asks no server, as QueryServers
         if (!_servers.Contains(s)) { StopSlotWait(); return; }
         // On the home connection on purpose (No phone, or protection off with the option) the slot is checked from there, as Connect does
         if ((OnHome ? HomeAdapter : _last?.Egress) is not Adapter eg) { SlotText.Text = SlotNoLinkText(s.Title, OnHome, _protOn, _last); return; }

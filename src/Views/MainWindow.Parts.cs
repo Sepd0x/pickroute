@@ -77,6 +77,7 @@ public partial class MainWindow
         }
         Log.Info(PartLogText(part, on, why));
         if (on) StartPart(part);
+        else if (part == AppPart.Phone && !_demo) PhonePartOff();
         ShowContacts();   // plan V: Settings > Privacy > What the app contacts follows the parts
         ApplyPartsUi();
     }
@@ -193,6 +194,20 @@ public partial class MainWindow
 
     /// <summary>Turns a part on if it was off (a page of it opened, Phone setup, protection turned on). Nothing happens when it is on.</summary>
     void PartWanted(AppPart part, string why) => SetPart(part, true, why);
+
+    /// <summary>
+    /// The phone part just turned off (second audit of 1.1.0): the adb server the app started stops now instead of at exit (E4: it kept
+    /// watching USB with "no phone checks" in Settings > Pages), and Wait for a slot stops asking its server (E5).
+    /// </summary>
+    void PhonePartOff()
+    {
+        Adb.KillOwnServer();
+        if (_slotServer != null)
+        {
+            Log.Info($"Stopped waiting for a slot on {_slotServer.Key}: Connection and Servers is off.");
+            StopSlotWait();
+        }
+    }
 
     /// <summary>A part just turned on: its work runs now. Before the start is done (no tick yet) the start itself runs it.</summary>
     void StartPart(AppPart part)

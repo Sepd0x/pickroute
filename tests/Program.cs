@@ -747,6 +747,8 @@ ContagemUTests.Run(Check);
 ContatosVTests.Run(Check);
 // 28 nov.: os achados da auditoria do Astra à 1.1.0 confirmados pelo coordenador (AuditoriaAstraTests.cs)
 AuditoriaAstraTests.Run(Check);
+// 28 nov.: a segunda auditoria da 1.1.0, E1 a E6, E10, D5 e D15 (Auditoria2Tests.cs)
+Auditoria2Tests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

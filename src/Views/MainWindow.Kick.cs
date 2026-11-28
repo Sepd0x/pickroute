@@ -80,8 +80,16 @@ public partial class MainWindow
     public static string AddJoinedText(string server, bool home = false) => home ? Loc.F("You joined {0}, which isn't in your servers. Add it?", server)
         : Loc.F("You joined {0}, which isn't in your servers. Add it, to play it through the phone next time?", server);
 
+    /// <summary>
+    /// The notices about servers and the phone after something in CS2's console (add the server you joined, a kick's sound, toast and
+    /// rejoin offer, No Steam logon, a banned IP): only with the phone features on (second audit of 1.1.0, E2). Off, the console is
+    /// still read for the Log, the match line and the ban marks on Accounts, quietly.
+    /// </summary>
+    public static bool PhoneNotices(Parts parts, bool demo) => parts.Phone || demo;
+
     void OfferAddJoined(string server)
     {
+        if (!PhoneNotices(_s.Parts, _demo)) return;   // Servers is off: nothing to add it to
         if (!OffersAdd(server, _servers.Select(x => x.Key), _addOffered)) return;
         _addOffered.Add(server);
         Toast(AddJoinedText(server, OnHome), Tone.Info, Loc.T("Add"), () => AddFromText(server));
@@ -121,13 +129,14 @@ public partial class MainWindow
     {
         if ((DateTime.Now - _noSteamLogonAt).TotalSeconds < 20) return;
         _noSteamLogonAt = DateTime.Now;
-        System.Media.SystemSounds.Hand.Play();
+        var notices = PhoneNotices(_s.Parts, _demo);
+        if (notices) System.Media.SystemSounds.Hand.Play();
         // Only the code that is "No Steam logon" is called that; Steam dropping or a VAC check that timed out is the same family (review F3)
         var said = Cs2Console.SaysNoSteamLogon(line);
         Log.Warn((said ? "Kicked with \"No Steam logon\": Steam" : "The server dropped you because Steam")
             + " lost its session with Valve (it reconnected on another network, or after a crash). A new IP won't help. Console: " + Cut(line));
         Diag.Write("kick", new { kind = "no-steam-logon", line, server = _consoleServer });
-        Toast(NoSteamLogonToast(OnHome, said), Tone.Error);
+        if (notices) Toast(NoSteamLogonToast(OnHome, said), Tone.Error);
     }
     /// <summary><paramref name="said"/> false: another code of the family (Steam dropped, the VAC check timed out), not "No Steam logon" itself.</summary>
     public static string NoSteamLogonToast(bool home, bool said = true) =>
@@ -181,7 +190,8 @@ public partial class MainWindow
         Log.Warn("CS2 is not writing console.log, so kicks and bans can't be detected. " + (_s.Cs2LaunchOptions
             ? "The app adds -condebug -conclearlog to CS2's launch options the next time Steam is closed (Settings > Steam has a button that does it now)."
             : "Settings > Steam > See kicks and bans when Steam opens CS2 adds -condebug -conclearlog to CS2's launch options."));
-        Toast(_s.Cs2LaunchOptions ? Loc.T("CS2 was opened without its console log, so kicks and bans aren't seen. Settings > Steam adds it in one click (Steam restarts).")
+        // Kicks and bans are for Servers (the rejoin) and Accounts (the ban marks): with both off, the Log line is enough
+        if (PhoneNotices(_s.Parts, _demo) || _s.PartAccounts) Toast(_s.Cs2LaunchOptions ? Loc.T("CS2 was opened without its console log, so kicks and bans aren't seen. Settings > Steam adds it in one click (Steam restarts).")
             : Loc.T("To see kicks and bans, turn on Settings > Steam > See kicks and bans when Steam opens CS2."), false);
     }
 
@@ -220,9 +230,10 @@ public partial class MainWindow
         if (kind == KickKind.NoAnswer && (_changingIp || _rejoining || (_last?.Egress == null && _last?.Unprotected != true))) { Log.Info("CS2 lost the server while the connection was changing. Console: " + Cut(line)); return; }
         _lastKickAt = DateTime.Now;
         _lastKickKind = kind;
+        // Second audit of 1.1.0 (E2): with the phone features off, the Log and the ban mark on Accounts only
+        if (!PhoneNotices(_s.Parts, _demo)) { KickedQuietly(d, server, inList, what); return; }
         if (kind != KickKind.Full) System.Media.SystemSounds.Hand.Play();
-        var acc = ActiveAccount();
-        if (acc == null && !_demo && Steam.InUseSteamId() != null) { LoadAccounts(); acc = ActiveAccount(); }   // an account Steam logged in to a moment ago
+        var acc = KickAccount();
         var on = acc != null ? $" on {acc.Name}" : "";
         if (kind == KickKind.NoAnswer && server != null && _bannedIpTargets.Contains(server))
         {
@@ -329,6 +340,35 @@ public partial class MainWindow
             : Loc.F("You were kicked from the server{0}. Not a ban: you can rejoin.", why), false);
         UpdateRejoinBtn();
         if (inList != null && Dialog.Visibility != Visibility.Visible && !_changingIp && !_rejoining) _ = OfferRejoin(d);
+    }
+
+    /// <summary>The account Steam is on, also one it logged in to a moment ago (the list is read again for it).</summary>
+    AccountItem KickAccount()
+    {
+        var acc = ActiveAccount();
+        if (acc == null && !_demo && Steam.InUseSteamId() != null) { LoadAccounts(); acc = ActiveAccount(); }
+        return acc;
+    }
+
+    /// <summary>
+    /// A disconnect with the phone features off (second audit of 1.1.0, E2): no sound, no toast about the server, no rejoin, no Add.
+    /// The Log says it, a ban is still marked on the account (Accounts skips it there), and a cooldown still offers its time when
+    /// Accounts is on, as those are the accounts' and not the phone's.
+    /// </summary>
+    void KickedQuietly(Disconnect d, string server, ServerItem inList, string what)
+    {
+        var ban = (d.Kind == KickKind.Ban || (d.Kind == KickKind.Vpn && d.BanCode)) && server != null;
+        var cooldown = d.Kind == KickKind.Steam && Cs2Console.IsCooldown(d.Line);
+        var acc = ban || cooldown ? KickAccount() : null;
+        Log.Info($"CS2 console ({what}{(server != null ? " from " + server : "")}): " + Cut(d.Line));
+        Diag.Write("kick", new { kind = cooldown ? "cooldown" : what, line = d.Line, server, quiet = true });
+        if (ban && acc != null)
+        {
+            if (inList != null) MarkServerBan(acc, inList, d.Minutes, ServersSeeIp());
+            else MarkServerBan(acc, server, null, null, d.Minutes, ServersSeeIp());
+            Log.Info($"The ban on {server} is marked on {acc.Name}.");
+        }
+        if (cooldown && acc != null && _s.PartAccounts && !acc.InCooldown) Toast(CooldownToast(acc.Name), Tone.Warn, Loc.T("Set time"), () => AskCooldown(acc));
     }
 
     /// <summary>
@@ -533,7 +573,7 @@ public partial class MainWindow
             + (PingedOnHome ? Loc.T(": turn on protection to play through the phone.") : Loc.T(": press Change IP."));
         Log.Warn($"{server} banned the IP you have now{(ib is { } b2 ? $" on {b2.Ban.At:g} ({b2.Account})" : "")}. The app blocks it until the IP changes"
             + (PingedOnHome ? ": turn on protection to play through the phone." : ": press Change IP."));
-        Toast(text, Tone.Warn);
+        if (PhoneNotices(_s.Parts, _demo)) Toast(text, Tone.Warn);
     }
 
     void SrvMarkBan_Click(object sender, RoutedEventArgs e)

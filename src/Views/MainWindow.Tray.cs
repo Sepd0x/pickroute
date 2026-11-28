@@ -136,9 +136,19 @@ public partial class MainWindow
         }
         finally { _trayRegionsAsked = null; }
         if (!ok || state.Rows.Count == 0) return;   // what went wrong was said on the way; Allow all without the list says its own line
-        var off = state.Rows.Count(r => !r.Allowed);
-        Toast(TrayRegionLine(state.Rows.Count, off, state.Error != null, state.NoGame, false)
-            + (state.Game.IsRunning ? " " + Cs2OpenRegionsText(off) : ""), Tone.Ok);
+        var (text, warn) = TrayRegionToast(state.Rows.Count, state.Rows.Count(r => !r.Allowed), state.Error != null, state.NoGame, _last?.FirewallProblem, state.Game.IsRunning);
+        Toast(text, warn ? Tone.Warn : Tone.Ok);
+    }
+
+    /// <summary>
+    /// The notification after a region command of the menu. With Windows Firewall off it says what the page says, as a warning
+    /// (second audit of 1.1.0, E6: it said "CS2 can play in 3 of 30 regions" while nothing was enforced).
+    /// </summary>
+    public static (string Text, bool Warn) TrayRegionToast(int total, int off, bool failed, bool noGame, string firewallProblem, bool gameOpen)
+    {
+        var fwOff = off > 0 ? firewallProblem?.TrimEnd('.') : null;
+        if (fwOff != null) return (Loc.F("{0}. The rule is in place, but Windows doesn't enforce it until the Firewall is back on.", fwOff), true);
+        return (TrayRegionLine(total, off, failed, noGame, false) + (gameOpen ? " " + Cs2OpenRegionsText(off) : ""), false);
     }
 
     /// <summary>
@@ -314,7 +324,7 @@ public partial class MainWindow
     /// <summary>Every tick: what went through the phone's adapter since the last one, for this session and this month.</summary>
     void CountData()
     {
-        var a = _s.NoPhone ? null : _last?.Egress ?? _last?.Candidate;
+        var a = DataAdapter(_s.NoPhone, _s.PartPhone, _last);
         var added = _data.Add(a?.Id, DataMeter.Read(a?.Id));
         if (added > 0)
         {
@@ -331,6 +341,12 @@ public partial class MainWindow
         }
         ShowData();
     }
+
+    /// <summary>
+    /// The adapter whose bytes count as mobile data: the phone's, none in No phone mode and none with the phone features off (second
+    /// audit of 1.1.0, E2: a phone on the cable was counted, and its monthly warning shown, with Connection and Servers off).
+    /// </summary>
+    public static Adapter DataAdapter(bool noPhone, bool phonePart, GuardReport last) => noPhone || !phonePart ? null : last?.Egress ?? last?.Candidate;
 
     /// <summary>
     /// The monthly warning is due: this month is at or past the limit and wasn't warned yet. Not only on the crossing: a limit set

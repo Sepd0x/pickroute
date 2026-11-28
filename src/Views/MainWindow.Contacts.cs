@@ -9,8 +9,12 @@ namespace SRT;
 // again when a setting it depends on changes.
 public partial class MainWindow
 {
-    /// <summary>The settings the list reads (Contacts.State). The stats as the Send usage stats switch and See what is sent say them.</summary>
-    Contacts.State ContactsNow => new(_s.CheckUpdates, _s.CountUpdateCheck == true, !_s.StatsOff && (_s.StatsAccepted || _demo), _s.PartPhone, _s.PartAccounts, _s.PartProfiles);
+    /// <summary>
+    /// The settings the list reads (Contacts.State). The stats as the Send usage stats switch and See what is sent say them. Following
+    /// (second audit of 1.1.0, D15): a followed player's Steam profile is read every 2 minutes while Servers asks its servers.
+    /// </summary>
+    Contacts.State ContactsNow => new(_s.CheckUpdates, _s.CountUpdateCheck == true, !_s.StatsOff && (_s.StatsAccepted || _demo), _s.PartPhone, _s.PartAccounts, _s.PartProfiles,
+        _s.PartPhone && _flags.Any(f => f.Follow));
 
     void ShowContacts()
     {
@@ -31,5 +35,5 @@ public partial class MainWindow
 
     /// <summary>Each line of the list with these settings: On or Off, the name, the addresses and what for, in the app's language.</summary>
     public static IEnumerable<(string On, string Name, string Hosts, string What)> ContactLines(Contacts.State s) =>
-        Contacts.All.Select(c => (Loc.T(c.On(s) ? "On now" : "Off now"), Loc.T(c.Name), string.Join(", ", c.Hosts), Loc.T(c.What)));
+        Contacts.All.Select(c => (Loc.T(c.On(s) ? "On now" : "Off now"), Loc.T(c.Name), string.Join(", ", c.Shown), Loc.T(c.What)));
 }

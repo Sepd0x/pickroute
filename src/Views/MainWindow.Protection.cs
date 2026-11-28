@@ -95,6 +95,7 @@ public partial class MainWindow
             var rep = await _guard.Sync(_s, new SyncRequest(ips)
             {
                 Force = force, Distrust = DistrustNow(_distrust, PhoneWifiOn, _noHome, MobileUnconfirmedNow(_last)), Cs2Running = cs2Running, VerifiedKey = _verifiedKey, On = _protOn,
+                Phone = _s.PartPhone,   // second audit of 1.1.0 (E1): with the phone off, protection off adds nothing on the phone
             });
             // Closing or Windows signing out: the Guard no longer writes, and its answer isn't shown
             if (!_restored && !_sessionEnding)
