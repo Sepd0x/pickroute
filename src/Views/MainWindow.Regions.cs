@@ -76,6 +76,28 @@ public partial class MainWindow
     /// The line saying where the list and the pings come from gets only the room the header has left, so Refresh stays in the window
     /// (27 nov., Codex C25: in Spanish at 1080p and 200 % Refresh ended 126 px past the window's edge).
     /// </summary>
+    void RegionDialRoom_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (PageRegions.ColumnDefinitions.Count < 3 || PageRegions.RowDefinitions.Count < 3) return;
+        var left = DialLeft(PageRegions.ColumnDefinitions[2].ActualWidth, PageRegions.RowDefinitions[2].ActualHeight - 16);
+        if (Math.Abs(RegionDialView.Margin.Left - left) > 0.5) RegionDialView.Margin = new Thickness(left, 16, 0, 0);
+    }
+
+    /// <summary>The room next to the dial that is still the 1240 x 800 window's (about 63 px): up to it the dial stays by the list.</summary>
+    public const double DialSlack = 70;
+
+    /// <summary>
+    /// QA 28 Nov (Q13): the dial's left margin in its column. The dial is square and as tall as the room, so a wide window (maximised,
+    /// ~450 px over) left it by the list with the room empty on its right. Up to <see cref="DialSlack"/> over it stays where it was
+    /// (the 1240 window doesn't move); from twice that it sits in the middle of the room; in between it slides, never jumps.
+    /// </summary>
+    public static double DialLeft(double room, double tall)
+    {
+        if (room <= 0 || tall <= 0) return 0;
+        var over = room - Math.Min(room, tall);
+        return over / 2 * Math.Clamp((over - DialSlack) / DialSlack, 0, 1);
+    }
+
     void RegionsHead_SizeChanged(object sender, SizeChangedEventArgs e) =>
         RegionsSource.MaxWidth = RegionsSourceRoom(RegionsHead.ActualWidth, RegionsRefreshBtn.ActualWidth + RegionsTestBtn.ActualWidth + 10);
 
@@ -158,7 +180,7 @@ public partial class MainWindow
         settings.BlockedRegions = settings.BlockedRegions.Union(added).OrderBy(x => x, StringComparer.Ordinal).ToList();
         SaveSettings();
         foreach (var r in state.Rows) r.Allowed = !settings.BlockedRegions.Contains(r.Id);
-        Log.Info($"Regions: Valve added {Fmt.Count(added.Count, "region")}, kept off by your shortcut: {string.Join(", ", added)}.");
+        Log.Info($"Regions: Valve added {Fmt.CountEn(added.Count, "region")}, kept off by your shortcut: {string.Join(", ", added)}.");
         return true;
     }
 

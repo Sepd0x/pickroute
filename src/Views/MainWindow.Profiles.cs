@@ -517,7 +517,7 @@ public partial class MainWindow
         _demoSigned.Clear();
         _profExpired.Clear();
         foreach (var r in _profRows) RefreshSession(r);
-        Log.Info($"Profiles: signed out, {Fmt.Count(n, "sign-in")} deleted.");
+        Log.Info($"Profiles: signed out, {Fmt.CountEn(n, "sign-in")} deleted.");
         Toast(Loc.F("Signed out: {0} deleted.", Fmt.Count(n, "sign-in")), true);
         UpdatePreview();
     }

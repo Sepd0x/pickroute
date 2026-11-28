@@ -96,7 +96,7 @@ public partial class MainWindow
         var link = Net.ReadSteamLink();
         var n = Net.ResetLink(link);
         Diag.Write("steam-reset", new { connections = n, total = link.Keys.Count });
-        if (n > 0) Log.Info($"Closed {Fmt.Count(n, "old Steam connection")}. Steam reconnects on the new IP.");
+        if (n > 0) Log.Info($"Closed {Fmt.CountEn(n, "old Steam connection")}. Steam reconnects on the new IP.");
     }
 
     // ------------------------------------------------------------ How CS2 exits

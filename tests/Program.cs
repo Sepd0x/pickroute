@@ -749,6 +749,8 @@ ContatosVTests.Run(Check);
 AuditoriaAstraTests.Run(Check);
 // 28 nov.: a segunda auditoria da 1.1.0, E1 a E6, E10, D5 e D15 (Auditoria2Tests.cs)
 Auditoria2Tests.Run(Check);
+// 28 nov.: o QA à mão da 1.1.0, Q1 a Q24 corrigidos (QaManualTests.cs)
+QaManualTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

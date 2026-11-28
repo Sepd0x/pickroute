@@ -15,6 +15,50 @@ public static class Look
 
     public static bool GetRound(DependencyObject d) => (bool)d.GetValue(RoundProperty);
     public static void SetRound(DependencyObject d, bool v) => d.SetValue(RoundProperty, v);
+
+    /// <summary>
+    /// QA 28 Nov (Q15): a text that can end in "..." shows its whole self as a tip, only while it is cut. On a TextBlock, or on a
+    /// control whose text is a TextBlock inside it (a Settings list item). An element with a tip of its own keeps it.
+    /// </summary>
+    public static readonly DependencyProperty TrimTipProperty = DependencyProperty.RegisterAttached("TrimTip", typeof(bool), typeof(Look),
+        new PropertyMetadata(false, OnTrimTip));
+
+    public static bool GetTrimTip(DependencyObject d) => (bool)d.GetValue(TrimTipProperty);
+    public static void SetTrimTip(DependencyObject d, bool v) => d.SetValue(TrimTipProperty, v);
+
+    static void OnTrimTip(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not FrameworkElement fe || e.NewValue is not true) return;
+        if (fe.ReadLocalValue(FrameworkElement.ToolTipProperty) == DependencyProperty.UnsetValue)
+            fe.SetBinding(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding(fe is System.Windows.Controls.TextBlock ? "Text" : "Content")
+            { RelativeSource = System.Windows.Data.RelativeSource.Self });
+        fe.ToolTipOpening += (_, a) => { if (!Trimmed(fe)) a.Handled = true; };
+    }
+
+    /// <summary>Whether the element's text (its own, or the first TextBlock inside it) doesn't fit in the room it was given.</summary>
+    public static bool Trimmed(FrameworkElement fe)
+    {
+        var tb = fe as System.Windows.Controls.TextBlock ?? FirstText(fe);
+        if (tb == null || string.IsNullOrEmpty(tb.Text) || tb.ActualWidth <= 0) return false;
+        var ft = new System.Windows.Media.FormattedText(tb.Text, System.Globalization.CultureInfo.CurrentUICulture, tb.FlowDirection,
+            new System.Windows.Media.Typeface(tb.FontFamily, tb.FontStyle, tb.FontWeight, tb.FontStretch), tb.FontSize,
+            System.Windows.Media.Brushes.Black, System.Windows.Media.VisualTreeHelper.GetDpi(tb).PixelsPerDip);
+        if (tb.TextWrapping == TextWrapping.NoWrap) return ft.WidthIncludingTrailingWhitespace > tb.ActualWidth + 0.5;
+        ft.MaxTextWidth = tb.ActualWidth;
+        if (!double.IsNaN(tb.LineHeight)) ft.LineHeight = tb.LineHeight;
+        return ft.Height > tb.ActualHeight + 0.5;
+    }
+
+    static System.Windows.Controls.TextBlock FirstText(DependencyObject d)
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(d); i++)
+        {
+            var c = System.Windows.Media.VisualTreeHelper.GetChild(d, i);
+            if (c is System.Windows.Controls.TextBlock t) return t;
+            if (FirstText(c) is { } found) return found;
+        }
+        return null;
+    }
 }
 
 /// <summary>

@@ -63,6 +63,15 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - The setup page and llms.txt: `Pickroute.exe --restore`, the name of the download since 1.0.1, and "stable since 1.0.0".
 - Regions: the check every 30 seconds now also puts the rule back when something adds a relay of a region you left on to it. Before, a rule that blocked more than you picked still passed the check. Windows merging the IPs into ranges is fine.
 - `tools/restore.cmd` also removes the Start with Windows task, like `Pickroute.exe --restore` does. It says nothing when there is no task.
+- Accounts: the In rotation box of a hidden account (shown with Show hidden) is off and its menu says "Out of rotation while hidden". Before, a click on the empty box took the account out of the rotation for when it came back. Found by trying 1.1.0 by hand, like the fixes below.
+- Accounts: the bar no longer jumps when you hide an account or switch Show hidden and Hide hidden, so a click no longer lands on the order list instead of the grid button. With Show hidden on, the count says the hidden ones are on the list ("3 of 3 · 1 hidden on the list" under 4 cards), and the rows say "private" like the cards.
+- Connection: with protection off it no longer says the regions you turned off are blocked while the Regions block isn't in place (for example when CS2 isn't found on the PC).
+- Log: every line is in English in every language (in Portuguese and Russian some lines had one word translated, like "4 Conta Steam on this PC"). A repeated line now names the line it counts, as the Log shows the newest first, and the Phone features line no longer reads as if Phone setup were in Settings > Pages.
+- Regions: maximised, the dial sits in the middle of the room next to the list instead of by the list with the right side empty. "200 ms" on the dial no longer touches the name of a continent, Closest 3 and the buttons after it no longer move when the preset changes, and Save, Rename and Remove close the presets' panel before asking.
+- Servers, maximised: Map, Players and Ping stay next to the server's name instead of at the far right, and "nothing yet" is the same dash in all three.
+- Settings > App: the tip of Start with Windows no longer shows the old name or a broken folder path.
+- The status line at the bottom uses the whole width of the window (it was cut at the same place even maximised), and the first start's Choose what shows opens under itself.
+- Texts that end in "..." show in full in their tip (countries on Regions, the Settings list, Profiles' labels), Profiles > Privacy puts long labels on two lines, Configs gives the crosshair more room, and the help under Steam name lines up with its box.
 
 ## [1.0.1] - 2026-11-27
 

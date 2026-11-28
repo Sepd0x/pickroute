@@ -39,7 +39,7 @@ public partial class MainWindow
         AccountsEmptyText.Text = AccEmptyText();
         ApplyAccountFilter();
         if (HideLogins) RemaskLog();
-        Log.Info($"{Fmt.Count(_accounts.Count, "Steam account")} on this PC.");
+        Log.Info($"{Fmt.CountEn(_accounts.Count, "Steam account")} on this PC.");
         ConfigsAccountsLoaded();   // a new account gets the CS2 config (Configs page)
         // The other pages that list accounts, when they are the one on screen (otherwise they rebuild when they are opened)
         if (PageProfiles.IsVisible) ShowProfiles();
@@ -270,15 +270,17 @@ public partial class MainWindow
         _accShown.Clear();
         foreach (var id in ids) _accShown.Add(byId[id]);
         var bans = _accounts.Count(a => a.HasVac || a.HasGameBan);
-        var hid = _accHidden > 0 ? Loc.F("{0} hidden", _accHidden) : null;
+        var hid = HiddenCountText(_accHidden, _showHidden ? _accShown.Count(a => a.Meta.Hidden) : 0);
         // Shown hidden ones (Show hidden) are counted in "1 hidden", not in "7 of 7"
         var core = _accounts.Count == 0 ? "" : Loc.F("{0} of {1}", _accShown.Count(a => !a.Meta.Hidden), _accounts.Count) + (bans > 0 ? " · " + Loc.F("{0} banned", bans) : "");
         AccCount.Text = string.Join(" · ", new[] { core, hid }.Where(s => !string.IsNullOrEmpty(s)));
         AccCount.ToolTip = _accHidden > 0
             ? (core.Length > 0 ? core + "\n" : "") + Loc.F("{0} hidden.", _accHidden) + " " + HiddenBtnTip(_showHidden)
             : (core.Length > 0 ? core : null);
-        AccUnhideBtn.Visibility = ShowUnhide(_accHidden) ? Visibility.Visible : Visibility.Collapsed;
-        AccUnhideBtn.Content = HiddenBtnText(_showHidden);
+        AccUnhideBtn.Visibility = ShowUnhide(_accHidden) ? Visibility.Visible : Visibility.Hidden;   // Q2: the place stays
+        AccUnhideShow.Visibility = _showHidden ? Visibility.Hidden : Visibility.Visible;
+        AccUnhideHide.Visibility = _showHidden ? Visibility.Visible : Visibility.Hidden;
+        System.Windows.Automation.AutomationProperties.SetName(AccUnhideBtn, HiddenBtnText(_showHidden));
         AccUnhideBtn.ToolTip = HiddenBtnTip(_showHidden);
         AccountsEmpty.Visibility = AccEmptyShows(_accounts.Count, _showHidden, _accHiddenItems.Count) ? Visibility.Visible : Visibility.Collapsed;
         AccRowsHint.Visibility = SuggestRows(_accounts.Count, _s.AccountsView) ? Visibility.Visible : Visibility.Collapsed;
@@ -392,6 +394,9 @@ public partial class MainWindow
     void AccToggleQuick_Click(object sender, RoutedEventArgs e)
     {
         if (Acc(sender) is not AccountItem a) return;
+        // Q1: a hidden account is out of the rotation by being hidden; its box and menu line are off, and a click that still gets
+        // here (a keyboard, an old menu) changes nothing, so Show in list brings it back as it was
+        if (!a.RotationEditable) { a.RefreshAll(); return; }
         a.Meta.ExcludeQuick = !a.Meta.ExcludeQuick;
         a.RefreshAll();
         SaveAccounts();
@@ -563,7 +568,7 @@ public partial class MainWindow
                     }
                     a.LoadAvatar();
                     a.RefreshAll();
-                    if (p.VacBans > 0 || p.GameBans > 0) Log.Warn($"{a.Name}: {p.VacBans} VAC, {Fmt.Count(p.GameBans, "game ban")}.");
+                    if (p.VacBans > 0 || p.GameBans > 0) Log.Warn($"{a.Name}: {p.VacBans} VAC, {Fmt.CountEn(p.GameBans, "game ban")}.");
                 }
                 catch (Exception ex) { errors++; Log.Warn($"{a.Name}: {ex.Message}"); }
                 if (i % 5 == 4) SaveAccounts();
@@ -694,6 +699,16 @@ public partial class MainWindow
 
     /// <summary>beta.12 (App layout): Show hidden sits in the Accounts list bar and only shows while some accounts are hidden.</summary>
     public static bool ShowUnhide(int hidden) => hidden > 0;
+
+    /// <summary>
+    /// The hidden part of "3 of 3 · 1 hidden". QA 28 Nov (Q17): with Show hidden on, the hidden cards on the list are said to be
+    /// there ("1 hidden on the list"), so 4 cards under "3 of 3" add up; a filter that leaves some out says how many of them.
+    /// </summary>
+    public static string HiddenCountText(int hidden, int shownHidden) =>
+        hidden <= 0 ? null
+        : shownHidden <= 0 ? Loc.F("{0} hidden", hidden)
+        : shownHidden >= hidden ? Loc.F("{0} hidden on the list", hidden)
+        : Loc.F("{0} of {1} hidden on the list", shownHidden, hidden);
 
     /// <summary>One button that switches: Show hidden puts the hidden accounts on the list (dimmed), Hide hidden takes them off again.</summary>
     public static string HiddenBtnText(bool showing) => showing ? Loc.T("Hide hidden") : Loc.T("Show hidden");

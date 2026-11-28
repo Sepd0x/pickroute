@@ -193,7 +193,8 @@ static class SoOQueUsasTests
         check("F1: com tudo ligado, ligar uma parte não faz nada (SetPart sai logo)",
             Body(parts, "void SetPart(AppPart part, bool on, string why)").Contains("if (_s == null || _s.Parts.Has(part) == on) return;"), "");
         check("F1: a linha do Log diz o que fica parado e como voltar",
-            MainWindow.PartLogText(AppPart.Phone, false, "Pick my regions") == "Phone features (Connection, Servers) are off: no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Pages or open Phone setup (Pick my regions)."
+            // QA 28 nov. (Q21): o porquê logo a seguir a "are off", para não se ler como o sítio do Phone setup
+            MainWindow.PartLogText(AppPart.Phone, false, "Pick my regions") == "Phone features (Connection, Servers) are off (Pick my regions): no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Pages or open Phone setup."
             && MainWindow.PartLogText(AppPart.Phone, true, "Connection opened") == "Phone features (Connection, Servers) are on (Connection opened)."
             && MainWindow.PartLogText(AppPart.Accounts, false, null) == "Accounts is off.", MainWindow.PartLogText(AppPart.Accounts, false, null));
     }

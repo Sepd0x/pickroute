@@ -51,10 +51,12 @@ public partial class MainWindow
     /// <summary>The Log line when a part turns on or off.</summary>
     public static string PartLogText(AppPart part, bool on, string why)
     {
-        var text = part != AppPart.Phone ? part + (on ? " is on" : " is off")
-            : on ? "Phone features (Connection, Servers) are on"
-            : "Phone features (Connection, Servers) are off: no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Pages or open Phone setup";
-        return text + (string.IsNullOrEmpty(why) ? "." : " (" + why + ").");
+        var by = string.IsNullOrEmpty(why) ? "" : " (" + why + ")";
+        // QA 28 Nov (Q21): what turned it off goes right after "are off", so "(Settings > Pages)" no longer reads as where Phone setup is
+        if (part == AppPart.Phone && !on)
+            return "Phone features (Connection, Servers) are off" + by
+                + ": no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Pages or open Phone setup.";
+        return (part != AppPart.Phone ? part + (on ? " is on" : " is off") : "Phone features (Connection, Servers) are on") + by + ".";
     }
 
     /// <summary>The phone gate (PhoneWork) follows the saved part from the start; the demo has everything on.</summary>

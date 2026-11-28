@@ -45,7 +45,7 @@
                 <MenuItem Header="Clear cooldown" Tag="&#xE711;" Click="AccCooldown_Click" CommandParameter="0"/>
                 <MenuItem Header="Clear server bans" Tag="&#xE711;" Click="AccClearBans_Click" IsEnabled="{Binding HasServerBans}"/>
                 <Separator/>
-                <MenuItem Header="{Binding QuickMenuText}" Tag="&#xE8AB;" Click="AccToggleQuick_Click"/>
+                <MenuItem Header="{Binding QuickMenuText}" Tag="&#xE8AB;" Click="AccToggleQuick_Click" IsEnabled="{Binding RotationEditable}"/>
                 <MenuItem Header="Favorite (yes/no)" Tag="&#xE734;" Click="AccFav_Click"/>
                 <MenuItem Header="Note and tags…" Tag="&#xE70F;" Click="AccNote_Click"/>
                 <MenuItem Header="Refresh this one" Tag="&#xE72C;" Click="AccRefreshOne_Click"/>
@@ -225,7 +225,7 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <CheckBox Style="{StaticResource Check}" Content="In rotation" IsChecked="{Binding InRotation, Mode=OneWay}" Click="AccToggleQuick_Click"
+                        <CheckBox Style="{StaticResource Check}" Content="In rotation" IsChecked="{Binding InRotation, Mode=OneWay}" Click="AccToggleQuick_Click" IsEnabled="{Binding RotationEditable}" ToolTipService.ShowOnDisabled="True"
                                   VerticalAlignment="Center" ToolTip="{Binding QuickTip}"/>
                         <Button Grid.Column="1" Style="{StaticResource AccLogin}" Margin="8,0,0,0" Click="AccSwitch_Click"/>
                     </Grid>
@@ -274,7 +274,10 @@
                         <TextBlock Style="{StaticResource Tag}" Text="{Binding CooldownText}" Foreground="{StaticResource Warn}" Visibility="{Binding InCooldown, Converter={StaticResource Vis}}"
                                    ToolTip="Cooldown set by you. Right-click to change."/>
                         <TextBlock Style="{StaticResource Tag}" Text="not in rotation" Visibility="{Binding Excluded, Converter={StaticResource Vis}}"/>
-                        <TextBlock Style="{StaticResource Tag}" Text="limited" Visibility="{Binding Limited, Converter={StaticResource Vis}}"/>
+                        <TextBlock Style="{StaticResource Tag}" Text="limited" Visibility="{Binding Limited, Converter={StaticResource Vis}}"
+                                   ToolTip="Limited Steam account: it has not spent 5 USD on Steam yet, so Steam blocks friend invites and some community features. It can still play."/>
+                        <!-- QA 28 Nov (Q18): the rows say "private" too, as the cards do -->
+                        <TextBlock Style="{StaticResource Tag}" Text="private" Visibility="{Binding Private, Converter={StaticResource Vis}}"/>
                         <TextBlock Style="{StaticResource Tag}" Text="{Binding HoursText}" Visibility="{Binding HasHours, Converter={StaticResource Vis}}"/>
                         <Border BorderBrush="{StaticResource LineStrong}" BorderThickness="1" Padding="5,0,5,1" Margin="0,0,10,3"
                                 Visibility="{Binding HasTags, Converter={StaticResource Vis}}" ToolTip="Your tags (right-click > Note and tags)">
@@ -282,7 +285,7 @@
                         </Border>
                     </StackPanel>
                     <Button Grid.Column="4" Style="{StaticResource AccStar}" Content="{Binding StarGlyph}" Click="AccFav_Click" VerticalAlignment="Center"/>
-                    <CheckBox Grid.Column="5" Style="{StaticResource Check}" IsChecked="{Binding InRotation, Mode=OneWay}" Click="AccToggleQuick_Click" Margin="10,0,0,0"
+                    <CheckBox Grid.Column="5" Style="{StaticResource Check}" IsChecked="{Binding InRotation, Mode=OneWay}" Click="AccToggleQuick_Click" IsEnabled="{Binding RotationEditable}" ToolTipService.ShowOnDisabled="True" Margin="10,0,0,0"
                               VerticalAlignment="Center" ToolTip="{Binding QuickTip}"/>
                     <Button Grid.Column="6" Style="{StaticResource AccLogin}" Margin="10,0,0,0" Click="AccSwitch_Click"/>
                 </Grid>
@@ -420,13 +423,16 @@
                         <MenuItem Header="Remove" Tag="&#xE74D;" Click="RemoveServers_Click"/>
                     </ContextMenu>
                 </Grid.ContextMenu>
+                <!-- QA 28 Nov (Q23): the name up to 560 px, then Map, Players, Ping and Route next to it; what is left of a wide
+                     window goes before Join (the tiny "0.0001*" after Route: it only gets room once the name has its 560), so maximised the numbers aren't 1400 px from their server -->
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="32"/>
-                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*" MaxWidth="560"/>
                     <ColumnDefinition Width="116"/>
                     <ColumnDefinition Width="140"/>
                     <ColumnDefinition Width="78"/>
                     <ColumnDefinition Width="112"/>
+                    <ColumnDefinition Width="0.0001*"/>
                     <!-- 80, not 56 (26 nov., critics): "Conectar", "Unirse" and "Войти" were cut to "Conecta", "Unirs" -->
                     <ColumnDefinition Width="80"/>
                 </Grid.ColumnDefinitions>
@@ -444,7 +450,18 @@
                                    Visibility="{Binding IsLast, Converter={StaticResource Vis}}" ToolTip="{Binding LastText}"/>
                     </DockPanel>
                 </StackPanel>
-                <TextBlock Grid.Column="2" Text="{Binding Map}" FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                <!-- QA 28 Nov (Q23): with no map yet its "—" is drawn in the mono face, like the players' and the ping's (one dash, not two) -->
+                <TextBlock Grid.Column="2" Text="{Binding Map}" FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" Margin="0,0,12,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Map}" Value="—">
+                                    <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <Button Grid.Column="3" Style="{StaticResource Ghost}" Padding="0,4" HorizontalAlignment="Left" HorizontalContentAlignment="Left" VerticalAlignment="Center"
                         Click="SrvPlayers_Click" IsEnabled="{Binding HasPlayerList}" ToolTip="{Binding PlayersTip}" ToolTipService.ShowOnDisabled="True">
                     <StackPanel Orientation="Horizontal">
@@ -500,7 +517,7 @@
                         </TextBlock.Style>
                     </TextBlock>
                 </DockPanel>
-                <Button Grid.Column="6" Style="{StaticResource JoinBtn}" Click="SrvConnect_Click" HorizontalAlignment="Right" Content="Join"
+                <Button Grid.Column="7" Style="{StaticResource JoinBtn}" Click="SrvConnect_Click" HorizontalAlignment="Right" Content="Join"
                         ToolTip="Runs the checks for the way you play now (with protection on: this server's route through the phone), then opens the game. If a check fails, the game does not open."/>
             </Grid>
            </Border>
@@ -1265,11 +1282,12 @@
                                 <Grid x:Name="ServerHeader" VerticalAlignment="Center" TextElement.FontSize="12" TextElement.Foreground="{StaticResource Faint}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="32"/>
-                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*" MaxWidth="560"/>
                                         <ColumnDefinition Width="116"/>
                                         <ColumnDefinition Width="140"/>
                                         <ColumnDefinition Width="78"/>
                                         <ColumnDefinition Width="112"/>
+                                        <ColumnDefinition Width="0.0001*"/>
                                         <ColumnDefinition Width="80"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="1" Text="Server"/>
@@ -1302,7 +1320,8 @@
                     <!-- 26 Nov (App v3 design "Regions"): no group boxes. On top the title and the state, the game's tabs,
                          Preset and the shortcuts on one row; under it on the left Ping under and the list by continent, on the right the
                          dial, which draws the same list (spoke = ping, ring = Ping under, the lit arc = where CS2 may play) -->
-                    <Grid x:Name="PageRegions" Grid.Row="1" Margin="24,16,24,0" Visibility="Collapsed" Loaded="PageRegions_Loaded" IsVisibleChanged="PageRegions_VisibleChanged">
+                    <Grid x:Name="PageRegions" Grid.Row="1" Margin="24,16,24,0" Visibility="Collapsed" Loaded="PageRegions_Loaded" IsVisibleChanged="PageRegions_VisibleChanged"
+                          SizeChanged="RegionDialRoom_SizeChanged">
                         <Grid.Resources>
                             <local:RegionPingBrush x:Key="RegionPingBrush"/>
                             <local:RegionBarLength x:Key="RegionBarLength"/>
@@ -1384,7 +1403,10 @@
                                                             </ControlTemplate.Triggers>
                                                         </ControlTemplate>
                                                     </ToggleButton.Template>
-                                                    <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=Expander}}" FontWeight="SemiBold"/>
+                                                    <!-- QA 28 Nov (Q12): the name in a 96 px slot ("..." past it, the whole name in its tip), so
+                                                         Closest 3, Europe only and Allow all don't move when the preset changes -->
+                                                    <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=Expander}}" FontWeight="SemiBold"
+                                                               Width="96" TextTrimming="CharacterEllipsis" local:Look.TrimTip="True"/>
                                                 </ToggleButton>
                                                 <Popup x:Name="pop" PlacementTarget="{Binding ElementName=head}" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True"
                                                        IsOpen="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
@@ -1630,7 +1652,7 @@
                                         <DockPanel>
                                             <TextBlock x:Name="RegionsCount" Text="Regions by continent" FontWeight="SemiBold" Foreground="{StaticResource Info}"/>
                                             <!-- beta.10: Only this region shows on the row under the pointer or the one clicked; the header says so -->
-                                            <TextBlock Text="Just one region? Point at it: Only this region" Foreground="{StaticResource Faint}" HorizontalAlignment="Right" Margin="12,0,0,0" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="Just one region? Point at it: Only this region" Foreground="{StaticResource Faint}" HorizontalAlignment="Right" Margin="12,0,0,0" TextTrimming="CharacterEllipsis" local:Look.TrimTip="True"/>
                                         </DockPanel>
                                     </Border>
                                 </Grid>
@@ -1684,7 +1706,7 @@
                                                     <CheckBox Grid.Column="1" Style="{StaticResource RoundCheck}" IsChecked="{Binding Allowed}" Click="RegionToggle_Click" VerticalAlignment="Center"
                                                               ToolTip="On: CS2 can play here. Off: cs2.exe can't reach this region's relays."/>
                                                     <TextBlock x:Name="city" Grid.Column="3" Text="{Binding City}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}"/>
-                                                    <TextBlock Grid.Column="4" Text="{Binding Country}" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0"/>
+                                                    <TextBlock Grid.Column="4" Text="{Binding Country}" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" local:Look.TrimTip="True"/>
                                                     <!-- the ping as a bar on the 0 to 200 ms scale, the tick at Ping under -->
                                                     <Grid Grid.Column="5" Width="104" Height="10" VerticalAlignment="Center">
                                                         <Grid.Style>
@@ -1825,7 +1847,8 @@
                             </StackPanel>
                         </ScrollViewer>
 
-                        <!-- Right: the dial, as big as the room, 576 px in the 1240 x 800 window -->
+                        <!-- Right: the dial, as big as the room, 576 px in the 1240 x 800 window. QA 28 Nov (Q13): a wider window (maximised)
+                             puts it in the middle of the room left (DialLeft), not by the list with the rest empty -->
                         <local:RegionDial x:Name="RegionDialView" Grid.Row="2" Grid.Column="2" Margin="0,16,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                                           Limit="{Binding Value, ElementName=RegionsMaxPing}"/>
                     </Grid>
@@ -2014,7 +2037,15 @@
                                         ToolTip="Visits each account's public profile to fetch avatar, name, bans, level and hours. One per second so Steam does not block you.">
                                     <TextBlock x:Name="AccRefreshText" Text="Refresh"/>
                                 </Button>
-                                <Button x:Name="AccUnhideBtn" Click="ShowHidden_Click" Style="{StaticResource LinkBtn}" Margin="2,0,0,0" Visibility="Collapsed" Content="Show hidden" ToolTip="Shows the hidden accounts on the list, dimmed. They stay out of the rotation. Right-click one > Show in list to keep it."/>
+                                <!-- QA 28 Nov (Q2): its place is kept (Hidden, not Collapsed) and as wide as the longer of its two words, so hiding
+                                     an account or switching Show/Hide hidden moves nothing on this line and no click lands on the next button -->
+                                <Button x:Name="AccUnhideBtn" Click="ShowHidden_Click" Style="{StaticResource LinkBtn}" Margin="2,0,0,0" Visibility="Hidden"
+                                        ToolTip="Shows the hidden accounts on the list, dimmed. They stay out of the rotation. Right-click one > Show in list to keep it.">
+                                    <Grid>
+                                        <TextBlock x:Name="AccUnhideShow" Text="Show hidden"/>
+                                        <TextBlock x:Name="AccUnhideHide" Text="Hide hidden" Visibility="Hidden"/>
+                                    </Grid>
+                                </Button>
                             </StackPanel>
                             <Border Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="15" Padding="2">
                                 <WrapPanel Orientation="Horizontal">
@@ -2486,6 +2517,9 @@
                                 <TextBlock x:Name="CfgAccountsEmpty" Text="No Steam accounts on this PC yet." Style="{StaticResource CfgNote}" Margin="0,14,0,0" Visibility="Collapsed"/>
                                 <!-- The columns: 22 | crosshair 40 | account | last change 220 | sync status 230 | gets sync 70 | more 28, 12 apart;
                                      the three wide ones shrink together in a narrow window -->
+                                <!-- QA 28 Nov (Q15): Last change and Sync status stop at 180 and 200 px (were 220 and 230), the same in the three grids,
+                                     so from the usual 1240 up the account (name, crosshair) gets the rest: the crosshair in Portuguese fits
+                                     whole. The smallest window splits as before; a longer line ends in "..." with the whole of it in its tip -->
                                 <Border Height="26" Margin="0,14,0,0" Padding="8,0">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -2495,9 +2529,9 @@
                                             <ColumnDefinition Width="12"/>
                                             <ColumnDefinition Width="326*" MinWidth="110"/>
                                             <ColumnDefinition Width="12"/>
-                                            <ColumnDefinition Width="220*" MaxWidth="220"/>
+                                            <ColumnDefinition Width="220*" MaxWidth="180"/>
                                             <ColumnDefinition Width="12"/>
-                                            <ColumnDefinition Width="230*" MaxWidth="230"/>
+                                            <ColumnDefinition Width="230*" MaxWidth="200"/>
                                             <ColumnDefinition Width="12"/>
                                             <ColumnDefinition Width="70"/>
                                             <ColumnDefinition Width="12"/>
@@ -2523,9 +2557,9 @@
                                                         <ColumnDefinition Width="12"/>
                                                         <ColumnDefinition Width="326*" MinWidth="110"/>
                                                         <ColumnDefinition Width="12"/>
-                                                        <ColumnDefinition Width="220*" MaxWidth="220"/>
+                                                        <ColumnDefinition Width="220*" MaxWidth="180"/>
                                                         <ColumnDefinition Width="12"/>
-                                                        <ColumnDefinition Width="230*" MaxWidth="230"/>
+                                                        <ColumnDefinition Width="230*" MaxWidth="200"/>
                                                         <ColumnDefinition Width="12"/>
                                                         <ColumnDefinition Width="70"/>
                                                         <ColumnDefinition Width="12"/>
@@ -2561,9 +2595,9 @@
                                                         <ColumnDefinition Width="12"/>
                                                         <ColumnDefinition Width="326*" MinWidth="110"/>
                                                         <ColumnDefinition Width="12"/>
-                                                        <ColumnDefinition Width="220*" MaxWidth="220"/>
+                                                        <ColumnDefinition Width="220*" MaxWidth="180"/>
                                                         <ColumnDefinition Width="12"/>
-                                                        <ColumnDefinition Width="230*" MaxWidth="230"/>
+                                                        <ColumnDefinition Width="230*" MaxWidth="200"/>
                                                         <ColumnDefinition Width="12"/>
                                                         <ColumnDefinition Width="70"/>
                                                         <ColumnDefinition Width="12"/>
@@ -2951,6 +2985,7 @@
                                 <!-- 112, not 96 (26 nov., critics): "URL personalizada" ran up to its field -->
                                 <Setter Property="Width" Value="112"/>
                                 <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Setter Property="local:Look.TrimTip" Value="True"/>
                                 <Setter Property="HorizontalAlignment" Value="Left"/>
                                 <Setter Property="Margin" Value="0,0,10,0"/>
                                 <Setter Property="VerticalAlignment" Value="Center"/>
@@ -3075,7 +3110,8 @@
                                                         <TextBox x:Name="TplName" Style="{StaticResource FieldBox}" Tag="E.g. {name} or nightfall {n}" TextChanged="TplField_Changed"
                                                                  ToolTip="{}{name} = the account's current Steam name. {n} = 1, 2, 3… in the list. Up to 32 characters. To show { or }, type {{ or }}. There is no {login} tag: showing a username on a public profile makes the account easier to steal."/>
                                                     </DockPanel>
-                                                    <TextBlock Text="{}{name} = current name, {n} = 1, 2, 3…" FontSize="12" Foreground="{StaticResource Faint}" Margin="106,-2,0,6"/>
+                                                    <!-- QA 28 Nov (Q16): from the field's left edge (the label's 112 + 10), not 16 px before it; two lines rather than cut -->
+                                                    <TextBlock Text="{}{name} = current name, {n} = 1, 2, 3…" FontSize="12" Foreground="{StaticResource Faint}" Margin="122,-2,0,6" TextWrapping="Wrap"/>
                                                     <DockPanel Style="{StaticResource TplRow}">
                                                         <TextBlock Text="Real name" Style="{StaticResource TplLabel}"/>
                                                         <TextBox x:Name="TplReal" Style="{StaticResource FieldBox}" Tag="Empty = no real name shown" TextChanged="TplField_Changed"/>
@@ -3091,8 +3127,8 @@
                                                     </DockPanel>
                                                     <DockPanel Style="{StaticResource TplRow}" Margin="0">
                                                         <TextBlock Text="Custom URL" Style="{StaticResource TplLabel}"/>
-                                                        <TextBox x:Name="TplUrl" Style="{StaticResource FieldBox}" Tag="Empty = removed, e.g. nightfall{n}" TextChanged="TplField_Changed"
-                                                                 ToolTip="steamcommunity.com/id/…  Each account needs its own: use {n} when you pick more than one."/>
+                                                        <TextBox x:Name="TplUrl" Style="{StaticResource FieldBox}" Tag="Empty = removed" TextChanged="TplField_Changed"
+                                                                 ToolTip="steamcommunity.com/id/…  Each account needs its own: use {n} when you pick more than one, e.g. nightfall{n}."/>
                                                     </DockPanel>
                                                 </StackPanel>
 
@@ -3132,15 +3168,15 @@
                                                             <RowDefinition Height="36"/>
                                                             <RowDefinition Height="30"/>
                                                         </Grid.RowDefinitions>
-                                                        <TextBlock Text="Profile" Style="{StaticResource TplLabel}" Width="90" Margin="0,0,0,6"/>
+                                                        <TextBlock Text="Profile" Style="{StaticResource TplLabel}" Width="90" Margin="0,0,0,6" TextWrapping="Wrap" LineHeight="14" LineStackingStrategy="BlockLineHeight" MaxHeight="28"/>
                                                         <ComboBox x:Name="PrivProfile" Grid.Column="1" Style="{StaticResource FieldCombo}" Margin="0,0,0,6" SelectionChanged="TplField_Changed"/>
-                                                        <TextBlock Grid.Row="1" Text="Game details" Style="{StaticResource TplLabel}" Width="90" Margin="0,0,0,6"/>
+                                                        <TextBlock Grid.Row="1" Text="Game details" Style="{StaticResource TplLabel}" Width="90" Margin="0,0,0,6" TextWrapping="Wrap" LineHeight="14" LineStackingStrategy="BlockLineHeight" MaxHeight="28"/>
                                                         <ComboBox x:Name="PrivGames" Grid.Row="1" Grid.Column="1" Style="{StaticResource FieldCombo}" Margin="0,0,0,6" SelectionChanged="TplField_Changed"/>
-                                                        <TextBlock Grid.Row="2" Text="Inventory" Style="{StaticResource TplLabel}" Width="90" Margin="0,0,0,6"/>
+                                                        <TextBlock Grid.Row="2" Text="Inventory" Style="{StaticResource TplLabel}" Width="90" Margin="0,0,0,6" TextWrapping="Wrap" LineHeight="14" LineStackingStrategy="BlockLineHeight" MaxHeight="28"/>
                                                         <ComboBox x:Name="PrivInventory" Grid.Row="2" Grid.Column="1" Style="{StaticResource FieldCombo}" Margin="0,0,0,6" SelectionChanged="TplField_Changed"/>
-                                                        <TextBlock Grid.Row="3" Text="Friends list" Style="{StaticResource TplLabel}" Width="90" Margin="0,0,0,6"/>
+                                                        <TextBlock Grid.Row="3" Text="Friends list" Style="{StaticResource TplLabel}" Width="90" Margin="0,0,0,6" TextWrapping="Wrap" LineHeight="14" LineStackingStrategy="BlockLineHeight" MaxHeight="28"/>
                                                         <ComboBox x:Name="PrivFriends" Grid.Row="3" Grid.Column="1" Style="{StaticResource FieldCombo}" Margin="0,0,0,6" SelectionChanged="TplField_Changed"/>
-                                                        <TextBlock Grid.Row="4" Text="Comments" Style="{StaticResource TplLabel}" Width="90"/>
+                                                        <TextBlock Grid.Row="4" Text="Comments" Style="{StaticResource TplLabel}" Width="90" TextWrapping="Wrap" LineHeight="14" LineStackingStrategy="BlockLineHeight" MaxHeight="28"/>
                                                         <ComboBox x:Name="PrivComments" Grid.Row="4" Grid.Column="1" Style="{StaticResource FieldCombo}" SelectionChanged="TplField_Changed"/>
                                                     </Grid>
                                                 </StackPanel>
@@ -3843,6 +3879,8 @@
                                 <Setter Property="Margin" Value="0,0,0,1"/>
                                 <Setter Property="Cursor" Value="Hand"/>
                                 <Setter Property="GroupName" Value="setnav"/>
+                                <!-- QA 28 Nov (Q15): a name cut to "..." (Russian's "Новый IP + следующий аккаунт") shows whole in its tip -->
+                                <Setter Property="local:Look.TrimTip" Value="True"/>
                                 <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
                                 <Setter Property="Template">
                                     <Setter.Value>
@@ -4315,7 +4353,7 @@
                                             </DockPanel>
                                         </Border>
                                         <CheckBox x:Name="StartWithWindowsBox" Style="{StaticResource Switch}" Click="StartWithWindows_Click" ToolTipService.ShowOnDisabled="True"
-                                                  ToolTip="A scheduled task named 'CS2 IP Changer' opens the app in the notification area when you sign in, with its admin rights and without the UAC prompt each time. Protection starts off, unless Settings > Protection > Turn on protection when the app starts is on. Only for the copy installed in C:\Program Files\CS2 IP Changer. Turning this off, Settings > Remove the app and --restore delete the task.">
+                                                  ToolTip="A scheduled task opens the app in the notification area when you sign in, with its admin rights and without the UAC prompt each time. Protection starts off, unless Settings > Protection > Turn on protection when the app starts is on. Only for the copy the app installed in Program Files. Turning this off or Settings > Remove the app deletes the task.">
                                             <StackPanel>
                                                 <TextBlock Text="Start with Windows"/>
                                                 <TextBlock Text="Opens in the notification area when you sign in. Protection starts as set in Settings > Protection." Style="{StaticResource OptSub}"/>
@@ -4399,13 +4437,16 @@
                             </StackPanel>
                             <!-- 27 Nov: a DockPanel, not a horizontal StackPanel (that gave the text endless room, so a narrow window cut
                                  the mobile data line in the middle of a word instead of ending it in "...") -->
-                            <DockPanel x:Name="StatusLeft" LastChildFill="True" ClipToBounds="True">
+                            <!-- QA 28 Nov (Q14): the phone's line takes all the room there is (it was held to 440 px, so it was cut the same at
+                                 2560 px): the panel is as wide as its content, the mobile data docked after the line, and only the line ends in "..." -->
+                            <DockPanel x:Name="StatusLeft" LastChildFill="True" ClipToBounds="True" HorizontalAlignment="Left">
                                 <local:StatusMark DockPanel.Dock="Left" Brush="{Binding Fill, ElementName=PhoneDot}"/>
                                 <TextBlock DockPanel.Dock="Left" Text="{Binding Text, ElementName=PhoneState}" Margin="8,0,0,0" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                <TextBlock DockPanel.Dock="Left" Text="{Binding Text, ElementName=PhoneDetail}" Margin="8,0,0,0" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="440"/>
-                                <TextBlock DockPanel.Dock="Left" Text="·" Margin="8,0,0,0" Foreground="{StaticResource Faint}" Opacity="0.55" VerticalAlignment="Center" Visibility="{Binding Visibility, ElementName=DataUsage}"/>
-                                <TextBlock Text="{Binding Text, ElementName=DataUsage}" Margin="8,0,0,0" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                           Visibility="{Binding Visibility, ElementName=DataUsage}"/>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Text, ElementName=DataUsage}" Margin="8,0,0,0" Foreground="{StaticResource Muted}" VerticalAlignment="Center"
+                                           Visibility="{Binding Visibility, ElementName=DataUsage}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock DockPanel.Dock="Right" Text="·" Margin="8,0,0,0" Foreground="{StaticResource Faint}" Opacity="0.55" VerticalAlignment="Center" Visibility="{Binding Visibility, ElementName=DataUsage}"/>
+                                <TextBlock Text="{Binding Text, ElementName=PhoneDetail}" Margin="8,0,0,0" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           local:Look.TrimTip="True"/>
                             </DockPanel>
                         </DockPanel>
                     </Border>
@@ -4591,6 +4632,18 @@
                                 </Grid>
                             </Button>
                         </Grid>
+                        <!-- QA 28 Nov (Q24): the buttons' row first and the ticks under it, so Choose what shows opens downwards, below
+                             itself, instead of above its own button -->
+                        <DockPanel Margin="0,16,0,0" LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button x:Name="DoorTourBtn" Click="DoorTour_Click" Content="{x:Static local:Texts.DoorTour}"/>
+                                <Button x:Name="DoorLaterBtn" Click="DoorLater_Click" Margin="0" Content="{x:Static local:Texts.TourLater}"/>
+                            </StackPanel>
+                            <Button x:Name="DoorChooseBtn" DockPanel.Dock="Left" Style="{StaticResource LinkBtn}" Click="DoorChoose_Click" Margin="-8,0,0,0" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Choose what shows">
+                                <TextBlock><Run Text="Choose what shows"/><Run x:Name="DoorChooseChev" Text="  &#xE70D;" FontFamily="{StaticResource Icons}" FontSize="10"/></TextBlock>
+                            </Button>
+                        </DockPanel>
                         <!-- Package F (28 Nov, the owner picked A): Choose what shows opens the pages' ticks under the doors. The door still
                              decides the phone; the ticks decide Accounts, Configs and Profiles (MainWindow.Parts.cs, DoorParts) -->
                         <Border x:Name="DoorTicksPane" Margin="0,16,0,0" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,12,0,0" Visibility="Collapsed">
@@ -4606,16 +4659,6 @@
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
-                        <DockPanel Margin="0,16,0,0" LastChildFill="False">
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                <Button x:Name="DoorTourBtn" Click="DoorTour_Click" Content="{x:Static local:Texts.DoorTour}"/>
-                                <Button x:Name="DoorLaterBtn" Click="DoorLater_Click" Margin="0" Content="{x:Static local:Texts.TourLater}"/>
-                            </StackPanel>
-                            <Button x:Name="DoorChooseBtn" DockPanel.Dock="Left" Style="{StaticResource LinkBtn}" Click="DoorChoose_Click" Margin="-8,0,0,0" VerticalAlignment="Center"
-                                    AutomationProperties.Name="Choose what shows">
-                                <TextBlock><Run Text="Choose what shows"/><Run x:Name="DoorChooseChev" Text="  &#xE70D;" FontFamily="{StaticResource Icons}" FontSize="10"/></TextBlock>
-                            </Button>
-                        </DockPanel>
                     </StackPanel>
                 </HeaderedContentControl>
             </Grid>

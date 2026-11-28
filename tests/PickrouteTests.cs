@@ -13,7 +13,7 @@ static class PickrouteTests
     // feitos antes). 27 nov. (o dono): a linha "Formerly CS2 IP Changer" das Settings saiu; o nome antigo fica só no que não se lê
     static readonly string[] Allowed =
     {
-        "A scheduled task named 'CS2 IP Changer'",
+        // QA 28 nov. (Q3): a dica de Start with Windows já não diz o nome da tarefa nem a pasta
         "task \"CS2 IP Changer\"",
         "C:\\Program Files\\CS2 IP Changer",
         "or CS2 IP Changer before 1.0.0",

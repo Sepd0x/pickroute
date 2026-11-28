@@ -579,7 +579,7 @@ public sealed class SessionStore
         catch { left = true; }
         if (!left) { try { Directory.Delete(old); } catch { left = true; } }
         if (left) Log.Warn($"Couldn't delete all of {old}; delete it yourself (it may hold saved Steam sign-ins).");
-        Log.Info($"Saved Steam sign-ins: the folder is now for admins only ({Fmt.Count(kept, "sign-in")} kept).");
+        Log.Info($"Saved Steam sign-ins: the folder is now for admins only ({Fmt.CountEn(kept, "sign-in")} kept).");
     }
 
     public void Save(string steamId, string refreshToken)

@@ -29,7 +29,9 @@ static class Criticos26NovTests
             check($"Críticos 2: {code} sem a mesma palavra para Join e Sign in", t["Join"] != t["Sign in"], t["Join"]);
         }
         check("Críticos 2: a coluna do Join tem 80 px na linha e no cabeçalho",
-            Count(xaml, "<ColumnDefinition Width=\"112\"/>\n                    <!-- 80, not 56") == 1 && Count(xaml, "<ColumnDefinition Width=\"112\"/>\n                                        <ColumnDefinition Width=\"80\"/>") == 1, "");
+            // QA 28 nov. (Q23): entre a Rota (112) e o Join fica uma coluna "*" que leva o espaço a mais da janela maximizada
+            Count(xaml, "<ColumnDefinition Width=\"112\"/>\n                    <ColumnDefinition Width=\"0.0001*\"/>\n                    <!-- 80, not 56") == 1
+            && Count(xaml, "<ColumnDefinition Width=\"112\"/>\n                                        <ColumnDefinition Width=\"0.0001*\"/>\n                                        <ColumnDefinition Width=\"80\"/>") == 1, "");
 
         // 3. "Before you start": aspeto do Windows clássico e só um OK
         check("Críticos 3: com Steam e sem CS2 o botão abre a instalação do CS2 no Steam",

@@ -122,7 +122,7 @@ public static class Uninstall
         + "; task " + (o.Task ?? "gone") + (o.Registry == null ? "" : "; Installed apps entry stayed: " + o.Registry)
         + (o.Files.ProgramDataRefused ? $"; {Root} left alone (others can change it)" : "")
         + (KeepsApp(o.Network) ? "; the app and its files stayed to try again"
-            : o.Files.Left.Count == 0 ? "; files gone" : $"; in use: {Fmt.Count(o.Files.Left.Count, "path")}, deleted " + (o.Helper ? "after the app closes" : "at the next restart")) + ".";
+            : o.Files.Left.Count == 0 ? "; files gone" : $"; in use: {Fmt.CountEn(o.Files.Left.Count, "path")}, deleted " + (o.Helper ? "after the app closes" : "at the next restart")) + ".";
 
     // ------------------------------------------------------------ After the app closes
 
