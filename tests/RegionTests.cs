@@ -226,6 +226,32 @@ static class RegionTests
             check("Regiões admin: atualizada com a região nova", Firewall.Verify(rule), "");
             check("Regiões admin: uma só regra", Firewall.Remaining().Count(n => n.StartsWith(Firewall.RegionsRuleName)) == 1, "");
 
+            // 28 nov. (C3): a regra mexida de fora é vista pela leitura de 30 s e reposta com a lista exata.
+            // Teste B ligada (198.51.100.31) e C ligada (192.0.2.41); A desligada (203.0.113.21 e .22).
+            static dynamic RegionRule() => ((dynamic)Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FwPolicy2", true))).Rules.Item(Firewall.RegionsRuleName);
+            var only = new[] { "teste-a" };
+            var exact = Regions.Rule(regions, only, notepad);
+            void Recovers(string what, Action change)
+            {
+                Regions.Apply(regions, only, notepad);
+                change();
+                var seen = !Firewall.Verify(exact);
+                Regions.Apply(regions, only, notepad);
+                check($"Regiões admin C3: {what}: a leitura vê e a regra volta exata", seen && Firewall.Verify(exact)
+                    && Firewall.Remaining().Count(n => n.StartsWith(Firewall.RegionsRuleName)) == 1, seen ? "" : "a mudança não foi vista");
+            }
+            Recovers("regra apagada", () => Firewall.Remove(Firewall.RegionsRuleName));
+            Recovers("regra desligada", () => RegionRule().Enabled = false);
+            Recovers("exe trocado", () => RegionRule().ApplicationName = Path.Combine(Environment.SystemDirectory, "calc.exe"));
+            Recovers("um IP tirado", () => RegionRule().RemoteAddresses = "203.0.113.21");
+            Recovers("um IP de uma região ligada junto", () => RegionRule().RemoteAddresses = "203.0.113.21,203.0.113.22,198.51.100.31");
+            Recovers("virada para permitir", () => RegionRule().Action = 1);
+            // Um IP de fora de todas as regiões junto só bloqueia mais: não é uma região ligada, por isso a leitura aceita-o
+            Regions.Apply(regions, only, notepad);
+            RegionRule().RemoteAddresses = "203.0.113.21,203.0.113.22,203.0.113.99";
+            check("Regiões admin C3: IP de fora de todas as regiões não conta como região ligada", Firewall.Verify(exact), "");
+            Regions.Apply(regions, only, notepad);
+
             Regions.Apply(regions, Array.Empty<string>(), notepad);
             check("Regiões admin: tudo permitido tira a regra", !Firewall.Remaining().Any(n => n.StartsWith(Firewall.RegionsRuleName)), "");
             check("Regiões admin: a leitura depois de tirar diz que saiu", !Regions.RuleLeft(Firewall.Remaining(), unreadableCounts: true), "");
