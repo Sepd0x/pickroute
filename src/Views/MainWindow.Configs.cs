@@ -43,11 +43,14 @@ public partial class MainWindow
         if (_demo) return;
         try
         {
-            FlushCfgQueue();   // copies left from an earlier run (nothing happens while CS2 is open)
+            // Audit 28 Nov. (5): with Configs off nothing is copied. The copies already queued wait (they go in when Configs is on again,
+            // StartPart), and accounts added meanwhile are only remembered, so turning Configs on later doesn't copy to them as new
+            var off = !_s.PartConfigs;
+            if (!off) FlushCfgQueue();   // copies left from an earlier run (nothing happens while CS2 is open)
             var st = Cfg.State;
             var known = st.Known;
             var ids = NewAccounts(ref known, _steamIds);
-            if (st.Known == null) { st.Known = known; Cfg.SaveState(); return; }
+            if (st.Known == null || off) { if (st.Known == null || ids.Count > 0) { st.Known = known; Cfg.SaveState(); } return; }
             if (ids.Count == 0) return;
             Cfg.SaveState();
             var fresh = _accounts.Where(a => ids.Contains(a.SteamId)).ToList();   // a hidden account is remembered, never copied to
@@ -61,7 +64,7 @@ public partial class MainWindow
     /// <summary>Before the app logs in to an account (Log in, Switch): CS2 is closed by then, so the copy goes in now.</summary>
     void ConfigsBeforeLogin(AccountItem a)
     {
-        if (_demo) return;
+        if (_demo || !_s.PartConfigs) return;   // audit 28 Nov. (5): Configs off copies nothing (the queue waits)
         try
         {
             FlushCfgQueue();
@@ -76,7 +79,7 @@ public partial class MainWindow
     /// <summary>Right before the app opens CS2 on the account already logged in (Join with CS2 closed, Steam restart).</summary>
     void ConfigsBeforeCs2()
     {
-        if (_demo) return;
+        if (_demo || !_s.PartConfigs) return;   // audit 28 Nov. (5)
         try
         {
             FlushCfgQueue();
@@ -89,7 +92,7 @@ public partial class MainWindow
     /// <summary>CS2 closed: the queued copies go in, and with Latest change wins the account changed last passes its config on.</summary>
     void ConfigsCs2Closed()
     {
-        if (_demo) return;
+        if (_demo || !_s.PartConfigs) return;   // audit 28 Nov. (5)
         try
         {
             FlushCfgQueue();

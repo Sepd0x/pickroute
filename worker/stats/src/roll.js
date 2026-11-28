@@ -10,6 +10,8 @@
 // What is kept per install-day is the raw material of the summary, never a result: the sums of the day's minutes, the newest
 // report's time with its version and mode, the counters as [sum, highest], the clicks, the errors and the hours with a report. So the
 // summary works out exactly the same numbers from it as from the tables (test/roll.test.mjs compares the two).
+
+import { keptFrom } from './retain.js';
 //
 // iday_done holds the days written. They are written oldest first, so the written days are one run from the first day with data
 // up to the newest, and the summary needs only the newest of them: from the next day on it reads the tables as before.
@@ -91,6 +93,9 @@ export async function rollMissing(db, now, max = 2) {
       let d;
       if (last) d = nextDay(last);
       else d = (await db.prepare('SELECT MIN(day) AS d FROM pings').first())?.d;
+      // Audit 28 Nov. (7): never a day the 90-day cleanup is taking or took (keptFrom): its rows with an ID may be half gone
+      const keep = keptFrom(now);
+      if (d && d < keep) d = keep;
       if (!d || d >= closedBefore) break;
       try { await rollDay(db, d); } catch (e) {
         if (!noTable(e)) throw e;

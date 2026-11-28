@@ -745,6 +745,8 @@ EstatisticasGTests.Run(Check);
 ContagemUTests.Run(Check);
 // 28 nov.: pacote V, Closest 3 de uma ronda, a ligação da última medição, Copy diagnostics, What the app contacts, e a release só com o Pickroute.exe (ContatosVTests.cs)
 ContatosVTests.Run(Check);
+// 28 nov.: os achados da auditoria do Astra à 1.1.0 confirmados pelo coordenador (AuditoriaAstraTests.cs)
+AuditoriaAstraTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

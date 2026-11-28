@@ -384,7 +384,8 @@ export function countingBlock({ UC, D, T, Y, S, L, G, today, yesterday, days, hi
   const checks = C ? win.reduce((s, x) => s + total(x.date), 0) : 0;
   const share = C && checks > 0 && withStats > 0 ? r3(withStats / checks) : null;
   const shareReason = !C ? 'table_missing' : !checks ? 'no_source_rows' : !withStats ? 'no_source_rows' : null;
-  const est = (n) => (share && n != null ? Math.round(n / share) : null);
+  // audit 28 Nov. (D14): everyone is never fewer than those counted with stats (a share above 1 would make it so)
+  const est = (n) => (share && n != null ? Math.max(n, Math.round(n / share)) : null);
   const liveN = historical ? null : L ? L.now : null;
   const d7 = S.windows && S.windows.c7 ? S.windows.c7.active : null, d30 = S.windows && S.windows.d30 ? S.windows.d30.active : null;
   const rel = G && Array.isArray(G.releases) ? G.releases.filter((r) => !r.draft).slice(0, 12).map((r) => ({ version: String(r.tag).replace(/^v/, ''), date: r.date || null, exe: r.exe ?? r.downloads ?? 0 })) : null;

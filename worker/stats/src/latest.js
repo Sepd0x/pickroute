@@ -78,7 +78,8 @@ export function forgetTagsMemo() { memo = { at: 0, v: null }; }
 
 /** { stable, test } from release_tags, or null when there is none or it is older than TAGS_MAX_AGE. */
 export async function readTags(db, now) {
-  if (memo.v && now - memo.at < TAGS_MEMO_MS) return fresh(memo.v, now);
+  // audit 28 Nov. (D13): no tags yet is kept too, so an empty table isn't read on every request
+  if (memo.at && now - memo.at < TAGS_MEMO_MS) return fresh(memo.v, now);
   let rows = [];
   try { rows = (await db.prepare('SELECT ch, tag, at FROM release_tags').all()).results ?? []; } catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; }
   const s = rows.find((r) => r.ch === 'stable');

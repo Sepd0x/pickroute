@@ -65,7 +65,8 @@ public partial class MainWindow
         var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (temp.Length > 0) text = text.Replace(temp, "%TEMP%", StringComparison.OrdinalIgnoreCase);
         if (profile.Length > 0) text = text.Replace(profile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
-        text = System.Text.RegularExpressions.Regex.Replace(text, @"\b([A-Z]:\\Users\\)[^\\\s""']+", "$1(user)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        // a user folder's name can have spaces ("Exemplo Apelido"): everything up to the next backslash goes (audit 28 Nov., D11)
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"\b([A-Z]:\\Users\\)[^\\""'\r\n]+", "$1(user)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
         return Rec.Scrub(text, personal);
     }
 }

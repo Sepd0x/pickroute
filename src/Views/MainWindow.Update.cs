@@ -15,14 +15,14 @@ public partial class MainWindow
     async Task CheckForUpdates(bool force = false)
     {
         if (_demo || _checkingUpdate || !_s.CheckUpdates) { ShowUpdateNotice(); return; }
-        if (!force && ((_s.LastUpdateCheck is DateTime t && (DateTime.Now - t).TotalHours < 24) || DateTime.Now < _updateRetryAt)) { ShowUpdateNotice(); return; }
+        if (!force && !AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)) { ShowUpdateNotice(); return; }
         _checkingUpdate = true;
         try
         {
             Updater.CheckResult res;
             try
             {
-                using var cts = new CancellationTokenSource(35000);   // the Worker's 15 s, then GitHub's
+                using var cts = new CancellationTokenSource(50000);   // the Worker's 15 s, then GitHub's API and its redirect, 15 s each (audit 28 Nov. 1)
                 res = await RunCheck(_s, force, DateTime.Now, Updater.WorkerInUse, ct: cts.Token);
             }
             catch (Exception ex)
@@ -72,6 +72,15 @@ public partial class MainWindow
         if (!res.Worker) s.LastGithubCheck = now;
         return res;
     }
+
+    /// <summary>
+    /// The automatic check is due: never checked, or the last check is 24 h old or more, or in the future (audit 28 Nov. 2: a clock put back
+    /// held it until 24 h after that future date, while the tick that calls it already saw it as due, Fmt.Stale). Not within the hour after
+    /// a failed check, unless that hour is more than an hour away (the clock was put back after the failure).
+    /// </summary>
+    public static bool AutoCheckDue(DateTime? last, DateTime retryAt, DateTime now) =>
+        (last is not DateTime t || now - t >= TimeSpan.FromHours(24) || now < t)
+        && !(now < retryAt && retryAt - now <= TimeSpan.FromHours(1));
 
     /// <summary>The toast when the check finds a newer version; a test version (pre-release) says so.</summary>
     public static string UpdateToast(string v, bool test) => test

@@ -1,0 +1,83 @@
+// 28 Nov. 2026, the Astra audit of 1.1.0 (ServerRouteToolCodex/CODEX-RELATORIO.md), point 7 and two of the counting block: no read of
+// rows with an install ID goes past the kept days (keptFrom, RETAIN_DAYS), and the estimate is never below what is counted.
+// Made from the audit's own cases (publish/codex/worker-tests/auditoria-28.test.mjs), checked against the code here.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fakeD1 } from './d1.mjs';
+import { rollMissing } from '../src/roll.js';
+import { keptFrom } from '../src/retain.js';
+import { live, summary } from '../src/api.js';
+import { readTags, forgetTagsMemo } from '../src/latest.js';
+import { countingBlock } from '../src/brief.js';
+
+const NOW = Date.UTC(2026, 10, 28, 15);
+const DAY = 864e5;
+const ymd = (ms) => new Date(ms).toISOString().slice(0, 10);
+const ID = 'a'.repeat(32);
+const F0 = { version: 'all', country: 'all', mode: 'all', link: 'all' };
+function ping(db, age, id = ID) {
+  const ts = NOW - age * DAY;
+  db.raw.prepare("INSERT INTO pings (day, ts, id, app, minutes, dev) VALUES (?, ?, ?, '1.1.0', 20, 0)").run(ymd(ts), ts, id);
+}
+
+test('audit 7: the day roll-up never writes a day older than the kept ones', async () => {
+  const db = fakeD1();
+  ping(db, 100);
+  ping(db, 2);
+  const days = await rollMissing(db, NOW, 1);
+  assert.ok(days.length === 1 && days[0] >= keptFrom(NOW), days.join(','));
+  assert.equal(db.raw.prepare('SELECT COUNT(*) AS n FROM iday WHERE day < ?').get(keptFrom(NOW)).n, 0);
+});
+
+test('audit 7: a report past the kept days doesn\'t make a live signal real now', async () => {
+  const db = fakeD1();
+  db.raw.prepare("INSERT INTO live (id, ts, app, dev) VALUES (?, ?, '1.1.0', 0)").run(ID, NOW);
+  ping(db, 100);
+  assert.equal((await live(db, { dev: false, now: NOW, peaks: async () => [] })).now, 0);
+  ping(db, 1);   // a report of yesterday does
+  assert.equal((await live(db, { dev: false, now: NOW, peaks: async () => [] })).now, 1);
+});
+
+test('audit 7: an id_install mark past the kept days changes nothing in the summary', async () => {
+  const db = fakeD1();
+  ping(db, 0);
+  const opt = { period: 7, f: F0, dev: false, now: NOW };
+  const before = JSON.stringify(await summary(db, opt));
+  db.raw.prepare("INSERT INTO counts (day, id, name, n, dev) VALUES (?, ?, 'id_install', 1, 0)").run(ymd(NOW - 100 * DAY), ID);
+  assert.equal(JSON.stringify(await summary(db, opt)), before);
+});
+
+test('audit 7: every read of the id_install marks and of the live filter starts on the oldest kept day', async () => {
+  const seen = [];
+  const db = fakeD1();
+  ping(db, 0);
+  const spy = { ...db, prepare: (sql) => { const st = db.prepare(sql); const wrap = (s) => ({ ...s, bind: (...a) => { seen.push([sql, a]); return wrap(s.bind(...a)); } }); return wrap(st); } };
+  await summary(spy, { period: 30, f: F0, dev: false, now: NOW });
+  await live(spy, { dev: false, now: NOW, peaks: async () => [] });
+  const keep = keptFrom(NOW);
+  const marks = seen.filter(([sql]) => sql.includes("name = 'id_install'"));
+  assert.ok(marks.length > 0 && marks.every(([sql]) => sql.includes(`day >= '${keep}'`)), 'id_install');
+  const lives = seen.filter(([sql]) => sql.includes('p.minutes >= 1'));
+  assert.ok(lives.length > 0 && lives.every(([sql, a]) => sql.includes('p.day >= ?') && a.includes(keep)), 'live');
+});
+
+test('audit (D13): no tags yet is kept for the few minutes too, so an empty table isn\'t read on every request', async () => {
+  const db = fakeD1();
+  let reads = 0;
+  const counted = { prepare(sql) { if (sql.includes('FROM release_tags')) reads++; return db.prepare(sql); } };
+  forgetTagsMemo();
+  try {
+    assert.equal(await readTags(counted, NOW), null);
+    assert.equal(await readTags(counted, NOW + 1), null);
+    assert.equal(reads, 1);
+  } finally { forgetTagsMemo(); }
+});
+
+test('audit (D14): everyone is never estimated below those counted with stats', () => {
+  const y = ymd(NOW - DAY);
+  const d = { date: y, users: 2, usersCounted: 2 };
+  const c = countingBlock({ UC: [{ day: y, ch: 'stable', n: 1 }], D: [d], T: d, Y: d, S: { windows: { c7: { active: 2 }, d30: { active: 3 } } }, L: { now: 2 }, G: null,
+    today: ymd(NOW), yesterday: y, days: [y], historical: false });
+  assert.equal(c.estimated.stats_share_14d.value, 2);   // more installs with stats than checks: the share says so, as it is
+  assert.ok(c.estimated.live_all >= 2 && c.estimated.d7_all >= 2 && c.estimated.d30_all >= 3, JSON.stringify(c.estimated));
+});

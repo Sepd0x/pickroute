@@ -155,7 +155,8 @@ test('rows read: the summary from the written days reads about the same at 15, 3
       const opt = { period: 30, f: ALL, dev: false, now: NOW };
       const a = await countRows(db, (d) => api.summary(d, opt));
       const ref = JSON.parse(JSON.stringify(await api.summary(db, opt)));
-      assert.equal((await rollMissing(db, NOW, 1000)).length, days - 1, 'every day that has ended');
+      // audit 28 Nov. (7): every day that has ended and is still kept (RETAIN_DAYS: today and the 89 before it); older days are never written
+      assert.equal((await rollMissing(db, NOW, 1000)).length, Math.min(days - 1, (await import('../src/retain.js')).RETAIN_DAYS - 1), 'every day that has ended and is kept');
       const to = await lastRolled(db);
       const b = await countRows(db, (d) => api.summary(d, { ...opt, rolledTo: to }));
       assert.deepEqual(JSON.parse(JSON.stringify(await api.summary(db, { ...opt, rolledTo: to }))), ref, `${days} days: the same numbers`);
