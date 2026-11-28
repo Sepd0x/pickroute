@@ -145,6 +145,10 @@ test('docs facts: the home titles say server picker first and never ban or bypas
     for (const m of ['og:title', 'twitter:title']) assert.equal(h.match(new RegExp(`(?:property|name)="${m}" content="([^"]*)"`))[1], title, `site/${lang}: ${m} is the title`);
   }
   assert.equal(read('site/index.html').match(/<title>([^<]*)<\/title>/)[1], 'Pickroute: CS2 server picker and mobile data IP changer');
+  // the README's tagline follows: the two doors, the server picker first, no ban or bypass
+  const tagline = read('README.md').match(/<p align="center">\n\s*<b>([^<]*)<\/b><br>\n\s*([^\n]*)\n<\/p>/);
+  assert.ok(tagline && tagline[1].startsWith('CS2 server picker') && /cs2\.exe/.test(tagline[2]) && /home IP/.test(tagline[2]), 'README: the tagline under the title');
+  assert.doesNotMatch(tagline[1] + tagline[2], BAN, 'README: the tagline says ban');
   assert.ok(existsSync(join(ROOT, 'site/cs2-ip-ban/index.html')), 'the cs2-ip-ban guide stays');
 });
 

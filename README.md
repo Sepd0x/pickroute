@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <b>CS2 IP ban bypass and home IP protection for community servers. Free, for Windows.</b><br>
-  CS2 plays through your phone's mobile data, so servers see your carrier's IP.
+  <b>CS2 server picker, and your phone's mobile data IP on community servers. Free, for Windows.</b><br>
+  Pick your matchmaking regions with one firewall rule for cs2.exe, or play through your phone so servers see your carrier's IP, not your home IP.
 </p>
 
 <p align="center">
