@@ -63,7 +63,7 @@ export const hostName = (h) => {
 const PAGE = { '/': 'Página inicial', '/cs2-region-picker/': 'Guia: escolher a região no CS2', '/cs2-server-picker-comparison/': 'Guia: server pickers comparados', '/cs2-server-picker-not-working/': 'Guia: server picker não funciona',
   '/dota-2-deadlock-region-picker/': 'Guia: regiões no Dota 2 e Deadlock', '/cs2-ip-ban/': 'Guia: ban de IP no CS2', '/change-ip-with-phone/': 'Guia: mudar o IP com o telemóvel',
   '/copy-cs2-config/': 'Guia: copiar a config do CS2', '/cs2-iphone-hotspot/': 'Guia: hotspot do iPhone', '/cs2-mobile-data/': 'Guia: CS2 com dados móveis',
-  '/cs2-ping-test/': 'Guia: teste de ping', '/cs2-config-file-location/': 'Guia: onde está a config', '/hide-ip-cs2/': 'Guia: esconder o IP', '/is-it-safe/': 'É seguro?',
+  '/cs2-ping-test/': 'Guia: teste de ping', '/cs2-packet-loss-test/': 'Guia: teste de perda de pacotes', '/cs2-config-file-location/': 'Guia: onde está a config', '/hide-ip-cs2/': 'Guia: esconder o IP', '/is-it-safe/': 'É seguro?',
   '/steam-account-switcher/': 'Guia: trocar de conta Steam', '/steam-profile-editor/': 'Guia: editar o perfil Steam' };
 const LANG = { 'pt-br': 'Português', es: 'Espanhol', ru: 'Russo', tr: 'Turco' };
 /** "/tr/cs2-region-picker/" -> { name: "Guia: escolher a região no CS2", lang: "Turco" }; a page not in the list keeps its path. */
