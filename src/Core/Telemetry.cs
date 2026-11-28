@@ -421,7 +421,18 @@ public static class Telemetry
         if (!Counts(active, _activatedAt, now, overlay)) return null;
         // a dropdown's open list is a popup of its own, not the page under it
         if (source is Visual v && !ReferenceEquals(v, root) && !root.IsAncestorOf(v)) return null;
-        return PageCell(p.X, DocY(p.Y, ScrolledAbove(source, w)), root.ActualWidth);
+        // 28 Nov: on a big window the content is zoomed (MainWindow.ZoomFor); the rows, the sidebar and the scroll are in the
+        // layout's units, so the click and the width go back to them and a click lands in the same cell at any zoom
+        var z = ZoomOf(root);
+        return PageCell(p.X / z, DocY(p.Y / z, ScrolledAbove(source, w)), root.ActualWidth / z);
+    }
+
+    /// <summary>The zoom of the window's content: the scale of the LayoutTransform on the root's child (1 without one).</summary>
+    public static double ZoomOf(FrameworkElement root)
+    {
+        var child = root is Decorator d ? d.Child as FrameworkElement : null;
+        var m = child?.LayoutTransform?.Value ?? Matrix.Identity;
+        return m.M11 > 0 ? m.M11 : 1;
     }
 
     /// <summary>A rage click: this one and 2 more in the same cell within the last second.</summary>

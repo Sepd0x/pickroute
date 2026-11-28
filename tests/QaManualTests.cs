@@ -205,7 +205,7 @@ static class QaManualTests
             xaml.Contains("Tag=\"Empty = removed\" TextChanged=\"TplField_Changed\"") && xaml.Contains("use {n} when you pick more than one, e.g. nightfall{n}.\"/>")
             && !xaml.Contains("e.g. nightfall{n}\" TextChanged"), "");
         check("QA Q15: Configs dá o resto à coluna da conta (nome e mira) a partir dos 1240: Last change até 180 e Sync status até 200, nas três grelhas",
-            Regex.Matches(xaml, @"<ColumnDefinition Width=""326\*"" MinWidth=""110""/>").Count == 3 && Regex.Matches(xaml, @"<ColumnDefinition Width=""220\*"" MaxWidth=""180""/>").Count == 3
+            Regex.Matches(xaml, @"<ColumnDefinition Width=""326\*"" MinWidth=""110"" MaxWidth=""600""/>").Count == 3 && Regex.Matches(xaml, @"<ColumnDefinition Width=""220\*"" MaxWidth=""180""/>").Count == 3
             && Regex.Matches(xaml, @"<ColumnDefinition Width=""230\*"" MaxWidth=""200""/>").Count == 3 && !xaml.Contains("MaxWidth=\"230\""), "");
 
         var label = Element(xaml, "<Style x:Key=\"TplLabel\"", "Style");

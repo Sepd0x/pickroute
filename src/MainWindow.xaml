@@ -540,7 +540,8 @@
     </Window.Resources>
 
     <Border x:Name="RootBorder" Background="{StaticResource Bg}" BorderBrush="{StaticResource Edge}" BorderThickness="1">
-        <Grid>
+        <!-- 28 Nov: on a big window everything in it grows in steps, up to 125 % (ZoomFor, the Zoom resource in Theme.xaml) -->
+        <Grid LayoutTransform="{DynamicResource Zoom}">
             <!-- 26 Nov (App v3 design): the 2 px line on top lies over the frame (drawn after it, below), in full -->
             <Grid.RowDefinitions>
                 <RowDefinition Height="0"/>
@@ -2527,7 +2528,7 @@
                                             <ColumnDefinition Width="12"/>
                                             <ColumnDefinition Width="40"/>
                                             <ColumnDefinition Width="12"/>
-                                            <ColumnDefinition Width="326*" MinWidth="110"/>
+                                            <ColumnDefinition Width="326*" MinWidth="110" MaxWidth="600"/>
                                             <ColumnDefinition Width="12"/>
                                             <ColumnDefinition Width="220*" MaxWidth="180"/>
                                             <ColumnDefinition Width="12"/>
@@ -2555,7 +2556,7 @@
                                                         <ColumnDefinition Width="12"/>
                                                         <ColumnDefinition Width="40"/>
                                                         <ColumnDefinition Width="12"/>
-                                                        <ColumnDefinition Width="326*" MinWidth="110"/>
+                                                        <ColumnDefinition Width="326*" MinWidth="110" MaxWidth="600"/>
                                                         <ColumnDefinition Width="12"/>
                                                         <ColumnDefinition Width="220*" MaxWidth="180"/>
                                                         <ColumnDefinition Width="12"/>
@@ -2593,7 +2594,7 @@
                                                         <ColumnDefinition Width="12"/>
                                                         <ColumnDefinition Width="40"/>
                                                         <ColumnDefinition Width="12"/>
-                                                        <ColumnDefinition Width="326*" MinWidth="110"/>
+                                                        <ColumnDefinition Width="326*" MinWidth="110" MaxWidth="600"/>
                                                         <ColumnDefinition Width="12"/>
                                                         <ColumnDefinition Width="220*" MaxWidth="180"/>
                                                         <ColumnDefinition Width="12"/>
@@ -3094,7 +3095,7 @@
                                         <StackPanel x:Name="TplEditor" Margin="0,12,0,0">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" MinWidth="260"/>
+                                                    <ColumnDefinition Width="*" MinWidth="260" MaxWidth="640"/>
                                                     <ColumnDefinition Width="32"/>
                                                     <ColumnDefinition Width="150"/>
                                                     <ColumnDefinition Width="32"/>
@@ -3359,7 +3360,7 @@
                                                     <ColumnDefinition Width="10"/>
                                                     <ColumnDefinition Width="20"/>
                                                     <ColumnDefinition Width="10"/>
-                                                    <ColumnDefinition Width="400*"/>
+                                                    <ColumnDefinition Width="400*" MaxWidth="640"/>
                                                     <ColumnDefinition Width="10"/>
                                                     <ColumnDefinition Width="200*" MaxWidth="200"/>
                                                 </Grid.ColumnDefinitions>
@@ -3400,7 +3401,7 @@
                                                                 <ColumnDefinition Width="10"/>
                                                                 <ColumnDefinition Width="20"/>
                                                                 <ColumnDefinition Width="10"/>
-                                                                <ColumnDefinition Width="400*"/>
+                                                                <ColumnDefinition Width="400*" MaxWidth="640"/>
                                                                 <ColumnDefinition Width="10"/>
                                                                 <ColumnDefinition Width="200*" MaxWidth="200"/>
                                                             </Grid.ColumnDefinitions>

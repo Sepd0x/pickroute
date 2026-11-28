@@ -203,6 +203,17 @@ there.
 - The status bar, 28 px, `Side` with a 1 px `Line` above it, 24 px in: the phone as Connection > Phone shows it (its mark,
   the state SemiBold, the detail in `Muted`) and the mobile data, and on the right New IP + next account with its hotkey in
   a key box (Settings > Hotkeys and sounds). It only repeats what the app already shows. Its left part is a `DockPanel`: in a narrow window the phone's detail and the mobile data end in "..." (27 Nov; a `StackPanel` cut them in the middle of a word).
+- Big windows (28 Nov 2026, the owner maximised on a 2560x1440 screen: "very small"): everything inside the window grows in
+  steps with the window, the sidebar, the bars and the text together, so the proportions stay the ones drawn at 1240x800.
+  Half the room over 1240x800 goes to size, half to space: `zoom = 1 + (min(width / 1240, height / 800) - 1) / 2`, rounded
+  down to steps of 0.125, at most 1.25 (`ZoomFor`). 1 at 1240x800, on laptops and in every capture; 1.125 maximised at
+  1920x1080 (13 px text at 14.6); 1.25 at 2560x1440 (16.25). It jumps only at about 1550x1000 and 1860x1200, never at every
+  pixel of a drag, and it follows the window, not the screen. It is the `Zoom` resource (`Theme.xaml`, 1 there) as a
+  `LayoutTransform` on the grid inside `RootBorder`; the main window puts its own in its resources. Popups (a list's dropdown,
+  Preset, Add, Sync) take it from what opens them; tooltips and context menus don't, so their styles take `Zoom` too, and a
+  menu made in code gets it by hand. The title bar's drag height follows the 40 px bar (`CaptionHeight = 40 * zoom`). The
+  notice and the Steam sign-in windows stay at 1 with their tips. The click map divides by it (`Telemetry.ZoomOf`). A size
+  of your own to pick (over 1.25 too) and very wide screens are for a later version.
 
 ### The page
 
@@ -304,7 +315,8 @@ there.
   (block off); Ping under with Block slower; the regions by continent (a continent folds to one line), each with a round
   tick, its ping and a short bar; Only this region on the row under the mouse; the warning and the tip as one line each
   that opens; the dial on the right (as tall as the room; in a wider window than 1240 x 800 it sits in the middle of what is
-  left, so maximised it is not by the list with the rest empty). Test the connection (28 Nov 2026) is a `LinkBtn` word before Refresh, and Stop the test
+  left, so maximised it is not by the list with the rest empty). The list is 420 px up to a 1100 px page and then takes 0.3 of every
+  pixel more, up to 600 (`RegionListWidth`, 28 Nov 2026), so on a big window the list grows too and not only the dial. Test the connection (28 Nov 2026) is a `LinkBtn` word before Refresh, and Stop the test
   while it runs; it adds no block of text: a tested row has, in its bar's place, the word (good, fair, weak in `Good`, `Warn`,
   `Bad`; no answer in `Faint`, never weak) at 12 px and then ` ±jitter · loss%` in 11 px mono `Faint`, the whole result in its
   tooltip; the test's average is the row's ping; the dial puts a 4 px dot of the same colour in the 8 px gap between the ping and the
@@ -317,13 +329,14 @@ there.
   (`Surface`, rounded 10, the account in use with an accent outline).
 - **Configs:** the Sync line ("Sync: from main account nightfall · last run …") opens its menu (the four modes, When,
   What it copies, Sync now, Undo last sync); the bar with the search (from 8 accounts), the count, Compare and Copy
-  config…; the table Account, Last change (up to 180), Sync status (up to 200), Gets sync (54 px rows, the crosshair in a 36 px box, … for more;
+  config…; the table Account (up to 600, 28 Nov 2026, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Gets sync (54 px rows, the crosshair in a 36 px box, … for more;
   a custom crosshair colour said as a word, the box draws it; with Sync off every Gets sync switch draws off at 40 % and keeps
   its value); Backups and snapshots folded under it (Backups, then Snapshots folded inside).
 - **Profiles:** 1 The look (the template and its fields, the picture, Privacy; Copy the look of an account…), 2 Accounts
   (Pick All, Signed in, None and the count on the step's line; two columns of accounts with Sign in), 3 Review and apply
   (Fields to change, Now, After and Status for the accounts picked, Use this template on new accounts, Apply; Restore
-  originals and Sign out of all as words under it).
+  originals and Sign out of all as words under it). The look's fields and Review's After are 640 px at most (28 Nov 2026): on a
+  big window the picture, Privacy and Status stay next to them instead of at the window's edge.
 - **Log:** the search and the filters on the title's line; rows of time (mono), mark and text (the entry SemiBold, the
   rest in `Info`); under a line, Copy all, What the app changed, Save bug report, Report a problem, and Clear screen as a
   word at the right.

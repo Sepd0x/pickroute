@@ -14,6 +14,9 @@ Change CS2's regions from the notification area icon, test the connection to eve
 - **Settings > Pages:** a switch for Connection and Servers, Accounts, Configs and Profiles. A part that is off leaves the sidebar and runs nothing in the background. With Connection and Servers off, the app doesn't look for a phone and doesn't ask anyone for your IP. Regions is always on.
 - First start: "Choose what shows" lets you leave out what you won't use. A new install that picks "Pick my regions" leaves the phone features off; Settings > Pages, Phone setup or turning protection on brings them back at once.
 
+### Big screens
+- Maximised on a big screen the window's content grows a little: 12.5% at 1920x1080, 25% at 2560x1440 and larger (text, buttons, menus and tips together). The usual window and laptops stay as they were. Regions gives its list more room, and Configs and Profiles keep their columns together.
+
 ### Privacy
 - **Settings > Privacy > See what is sent** shows the next usage stats report exactly as it would go out now. Opening it sends nothing.
 - **Settings > Privacy > What the app contacts** lists every service the app talks to, what for and when. [docs/TELEMETRY.md](https://github.com/Sepd0x/pickroute/blob/main/docs/TELEMETRY.md) has the same list and every field the stats can send.
