@@ -10,6 +10,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - README and the safety guide: "What needs administrator", a table of what needs admin (firewall rules, routes, the Start with Windows task, the ADB folder) and why, what doesn't but runs with the same rights, and the `gh attestation verify` command right under it.
 
 ### Changed
+- Website: the home page's title, in every language, is "Pickroute: CS2 server picker and mobile data IP changer" (it led with "IP ban bypass"). The CS2 IP ban guide stays.
+- The usage stats' legal basis is your consent (GDPR art. 6(1)(a)), which is what the app does since 1.0.0: it asks before it sends anything. README, the privacy page and the safety guide say so.
 - README, the privacy page and the website no longer say the usage stats are "on by default". They say what the app does: the first start asks, with Accept and Turn off, before anything is sent, and closing the question counts as Turn off. Nothing changed in the app.
 - README: the Quick start has two paths of the same weight, "Pick your CS2 regions (no phone)" and "Play on community servers through your phone". The phone is only asked for in the second. The setup page follows.
 - README, the region guide and llms.txt say in plain words how the region block works: one outbound Windows Firewall rule per game, for that game's exe only; it stays with the app closed, is read back every 30 seconds while the app is open, and comes out with Allow all or `--restore` without resetting Windows Firewall. The home page says the server picker works without a phone, a VPN or a Steam sign-in, in every language.

@@ -338,8 +338,10 @@ static class Estatisticas1_0Tests
         var doc = telemetry[telemetry.IndexOf("/// The notice at the first start", StringComparison.Ordinal)..telemetry.IndexOf("public static string NoticeShort", StringComparison.Ordinal)];
         check("Revisão 25 nov. (5): o comentário do aviso não diz que a linha Kept by dá a base legal, e diz onde ela está",
             !doc.Contains("why, the legal basis, where") && doc.Contains("The legal basis is not in the notice") && doc.Contains("README > Telemetry") && doc.Contains("docs/PRIVACY-AND-SECURITY.md"), doc);
+        // 28 nov. (decisão D1 do dono): a base passa a consentimento, GDPR art. 6(1)(a)
         check("Revisão 25 nov. (5): a base legal está no README e no PRIVACY, a mesma nos dois",
-            Read("README.md").Contains("legitimate interest in finding and fixing bugs (GDPR art. 6(1)(f))") && Read("docs", "PRIVACY-AND-SECURITY.md").Contains("legitimate interest in finding and fixing bugs (GDPR art. 6(1)(f))")
+            Read("README.md").Contains("your consent (GDPR art. 6(1)(a))") && Read("docs", "PRIVACY-AND-SECURITY.md").Contains("your consent (GDPR art. 6(1)(a))")
+            && !Read("README.md").Contains("legitimate interest") && !Read("docs", "PRIVACY-AND-SECURITY.md").Contains("legitimate interest")
             && !Telemetry.NoticeShort.Contains("because you accept") && !Telemetry.NoticeShort.Contains("consent"), "");
         // (13): comentários do tempo em que o aviso tinha Quit
         check("Revisão 25 nov. (13): nenhum comentário fala do Quit do aviso, que já não existe",

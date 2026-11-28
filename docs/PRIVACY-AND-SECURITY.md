@@ -28,7 +28,7 @@ DNS: names like `ipwho.is` are looked up by Windows' normal DNS, which is your h
 
 - **Who keeps them:** the author of this project (Sepd0x on GitHub). Contact: [GitHub issues](https://github.com/Sepd0x/pickroute/issues) (don't paste your install ID there).
 - **What for:** finding and fixing bugs and making the app better. Never sold, shared or used for ads.
-- **Legal basis:** the author's legitimate interest in finding and fixing bugs (GDPR art. 6(1)(f)). You can object at any time: Turn off at the first start, or Settings > Send usage stats. Off, nothing is sent and nothing is counted.
+- **Legal basis:** your consent (GDPR art. 6(1)(a)). The app asks before it sends anything, you can change your answer any time in Settings > Send usage stats, and Delete my stats removes what was kept. Off, nothing is sent and nothing is counted.
 - **Where:** Cloudflare (Workers and D1) processes and stores them for the project.
 - **How long:** rows with an install ID are deleted after 90 days. Counts added up for everyone with no ID (the click map, the setup report, the website counter) stay.
 - **Your rights:** Settings > Delete my stats deletes everything kept under your ID at once. For anything else (what is kept, a correction), open an issue. You can also complain to your data protection authority (in Portugal, the CNPD).

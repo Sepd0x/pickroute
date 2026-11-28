@@ -124,6 +124,22 @@ test('docs facts: our comparison row has the latest release date, and no old ver
   assert.match(setup, /run `Pickroute\.exe --restore`/);
 });
 
+// 28 Nov. 2026 (the owner's D2): with "ban" in the home's title, ChatGPT and Gemini refused or warned, and someone who only wants the
+// server picker didn't see it. The five home titles say the server picker first and the IP over mobile data next; the H1 and the
+// cs2-ip-ban guide stay.
+test('docs facts: the home titles say server picker first and never ban or bypass, in five languages', () => {
+  const BAN = /\bban\b|bypass|contornar|evade|обход|\baş\b|banını/i;
+  for (const lang of LANGS) {
+    const h = read(`site/${lang}index.html`);
+    const title = h.match(/<title>([^<]*)<\/title>/)[1];
+    assert.ok(title.startsWith('Pickroute: ') && title.length <= 60, `site/${lang}: ${title}`);
+    assert.doesNotMatch(title, BAN, `site/${lang}: the title says ban`);
+    for (const m of ['og:title', 'twitter:title']) assert.equal(h.match(new RegExp(`(?:property|name)="${m}" content="([^"]*)"`))[1], title, `site/${lang}: ${m} is the title`);
+  }
+  assert.equal(read('site/index.html').match(/<title>([^<]*)<\/title>/)[1], 'Pickroute: CS2 server picker and mobile data IP changer');
+  assert.ok(existsSync(join(ROOT, 'site/cs2-ip-ban/index.html')), 'the cs2-ip-ban guide stays');
+});
+
 test('docs facts: README, the privacy page, llms.txt and the safety guide say what the first start does', () => {
   const said = /first start asks, with Accept and Turn off, before anything is sent/;
   for (const f of ['README.md', 'site/llms.txt', 'site/is-it-safe/index.html', 'site/index.html']) assert.match(read(f), said, f);
