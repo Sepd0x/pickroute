@@ -31,6 +31,7 @@ public static class Adb
 
     public static string Find()
     {
+        if (!PhoneWork.May("adb")) return null;   // phone features off: no adb is looked for, copied or started
         var candidates = new List<string>
         {
             Path.Combine(Paths.Data, "platform-tools", "adb.exe"),
@@ -385,8 +386,13 @@ public static class Adb
     }
 
     static string _used;
-    static async Task<ProcResult> Run(string adb, string args, int timeout = 12000)
+    /// <summary>What adb answers while the phone features are off (PhoneWork): nothing was started.</summary>
+    public const string PhoneOff = "Phone features are off, so adb didn't run.";
+
+    /// <param name="always">Cleanup on exit (stop the adb server, turn the phone's data back on): runs with the phone features off too.</param>
+    static async Task<ProcResult> Run(string adb, string args, int timeout = 12000, bool always = false)
     {
+        if (!always && !PhoneWork.May("adb")) return new ProcResult(-1, PhoneOff);
         // The copy in %ProgramData%\CS2IPChanger\adb was checked when it was made; adb runs every few seconds, so the folder is checked
         // again each time (programs without admin rights must not have been able to swap a DLL since).
         if (Elevated && !AdminOnly(Path.GetDirectoryName(adb)!))
@@ -424,7 +430,7 @@ public static class Adb
     {
         if (_used == null) return;
         // Off the window thread: Proc.Run's awaits would come back to it, blocked here, and the wait would always run its 4 s
-        try { Task.Run(() => Run(_used, "kill-server", 3000)).Wait(4000); } catch { }
+        try { Task.Run(() => Run(_used, "kill-server", 3000, always: true)).Wait(4000); } catch { }
     }
 
     /// <summary>The phone's data (or airplane mode) turned off by Change IP and not on again yet: what turns it back on. Null otherwise.</summary>
@@ -440,7 +446,7 @@ public static class Adb
     public static void SendPendingOn()
     {
         if (_pendingOn is not { } p) return;
-        try { Task.Run(() => Run(p.Adb, $"-s {p.Serial} shell {p.On}", 5000)).Wait(6000); } catch { }
+        try { Task.Run(() => Run(p.Adb, $"-s {p.Serial} shell {p.On}", 5000, always: true)).Wait(6000); } catch { }
     }
 
     /// <summary>Remove everything: the adb server of the app's own copy stops, also one left from an earlier start (it holds that folder).</summary>
@@ -448,7 +454,7 @@ public static class Adb
     {
         KillOwnServer();
         var copy = Path.Combine(AppIds.ProgramDataDir, "adb", "adb.exe");
-        if (File.Exists(copy)) { try { Task.Run(() => Run(copy, "kill-server", 3000)).Wait(4000); } catch { } }
+        if (File.Exists(copy)) { try { Task.Run(() => Run(copy, "kill-server", 3000, always: true)).Wait(4000); } catch { } }
     }
 
     /// <summary>The phone says USB tethering is on (rndis, or ncm on newer phones).</summary>

@@ -28,6 +28,8 @@ public partial class MainWindow
         {
             page.Visibility = nav.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             if (nav.IsChecked == true) PageTitle.Text = Loc.T(title);
+            // Package F: opening a part's page turns that part on, without a restart
+            if (nav.IsChecked == true && PartOfPage(title) is AppPart part) PartWanted(part, title + " opened");
         }
         if (IsVisible) Telemetry.Screen(TelemetryScreen());
         if (NavAccounts.IsChecked == true && !_demo)

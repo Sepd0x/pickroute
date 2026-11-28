@@ -489,7 +489,15 @@ boxes, things cut, the spacing of the 01s, the borders, the guides). Since then,
 - **The guides** show their own picture of the 3D band (`site/img/gp-<slug>.webp`, `node tools/guide-posters.mjs`) until
   the live scene fades in over it; a section's number sits with a 20 px accent line on one row over its heading (.8125rem
   mono, `--ink3`); the header is as tall as the home's; one rule between the questions and the related guides; and their
-  crop of the app has 16 px corners, no three-colour line, its caption in the text face.
+  crop of the app has 16 px corners, no three-colour line, its caption in the text face. The band always sits on its room
+  in the page (`.groom`): from the first paint, while the 3D still loads, and when "On this page" opens and moves the room
+  down (28 Nov 2026: CSS anchors in `guide-reading.css`, and the guides' script follows the hero's height where a browser
+  cannot anchor).
+- **The 3D on a touch screen faster than 60 Hz** (28 Nov 2026) draws every frame while it keeps up; once most frames come
+  late it draws 60 even frames a second (120 Hz: every other frame), never an uneven 70 to 90. The picture is the same.
+- **The patches and rings on the app's window** follow the Connection capture: the 3D monitor's two IP patches
+  (`world.js`), the home window's `.p-ip`/`.p-bar` and the six `.ring`s. When the GUI moves the content, all of them move
+  with it (`tools/site-3d-revisao.test.mjs` finds the IP in `docs/screenshots/connection.png`).
 - **One row for every list of links** (27 Nov 2026: the home's guides, its FAQ's more answers, a guide's related guides and
   the 404's guides were three kinds of line): a hairline under each, 16 px above and below, the title in the display face at
   18 px (`--ink`), a short `--ink3` line under it in the text face (.875rem) when there is one, a .5rem chevron at the end. No
@@ -498,7 +506,7 @@ boxes, things cut, the spacing of the 01s, the borders, the guides). Since then,
   mobile data, Accounts and configs, The app, in that order on the home, in the footer, in README.md, in `llms.txt` and in
   each guide's related guides (`GROUPS` in `tools/site-pages.mjs` puts the rows in order; `tools/site-comparacao.test.mjs`
   checks all five). On the home a group is a label (16 px, the text face, `--ink`) after the 20 px `--t-accent` line that the
-  guides' section headings use on a phone, then its rows; the rows keep one numbering, 01 to 16, across the groups (hidden on a
+  guides' section headings use on a phone, then its rows; the rows keep one numbering, 01 to 17, across the groups (hidden on a
   phone, as before). In the footer the Guides column is twice as wide and holds the groups two by two, each name in 13 px
   `--ink2` over its links; a name on two lines (Russian) keeps the links of both columns level (subgrid). On a phone the
   groups are one under the other, the links two to a row, inside the Guides list that opens in place.
@@ -506,8 +514,12 @@ boxes, things cut, the spacing of the 01s, the borders, the guides). Since then,
   read with the text. Two panels (`--t-surface`, 1 px `--line`, 12 px corners; 16 on a phone), each with the same three games
   in 6 px boxes on `--bg`, 1 px `--line2` lines and the rule as a box in `--t-surface2`; Pickroute's rule has the flat
   `--t-accent` outline. What a game gets is a mark and a word: a red cross (`--t-bad`) for blocked, the green square of
-  the app's StatusMark (`--t-good`) for reached, so it reads without its colour. A blocked line stops at the rule; a line
-  that passes has a small chevron at its end. No gradient, no glow, no shadow. It reads at 360 px in Russian. Its table is
+  the app's StatusMark (`--t-good`) for reached, so it reads without its colour. On the right of each panel is where the
+  lines were going (28 Nov 2026, the owner asked for it, as in ChatGPT's drawing): one box for Valve's relay in the region
+  turned off, in `--t-surface2` like the rule, over the three rows. Every line runs from the game through the rule to its mark;
+  a blocked line stops at its cross, short of the relay, and a line that gets through goes on to the relay and ends on it with
+  a small chevron. On a phone (480 px and under) the relay is a narrow strip with its words read upwards, so the lines keep
+  their length. No gradient, no glow, no shadow. It reads at 360 px in Russian. Its table is
   the only one that takes the column's whole width (up to 58rem); the words around it keep their 42rem.
 - **The same menu in every header** (`assets/site-menu.css`, `assets/js/site-navigation.js`): the home's lists its own
   parts; a guide's and the 404's list the home's eight (Overview, How it works, The app, Is it safe?, Phone or VPN, Setup,

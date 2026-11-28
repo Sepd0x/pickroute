@@ -161,6 +161,7 @@ public partial class MainWindow
         // CS2 open on the home network: the CS2 lock (or Whole PC) moves it to the phone, or blocks it with no phone. A match drops.
         if (ask && !_demo && Steam.Cs2Running && !await Ask(Loc.T("CS2 is open"), TurnOnCs2Open(_s.LockCs2 && PhoneKnown), Loc.T("Turn on protection")))
             return false;
+        PartWanted(AppPart.Phone, "protection turned on");   // package F: protection uses the phone (the tray's Turn on, too)
         _protOn = true;
         Log.Ok("Protection turned on.");
         if (_demo) { DemoProtection(true); return true; }
@@ -905,6 +906,7 @@ public partial class MainWindow
 
     async Task RefreshPublicIps()
     {
+        if (!_s.PartPhone) return;   // package F: phone part off, the home IP and the phone's IP aren't asked to anyone
         _ipRunning++;
         try { await RefreshPublicIpsCore(); }
         finally { _ipRunning--; }

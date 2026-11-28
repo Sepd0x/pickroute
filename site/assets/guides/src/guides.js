@@ -451,6 +451,19 @@ function mount(canvas, opts = {}) {
   io.observe(canvas);
   const onVis = () => api.hide(!vis || document.hidden);
   document.addEventListener('visibilitychange', onVis);
+  // 28 Nov.: on a phone the band sits on its room (.groom), placed by the page on load and on a resize only; opening "On this
+  // page" moved the room down and left the scene behind the list. It follows the room whenever the hero changes height (where the
+  // browser can anchor, guide-reading.css does this and these values are not used)
+  const stg = canvas.closest('.gstage'), room = stg && stg.querySelector('.groom'), band = canvas.closest('.gw');
+  let ro = null;
+  if (room && band && window.ResizeObserver) {
+    const place = () => {
+      if (innerWidth >= 1000) return;
+      const s = stg.getBoundingClientRect(), r = room.getBoundingClientRect();
+      band.style.setProperty('--gw-top', (r.top - s.top) + 'px'); band.style.setProperty('--gw-h', r.height + 'px');
+    };
+    ro = new ResizeObserver(place); ro.observe(stg);
+  }
   return {
     still,
     play() { if (still) return; done = false; t0 = now; api.resume(); api.hide(!vis || document.hidden); },
@@ -458,7 +471,7 @@ function mount(canvas, opts = {}) {
     pause() { done = true; api.pause(); },
     resume() { api.resume(); },
     resize: () => api.resize(),
-    destroy() { io.disconnect(); document.removeEventListener('visibilitychange', onVis); api.destroy(); },
+    destroy() { io.disconnect(); if (ro) ro.disconnect(); document.removeEventListener('visibilitychange', onVis); api.destroy(); },
   };
 }
 

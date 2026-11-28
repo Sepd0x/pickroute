@@ -99,9 +99,11 @@ test('Joined (25 Nov.): the small instanced parts, the desk, the phone and the p
 // The ceilings are what 25 Nov. measured. A new object costs a call in up to three passes: when one is added on purpose, raise
 // the ceiling by what it costs and say so in the commit; when a count rises with nothing added, something stopped being joined.
 const CEILINGS = [
-  { name: 'the home\'s cover on a PC (1440x900)', path: '', view: { width: 1440, height: 900 }, scale: 1, picture: 86, bloom: 82, mirror: 39, total: 221 },
-  { name: 'the home\'s cover on a phone (412x839 at 2x)', path: '', view: { width: 412, height: 839 }, scale: 2, phone: true, picture: 83, bloom: 79, mirror: 36, total: 212 },
-  { name: 'the region guide on a PC, the page with the most objects', path: 'cs2-region-picker/', view: { width: 1440, height: 900 }, scale: 1, picture: 98, bloom: 94, mirror: 51, total: 257 },
+  { name: 'the home\'s cover on a PC (1440x900)', path: '', view: { width: 1440, height: 900 }, scale: 1, picture: 86, bloom: 82, mirror: 39, total: 220 },
+  // 28 Nov.: the phone's cover was framed again on 26 Nov. (b912ae2: the whole desk, the router and the mast above the card), so
+  // more objects are in its picture: 3 + 3 + 4 calls more than on 25 Nov. The totals are one less: the grade is in the output pass
+  { name: 'the home\'s cover on a phone (412x839 at 2x)', path: '', view: { width: 412, height: 839 }, scale: 2, phone: true, picture: 86, bloom: 82, mirror: 40, total: 221 },
+  { name: 'the region guide on a PC, the page with the most objects', path: 'cs2-region-picker/', view: { width: 1440, height: 900 }, scale: 1, picture: 98, bloom: 94, mirror: 51, total: 256 },
 ];
 const COUNT = `(() => {
   const P = window.__dc = { ready: 0, frames: [], cur: null };
@@ -176,6 +178,6 @@ test('Draw calls (25 Nov.): a frame stays under its ceiling in each pass, on the
     assert.ok(got && got.picture > 0, `${c.name}: a frame was drawn and its passes were told apart`);
     t.diagnostic(`${c.name}: picture ${got.picture}, bloom's render ${got.bloom}, mirror ${got.mirror}, total ${got.total}`);
     for (const k of ['picture', 'bloom', 'mirror', 'total']) assert.ok(got[k] <= c[k], `${c.name}: ${k} draws ${got[k]} calls a frame, the ceiling is ${c[k]} (the frame: ${got.runs.join(', ')})`);
-    assert.ok(got.total - got.picture - got.bloom - got.mirror <= 14, `${c.name}: the bloom and the last two passes are 14 quads, not ${got.total - got.picture - got.bloom - got.mirror}`);
+    assert.ok(got.total - got.picture - got.bloom - got.mirror <= 13, `${c.name}: the bloom and the last pass are 13 quads (28 Nov.: the grade is in the output pass), not ${got.total - got.picture - got.bloom - got.mirror}`);
   }
 });

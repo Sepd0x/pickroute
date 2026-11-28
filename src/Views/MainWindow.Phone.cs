@@ -18,7 +18,7 @@ public partial class MainWindow
 {
     async Task RefreshPhone()
     {
-        if (_demo || _phoneBusy) return;
+        if (_demo || _phoneBusy || !_s.PartPhone) return;   // package F: phone part off, no adb and no USB search
         _phoneBusy = true;
         try { await RefreshPhoneCore(); }
         finally { _phoneBusy = false; }
@@ -502,6 +502,7 @@ public partial class MainWindow
     async Task RunPhoneSetup()
     {
         var wasOpen = SetupPane.Visibility == Visibility.Visible;
+        PartWanted(AppPart.Phone, "Phone setup opened");   // package F: before the setup reads the phone
         SetupSteps.ItemsSource = _setupRows;
         SetupPane.Visibility = Visibility.Visible;
         if (_demo) { DemoPhoneSetup(); return; }
@@ -873,6 +874,7 @@ public partial class MainWindow
     {
         if (_changingIp) return false;
         if (_demo) { Toast("Demo: IP changed.", true); return false; }   // demo only: stays in English
+        PartWanted(AppPart.Phone, "Change IP");   // package F: from the tray or a hotkey with the phone part off
         if (_s.NoPhone) { Toast(Loc.T("No phone mode: there is no IP to change. Pick another option under What goes through the phone."), false); return false; }
         // beta.11: an iPhone has no ADB: the change is guided (you toggle Airplane Mode, the app waits and measures)
         if (_iphone && _phone?.Ready != true) return await IphoneChangeIp();

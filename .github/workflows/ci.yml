@@ -83,3 +83,8 @@ jobs:
       # four groups in the same order on the home, the footer, README, llms.txt and the related guides (no browser needed)
       - name: Check the comparison and the guide groups
         run: node --test tools/site-comparacao.test.mjs
+
+      # the CS2 packet loss guide: in its group and every list of guides, the numbers of Test the connection the same as the
+      # code's (Quality.Rate, RegionTest) in every language, and the comparison's drawing with Valve's relay on the right
+      - name: Check the packet loss guide
+        run: node --test tools/site-perda.test.mjs

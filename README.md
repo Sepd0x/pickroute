@@ -93,7 +93,7 @@ Click a picture for the details of that page.
   <a href="docs/FEATURES.md#cs2-config-manager"><picture><source srcset="docs/assets/shots/crop-configs.webp" type="image/webp"><img src="docs/assets/shots/crop-configs.png" alt="Pickroute, copy CS2 settings between accounts. Configs: the accounts with their crosshairs, the settings of each and when it last changed" width="408"></picture></a>
 </p>
 
-**Regions (CS2 server picker).** Pick your matchmaking regions by their ping, on a dial of every region or in the list by continent, for CS2, Dota 2 or Deadlock, and save your picks as presets. One Windows Firewall rule blocks the others for `cs2.exe`, on the IPs of Valve's relays only. It works with or without the phone ([how to change your region in CS2](https://sepd0x.github.io/pickroute/cs2-region-picker/), and [the server pickers compared](https://sepd0x.github.io/pickroute/cs2-server-picker-comparison/)).
+**Regions (CS2 server picker).** Pick your matchmaking regions by their ping, on a dial of every region or in the list by continent, for CS2, Dota 2 or Deadlock, and save your picks as presets. One Windows Firewall rule blocks the others for `cs2.exe`, on the IPs of Valve's relays only. It works with or without the phone ([how to change your region in CS2](https://sepd0x.github.io/pickroute/cs2-region-picker/), and [the server pickers compared](https://sepd0x.github.io/pickroute/cs2-server-picker-comparison/)). **Test the connection** sends 20 pings to each region you allow and shows good, fair or weak with the jitter and the packet loss. A region that doesn't answer pings says "no answer", never weak. It is an ICMP test, not CS2's own ping ([CS2 packet loss test](https://sepd0x.github.io/pickroute/cs2-packet-loss-test/)). Right-click the icon in the notification area to change CS2's regions without opening the window: Closest 3, your continent only, your saved presets, or Allow all.
 
 **Configs.** Copy binds, crosshair, game settings and video between your accounts, with backups.
 
@@ -360,6 +360,7 @@ Step by step, on the website:
 - [Server pickers compared](https://sepd0x.github.io/pickroute/cs2-server-picker-comparison/): How each one blocks, read in its code.
 - [Server picker not working](https://sepd0x.github.io/pickroute/cs2-server-picker-not-working/): What to check when blocked regions still show up.
 - [CS2 ping test](https://sepd0x.github.io/pickroute/cs2-ping-test/): Your ping to every region, and what to do about spikes.
+- [CS2 packet loss test](https://sepd0x.github.io/pickroute/cs2-packet-loss-test/): Loss and jitter to every region, and what to do.
 - [Dota 2 and Deadlock regions](https://sepd0x.github.io/pickroute/dota-2-deadlock-region-picker/): The same region picker for Dota 2 and Deadlock.
 
 **Community servers over mobile data**

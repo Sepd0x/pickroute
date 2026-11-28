@@ -82,6 +82,7 @@ public partial class MainWindow : Window
         });
 
         _s = _demo ? new Settings() : Store.Load(Paths.File(AppIds.Files.Settings), () => new Settings());
+        ApplyPartsAtStart();   // package F: with the phone part off, nothing reaches the phone, the IP sites or ipwho.is
         // Before beta.6 there was no PhoneSeen: an IP history means a phone was already checked on this PC
         if (!_s.PhoneSeen && _s.IpHistory.Count > 0) _s.PhoneSeen = true;
         // beta.7 and before kept the Steam Web API key in plain text: saved twice, so the .prev copy loses it too
@@ -150,7 +151,7 @@ public partial class MainWindow : Window
         {
             OnSecond();
             // In a match, the phone's Wi-Fi coming back on is checked every 2 s (Android moves tethering to Wi-Fi at once).
-            if (!_demo && !_changingIp && _adb != null && DateTime.Now.Second % 2 == 0 && Steam.Cs2Running) _ = RefreshPhone();
+            if (PhoneInMatch(_s.Parts, _demo, _changingIp, _adb != null, DateTime.Now.Second, Steam.Cs2Running)) _ = RefreshPhone();
         };
         _toastTimer.Tick += (_, _) => HideToast();
 
@@ -192,6 +193,7 @@ public partial class MainWindow : Window
             }
             catch { }
             _protOn = Guard.OnAtStart(_justUpdated, _startArgs, _s.ProtectOnStart, leftOn, Steam.Cs2Running, _s.NoPhone);
+            if (_protOn) PartWanted(AppPart.Phone, "protection is on");   // package F: protection uses the phone (the tick isn't running yet)
             if (_s.NoPhone) { }   // No phone mode says so itself (Guard.HomeMode)
             else if (!_protOn) Log.Info("Protection is off. Turn it on in Connection (or the tray icon) when you want to play through the phone.");
             else Log.Info(_justUpdated ? "Protection stays on after the update." : leftOn ? "CS2 is open with the block from the last run still on: protection stays on, so the match isn't moved to your home IP."
@@ -250,16 +252,18 @@ public partial class MainWindow : Window
     async Task OnTick()
     {
         WatchSteamLog();
-        WatchSteamAccounts();
+        if (_s.Parts.SteamAccounts) WatchSteamAccounts();   // package F: off with Accounts, Configs and Profiles off
         await SyncNow();
         DiagTick();
         WatchCs2Console();
         CountData();
         WatchStreaming();
-        _ = WatchQuality();
+        // Package F: with every part on, the same conditions as before (MainWindow.Parts.cs); with the phone off, none of the three
+        var jobs = JobsAt(_s.Parts, _changingIp, _ipRunning, (DateTime.Now - _lastIpCheck).TotalSeconds, Steam.Cs2Running, DateTime.Now.Second);
+        if (jobs.Quality) _ = WatchQuality();
         if (!_checkingUpdate && _s.CheckUpdates && (_s.LastUpdateCheck == null || Fmt.Stale(_s.LastUpdateCheck.Value, TimeSpan.FromHours(24)))) _ = CheckForUpdates();
-        if (!_changingIp && DateTime.Now.Second % 10 < 5) _ = RefreshPhone();
-        if (!_changingIp && _ipRunning == 0 && (DateTime.Now - _lastIpCheck).TotalSeconds > (Steam.Cs2Running ? 15 : 90)) _ = RefreshPublicIps();
+        if (jobs.Phone) _ = RefreshPhone();
+        if (jobs.PublicIps) _ = RefreshPublicIps();
     }
 
     void OnSecond()

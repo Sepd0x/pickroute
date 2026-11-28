@@ -72,6 +72,8 @@ public partial class MainWindow
             _s.StartDoor = door == Texts.Door.Phone ? "phone" : "regions";
             try { SaveSettings(); } catch (Exception ex) { Log.Warn("Couldn't save the first start's choice: " + ex.Message); }
         }
+        // Package F: Pick my regions leaves the phone off until Connection or Phone setup is opened (saved in SetPart)
+        if (!AfterDoor(_s.Parts, door, _protOn).Phone) SetPart(AppPart.Phone, false, "Pick my regions");
     }
 
     void DoorRegions_Click(object sender, RoutedEventArgs e)

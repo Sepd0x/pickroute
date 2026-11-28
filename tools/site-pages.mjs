@@ -218,10 +218,10 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
    (1250 px for the footer from 760 to 999 px, 120 for the last line everywhere) the page got shorter as the end came on
    screen, and on a tablet held upright or a phone in Desktop site the name at the end jumped */
 .gtext{content-visibility:auto;contain-intrinsic-size:auto 3400px}.gfaq{content-visibility:auto;contain-intrinsic-size:auto 19rem}.gmore{content-visibility:auto;contain-intrinsic-size:auto 45rem}footer .fgrid{content-visibility:auto;contain-intrinsic-size:auto 22.6rem}
-@media (min-width:600px){.gmore{contain-intrinsic-size:auto 34.5rem}}@media (min-width:760px){.gmore{contain-intrinsic-size:auto 31rem}footer .fgrid{contain-intrinsic-size:auto 60.4rem}}@media (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 29.3rem}}@media (min-width:1000px){.gtext{contain-intrinsic-size:auto 2100px}.gmore{contain-intrinsic-size:auto 20rem}}.gshot{content-visibility:auto;contain-intrinsic-size:auto 400px}.gtoc-m{content-visibility:auto;contain-intrinsic-size:auto 260px}footer .legal{content-visibility:auto;contain-intrinsic-size:auto 6rem}
+@media (min-width:600px){.gmore{contain-intrinsic-size:auto 34.5rem}}@media (min-width:760px){.gmore{contain-intrinsic-size:auto 31rem}footer .fgrid{contain-intrinsic-size:auto 60.4rem}}@media (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 31.8rem}}@media (min-width:1000px){.gtext{contain-intrinsic-size:auto 2100px}.gmore{contain-intrinsic-size:auto 20rem}}.gshot{content-visibility:auto;contain-intrinsic-size:auto 400px}.gtoc-m{content-visibility:auto;contain-intrinsic-size:auto 260px}footer .legal{content-visibility:auto;contain-intrinsic-size:auto 6rem}
 @media (min-width:600px){footer .legal{contain-intrinsic-size:auto 4.6rem}}@media (min-width:820px){footer .legal{contain-intrinsic-size:auto 3.3rem}}@media (min-width:1000px){footer .legal{contain-intrinsic-size:auto 1.3rem}}
 /* a touch screen: the links are 44 px rows, so the guides list and the footer are taller */
-@media (pointer:coarse){.gmore{contain-intrinsic-size:auto 50rem}}@media (pointer:coarse) and (min-width:600px){.gmore{contain-intrinsic-size:auto 37rem}}@media (pointer:coarse) and (min-width:760px){.gmore{contain-intrinsic-size:auto 32.5rem}footer .fgrid{contain-intrinsic-size:auto 63.3rem}}@media (pointer:coarse) and (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 31.2rem}}
+@media (pointer:coarse){.gmore{contain-intrinsic-size:auto 50rem}}@media (pointer:coarse) and (min-width:600px){.gmore{contain-intrinsic-size:auto 37rem}}@media (pointer:coarse) and (min-width:760px){.gmore{contain-intrinsic-size:auto 32.5rem}footer .fgrid{contain-intrinsic-size:auto 66.1rem}}@media (pointer:coarse) and (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 33.9rem}}
 .gtext h2::before{content:counter(sec,decimal-leading-zero);content:counter(sec,decimal-leading-zero) / "";display:inline-block;width:3.2rem;font:400 .8rem/1 var(--mono);letter-spacing:0;color:var(--ink3);vertical-align:.55em}
 .gtext h2{background:linear-gradient(var(--t-accent),var(--t-accent)) 0 0/3rem 2px no-repeat;counter-increment:sec;color:var(--ink);font:500 clamp(1.7rem,1.1rem + 1.7vw,2.8rem)/1.06 var(--disp);letter-spacing:-.035em;margin:clamp(3.25rem,2.4rem + 2.6vw,5rem) 0 1.2rem;padding-top:clamp(1rem,.8rem + .6vw,1.4rem);border-top:0}
 .gtext h2:first-child{margin-top:0;padding-top:clamp(1rem,.8rem + .6vw,1.4rem)}
@@ -267,17 +267,23 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
 .fl-h{margin:0 0 1.1rem!important;display:flex;flex-wrap:wrap;gap:.1rem .75rem;align-items:baseline}
 .fl-h b{font:500 1.05rem/1.3 var(--disp);letter-spacing:-.01em}
 .fl-h span{font-size:.875rem;color:var(--ink3)}
-.fl-grid{display:grid;grid-template-columns:max-content minmax(1.25rem,1fr) minmax(0,11rem) minmax(1.25rem,1fr) minmax(max-content,7.5rem);grid-template-rows:repeat(3,minmax(2.6rem,auto));row-gap:.5rem;align-items:center;font-size:.9rem;line-height:1.3}
+.fl-grid{display:grid;grid-template-columns:max-content minmax(1.25rem,1fr) minmax(0,10rem) minmax(1.25rem,1fr) max-content minmax(1.25rem,.7fr) minmax(0,7.5rem);grid-template-rows:repeat(3,minmax(2.6rem,auto));row-gap:.5rem;align-items:center;font-size:.9rem;line-height:1.3}
 .fl-app{grid-column:1;padding:.5rem .75rem;border:1px solid var(--line2);border-radius:6px;background:var(--bg);color:var(--ink);white-space:nowrap}
-.fl-w{grid-column:2/4;height:1px;background:var(--line2)}
-.fl-w.thru{grid-column:2/5;position:relative}
-.fl-w.thru::after{content:"";position:absolute;right:0;top:-3px;width:6px;height:6px;border-top:1px solid var(--line2);border-right:1px solid var(--line2);transform:rotate(45deg)}
-.fl-fw{grid-column:3;position:relative;z-index:1;padding:.55rem .75rem;border:1px solid var(--line2);border-radius:6px;background:var(--t-surface2);color:var(--ink);text-align:center;font-size:.8125rem;line-height:1.35}
+/* the line from the game to what it gets, under the rule's box; past it, to the relay, only where it gets through */
+.fl-w{grid-column:2/5;height:1px;background:var(--line2)}
+.fl-w2{grid-column:6;position:relative;height:1px;background:var(--line2)}
+.fl-w2::after{content:"";position:absolute;right:0;top:-3px;width:6px;height:6px;border-top:1px solid var(--line2);border-right:1px solid var(--line2);transform:rotate(45deg)}
+.fl-fw,.fl-dst{position:relative;z-index:1;padding:.55rem .75rem;border:1px solid var(--line2);border-radius:6px;background:var(--t-surface2);color:var(--ink);text-align:center;font-size:.8125rem;line-height:1.35}
+.fl-fw{grid-column:3}
 .fl-fw.us{border-color:var(--t-accent)}
-.all .fl-fw{grid-row:1/4;align-self:stretch;display:flex;align-items:center;justify-content:center}
+.all .fl-fw,.fl-dst{grid-row:1/4;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .one .fl-fw{grid-row:1}
+/* where the lines were going: Valve's relay in the region turned off */
+.fl-dst{grid-column:7;gap:.2rem}
+.fl-dst b{font-weight:500}
+.fl-dst span{color:var(--ink3);font-size:.75rem}
 .fl-grid .r1{grid-row:1}.fl-grid .r2{grid-row:2}.fl-grid .r3{grid-row:3}
-.fl-out{grid-column:5;display:flex;align-items:center;gap:.5rem;padding-left:.6rem;color:var(--ink2);white-space:nowrap}
+.fl-out{grid-column:5;display:flex;align-items:center;gap:.5rem;padding:0 .6rem;color:var(--ink2);white-space:nowrap}
 .fl-out i{position:relative;flex:none;width:.625rem;height:.625rem}
 .fl-out.ok i{background:var(--t-good);border-radius:2px}
 .fl-out.no{color:var(--ink)}
@@ -285,11 +291,15 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
 .fl-out.no i::after{transform:rotate(-45deg)}
 .flow figcaption{font-size:.875rem;line-height:1.5;color:var(--ink3)}
 @media (max-width:480px){
-  .fl-panel{padding:1rem .9rem 1.1rem;border-radius:16px}
-  .fl-grid{grid-template-columns:max-content minmax(.6rem,1fr) minmax(0,7.5rem) minmax(.6rem,1fr) minmax(max-content,5.75rem);font-size:.8125rem}
-  .fl-app{padding:.45rem .5rem}
-  .fl-fw{padding:.5rem .45rem;font-size:.75rem}
-  .fl-out{padding-left:.4rem;gap:.4rem}
+  .fl-panel{padding:1rem .75rem 1.1rem;border-radius:16px}
+  .fl-grid{grid-template-columns:max-content minmax(.5rem,1fr) minmax(0,5.5rem) minmax(.5rem,1fr) max-content minmax(.6rem,.8fr) max-content;font-size:.8125rem}
+  .fl-app{padding:.45rem .4rem}
+  .fl-fw{padding:.5rem .25rem;font-size:.6875rem}
+  .fl-fw code{white-space:nowrap;overflow-wrap:normal}
+  .fl-out{padding:0 .3rem;gap:.3rem}
+  /* the relay as a narrow strip, its words read upwards, so the lines keep their length at 360 px */
+  .fl-dst{writing-mode:vertical-rl;transform:rotate(180deg);padding:.6rem .3rem;font-size:.75rem;line-height:1.25}
+  .fl-dst span{font-size:.6875rem}
 }
 /* FAQ and related guides */
 .gl .gfaq{max-width:42rem;margin-top:clamp(3.25rem,2.4rem + 2.6vw,5rem);padding:clamp(2rem,1.6rem + 1.4vw,3rem) 0 0;border-top:1px solid var(--line)}
@@ -547,12 +557,23 @@ ${VS_ROWS.map(([topic, us, ...them]) => `<tr><th scope="row">${topic}</th><td cl
 </tbody></table></div>`;
 // The drawing (the owner, 28 Nov.: "like the drawings ChatGPT made"): the same three games and the same relays, above a rule with
 // no program, below a rule for cs2.exe. HTML and CSS, not a picture, so it is translated and read like the text around it.
-const flowRow = (r, app, cls, out) => `<span class="fl-app r${r}">${app}</span><span class="fl-w r${r}${cls}" aria-hidden="true"></span><span class="fl-out r${r} ${out === 'Blocked' ? 'no' : 'ok'}"><i aria-hidden="true"></i>${out}</span>`;
+// 28 Nov. (the owner asked for the end of the line, as in ChatGPT's): every line runs from the game through the rule to what
+// it gets, and on the right is where it was going, Valve's relay in the region turned off. A blocked line stops at its cross,
+// short of the relay; a line that gets through goes on and ends on the relay with a chevron.
+const flowRow = (r, app, out) => `<span class="fl-app r${r}">${app}</span><span class="fl-w r${r}" aria-hidden="true"></span><span class="fl-out r${r} ${out === 'Blocked' ? 'no' : 'ok'}"><i aria-hidden="true"></i>${out}</span>${out === 'Blocked' ? '' : `<span class="fl-w2 r${r}" aria-hidden="true"></span>`}`;
+const flowDst = '<span class="fl-dst"><b>Valve relay</b><span>region turned off</span></span>';
 const flow = `<figure class="flow">
-<div class="fl-panel"><p class="fl-h"><b>For every program</b><span>Server Picker X, Steam Route Tool, CS2 Region Picker</span></p><div class="fl-grid all"><span class="fl-fw">Rule with no program</span>${flowRow(1, 'CS2', '', 'Blocked')}${flowRow(2, 'Dota 2', '', 'Blocked')}${flowRow(3, 'Deadlock', '', 'Blocked')}</div></div>
-<div class="fl-panel"><p class="fl-h"><b>For the game's exe only</b><span>Pickroute</span></p><div class="fl-grid one"><span class="fl-fw us">Rule for <code>cs2.exe</code> only</span>${flowRow(1, 'CS2', '', 'Blocked')}${flowRow(2, 'Dota 2', ' thru', 'Reached')}${flowRow(3, 'Deadlock', ' thru', 'Reached')}</div></div>
+<div class="fl-panel"><p class="fl-h"><b>For every program</b><span>Server Picker X, Steam Route Tool, CS2 Region Picker</span></p><div class="fl-grid all"><span class="fl-fw">Rule with no program</span>${flowRow(1, 'CS2', 'Blocked')}${flowRow(2, 'Dota 2', 'Blocked')}${flowRow(3, 'Deadlock', 'Blocked')}${flowDst}</div></div>
+<div class="fl-panel"><p class="fl-h"><b>For the game's exe only</b><span>Pickroute</span></p><div class="fl-grid one"><span class="fl-fw us">Rule for <code>cs2.exe</code> only</span>${flowRow(1, 'CS2', 'Blocked')}${flowRow(2, 'Dota 2', 'Reached')}${flowRow(3, 'Deadlock', 'Reached')}${flowDst}</div></div>
 <figcaption>The same three games and the same relays, in a region you turned off. Above, a rule that names no program: Windows blocks those relay IPs for every program on the PC. Below, a rule that names <code>cs2.exe</code>: only CS2 loses them.</figcaption>
 </figure>`;
+// The Regions page after Test the connection (package D, 28 Nov.): the app's demo mode, cut from the capture of that session
+// (publish/plano-28nov/ED-antes-depois/regions-en.png, the window only, 1240x800 at 1x). A file of its own in site/img, so
+// tools/shots.mjs and the six captures are not touched. The limits on the packet loss page are Quality.Rate's
+// (src/Core/Network/LinkQuality.cs) and the counts RegionTest's (src/Core/Network/RegionQuality.cs); tools/site-perda.test.mjs
+// reads both and fails when the page says other numbers.
+const TEST_SHOT = 'pickroute-cs2-region-connection-test';
+const testFig = `<figure class="shotfig"><a class="zoom" href="../img/${TEST_SHOT}.webp"><img src="../img/${TEST_SHOT}.webp" alt="Pickroute, the CS2 server picker. The Regions page after Test the connection: each region in Europe with good, fair or weak, its jitter and its loss, example values" width="1240" height="800" loading="lazy" decoding="async"></a><figcaption>The Regions page after Test the connection, in the app's demo mode (example values). London lost 1 echo of 20 and is fair; Madrid lost 4 and is weak.</figcaption></figure>`;
 
 // Each page answers one search and has one job. Facts come from the README and CHANGELOG; keep them in step when the app changes.
 // A question lives on one page only; the home FAQ links here.
@@ -619,6 +640,8 @@ export const pages = [
     crop: ['regions', 566, 160, 672, 594, 'The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones over the limit blocked for cs2.exe'],
     related: ['cs2-region-picker', 'cs2-server-picker-not-working', 'dota-2-deadlock-region-picker'],
     article: true,
+    wide: true,
+    mentions: [['Server Picker X', 'https://github.com/FN-FAL113/server-picker-x'], ['Steam Route Tool', 'https://github.com/eyyMinda/SteamRouteTool'], ['CS2 Region Picker', 'https://github.com/oqyh/cs2-Region-Picker']],
     sections: [
       ['Who wrote this, and what was checked', `<p>This page is written by Sepd0x, who makes Pickroute, so it is one side's page. To make it something you can check, every cell that says something about another picker links to the lines of its code, at the commit of the version you download today. Where we did not check something, the cell says so. There are no scores and no measured numbers here: the measurements on a PC with CS2 are not done yet.</p><p>Read on 28 Nov 2026 through GitHub, without running any of them:</p><div class="tbl"><table><thead><tr><td></td><th scope="col">Version read</th><th scope="col">Released</th><th scope="col">Commit</th><th scope="col">Stars on 28 Nov 2026</th></tr></thead><tbody>
 <tr><th scope="row"><a href="${REPO}">Pickroute</a>, by Sepd0x</th><td>1.0.1</td><td>27 Nov 2026</td><td><a href="https://github.com/Sepd0x/pickroute/tree/290f0ae950d6f98b3ac9aaad66c378130c637d7c"><code>290f0ae</code></a></td><td>15</td></tr>
@@ -770,7 +793,7 @@ export const pages = [
     h1: 'CS2 ping test: see your ping to every Valve region',
     lead: "CS2 puts you in the matchmaking region where your ping to Valve's relays is good, and the game never shows you that list. The Regions page of Pickroute does: every region by continent with its ping, measured the way the game will reach it, before you queue.",
     crop: ['regions', 104, 40, 640, 470, 'The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping'],
-    related: ['cs2-region-picker', 'cs2-mobile-data', 'copy-cs2-config'],
+    related: ['cs2-region-picker', 'cs2-packet-loss-test', 'cs2-mobile-data'],
     sections: [
       ['Test your ping before you queue', `<ol><li>Run <code>Pickroute.exe</code> (it asks for admin) and open Regions. You don't need the phone or protection for this (<a href="../is-it-safe/">what the app changes on your PC</a>).</li><li>Press Refresh. The list comes from Valve's own relay list, grouped by continent and city, and the app pings each region.</li><li>Read the ping next to each region. With protection on, it is measured through the phone; with protection off, or in No phone mode, through your home connection.</li><li>If a region you don't want is the closest, turn it off, or use a shortcut such as Closest 3 or Ping under X ms (<a href="../cs2-region-picker/">how the CS2 region picker works</a>).</li></ol><p>A ping test is a snapshot: press Refresh again at the time of day you play, because the number moves.</p>`],
       ['Read the numbers', `<p>These are players' rules of thumb, not numbers from Valve:</p><div class="tbl"><table><thead><tr><th scope="col">Ping</th><th scope="col">How it plays</th></tr></thead><tbody>
@@ -779,6 +802,8 @@ export const pages = [
 <tr><td>60 to 100 ms</td><td>Playable. You start to notice it in peeks and spray fights.</td></tr>
 <tr><td>Over 100 ms</td><td>Hard to play well: shots and peeks land late.</td></tr>
 </tbody></table></div><p>Ping is only one of three numbers. Jitter is how much the ping moves from one packet to the next, and packet loss is the packets that never arrive. A steady 60 ms plays better than a ping that swings between 20 and 120. On the phone, Connection quality in Checks pings every 30 seconds and shows ping, jitter and loss. It calls the connection Weak at a ping of 150 ms or more, jitter of 40 ms or more, or 2 of 8 pings lost, twice in a row.</p>`],
+      // 28 Nov. 2026 (package D): Regions > Test the connection. The limits are Quality.Rate's, the counts RegionTest's (tools/site-perda.test.mjs)
+      ['Jitter and packet loss per region', `<p>Ping alone doesn't tell you if a region is bad today. In Pickroute, open Regions and press Test the connection: it sends 20 ICMP echoes to every region you allow, 8 regions at a time, from the connection CS2 uses, and each region shows its average, its jitter (how much the ping moves between two answers) and its loss. Good, fair and weak use the same limits as the app's phone connection check: any loss, 80 ms or more, or jitter of 20 ms or more is fair; 20% loss, 150 ms or jitter of 40 ms is weak. Some of Valve's relays don't answer pings: they show "no answer", which doesn't mean the region is bad.</p><p>What CS2 itself shows during a match, what jitter does to the game and what to do with a weak region: <a href="../cs2-packet-loss-test/">CS2 packet loss test</a>.</p>`],
       ['In the game, and by hand', `<p>In a match, the Ping column of the scoreboard (the Tab key) shows your ping to that server. Matchmaking has a ceiling of its own: Max Acceptable Matchmaking Ping in Settings &gt; Game only sets the highest ping you accept, and it doesn't choose a region.</p><p>You can also ping Valve's relays yourself. Open <code>https://api.steampowered.com/ISteamApps/GetSDRConfig/v1/?appid=730</code>: each site (a "pop", like <code>fra</code> for Frankfurt) lists the IPs of its relays, and <code>ping</code> in Windows Terminal shows the time to one of them. It is a rough guide: <code>ping</code> measures ICMP, and the game sends UDP through Valve's relay network, so the app's numbers are closer to what the game gets. Doing it for every region is dozens of IPs, and Valve changes the list from time to time.</p>`],
       ['Ping spikes with good internet', `<p>When the average is fine but the game stutters, the cause is usually one of these:</p><ul><li><b>Wi-Fi.</b> Radio interference and a weak signal come and go. A cable removes the biggest cause.</li><li><b>Something else using the line.</b> Downloads, game updates, a stream or video on another device in the house.</li><li><b>A region that is far away.</b> If matchmaking keeps putting you on a distant region, turn it off on the Regions page and queue again.</li><li><b>Your provider's route.</b> Some routes to a region are worse than others at some hours. A ping test at the same hour as the match shows it.</li></ul><p>To compare, test through another connection. The app measures through your phone's mobile data when protection is on, so you see both numbers (<a href="../cs2-mobile-data/">CS2 on mobile data: what ping to expect</a>).</p>`],
     ],
@@ -788,6 +813,41 @@ export const pages = [
       ['Why is my CS2 ping high when my internet is fast?', "Speed and ping are different things. A fast line can still have a long route to the region, a weak Wi-Fi signal or something else using it. Test each region on the Regions page and turn off the far ones, and use a cable if you play on Wi-Fi."],
       ['Where can I see the CS2 server locations?', "Valve publishes its relay list (Steam Datagram Relay) for the game, with one site per city. The Regions page reads that list and shows each region by continent and city, with its ping, so you see where you can play and how far each one is."],
       ['Does the ping test change my ping?', "No. It only measures. To get a lower ping you keep matchmaking away from the far regions: turn them off on the Regions page and CS2 only looks for a match in the ones you left on."],
+    ],
+  },
+  {
+    // 28 Nov. 2026 (package D, Regions > Test the connection): "cs2 packet loss", "cs2 jitter", "cs2 packet loss test". CS2's
+    // telemetry: Settings > Game > Telemetry, read in two players' guides and named after Valve's Steam Support page (it loads
+    // with JavaScript, so its words were not read here): the page names no option it could not check. The app's side is
+    // RegionQuality.cs and Quality.Rate; the numbers on this page are checked against them (tools/site-perda.test.mjs).
+    slug: 'cs2-packet-loss-test',
+    title: 'CS2 packet loss test: loss and jitter to every region',
+    desc: "See packet loss and jitter in CS2's telemetry, then test every Valve region before you queue and turn off the weak ones. Free for Windows.",
+    nav: 'CS2 packet loss test',
+    blurb: 'Loss and jitter to every region, and what to do.',
+    eyebrow: 'CS2 packet loss test',
+    h1: 'CS2 packet loss test: loss and jitter to every region',
+    lead: "Lag with a good ping usually comes from packet loss or jitter. CS2 can show both while you play, for the server you are on. To see them for every region before you queue, the Regions page of Pickroute has Test the connection: 20 echoes to each region you allow, and good, fair or weak for each one.",
+    crop: ['regions', 104, 40, 640, 470, 'The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping'],
+    related: ['cs2-ping-test', 'cs2-region-picker', 'cs2-mobile-data'],
+    article: true,
+    sections: [
+      ['See packet loss in CS2', `<p>CS2 can show its own network numbers while you play. Open Settings &gt; Game and scroll down to Telemetry: each option there is Never, If conditions are poor, or Always. The network ones show the ticks the game missed because packets were lost or came too late, from you to the server and back, and a graph of the jitter. The same options are console commands that start with <code>cl_hud_telemetry_</code>. Valve explains them on its Steam Support page <a href="https://help.steampowered.com/en/faqs/view/5E6F-5B36-5485-F6B9">Source2 Telemetry HUD</a>.</p><p>Read them as what the game missed, not as a share of lost packets. They are about the server you are playing on now: when they keep coming back, something on the way to that server is losing packets. To see the other regions before you queue, test them (below).</p>`],
+      ['What jitter is, and why it counts', `<p>Jitter is how much the ping moves from one packet to the next. The game expects its packets at a steady pace, so a packet that comes too late is no use for that moment, the same as a lost one. That is why a ping that swings between 20 and 120 ms plays worse than a steady 60, even when the average looks fine: rubber-banding, and shots that land late.</p><p>CS2 has a setting for it in Settings &gt; Game: Buffering to smooth over packet loss / jitter. It gives each packet a little more time to arrive, for a little more delay. It helps with small spikes, and it can't fix a connection that keeps losing packets.</p><p>Pickroute measures jitter the way games show it: the average change between two answers in a row. On the phone's connection, Connection quality in Checks does it every 30 seconds.</p>`],
+      ['Test every region with Pickroute', `<ol><li>Run <code>Pickroute.exe</code> and open Regions. You don't need the phone for this: the test goes out on the connection CS2 uses, through the phone while protection is on, and through your home connection when it is off or in No phone mode.</li><li>Press Test the connection, next to Refresh. For each region you allow, the app looks for a relay that answers (it tries the first 3), so one relay that is down doesn't count as loss. Then it sends that relay 20 ICMP echoes, 200 ms apart, 8 regions at a time.</li><li>Each row then shows good, fair or weak, the jitter and the loss (<code>±9 · 0%</code>), and the average becomes the region's ping in the list and on the dial. The line at the top says when you tested.</li><li>While it runs, the same button says Stop the test, and the rest of the window keeps working.</li></ol>${testFig}<div class="tbl"><table><thead><tr><th scope="col">Word</th><th scope="col">When</th></tr></thead><tbody>
+<tr><td>good</td><td>No echo lost, under 80 ms and jitter under 20 ms.</td></tr>
+<tr><td>fair</td><td>Any echo lost, 80 ms or more, or jitter of 20 ms or more.</td></tr>
+<tr><td>weak</td><td>20% lost or more (4 of 20 echoes), 150 ms or more, or jitter of 40 ms or more.</td></tr>
+<tr><td>no answer</td><td>None came back. Some of Valve's relays don't answer pings, so this doesn't mean the region is bad.</td></tr>
+</tbody></table></div><p>These are the limits of the app's check of the phone's connection (Connection quality), used here as they are. A far region is weak by its ping alone, with no loss at all. It is an ICMP test, not CS2's own ping: Valve's relays talk to each other with their own UDP protocol, which isn't public. So read it as a comparison between regions, from your connection, at this time of day. The results stay in the window: they are not saved and not sent.</p>`],
+      ['What to do with a weak region', `<ul><li><b>Turn it off.</b> Untick it on the Regions page, or use a shortcut: Closest 3, your continent only, or Ping under X ms. CS2 then only looks for a match in the regions left on (<a href="../cs2-region-picker/">how the region picker works</a>). Leave a few on: fewer regions means longer queues.</li><li><b>From the notification area.</b> Right-click Pickroute's icon to change CS2's regions without opening the window: Closest 3, your continent only, your saved presets, or Allow all (block off).</li><li><b>Restart CS2</b> if it is open, as the Regions page says.</li><li><b>Every region weak?</b> Then it is your connection, not the regions. On Wi-Fi, try a cable, and check that nothing else is downloading. On mobile data, see <a href="../cs2-mobile-data/">what ping to expect and how to keep it steady</a>.</li><li><b>Test again at the hour you play.</b> Loss and jitter change with the time of day, like the ping (<a href="../cs2-ping-test/">CS2 ping test</a>).</li></ul>`],
+    ],
+    faq: [
+      ['How do I check packet loss in CS2?', "In CS2, open Settings > Game and scroll down to Telemetry. Set the network options to Always and the game shows, while you play, the ticks it missed because packets were lost or late. That is for the server you are on. To compare every region before you queue, use Test the connection on the Regions page of Pickroute."],
+      ['What is jitter in CS2?', "How much your ping moves from one packet to the next. A late packet is no use to the game, so high jitter feels like packet loss: rubber-banding and shots that land late. A steady ping plays better than a low one that swings."],
+      ['How do I test packet loss to each CS2 region?', "Open Regions in Pickroute and press Test the connection. It sends 20 ICMP echoes to every region you allow and shows good, fair or weak for each one, with the jitter and the loss. It is free, for Windows 10 and 11, and needs no phone."],
+      ['Why does a region say "no answer"?', "None of its echoes came back. Some of Valve's relays don't answer pings at all, so it doesn't mean the region is bad. The test is ICMP, not the game's own traffic."],
+      ['How do I fix packet loss in CS2?', "First find where it is. If only some regions are weak, turn them off on the Regions page and CS2 matches in the others. If every region is weak, it is your connection: use a cable instead of Wi-Fi, stop downloads, and on mobile data put the phone near a window. CS2's Buffering to smooth over packet loss / jitter setting helps with small spikes."],
     ],
   },
   {
@@ -1044,7 +1104,7 @@ const bySlug = Object.fromEntries(pages.map((p) => [p.slug, p]));
 // order everywhere: the home's list and the footer (below), README.md > Guides, site/llms.txt > Guides and each guide's
 // related guides (sorted by it). No address changes. tools/site-seo.test.mjs checks that all five follow it.
 export const GROUPS = [
-  ['Server picker', ['cs2-region-picker', 'cs2-server-picker-comparison', 'cs2-server-picker-not-working', 'cs2-ping-test', 'dota-2-deadlock-region-picker']],
+  ['Server picker', ['cs2-region-picker', 'cs2-server-picker-comparison', 'cs2-server-picker-not-working', 'cs2-ping-test', 'cs2-packet-loss-test', 'dota-2-deadlock-region-picker']],
   ['Community servers over mobile data', ['change-ip-with-phone', 'cs2-iphone-hotspot', 'cs2-mobile-data', 'hide-ip-cs2', 'cs2-ip-ban']],
   ['Accounts and configs', ['steam-account-switcher', 'steam-profile-editor', 'copy-cs2-config', 'cs2-config-file-location']],
   ['The app', ['is-it-safe', 'screenshots']],
@@ -1097,6 +1157,7 @@ const SIG = {
   'cs2-region-picker': ['8/30', 'Regions CS2 can play in', 'Example', 'From the Regions page of the app.'],
   'cs2-server-picker-comparison': ['1', 'Program the CS2 rule blocks', 'cs2.exe', 'The three other pickers we read write rules that name no program: every program.'],
   'cs2-ping-test': ['38 ms', 'Ping to the closest region', 'Example', 'From the Regions page of the app. Example values only.'],
+  'cs2-packet-loss-test': ['0%', 'Packet loss to the closest region', 'Example', 'From Test the connection on the Regions page. Example values only.'],
   'cs2-config-file-location': ['4', 'Config files CS2 keeps per account', 'The ones the app copies', 'From the Configs page of the app.'],
   'steam-profile-editor': ['6/8', 'Accounts picked for one template', 'Example', 'From the Profiles page of the app, with example names.'],
   'cs2-server-picker-not-working': ['8/30', 'Regions CS2 can play in', 'Example', 'From the Regions page of the app, with the block on.'],
@@ -1118,6 +1179,7 @@ const WORLD = {
   'cs2-region-picker': ['regions', "Example: the regions you turn off go dark, blocked for cs2.exe only; CS2 matches in the ones left on.", 'Play it again'],
   'cs2-server-picker-comparison': ['regions', "Example: the regions you turn off go dark, blocked for cs2.exe only; CS2 matches in the ones left on.", 'Play it again'],
   'cs2-ping-test': ['regions', "Example: each region with its ping; the far ones go dark when you turn them off.", 'Play it again'],
+  'cs2-packet-loss-test': ['regions', "Example: each region with its ping; the far ones go dark when you turn them off.", 'Play it again'],
   'cs2-config-file-location': ['configs', "Example: binds, crosshair, settings, video and HUD go to another account, with a backup of each change.", 'Play it again'],
   'steam-profile-editor': ['profiles', "Example: one template goes onto the accounts you pick, one after another, after a preview.", 'Play it again'],
   'cs2-server-picker-not-working': ['regions', "Example: the regions you turn off go dark, blocked for cs2.exe only; CS2 matches in the ones left on.", 'Play it again'],
@@ -1140,12 +1202,11 @@ function render(p, modified) {
         isPartOf: { '@id': `${BASE}#website` }, about: { '@id': `${BASE}#app` }, author: { '@id': `${BASE}#author` },
         datePublished: firstAdded(`site/${p.slug}/index.html`), dateModified: modified,
         breadcrumb: { '@id': `${url}#crumbs` }, primaryImageOfPage: { '@type': 'ImageObject', url: image, width: 1240, height: 800, caption: imageAlt } },
-      // a page written as an article (the comparison): who wrote it, when, and the programs it is about
+      // a page written as an article (the comparison, the packet loss test): who wrote it, when, and the programs it names
       ...(p.article ? [{ '@type': 'TechArticle', '@id': `${url}#article`, headline: p.h1, description: p.desc, inLanguage: 'en',
         author: { '@id': `${BASE}#author` }, datePublished: firstAdded(`site/${p.slug}/index.html`), dateModified: modified,
         mainEntityOfPage: { '@id': `${url}#page` }, about: { '@id': `${BASE}#app` },
-        mentions: [['Server Picker X', 'https://github.com/FN-FAL113/server-picker-x'], ['Steam Route Tool', 'https://github.com/eyyMinda/SteamRouteTool'], ['CS2 Region Picker', 'https://github.com/oqyh/cs2-Region-Picker']]
-          .map(([name, u]) => ({ '@type': 'SoftwareApplication', name, url: u, operatingSystem: name === 'Server Picker X' ? 'Windows, Linux' : 'Windows', applicationCategory: 'UtilitiesApplication' })) }] : []),
+        ...(p.mentions ? { mentions: p.mentions.map(([name, u]) => ({ '@type': 'SoftwareApplication', name, url: u, operatingSystem: name === 'Server Picker X' ? 'Windows, Linux' : 'Windows', applicationCategory: 'UtilitiesApplication' })) } : {}) }] : []),
       // The author once more here, so the page's own JSON-LD says who wrote it (a search engine doesn't follow an @id to another page).
       { '@type': 'Person', '@id': `${BASE}#author`, name: 'Sepd0x', url: 'https://github.com/Sepd0x' },
       { '@type': 'BreadcrumbList', '@id': `${url}#crumbs`, itemListElement: [
@@ -1326,7 +1387,7 @@ ${style}
       ${toc.map(([id, h]) => `<li><a href="#${id}">${esc(h)}</a></li>`).join('\n      ')}
     </ol></nav>
     <div class="gshot">${shot}</div>
-    <article class="gtext${p.article ? ' wide' : ''}">
+    <article class="gtext${p.wide ? ' wide' : ''}">
 ${sections.map(([h, html, id], i) => `      <h2 id="${id || slug(h)}">${esc(h)}</h2>
       ${steps(labelTables(html))}${i ? '' : `
       <aside class="gget gcard" aria-label="Download">
