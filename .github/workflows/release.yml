@@ -1,4 +1,4 @@
-﻿# Builds the app when a v* tag is pushed, signs a build provenance attestation for it and attaches it, as Pickroute.exe, with its
+# Builds the app when a v* tag is pushed, signs a build provenance attestation for it and attaches it, as Pickroute.exe, with its
 # SHA-256 to a DRAFT release of that tag. From 1.1.0 the release carries only Pickroute.exe (the owner, 28 Nov.: the old name
 # CS2IPChanger.exe confused people downloading; 1.0.1 was the last with both). 1.0.0 and newer update from Pickroute.exe; the betas
 # up to beta.14 open the release page and are downloaded by hand. The build's own file is still CS2IPChanger.exe (the installed
@@ -46,7 +46,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up .NET 8
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '8.0.x'
 
