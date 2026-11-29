@@ -37,7 +37,7 @@ public partial class MainWindow
     {
         if (RegionPresetApply == null || RegionPresetSave == null || RegionPresetRename == null || RegionPresetRemove == null) return;
         var selected = RegionPresetPicker.SelectedItem is RegionPreset;
-        // 26 Nov: the Preset pill shows the preset picked in its list (it opens the presets)
+        // The Preset pill shows the preset picked in its list (it opens the presets)
         RegionPresetsPanel.Tag = (RegionPresetPicker.SelectedItem as RegionPreset)?.Name ?? Loc.T("No preset");
         var hasRegions = _regionInfos is { Count: > 0 };
         RegionPresetApply.IsEnabled = selected && hasRegions;
@@ -68,7 +68,7 @@ public partial class MainWindow
         var state = _regionGame;
         var settings = state.Settings;
         var id = preset?.Id ?? Guid.NewGuid();
-        RegionPresetsPanel.IsExpanded = false;   // Q11: the presets' popup closes before the question, not left lit on top of its dimming
+        RegionPresetsPanel.IsExpanded = false;   // the presets' popup closes before the question, not left lit on top of its dimming
         DialogInput.Text = preset?.Name ?? "";
         DialogInput.Tag = "";
         var title = preset == null ? Texts.RegionPresetSave : Texts.RegionPresetRename;
@@ -89,7 +89,7 @@ public partial class MainWindow
     {
         var state = _regionGame;
         var settings = state.Settings;
-        RegionPresetsPanel.IsExpanded = false;   // Q11, as in EditRegionPreset
+        RegionPresetsPanel.IsExpanded = false;   // the popup closes first, as in EditRegionPreset
         if (RegionPresetPicker.SelectedItem is not RegionPreset preset ||
             !await Ask(Texts.RegionPresetRemove, Loc.F("Remove the saved preset “{0}”?", preset.Name), Loc.T("Remove"), danger: true)) return;
         settings.RegionPresets = RegionPresets.Remove(settings.RegionPresets, preset.Id);
@@ -107,7 +107,7 @@ public partial class MainWindow
         if (RegionPresetPicker.SelectedItem is RegionPreset preset) await ApplyRegionPresetNow(_regionGame, preset);
     }
 
-    /// <summary>A preset picked by hand: on the page (Apply) or in the notification area's menu (28 Nov). Same path, same checks.</summary>
+    /// <summary>A preset picked by hand: on the page (Apply) or in the notification area's menu. Same path, same checks.</summary>
     async Task<bool> ApplyRegionPresetNow(RegionGameState state, RegionPreset preset)
     {
         state.PendingPreset = null;
@@ -115,14 +115,14 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Null when the preset can't be used with today's list (nothing changed, said why); else what SetBlocked returned (third Codex
-    /// audit, R3: a set it refused was confirmed in the notification area as if applied).
+    /// Null when the preset can't be used with today's list (nothing changed, said why); else what SetBlocked returned
+    /// (a set it refused was confirmed in the notification area as if applied).
     /// </summary>
     async Task<bool?> ApplyRegionPreset(RegionGameState state, RegionPreset preset, bool onStart)
     {
         if (RegionPresets.Resolve(preset, state.Infos) is not { } selection)
         {
-            // R1: a shortcut's preset whose regions all left Valve's list keeps the current selection and asks for a new pick
+            // A shortcut's preset whose regions all left Valve's list keeps the current selection and asks for a new pick
             var gone = RegionPresets.KeptGone(preset, state.Infos);
             if (gone) Log.Warn($"Regions: the preset \"{preset.Name}\" for {state.Game.Name} wasn't applied: none of the regions it kept on is in Valve's list any more.");
             if (Speaks(state))
@@ -160,6 +160,6 @@ public partial class MainWindow
         catch (ArgumentException) { return false; }
         catch (InvalidOperationException) { return false; }
         catch (Win32Exception) { return false; }
-        return await ApplyRegionPreset(state, preset, onStart: true) != null;   // tried: the list's read stops here, as before R3
+        return await ApplyRegionPreset(state, preset, onStart: true) != null;   // tried: the list's read stops here, as before
     }
 }

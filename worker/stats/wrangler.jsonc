@@ -12,7 +12,7 @@
   "observability": { "enabled": false, "logs": { "enabled": false, "invocation_logs": false } },
   // Nov. 2026 (security audit): requests per sender IP and minute, keyed on a SHA-256 of the IP (src/index.js ipAllowed; the IP is
   // never written). RL_APP: the app's routes together (an install sends about one every 4 minutes, so this leaves room for many
-  // installs behind one mobile network IP). RL_SITE: the website's visit counter. RL_LATEST (1.1.0, package U): the daily update check
+  // installs behind one mobile network IP). RL_SITE: the website's visit counter. RL_LATEST (1.1.0): the daily update check
   // (GET /v1/latest); over it the answer is the same but not counted, so it is wide (an install asks once a day). The namespace_id only has to be unique in the account.
   "ratelimits": [
     { "name": "RL_APP", "namespace_id": "1106", "simple": { "limit": 20, "period": 60 } },

@@ -17,7 +17,7 @@ public sealed record RegionPing(string City, IReadOnlyList<string> Codes, bool A
 
 /// <summary>
 /// The Max Acceptable Matchmaking Ping that fits the regions left on. Low: the slowest allowed region (under it CS2 never uses that
-/// region). NearestOff: the closest region turned off, at the ping CS2 gives it through a relay you allowed (29 Nov: CS2 still
+/// region). NearestOff: the closest region turned off, at the ping CS2 gives it through a relay you allowed (CS2 still
 /// rates blocked regions through the allowed relays, "fra=/41" in its ping location, and the match can be there). High is one under
 /// it. No NearestOff: nothing caps it from above. Fits is false when a region turned off is closer than one left on.
 /// </summary>
@@ -35,12 +35,12 @@ public sealed record MaxPingAdvice(string Head, string Detail, bool Alert);
 
 /// <summary>
 /// CS2's Max Acceptable Matchmaking Ping (mm_dedicated_search_maxping) against the regions left on. A limit over the ping of a
-/// region turned off lets matchmaking put you there through an allowed relay: the owner had Madrid only, a limit of 150, and got
-/// a Stockholm server through Madrid (29 Nov, "Ping = 64 = 16+48"). So the page gives a range, not "or more".
+/// region turned off lets matchmaking put you there through an allowed relay: with Madrid only and a limit of 150,
+/// a Stockholm server came through Madrid ("Ping = 64 = 16+48"). So the page gives a range, not "or more".
 /// </summary>
 public static class MaxPing
 {
-    /// <summary>CS2's own default. Its convars file leaves the line out at the default (four accounts seen on 29 Nov, CS2 said 150).</summary>
+    /// <summary>CS2's own default. Its convars file leaves the line out at the default (seen on four accounts, CS2 said 150).</summary>
     public const int Cs2Default = 150;
 
     const RegexOptions O = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled;

@@ -1,4 +1,4 @@
-// Tests of /api/brief (spec dashboard-v4 7.6): shape, privacy, definitions, nulls and every rule on both sides of its minimum n.
+// Tests of /api/brief: shape, privacy, definitions, nulls and every rule on both sides of its minimum n.
 // Run with the rest: node --test test/worker.test.mjs (it imports this file)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -233,9 +233,9 @@ test('v4 brief: a past date is that day as at its end, without live and GitHub; 
   assert.equal(t.window.today, ago(0));
 });
 
-// ------------------------------------------------------------------ the critics' cases (4 Nov.), each kept as a test
+// ------------------------------------------------------------------ edge cases found in review, each kept as a test
 
-test('critics: the same behaviour every day gives no funnel drop and no stuck shift (cohorts compared at the same age)', async () => {
+test('edge cases: the same behaviour every day gives no funnel drop and no stuck shift (cohorts compared at the same age)', async () => {
   // 10 new a day for 21 days; 6 get the phone and Protected on day 0, 4 on day 2: nothing changes from day to day
   const rows = [];
   let id = 1;
@@ -251,7 +251,7 @@ test('critics: the same behaviour every day gives no funnel drop and no stuck sh
   assert.ok(b.kpis.activation_7d.running.value < 1, 'the running week is lower only because its days are not over');
 });
 
-test('critics: a past day\'s brief reads nothing from after that day', async () => {
+test('edge cases: a past day\'s brief reads nothing from after that day', async () => {
   const DB = seed([[5, 1, 'none', { first_start: 1, accounts: 1 }], [1, 1, 'usb', { accounts: 1, tp_lt10: 1, m_valve: 1 }]], { errors: [[1, 1, 'Later', 'X.Y', 3]] });
   const b = await readBrief({ DB }, { now: NOW, date: ago(3), fetchFn: async () => { throw new Error('no network'); } });
   assert.deepEqual(b.funnel.activation.running_steps.map((x) => x.n), [1, 0, 0, 0], 'the phone, Protected and the match came after that day');
@@ -261,7 +261,7 @@ test('critics: a past day\'s brief reads nothing from after that day', async () 
   assert.equal(b.health.checks.find((c) => c.id === 'github_token').status, 'ok', 'GitHub is not historical: not a problem');
 });
 
-test('critics: spikes and drops stay quiet on steady noise (scaled MAD), at most a few false alerts in 300 days', async () => {
+test('edge cases: spikes and drops stay quiet on steady noise (scaled MAD), at most a few false alerts in 300 days', async () => {
   const base = await briefOf(launch());
   let x = 9, alerts = 0;
   const rnd = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
@@ -274,7 +274,7 @@ test('critics: spikes and drops stay quiet on steady noise (scaled MAD), at most
   assert.ok(alerts <= 15, `${alerts} of 300 days with a false alert`);
 });
 
-test('critics: the old-cadence check counts installs, not reports (old builds send fewer)', async () => {
+test('edge cases: the old-cadence check counts installs, not reports (old builds send fewer)', async () => {
   const rows = [];
   for (let id = 1; id <= 10; id++) rows.push([0, id, 'usb', { accounts: 1 }, id <= 6 ? '0.1.0-beta.9' : '0.1.0-beta.10']);
   const DB = seed(rows);
@@ -283,7 +283,7 @@ test('critics: the old-cadence check counts installs, not reports (old builds se
   assert.deepEqual([c.value, c.num, c.den, c.status], [0.6, 6, 10, 'warn']);
 });
 
-test('critics: no GitHub picture gives null stars added (not 0), and a missing budget table null budgets', async () => {
+test('edge cases: no GitHub picture gives null stars added (not 0), and a missing budget table null budgets', async () => {
   const DB = fakeD1();
   DB.raw.exec('DROP TABLE budget');
   const b = await briefOf(DB, { G: null, L: null });
@@ -291,7 +291,7 @@ test('critics: no GitHub picture gives null stars added (not 0), and a missing b
   assert.deepEqual([b.health.checks.find((c) => c.id === 'budget_report').value, b.health.checks.find((c) => c.id === 'budget_report').reason], [null, 'table_missing']);
 });
 
-test('critics: stale data says why (nothing arrived at all, or only your PCs report), and one action per kind of rule', async () => {
+test('edge cases: stale data says why (nothing arrived at all, or only your PCs report), and one action per kind of rule', async () => {
   const b = await briefOf(fakeD1(), { G: null, L: null });
   assert.equal(b.health.checks.find((c) => c.id === 'freshness').stale_kind, 'nothing_arrived');
   const r = clone(await briefOf(launch()));

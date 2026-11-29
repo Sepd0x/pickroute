@@ -43,7 +43,7 @@
 
 /* the page's address to type on the PC: it breaks only after a slash (it broke in the middle of a name, "cs2-ip-" / "ban") */
 .copyrow .url .nw{white-space:nowrap}
-/* 27 Nov., the phone: the related guides as the same rows as every list of links (see site-refinements.css): a hairline, 16 px
+/* the phone: the related guides as the same rows as every list of links (see site-refinements.css): a hairline, 16 px
    above and below, the title at 18 px in the display face, the grey line under it, the small chevron in place of the arrow */
 @media (max-width:759px){
   .gmore ul a{grid-template-columns:minmax(0,1fr) 1rem;gap:.25rem 1rem;padding:1rem 0;align-items:start}
@@ -54,7 +54,7 @@
   /* the readout's note under the IP is a sentence: the text face (its label and the IP stay mono) */
   .ghero .ro-foot{font-family:var(--sans);letter-spacing:0}
 }
-/* after the designer's and the critic's look (27 Nov.): the card's short facts (Free, Source published...) each had a line
+/* the card's short facts (Free, Source published...) each had a line
    under it as long as its words, five short dashes of different lengths: two equal columns, no lines; and a guide that ends
    on a list drew its last line 60 px over the FAQ's own (two rules in a row) */
 @media (max-width:759px){
@@ -62,7 +62,7 @@
   .gget .checks li{border:0;padding:0;min-width:0}
   .gtext > :last-child > li:last-child{border-bottom:0}
 }
-/* the screenshots page (27 Nov.): each screenshot of the app whole, with its caption under it; the two main pages wide,
+/* the screenshots page: each screenshot of the app whole, with its caption under it; the two main pages wide,
    the four others in a grid of two */
 .shotfig{margin:1.25rem 0 0;border-radius:12px;overflow:hidden;background:var(--t-surface);box-shadow:0 0 0 1px rgba(255,255,255,.08)}
 .shotfig img{display:block;width:100%;height:auto}
@@ -70,7 +70,7 @@
 .shotgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem;margin-top:1.25rem}
 .shotgrid .shotfig{margin:0}
 .shotgrid figcaption{font-size:.8125rem}
-/* 28 Nov.: on a phone the 3D band (.gw, with its picture until the scene is ready) sits on its room in the page (.groom). The
+/* on a phone the 3D band (.gw, with its picture until the scene is ready) sits on its room in the page (.groom). The
    page's script puts it there only once the 3D script has loaded, and only on a resize: until then the band was 0 px high (an
    empty black room while the 3D loaded on 4G), and opening "On this page" moved the room down and left the scene behind the
    list. Where the browser can anchor (Chrome and Samsung Internet 125+, Safari 26), the band follows the room by itself */

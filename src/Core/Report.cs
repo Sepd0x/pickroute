@@ -13,7 +13,7 @@ public static class Report
     const long TailBytes = 5 * 1024 * 1024;
     static readonly Regex ExternalAddr = new(@"external address = '[^']*'", RegexOptions.Compiled);
 
-    // The app's own Log lines that name a Wi-Fi network: "(connected to X)", hotspot "X", connected to "X" (audit 26 nov., V3: a
+    // The app's own Log lines that name a Wi-Fi network: "(connected to X)", hotspot "X", connected to "X" (a
     // network no longer in use isn't among the words hidden at export, and a home SSID is enough to find the home on public maps)
     static readonly Regex SsidInLine = new(@"(?<=\(connected to )[^)\r\n]+(?=\))|(?<=hotspot "")[^""\r\n]+(?="")|(?<=connected to "")[^""\r\n]+(?="")",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
@@ -21,7 +21,7 @@ public static class Report
     /// <summary>The Wi-Fi names in the app's Log lines, as (hidden).</summary>
     public static string HideSsids(string text) => SsidInLine.Replace(text ?? "", "(hidden)");
 
-    // Second Codex pass, A14 (27 nov.): before 1.0.0 the Log wrote "The phone connection IP (x) is the same as your home IP" and
+    // Before 1.0.0 the Log wrote "The phone connection IP (x) is the same as your home IP" and
     // "The phone's IP (x) is the same as your home IP" with x whole. That x was the home IP then; after the provider changes it, it is
     // no longer among the IPs hidden at export, so every IPv4 address on a line that says it is the home IP is hidden too.
     static readonly Regex HomeIpLine = new(@"^.*\bsame as your home IP\b.*$", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Multiline | RegexOptions.IgnoreCase);

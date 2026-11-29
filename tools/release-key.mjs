@@ -20,7 +20,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const REPO = 'Sepd0x/pickroute';
-// From 1.1.0 a release carries only Pickroute.exe, with its .sha256 and .sig (.github/workflows/release.yml; the owner, 28 Nov.: the
+// From 1.1.0 a release carries only Pickroute.exe, with its .sha256 and .sig (.github/workflows/release.yml: the
 // old name confused people downloading). 1.0.0 and newer update from it (Updater.ReleaseExe); 1.0.1 was the last with CS2IPChanger.exe
 // too, and the betas up to beta.14 open the release page to download it by hand.
 const EXES = ['Pickroute.exe'];
@@ -44,7 +44,7 @@ function publicKeyInRepo() {
 
 // One reader for the whole run (a second one would miss lines the first already took); what you type for a passphrase isn't shown.
 // That needs a real console: in Git Bash (mintty) node has no TTY and mintty itself echoes the passphrase into the window and its
-// scrollback (audit 26 nov., S3), so there it stops before asking.
+// scrollback, so there it stops before asking.
 const canHide = (isTTY) => !!isTTY;
 let rl, muted = false;
 const lines = [], waiting = [];
@@ -136,7 +136,7 @@ async function sign() {
   console.log(`Signed: ${sigs.map((f) => path.basename(f)).join(' and ')} uploaded to ${tag} (SHA-256 ${files[0].actual}).`);
   if (isDraft && !flag('--no-publish')) {
     // Published as a pre-release, the test channel (docs/RELEASING.md): only copies with Get test versions on see it. It becomes
-    // stable (Latest) after the test rounds, with gh release edit <tag> --prerelease=false --latest.
+    // stable (Latest) once it has been tested, with gh release edit <tag> --prerelease=false --latest.
     if (gh(['release', 'edit', tag, '--draft=false', '--prerelease']).status !== 0) fail('the release is signed but still a draft; publish it on GitHub as a pre-release');
     console.log('Published as a pre-release (test version). After the test rounds: gh release edit ' + tag + ' --prerelease=false --latest');
   } else if (isDraft) console.log('Left as a draft (--no-publish).');

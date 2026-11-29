@@ -1,4 +1,4 @@
-// 27 Nov. 2026 (second Codex pass, B1): a daily roll-up (src/roll.js) that read a day before Delete my stats (src/index.js forget)
+// A daily roll-up (src/roll.js) that read a day before Delete my stats (src/index.js forget)
 // must not write that install's row back after the delete said it was done. Two normal operations on SQLite in memory: the delete
 // lands after the roll-up read the day and right before it writes its first slice.
 import { test } from 'node:test';
@@ -18,7 +18,7 @@ function erase(db) {
   return ingest.fetch(request, { DB: db });
 }
 
-test('B1: a roll-up under way respects Delete my stats', async () => {
+test('Delete my stats and the roll-up: a roll-up under way respects Delete my stats', async () => {
   const db = fakeD1();
   db.raw.prepare('INSERT INTO pings(day, ts, id, app, minutes) VALUES (?, ?, ?, ?, ?)').run(day, Date.parse(day), id, '1.0.0', 5);
   let erased = false;
@@ -37,7 +37,7 @@ test('B1: a roll-up under way respects Delete my stats', async () => {
     'a roll-up under way put the install row back after the delete was confirmed');
 });
 
-test('B1: a summary row left with no reports behind it goes when Delete my stats is asked again', async () => {
+test('Delete my stats and the roll-up: a summary row left with no reports behind it goes when Delete my stats is asked again', async () => {
   const db = fakeD1();
   db.raw.prepare('INSERT INTO pings(day, ts, id, app, minutes) VALUES (?, ?, ?, ?, ?)').run(day, Date.parse(day), id, '1.0.0', 5);
   await rollDay(db, day);
@@ -47,7 +47,7 @@ test('B1: a summary row left with no reports behind it goes when Delete my stats
   assert.equal(db.raw.prepare('SELECT COUNT(*) AS n FROM iday WHERE id = ?').get(id).n, 0);
 });
 
-test('B1: the roll-up still writes the rows of installs nobody deleted', async () => {
+test('Delete my stats and the roll-up: the roll-up still writes the rows of installs nobody deleted', async () => {
   const db = fakeD1();
   db.raw.prepare('INSERT INTO pings(day, ts, id, app, minutes) VALUES (?, ?, ?, ?, ?)').run(day, Date.parse(day), id, '1.0.0', 5);
   assert.equal(await rollDay(db, day), 1);

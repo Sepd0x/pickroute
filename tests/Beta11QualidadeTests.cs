@@ -3,10 +3,9 @@ using System.Text.RegularExpressions;
 using SRT;
 using SRT.Core;
 
-// beta.11, qualidade (4 nov., 2.ª sessão): as correções M dos utilizadores simulados (Phone setup só com o passo atual, menus por
-// marca só verificados, Checks recolhidos, VPN, servidor em que entraste, What the app changed, toast do ban), o contador
-// phone_left_ para a dashboard v4, e o item 5 (updates sem o limite da API, Install sem programas do SRT_Dados antigo, Reciclagem,
-// aviso das regras que ficam)
+// Phone setup só com o passo atual, menus por marca só verificados, Checks recolhidos, VPN, servidor em que entraste,
+// What the app changed, toast do ban, o contador phone_left_ para a dashboard, e as atualizações (sem o limite da API,
+// Install sem programas do SRT_Dados antigo, Reciclagem, aviso das regras que ficam)
 static class Beta11QualidadeTests
 {
     public static void Run(Action<string, bool, string> check)
@@ -39,7 +38,7 @@ static class Beta11QualidadeTests
         check("Setup iPhone: pronto, a linha Change IP continua a dizer como", PhoneSetup.Shown(iphoneDone.Last(), null) == PhoneSetup.IphoneChangeIp, "");
         var iphonePlugged = PhoneSetup.Steps(new PhoneSetupState { Iphone = true, Usb = new PhoneUsbState(true, null, "Apple") });
         var iNow = PhoneSetup.Current(iphonePlugged);
-        // 9 nov.: o driver de rede da Apple passou a ser lido (AppleDriver). Com ele instalado, o passo aberto e o Personal Hotspot
+        // O driver de rede da Apple é lido (AppleDriver). Com ele instalado, o passo aberto e o Personal Hotspot
         // dizem como trazer o iPhone (ecrã do Personal Hotspot, o cabo), e a linha do driver fica verde; sem ele, IphoneNov9Tests.
         check("Setup iPhone: com o driver, o passo aberto é o Trust e diz como trazer o iPhone", iNow?.Step == PhoneStep.Unauthorized && iNow.Detail.Contains("Personal Hotspot"), iNow?.Detail);
         var iHotspot = PhoneSetup.Steps(new PhoneSetupState { Iphone = true, Usb = new PhoneUsbState(true, null, "Apple") }).First(i => i.Step == PhoneStep.TetherOff);
@@ -54,7 +53,7 @@ static class Beta11QualidadeTests
         check("Marca: desconhecida ou nula, o genérico", PhoneSetup.PathsFor("Nothing") == PhoneSetup.GenericPaths && PhoneSetup.PathsFor(null) == PhoneSetup.GenericPaths, "");
         check("Marca: nenhum caminho por verificar chega ao ecrã", PhoneSetup.BrandPaths.Where(p => !p.Verified).All(p => PhoneSetup.PathsFor(p.Brand) == PhoneSetup.GenericPaths), "");
         check("Marca: Xiaomi e Motorola estão escritos, por verificar", PhoneSetup.BrandPaths.Count(p => !p.Verified) >= 2, "");
-        // 10 nov. (onboarding): os passos saíram da linha para o guia desenhado por marca (Texts.Guides); a linha diz porquê
+        // Os passos saíram da linha para o guia desenhado por marca (Texts.Guides); a linha diz porquê
         var samsungGuide = PhoneSetup.GuideFor("Samsung", null);
         var samsungText = string.Join("\n", samsungGuide.Steps.Select(s => s.Text));
         check("Marca: Samsung, a depuração USB diz Software information", samsungText.Contains("Software information") && samsungGuide.Checked, samsungText);
@@ -170,7 +169,7 @@ static class Beta11QualidadeTests
         // ---------------- 9. Updates sem o limite da API (C6)
         var ok = Updater.FromLatestRedirect(new Uri("https://github.com/Sepd0x/cs2-ip-changer/releases/tag/v0.1.0-beta.11"));
         check("Updates: o redirect dá a versão", ok?.Version == "0.1.0-beta.11" && ok.Tag == "v0.1.0-beta.11", ok?.Version);
-        // 28 nov. (pacote V, 3c): a release só leva o Pickroute.exe a partir da 1.1.0, e o redirect aponta sempre para a mais nova
+        // A release só leva o Pickroute.exe a partir da 1.1.0, e o redirect aponta sempre para a mais nova
         check("Updates: os ficheiros são os da release, com a assinatura", ok?.ExeUrl == "https://github.com/Sepd0x/cs2-ip-changer/releases/download/v0.1.0-beta.11/Pickroute.exe"
             && ok.ShaUrl == ok.ExeUrl + ".sha256" && ok.SigUrl == ok.ExeUrl + ".sha256.sig", ok?.ExeUrl);
         check("Updates: outro site não", Updater.FromLatestRedirect(new Uri("https://evil.example/Sepd0x/cs2-ip-changer/releases/tag/v9.9.9")) == null, "");

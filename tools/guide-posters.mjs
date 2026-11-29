@@ -1,5 +1,5 @@
 // The guides' 3D band on a phone, as a picture: site/img/gp-<slug>.webp, shown under the canvas until the guide's piece of the
-// world is ready (27 Nov. 2026: on the owner's S21 the band stayed empty for 4 to 5 s). Each is the band itself on a 390 px
+// world is ready (on a real Android phone the band stayed empty for 4 to 5 s). Each is the band itself on a 390 px
 // phone at 2x, taken once the world says it is ready, without the veil and the labels (the page draws those over it).
 //   node tools/guide-posters.mjs            every guide
 //   node tools/guide-posters.mjs cs2-ip-ban only those

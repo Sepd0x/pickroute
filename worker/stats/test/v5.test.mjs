@@ -1,4 +1,4 @@
-// Tests of the owner's page (dashboard v5, 5 Nov. 2026, publish/auditoria-2026-11-04/dashboard-v5/): the numbers and sentences
+// Tests of the dashboard page (dashboard v5): the numbers and sentences
 // of worker/stats/dashboard/v5/model.js, made from the same /api/brief the agent reads. Run with the rest:
 // node --test test/worker.test.mjs (it imports this file)
 import { test } from 'node:test';
@@ -64,7 +64,7 @@ test('v5 model: what asks for action comes first (new errors, then a release wit
   assert.match(H.changes[0].text, /erro novo.*pela primeira vez/i);
   assert.equal(H.changes[0].link, '/data#qualidade');
   assert.match(H.changes[1].text, /beta\.10 ainda não tem downloads/);
-  assert.ok(!H.changes.some((c) => /Adb\.Run|Exception/.test(c.text)), 'no code names on the owner\'s page');
+  assert.ok(!H.changes.some((c) => /Adb\.Run|Exception/.test(c.text)), 'no code names on the dashboard page');
 });
 
 test('v5 model: when the data stops, nothing says "0 now": a banner, no live number, no "today so far"', async () => {
@@ -111,7 +111,7 @@ test('v5 model: where visits come from is a share of the visits with an origin, 
   const B = clone(await briefOf(launch()));
   B.acquisition.top_site_refs_d7 = [{ host: 'youtube.com', n: 30 }, { host: 'www.youtube.com', n: 10 }, { host: 'direct', n: 40 }, { host: 'example.org', n: 20 }];
   const H = buildHome({ B, G: GH_OK });
-  assert.deepEqual(H.refs.map((r) => [r.name, r.n]), [['YouTube', 40], ['Sem link de origem', 40], ['example.org', 20]]);   // 27 Nov.: no referrer is not only "direct" (moves inside the site too)
+  assert.deepEqual(H.refs.map((r) => [r.name, r.n]), [['YouTube', 40], ['Sem link de origem', 40], ['example.org', 20]]);   // no referrer is not only "direct" (moves inside the site too)
   assert.equal(Math.round(100 * H.refs.reduce((a, r) => a + r.share, 0)), 100);
   assert.equal(hostName('www.reddit.com'), 'Reddit');
 });

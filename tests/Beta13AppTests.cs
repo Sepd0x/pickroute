@@ -3,14 +3,14 @@ using System.Text.RegularExpressions;
 using SRT;
 using SRT.Core;
 
-// 7 nov.: o que o dono trouxe depois de usar a beta.12, parte da app (tempo dos jogadores, miras em Configs, o zip de diagnóstico).
+// App: tempo dos jogadores, miras em Configs, o que um zip de diagnóstico mostrou, dados móveis, a janela do tray e a troca de conta.
 // Cada correção leva aqui o seu teste, que falhava antes.
 static class Beta13AppTests
 {
     public static void Run(Action<string, bool, string> check)
     {
         var repo = SecurityTests.Repo();
-        check("Beta13 app: o repositório encontra-se", Directory.Exists(Path.Combine(repo, "src")), repo);
+        check("App: o repositório encontra-se", Directory.Exists(Path.Combine(repo, "src")), repo);
         TempoDosJogadores(check);
         Miras(check);
         ZipDeDiagnostico(check);
@@ -19,11 +19,11 @@ static class Beta13AppTests
         DadosMoveisDesligados(check);
     }
 
-    // ------------------------------------------------------------ Ronda 3. Telemóvel com os dados móveis desligados: a app desligava o Wi-Fi e ficava em "Checking the phone's IP…"
+    // ------------------------------------------------------------ Telemóvel com os dados móveis desligados: a app desligava o Wi-Fi e ficava em "Checking the phone's IP…"
 
     static void DadosMoveisDesligados(Action<string, bool, string> check)
     {
-        // O dono: com os dados móveis desligados a app desligava o Wi-Fi do telemóvel mas não ligava os dados, e ficava em "Checking the
+        // Com os dados móveis desligados a app desligava o Wi-Fi do telemóvel mas não ligava os dados, e ficava em "Checking the
         // phone's IP…" sem fim; só o Change IP (que faz svc data disable/enable) os ligava. Quem desliga o Wi-Fi liga também os dados.
         var a = Adb.PhoneNetSteps(wifiOn: true, dataOn: false, hotspot: false);
         check("Dados: Wi-Fi ligado e dados desligados, desliga o Wi-Fi e liga os dados", a.WifiOff && a.DataOn, a.ToString());
@@ -58,13 +58,13 @@ static class Beta13AppTests
             h2.Title == "The phone has no internet" && h2.Sub.Contains("mobile data") && h2.Sub.StartsWith("Servers and CS2") && !h2.Sub.Contains('—'), h2.Title + " | " + h2.Sub);
     }
 
-    // ------------------------------------------------------------ Ronda 2, A. Arranque com o Windows: o duplo clique no tray abria a janela minúscula no canto
+    // ------------------------------------------------------------ Arranque com o Windows: o duplo clique no tray abria a janela minúscula no canto
 
     static void JanelaDoTray(Action<string, bool, string> check)
     {
         // Com --tray a janela nasce minimizada e fica escondida. A beta.12 punha WindowState = Normal com ela já escondida: o WPF muda a
         // propriedade mas não o Windows (sem ShowWindow com a janela invisível), e o Show do tray mostrava-a ainda minimizada, 160x28 no
-        // canto de baixo à esquerda (provado com um programa igual, 7 nov.). Escondida tem de ficar Minimized para o WPF e o Windows.
+        // canto de baixo à esquerda (provado com um programa igual). Escondida tem de ficar Minimized para o WPF e o Windows.
         check("Tray: escondida no arranque fica minimizada para o WPF também", MainWindow.TrayStartState(hidden: true) == System.Windows.WindowState.Minimized,
             MainWindow.TrayStartState(true).ToString());
         check("Tray: sem ícone no tray abre normal", MainWindow.TrayStartState(hidden: false) == System.Windows.WindowState.Normal, MainWindow.TrayStartState(false).ToString());
@@ -84,20 +84,20 @@ static class Beta13AppTests
         check("Tray: a primeira abertura do tray centra a janela", show.Contains("CenterIn(") && show.Contains("_centerOnShow"), "");
     }
 
-    // ------------------------------------------------------------ Ronda 2, B. Trocar de conta pedia a password com "Start Steam minimized"
+    // ------------------------------------------------------------ Trocar de conta pedia a password com "Start Steam minimized"
 
     static void TrocaSemPassword(Action<string, bool, string> check)
     {
         // O Steam lê "-login <conta> <password>": com Accounts > Start Steam minimized a linha era "-login conta -silent", o -silent ia
-        // como password e o Steam não usava a sessão guardada (connection_log do zip de 7 nov.: "SetLoginInformation",
-        // "BeginAuthSessionViaCredentials failed", "Invalid Password" em todas as trocas desde 1 nov.; no PC sem -silent, nunca).
+        // como password e o Steam não usava a sessão guardada (connection_log de um zip de diagnóstico: "SetLoginInformation",
+        // "BeginAuthSessionViaCredentials failed", "Invalid Password" em todas as trocas; sem -silent, nunca).
         // O -login e a conta têm de ser o fim da linha.
         check("Troca: o -silent vai antes do -login", Steam.LoginArgs("acc_2", "-silent") == "-silent -login acc_2", Steam.LoginArgs("acc_2", "-silent"));
         check("Troca: nada fica depois da conta", Steam.LoginArgs("acc_2", " -silent -tcp ").EndsWith("-login acc_2"), Steam.LoginArgs("acc_2", " -silent -tcp "));
         check("Troca: sem extras só o -login", Steam.LoginArgs("acc_2", null) == "-login acc_2" && Steam.LoginArgs("acc_2", "  ") == "-login acc_2", Steam.LoginArgs("acc_2", null));
     }
 
-    // ------------------------------------------------------------ 3. O zip de diagnóstico de 7 nov.
+    // ------------------------------------------------------------ 3. O que um zip de diagnóstico mostrou
 
     static void ZipDeDiagnostico(Action<string, bool, string> check)
     {
@@ -187,7 +187,7 @@ static class Beta13AppTests
             check("Zip: o IP igual ao de casa fica só na linha de erro com o IP", l1 == wifi + " Servers blocked." && l2 == null, $"{l1} | {l2}");
         }
         {
-            // a regressão que o verificador viu: proteção desligada com o IP igual ao de casa (só o aviso "unprotected", sem Error), depois ligar
+            // uma regressão: proteção desligada com o IP igual ao de casa (só o aviso "unprotected", sem Error), depois ligar
             var p = new ProblemLog();
             var off = p.Next(true, same, Distrust.SameIp);
             var on = p.Next(false, same, Distrust.SameIp);
@@ -348,8 +348,8 @@ static class Beta13AppTests
         Mede("feita a 720p", Nova("4", "8", "4", "2", "720"), 1440, 16, 8, 4);
         // A mira por omissão do CS2 (Dynamic Quad)
         Mede("por omissão do CS2", Nova("7", "8", "4", "2", "1080"), 1080, 8, 4, 2);
-        // b1t (NAVI), código CSqvLJtn4UrvzStpGJP9PjwVCYhsA44tkbwDWbeiLZKGhF: comprimento 2, espessura 2, gap 1, feita a 960 (o verificador
-        // descodificou o código: altura 960, estilo 4, verde, contorno 0)
+        // b1t (NAVI), código CSqvLJtn4UrvzStpGJP9PjwVCYhsA44tkbwDWbeiLZKGhF: comprimento 2, espessura 2, gap 1, feita a 960 (o código
+        // descodificado: altura 960, estilo 4, verde, contorno 0)
         Mede("do b1t", Nova("4", "2", "1", "2", "960"), 960, 2, 1, 2);
         Mede("do b1t", Nova("4", "2", "1", "2", "960"), 1920, 4, 2, 4);
         // Valores de um ficheiro real do CS2 de nov. 2026 (amarela, feita a 1536): a 1080p fica 7,7 -> 8, 4,2 -> 4, 2,1 -> 2.

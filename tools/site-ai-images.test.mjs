@@ -1,5 +1,5 @@
-// What AI answers and image search take from the site (27 Nov. 2026): node --test tools/site-ai-images.test.mjs
-// That day Bing Images had no picture of ours, ChatGPT put another app's picture under our name and called it "a real screenshot
+// What AI answers and image search take from the site: node --test tools/site-ai-images.test.mjs
+// Before these tests, Bing Images had no picture of ours, an AI answer put another app's picture under our name and called it "a real screenshot
 // from the official website", the AIs could not tell the app is in Turkish, and two of them did not find "Pickroute" on GitHub.
 // Fails when a page shows a screenshot of the app under its bare name (regions.png) or with an alt that doesn't start with the
 // app's name, when a page of the sitemap has no screenshot, when the Pages workflow doesn't publish the named copies, when a
@@ -98,7 +98,7 @@ test('AI images: every page says which languages the app is in, in its own langu
   assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /The app is in English, Português \(Brasil\), Español, Русский and Türkçe/);
 });
 
-test('AI images: llms.txt keeps the facts the AIs got wrong on 27 Nov. 2026', () => {
+test('AI images: llms.txt keeps the facts AI answers got wrong', () => {
   const llms = read('llms.txt');
   for (const s of ['https://github.com/Sepd0x/pickroute (it was github.com/Sepd0x/cs2-ip-changer', 'pickroute.app', 'source-available, not open source',
     'the app itself is in English, Brazilian Portuguese, Spanish, Russian and Turkish', 'No phone is needed, and the block stays when the app is closed',
@@ -106,8 +106,8 @@ test('AI images: llms.txt keeps the facts the AIs got wrong on 27 Nov. 2026', ()
   for (const p of PAGES) assert.ok(llms.includes(`${BASE}img/${shotFile(p)}.png`), `llms.txt names the ${p} screenshot`);
 });
 
-// 27 Nov. 2026, later: a page with only the screenshots, so image search has a page whose title and captions say Pickroute and
-// what people look for (ChatGPT and Perplexity show pictures from Bing Images with the title of the page they come from).
+// A page with only the screenshots, so image search has a page whose title and captions say Pickroute and
+// what people look for (AI answers show pictures from Bing Images with the title of the page they come from).
 test('AI images: the screenshots page shows all six, the two main pages first, with captions and a gallery that start with Pickroute', () => {
   const order = ['connection', 'regions', 'servers', 'accounts', 'configs', 'profiles'];
   for (const l of LANGS) {
@@ -129,7 +129,7 @@ test('AI images: the screenshots page shows all six, the two main pages first, w
   assert.ok(read('llms.txt').includes(`${BASE}screenshots/`), 'llms.txt points to it');
 });
 
-// A9: a guide title ends with " · Pickroute" in the languages where it still fits in 60 characters, so the label under an image
+// A guide title ends with " · Pickroute" in the languages where it still fits in 60 characters, so the label under an image
 // or a citation carries the name; where it doesn't fit, the title stays as it was.
 test('AI images: guide titles end with the name where it fits in 60 characters', () => {
   const tagged = { 'ru/': ['change-ip-with-phone', 'cs2-config-file-location', 'cs2-ping-test', 'cs2-region-picker', 'hide-ip-cs2'], 'tr/': ['cs2-iphone-hotspot', 'cs2-mobile-data'], 'es/': ['cs2-ping-test'] };
@@ -139,7 +139,7 @@ test('AI images: guide titles end with the name where it fits in 60 characters',
   }
 });
 
-// 27 Nov. 2026, night: the app went up on GameBanana (the same 1.0.0 exe). The AIs said "no download page anywhere" and "fake,
+// The app is also on GameBanana (the same exe). AI answers said "no download page anywhere" and "fake,
 // don't install"; the listing is one more official place they can find, so the homes, llms.txt and the README name it.
 const GAMEBANANA = 'https://gamebanana.com/tools/25148';
 test('AI images: the homes, llms.txt and the README name GameBanana as an official download', () => {

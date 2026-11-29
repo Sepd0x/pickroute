@@ -1,4 +1,4 @@
-// Dashboard v4 (4 nov. 2026, publish/auditoria-2026-11-04/dashboard-v4/spec.md): 8 páginas pelas perguntas do dono (está tudo
+// Dashboard v4: 8 páginas por perguntas (está tudo
 // bem e a crescer, onde se perdem, se ficam, onde encalham, o que falha, de onde vêm, o que fazem na app, a saúde dos dados).
 // Os números vêm de /api/summary, /api/live, /api/github e /api/brief (real.js). A faixa de saúde, os seis números do Hoje e as
 // regras vêm do brief: o mesmo JSON que o agente lê. Não gera números: o que não tem fonte diz "não medido" (tracejado) e o que
@@ -175,7 +175,7 @@
   const SHOWN = /^(ip_changed|ip_same|ip_no_network|ip_home_back|log_error|app_start|crash|first_start|min_prot|min_cs2|cs2_start|kick_seen|vpn_seen|ban_seen|rej_try|rej_back|rej_wait|leak_ok|leak_bad|unclean_exit|cable_hint|rep_exit|(m|ping|jit|jitd|late|loss|sess|st|tp|start|upd|updfrom|phone_setup|phone_left|chg|chgt|chga|chgq|drop|data|scl|fs|chk)_.*)$/;
 
   // ------------------------------------------------ estado e navegação
-  // v5 (5 nov. 2026): esta é a página de dados (/data), para quem faz a app; a do dono é o /dashboard. Abre no Brief.
+  // v5: esta é a página de dados (/data), para quem faz a app; a página principal é o /dashboard. Abre no Brief.
   const PAGES = [
     ['brief', 'Brief', '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>'],
     ['hoje', 'Hoje', '<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5"/>'],
@@ -273,7 +273,7 @@
     if (B) for (const a of B.anomalies) { const p = (a.page || '').slice(1); if (a.kind === 'product' && (a.severity === 'high' || a.severity === 'bad')) cnt[p] = (cnt[p] || 0) + 1; }
     if (B && B.health.status !== 'ok') cnt.sistema = B.health.checks.filter((c) => c.status !== 'ok').length;
     $('#nav').innerHTML = PAGES.map(([id, label, icon]) => `<a href="#${id}"${id === st.page ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24">${icon}</svg>${label}${cnt[id] ? `<span class="cnt ${id === 'sistema' && B.health.status === 'warn' ? 'warn' : 'bad'}">${cnt[id]}</span>` : ''}</a>`).join('');
-    // Beta.13 (the owner): no loose line about units under the pages (it is in "Como se conta", at the foot of every page), and the
+    // Beta.13: no loose line about units under the pages (it is in "Como se conta", at the foot of every page), and the
     // way back to Resumo is the Resumo | Dados tabs at the top (v4/index.html), not a small link here
     $('#crumbPage').textContent = PAGES.find((p) => p[0] === st.page)[1];
     document.title = `${PAGES.find((p) => p[0] === st.page)[1]} · Pickroute dados`;
@@ -284,7 +284,7 @@
     bindPage();
     document.documentElement.style.setProperty('--hdr', $('#hdr').offsetHeight + 'px');
   }
-  // Beta.13 (the owner: numbers that seemed not to agree): the period here has today in it, the Resumo's and the brief's 7 days
+  // Beta.13 (numbers that seemed not to agree): the period here has today in it, the Resumo's and the brief's 7 days
   // don't (complete days), so the dates are said; "últimos 7 dias" alone meant two different things
   const periodTxt = (D) => (D.R.period === 1 ? 'hoje' : `últimos ${D.R.period} dias, ${dd(D.R.days[0].date)} a hoje`);
   const foot = (D) => `<div class="foot"><span>Lido às ${lx(Date.now()).hm} de ${dd(lx(Date.now()).date)}${D.B ? ` · brief das ${lx(Date.parse(D.B.generated_at)).hm}` : ''} · ${V4.DEV ? 'só os teus PCs' : D.R.excluded ? `sem os teus ${D.R.excluded} PCs (EXCLUDE_IDS) e sem builds de dev` : 'sem builds de dev'}${D.R.automated ? ` · ${N(D.R.automated)} ${D.R.automated === 1 ? 'análise automática deixada' : 'análises automáticas deixadas'} de fora` : ''}</span>
@@ -348,7 +348,7 @@
       [['b', 'kpis'], ['e', '/api/live']], `${stale ? `<div class="al" style="margin-bottom:12px"><div class="bad"><b>${FR.value == null ? 'Nenhum relatório real nos últimos 90 dias' : `Não chegam relatórios reais ${ago(FR.value)}`}: os números de hoje não valem.</b><p>${esc(STALE[FR.stale_kind] || '')} Detalhe em <a href="#sistema">Sistema e dados</a>.</p></div></div>` : ''}<div class="k6">${live}${dayK('Novas', 'new_installs', 'fresh')}${dayK('Ativas', 'active_installs', 'users')}${dl}${act}${crash}</div>
       <p class="note">Novas: aceitaram o aviso. Ativas: instalações diferentes com um relatório real. Barras: 14 dias até ontem; o traço no fundo é um dia a zero. Os downloads do exe só se sabem no retrato do dia seguinte (03:07 UTC).</p>`, 's12 kpis4');
     // O que mudou: só as regras de produto (as de dados estão na faixa de saúde, não se repetem)
-    // Os erros novos numa linha só (crítica: cinco erros tiravam o lugar às outras regras)
+    // Os erros novos numa linha só (cinco erros tiravam o lugar às outras regras)
     const prod = B ? B.anomalies.filter((a) => a.kind === 'product') : [];
     const errs = prod.filter((a) => a.id.startsWith('new_error:'));
     const grouped = errs.length > 1 ? [{ severity: errs.some((a) => a.severity === 'high') ? 'high' : 'medium', page: '#qualidade', text_pt: `${errs.length} erros novos nos últimos 7 dias: ${errs.reduce((a, e) => a + (e.observed || 0), 0)} vezes. O maior: ${errs[0].text_pt}`, base: null }] : errs;
@@ -388,7 +388,7 @@
   /** Beta.13: what the exe downloads include, with the app's own updates (upd_done) counted in the same days, when there were any. */
   const exeSub = (upd) => `GitHub, todas as origens${upd ? `; ${N(upd)} ${upd === 1 ? 'foi a app a atualizar-se' : 'foram a app a atualizar-se'}` : ''}`;
   /** Barras lineares de um bloco do funil, normalizadas ao 1.º passo do bloco; % do 1.º e do anterior; "não medido" a tracejado. */
-  // Beta.13 (the owner's 3.png): the numbers come from V4F.funnelRows (v4/funnel.js, tested on its own). A step from another source
+  // Beta.13: the numbers come from V4F.funnelRows (v4/funnel.js, tested on its own). A step from another source
   // (outside) goes under a dashed line, "ao lado", with no bar and no %; a step bigger than the one before says so instead of a %.
   function linFunnel(steps, opt = {}) {
     const pc2 = (p) => (p ? share(p[0], p[1]) || '-' : '');
@@ -404,7 +404,7 @@
   }
 
   /**
-   * The two doors in one line (Nov. 2026): most players only use the Regions page, so the phone's steps are not the whole funnel.
+   * The two doors in one line: most players only use the Regions page, so the phone's steps are not the whole funnel.
    * A is an activation block (the brief's or the summary's): regions {n, match}, played, activated; base is its first step.
    */
   function doorsNote(A, base, phoneProt) {
@@ -475,7 +475,7 @@
     const RT = (R.retention || { points: [] }).points;
     const act = (R.active || []).filter((a) => a.n > 0);
     const C = R.cs2;
-    // 28 Nov. 2026 (package I): the rows with an ID are kept 90 days, so the 90 days before the 90-day view are not there to compare
+    // The rows with an ID are kept 90 days, so the 90 days before the 90-day view are not there to compare
     const noPrev = R.kept && R.kept.prevCovered === false;
     return `${title('Crescimento', `quantas, novas e as que voltam · ${periodTxt(D)}, ${noPrev ? `sem comparação: os ${R.period} dias antes já não estão guardados (guardam-se ${R.kept.days} dias)` : `contra os ${R.period} dias antes`}`)}
     <div class="g">${rulesBand(D, 'crescimento')}
@@ -665,7 +665,7 @@
     const cw = (W - X0) / COLS;
     // Beta.13: two grids, never on the same map. "page": the cell in the page with its scroll (beta.13 and later), rows of UI.ROWPX
     // down the whole page capture. "old": the window grid of beta.9 to beta.12, 16 rows of the window as it was, with no scroll
-    // (so it only covers the top 800 px of the capture, and a click after scrolling fell in the wrong place: the owner's 1.png).
+    // (so it only covers the top 800 px of the capture, and a click after scrolling fell in the wrong place).
     // 1.1.1: heatBtn, the clicks on a button by its name (b cells), on the same map as the page grid: each on its button's box in
     // the capture, so a page taller than the capture (30 accounts, a longer list in Settings) doesn't move it
     const grids = { page: R.heatPage || {}, old: R.heat || {} }, byBtn = R.heatBtn || {};

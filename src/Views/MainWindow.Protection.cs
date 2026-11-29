@@ -46,7 +46,7 @@ public partial class MainWindow
     string Cs2ConsoleLog() => Cs2Launch.ConsoleLog(_s.Cs2Path ?? Cs2Exe());
 
     /// <summary>Why the phone's connection isn't trusted now, from what the window knows (the Guard adds Unchecked itself).</summary>
-    /// <paramref name="unconfirmed"/> (26 nov., audit A1): <see cref="MobileUnconfirmed"/>, blocked like the others until the phone's mobile
+    /// <paramref name="unconfirmed"/>: <see cref="MobileUnconfirmed"/>, blocked like the others until the phone's mobile
     /// data can be confirmed (USB debugging allowed, or a home IP measured once through a home connection).
     public static Distrust DistrustNow(bool sameAsHome, bool phoneWifiOn, bool noHome, bool unconfirmed = false) =>
         sameAsHome ? Distrust.SameIp : phoneWifiOn ? Distrust.PhoneWifi : noHome ? Distrust.NoHome : unconfirmed ? Distrust.Unconfirmed : Distrust.None;
@@ -95,7 +95,7 @@ public partial class MainWindow
             var rep = await _guard.Sync(_s, new SyncRequest(ips)
             {
                 Force = force, Distrust = DistrustNow(_distrust, PhoneWifiOn, _noHome, MobileUnconfirmedNow(_last)), Cs2Running = cs2Running, VerifiedKey = _verifiedKey, On = _protOn,
-                Phone = _s.PartPhone,   // second audit of 1.1.0 (E1): with the phone off, protection off adds nothing on the phone
+                Phone = _s.PartPhone,   // with the phone off, protection off adds nothing on the phone
             });
             // Closing or Windows signing out: the Guard no longer writes, and its answer isn't shown
             if (!_restored && !_sessionEnding)
@@ -119,7 +119,7 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ Turn on, turn off (Guard.OnAtStart has the rules)
 
-    // A command (4 nov.): the top bar says what it is doing while it connects the phone, and Cancel stops the wait for tethering
+    // A command: the top bar says what it is doing while it connects the phone, and Cancel stops the wait for tethering
     async void TurnOn_Click(object sender, RoutedEventArgs e)
     {
         // "Set up the phone" (TurnOnLook): nothing is blocked before a phone was checked
@@ -128,7 +128,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The usage count of "Set up the phone" on Connection's top button (25 Nov). The click itself still counts as TurnOn_Click (the
+    /// The usage count of "Set up the phone" on Connection's top button. The click itself still counts as TurnOn_Click (the
     /// button's handler), so without this the stats couldn't tell it from Turn on protection.
     /// </summary>
     public const string SetUpPhoneCount = "phone_btn_setup";
@@ -143,7 +143,7 @@ public partial class MainWindow
     public const string TurnOnTip = "The kill switch, the routes and the CS2 lock: servers only see the phone's IP, and if the phone drops they are blocked instead of seeing your home IP. It stays on until you turn it off.";
 
     /// <summary>
-    /// Connection's top button with protection off (24 Nov): Turn on protection, the page's main button, once a phone was checked on
+    /// Connection's top button with protection off: Turn on protection, the page's main button, once a phone was checked on
     /// this PC; before that "Set up the phone", grey, which only opens Phone setup (Phone setup's own button is the main one then).
     /// </summary>
     public static (string Text, string Style, string Tip) TurnOnLook(bool phoneKnown) => phoneKnown
@@ -162,7 +162,7 @@ public partial class MainWindow
         // CS2 open on the home network: the CS2 lock (or Whole PC) moves it to the phone, or blocks it with no phone. A match drops.
         if (ask && !_demo && Steam.Cs2Running && !await Ask(Loc.T("CS2 is open"), TurnOnCs2Open(_s.LockCs2 && PhoneKnown), Loc.T("Turn on protection")))
             return false;
-        PartWanted(AppPart.Phone, "protection turned on");   // package F: protection uses the phone (the tray's Turn on, too)
+        PartWanted(AppPart.Phone, "protection turned on");   // protection uses the phone (the tray's Turn on, too)
         _protOn = true;
         Log.Ok("Protection turned on.");
         if (_demo) { DemoProtection(true); return true; }
@@ -183,7 +183,7 @@ public partial class MainWindow
     public enum TurnOnStep { None, Tether, WifiThenTether, Setup }
 
     /// <summary>
-    /// What Turn on protection does next when the phone isn't connected yet (4 nov.: "I clicked Turn on protection and nothing
+    /// What Turn on protection does next when the phone isn't connected yet ("I clicked Turn on protection and nothing
     /// happened", tethering was off). A phone ADB sees gets USB tethering turned on by the app, like Phone setup does (Wi-Fi off
     /// first, or tethering would share the home Wi-Fi). Anything else opens Phone setup, which says what is missing.
     /// </summary>
@@ -229,7 +229,7 @@ public partial class MainWindow
     {
         var canOn = !_protOn && !_s.NoPhone;
         TurnOnBtn.Visibility = canOn ? Visibility.Visible : Visibility.Collapsed;
-        // 24 Nov: with no phone ever checked here the button only opens Phone setup (11 of the 46 without a phone pressed Turn on
+        // With no phone ever checked here the button only opens Phone setup (11 of the 46 without a phone pressed Turn on
         // protection, which blocked their servers and opened Phone setup)
         var (text, style, tip) = TurnOnLook(PhoneKnown);
         if (!Equals(TurnOnBtn.Tag, text))
@@ -258,7 +258,7 @@ public partial class MainWindow
     /// <summary>The trusted connection stays trusted only while the report still sees that same connection.</summary>
     public static string TrustAfter(string verifiedKey, string candidateKey) => candidateKey != null && candidateKey == verifiedKey ? verifiedKey : null;
 
-    /// <summary>A server row's Route with the game on the home network. 26 nov. (critics): "Off", not "Protection off": the Route column
+    /// <summary>A server row's Route with the game on the home network. "Off", not "Protection off": the Route column
     /// is 112 px and "Proteção desligada" ran under the Join pill on every row.</summary>
     public static string HomeRouteText(string effectiveMode) => Loc.T(effectiveMode == "off" ? "Off" : "Home IP");
 
@@ -281,7 +281,7 @@ public partial class MainWindow
         // A connection that went away (or changed) loses its trust: back with the same adapter and DHCP lease, it is measured again
         // before CS2 traffic is let through it.
         _verifiedKey = TrustAfter(_verifiedKey, rep.CandidateKey);
-        IphoneWatch(rep, home);   // an iPhone gone while protected: the app reconnects it over USB (9 nov.)
+        IphoneWatch(rep, home);   // an iPhone gone while protected: the app reconnects it over USB
 
         // Alert when protection drops (with a sound if CS2 is open).
         var protectedNow = rep.Egress != null && rep.FirewallProblem == null && rep.KillSwitchOk;
@@ -414,7 +414,7 @@ public partial class MainWindow
         // Hero
         var held = n == 0 || rep.KillSwitchOk ? "warn" : "bad";
         var cs2Off = _s.LockCs2 && rep.Cs2LockOk == false;
-        // Blocker 1: where it would say "Protected", it says that mobile data can't be confirmed (nothing is blocked for it)
+        // Where it would say "Protected", it says that mobile data can't be confirmed (nothing is blocked for it)
         var unconfirmed = MobileUnconfirmedNow(rep);
         if (unconfirmed != _unconfirmedSaid) { _unconfirmedSaid = unconfirmed; if (unconfirmed) Log.Warn(UnconfirmedLog); }
         void Good(string title, string sub)
@@ -513,7 +513,7 @@ public partial class MainWindow
 
     /// <summary>Protection off or No phone: whether anything is blocked. The Regions block stays in every state.</summary>
     /// <summary>
-    /// The regions the Firewall blocks now: the ones turned off, only while the Regions rule is in place. QA 28 Nov (Q5): with CS2 not
+    /// The regions the Firewall blocks now: the ones turned off, only while the Regions rule is in place. With CS2 not
     /// found (no rule written) Connection said "only the regions you turned off are blocked" while Regions said "block not on".
     /// </summary>
     public static int BlockingNow(int turnedOff, bool ruleOn, string error) => ruleOn && error == null ? turnedOff : 0;
@@ -562,8 +562,8 @@ public partial class MainWindow
         var phoneReady = PhoneReadyOff(rep);
         if (off)
         {
-            // The phone, as it would be used: checked here so Turn on protection trusts it at once. Grey with protection off (6 nov.,
-            // red there didn't make sense): red is only for a problem while protection is on. The text says how it stands.
+            // The phone, as it would be used: checked here so Turn on protection trusts it at once. Grey with protection off
+            // (red there didn't make sense): red is only for a problem while protection is on. The text says how it stands.
             _cEgress.Ok = null;
             _cEgress.Waiting = false;
             _cEgress.Detail = OffPhoneRow(rep.Candidate?.Kind, rep.Candidate?.LocalIp, phoneReady, rep.Distrust);
@@ -607,12 +607,12 @@ public partial class MainWindow
     public static string OffHeroKind(bool useWithOff) => useWithOff ? "bad" : "idle";
 
     /// <summary>
-    /// The line under Servers' title (26 Nov, App v3): "12 servers on 2 IPs", and " · all protected" when every server's route is
+    /// The line under Servers' title: "12 servers on 2 IPs", and " · all protected" when every server's route is
     /// confirmed through the phone. Empty with no servers.
     /// </summary>
     public static string ServerCountText(int servers, int ips, bool allProtected, bool notAsked = false) => servers == 0 ? ""
         : Loc.F("{0} on {1}", Fmt.Count(servers, "server"), Fmt.Count(ips, "IP")) + (allProtected ? " · " + Loc.T("all protected")
-        // 26 nov. (critics): with protection off the servers aren't asked over the home network, so 22 rows of "No name yet" read as broken
+        // With protection off the servers aren't asked over the home network, so 22 rows of "No name yet" read as broken
         : notAsked ? " · " + Loc.T("names, players and ping show once protection is on") : "");
     public static string OffHeroTitle(bool useWithOff) => useWithOff ? Loc.T("Home IP: servers see it") : Loc.T("Protection off");
 
@@ -723,7 +723,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Connection's route This PC > phone > servers (26 Nov, App v3): in the route colours only while protected, grey and dashed
+    /// Connection's route This PC > phone > servers: in the route colours only while protected, grey and dashed
     /// otherwise; the servers' column says what they see in each state, never more than the state above it says.
     /// </summary>
     void ShowRoute(string kind)
@@ -783,8 +783,8 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// A pick that was refused (Cancel on the hotspot question, a Wi-Fi with no network): the list shows the saved one again. Audit
-    /// 29 Nov. (C1): the list itself hadn't changed, so FillEgressCombo returned at once and left the refused one selected.
+    /// A pick that was refused (Cancel on the hotspot question, a Wi-Fi with no network): the list shows the saved one again.
+    /// The list itself hadn't changed, so FillEgressCombo returned at once and left the refused one selected.
     /// </summary>
     void UndoEgressPick(List<Adapter> adapters)
     {
@@ -795,7 +795,7 @@ public partial class MainWindow
         finally { _uiLock = false; }
     }
 
-    /// <summary>The question before a Wi-Fi network is taken as the phone's hotspot (the list under Phone, and Phone setup since 24 Nov).</summary>
+    /// <summary>The question before a Wi-Fi network is taken as the phone's hotspot (the list under Phone, and Phone setup).</summary>
     public static string HotspotAskText(string ssid) =>
         Loc.F("The PC's Wi-Fi is connected to \"{0}\". Confirm this is the phone's network (hotspot).", ssid) + "\n\n" +
         Loc.T("The app remembers this name: if the PC's Wi-Fi changes to another network, like the home router, servers and CS2 get blocked while protection is on.");
@@ -886,7 +886,7 @@ public partial class MainWindow
     public static bool ProtOnAfterMode(bool protOn, string mode) => mode != "home" && protOn;
 
     /// <summary>Checks running now. The 15 s tick waits for the last one: a slow check (weak phone, home endpoints timing out)
-    /// was always overtaken by the next and never landed, so the IP stayed on "Checking" (4 nov.).</summary>
+    /// was always overtaken by the next and never landed, so the IP stayed on "Checking".</summary>
     int _ipRunning;
     /// <summary>The last check through the phone failed since then (null = the IP shown was confirmed by the last check).</summary>
     DateTime? _egressFailSince;
@@ -926,7 +926,7 @@ public partial class MainWindow
 
     async Task RefreshPublicIps()
     {
-        if (!_s.PartPhone) return;   // package F: phone part off, the home IP and the phone's IP aren't asked to anyone
+        if (!_s.PartPhone) return;   // phone part off, the home IP and the phone's IP aren't asked to anyone
         _ipRunning++;
         try { await RefreshPublicIpsCore(); }
         finally { _ipRunning--; }
@@ -950,7 +950,7 @@ public partial class MainWindow
         rep == null || rep.PcDefaultIsEgress || candidate?.Index == rep.PcDefaultIndex || VpnIsDefault(rep) || PhoneIsDefault(rep) ? -1 : rep.PcDefaultIndex;
 
     /// <summary>
-    /// The rest of the PC goes out through a phone's adapter (9 nov.: the PC's Wi-Fi off, only the iPhone, and the app just started
+    /// The rest of the PC goes out through a phone's adapter (the PC's Wi-Fi off, only the iPhone, and the app just started
     /// with no candidate yet): its IP is the phone's, never a home IP.
     /// </summary>
     public static bool PhoneIsDefault(GuardReport rep) => rep?.Adapters.Any(a => a.Index == rep.PcDefaultIndex && a.IsPhone) == true;
@@ -986,7 +986,7 @@ public partial class MainWindow
         // A newer check started meanwhile (or the connection changed): this result is stale.
         if (seq != _ipSeq || key != Guard.KeyOf(_last?.Candidate)) return;
 
-        // The check can't wait forever with no word (7 nov.: mobile data off, stuck on "Checking the phone's IP…"): after 30 s with no
+        // The check can't wait forever with no word (with mobile data off it stayed on "Checking the phone's IP…"): after 30 s with no
         // answer the Status says so, and the phone's mobile data is turned on if it is off.
         _noAnswerSince = NoAnswerSince(e, key, _noAnswerSince, DateTime.Now);
         if (_noAnswerSince == null) _noAnswerHandled = false;
@@ -1001,8 +1001,8 @@ public partial class MainWindow
         // A failed measurement (e == null) changes nothing: it never lifts a block and never grants trust.
         var homeRef = h ?? _s.LastHomeIp;
         // Without a home network at all (only the phone), there is no home IP to compare with: a home IP kept from before, or one
-        // read through the phone, says nothing (9 nov.: "the phone is sharing your Wi-Fi" with the PC's Wi-Fi off)
-        // ... except one measured through a home connection (blocker 1): Android shares its Wi-Fi over USB tethering, so equal is a leak
+        // read through the phone, says nothing (it said "the phone is sharing your Wi-Fi" with the PC's Wi-Fi off)
+        // ... except one measured through a home connection: Android shares its Wi-Fi over USB tethering, so equal is a leak
         var same = SameAsHome(e, homeRef, rep?.HasHome, h != null || _s.LastHomeIpFromHome);
         // Protection off (or No phone): the phone is still checked for when protection is on, but nothing is blocked now
         var unprotected = rep?.Unprotected == true;
@@ -1081,7 +1081,7 @@ public partial class MainWindow
                     + "The phone connection may be weak. Showing the last IP that answered.");
             }
         }
-        NoteHomeIps();   // C4: the home IP before this one stays hidden in the Log's older lines
+        NoteHomeIps();   // the home IP before this one stays hidden in the Log's older lines
         if (h != _homePublic && HideLogins) { _homePublic = h; RemaskLog(); }
         _homePublic = h;
         DiagIps(e, h, same);
@@ -1092,23 +1092,23 @@ public partial class MainWindow
 
     /// <summary>
     /// The phone's IP is the home IP: when there is a home network (no report yet: as before, it counts), or, without one, when the home
-    /// IP was measured through a home connection (<paramref name="homeIpFromHome"/>; one saved before 1.0.0 may be the phone's own, 9 nov.).
+    /// IP was measured through a home connection (<paramref name="homeIpFromHome"/>; one saved before 1.0.0 may be the phone's own).
     /// </summary>
     public static bool SameAsHome(string phoneIp, string homeIp, bool? hasHome, bool homeIpFromHome = false) =>
         phoneIp != null && homeIp != null && phoneIp == homeIp && (hasHome != false || homeIpFromHome);
 
     /// <summary>
-    /// Audit blocker 1 (13 nov.): nothing can tell whether the phone shares mobile data or its own Wi-Fi. An Android by cable shares its
+    /// Nothing can tell whether the phone shares mobile data or its own Wi-Fi. An Android by cable shares its
     /// Wi-Fi over USB tethering when it is on one, and here the app can't see the phone's Wi-Fi (USB debugging not allowed yet), the PC
     /// has no home network to compare IPs with, and no home IP was ever measured through a home connection. Status says so instead of
     /// "Protected". Not an iPhone (it shares only mobile data), not the hotspot (the PC is on the phone's own network). An adapter only
-    /// taken for a phone by its driver name (A-09: "UsbNcm Host Device" is also some USB Ethernet adapters) lands here too.
+    /// taken for a phone by its driver name ("UsbNcm Host Device" is also some USB Ethernet adapters) lands here too.
     /// </summary>
     public static bool MobileUnconfirmed(bool? hasHome, Adapter exit, bool iphone, bool adbReady, bool homeIpFromHome) =>
         hasHome == false && exit is { IsPhone: true, IsWifi: false } && !iphone && !PhoneUsb.IsIphone(exit) && !adbReady && !homeIpFromHome;
 
     // The phone's adapter whether trusted or not (Exit): once blocked for this, the report has no Egress, only the Candidate.
-    // Only an iPhone on the cable now counts (_appleOnUsb), never the kind saved from an earlier session (second Codex pass, A1).
+    // Only an iPhone on the cable now counts (_appleOnUsb), never the kind saved from an earlier session.
     bool MobileUnconfirmedNow(GuardReport rep) =>
         MobileUnconfirmed(rep?.HasHome, PhoneLink.Exit(rep), _appleOnUsb, _phone?.Ready == true, _s.LastHomeIp != null && _s.LastHomeIpFromHome);
 
@@ -1116,7 +1116,7 @@ public partial class MainWindow
     public static (string Title, string Sub) UnconfirmedHero() => (Loc.T("Mobile data not confirmed"),
         Loc.T("If the phone is on Wi-Fi, it may be sharing your home connection, and the app can't check: USB debugging isn't allowed and the PC has no home network to compare with. Turn off the phone's Wi-Fi, or press Phone setup to allow USB debugging."));
 
-    /// <summary>The Status line while blocked for it (26 nov., audit A1): what to do, in one sentence. Phone setup is the blue button then.</summary>
+    /// <summary>The Status line while blocked for it: what to do, in one sentence. Phone setup is the blue button then.</summary>
     public static string UnconfirmedBlockedSub(string blocked) =>
         Loc.F("{0} are blocked: if the phone is on Wi-Fi it may be sharing your home connection, and the app can't check. Press Phone setup to allow USB debugging, or connect the PC to your home network once so the app knows your home IP.", blocked);
 
@@ -1126,7 +1126,7 @@ public partial class MainWindow
     bool _unconfirmedSaid;
 
     /// <summary>The phone's IP is the home IP. With protection off nothing is blocked: the Log says what to do before turning it on.
-    /// Audit 26 nov. (A14): the IP is the home IP, so the Log gets it masked (82.154.•••.•••). A bug report only hides the home IPs
+    /// The IP is the home IP, so the Log gets it masked (203.0.•••.•••). A bug report only hides the home IPs
     /// known when it is made, so a line from before the provider changed it would carry the old one whole.</summary>
     public static string SameIpText(string ip, bool unprotected) => unprotected
         ? $"The phone's IP ({Fmt.MaskIp(ip)}) is the same as your home IP: it is sharing your Wi-Fi. Turn off the phone's Wi-Fi before you turn on protection."

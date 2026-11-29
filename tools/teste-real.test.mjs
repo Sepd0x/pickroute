@@ -1,4 +1,4 @@
-// The real-PC test run (tools/teste-real.ps1, plan of 28 Nov. 2026, steps 3b and 3d) against the app's code: node --test tools/teste-real.test.mjs
+// The real-PC test run (tools/teste-real.ps1) against the app's code: node --test tools/teste-real.test.mjs
 // No app, no admin. Fails when the script looks for an element the app no longer has (an AutomationId is a WPF x:Name), clicks a
 // button or menu line by a text the app no longer says, or waits for a Log line the app no longer writes: the run would then report
 // a FALHA that is the script's, not the app's. On Windows it also checks that PowerShell parses the script.

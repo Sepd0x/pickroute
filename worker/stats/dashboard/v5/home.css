@@ -1,6 +1,6 @@
-/* Pickroute · Resumo (dashboard v5, 5 nov. 2026). A página do dono: a frase da semana, o "agora", até 3 frases do que
-   mudou, seis números que mudam o gráfico, como chegam e o que fazem depois de instalar. Direção "Papel" (escolhida pelos dois
-   críticos, publish/auditoria-2026-11-04/dashboard-v5/criticos/): clara, e escura quando o sistema está em modo escuro. As cores
+/* Pickroute · Resumo (dashboard v5). A página principal: a frase da semana, o "agora", até 3 frases do que
+   mudou, seis números que mudam o gráfico, como chegam e o que fazem depois de instalar. Estilo "Papel": clara, e escura
+   quando o sistema está em modo escuro. As cores
    da app vêm dos tokens (--t-…, de src/Theme.xaml, docs/DESIGN.md); o claro "Papel" tem as suas, menos o azul. */
 :root {
   /* tokens: tools/design-tokens.mjs, from src/Theme.xaml. Don't edit here: change Theme.xaml and run it again */
@@ -139,7 +139,7 @@ svg { display: block; }
 .t-d { opacity: .7; font-size: 11.5px; } .t-v b { font-size: 15px; font-variant-numeric: tabular-nums; } .t-m { font-size: 12px; margin-top: 2px; }
 
 /* ------------------------------------------------ como chegam / de onde vêm / depois de instalar */
-/* 27 nov.: half the width beside the two doors, so its two lists one under the other (side by side again from 641 to 1020 px) */
+/* Half the width beside the two doors, so its two lists one under the other (side by side again from 641 to 1020 px) */
 .arrive { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-content: start; }
 .bars { display: grid; gap: 12px; }
 .br { display: grid; grid-template-columns: minmax(0, 10.5em) minmax(40px, 1fr) minmax(3em, auto); align-items: center; gap: 12px; font-size: 13.5px; }
@@ -163,13 +163,13 @@ svg { display: block; }
 .st-t i { display: block; height: 100%; border-radius: 5px; background: var(--acc-bar); transform-origin: left; animation: grow 1s cubic-bezier(.3,.7,.2,1) both; }
 .steps li:nth-child(2) i { animation-delay: .08s; } .steps li:nth-child(3) i { animation-delay: .16s; } .steps li:nth-child(4) i { animation-delay: .24s; }
 
-/* ------------------------------------------------ 27 nov.: as duas portas, o caminho do site a voltar, as páginas do site */
+/* ------------------------------------------------ as duas portas, o caminho do site a voltar, as páginas do site */
 .journey h3.grp, .path h3.grp { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--ink3); }
 .doors { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin: 18px 0; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .doors .steps { gap: 12px; }
 .steps.end { margin-top: 0; }
 .pbs { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 2fr); gap: 0; }
-/* 28 Nov. 2026: three cells to come back to (the day after, the second week, a month on) get the room of three */
+/* Three cells to come back to (the day after, the second week, a month on) get the room of three */
 .pbs.b3 { grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 3fr); }
 .quality .pr { max-width: 260px; }
 .pb { min-width: 0; padding: 0 24px; border-left: 1px solid var(--line); }
@@ -220,7 +220,7 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
   .pb, .pb:first-child { padding: 0; border-left: 0; }
   .pb + .pb { padding-top: 18px; border-top: 1px solid var(--line); }
 }
-/* ------------------------------------------------ 28 nov. (pacote U): o contado e o estimado, lado a lado */
+/* ------------------------------------------------ o contado e o estimado, lado a lado */
 .ct { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0; }
 .ct-c { min-width: 0; }
 .ct-e { padding-left: 24px; margin-left: 24px; border-left: 1px solid var(--line); }

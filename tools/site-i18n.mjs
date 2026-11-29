@@ -107,7 +107,7 @@ function tokenize(h) {
 
 // ------------------------------------------------------------ values that change at each release, kept out of the keys
 const MASKS = [
-  // 26 Nov 2026 (audit S1): a stable version too (v1.0.0), not only -beta.N; never a part of an IP or of a longer number
+  // a stable version too (v1.0.0), not only -beta.N; never a part of an IP or of a longer number
   // and the short form alone ("flag beta.13" on is-it-safe, site-pages.mjs `short`), so the same key holds before and after 1.0.0
   ['version', /(?<![\w.])(?:v?\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?|(?:alpha|beta|rc)\.\d+)(?![\w.])/g],
   ['date', /\b\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}\b/g],
@@ -276,7 +276,7 @@ function itemsOut(items, ctx) {
   const tr = lookup(ctx, key, 'html');
   // the key is trimmed, so the space the English has at its two ends goes back round the translation: in
   // "<h3>Phone setup.</h3> Steps for…" the text after the title starts with a space, and without it the translated
-  // pages read "Phone setup.Kablo…" (25 Nov. 2026, as trPlain does above)
+  // pages read "Phone setup.Kablo…" (as trPlain does above)
   const body = tr == null ? mid.map((i) => i.s).join('') : key0.match(/^\s*/)[0] + unmask(escText(tr), vals, ctx.L).replace(PH, (m) => map[m] ?? m) + key0.match(/\s*$/)[0];
   // for the structured data: the same text without its tags
   const plainOf = (s) => norm(unesc(s.replace(PH, (m) => (map[m] || '').startsWith('<code') || (map[m] || '').startsWith('<kbd') ? map[m].replace(/<[^>]+>/g, '') : '').replace(/<[^>]+>/g, '')));
@@ -476,7 +476,7 @@ export function build({ site = SITE, dicts = loadDicts() } = {}) {
   // the English sitemap as tools/site-pages.mjs writes it is the list; written again with every language
   const enOnly = map.includes('xmlns:xhtml') ? map.replace(/<url>\s*<loc>https:\/\/sepd0x\.github\.io\/pickroute\/(pt-br|es|ru|tr)\/[\s\S]*?<\/url>\s*/g, '').replace(/\s*<xhtml:link[^>]*\/>/g, '') : map;
   files['sitemap.xml'] = sitemap(enOnly, all);
-  // the same addresses as plain text, one per line (12 Nov. 2026: Search Console kept saying "Couldn't fetch" for the XML
+  // the same addresses as plain text, one per line (Search Console kept saying "Couldn't fetch" for the XML
   // of this github.io project site; a text sitemap is the simplest thing a crawler can read, and robots.txt names both)
   files['sitemap.txt'] = [...files['sitemap.xml'].matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).filter((u) => !u.includes('/img/')).join('\n') + '\n';
   return { files, report, all };

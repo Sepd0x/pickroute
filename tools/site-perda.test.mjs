@@ -1,5 +1,5 @@
-// The CS2 packet loss test guide, the ping test's section on it, and the end of the comparison's drawing (28 Nov. 2026, after
-// package D): node --test tools/site-perda.test.mjs
+// The CS2 packet loss test guide, the ping test's section on it, and the end of the comparison's drawing:
+// node --test tools/site-perda.test.mjs
 // No browser needed. Fails when the new guide leaves its group or one of the places that list the guides, when a number the
 // site gives for Regions > Test the connection is not the one in the code (Quality.Rate in src/Core/Network/LinkQuality.cs,
 // RegionTest in src/Core/Network/RegionQuality.cs), when a language shows other numbers than English, when the page loses its
@@ -21,7 +21,7 @@ const articleOf = (h) => h.slice(h.indexOf('<article'), h.indexOf('</article>'))
 
 // the numbers, from the code
 const lq = read('src/Core/Network/LinkQuality.cs'), rq = read('src/Core/Network/RegionQuality.cs');
-// 28 Nov. (package V): the loss limit has a name, Quality.BadLossPct, which Regions' Closest 3 uses too
+// the loss limit has a name, Quality.BadLossPct, which Regions' Closest 3 uses too
 const lossConst = lq.match(/public const int BadLossPct = (\d+);/), badRest = lq.match(/q\.LossPct >= BadLossPct \|\| q\.AvgMs >= (\d+) \|\| q\.JitterMs >= (\d+)/);
 const bad = lossConst && badRest ? [null, lossConst[1], badRest[1], badRest[2]] : null;
 const fair = lq.match(/q\.Lost > 0 \|\| q\.AvgMs >= (\d+) \|\| q\.JitterMs >= (\d+)\) return QualityLevel\.Fair/);

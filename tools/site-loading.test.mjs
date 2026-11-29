@@ -1,8 +1,8 @@
 // The loading screen (the home on a PC) and the loading line (a phone, the guides, the 404) wait for the 3D world, for real.
 // node --test tools/site-loading.test.mjs
-// 9 Nov. 2026: the owner saw the loading screen go before the 3D scenes were there. It went on a timer (1.1 s on a phone,
-// 6 s on a PC) whatever the world was doing; measured with a slower CPU and network, the world came up to 12 s after it
-// (lab/evidence/session-6/loading-before.json). These tests load the home, a guide and the 404 in Chrome with the CPU and
+// The loading screen used to go before the 3D scenes were there. It went on a timer (1.1 s on a phone,
+// 6 s on a PC) whatever the world was doing; measured with a slower CPU and network, the world came up to 12 s after it.
+// These tests load the home, a guide and the 404 in Chrome with the CPU and
 // the network slowed down, on a PC and on a phone, and check the screen goes only once the world has drawn its first frame;
 // and that it never holds the page without WebGL, with reduced motion, when the 3D script fails or when the network stalls.
 // SITE_DIR=<folder> runs them on another copy (the entry copy fails the phone cases). Needs Playwright with Chrome or its
@@ -51,7 +51,7 @@ test('Loading: no timer ends it while the world is loading, and the 3D script it
 });
 
 async function findChromium() {
-  const where = [process.env.PLAYWRIGHT, ROOT, 'C:/dev/puredeploy-site-v2'];
+  const where = [process.env.PLAYWRIGHT, ROOT];
   const g = spawnSync('npm root -g', { encoding: 'utf8', shell: true });
   if (g.status === 0 && g.stdout.trim()) where.push(g.stdout.trim(), join(g.stdout.trim(), '@playwright', 'cli'));
   for (const w of where.filter(Boolean)) {
@@ -123,7 +123,7 @@ async function load(t, path, ctxOpts, { cpu = 4, net = { latency: 60, down: 9e6 
 }
 const gone = (page, ms) => page.waitForFunction(() => window.__lt && window.__lt.gone != null, null, { timeout: ms, polling: 100 });
 
-// 26 Nov.: the screen only covers the home on a PC. On a phone, and on every guide and the 404, the page shows at once over
+// The screen only covers the home on a PC. On a phone, and on every guide and the 404, the page shows at once over
 // the poster and only the line fills at the top (ldp): touch, the wheel and the keys are never held, and the line still ends
 // with the world's first frame
 for (const [label, ctxOpts] of [['a PC', PC], ['a phone', PHONE]]) {
@@ -160,7 +160,7 @@ for (const [label, ctxOpts] of [['a PC', PC], ['a phone', PHONE]]) {
 }
 
 // the world off screen when the page opens: a phone on its side (the guide's world is below the fold) and the home opened
-// at its FAQ (the stage is off). The world is hidden there, and until 9 Nov. it drew nothing until scrolled to, so it never
+// at its FAQ (the stage is off). The world is hidden there, and it once drew nothing until scrolled to, so it never
 // said it was ready: the screen would have waited 12 s for it
 for (const [what, path, ctxOpts] of [['a guide on a phone on its side', 'cs2-ip-ban/', { ...PHONE, viewport: { width: 844, height: 390 } }], ['the home opened at its Setup', '#setup', PC]]) {
   test(`Loading: ${what}: the world draws its first frame off screen and the screen goes with it`, async (t) => {
@@ -175,7 +175,7 @@ for (const [what, path, ctxOpts] of [['a guide on a phone on its side', 'cs2-ip-
 
 test('Loading: with reduced motion the screen never holds the page (gone within 2 s with the CPU 6x slower, the wheel is not stopped)', async (t) => {
   if (!browser) return t.skip(why);
-  // 26 Nov.: the screen only shows on the home on a PC now (a phone has the line, which never holds anything), so on a PC
+  // the screen only shows on the home on a PC (a phone has the line, which never holds anything), so on a PC
   const page = await load(t, '', { ...PC, reducedMotion: 'reduce' }, { cpu: 6, net: { latency: 150, down: 1.6e6 } });
   const held = await page.waitForFunction(() => document.body && document.documentElement.classList.contains('ld') ? (() => { const e = new WheelEvent('wheel', { cancelable: true, bubbles: true, deltaY: 100 }); document.body.dispatchEvent(e); return { prevented: e.defaultPrevented }; })() : null, null, { timeout: 5000, polling: 50 }).then((h) => h.jsonValue()).catch(() => ({ prevented: false, never: true }));
   assert.equal(held.prevented, false, 'the wheel is held under the loading screen with reduced motion');

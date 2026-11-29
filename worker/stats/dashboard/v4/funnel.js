@@ -1,4 +1,4 @@
-// Beta.13 (7 nov. 2026, the owner's 3.png: "33, 0, 6, 0%"): the rows of a funnel block, only numbers, no HTML. app.js draws them;
+// Beta.13 (a block read "33, 0, 6, 0%": steps from other sources drawn as one funnel): the rows of a funnel block, only numbers, no HTML. app.js draws them;
 // the Worker's tests load this file as it is (worker/stats/test/beta13.test.mjs).
 // - The bars are against the first step that has a number, and only the steps of the funnel get one.
 // - "do 1.º" and "do anterior" are [n, of] pairs from the second step on, the second step included (it said nothing before).

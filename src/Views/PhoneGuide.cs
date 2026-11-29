@@ -7,7 +7,7 @@ using SRT.Core;
 
 namespace SRT;
 
-// Phone setup's USB debugging guide (10 Nov 2026): the three steps drawn as small phone screens, for the phone's brand
+// Phone setup's USB debugging guide: the three steps drawn as small phone screens, for the phone's brand
 public partial class MainWindow
 {
     /// <summary>The brand pressed in the guide (null = the one the PC sees on USB).</summary>

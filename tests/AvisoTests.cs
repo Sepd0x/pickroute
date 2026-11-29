@@ -2,10 +2,10 @@ using System.IO;
 using SRT;
 using SRT.Core;
 
-// beta.11 (6 nov.): o aviso das estatísticas curto (crítico 14 dos utilizadores simulados) com a frase do art. 13 do RGPD na linha
+// O aviso das estatísticas curto, com a frase do art. 13 do RGPD na linha
 // "Kept by"; a lista inteira de antes fica em See the full list. NoticeVersion 4: quem aceitou o 3 vê-o uma vez mais.
 // 1.0.0: a linha "Kept by" já não diz a base legal (dizia "because you accept this notice" quando aceitar era a única entrada);
-// a base está no README > Telemetry e no docs/PRIVACY-AND-SECURITY.md, e o aviso diz que se pode desligar (Estatisticas1_0Tests, revisão de 25 nov., 5).
+// a base está no README > Telemetry e no docs/PRIVACY-AND-SECURITY.md, e o aviso diz que se pode desligar (Estatisticas1_0Tests).
 static class AvisoTests
 {
     public static void Run(Action<string, bool, string> check)
@@ -13,7 +13,7 @@ static class AvisoTests
         var repo = SecurityTests.Repo();
         string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { repo, "src" }.Concat(p).ToArray()));
 
-        // 1.0.0 (25 nov.): 5, porque as estatísticas deixaram de ser obrigatórias; quem aceitou o 4 vê-o uma vez mais (Estatisticas1_0Tests.Aviso5)
+        // 1.0.0: 5, porque as estatísticas deixaram de ser obrigatórias; quem aceitou o 4 vê-o uma vez mais (Estatisticas1_0Tests.Aviso5)
         check("Aviso: NoticeVersion é 5", Telemetry.NoticeVersion == 5, Telemetry.NoticeVersion.ToString());
 
         // o texto curto: Sent, Never sent e Kept by, cada um na sua linha
@@ -22,7 +22,7 @@ static class AvisoTests
         check("Aviso: o curto tem as linhas Sent, Never sent e Kept by", linhas.Any(l => l.StartsWith("Sent: ")) && linhas.Any(l => l.StartsWith("Never sent: "))
             && linhas.Any(l => l.StartsWith("Kept by the author (Sepd0x on GitHub)")), "");
         var kept = linhas.FirstOrDefault(l => l.StartsWith("Kept by")) ?? "";
-        // 28 nov.: 90 dias (worker/stats, RETAIN_DAYS), antes 12 meses
+        // 90 dias (worker/stats, RETAIN_DAYS), antes 12 meses
         check("Aviso: Kept by diz Cloudflare, 90 dias, Delete my stats, as issues e a autoridade de proteção de dados",
             kept.Contains("Cloudflare") && kept.Contains("for 90 days") && !kept.Contains("12 months") && kept.Contains("Settings > Delete my stats") && kept.Contains("GitHub issues")
             && kept.Contains("data protection authority") && !kept.Contains("because you accept this notice") && kept.Contains("only to fix bugs"), kept);

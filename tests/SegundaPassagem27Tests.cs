@@ -5,8 +5,8 @@ using System.Runtime.CompilerServices;
 using SRT;
 using SRT.Core;
 
-// 27 nov.: a segunda passagem da auditoria do Codex (ServerRouteToolCodex/CODEX-RELATORIO.md), A1, A9, A14 e B2 a B7, um teste por
-// achado. B1 (o Worker) está em worker/stats/test/apagar-resumo-27nov.test.mjs.
+// Confiança no telemóvel, troca do exe na atualização, IP de casa no relatório, Join, atalhos, durações, repor a rota do telefone,
+// a barra lateral e o restauro dos configs, um teste por correção. A do Worker está em worker/stats/test/apagar-resumo-27nov.test.mjs.
 static class SegundaPassagem27Tests
 {
     const BindingFlags Instance = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -23,15 +23,15 @@ static class SegundaPassagem27Tests
             catch (Exception e) { check(name, false, e.GetBaseException().GetType().Name + ": " + e.GetBaseException().Message); }
         }
 
-        // A1: só a decisão de confiança da janela, sem WPF, timers nem dispositivos
-        Case("Passagem 27 A1: um iPhone de uma sessão anterior não confirma o Android USB de agora", () =>
+        // Só a decisão de confiança da janela, sem WPF, timers nem dispositivos
+        Case("Confiança: um iPhone de uma sessão anterior não confirma o Android USB de agora", () =>
         {
             var window = (MainWindow)RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
             typeof(MainWindow).GetField("_s", Instance)!.SetValue(window, new Settings { PhoneIsIphone = true });
             var report = new GuardReport { HasHome = false, Candidate = new Adapter { IsPhone = true, Description = "Remote NDIS based Internet Sharing Device" } };
             return (bool)typeof(MainWindow).GetMethod("MobileUnconfirmedNow", Instance)!.Invoke(window, new object[] { report })!;
         });
-        Case("Passagem 27 A1: um iPhone no cabo agora continua a não ser bloqueado", () =>
+        Case("Confiança: um iPhone no cabo agora continua a não ser bloqueado", () =>
         {
             var window = (MainWindow)RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
             typeof(MainWindow).GetField("_s", Instance)!.SetValue(window, new Settings());
@@ -40,8 +40,8 @@ static class SegundaPassagem27Tests
             return !(bool)typeof(MainWindow).GetMethod("MobileUnconfirmedNow", Instance)!.Invoke(window, new object[] { report })!;
         });
 
-        // A9: a troca do exe pede ao Windows, antes de mexer, que ponha o .old de volta no nome de sempre ao reiniciar
-        Case("Passagem 27 A9: antes da primeira mudança de nome fica pedido o regresso do .old ao nome de sempre", () =>
+        // A troca do exe pede ao Windows, antes de mexer, que ponha o .old de volta no nome de sempre ao reiniciar
+        Case("Atualização: antes da primeira mudança de nome fica pedido o regresso do .old ao nome de sempre", () =>
         {
             var dir = Directory.CreateDirectory(Path.Combine(root, "update")).FullName;
             var exe = Path.Combine(dir, "app.exe");
@@ -54,7 +54,7 @@ static class SegundaPassagem27Tests
             return asked is { } a && a.From == old && a.To == exe && a.ExeThere
                 && File.ReadAllText(exe) == "nova" && File.ReadAllText(old) == "velha" && !File.Exists(neu);
         });
-        Case("Passagem 27 A9: o pedido ao Windows nunca substitui um ficheiro (MOVEFILE_DELAY_UNTIL_REBOOT sem REPLACE_EXISTING)", () =>
+        Case("Atualização: o pedido ao Windows nunca substitui um ficheiro (MOVEFILE_DELAY_UNTIL_REBOOT sem REPLACE_EXISTING)", () =>
         {
             var updater = Src("Core", "Updater.cs");
             var install = Between(updater, "public static void Install(", "FileStream hold");
@@ -62,8 +62,7 @@ static class SegundaPassagem27Tests
                 && install.Contains("Swap(exe, NewExe, OldExe, RestoreAtReboot);") && !install.Contains("File.Move(exe, OldExe)");
         });
 
-        // A14
-        Case("Passagem 27 A14: uma linha antiga com o IP de casa inteiro sai escondida no relatório, mesmo depois de o IP mudar", () =>
+        Case("Relatório: uma linha antiga com o IP de casa inteiro sai escondida no relatório, mesmo depois de o IP mudar", () =>
         {
             var text = Report.HideHomeLines("12:00 The phone connection IP (192.0.2.11) is the same as your home IP. Servers and CS2 blocked.\n"
                 + "12:01 The phone's IP (192.0.2.12) is the same as your home IP: it is sharing your Wi-Fi.\n12:02 Phone connection checked: servers see 203.0.113.9.");
@@ -71,45 +70,40 @@ static class SegundaPassagem27Tests
                 && Src("Core", "Report.cs").Contains("HideSsids(HideHomeLines(text))");
         });
 
-        // B2: contratos de leitura; os handlers chamam o Steam e a Firewall, por isso não são invocados aqui
+        // Contratos de leitura; os handlers chamam o Steam e a Firewall, por isso não são invocados aqui
         var servers = Src("Views", "MainWindow.Servers.cs");
-        Case("Passagem 27 B2: Join volta a ver Cancel e a proteção depois da última espera pelo menu", () =>
+        Case("Join: Join volta a ver Cancel e a proteção depois da última espera pelo menu", () =>
         {
             var last = Between(servers, "if (ready) await Task.Delay(2000);", "Steam.OpenUrl($\"steam://connect/{s.Key}\");");
             return last.Contains("if (CommandCancelled) return false;") && last.Contains("(!_protOn || _distrust)");
         });
-        Case("Passagem 27 B2: a vaga consultada ainda pertence à espera ativa (Cancel durante a consulta não entra)", () =>
+        Case("Join: a vaga consultada ainda pertence à espera ativa (Cancel durante a consulta não entra)", () =>
         {
             var last = Between(servers, "if (!await QueryOne(s, eg) || s.MaxPlayers == 0) return;", "if (SlotAutoJoins");
             return last.Contains("if (!ReferenceEquals(_slotServer, s)) return;");
         });
 
-        // B3
-        Case("Passagem 27 B3: reparar o menu Iniciar não mexe no Pickroute.lnk de outra aplicação", () => ExistingShortcut(root, desktop: false));
-        Case("Passagem 27 B3: instalar no ambiente de trabalho não mexe no Pickroute.lnk de outra aplicação", () => ExistingShortcut(root, desktop: true));
-        Case("Passagem 27 B3: o atalho do menu Iniciar não mostra o nome antigo", () => !Shortcuts.Description.Contains(Shortcuts.OldName) && Shortcuts.Description.StartsWith("Pickroute"));
+        Case("Atalhos: reparar o menu Iniciar não mexe no Pickroute.lnk de outra aplicação", () => ExistingShortcut(root, desktop: false));
+        Case("Atalhos: instalar no ambiente de trabalho não mexe no Pickroute.lnk de outra aplicação", () => ExistingShortcut(root, desktop: true));
+        Case("Atalhos: o atalho do menu Iniciar não mostra o nome antigo", () => !Shortcuts.Description.Contains(Shortcuts.OldName) && Shortcuts.Description.StartsWith("Pickroute"));
 
-        // B4
-        Case("Passagem 27 B4: algarismos árabes numa duração não lançam exceção (entrada que não entende)", () =>
+        Case("Durações: algarismos árabes numa duração não lançam exceção (entrada que não entende)", () =>
             Fmt.ParseDuration("٢h") == null && Fmt.ParseDuration("٢") == null && Fmt.ParseDuration("2h") == TimeSpan.FromHours(2));
 
-        // B5
-        Case("Passagem 27 B5: o erro ao repor a rota predefinida do telefone entra no que ficou por repor", () =>
+        Case("Restore: o erro ao repor a rota predefinida do telefone entra no que ficou por repor", () =>
         {
             var onError = Between(Src("Core", "Network", "Guard.cs"), "is { Ok: false } reset)", "_fwSignature = null;");
             return onError.Contains("left.Add(");
         });
 
-        // B6
-        Case("Passagem 27 B6: a 574 de altura as oito opções e o botão Update cabem na barra", () =>
+        Case("Barra lateral: a 574 de altura as oito opções e o botão Update cabem na barra", () =>
         {
             var (row, gap) = MainWindow.NavFit(574, 24 + 8);
             return 74 + gap + 8 * row + 25 + 24 + 8 <= 574 && row >= 48 && MainWindow.NavFit(658) == (66, 24)
                 && Src("Views", "MainWindow.Update.cs").Contains("FitSideNav();") && Src("Views", "MainWindow.Window.cs").Contains("NavFit(SideBar.ActualHeight, UpdateBtnRoom())");
         });
 
-        // B7
-        Case("Passagem 27 B7: o restauro recusa uma cópia incompleta antes de dizer que repôs", () => RestoreIncompleteBackup(root));
+        Case("Restauro dos configs: o restauro recusa uma cópia incompleta antes de dizer que repôs", () => RestoreIncompleteBackup(root));
     }
 
     static string Between(string source, string start, string end)

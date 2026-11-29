@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using SRT;
 using SRT.Core;
 
-// Análise de segurança da beta.6 (31 out., G1 a G5): sem admin, Steam nem rede. Cada bloco diz o que protege.
+// Segurança: DLLs, a chave da API, o aviso das estatísticas, o instalador, links e junções, o ADB e o owned.json. Sem admin, Steam nem rede. Cada bloco diz o que protege.
 static class SecurityTests
 {
     static bool Mklink(string args, string check)
@@ -55,7 +55,7 @@ static class SecurityTests
         Directory.CreateDirectory(tmp);
         try
         {
-            // G1: uma DLL posta ao lado do exe (ou na pasta atual) deixa de ser carregada pelo nome; as do System32 continuam
+            // Uma DLL posta ao lado do exe (ou na pasta atual) deixa de ser carregada pelo nome; as do System32 continuam
             {
                 var name = "srtplantada" + Guid.NewGuid().ToString("N")[..6] + ".dll";
                 var nextToExe = Path.Combine(AppContext.BaseDirectory, name);
@@ -78,7 +78,7 @@ static class SecurityTests
                 finally { try { File.Delete(nextToExe); } catch { } }
             }
 
-            // P1.2 (beta.8): se o Windows não trancar a pesquisa de DLLs, como admin a app não arranca; sem admin e o --restore seguem
+            // Se o Windows não trancar a pesquisa de DLLs, como admin a app não arranca; sem admin e o --restore seguem
             {
                 var none = Array.Empty<string>();
                 check("DLLs: trancado como admin arranca", SRT.Program.DllSearchProblem(true, true, none) == null);
@@ -91,7 +91,7 @@ static class SecurityTests
                 check("DLLs: quase --restore não salva", new[] { "--restore=1", " --restore", "-restore", "restore" }.All(a => SRT.Program.DllSearchProblem(false, true, new[] { a }) != null));
             }
 
-            // P1.3 (beta.8): a chave da Steam Web API fica cifrada (DPAPI) no settings.json; a da beta.7 em texto migra e some do disco
+            // A chave da Steam Web API fica cifrada (DPAPI) no settings.json; a da beta.7 em texto migra e some do disco
             {
                 var f = Path.Combine(tmp, "settings.json");
                 Store.Save(f, new Settings { SteamApiKey = "CHAVEDETESTE0123456789ABCDEF" });
@@ -123,7 +123,7 @@ static class SecurityTests
                     check($"API key: o bug report não leva o bloco cifrado nem o texto ({(who == lost ? "ilegível" : "normal")})", report["SteamApiKeySealed"] == null && report["SteamApiKey"] == null, report.ToJsonString().Length.ToString());
                 }
 
-                // Revisão: a ilegível não se perde ao gravar; colar uma nova substitui-a e apaga o aviso
+                // A ilegível não se perde ao gravar; colar uma nova substitui-a e apaga o aviso
                 var lf = Path.Combine(tmp, "lost.json");
                 Store.Save(lf, lost);
                 check("API key: ilegível guardada tal como estava ao gravar", File.ReadAllText(lf).Contains("AQIDBAUGBwg=") && Store.Load(lf, () => new Settings()).ApiKeyLost);
@@ -132,7 +132,7 @@ static class SecurityTests
                 var relost = Store.Load(lf, () => new Settings());
                 check("API key: colar uma nova substitui a ilegível e apaga o aviso", !lost.ApiKeyLost && relost.SteamApiKey == "CHAVENOVA555" && !relost.ApiKeyLost && !File.ReadAllText(lf).Contains("AQIDBAUGBwg="));
 
-                // Revisão: os dois nomes no mesmo ficheiro, nas duas ordens: o texto antigo ganha e não há falso aviso
+                // Os dois nomes no mesmo ficheiro, nas duas ordens: o texto antigo ganha e não há falso aviso
                 var a1 = Store.Load(WriteJson(tmp, "both1.json", "{ \"SteamApiKey\": \"PLANA1\", \"SteamApiKeySealed\": \"AQIDBAUGBwg=\" }"), () => new Settings());
                 var a2 = Store.Load(WriteJson(tmp, "both2.json", "{ \"SteamApiKeySealed\": \"AQIDBAUGBwg=\", \"SteamApiKey\": \"PLANA2\" }"), () => new Settings());
                 check("API key: texto e cifra ilegível, nas duas ordens, fica o texto sem aviso", a1.SteamApiKey == "PLANA1" && a1.ApiKeyMigrated && !a1.ApiKeyLost && a2.SteamApiKey == "PLANA2" && a2.ApiKeyMigrated && !a2.ApiKeyLost,
@@ -140,7 +140,7 @@ static class SecurityTests
                 var blank = Store.Load(WriteJson(tmp, "blank.json", "{ \"SteamApiKey\": \"   \" }"), () => new Settings());
                 check("API key: texto só com espaços não migra nem avisa", blank.SteamApiKey == null && !blank.ApiKeyMigrated && !blank.ApiKeyLost);
 
-                // Revisão: um settings.json e um .prev da beta.7, os dois com a chave em texto
+                // Um settings.json e um .prev da beta.7, os dois com a chave em texto
                 var b7 = Path.Combine(tmp, "b7", "settings.json");
                 Directory.CreateDirectory(Path.GetDirectoryName(b7)!);
                 File.WriteAllText(b7, "{ \"SteamApiKey\": \"CHAVEB7NOVA\" }");
@@ -221,7 +221,7 @@ static class SecurityTests
                     && n.Contains("Never IPs, servers, accounts") && n.Contains("Don't send turns off the usage stats"));
             }
 
-            // o192 (beta.8): o instalador. Oferecido só quando a pasta da app é o problema; copia o próprio exe e o SRT_Dados sem links
+            // O instalador. Oferecido só quando a pasta da app é o problema; copia o próprio exe e o SRT_Dados sem links
             {
                 var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
                 check("Instalar: oferecido numa pasta do utilizador", Installer.Offer(tmp));
@@ -230,7 +230,7 @@ static class SecurityTests
                 check("Instalar: destino novo em Program Files aceite", Installer.TargetProblem(Path.Combine(programFiles, "srt-nao-existe-" + Guid.NewGuid().ToString("N")[..6])) == null);
                 check("Instalar: Install para uma pasta do utilizador não copia nada", Throws(() => Installer.Install(tmp, Path.Combine(tmp, "destino"), "0.1.0-beta.8")) && !Directory.Exists(Path.Combine(tmp, "destino")));
 
-                // Revisão: a janela só abre na cópia de ProgramData, e só com uma pasta de origem completa que existe
+                // A janela só abre na cópia de ProgramData, e só com uma pasta de origem completa que existe
                 var stage = Path.Combine(tmp, "stage");
                 Directory.CreateDirectory(stage);
                 check("Instalar: a cópia preparada lê a pasta de origem", Installer.StagedSource(new[] { AppIds.Args.InstallFrom, tmp + "\\", AppIds.Args.NetMoved }, stage + "\\", stage) == tmp);
@@ -240,7 +240,7 @@ static class SecurityTests
                 check("Instalar: a pasta preparada fica em ProgramData\\CS2IPChanger", Installer.StageDir.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), StringComparison.OrdinalIgnoreCase)
                     && Installer.StageDir.EndsWith(@"CS2IPChanger\install", StringComparison.OrdinalIgnoreCase));
 
-                // Revisão: nunca leva uma versão instalada para trás
+                // Nunca leva uma versão instalada para trás
                 check("Instalar: mais nova ou igual instalada fica; mais antiga ou nenhuma é substituída", Installer.KeepExe("0.1.0-beta.9", "0.1.0-beta.8") && Installer.KeepExe("0.1.0-beta.8", "0.1.0-beta.8+dev")
                     && !Installer.KeepExe("0.1.0-beta.7", "0.1.0-beta.8") && !Installer.KeepExe(null, "0.1.0-beta.8") && !Installer.KeepExe("lixo", "0.1.0-beta.8"));
 
@@ -283,7 +283,7 @@ static class SecurityTests
                     && !copied.Any(f => File.ReadAllText(Path.Combine(dst, f)).Contains("nao copiar")), $"{files}/{skipped}: {string.Join(", ", copied)}");
                 check("Instalar: a origem fica como estava", File.Exists(Path.Combine(src, "settings.json")) && File.Exists(Path.Combine(secret, "senha.txt")));
 
-                // Revisão: a própria pasta de origem trocada por uma junção não é seguida (nada de outros sítios vai parar a Program Files)
+                // A própria pasta de origem trocada por uma junção não é seguida (nada de outros sítios vai parar a Program Files)
                 var rootLink = Path.Combine(tmp, "dados-juncao");
                 if (Mklink($"/J \"{rootLink}\" \"{secret}\"", rootLink))
                 {
@@ -304,7 +304,7 @@ static class SecurityTests
                 }
                 else check("Instalar: junção de teste criada", false);
 
-                // Revisão: um owned.json posto na pasta antiga não passa a ser de confiança; restos de gravações também não vão
+                // Um owned.json posto na pasta antiga não passa a ser de confiança; restos de gravações também não vão
                 var src3 = Path.Combine(tmp, "dados3");
                 Directory.CreateDirectory(src3);
                 foreach (var f in new[] { "owned.json", "running.flag", "settings.json.tmp", "settings.json.broken-20261101-120000", "settings.json", "settings.json.prev" })
@@ -314,7 +314,7 @@ static class SecurityTests
                 var got3 = Directory.GetFiles(dst3).Select(Path.GetFileName).OrderBy(f => f).ToList();
                 check("Instalar: owned.json, running.flag, .tmp e .broken ficam de fora", got3.SequenceEqual(new[] { "settings.json", "settings.json.prev" }), string.Join(", ", got3));
 
-                // Revisão: uma cópia cortada a meio (.partial) não conta como SRT_Dados feito; com SRT_Dados no destino, fica o de lá
+                // Uma cópia cortada a meio (.partial) não conta como SRT_Dados feito; com SRT_Dados no destino, fica o de lá
                 var from4 = Path.Combine(tmp, "orig4");
                 var to4 = Path.Combine(tmp, "dest4");
                 Directory.CreateDirectory(Path.Combine(from4, "SRT_Dados"));
@@ -329,7 +329,7 @@ static class SecurityTests
                 try { Installer.InstallData(from4, to4); } catch (IOException ex) { msg4 = ex.Message; }
                 check("Instalar: SRT_Dados no destino que outros podem mudar não é aceite, diz o que fazer", msg4.Contains("moved there instead of copied"), msg4);
 
-                // Segunda revisão (C1): como admin ao lado de um exe que outros mudam (--restore em Downloads), nada se escreve no SRT_Dados
+                // Como admin ao lado de um exe que outros mudam (--restore em Downloads), nada se escreve no SRT_Dados
                 var logFile = Paths.File("registo.log");
                 var before = File.Exists(logFile) ? new FileInfo(logFile).Length : -1;
                 Paths.ReadOnly = true;
@@ -375,7 +375,7 @@ static class SecurityTests
                 check("Mensagens: só outra cópia aberta não é limpo", SRT.App.RestoredText(null, true).Title == "Network not fully restored");
             }
 
-            // G1: como admin, a app não arranca de uma pasta que um programa sem admin pode mudar (Downloads, Ambiente de trabalho)
+            // Como admin, a app não arranca de uma pasta que um programa sem admin pode mudar (Downloads, Ambiente de trabalho)
             {
                 var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
                 var why = SRT.Program.FolderProblem(tmp, Path.Combine(tmp, "SRT_Dados"));
@@ -387,7 +387,7 @@ static class SecurityTests
                 check("Pasta: SRT_Dados movido (do utilizador) recusado", whyData != null && whyData.Contains(data) && whyData.Contains("moved instead of copied"), whyData);
             }
 
-            // G4: as variáveis do runtime que carregam código (profiler, porta de diagnóstico, outro GC) nunca chegam à cópia que corre
+            // As variáveis do runtime que carregam código (profiler, porta de diagnóstico, outro GC) nunca chegam à cópia que corre
             {
                 var names = new[] { "CORECLR_ENABLE_PROFILING", "CORECLR_PROFILER", "CORECLR_PROFILER_PATH_64", "COR_PROFILER", "COMPlus_GCName", "DOTNET_DiagnosticPorts",
                     "dotnet_EnableDiagnostics", "DOTNET_BUNDLE_EXTRACT_BASE_DIR", "PATH", "CORECLRX", "TEMP" };
@@ -403,7 +403,7 @@ static class SecurityTests
                     && psi.Environment.ContainsKey("DOTNET_BUNDLE_EXTRACT_BASE_DIR") && psi.Environment.ContainsKey("PATH"));
             }
 
-            // G2: nada se escreve através de uma junção ou de um hard link (o processo é admin)
+            // Nada se escreve através de uma junção ou de um hard link (o processo é admin)
             {
                 var target = Path.Combine(tmp, "alvo");
                 Directory.CreateDirectory(target);
@@ -431,7 +431,7 @@ static class SecurityTests
                 check("Links: Store.Save normal continua", !Throws(() => Store.Save(Path.Combine(tmp, "ok.json"), new { a = 1 })) && File.Exists(Path.Combine(tmp, "ok.json")));
             }
 
-            // G2: o zip do ADB não escreve através de uma junção em platform-tools nem para fora da pasta
+            // O zip do ADB não escreve através de uma junção em platform-tools nem para fora da pasta
             {
                 var zip = Path.Combine(tmp, "pt.zip");
                 using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
@@ -453,7 +453,7 @@ static class SecurityTests
                 check("ADB: entrada do zip para fora da pasta recusada", Throws(() => Adb.Extract(slip, to)) && !File.Exists(Path.Combine(tmp, "fora.txt")));
             }
 
-            // P1.5 (beta.8): o signatário do ADB é lido campo a campo (O=Google LLC e C=US), não por texto
+            // O signatário do ADB é lido campo a campo (O=Google LLC e C=US), não por texto
             {
                 bool G(string dn) => Adb.IsGoogleSubject(new System.Security.Cryptography.X509Certificates.X500DistinguishedName(dn));
                 check("ADB: o nome real do certificado da Google passa", G("CN=Google LLC, O=Google LLC, L=Mountain View, S=California, C=US, SERIALNUMBER=3582691"));
@@ -469,7 +469,7 @@ static class SecurityTests
                 check("ADB: um ficheiro sem assinatura não passa", !Adb.IsGoogleSigned(Path.Combine(tmp, "normal.txt")));
             }
 
-            // G2: o owned.json só manda apagar rotas com a forma das da app
+            // O owned.json só manda apagar rotas com a forma das da app
             {
                 var st = new Guard.OwnedState
                 {
@@ -485,7 +485,7 @@ static class SecurityTests
                 check("owned.json: métrica num índice real fica", Guard.Trusted(new Guard.OwnedState { MetricIf = 17 }, out _).MetricIf == 17);
             }
 
-            // G5: o ipwho.is nunca é perguntado pela ligação de casa sobre o IP do telemóvel
+            // O ipwho.is nunca é perguntado pela ligação de casa sobre o IP do telemóvel
             {
                 check("ipwho.is: sem ligação indicada, nada é perguntado", Net.Lookup("203.0.113.99", -1).GetAwaiter().GetResult() == null);
                 check("ipwho.is: por uma placa que o Windows não usaria, nada é perguntado", Net.Lookup("203.0.113.98", 999_999).GetAwaiter().GetResult() == null);

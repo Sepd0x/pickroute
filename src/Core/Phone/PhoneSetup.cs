@@ -100,7 +100,7 @@ public static class PhoneUsb
     }
 
     /// <summary>
-    /// pnputil's arguments to restart the iPhone's USB device: the same as unplugging the cable and plugging it back in (9 nov.: after
+    /// pnputil's arguments to restart the iPhone's USB device: the same as unplugging the cable and plugging it back in (after
     /// Airplane Mode the iPhone's hotspot over USB didn't come back by itself; this brought it back at once). Null for any other ID.
     /// </summary>
     public static string RestartArgs(string instanceId) => instanceId != null && AppleWhole.IsMatch(instanceId) ? $"/restart-device \"{instanceId}\"" : null;
@@ -108,7 +108,7 @@ public static class PhoneUsb
     /// <summary>
     /// Windows has Apple's network driver for the iPhone's Personal Hotspot over USB (netaapl64.inf, "Apple Mobile Device Ethernet").
     /// Windows Update only brings Apple's plain USB driver: the network one comes with the Apple Devices app (or iTunes). Without it the
-    /// iPhone shows up on USB but no network adapter ever appears (9 nov., on the owner's PC).
+    /// iPhone shows up on USB but no network adapter ever appears.
     /// </summary>
     public static bool AppleNetDriver()
     {
@@ -178,7 +178,7 @@ public sealed record PhoneSetupState
     /// <summary>Apple's network driver is installed (<see cref="PhoneUsb.AppleNetDriver"/>). Only read for an iPhone.</summary>
     public bool AppleDriver { get; init; } = true;
     /// <summary>
-    /// The phone already shares its connection with the PC, but not the way the app is set to use (9 nov.: "it's on in the phone but
+    /// The phone already shares its connection with the PC, but not the way the app is set to use ("it's on in the phone but
     /// the app doesn't see it"): the PC is on the phone's Wi-Fi hotspot, or the app is pinned to another adapter. Null = nothing to offer.
     /// </summary>
     public ConnectionOffer Offer { get; init; }
@@ -186,19 +186,19 @@ public sealed record PhoneSetupState
     public string AdbFailed { get; init; }
     /// <summary>The PC is on the phone's mobile data: the phone tool waits for Install instead of downloading by itself.</summary>
     public bool AdbWaits { get; init; }
-    /// <summary>24 Nov: the PC has a Wi-Fi adapter (a desktop often has none: then the hotspot isn't offered).</summary>
+    /// <summary>The PC has a Wi-Fi adapter (a desktop often has none: then the hotspot isn't offered).</summary>
     public bool PcWifi { get; init; } = true;
-    /// <summary>24 Nov: Use the hotspot was pressed in this Phone setup (no cable): the steps wait for the PC to join the phone's hotspot.</summary>
+    /// <summary>Use the hotspot was pressed in this Phone setup (no cable): the steps wait for the PC to join the phone's hotspot.</summary>
     public bool HotspotAsked { get; init; }
     /// <summary>
-    /// 24 Nov: the Wi-Fi network the PC joined after Use the hotspot was pressed (null = none yet). Only a network that changed
+    /// The Wi-Fi network the PC joined after Use the hotspot was pressed (null = none yet). Only a network that changed
     /// counts: a laptop already on the home Wi-Fi is never offered its own router as the phone.
     /// </summary>
     public string WifiJoined { get; init; }
-    /// <summary>24 Nov: the PC's Wi-Fi is connected but Windows hides its name (Location off), so it can't be confirmed here.</summary>
+    /// <summary>The PC's Wi-Fi is connected but Windows hides its name (Location off), so it can't be confirmed here.</summary>
     public bool WifiNameHidden { get; init; }
     /// <summary>
-    /// 25 Nov: a hotspot is picked but the PC isn't on it now: what is wrong, as the row says it
+    /// A hotspot is picked but the PC isn't on it now: what is wrong, as the row says it
     /// (<see cref="PhoneSetup.HotspotProblemText"/>). Null = the PC is on it, or no hotspot is picked.
     /// </summary>
     public string HotspotProblem { get; init; }
@@ -272,7 +272,7 @@ public static class PhoneSetup
 
     /// <summary>
     /// Steps the app does itself (after asking, when it changes the phone). The rest is one thing for you to do. The cable row's Use the
-    /// hotspot (24 Nov) is a second way, not the step done by the app, so NoUsb stays out.
+    /// hotspot is a second way, not the step done by the app, so NoUsb stays out.
     /// </summary>
     public static bool AppDoes(PhoneStep step) => step is PhoneStep.NoAdbTool or PhoneStep.Unauthorized or PhoneStep.TetherOff or PhoneStep.WifiOn or PhoneStep.PcOnPhone;
 
@@ -291,7 +291,7 @@ public static class PhoneSetup
         "Settings > Network & internet > Hotspot & tethering. Turn on USB tethering.", true);
 
     /// <summary>
-    /// Brand paths (beta.11, fix 3 of the simulated users). Only the verified ones reach the screen: a path nobody followed on a
+    /// Brand paths. Only the verified ones reach the screen: a path nobody followed on a
     /// real phone is worse than the generic one. Xiaomi and Motorola are written down to check on a real phone first.
     /// </summary>
     public static readonly MenuPaths[] BrandPaths =
@@ -321,7 +321,7 @@ public static class PhoneSetup
         "1. " + Loc.T(p.BuildNumber) + "\n2. " + Loc.T(p.DevOptions) + "\n3. " + Loc.T("Unplug the cable and plug it back in. On the phone, tap Allow.")
         + (p.Brand == null ? "\n" + Loc.T(SearchHint) : "");
 
-    /// <summary>Why the step is worth it, and what the app does with it (4 nov.: the simulated users quit here, scared or lost).</summary>
+    /// <summary>Why the step is worth it, and what the app does with it (without it, people quit here, scared or lost).</summary>
     public const string UsbDebuggingWhy = "Needed for Change IP. After this, the app does the rest.";
     public const string UsbDebuggingSafe = "The app only switches mobile data, Wi-Fi and USB tethering on the phone, and installs nothing there. You can turn USB debugging off later.";
 
@@ -348,7 +348,7 @@ public static class PhoneSetup
     public enum StepState { Ok, Todo, Waiting }
 
     /// <summary>One line of the Phone setup panel: what it checks, how it is now, and the button when the app can do it (null = you do it).</summary>
-    /// <remarks>Quiet (24 Nov): the button is a second way, drawn grey (Use the hotspot on the cable row), not the step's main one.</remarks>
+    /// <remarks>Quiet: the button is a second way, drawn grey (Use the hotspot on the cable row), not the step's main one.</remarks>
     public sealed record SetupItem(PhoneStep Step, string Title, StepState State, string Detail, string Action, bool Quiet = false);
 
     /// <summary>
@@ -360,13 +360,13 @@ public static class PhoneSetup
     public static bool Plugged(PhoneSetupState s) => s.AdbState is "device" or "unauthorized" or "offline" || s.Usb.Seen || s.Tethered;
 
     /// <summary>
-    /// 24 Nov: Use the hotspot was pressed and there is still no cable: the PC is joining the phone's hotspot. A cable plugged in wins
+    /// Use the hotspot was pressed and there is still no cable: the PC is joining the phone's hotspot. A cable plugged in wins
     /// (the rows and the buttons go back to the cable's), and so does a hotspot already picked.
     /// </summary>
     public static bool HotspotPending(PhoneSetupState s) => s.HotspotAsked && !Plugged(s) && !s.Hotspot && s.PcWifi;
 
     /// <summary>
-    /// 25 Nov: why the picked hotspot isn't the connection right now (null = it is, or none is picked). With a hotspot saved and the
+    /// Why the picked hotspot isn't the connection right now (null = it is, or none is picked). With a hotspot saved and the
     /// PC off it (the phone turned its hotspot off, the laptop went back to the home Wi-Fi) the panel said the hotspot was ready,
     /// and Turn on protection sent you back to the same panel. <paramref name="problem"/>: what Net.PickEgress found (the PC's
     /// Wi-Fi on another network, or its name hidden by Windows); null when the Wi-Fi isn't connected to anything.
@@ -375,7 +375,7 @@ public static class PhoneSetup
         !hotspot || connected ? null : problem ?? Loc.F("The PC's Wi-Fi is not connected to the hotspot \"{0}\".", ssid);
 
     /// <summary>
-    /// 25 Nov: the hotspot is picked and the PC isn't on it: joining it again is the step to do. Not while the phone's USB
+    /// The hotspot is picked and the PC isn't on it: joining it again is the step to do. Not while the phone's USB
     /// connection is up and the app can switch to it (that row, Use it, is the shorter way).
     /// </summary>
     public static bool HotspotAway(PhoneSetupState s) => s.Hotspot && s.HotspotProblem != null && s.Offer is not { CanUse: true };
@@ -393,10 +393,10 @@ public static class PhoneSetup
         var onlyChangeIp = (s.Hotspot || asked) && !plugged;
         var list = new List<SetupItem>
         {
-            // 24 Nov: on the hotspot (picked, or being joined) the phone tool is only for Change IP: it waits instead of being the step
+            // On the hotspot (picked, or being joined) the phone tool is only for Change IP: it waits instead of being the step
             // to do, so the hotspot never stops behind a download, a failed one, or Install on mobile data
             (!s.AdbTool || s.AdbState == null) && onlyChangeIp ? new(PhoneStep.NoAdbTool, Loc.T(Texts.AdbTitle), StepState.Waiting, Loc.T(Texts.HotspotOnlyChangeIp), null)
-            // 10 Nov: Phone setup downloads it by itself (one new user left here twice); it waits for Install only on mobile data
+            // Phone setup downloads it by itself (people left here when they had to press Install); it waits for Install only on mobile data
             : !s.AdbTool && s.AdbFailed != null ? new(PhoneStep.NoAdbTool, Loc.T(Texts.AdbTitle), StepState.Todo, Texts.AdbFailed(s.AdbFailed), Loc.T(Texts.AdbTryAgain))
             : !s.AdbTool && s.AdbWaits ? new(PhoneStep.NoAdbTool, Loc.T(Texts.AdbTitle), StepState.Todo, Loc.T(Texts.AdbOnMobileData), Loc.T(Texts.AdbInstall))
             : !s.AdbTool ? new(PhoneStep.NoAdbTool, Loc.T(Texts.AdbTitle), StepState.Todo, Loc.T(Texts.AdbStarting), null)
@@ -405,17 +405,17 @@ public static class PhoneSetup
 
             s.Usb.Problem is int code ? new(PhoneStep.UsbDriverError, Loc.T("USB cable"), StepState.Todo, Advice(PhoneStep.UsbDriverError, code, samsung), null)
             : plugged ? new(PhoneStep.NoUsb, Loc.T("USB cable"), StepState.Ok, model != null && adb ? Loc.F("{0} plugged in", model) : Loc.T("Phone plugged in"), null)
-            // 25 Nov: the same while the hotspot is being joined (that case had a sentence of its own that was never on screen: a row
+            // The same while the hotspot is being joined (that case had a sentence of its own that was never on screen: a row
             // that isn't the step to do only shows its title)
             : s.Hotspot || asked ? new(PhoneStep.NoUsb, Loc.T("USB cable"), StepState.Waiting, Loc.T("You use the hotspot: the cable is only needed for Change IP."), null)
-            // 24 Nov: the hotspot from the first second, as a quiet button (the cable stays the main way: Change IP needs it)
+            // The hotspot from the first second, as a quiet button (the cable stays the main way: Change IP needs it)
             : s.PcWifi ? new(PhoneStep.NoUsb, Loc.T("USB cable"), StepState.Todo, Loc.T(Texts.CableTodo) + "\n" + Loc.T(Texts.CableHotspot), Loc.T(Texts.HotspotUse), true)
             : new(PhoneStep.NoUsb, Loc.T("USB cable"), StepState.Todo, Loc.T(Texts.CableTodo) + "\n" + Loc.T(Texts.CableNoWifi), null),
 
             inAdb ? new(PhoneStep.NoUsbDebugging, Loc.T("USB debugging"), StepState.Ok, Loc.T("On"), null)
             : onlyChangeIp ? new(PhoneStep.NoUsbDebugging, Loc.T("USB debugging"), StepState.Waiting, Loc.T(Texts.HotspotOnlyChangeIp), null)
             : !plugged || s.AdbState == null || !s.AdbTool ? new(PhoneStep.NoUsbDebugging, Loc.T("USB debugging"), StepState.Waiting, Loc.T("Checked once the phone is plugged in."), null)
-            // 10 Nov: the steps themselves are drawn under the list, per brand (Texts.Guides); the row keeps why and what happens
+            // The steps themselves are drawn under the list, per brand (Texts.Guides); the row keeps why and what happens
             : new(PhoneStep.NoUsbDebugging, Loc.T("USB debugging"), StepState.Todo, Loc.T(Texts.DebugTodo)
                 + (samsung ? "\n" + Loc.T("Still not found? Install \"Samsung USB Driver for Mobile Phones\" from Samsung's website.") : ""), null),
 
@@ -425,12 +425,12 @@ public static class PhoneSetup
             : onlyChangeIp ? new(PhoneStep.Unauthorized, Loc.T("Allowed on this PC"), StepState.Waiting, Loc.T(Texts.HotspotOnlyChangeIp), null)
             : new(PhoneStep.Unauthorized, Loc.T("Allowed on this PC"), StepState.Waiting, Loc.T("Your phone will ask \"Allow USB debugging?\". Tap Allow."), null),
 
-            // 25 Nov: the picked hotspot with the PC off it is the step to do (it was green, and the panel said "ready")
+            // The picked hotspot with the PC off it is the step to do (it was green, and the panel said "ready")
             away ? new(PhoneStep.TetherOff, Loc.T("Connection"), StepState.Todo, s.HotspotProblem + "\n" + Loc.T(Texts.HotspotTodo), Loc.T(Texts.HotspotWifiList))
             : s.Hotspot && s.HotspotProblem == null ? new(PhoneStep.TetherOff, Loc.T("Connection"), StepState.Ok, ssid != null ? Loc.F("The phone's hotspot ({0})", ssid) : Loc.T("The phone's hotspot"), null)
-            // 24 Nov, after Use the hotspot: join it in Windows' Wi-Fi list, then confirm the network the PC moved to
+            // After Use the hotspot: join it in Windows' Wi-Fi list, then confirm the network the PC moved to
             : asked && s.WifiJoined != null ? new(PhoneStep.TetherOff, Loc.T("Connection"), StepState.Todo, Texts.HotspotSeen(s.WifiJoined), Loc.T(Texts.HotspotItsPhone))
-            // 25 Nov: the Location text no longer takes the place of what to do with the hotspot (it came up 2 s after the click)
+            // The Location text no longer takes the place of what to do with the hotspot (it came up 2 s after the click)
             : asked && s.WifiNameHidden ? new(PhoneStep.TetherOff, Loc.T("Connection"), StepState.Todo, Loc.T(Net.SsidLocationText) + "\n" + Loc.T(Texts.HotspotTodo), Loc.T(Texts.HotspotWifiList))
             : asked ? new(PhoneStep.TetherOff, Loc.T("Connection"), StepState.Todo, Loc.T(Texts.HotspotTodo) + "\n" + Loc.T(Texts.HotspotAlready), Loc.T(Texts.HotspotWifiList))
             : s.Tethered ? new(PhoneStep.TetherOff, Loc.T("USB tethering"), StepState.Ok, Loc.T("On"), null)
@@ -465,7 +465,7 @@ public static class PhoneSetup
     public const string IphoneBringBack = "On the iPhone, open Settings > Personal Hotspot and leave that screen open. Still nothing after 10 seconds? Unplug the cable and plug it back in.";
 
     /// <summary>
-    /// The iPhone's own steps (beta.11): no ADB (Android only). The driver (the app installs Apple's when it is missing, 9 nov.), the
+    /// The iPhone's own steps (beta.11): no ADB (Android only). The driver (the app installs Apple's when it is missing), the
     /// cable, Trust, Personal Hotspot. An iPhone's hotspot always shares mobile data, never Wi-Fi, so there is no Wi-Fi step. Without
     /// Apple's network driver the iPhone never trusts or shares anything the PC can see, so the rows after it wait for it.
     /// </summary>
@@ -490,7 +490,7 @@ public static class PhoneSetup
             : plugged ? new(PhoneStep.Unauthorized, Loc.T("Trust this computer"), StepState.Todo, Loc.T("Unlock the iPhone. If it asks \"Trust This Computer?\", tap Trust and enter your passcode.") + "\n" + Loc.T("No question?") + " " + Loc.T(IphoneBringBack), null)
             : new(PhoneStep.Unauthorized, Loc.T("Trust this computer"), StepState.Waiting, Loc.T("The iPhone asks once it is plugged in."), null),
 
-            // 25 Nov: the same as the Android rows: the picked hotspot with the PC off it is the step to do
+            // The same as the Android rows: the picked hotspot with the PC off it is the step to do
             HotspotAway(s) ? new(PhoneStep.TetherOff, Loc.T("Connection"), StepState.Todo, s.HotspotProblem + "\n" + Loc.T(Texts.HotspotTodo), Loc.T(Texts.HotspotWifiList))
             : s.Hotspot ? new(PhoneStep.TetherOff, Loc.T("Connection"), StepState.Ok, ssid != null ? Loc.F("The iPhone's hotspot ({0})", ssid) : Loc.T("The iPhone's hotspot"), null)
             : s.Tethered ? new(PhoneStep.TetherOff, Loc.T("Personal Hotspot"), StepState.Ok, Loc.T("On, through the cable (mobile data)"), null)
@@ -516,7 +516,7 @@ public static class PhoneSetup
     }
 
     /// <summary>
-    /// The guide to draw for the phone on USB (10 Nov): Samsung by its vendor or its model (SM-…), Xiaomi (Redmi and POCO share its
+    /// The guide to draw for the phone on USB: Samsung by its vendor or its model (SM-…), Xiaomi (Redmi and POCO share its
     /// vendor ID), Google for a Pixel; anything else gets the generic steps. <paramref name="picked"/>: the brand pressed in the guide.
     /// </summary>
     public static Texts.UsbGuide GuideFor(string vendor, string model, string picked = null)
@@ -533,7 +533,7 @@ public static class PhoneSetup
     public static string SeenBrand(string vendor, string model) => GuideFor(vendor, model) is { Brand: not "other" } g ? g.Brand : null;
 
     /// <summary>
-    /// What the step to do now says while it lasts (10 Nov, the cable and the Allow question, where the new users stopped): the
+    /// What the step to do now says while it lasts (the cable and the Allow question, where new users stop): the
     /// cable step says what the app is looking at every 2 s and, after a while, what to try next, including the hotspot when there
     /// is no data cable; USB debugging and Allow add what to do when the phone doesn't answer.
     /// </summary>
@@ -560,7 +560,7 @@ public static class PhoneSetup
     public static string StepKey(IReadOnlyList<SetupItem> steps) => Current(steps) is { } now ? Key(now.Step) : "done";
 
     /// <summary>
-    /// A step's name in the usage counts (Setup_ clicks, phone_setup_ and phone_left_). 25 Nov: the Connection row of the hotspot
+    /// A step's name in the usage counts (Setup_ clicks, phone_setup_ and phone_left_). The Connection row of the hotspot
     /// (being joined after Use the hotspot, or picked with the PC off it) has its own name: it shares PhoneStep.TetherOff with USB
     /// tethering, and under that step's name the stats read it as stopped at USB tethering, for someone who never had a cable.
     /// </summary>
@@ -574,7 +574,7 @@ public static class PhoneSetup
     public static string CountKey(IReadOnlyList<SetupItem> steps, PhoneSetupState s) => Current(steps) is { } now ? CountKey(now.Step, s) : "done";
 
     /// <summary>
-    /// The usage counts when Phone setup closes (beta.11, dashboard v4 "where people get stuck"): the step when it was opened
+    /// The usage counts when Phone setup closes (the stats dashboard's "where people get stuck"): the step when it was opened
     /// (phone_setup_, as before) and the step when it was closed (phone_left_, new), so the stats show where people give up.
     /// </summary>
     public static string[] ClosedCounts(string atOpen, string atClose) =>

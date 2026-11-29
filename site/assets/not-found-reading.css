@@ -11,7 +11,7 @@
 }
 @media (max-width:380px){.top{gap:.5rem}.brand{font-size:.9rem;gap:.4rem}.btn.sm{padding-inline:.7rem}}
 
-/* 27 Nov.: the header's menu (site-menu.css), as on the home and the guides: the home's parts and the languages */
+/* the header's menu (site-menu.css), as on the home and the guides: the home's parts and the languages */
 /* over the page (both were z-index 1, and the page came later: the open menu showed the 404 through it) */
 .top{z-index:5}
 .top nav{display:flex;align-items:center;gap:.5rem;flex:none}

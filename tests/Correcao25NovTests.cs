@@ -5,8 +5,8 @@ using System.Windows.Controls;
 using SRT;
 using SRT.Core;
 
-// 25 nov.: a revisão independente do primeiro arranque e do Phone setup (publish/plano-1-0-0/revisao-25nov-usabilidade.md) antes da
-// 1.0.0. Cada achado corrigido tem aqui o seu teste, que falhava antes da correção. Os números são os do relatório.
+// O primeiro arranque e o Phone setup: a página de arranque, o hotspot guardado, a lista de Wi-Fi, os contadores, o download do
+// ADB, o menu da bandeja e as medidas da visita e do Phone setup nas 5 línguas. Cada teste falhava antes da correção.
 static class Correcao25NovTests
 {
     static string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo(), "src" }.Concat(p).ToArray()));
@@ -37,126 +37,126 @@ static class Correcao25NovTests
         MedidaDoPhoneSetup(check);
     }
 
-    // 1: a página de arranque escolhe-se antes de a janela aparecer, e depois disso nada tira o utilizador da página em que clicou
+    // A página de arranque escolhe-se antes de a janela aparecer, e depois disso nada tira o utilizador da página em que clicou
     static void Arranque(Action<string, bool, string> check)
     {
         var main = Src("MainWindow.xaml.cs");
         var ctor = main[main.IndexOf("public MainWindow(", StringComparison.Ordinal)..main.IndexOf("static ICollectionView CollectionViewSourceFor", StringComparison.Ordinal)];
         int pick = ctor.IndexOf("PickStartPage();", StringComparison.Ordinal), shown = ctor.IndexOf("ContentRendered +=", StringComparison.Ordinal),
             hook = ctor.IndexOf("TelemetryHook();", StringComparison.Ordinal), stats = ctor.IndexOf("Telemetry.Start(", StringComparison.Ordinal);
-        check("Correção 1: a página de arranque é escolhida no construtor, antes de a janela aparecer", pick > 0 && pick < shown, $"{pick} {shown}");
-        check("Correção 1: e antes de as estatísticas lerem o ecrã aberto (o salto contava como \"1.º ecrã escolhido\")", pick > stats && pick < hook, $"{stats} {pick} {hook}");
+        check("Arranque: a página de arranque é escolhida no construtor, antes de a janela aparecer", pick > 0 && pick < shown, $"{pick} {shown}");
+        check("Arranque: e antes de as estatísticas lerem o ecrã aberto (o salto contava como \"1.º ecrã escolhido\")", pick > stats && pick < hook, $"{stats} {pick} {hook}");
         var startup = main[main.IndexOf("async Task Startup()", StringComparison.Ordinal)..main.IndexOf("void OnPowerModeChanged", StringComparison.Ordinal)];
-        check("Correção 1: depois do primeiro await do arranque nada muda de página", !Regex.IsMatch(startup, @"Nav\w+\.IsChecked\s*=\s*true"), "");
+        check("Arranque: depois do primeiro await do arranque nada muda de página", !Regex.IsMatch(startup, @"Nav\w+\.IsChecked\s*=\s*true"), "");
         var start = Src("Views", "MainWindow.Start.cs");
-        check("Correção 1: Later fecha as portas e deixa a página onde o utilizador está", !Regex.IsMatch(Body(start, "void DoorLater_Click"), @"Nav\w+\.IsChecked\s*=\s*true"), "");
+        check("Arranque: Later fecha as portas e deixa a página onde o utilizador está", !Regex.IsMatch(Body(start, "void DoorLater_Click"), @"Nav\w+\.IsChecked\s*=\s*true"), "");
 
         // A nota de Regions espera pelas portas desde antes de a janela aparecer (o temporizador delas só começa depois da 1.ª sincronização)
-        check("Correção 1: as portas vão abrir neste arranque: nunca vistas, sem telemóvel, fora do demo e da build de gravação",
+        check("Arranque: as portas vão abrir neste arranque: nunca vistas, sem telemóvel, fora do demo e da build de gravação",
             MainWindow.DoorsDue(false, false, false, false) && !MainWindow.DoorsDue(true, false, false, false) && !MainWindow.DoorsDue(false, true, false, false)
             && !MainWindow.DoorsDue(false, false, true, false) && !MainWindow.DoorsDue(false, false, false, true), "");
         var pickBody = Body(start, "void PickStartPage()");
-        check("Correção 1: as portas por abrir ficam marcadas antes de a página ser escolhida (a nota de Regions não se gasta atrás delas)",
+        check("Arranque: as portas por abrir ficam marcadas antes de a página ser escolhida (a nota de Regions não se gasta atrás delas)",
             pickBody.IndexOf("_doorsDue = DoorsDue(", StringComparison.Ordinal) is var due && due > 0 && due < pickBody.IndexOf("NavRegions.IsChecked = true", StringComparison.Ordinal), "");
         var tour = Src("Views", "MainWindow.Tour.cs");
-        check("Correção 1: a marca sai quando as portas abrem ou a espera de 2 min desiste",
+        check("Arranque: a marca sai quando as portas abrem ou a espera de 2 min desiste",
             Body(start, "void OpenDoors()").Contains("_doorsDue = false;") && Body(tour, "void StartTourWhenFree()").Contains("_tourWait.Stop(); _doorsDue = false; return;"), "");
 
         // A janela aberta em Regions mede os pings sozinha: a lista e a 1.ª sincronização acabam por qualquer ordem
         var t = new DateTime(2026, 11, 25, 12, 0, 0);
-        check("Correção 1: aberta em Regions, os pings medem-se quando a página está à vista e a lista foi lida",
+        check("Arranque: aberta em Regions, os pings medem-se quando a página está à vista e a lista foi lida",
             MainWindow.RegionsPingDue(true, true, DateTime.MinValue, t) && !MainWindow.RegionsPingDue(false, true, DateTime.MinValue, t)
             && !MainWindow.RegionsPingDue(true, false, DateTime.MinValue, t), "");
-        check("Correção 1: uma vez só (não outra vez dentro de 2 minutos)", !MainWindow.RegionsPingDue(true, true, t.AddSeconds(-30), t) && MainWindow.RegionsPingDue(true, true, t.AddMinutes(-3), t), "");
+        check("Arranque: uma vez só (não outra vez dentro de 2 minutos)", !MainWindow.RegionsPingDue(true, true, t.AddSeconds(-30), t) && MainWindow.RegionsPingDue(true, true, t.AddMinutes(-3), t), "");
         var regions = Src("Views", "MainWindow.Regions.cs");
-        check("Correção 1: pedidos quando a lista acaba de ser lida e quando a 1.ª sincronização acaba",
+        check("Arranque: pedidos quando a lista acaba de ser lida e quando a 1.ª sincronização acaba",
             Body(regions, "async void PageRegions_Loaded").Contains("PingRegionsAtStart();") && startup.Contains("PingRegionsAtStart();"), "");
     }
 
-    // 2: com um hotspot guardado e o PC fora dele, o Phone setup diz o que falta em vez de "ready"
+    // Com um hotspot guardado e o PC fora dele, o Phone setup diz o que falta em vez de "ready"
     static void HotspotGuardado(Action<string, bool, string> check)
     {
         var why = PhoneSetup.HotspotProblemText(true, false, null, "Galaxy A54");
-        check("Correção 2: o que falta: o Wi-Fi do PC não está no hotspot guardado (ou o que o Windows diz da rede em que está)",
+        check("Hotspot guardado: o que falta: o Wi-Fi do PC não está no hotspot guardado (ou o que o Windows diz da rede em que está)",
             why == "The PC's Wi-Fi is not connected to the hotspot \"Galaxy A54\"." && PhoneSetup.HotspotProblemText(true, false, "on Casa", "Galaxy A54") == "on Casa", why);
-        check("Correção 2: nada a dizer com o PC no hotspot, ou sem hotspot escolhido",
+        check("Hotspot guardado: nada a dizer com o PC no hotspot, ou sem hotspot escolhido",
             PhoneSetup.HotspotProblemText(true, true, "x", "Galaxy A54") == null && PhoneSetup.HotspotProblemText(false, false, "x", null) == null, "");
 
         var saved = new PhoneSetupState { AdbTool = true, AdbState = "none", Hotspot = true };
         var away = saved with { HotspotProblem = why };
         var steps = PhoneSetup.Steps(away, ssid: "Galaxy A54");
         var now = PhoneSetup.Current(steps);
-        check("Correção 2: fora do hotspot guardado, a ligação é o passo a fazer, com a lista de Wi-Fi",
+        check("Hotspot guardado: fora do hotspot guardado, a ligação é o passo a fazer, com a lista de Wi-Fi",
             now?.Step == PhoneStep.TetherOff && now.Title == "Connection" && now.Detail.StartsWith(why) && now.Detail.Contains(Texts.HotspotTodo) && now.Action == Texts.HotspotWifiList, now?.Detail);
         var summary = MainWindow.SetupSummaryText(steps, now, true, false);
-        check("Correção 2: o resumo já não diz \"ready\" nem manda ligar a proteção", !summary.Contains(Texts.HotspotReady) && !summary.Contains("Turn on protection") && summary.Contains("Next: Connection"), summary);
-        check("Correção 2: e o painel acaba só com Close (sem Turn on protection)", MainWindow.SetupEnd(now == null, false, false) == ("Close", false, false), "");
-        check("Correção 2: as linhas do cabo e da depuração continuam só à espera (para o Change IP)",
+        check("Hotspot guardado: o resumo já não diz \"ready\" nem manda ligar a proteção", !summary.Contains(Texts.HotspotReady) && !summary.Contains("Turn on protection") && summary.Contains("Next: Connection"), summary);
+        check("Hotspot guardado: e o painel acaba só com Close (sem Turn on protection)", MainWindow.SetupEnd(now == null, false, false) == ("Close", false, false), "");
+        check("Hotspot guardado: as linhas do cabo e da depuração continuam só à espera (para o Change IP)",
             steps.Where(i => i.Step is PhoneStep.NoAdbTool or PhoneStep.NoUsb or PhoneStep.NoUsbDebugging or PhoneStep.Unauthorized).All(i => i.State != PhoneSetup.StepState.Todo), "");
         var back = PhoneSetup.Steps(saved, ssid: "Galaxy A54");
-        check("Correção 2: com o PC no hotspot fica como era (pronto)", PhoneSetup.Current(back) == null
+        check("Hotspot guardado: com o PC no hotspot fica como era (pronto)", PhoneSetup.Current(back) == null
             && MainWindow.SetupSummaryText(back, null, true, false).StartsWith(Texts.HotspotReady) && MainWindow.SetupEnd(true, false, false) == ("Close", false, true), "");
 
         var cable = PhoneSetup.Current(PhoneSetup.Steps(new PhoneSetupState { AdbTool = true, AdbState = "device", Hotspot = true, HotspotProblem = why }));
-        check("Correção 2: com o cabo ligado e o hotspot escolhido, o botão é a lista de Wi-Fi, não o tethering", cable?.Step == PhoneStep.TetherOff && cable.Action == Texts.HotspotWifiList, cable?.Action);
+        check("Hotspot guardado: com o cabo ligado e o hotspot escolhido, o botão é a lista de Wi-Fi, não o tethering", cable?.Step == PhoneStep.TetherOff && cable.Action == Texts.HotspotWifiList, cable?.Action);
         var offer = away with { Offer = new ConnectionOffer(null, null, "On, but the app is set to another connection.", true) };
         var use = PhoneSetup.Current(PhoneSetup.Steps(offer));
-        check("Correção 2: se o telemóvel já partilha pelo cabo, o caminho mais curto ganha (Use it)", !PhoneSetup.HotspotAway(offer) && use?.Step == PhoneStep.TetherOff && use.Action == "Use it", use?.Action);
+        check("Hotspot guardado: se o telemóvel já partilha pelo cabo, o caminho mais curto ganha (Use it)", !PhoneSetup.HotspotAway(offer) && use?.Step == PhoneStep.TetherOff && use.Action == "Use it", use?.Action);
 
         var iphone = new PhoneSetupState { Iphone = true, Hotspot = true };
         var iNow = PhoneSetup.Current(PhoneSetup.Steps(iphone with { HotspotProblem = why }, ssid: "iPhone de Ana"));
-        check("Correção 2: no iPhone por hotspot o mesmo: a ligação é o passo a fazer",
+        check("Hotspot guardado: no iPhone por hotspot o mesmo: a ligação é o passo a fazer",
             iNow?.Step == PhoneStep.TetherOff && iNow.Detail.StartsWith(why) && iNow.Action == Texts.HotspotWifiList && PhoneSetup.Current(PhoneSetup.Steps(iphone)) == null, iNow?.Detail);
 
         var phone = Src("Views", "MainWindow.Phone.cs");
-        check("Correção 2: o painel lê se o PC está mesmo no hotspot guardado",
+        check("Hotspot guardado: o painel lê se o PC está mesmo no hotspot guardado",
             phone.Contains("Net.PickEgress(adapters, _s.EgressAdapterId, _s.EgressSsid, out var linkProblem)")
             && phone.Contains("HotspotProblem = PhoneSetup.HotspotProblemText(hotspot, phone != null, linkProblem, _s.EgressSsid)"), "");
         var click = Body(phone, "async void SetupAction_Click");
         int awayCase = click.IndexOf("case PhoneStep.TetherOff when _setupState != null && PhoneSetup.HotspotAway(_setupState):", StringComparison.Ordinal),
             tether = click.IndexOf("case PhoneStep.TetherOff:", StringComparison.Ordinal);
-        check("Correção 2: o botão abre a lista de Wi-Fi (antes de chegar ao caso do tethering por USB)",
+        check("Hotspot guardado: o botão abre a lista de Wi-Fi (antes de chegar ao caso do tethering por USB)",
             awayCase > 0 && awayCase < tether && click[awayCase..tether].Contains("OpenWifiList();"), $"{awayCase} {tether}");
     }
 
-    // 3: a lista de Wi-Fi e a Store abrem pelo Explorer, sem os direitos de administrador da app
+    // A lista de Wi-Fi e a Store abrem pelo Explorer, sem os direitos de administrador da app
     static void ListaWifi(Action<string, bool, string> check)
     {
         var phone = Src("Views", "MainWindow.Phone.cs");
-        check("Correção 3: o Phone setup não abre nenhuma ligação com os direitos de administrador", !phone.Contains("UseShellExecute = true") && !phone.Contains("Process.Start("), "");
-        check("Correção 3: a lista de Wi-Fi vai pelo Explorer, como o resto da app",
+        check("Lista de Wi-Fi: o Phone setup não abre nenhuma ligação com os direitos de administrador", !phone.Contains("UseShellExecute = true") && !phone.Contains("Process.Start("), "");
+        check("Lista de Wi-Fi: a lista de Wi-Fi vai pelo Explorer, como o resto da app",
             Body(phone, "void OpenWifiList()").Contains("OpenFirst(WifiListLinks, link => ShellLaunch.OpenAsUser(link, \"\", null)"), "");
-        check("Correção 3: primeiro a lista do Windows, depois a página das Definições", MainWindow.WifiListLinks.SequenceEqual(new[] { "ms-availablenetworks:", "ms-settings:network-wifi" }), "");
+        check("Lista de Wi-Fi: primeiro a lista do Windows, depois a página das Definições", MainWindow.WifiListLinks.SequenceEqual(new[] { "ms-availablenetworks:", "ms-settings:network-wifi" }), "");
 
         var tried = new List<string>();
         var failed = new List<string>();
         var first = MainWindow.OpenFirst(MainWindow.WifiListLinks, l => { tried.Add(l); return null; }, (l, w) => failed.Add(l));
-        check("Correção 3: se a lista abre, não se tenta mais nada", first && tried.SequenceEqual(new[] { "ms-availablenetworks:" }) && failed.Count == 0, string.Join(",", tried));
+        check("Lista de Wi-Fi: se a lista abre, não se tenta mais nada", first && tried.SequenceEqual(new[] { "ms-availablenetworks:" }) && failed.Count == 0, string.Join(",", tried));
         tried.Clear();
         var second = MainWindow.OpenFirst(MainWindow.WifiListLinks, l => { tried.Add(l); return l.StartsWith("ms-available") ? "no" : null; }, (l, w) => failed.Add(l + "=" + w));
-        check("Correção 3: se a lista falha, abre a página das Definições e o motivo fica dito",
+        check("Lista de Wi-Fi: se a lista falha, abre a página das Definições e o motivo fica dito",
             second && tried.Count == 2 && failed.SequenceEqual(new[] { "ms-availablenetworks:=no" }), string.Join(",", failed));
         failed.Clear();
         var none = MainWindow.OpenFirst(MainWindow.WifiListLinks, _ => "Explorer's desktop isn't running", (l, w) => failed.Add(l));
-        check("Correção 3: se as duas falham, diz que falhou (a app explica como lá chegar à mão)", !none && failed.Count == 2
+        check("Lista de Wi-Fi: se as duas falham, diz que falhou (a app explica como lá chegar à mão)", !none && failed.Count == 2
             && Body(phone, "void OpenWifiList()").Contains("Toast(Loc.T(\"Open the Wi-Fi list from the network icon on the taskbar and connect to the phone's hotspot.\"), false);"), "");
         const string byHand = "Open the Wi-Fi list from the network icon on the taskbar and connect to the phone's hotspot.";
-        check("Correção 3: esse recurso está nas 4 línguas", Langs.All(c => Loc.Load(c).ContainsKey(byHand)), "");
+        check("Lista de Wi-Fi: esse recurso está nas 4 línguas", Langs.All(c => Loc.Load(c).ContainsKey(byHand)), "");
     }
 
-    // 4: o que é novo tem o seu próprio nome nas estatísticas, e o que a dashboard já lê continua com o seu
+    // O que é novo tem o seu próprio nome nas estatísticas, e o que a dashboard já lê continua com o seu
     static void Contadores(Action<string, bool, string> check)
     {
         var hook = Src("Views", "MainWindow.Telemetry.cs");
         var heat = hook[hook.IndexOf("Telemetry.HeatFrom(this", StringComparison.Ordinal)..];
         heat = heat[..heat.IndexOf(';')];
-        check("Correção 4: os cliques nas portas e na visita não vão para o mapa de calor da página por baixo",
+        check("Contadores: os cliques nas portas e na visita não vão para o mapa de calor da página por baixo",
             heat.Contains("StartPane.Visibility") && heat.Contains("TourPane.Visibility") && heat.Contains("SetupPane") && heat.Contains("Dialog.Visibility"), heat);
 
         // "Set up the phone" no botão do topo: o clique continua TurnOn_Click (o nome do handler), o contador próprio distingue-o
-        check("Correção 4: Set up the phone tem o seu contador; Turn on protection não o conta",
+        check("Contadores: Set up the phone tem o seu contador; Turn on protection não o conta",
             MainWindow.TurnOnPress(phoneKnown: false) == (true, "phone_btn_setup") && MainWindow.TurnOnPress(phoneKnown: true) == (false, null), "");
-        check("Correção 4: o nome passa no formato, é por instalação (phone_*) e não se confunde com um passo do Phone setup",
+        check("Contadores: o nome passa no formato, é por instalação (phone_*) e não se confunde com um passo do Phone setup",
             CounterName.IsMatch(MainWindow.SetUpPhoneCount) && MainWindow.SetUpPhoneCount.StartsWith("phone_")
             && !MainWindow.SetUpPhoneCount.StartsWith("phone_setup_") && !MainWindow.SetUpPhoneCount.StartsWith("phone_left_")
             && File.ReadAllText(Path.Combine(SecurityTests.Repo(), "worker", "stats", "src", "api.js")).Contains("'phone_*'"), MainWindow.SetUpPhoneCount);
@@ -165,65 +165,65 @@ static class Correcao25NovTests
         var asked = new PhoneSetupState { AdbTool = true, AdbState = "none", HotspotAsked = true };
         var away = new PhoneSetupState { AdbTool = true, AdbState = "none", Hotspot = true, HotspotProblem = "x" };
         var usb = new PhoneSetupState { AdbTool = true, AdbState = "device" };
-        check("Correção 4: Wi-Fi list e It's the phone contam como Setup_hotspot, não Setup_tetheroff",
+        check("Contadores: Wi-Fi list e It's the phone contam como Setup_hotspot, não Setup_tetheroff",
             PhoneSetup.CountKey(PhoneStep.TetherOff, asked) == "hotspot" && PhoneSetup.CountKey(PhoneStep.TetherOff, asked with { WifiJoined = "Galaxy A54" }) == "hotspot"
             && PhoneSetup.CountKey(PhoneStep.TetherOff, away) == "hotspot"
             && Src("Views", "MainWindow.Phone.cs").Contains("Telemetry.Click(\"Setup_\" + PhoneSetup.CountKey(step, _setupState));"), "");
-        check("Correção 4: quem sai à espera do hotspot conta como phone_left_hotspot",
+        check("Contadores: quem sai à espera do hotspot conta como phone_left_hotspot",
             PhoneSetup.CountKey(PhoneSetup.Steps(asked), asked) == "hotspot" && PhoneSetup.CountKey(PhoneSetup.Steps(away), away) == "hotspot"
             && PhoneSetup.ClosedCounts("nousb", PhoneSetup.CountKey(PhoneSetup.Steps(asked), asked)).SequenceEqual(new[] { "phone_setup_nousb", "phone_left_hotspot" })
             && CounterName.IsMatch("phone_left_hotspot") && CounterName.IsMatch("Setup_hotspot"), "");
-        check("Correção 4: o tethering por USB continua tetheroff (o que a dashboard lê não mudou de nome)",
+        check("Contadores: o tethering por USB continua tetheroff (o que a dashboard lê não mudou de nome)",
             PhoneSetup.CountKey(PhoneStep.TetherOff, usb) == "tetheroff" && PhoneSetup.CountKey(PhoneSetup.Steps(usb), usb) == "tetheroff"
             && PhoneSetup.CountKey(PhoneStep.TetherOff, null) == "tetheroff" && PhoneSetup.CountKey(PhoneStep.NoUsb, asked) == "nousb"
             && PhoneSetup.CountKey(PhoneSetup.Steps(new PhoneSetupState { AdbTool = true, AdbState = "none", Hotspot = true }), null) == "done", "");
-        check("Correção 4: com o cabo ligado a meio volta a ser o passo do cabo", PhoneSetup.CountKey(PhoneStep.TetherOff, asked with { AdbState = "device" }) == "tetheroff", "");
+        check("Contadores: com o cabo ligado a meio volta a ser o passo do cabo", PhoneSetup.CountKey(PhoneStep.TetherOff, asked with { AdbState = "device" }) == "tetheroff", "");
         var show = Body(Src("Views", "MainWindow.Phone.cs"), "void ShowSetup(PhoneSetupState st)");
-        check("Correção 4: o painel conta com esse nome ao abrir e ao fechar, e o tempo do passo continua pelo nome antigo",
+        check("Contadores: o painel conta com esse nome ao abrir e ao fechar, e o tempo do passo continua pelo nome antigo",
             show.Contains("_setupFirstTodo ??= PhoneSetup.CountKey(steps, st);") && show.Contains("_setupLeft = PhoneSetup.CountKey(steps, st);") && show.Contains("var key = PhoneSetup.StepKey(steps);"), "");
 
         // O menu da área de notificação: a linha nova tem a sua chave, Tray_on continua a ser ligar a proteção
         var noPhoneYet = MainWindow.TrayLayout("x", on: false, phone: true, phoneKnown: false);
         var command = Body(Src("Views", "MainWindow.Tray.cs"), "void TrayCommand(string key)");
         int does = command.IndexOf("key = TrayDoes(key, PhoneKnown);", StringComparison.Ordinal), counted = command.IndexOf("Telemetry.Click(\"Tray_\" + key);", StringComparison.Ordinal);
-        check("Correção 4: no menu, Set up the phone conta como Tray_setup e Turn on protection continua Tray_on",
+        check("Contadores: no menu, Set up the phone conta como Tray_setup e Turn on protection continua Tray_on",
             noPhoneYet.Any(l => l.Key == "setup") && noPhoneYet.All(l => l.Key != "on") && MainWindow.TrayLayout("x", false, true).Any(l => l.Key == "on")
             && does > 0 && does < counted, $"{does} {counted}");
 
         // tour_shown continua a ser "a visita abriu"; quem viu o início é tour_door_shown
-        check("Correção 4: a visita e as portas contam cada uma com o seu nome",
+        check("Contadores: a visita e as portas contam cada uma com o seu nome",
             Src("Views", "MainWindow.Tour.cs").Contains("Telemetry.Count(auto ? \"tour_shown\" : \"tour_again\");") && Src("Views", "MainWindow.Start.cs").Contains("Telemetry.Count(\"tour_door_shown\");"), "");
     }
 
-    // 7: com a Localização do Windows desligada, a linha continua a dizer o que fazer com o hotspot
+    // Com a Localização do Windows desligada, a linha continua a dizer o que fazer com o hotspot
     static void Localizacao(Action<string, bool, string> check)
     {
         var asked = new PhoneSetupState { AdbTool = true, AdbState = "none", HotspotAsked = true, WifiNameHidden = true };
         var row = PhoneSetup.Current(PhoneSetup.Steps(asked));
-        check("Correção 7: nome escondido pelo Windows: a Localização e, a seguir, o que fazer com o hotspot",
+        check("Localização: nome escondido pelo Windows: a Localização e, a seguir, o que fazer com o hotspot",
             row?.Step == PhoneStep.TetherOff && row.Detail.StartsWith(Net.SsidLocationText) && row.Detail.Contains(Texts.HotspotTodo) && row.Action == Texts.HotspotWifiList, row?.Detail);
     }
 
-    // 8: um texto que nunca aparecia sai do código e das 4 tabelas
+    // Um texto que nunca aparecia sai do código e das 4 tabelas
     static void TextoDoCabo(Action<string, bool, string> check)
     {
         const string dead = "Plugging it in also works";
         var left = Langs.Where(c => Src("Lang", c + ".json").Contains(dead)).ToList();
-        check("Correção 8: \"Plugging it in also works\" nunca aparecia: saiu do código e das 4 línguas", !Src("Texts.cs").Contains(dead) && left.Count == 0, string.Join(",", left));
+        check("Texto do cabo: \"Plugging it in also works\" nunca aparecia: saiu do código e das 4 línguas", !Src("Texts.cs").Contains(dead) && left.Count == 0, string.Join(",", left));
         var cable = PhoneSetup.Steps(new PhoneSetupState { AdbTool = true, AdbState = "none", HotspotAsked = true }).First(i => i.Step == PhoneStep.NoUsb);
-        check("Correção 8: à espera do hotspot a linha do cabo espera, com o texto do hotspot que já existia",
+        check("Texto do cabo: à espera do hotspot a linha do cabo espera, com o texto do hotspot que já existia",
             cable.State == PhoneSetup.StepState.Waiting && cable.Detail == "You use the hotspot: the cable is only needed for Change IP.", cable.Detail);
     }
 
-    // 9: um download do ADB que fica pendurado (o Wi-Fi do PC mudou para o hotspot a meio) desiste, e o painel volta a ler
+    // Um download do ADB que fica pendurado (o Wi-Fi do PC mudou para o hotspot a meio) desiste, e o painel volta a ler
     static void Download(Action<string, bool, string> check)
     {
         Exception stuck = null;
         var sw = System.Diagnostics.Stopwatch.StartNew();
         try { Adb.CopyWithProgress(new SlowStream(int.MaxValue, 0, Timeout.InfiniteTimeSpan), new MemoryStream(), null, null, null, TimeSpan.FromMilliseconds(300)).GetAwaiter().GetResult(); }
         catch (Exception ex) { stuck = ex; }
-        check("Correção 9: sem receber nada, a cópia desiste ao fim do limite", stuck is OperationCanceledException && sw.Elapsed < TimeSpan.FromSeconds(10), $"{stuck?.GetType().Name} {sw.ElapsedMilliseconds} ms");
-        check("Correção 9: e o Phone setup diz que demorou de mais, com Try again", MainWindow.AdbErrorText(stuck ?? new Exception()) == "it took too long"
+        check("Download do ADB: sem receber nada, a cópia desiste ao fim do limite", stuck is OperationCanceledException && sw.Elapsed < TimeSpan.FromSeconds(10), $"{stuck?.GetType().Name} {sw.ElapsedMilliseconds} ms");
+        check("Download do ADB: e o Phone setup diz que demorou de mais, com Try again", MainWindow.AdbErrorText(stuck ?? new Exception()) == "it took too long"
             && MainWindow.AdbErrorText(new TaskCanceledException()) == "it took too long", MainWindow.AdbErrorText(stuck ?? new Exception()));
 
         // Lento mas vivo: 8 leituras de 150 ms (1,2 s ao todo) passam com um limite de 1 s, contado de novo a cada leitura
@@ -231,8 +231,8 @@ static class Correcao25NovTests
         Exception slow = null;
         try { Adb.CopyWithProgress(new SlowStream(8, 1000, TimeSpan.FromMilliseconds(150)), to, 8000, null, null, TimeSpan.FromSeconds(1)).GetAwaiter().GetResult(); }
         catch (Exception ex) { slow = ex; }
-        check("Correção 9: um download lento mas vivo acaba (o limite é por leitura, não pelo total)", slow == null && to.Length == 8000, $"{slow?.GetType().Name} {to.Length}");
-        check("Correção 9: o download do ADB usa esse limite (30 s)", Adb.DownloadStall == TimeSpan.FromSeconds(30)
+        check("Download do ADB: um download lento mas vivo acaba (o limite é por leitura, não pelo total)", slow == null && to.Length == 8000, $"{slow?.GetType().Name} {to.Length}");
+        check("Download do ADB: o download do ADB usa esse limite (30 s)", Adb.DownloadStall == TimeSpan.FromSeconds(30)
             && Src("Core", "Phone", "Adb.cs").Contains("await CopyWithProgress(from, to, total, progress, percent, DownloadStall);"), "");
     }
 
@@ -343,7 +343,7 @@ static class Correcao25NovTests
     // A janela mínima (MinWidth e MinHeight do MainWindow.xaml), e o que fica para as caixas por baixo da linha de 3 px e da barra de título de 40 px
     const double WinW = 1020, WinH = 660, PaneH = WinH - 43;
 
-    // C4 (24 nov.): a medida que tinha ficado prometida. A caixa da visita nas 5 paragens, nas 5 línguas e com as palavras 40 % mais
+    // A caixa da visita nas 5 paragens, nas 5 línguas e com as palavras 40 % mais
     // longas: nada sai dos 360 px, nenhum botão nem o "5 de 5" fica cortado, e a caixa cabe na janela mínima.
     static void MedidaDaVisita(Action<string, bool, string> check)
     {
@@ -353,9 +353,9 @@ static class Correcao25NovTests
             var (bad, height) = TourProblems(xaml, i, pseudo);
             return ((i + 1).ToString(), bad, height);
         }));
-        check("Medida C4: a caixa da visita desenha-se nas 5 paragens, nas 5 línguas e no pseudo", err == null && drawn == Texts.Tour.Length * (Loc.Codes.Length + 1) && tallest > 80,
+        check("Medida da visita: a caixa da visita desenha-se nas 5 paragens, nas 5 línguas e no pseudo", err == null && drawn == Texts.Tour.Length * (Loc.Codes.Length + 1) && tallest > 80,
             $"{drawn} desenhadas, a mais alta {tallest:0} px {err?.Message}");
-        check("Medida C4: nada sai da caixa de 360 px, nenhum botão nem o \"5 de 5\" fica cortado, e cabe na janela de 1020x660", err == null && problems.Count == 0,
+        check("Medida da visita: nada sai da caixa de 360 px, nenhum botão nem o \"5 de 5\" fica cortado, e cabe na janela de 1020x660", err == null && problems.Count == 0,
             problems.Count + ": " + string.Join(" | ", problems.Take(6)));
     }
 
@@ -398,7 +398,7 @@ static class Correcao25NovTests
         return (bad, whole.ActualHeight);
     }
 
-    // O Phone setup não tem scroll, e as linhas do hotspot ficaram mais compridas (achados 2 e 7): o painel desenha-se nos estados com
+    // O Phone setup não tem scroll, e as linhas do hotspot ficaram mais compridas: o painel desenha-se nos estados com
     // mais texto, nas 5 línguas e no pseudo, e tem de caber na janela mínima sem cortar o texto do passo nem os botões.
     static void MedidaDoPhoneSetup(Action<string, bool, string> check)
     {
@@ -465,7 +465,7 @@ static class Correcao25NovTests
                 if (c is Button b) { if (Cut("o botão " + b.Content, b, whole) is string cut) bad.Add(cut); continue; }
                 // Os títulos das linhas (a coluna de 150 px, sem mudança de linha) ficam de fora: três já vinham cortados de antes
                 // (es "Wi-Fi del teléfono desactivado" 166 px, e no iPhone es "Confiar en esta computadora" 158 px e ru 164 px).
-                // Corrigir é mexer no XAML e refazer as capturas: está no relatório desta correção, para o coordenador.
+                // Corrigir é mexer no XAML e refazer as capturas.
                 if (c is TextBlock { Text.Length: > 0 } title && Grid.GetColumn(title) == 1 && title.FontWeight == FontWeights.SemiBold) continue;
                 if (c is TextBlock { Text.Length: > 0 } tb) { texts++; if (Cut("o texto \"" + tb.Text[..Math.Min(24, tb.Text.Length)] + "\"", tb, whole) is string cut) bad.Add(cut); }
                 Walk(c);
@@ -477,30 +477,30 @@ static class Correcao25NovTests
         return (bad, whole.ActualHeight);
     }
 
-    // 10: o menu da área de notificação diz o que faz, e a regra do fim do Phone setup está no DESIGN.md
+    // O menu da área de notificação diz o que faz, e a regra do fim do Phone setup está no DESIGN.md
     static void Bandeja(Action<string, bool, string> check)
     {
         var noPhoneYet = MainWindow.TrayLayout("Protection off", on: false, phone: true, phoneKnown: false);
-        check("Correção 10: sem telemóvel visto, a linha do menu diz Set up the phone (abria o Phone setup a dizer Turn on protection)",
+        check("Bandeja: sem telemóvel visto, a linha do menu diz Set up the phone (abria o Phone setup a dizer Turn on protection)",
             noPhoneYet.Any(l => l.Key == "setup" && l.Text == Texts.SetUpPhone && l.Enabled) && noPhoneYet.All(l => l.Text != "Turn on protection"), "");
         var keys = noPhoneYet.Where(l => l.Key != null).Select(l => l.Key).ToList();
-        check("Correção 10: no mesmo sítio do menu, logo a seguir ao Open", keys.SequenceEqual(new[] { "state", "open", "setup", "switch", "changeip", "regions", "quit" }), string.Join(",", keys));
-        check("Correção 10: com telemóvel visto, Turn on protection como antes",
+        check("Bandeja: no mesmo sítio do menu, logo a seguir ao Open", keys.SequenceEqual(new[] { "state", "open", "setup", "switch", "changeip", "regions", "quit" }), string.Join(",", keys));
+        check("Bandeja: com telemóvel visto, Turn on protection como antes",
             MainWindow.TrayLayout("x", false, true, phoneKnown: true).Any(l => l.Key == "on" && l.Text == "Turn on protection" && l.Enabled), "");
-        check("Correção 10: com a proteção ligada desliga-a, com ou sem telemóvel visto",
+        check("Bandeja: com a proteção ligada desliga-a, com ou sem telemóvel visto",
             MainWindow.TrayLayout("x", true, true, phoneKnown: false).Any(l => l.Key == "off" && l.Text == "Turn off protection") && MainWindow.TrayLayout("x", true, true, phoneKnown: false).All(l => l.Key != "setup"), "");
-        check("Correção 10: em No phone a linha fica como era, cinzenta (não há nada para ligar nem configurar)",
+        check("Bandeja: em No phone a linha fica como era, cinzenta (não há nada para ligar nem configurar)",
             MainWindow.TrayLayout("x", false, false, phoneKnown: false).Any(l => l.Key == "on" && l.Text == "Turn on protection" && !l.Enabled), "");
         var ran = new List<string>();
         MainWindow.TrayItems("x", false, true, ran.Add, phoneKnown: false).First(i => i.Text == Texts.SetUpPhone).Run();
-        check("Correção 10: a linha corre o comando setup, que abre o Phone setup", ran.SequenceEqual(new[] { "setup" }) && MainWindow.TrayDoes("setup", false) == "setup", string.Join(",", ran));
-        check("Correção 10: o texto da linha está nas 4 línguas", Langs.All(c => Loc.Load(c).ContainsKey(Texts.SetUpPhone)), "");
-        check("Correção 10: o menu lê se já houve telemóvel de cada vez que abre",
+        check("Bandeja: a linha corre o comando setup, que abre o Phone setup", ran.SequenceEqual(new[] { "setup" }) && MainWindow.TrayDoes("setup", false) == "setup", string.Join(",", ran));
+        check("Bandeja: o texto da linha está nas 4 línguas", Langs.All(c => Loc.Load(c).ContainsKey(Texts.SetUpPhone)), "");
+        check("Bandeja: o menu lê se já houve telemóvel de cada vez que abre",
             Src("Views", "MainWindow.Tray.cs").Contains("return TrayItems(SideState.Text, _protOn && !_s.NoPhone, !_s.NoPhone, TrayCommand, _quickName, PhoneKnown"), "");
 
         var design = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "docs", "DESIGN.md"));
-        check("Correção 10: o DESIGN.md tem a regra do fim do Phone setup (Close cinzento e Turn on protection azul)",
+        check("Bandeja: o DESIGN.md tem a regra do fim do Phone setup (Close cinzento e Turn on protection azul)",
             design.Contains("How Phone setup ends") && design.Contains("`SetupTurnOnBtn`"), "");
-        check("Correção 10: e a regra da página de arranque (escolhida antes de a janela aparecer; só um clique a muda)", design.Contains("The page never changes by itself") && design.Contains("`PickStartPage`"), "");
+        check("Bandeja: e a regra da página de arranque (escolhida antes de a janela aparecer; só um clique a muda)", design.Contains("The page never changes by itself") && design.Contains("`PickStartPage`"), "");
     }
 }

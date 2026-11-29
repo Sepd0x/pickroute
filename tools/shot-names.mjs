@@ -1,5 +1,5 @@
 // The app's screenshots on the website under names that say what they show, for image search and the AIs that take their
-// pictures from it (27 Nov. 2026: Bing Images had none of ours; ChatGPT put another app's picture under our name).
+// pictures from it (Bing Images had none of ours; an AI answer put another app's picture under our name).
 // docs/screenshots/<page>.png stays the one file tools/shots.mjs makes. The Pages workflow publishes it under both names:
 // img/<page>.png (the app tour and old links use it) and img/<named>.png, each with its WebP. The pages use the named one.
 //

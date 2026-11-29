@@ -1,5 +1,5 @@
-# Builds the app when a v* tag is pushed, signs a build provenance attestation for it and attaches it, as Pickroute.exe, with its
-# SHA-256 to a DRAFT release of that tag. From 1.1.0 the release carries only Pickroute.exe (the owner, 28 Nov.: the old name
+﻿# Builds the app when a v* tag is pushed, signs a build provenance attestation for it and attaches it, as Pickroute.exe, with its
+# SHA-256 to a DRAFT release of that tag. From 1.1.0 the release carries only Pickroute.exe (the old name
 # CS2IPChanger.exe confused people downloading; 1.0.1 was the last with both). 1.0.0 and newer update from Pickroute.exe; the betas
 # up to beta.14 open the release page and are downloaded by hand. The build's own file is still CS2IPChanger.exe (the installed
 # name doesn't change), so it is renamed here. The app only installs an update whose

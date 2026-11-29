@@ -202,16 +202,16 @@ public static class Adb
 
     /// <summary>
     /// Who may write to a folder the app runs from as admin: Administrators, SYSTEM, TrustedInstaller and CREATOR OWNER (which only
-    /// stands for the owner, already one of those). Audit 26 nov. (A6): anyone else counts as a writer without admin rights. Before,
+    /// stands for the folder's owner, already one of those). Anyone else counts as a writer without admin rights. Before,
     /// only Users, Authenticated Users, Everyone, INTERACTIVE and you did, so a local or domain group given write rights passed.
-    /// OWNER RIGHTS counts as trusted: it is the owner, already checked to be Administrators, SYSTEM or TrustedInstaller.
+    /// OWNER RIGHTS counts as trusted: it is the folder's owner, already checked to be Administrators, SYSTEM or TrustedInstaller.
     /// </summary>
     public static bool TrustedWriter(SecurityIdentifier who) =>
         who != null && (who == Admins || who == SystemSid || who == TrustedInstaller || who == CreatorOwner || who == OwnerRights);
 
     /// <summary>
     /// Programs without admin rights can change the folder: a link, owned by someone other than Administrators, SYSTEM or TrustedInstaller
-    /// (the owner can rewrite the permissions), or write rights for anyone else (<see cref="TrustedWriter"/>: Users, Everyone, you,
+    /// (an owner can rewrite the permissions), or write rights for anyone else (<see cref="TrustedWriter"/>: Users, Everyone, you,
     /// another group). C:\Program Files\CS2 IP Changer passes (TrustedInstaller, SYSTEM, Administrators; CREATOR OWNER is inherit-only).
     /// </summary>
     public static bool UsersCanWrite(string d)
@@ -309,7 +309,7 @@ public static class Adb
         var zip = Paths.NoLink(Path.Combine(Paths.Data, "platform-tools.zip"));
         using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(3) })
         {
-            // Read as it arrives, so Phone setup shows how far it is (10 Nov: one new user left Phone setup at this step twice)
+            // Read as it arrives, so Phone setup shows how far it is (with no progress, people left Phone setup at this step)
             progress?.Report(SRT.Texts.AdbDownloading(0, null));
             using var res = await http.GetAsync(PlatformToolsUrl, HttpCompletionOption.ResponseHeadersRead);
             res.EnsureSuccessStatusCode();
@@ -326,7 +326,7 @@ public static class Adb
     }
 
     /// <summary>
-    /// How long the download may go without a single byte before it gives up (25 Nov). The 3 minutes of the request only cover the
+    /// How long the download may go without a single byte before it gives up. The 3 minutes of the request only cover the
     /// wait for the answer's first line: a connection left hanging after that (the PC's Wi-Fi moved to the phone's hotspot half way)
     /// kept Phone setup on "Downloading" for good, and it reads nothing else while a download runs.
     /// </summary>
@@ -411,7 +411,7 @@ public static class Adb
     static readonly System.Text.RegularExpressions.Regex SerialArg = new(@"(?:^|\s)-s\s+(\S+)", System.Text.RegularExpressions.RegexOptions.Compiled);
 
     /// <summary>
-    /// adb's answer without the phone's serial number (B-02, 13 nov.): an error ("device 'R58M…' not found") or a timeout repeats the
+    /// adb's answer without the phone's serial number: an error ("device 'R58M…' not found") or a timeout repeats the
     /// "-s SERIAL" it was given, and from there it reached the Phone box, a toast, the Log and the bug report. The app never shows it.
     /// </summary>
     public static string MaskSerial(string output, string args)
@@ -430,7 +430,7 @@ public static class Adb
     /// <summary><see cref="Cycle"/>'s answer when the phone went away before the command (nothing changed on the phone).</summary>
     public const string Gone = "The phone isn't connected any more (the cable or USB debugging dropped).";
 
-    /// <summary>On exit, and when the phone features are turned off (second audit of 1.1.0, E4): an adb server started by the app runs
+    /// <summary>On exit, and when the phone features are turned off: an adb server started by the app runs
     /// with its admin rights, keeps the adb folder locked and keeps watching USB, so it is stopped. One the app never talked to (Android
     /// Studio's, say) is left alone. Once stopped it isn't stopped again until the app runs adb again.</summary>
     public static void KillOwnServer()
@@ -473,8 +473,8 @@ public static class Adb
     }
 
     /// <summary>
-    /// sys.usb.state with USB tethering on: "rndis,adb" on most phones, "ncm,adb" on newer ones (9 nov.: a user had tethering on and
-    /// the app only looked for rndis).
+    /// sys.usb.state with USB tethering on: "rndis,adb" on most phones, "ncm,adb" on newer ones (looking only for rndis
+    /// missed tethering that was on).
     /// </summary>
     public static bool TetherInUsbState(string state) =>
         System.Text.RegularExpressions.Regex.IsMatch(state ?? "", @"(^|[,\s])(rndis|ncm)([,\s]|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
@@ -534,7 +534,7 @@ public static class Adb
     }
 
     /// <summary>
-    /// The Wi-Fi only, for the 2 s check in a match (29 nov.): one light shell to the phone already seen, without "adb devices" and
+    /// The Wi-Fi only, for the 2 s check in a match: one light shell to the phone already seen, without "adb devices" and
     /// without the model, carrier, network and battery (those stay as the last full read had them; the 10 s tick reads them again).
     /// Null when the answer isn't one (the cable came out, an adb error, a timeout): the caller then does the full <see cref="Status"/>.
     /// </summary>
@@ -555,7 +555,7 @@ public static class Adb
 
     /// <summary>
     /// The status shell's answer. With no "---" it isn't the answer (an adb error, a timeout: the cable came out between "adb devices"
-    /// and this): nothing is read from it, so an error never shows as the phone's model (B-02), and the Wi-Fi is unknown (kept as before).
+    /// and this): nothing is read from it, so an error never shows as the phone's model, and the Wi-Fi is unknown (kept as before).
     /// </summary>
     public static PhoneInfo ParseStatus(string serial, string state, string output)
     {
@@ -678,7 +678,7 @@ public static class Adb
 
     /// <summary>
     /// What the app turns on and off so the phone shares mobile data: Wi-Fi off (not on the hotspot, it would stop it), and mobile data
-    /// on unless the phone says it is on (7 nov.: a phone that came with data off lost Wi-Fi and was left with no internet, stuck on
+    /// on unless the phone says it is on (a phone that came with data off lost Wi-Fi and was left with no internet, stuck on
     /// "Checking the phone's IP…"). "svc data enable" changes nothing when data is already on, so an unknown state turns it on too.
     /// </summary>
     public static (bool WifiOff, bool DataOn) PhoneNetSteps(bool wifiOn, bool? dataOn, bool hotspot) => (wifiOn && !hotspot, dataOn != true);

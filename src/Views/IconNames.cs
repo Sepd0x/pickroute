@@ -6,7 +6,7 @@ using System.Windows.Data;
 namespace SRT;
 
 /// <summary>
-/// 27 Nov: a button that shows only an icon (a Segoe Fluent glyph as its content: Minimize, Close, Copy IP, Delete snapshot...)
+/// A button that shows only an icon (a Segoe Fluent glyph as its content: Minimize, Close, Copy IP, Delete snapshot...)
 /// told Narrator and other screen readers the icon's private character, so they said nothing useful. Such a button now takes its
 /// tooltip as its name for them, bound so a tooltip the code changes later (rows or cards) follows. A name set in the XAML wins.
 /// </summary>

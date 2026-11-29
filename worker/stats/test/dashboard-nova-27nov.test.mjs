@@ -1,4 +1,4 @@
-// 27 Nov. 2026 (the owner: "a dashboard também continua desatualizada"): the owner's page for "more users". The two doors side by
+// The dashboard page, to see where people are lost: the two doors side by
 // side, the stuck note that no longer says "after Protected" when nobody plugged a phone in, the whole way from the site to coming
 // back, the site's pages, languages and countries, and the visits with no referrer named for what they are. Nothing the page had
 // is taken out. Run with the rest: node --test "worker/stats/test/*.test.mjs"
@@ -13,7 +13,7 @@ const NOW = Date.parse('2026-11-20T15:30:00Z');
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const brief = async (DB) => clone(await briefOf(DB, { G: null, L: null, now: NOW }));
 const day = (d) => new Date(NOW - d * 864e5).toISOString().slice(0, 10);
-// The 19 Nov. case: everyone picked regions or nothing, nobody plugged a phone in
+// A real case: everyone picked regions or nothing, nobody plugged a phone in
 const regionsOnly = () => seed([
   [9, 1, 'none', { first_start: 1, regions_blocked: 2, m_valve: 1 }],
   [9, 2, 'none', { first_start: 1, regions_blocked: 2 }],
@@ -30,7 +30,7 @@ const withSite = (DB) => {
   return DB;
 };
 
-test('owner page: the two doors are side by side, each with its own steps, and nothing of the old list is lost', async () => {
+test('dashboard page: the two doors are side by side, each with its own steps, and nothing of the old list is lost', async () => {
   const H = buildHome({ B: await brief(regionsOnly()), G: null, L: null });
   const j = H.journey;
   assert.deepEqual(j.groups.map((g) => g.title), ['Pelas regiões', 'Pelo telemóvel']);
@@ -42,7 +42,7 @@ test('owner page: the two doors are side by side, each with its own steps, and n
   assert.deepEqual(j.steps.map((s) => s.id), ['first_start', 'phone_seen', 'protected', 'regions', 'played']);
 });
 
-test('owner page: with nobody on the phone the note no longer says they stopped "after Protected"', async () => {
+test('dashboard page: with nobody on the phone the note no longer says they stopped "after Protected"', async () => {
   const H = buildHome({ B: await brief(regionsOnly()), G: null, L: null });
   assert.ok(!/depois de ligar a proteção e antes de jogar/.test(H.journey.note), H.journey.note);
   assert.match(H.journey.note, /As regiões ficam bloqueadas com a app fechada/);
@@ -50,7 +50,7 @@ test('owner page: with nobody on the phone the note no longer says they stopped 
   assert.ok(!/\.\./.test(H.journey.text), 'no double full stop after a date like "12 nov."');
 });
 
-test('owner page: the way from the site to coming back, three blocks never divided by each other', async () => {
+test('dashboard page: the way from the site to coming back, three blocks never divided by each other', async () => {
   const H = buildHome({ B: await brief(withSite(regionsOnly())), G: null, L: null });
   const p = H.path;
   assert.deepEqual(p.before.map((x) => x.label), ['Visitas ao site', 'Cliques em Download', 'Downloads da app', 'Instalações novas']);
@@ -63,7 +63,7 @@ test('owner page: the way from the site to coming back, three blocks never divid
   assert.match(p.lines.join(' '), /1 de 5 abriram a app e não escolheram regiões nem ligaram o telemóvel/);
 });
 
-test('owner page: the pages that bring people, their language, and the countries, over the 7 complete days', async () => {
+test('dashboard page: the pages that bring people, their language, and the countries, over the 7 complete days', async () => {
   const B = await brief(withSite(regionsOnly()));
   assert.deepEqual(B.acquisition.top_site_pages_d7.map((r) => [r.page, r.views, r.download_clicks]), [['/cs2-region-picker/', 30, 4], ['/tr/cs2-region-picker/', 12, 0], ['/', 8, 1]]);
   assert.deepEqual(B.acquisition.top_site_countries_d7.map((r) => [r.country, r.n]), [['TR', 42], ['RU', 8]]);
@@ -74,7 +74,7 @@ test('owner page: the pages that bring people, their language, and the countries
   assert.equal(Math.round(100 * H.countries.reduce((a, x) => a + x.share, 0)), 100);
 });
 
-test('owner page: languages and country shares come from every visit of the 7 days, not only the 10 biggest pages and countries', async () => {
+test('dashboard page: languages and country shares come from every visit of the 7 days, not only the 10 biggest pages and countries', async () => {
   const DB = regionsOnly();
   const S = DB.raw.prepare('INSERT INTO site (day, page, ref, country, event, n) VALUES (?, ?, ?, ?, ?, ?)');
   // 12 English pages with 20 visits each from 12 countries, then 5 Turkish and 3 Russian pages with 2 visits each from Turkey
@@ -96,7 +96,7 @@ test('owner page: languages and country shares come from every visit of the 7 da
   assert.ok(H.countries.reduce((a, x) => a + x.share, 0) < 1, 'six countries of thirteen are not 100%');
 });
 
-test('owner page: no site table means no pages block and no made-up zeros', async () => {
+test('dashboard page: no site table means no pages block and no made-up zeros', async () => {
   const B = await brief(regionsOnly());
   B.acquisition.top_site_pages_d7 = null; B.acquisition.top_site_countries_d7 = null;
   const H = buildHome({ B, G: null, L: null });
@@ -114,7 +114,7 @@ test('names: a visit with no referrer is not called "direct", search engines and
   assert.equal(relName('v1.0.0'), '1.0.0'); assert.equal(relName('v0.1.0-beta.15'), 'beta.15');
 });
 
-test('owner page: every block it had is still drawn, the new ones too, and data texts go through esc()', () => {
+test('dashboard page: every block it had is still drawn, the new ones too, and data texts go through esc()', () => {
   const js = readFileSync(new URL('../dashboard/v5/home.js', import.meta.url), 'utf8');
   const html = readFileSync(new URL('../dashboard/v5/index.html', import.meta.url), 'utf8');
   for (const id of ['hero', 'changes', 'tiles', 'panel', 'arrive', 'journey', 'path', 'pages']) assert.match(html, new RegExp(`id="${id}"`), id);

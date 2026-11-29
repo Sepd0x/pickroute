@@ -3,7 +3,7 @@ using System.IO;
 using SRT;
 using SRT.Core;
 
-// Fase 2: viver em segundo plano (bandeja, arrancar com o Windows, contador de dados, remover tudo)
+// Viver em segundo plano (bandeja, arrancar com o Windows, contador de dados, remover tudo)
 static class BackgroundTests
 {
     public static void Run(CoreTests.CheckFn check)

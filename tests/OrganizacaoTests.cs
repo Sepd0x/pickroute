@@ -5,8 +5,8 @@ using System.Net;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-// Organização da app (6 nov., para a beta.12; 26 nov., o GUI novo "Dial"): cada página segue docs/DESIGN.md >
-// App layout. Desde 26 nov. as páginas não têm caixas: uma secção é um título com uma linha fina (Connection, Configs,
+// Organização da app: cada página segue docs/DESIGN.md >
+// App layout. As páginas não têm caixas: uma secção é um título com uma linha fina (Connection, Configs,
 // Profiles, Settings) e as páginas de lista são o título, a barra e a lista. Falha quando:
 // 1. uma página tem secções fora da ordem ou na coluna errada (tabela Pages);
 // 2. uma opção de Settings está noutro grupo, há uma opção com nome que a tabela não conhece, ou a lista de grupos à
@@ -45,7 +45,7 @@ static class OrganizacaoTests
         var xamlTxt = Txt("src/MainWindow.xaml");
         check("Organização: Hide usernames em Settings continua a usar o mesmo clique (AccOpt_Click)",
             Regex.IsMatch(xamlTxt, @"<CheckBox x:Name=""OptStreamer""[^>]*Click=""AccOpt_Click"""), "");
-        check("Organização: o Show hidden alterna com Hide hidden (ShowHidden_Click, ronda 2)", xamlTxt.Contains(@"x:Name=""AccUnhideBtn"" Click=""ShowHidden_Click"""), "");
+        check("Organização: o Show hidden alterna com Hide hidden (ShowHidden_Click)", xamlTxt.Contains(@"x:Name=""AccUnhideBtn"" Click=""ShowHidden_Click"""), "");
 
         var sec = Regex.Match(Txt("docs/DESIGN.md"), @"\n## App layout\n([\s\S]*?)(?=\n## |$)");
         check("Organização: o DESIGN.md tem a secção App layout", sec.Success, "docs/DESIGN.md");
@@ -124,7 +124,7 @@ static class OrganizacaoTests
             if (!listed.SequenceEqual(headers)) bad.Add($"grupos da tabela ({string.Join(", ", listed)}) não são os da página ({string.Join(", ", headers)})");
             var nav = ById("SetNav")?.Elements().Where(e => e.Name.LocalName == "RadioButton").Select(e => Resolve((string?)e.Attribute("Content")) ?? "").ToList() ?? new();
             if (!nav.SequenceEqual(headers)) bad.Add($"a lista de grupos (SetNav: {string.Join(", ", nav)}) não é a dos grupos da página");
-            // 27 nov.: Find a setting (SetFind) procura nas opções, não é uma delas
+            // Find a setting (SetFind) procura nas opções, não é uma delas
             foreach (var e in settings.Descendants().Where(e => Inputs.Contains(e.Name.LocalName) && e.Attribute(X + "Name") != null && (string?)e.Attribute(X + "Name") != "SetFind" && !InTemplate(e)))
             {
                 var n = (string)e.Attribute(X + "Name")!;
@@ -292,7 +292,7 @@ static class OrganizacaoTests
         check("Organização: as cores da rota só aparecem nas páginas na rota acesa da Connection", route.Count == 0, string.Join("; ", route.Distinct().Take(8)));
     }
 
-    // 10 nov.: os textos novos vêm de Texts ({x:Static local:Texts.Nome}), para a tradução; lidos como a janela os mostra
+    // Os textos novos vêm de Texts ({x:Static local:Texts.Nome}), para a tradução; lidos como a janela os mostra
     static string? Resolve(string? s) => Regex.Match(s ?? "", @"^\{x:Static local:Texts\.(\w+)\}$") is { Success: true } m
         ? typeof(SRT.Texts).GetField(m.Groups[1].Value)?.GetValue(null) as string : s;
 

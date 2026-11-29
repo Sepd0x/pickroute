@@ -1,4 +1,4 @@
-// Dashboard v5 (5 nov. 2026): desenha a página do dono a partir do model.js. Três pedidos (/api/brief, /api/github, /api/live),
+// Dashboard v5: desenha a página principal a partir do model.js. Três pedidos (/api/brief, /api/github, /api/live),
 // o ao vivo outra vez a cada minuto e o resto a cada 5. Gráficos em SVG feitos aqui (sem bibliotecas: a CSP só deixa 'self').
 // Os números contam até ao valor ao aparecer (menos com "reduzir movimento"). Nada de jargão: o detalhe está em /data.
 import { buildHome, num, dayPt, NO_REF } from './model.js';
@@ -174,7 +174,7 @@ function renderJourney() {
   if (!j) { $('#journey').innerHTML = '<h2>Depois de instalar</h2><p class="none">Aparece quando houver pessoas com uma semana de uso. Volta daqui a uns dias.</p>'; return; }
   const step = (s) => `<li><div class="st-top"><span class="st-l">${esc(s.label)}</span><span class="st-v">${s.n == null ? '<span class="na">sem dados</span>' : `<b>${num(s.n)}</b> de ${num(j.base)}${j.base >= 10 ? ` <span class="st-p">${Math.round(100 * s.share)}%</span>` : ''}`}</span></div>
       <span class="st-t"><i style="width:${(100 * (s.share || 0)).toFixed(1)}%"></i></span></li>`;
-  // 27 Nov. 2026: the two doors side by side (the same numbers, grouped); an older brief without them keeps the one list
+  // The two doors side by side (the same numbers, grouped); an older brief without them keeps the one list
   const body = j.groups ? `<ol class="steps">${step(j.opened)}</ol>
       <div class="doors">${j.groups.map((g) => `<div class="door"><h3 class="grp">${esc(g.title)}</h3><ol class="steps">${g.rows.map(step).join('')}</ol></div>`).join('')}</div>
       ${j.end.length ? `<ol class="steps end">${j.end.map(step).join('')}</ol>` : ''}`
@@ -182,7 +182,7 @@ function renderJourney() {
   $('#journey').innerHTML = `<h2>Depois de instalar</h2><p class="lead">${esc(j.text)}</p>${body}
     ${j.note ? `<p class="note">${esc(j.note)}</p>` : ''}${j.doors ? `<p class="note">${esc(j.doors)}</p>` : ''}${j.regionsWhen ? `<p class="note">${esc(j.regionsWhen)}</p>` : ''}${j.regionsMinutes ? `<p class="note">${esc(j.regionsMinutes)}</p>` : ''}`;
 }
-// 27 Nov. 2026: the whole way, from the site to coming back, in three blocks that are never divided by each other (different bases)
+// The whole way, from the site to coming back, in three blocks that are never divided by each other (different bases)
 function renderPath() {
   const p = H.path;
   const cell = (x, i, all) => `<div class="ps"><span class="ps-n">${x.n == null ? '—' : num(x.n)}</span><span class="ps-l">${esc(x.label)}</span>${x.n == null ? '<span class="ps-s">sem dados</span>' : ''}${x.note ? `<span class="ps-s">${esc(x.note)}</span>` : ''}${x.rate != null ? `<span class="ps-s">${Math.round(100 * x.rate)}% das visitas</span>` : ''}${x.of != null ? `<span class="ps-s">de ${num(x.of)}${x.of >= 10 ? ` · ${Math.round(100 * x.share)}%` : ''}</span>` : ''}</div>${i < all.length - 1 ? '<span class="ps-a" aria-hidden="true"></span>' : ''}`;
@@ -193,7 +193,7 @@ function renderPath() {
     ${p.back ? block('Voltar', 'Quem instalou nos últimos 30 dias e já teve esse dia', p.back) : ''}</div>
     ${p.lines.length ? `<ul class="plines">${p.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}`;
 }
-// 27 Nov. 2026: which pages of the site bring the visits and the Download clicks, in which language, from which countries
+// Which pages of the site bring the visits and the Download clicks, in which language, from which countries
 function renderPages() {
   const el = $('#pages');
   if (!H.pages || !H.pages.length) { el.innerHTML = '<div class="col"><h2>Páginas do site que trazem gente</h2><p class="none">Ainda sem visitas nos últimos 7 dias.</p></div>'; return; }
@@ -205,7 +205,7 @@ function renderPages() {
     <div class="col">${H.langs && H.langs.length ? `<h2>Em que língua</h2><p class="lead">Visitas por língua do site</p>${share(H.langs)}` : ''}
       ${H.countries && H.countries.length ? `<h2 class="h2b">De que países</h2><p class="lead">Visitas por país</p>${share(H.countries)}` : ''}</div>`;
 }
-// 28 Nov. 2026 (package I): the sessions without a crash of the 7 complete days, always on the page (before only a sentence at
+// The sessions without a crash of the 7 complete days, always on the page (before only a sentence at
 // the top, when it was one of the 3)
 function renderQuality() {
   const q = H.quality, el = $('#quality');
@@ -215,7 +215,7 @@ function renderQuality() {
     <div class="pr"><div class="ps"><span class="ps-n">${c.sessions >= 10 ? `${Math.floor(1000 * c.value) / 10}%`.replace('.', ',') : `${num(c.sessions - c.crashes)} de ${num(c.sessions)}`}</span><span class="ps-l">Sessões sem crash</span><span class="ps-s">${esc(q.text)}</span></div></div>
     <p class="note">Uma sessão é cada vez que a app abre. Os erros e onde a app fechou estão em <a href="/data#qualidade">Dados</a>.</p>`;
 }
-// 28 Nov. 2026 (package U): what is counted and what is estimated, side by side and never mixed. The estimate shows its sum.
+// 1.1.0: what is counted and what is estimated, side by side and never mixed. The estimate shows its sum.
 function renderCounting() {
   const c = H.counting, el = $('#counting');
   el.hidden = !c;
@@ -288,7 +288,7 @@ addEventListener('pointerdown', (e) => { if (!e.target.closest || !e.target.clos
 addEventListener('scroll', () => { const t = $('#tip'); if (t && !t.hidden) t.hidden = true; }, { passive: true });
 load();
 setInterval(liveTick, 60_000);
-// 12 Nov. 2026 (D1 over its free reads): a tab left open behind others no longer asks every 5 minutes; back in view, it asks
+// To stay inside D1's free reads, a tab left open behind others no longer asks every 5 minutes; back in view, it asks
 // at once if its numbers are older than that
 let loadedAt = Date.now();
 const reload = () => { loadedAt = Date.now(); load(); };

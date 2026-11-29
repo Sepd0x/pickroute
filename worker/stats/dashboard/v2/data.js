@@ -2,7 +2,7 @@
 // Em produção, makeData sai e entra: DATA = await (await fetch('/api/summary?' + new URLSearchParams(filtros))).json()
 // A forma do objeto que makeData devolve é o contrato com a API. O app.js só lê DATA, nunca gera números.
 //
-// Regras do contrato (privacidade, 2 nov., "Depois da crítica" em dashboard-recolha):
+// Regras do contrato (privacidade):
 // - a unidade é a instalação-dia (ID novo todos os dias); nada se conta como "pessoas" ao longo de vários dias
 // - percentagens vêm com o n por baixo (num e den), para o dashboard mostrar "poucos dados" quando o n é pequeno
 // - ao vivo: só contagens agregadas; nenhuma linha por instalação; o feed não leva país

@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using SRT;
 using SRT.Core;
 
-// 24 nov.: a app em turco (src/Lang/tr.json). 8 de 33 relatórios têm o Windows em turco, a segunda língua dos utilizadores.
+// A app em turco (src/Lang/tr.json), a segunda língua dos utilizadores.
 // As chaves completas e os marcadores iguais ao inglês já os vê o LocTests (o turco está na lista dele); aqui: a escolha pela língua do
 // Windows, o seletor, os plurais (o turco mantém o nome no singular depois de um número) e o que o turco não pode ter.
 static class TurcoTests
@@ -61,7 +61,7 @@ static class TurcoTests
         var tr = Loc.Load("tr");
         var repo = SecurityTests.Repo();
         var json = File.ReadAllText(Path.Combine(repo, "src", "Lang", "tr.json"));
-        check("Turco: sem travessões nos textos (a regra do dono)", !tr.Values.Any(v => v.Contains('—') || v.Contains('–')), tr.Values.FirstOrDefault(v => v.Contains('—') || v.Contains('–')));
+        check("Turco: sem travessões nos textos (a regra do projeto)", !tr.Values.Any(v => v.Contains('—') || v.Contains('–')), tr.Values.FirstOrDefault(v => v.Contains('—') || v.Contains('–')));
         // um texto igual ao inglês só é aceitável se for um nome, um código ou muito curto
         var same = tr.Where(kv => kv.Key == kv.Value && kv.Key.Length > 25 && kv.Key.Contains(' ') && !kv.Key.StartsWith("Apple Mobile Device") && !kv.Key.StartsWith("FidelityFX") && !kv.Key.Contains("RegexOptions") && !kv.Key.Contains("///")).Select(kv => kv.Key).ToList();
         check("Turco: nenhuma frase longa ficou por traduzir", same.Count == 0, same.Count + ": " + string.Join(" | ", same.Take(3)));
@@ -72,7 +72,7 @@ static class TurcoTests
         // a mudança de língua no turco: o aviso do Settings > App existe
         check("Turco: o aviso de língua mudada está traduzido", tr.ContainsKey("Language changed. Close and open the app to apply it.") && Regex.IsMatch(tr["Language changed. Close and open the app to apply it."], "[a-zçğıöşü]"), "");
 
-        // 25 nov. (revisão, achados 4 e 8): os menus do telemóvel com o nome que o telemóvel mostra em turco (docs/DESIGN.md, Languages)
+        // Os menus do telemóvel com o nome que o telemóvel mostra em turco (docs/DESIGN.md, Languages)
         var english = tr.Where(kv => kv.Value.Contains("Personal Hotspot")).Select(kv => kv.Key).ToList();
         check("Turco: o menu do iPhone é \"Kişisel Erişim Noktası\" (nenhum texto diz Personal Hotspot)", english.Count == 0 && tr["Personal Hotspot"] == "Kişisel Erişim Noktası"
             && tr.Where(kv => kv.Key.Contains("Personal Hotspot")).All(kv => kv.Value.Contains("Kişisel Erişim Noktası")), string.Join(" | ", english.Take(3)));

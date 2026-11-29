@@ -1,7 +1,7 @@
 namespace SRT;
 
 /// <summary>
-/// Every visible text added since the onboarding work of 10 Nov 2026 (first-run tour, Phone setup's ADB download, cable and USB
+/// Every visible text added with the onboarding (first-run tour, Phone setup's ADB download, cable and USB
 /// debugging guides, the Regions note), in one place, so the app can be translated (pt-BR, es, ru, tr) without hunting through the XAML.
 /// XAML reads these with {x:Static local:Texts.Name}. Older texts still live where they are used; move them here as they are touched.
 /// Menu names on the phone ("About phone", "Developer options"...) are the ones the phone shows in English: a translation uses the
@@ -56,7 +56,7 @@ public static class Texts
     /// <summary>After this long with nothing on USB, the cable step adds what to try next.</summary>
     public const int CableHelpAfterSeconds = 20;
 
-    /// <summary>24 Nov: the hotspot is offered from the first second now (the cable row's second line), so this is only about the cable.</summary>
+    /// <summary>The hotspot is offered from the first second now (the cable row's second line), so this is only about the cable.</summary>
     public const string CableStillNothing = "Still nothing? Unlock the phone. Try another cable, or another USB port (one on the back of the PC).";
 
     // ------------------------------------------------------------ Phone setup: USB debugging, with the steps drawn per brand
@@ -92,7 +92,7 @@ public static class Texts
 
     /// <summary>
     /// The USB debugging steps of one brand. <paramref name="Checked"/>: followed on a real phone of that brand (Samsung, beta.11);
-    /// the others come from Android's and third-party guides (10 Nov 2026) and carry <see cref="GuideNotChecked"/>.
+    /// the others come from Android's and third-party guides and carry <see cref="GuideNotChecked"/>.
     /// </summary>
     public sealed record UsbGuide(string Brand, string Name, bool Checked, GuideStep[] Steps);
 
@@ -138,7 +138,7 @@ public static class Texts
     public const string RegionsPitchSetup = "Set up the phone";
     public const string RegionsPitchHide = "Hide";
 
-    // ------------------------------------------------------------ 24 Nov: usability study (publish/plano-1-0-0/1-app-usabilidade.md)
+    // ------------------------------------------------------------ The first start's doors, Regions and Phone setup
 
     /// <summary>Regions: the rule's line says it stays when the app is closed, and how to lift it.</summary>
     public const string RegionsStaysOn = "It stays on after you close the app: Allow all (block off) removes it.";

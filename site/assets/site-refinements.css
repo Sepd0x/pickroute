@@ -1,4 +1,4 @@
-/* Session 3: page-wide reading and navigation. Keep the existing type and route. */
+/* Page-wide reading and navigation. Keep the existing type and route. */
 main :is(h1,h2,h3){text-wrap:balance}
 .top .brand span{line-height:1.15}
 
@@ -90,7 +90,7 @@ main :is(h1,h2,h3){text-wrap:balance}
   .duo>div>p:not(.mini){grid-column:2;grid-row:3}
 }
 
-/* 27 Nov., the phone: one kind of row for every list of links (the guides here, the FAQ's more answers, the related guides
+/* the phone: one kind of row for every list of links (the guides here, the FAQ's more answers, the related guides
    at the end of a guide, the 404's guides): a hairline under it, 16 px above and below, the title in the display face at
    18 px, a short grey line under it when there is one, the same small chevron at the end. The FAQ keeps its + and the same
    lines. No 01 to 14 and 01 to 05 in mono before them: the guide pages had none, and on a phone the numbers took a column */

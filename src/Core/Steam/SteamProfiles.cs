@@ -43,7 +43,7 @@ public static partial class Steam
     public static string WebText(string s) => s == null ? null : System.Net.WebUtility.HtmlDecode(s).Trim();
 
     /// <summary>A name worth showing: not empty, and not a bare SteamID64 (what a profile that was never set up can show instead of a name).
-    /// Invisible characters (Unicode tags, direction marks and isolates, zero-width spaces) come out first, so the Log and the screen show "sepd", not "󠁳⁧⁧ sepd".</summary>
+    /// Invisible characters (Unicode tags, direction marks and isolates, zero-width spaces) come out first, so the Log and the screen show "atlas", not "󠁳⁧⁧ atlas".</summary>
     public static string ShownName(string s)
     {
         s = Visible(s);

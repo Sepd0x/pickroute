@@ -56,7 +56,7 @@ public partial class MainWindow : Window
     CheckItem _cFirewall, _cKill, _cEgress, _cRoutes, _cDiff, _cPhoneData, _cQuality, _cCs2, _cSteam, _cPc, _cRegions;
     string _steamPath;
 
-    // After ":" any number is the port; after a space, comma or ";" only a 4 or 5 digit one that ends the word (review C5:
+    // After ":" any number is the port; after a space, comma or ";" only a 4 or 5 digit one that ends the word (else
     // "1.2.3.4 35ms" from a server browser became port 35)
     static readonly Regex ServerRegex = new(@"(?<![\d.])(\d{1,3}(?:\.\d{1,3}){3})(?!\d|\.\d)(?:[ \t]*:[ \t]*(?<port>\d+)(?!\d|\.\d)|[ \t]*[,; \t][ \t]*(?<port>\d{4,5})(?![\w.]))?", RegexOptions.Compiled);
 
@@ -82,7 +82,7 @@ public partial class MainWindow : Window
         });
 
         _s = _demo ? new Settings() : Store.Load(Paths.File(AppIds.Files.Settings), () => new Settings());
-        ApplyPartsAtStart();   // package F: with the phone part off, nothing reaches the phone, the IP sites or ipwho.is
+        ApplyPartsAtStart();   // with the phone part off, nothing reaches the phone, the IP sites or ipwho.is
         // Before beta.6 there was no PhoneSeen: an IP history means a phone was already checked on this PC
         if (!_s.PhoneSeen && _s.IpHistory.Count > 0) _s.PhoneSeen = true;
         // beta.7 and before kept the Steam Web API key in plain text: saved twice, so the .prev copy loses it too
@@ -102,7 +102,7 @@ public partial class MainWindow : Window
             try { SaveSettings(); }
             catch (Exception ex) { Log.Warn("Couldn't save the answer to the usage stats notice (" + ex.Message + "); it shows again at the next start."); }
         }
-        // 1.1.0 (package U): the update check's count, decided once. A settings file from before has no value: on with the stats on
+        // The update check's count, decided once. A settings file from before has no value: on with the stats on
         // or for a new install (its notice says so), off for someone who already had the app and said Don't send
         if (_s.CountUpdateCheck == null)
         {
@@ -114,13 +114,13 @@ public partial class MainWindow : Window
             }
         }
         Telemetry.Start(_demo, TelemetryNow, _s.StatsAccepted, off: _s.StatsOff);
-        // 25 Nov: the page the window opens on, before it is on screen and before the stats read the screen that is open
+        // The page the window opens on, before it is on screen and before the stats read the screen that is open
         PickStartPage();
         TelemetryHook();
         // The day the notice was accepted: the dashboard's "new users" (also once for someone coming from beta.7, who sees it once;
         // not for an older notice accepted again, that's no first start)
         if (stats.FirstStart && !_demo) { Telemetry.Count("first_start"); Telemetry.FirstRunNow(); }   // 1.1.0: the clock of tr_ starts here
-        if (stats.FirstStart && !_demo && !Rec.On) Loaded += (_, _) => FirstStartCheck();   // Steam and CS2 found? (4 nov.)
+        if (stats.FirstStart && !_demo && !Rec.On) Loaded += (_, _) => FirstStartCheck();   // Steam and CS2 found?
         LoadFlags();
         LoadOpenWith();
         LoadServers();
@@ -171,10 +171,10 @@ public partial class MainWindow : Window
         {
             RootBorder.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
             MaxBtn.Content = WindowState == WindowState.Maximized ? "" : "";
-            // 27 nov. (Codex C12): the tip, and the name screen readers read from it (IconNames), follow the button
+            // The tip, and the name screen readers read from it (IconNames), follow the button
             MaxBtn.ToolTip = MaxTip(WindowState == WindowState.Maximized);
         };
-        // 28 Nov: on a big window the content grows in steps (ZoomFor)
+        // On a big window the content grows in steps (ZoomFor)
         SizeChanged += (_, e) => ApplyZoom(ZoomFor(e.NewSize.Width, e.NewSize.Height));
         Closing += OnClosing;
         if (!_startHidden) ContentRendered += async (_, _) => await Startup();   // hidden (--tray): Startup runs when it's loaded
@@ -207,7 +207,7 @@ public partial class MainWindow : Window
             }
             catch { }
             _protOn = Guard.OnAtStart(_justUpdated, _startArgs, _s.ProtectOnStart, leftOn, Steam.Cs2Running, _s.NoPhone);
-            if (_protOn) PartWanted(AppPart.Phone, "protection is on");   // package F: protection uses the phone (the tick isn't running yet)
+            if (_protOn) PartWanted(AppPart.Phone, "protection is on");   // protection uses the phone (the tick isn't running yet)
             if (_s.NoPhone) { }   // No phone mode says so itself (Guard.HomeMode)
             else if (!_protOn) Log.Info("Protection is off. Turn it on in Connection (or the tray icon) when you want to play through the phone.");
             else Log.Info(_justUpdated ? "Protection stays on after the update." : leftOn ? "CS2 is open with the block from the last run still on: protection stays on, so the match isn't moved to your home IP."
@@ -236,8 +236,8 @@ public partial class MainWindow : Window
             _ = CheckForUpdates();
             _ = ShowAutostart();
             ShowData();
-            StartTourWhenFree();   // the first start's two doors (24 Nov; the tour before), once, before any phone
-            // 24 Nov: no phone ever checked here, the window opens on Regions (what most people use the app for). 25 Nov: the page is
+            StartTourWhenFree();   // the first start's two doors, once, before any phone
+            // No phone ever checked here, the window opens on Regions (what most people use the app for). The page is
             // picked in the constructor (PickStartPage), never here: by now the window is on screen and a page may have been clicked.
             // A window that opened on Regions gets its pings now that the first sync says which connection to measure through
             PingRegionsAtStart();
@@ -266,16 +266,16 @@ public partial class MainWindow : Window
     async Task OnTick()
     {
         WatchSteamLog();
-        if (_s.Parts.SteamAccounts) WatchSteamAccounts();   // package F: off with Accounts, Configs and Profiles off
+        if (_s.Parts.SteamAccounts) WatchSteamAccounts();   // off with Accounts, Configs and Profiles off
         await SyncNow();
         DiagTick();
         WatchCs2Console();
         CountData();
         WatchStreaming();
-        // Package F: with every part on, the same conditions as before (MainWindow.Parts.cs); with the phone off, none of the three
+        // With every part on, the same conditions as before (MainWindow.Parts.cs); with the phone off, none of the three
         var jobs = JobsAt(_s.Parts, _changingIp, _ipRunning, (DateTime.Now - _lastIpCheck).TotalSeconds, Steam.Cs2Running, DateTime.Now.Second);
         if (jobs.Quality) _ = WatchQuality();
-        if (!_checkingUpdate && _s.CheckUpdates && AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)) _ = CheckForUpdates();   // the same rule as CheckForUpdates (audit 28 Nov. 2)
+        if (!_checkingUpdate && _s.CheckUpdates && AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)) _ = CheckForUpdates();   // the same rule as CheckForUpdates
         if (jobs.Phone) _ = RefreshPhone();
         if (jobs.PublicIps) _ = RefreshPublicIps();
     }

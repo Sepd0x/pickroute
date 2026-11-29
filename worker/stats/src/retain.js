@@ -1,6 +1,6 @@
 // How long rows with an install ID are kept (pings, clicks, counts, errors, live, iday), on its own so the dashboard's cron
 // (dashboard.js prune) and its reads (api.js summary) take the same number without importing each other.
-// 28 Nov. 2026 (package I): 90 days, was 365. The daily cron deletes the days before RETAIN_DAYS ago; the added-up tables with no
+// 90 days since 1.1.0, was 365. The daily cron deletes the days before RETAIN_DAYS ago; the added-up tables with no
 // ID (heat, env, site, live_hourly, gh_daily, memo) stay.
 export const RETAIN_DAYS = 90;
 

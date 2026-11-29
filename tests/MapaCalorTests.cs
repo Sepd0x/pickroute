@@ -4,11 +4,10 @@ using System.Windows;
 using System.Windows.Controls;
 using SRT.Core;
 
-// 29 nov. (o dono, depois da 1.1.0): "na dashboard a zona de calor marca no sítio errado porque a app cresce, tipo com contas e isso
-// nas settings". A célula da página é a altura no conteúdo, e a captura da dashboard é a página do demo: com mais contas, uma lista
-// maior nas Settings ou uma janela mais estreita, o ponto descia para outra coisa. Da 1.1.1 em diante um clique num botão conta
-// pelo botão (o nome do Click e qual deles), e ao lado dos botões de uma linha de lista conta pelo primeiro botão dessa linha.
-// Tudo pelo HeatClick e por reflexão, para este ficheiro compilar em f9fbcda e cada verificação falhar lá.
+// O mapa de calor da dashboard: a célula da página é a altura no conteúdo, e a captura da dashboard é a página do demo; com mais
+// contas, uma lista maior nas Settings ou uma janela mais estreita, o ponto descia para outra coisa. Da 1.1.1 em diante um clique
+// num botão conta pelo botão (o nome do Click e qual deles), e ao lado dos botões de uma linha de lista conta pelo primeiro botão
+// dessa linha. Tudo pelo HeatClick e por reflexão, para este ficheiro compilar no código de antes e cada verificação falhar lá.
 static class MapaCalorTests
 {
     public static void Run(Action<string, bool, string> check)
@@ -104,7 +103,7 @@ static class MapaCalorTests
                     Telemetry.Activated();
                     return Telemetry.HeatClick(p.W, e, At(p, e, dx, dy), true, later);
                 }
-                // 12 cartões como o demo, e 30 com 900 px a mais por cima (a página do dono): o Log in do cartão 11 é o mesmo botão
+                // 12 cartões como o demo, e 30 com 900 px a mais por cima (uma página com muitas contas): o Log in do cartão 11 é o mesmo botão
                 var demo = Make(12, 0);
                 var big = Make(30, 900);
                 onBtn = Click(demo, demo.Cards[11].Switch, 20, 10);
@@ -151,17 +150,17 @@ static class MapaCalorTests
         });
         t.SetApartmentState(ApartmentState.STA);
         t.Start(); t.Join();
-        check("Mapa 1.1.1: um clique no Log in conta pelo botão (o nome do Click e qual deles)", err == null && onBtn == "bAccSwitch.11", $"{onBtn} {err?.Message}");
-        check("Mapa 1.1.1: com mais contas e mais coisas por cima o mesmo botão dá a mesma célula", err == null && onBtnTall == onBtn, $"{onBtnTall} {onBtn}");
-        check("Mapa 1.1.1: um cartão que a captura não tem vai com o seu número (a dashboard põe-no no primeiro)", err == null && onBtnNarrow == "bAccSwitch.25", onBtnNarrow ?? "");
-        check("Mapa 1.1.1: no corpo do cartão conta pelo primeiro botão da linha e a distância a ele, em passos de 8 px",
+        check("Mapa de calor: um clique no Log in conta pelo botão (o nome do Click e qual deles)", err == null && onBtn == "bAccSwitch.11", $"{onBtn} {err?.Message}");
+        check("Mapa de calor: com mais contas e mais coisas por cima o mesmo botão dá a mesma célula", err == null && onBtnTall == onBtn, $"{onBtnTall} {onBtn}");
+        check("Mapa de calor: um cartão que a captura não tem vai com o seu número (a dashboard põe-no no primeiro)", err == null && onBtnNarrow == "bAccSwitch.25", onBtnNarrow ?? "");
+        check("Mapa de calor: no corpo do cartão conta pelo primeiro botão da linha e a distância a ele, em passos de 8 px",
             err == null && body != null && body.StartsWith("bAccFav.3@", StringComparison.Ordinal) && bodyTall == body, $"{body} {bodyTall}");
-        check("Mapa 1.1.1: um interruptor por baixo de uma lista maior (Settings) dá a mesma célula", err == null && toggle == "bSettingChanged.4" && toggleTall == toggle, $"{toggle} {toggleTall}");
-        check("Mapa 1.1.1: fora dos botões e das listas fica a célula da página, num botão não",
+        check("Mapa de calor: um interruptor por baixo de uma lista maior (Settings) dá a mesma célula", err == null && toggle == "bSettingChanged.4" && toggleTall == toggle, $"{toggle} {toggleTall}");
+        check("Mapa de calor: fora dos botões e das listas fica a célula da página, num botão não",
             err == null && text != null && text.StartsWith("s", StringComparison.Ordinal) && onBtn == "bAccSwitch.11", $"{text} {onBtn}");
-        check("Mapa 1.1.1: um botão na barra lateral continua a não contar, um na página conta pelo botão", err == null && side == null && onBtn == "bAccSwitch.11", side ?? "");
-        check("Mapa 1.1.1: com zoom o mesmo botão e a mesma distância", err == null && zoomed == "bAccSwitch.11" && zoomBody == body && body != null && body.StartsWith("b", StringComparison.Ordinal), $"{zoomed} {zoomBody}");
-        check("Mapa 1.1.1: numa lista que faz as linhas ao rolar (Servers) conta o lugar da linha na lista", err == null && virt == "bSrvConnect.30", virt ?? "sem linha");
+        check("Mapa de calor: um botão na barra lateral continua a não contar, um na página conta pelo botão", err == null && side == null && onBtn == "bAccSwitch.11", side ?? "");
+        check("Mapa de calor: com zoom o mesmo botão e a mesma distância", err == null && zoomed == "bAccSwitch.11" && zoomBody == body && body != null && body.StartsWith("b", StringComparison.Ordinal), $"{zoomed} {zoomBody}");
+        check("Mapa de calor: numa lista que faz as linhas ao rolar (Servers) conta o lugar da linha na lista", err == null && virt == "bSrvConnect.30", virt ?? "sem linha");
     }
 
     static Button FindButton(DependencyObject d)
@@ -178,23 +177,23 @@ static class MapaCalorTests
     static void Celula(Action<string, bool, string> check)
     {
         string Cell(string h, int k, (int, int)? s = null) => Call("ButtonCell", h, k, s);
-        check("Mapa 1.1.1: a célula do botão tira o _Click e nada mais", Cell("ChangeIp_Click", 0) == "bChangeIp.0" && Cell("StartWithWindows", 2) == "bStartWithWindows.2", Cell("ChangeIp_Click", 0) ?? "");
-        check("Mapa 1.1.1: o número nunca passa de 47", Cell("AccSwitch_Click", 400) == "bAccSwitch.47", Cell("AccSwitch_Click", 400) ?? "");
-        check("Mapa 1.1.1: a distância vai com sinal e longe demais não vai", Cell("AccFav_Click", 3, (-20, 9)) == "bAccFav.3@-20,9" && Cell("AccFav_Click", 3, (64, 0)) == null, Cell("AccFav_Click", 3, (-20, 9)) ?? "");
-        check("Mapa 1.1.1: um nome que não é do código não vai", typeof(Telemetry).GetMethod("ButtonCell") != null && Cell("<Run>b__0_1", 0) == null && Cell(null, 0) == null, "");
+        check("Mapa de calor: a célula do botão tira o _Click e nada mais", Cell("ChangeIp_Click", 0) == "bChangeIp.0" && Cell("StartWithWindows", 2) == "bStartWithWindows.2", Cell("ChangeIp_Click", 0) ?? "");
+        check("Mapa de calor: o número nunca passa de 47", Cell("AccSwitch_Click", 400) == "bAccSwitch.47", Cell("AccSwitch_Click", 400) ?? "");
+        check("Mapa de calor: a distância vai com sinal e longe demais não vai", Cell("AccFav_Click", 3, (-20, 9)) == "bAccFav.3@-20,9" && Cell("AccFav_Click", 3, (64, 0)) == null, Cell("AccFav_Click", 3, (-20, 9)) ?? "");
+        check("Mapa de calor: um nome que não é do código não vai", typeof(Telemetry).GetMethod("ButtonCell") != null && Cell("<Run>b__0_1", 0) == null && Cell(null, 0) == null, "");
     }
 
     static void Contrato(Action<string, bool, string> check)
     {
         var a = TelemetryTests.Contract().TryGetProperty("anchor", out var x) ? x : default;
         int F(string n) => typeof(Telemetry).GetField(n, BindingFlags.Public | BindingFlags.Static)?.GetValue(null) is int v ? v : -1;
-        check("Mapa 1.1.1: o contrato tem o máximo, o passo e a distância da app",
+        check("Mapa de calor: o contrato tem o máximo, o passo e a distância da app",
             a.ValueKind == System.Text.Json.JsonValueKind.Object && a.GetProperty("maxIndex").GetInt32() == F("AnchorMaxIndex")
             && a.GetProperty("stepPx").GetInt32() == F("AnchorStepPx") && a.GetProperty("maxStep").GetInt32() == F("AnchorMaxStep"), "");
         var doc = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "docs", "TELEMETRY.md"));
         var row = doc.Split('\n').FirstOrDefault(l => l.StartsWith("| `heat` |", StringComparison.Ordinal)) ?? "";
-        check("Mapa 1.1.1: docs/TELEMETRY.md diz a célula do botão, com exemplo", row.Contains("\"bAccSwitch.3\"") && row.Contains("47") && row.Contains("8 pixels"), "");
+        check("Mapa de calor: docs/TELEMETRY.md diz a célula do botão, com exemplo", row.Contains("\"bAccSwitch.3\"") && row.Contains("47") && row.Contains("8 pixels"), "");
         var map = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "worker", "stats", "dashboard", "ui-map.js"));
-        check("Mapa 1.1.1: o ui-map.js tem o passo do contrato", a.ValueKind == System.Text.Json.JsonValueKind.Object && map.Contains($"STEPPX: {a.GetProperty("stepPx").GetInt32()}"), "");
+        check("Mapa de calor: o ui-map.js tem o passo do contrato", a.ValueKind == System.Text.Json.JsonValueKind.Object && map.Contains($"STEPPX: {a.GetProperty("stepPx").GetInt32()}"), "");
     }
 }

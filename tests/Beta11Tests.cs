@@ -2,7 +2,7 @@ using System.IO;
 using System.Text;
 using SRT.Core;
 
-// beta.11: o teste manual de 4 nov. (Turn on sem tethering, auto-join sozinho, perguntas sem saída, o IP em "—") e as
+// Turn on e o arranque (Turn on sem tethering, auto-join sozinho, perguntas sem saída, o IP em "—") e as
 // opções de arranque do CS2 (-condebug -conclearlog) postas pela app
 static class Beta11Tests
 {
@@ -31,7 +31,7 @@ static class Beta11Tests
 
         // ---------------- c) Toda a pergunta tem saída
         var xaml = Src("MainWindow.xaml");
-        check("Pergunta: não tapa a barra de cima (o Cancel)", xaml.Contains("<Grid x:Name=\"Dialog\" Grid.Row=\"1\" Margin=\"0,40,0,0\""), "");   // 26 nov.: a barra do topo do GUI Dial tem 40 px
+        check("Pergunta: não tapa a barra de cima (o Cancel)", xaml.Contains("<Grid x:Name=\"Dialog\" Grid.Row=\"1\" Margin=\"0,40,0,0\""), "");   // a barra do topo tem 40 px
         check("Pergunta: tem um X que fecha sem escolher", xaml.Contains("x:Name=\"DialogClose\"") && Src("Views", "MainWindow.Feedback.cs").Contains("void DialogClose_Click"), "");
         check("Pergunta: um clique fora da caixa também fecha", xaml.Contains("MouseLeftButtonDown=\"DialogBackdrop_MouseDown\""), "");
         check("Servidor cheio: fechar sem escolher não espera nem entra", Src("Views", "MainWindow.Servers.cs").Contains("if (!_dialogCancelClicked) return false;"), "");
@@ -46,7 +46,7 @@ static class Beta11Tests
         var (ip4, _) = SRT.MainWindow.EgressAfterCheck(null, "198.51.100.129", "8|192.168.42.129", null);
         check("IP: sem telemóvel limpa", ip4 == null, ip4);
         check("IP: o tick espera pela medição anterior (antes a nova passava à frente e nenhuma chegava)",
-            // 28 nov. (pacote F1): a condição passou para o MainWindow.JobsAt, que o tique chama com o _ipRunning
+            // a condição passou para o MainWindow.JobsAt, que o tique chama com o _ipRunning
             !SRT.MainWindow.JobsAt(Parts.All, false, 1, 1000, false, 0).PublicIps && SRT.MainWindow.JobsAt(Parts.All, false, 0, 1000, false, 0).PublicIps
             && Src("MainWindow.xaml.cs").Contains("JobsAt(_s.Parts, _changingIp, _ipRunning, (DateTime.Now - _lastIpCheck).TotalSeconds"), "");
 

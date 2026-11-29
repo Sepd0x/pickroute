@@ -3,7 +3,7 @@ namespace SRT.Core;
 /// <summary>
 /// Runs a write off the window thread, one at a time, and only for the latest value asked for: two quick changes never write at the
 /// same time, and the last one asked is the one that stays. Firewall.Apply isn't reentrant for one rule name (the temporary rule of one
-/// call was removed by the other, and the rule could end up old or gone: audit A-08, 13 nov.).
+/// call was removed by the other, and the rule could end up old or gone).
 /// </summary>
 public sealed class LatestOnly<T>
 {

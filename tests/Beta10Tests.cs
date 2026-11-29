@@ -1,7 +1,7 @@
 using System.IO;
 using SRT.Core;
 
-// beta.10: contas novas sem reiniciar, nomes do Steam, a proteção que começa desligada (uma só lógica), Configs com muitas contas
+// Contas novas sem reiniciar, nomes do Steam, a proteção que começa desligada (uma só lógica), Configs com muitas contas
 // e o Phone setup com passos
 static class Beta10Tests
 {
@@ -50,7 +50,7 @@ static class Beta10Tests
             Guard.OnAtStart(true, new[] { "--updated" }, false, false, false, false) && !Guard.OnAtStart(true, new[] { "--updated", "--standby" }, false, false, false, false)
             && !Guard.OnAtStart(true, new[] { "--updated", "--off" }, false, false, false, false), "");
         check("Atualização: os argumentos que a cópia nova recebe", AppIds.Args.UpdateState(true) == "--on" && AppIds.Args.UpdateState(false) == "--off" && AppIds.Args.Standby == "--standby", "");
-        check("Desligada: o resto do PC fica em casa também em Whole PC (mede o IP de casa, achado 7)",
+        check("Desligada: o resto do PC fica em casa também em Whole PC (mede o IP de casa)",
             Guard.PcOffPhoneNext(true, "servers", "off", new Adapter { Index = 21, IsPhone = true }, true, -1, true, 999) == Guard.PcOffPhoneStep.Apply
             && Guard.NeedsPcOffPhone("off", true, 21, 21, true), "");
         check("Desligada e No phone não protegem nada", new GuardReport { EffectiveMode = "off" }.Unprotected && new GuardReport { EffectiveMode = "home" }.Unprotected
@@ -72,7 +72,7 @@ static class Beta10Tests
         // Regions não depende do cabo: o ping mede-se em casa com a proteção desligada, em No phone ou sem telemóvel ligado
         check("Regions: com a proteção ligada o ping é pelo telemóvel (nunca do IP de casa)", !SRT.MainWindow.PingOnHome(false, true), "");
         check("Regions: desligada ou No phone, mede em casa (nada desativado por falta de cabo)", SRT.MainWindow.PingOnHome(false, false) && SRT.MainWindow.PingOnHome(true, true), "");
-        // Revisão: sem servidores na lista só há o lock do CS2 e as regras de Whole PC; contam como bloqueio deixado da última vez
+        // Sem servidores na lista só há o lock do CS2 e as regras de Whole PC; contam como bloqueio deixado da última vez
         check("Arranque: o lock do CS2 ou o Whole PC da última vez contam como bloqueio (não só o kill switch)",
             Firewall.BlockLeft(new[] { Firewall.Cs2RuleName }) && Firewall.BlockLeft(new[] { Firewall.Ipv6RuleName }) && Firewall.BlockLeft(new[] { Firewall.RuleName })
             && !Firewall.BlockLeft(new[] { Firewall.EchoRuleName }) && !Firewall.BlockLeft(new[] { Firewall.RegionsRuleName }) && !Firewall.BlockLeft(null), "");
@@ -119,7 +119,7 @@ static class Beta10Tests
 
         // ---------------- 5. Phone setup: passos que se verificam sozinhos, verde ou vermelho, com o botão quando a app consegue
         var nada = PhoneSetup.Steps(new PhoneSetupState { AdbTool = false, AdbState = "none" });
-        // 10 nov. (onboarding): o Phone setup descarrega-a sozinho; o botão Install fica para os dados móveis (OnboardingTests)
+        // O Phone setup descarrega-a sozinho; o botão Install fica para os dados móveis (OnboardingTests)
         check("Setup: sem a ferramenta, o 1.º passo é instalá-la (com botão)", PhoneSetup.Current(nada) is { Step: PhoneStep.NoAdbTool, Action: null }
             && PhoneSetup.Current(PhoneSetup.Steps(new PhoneSetupState { AdbTool = false, AdbState = "none", AdbWaits = true })) is { Step: PhoneStep.NoAdbTool, Action: "Install" }, "");
         var cabo = PhoneSetup.Steps(new PhoneSetupState { AdbTool = true, AdbState = "none" });
@@ -127,7 +127,7 @@ static class Beta10Tests
             PhoneSetup.Current(cabo)?.Step == PhoneStep.NoUsb && cabo.First(i => i.Step == PhoneStep.NoUsbDebugging).State == PhoneSetup.StepState.Waiting, "");
         var dep = PhoneSetup.Steps(new PhoneSetupState { AdbTool = true, AdbState = "none", Usb = new PhoneUsbState(true, null, "Google") });
         check("Setup: cabo ligado sem depuração USB, os passos dela", PhoneSetup.Current(dep) is { Step: PhoneStep.NoUsbDebugging, Action: null }
-            && PhoneSetup.GuideFor("Google", null).Steps[0].Text.Contains("Build number"), "");   // 10 nov.: os passos no guia por marca
+            && PhoneSetup.GuideFor("Google", null).Steps[0].Text.Contains("Build number"), "");   // os passos no guia por marca
         var aut = PhoneSetup.Steps(new PhoneSetupState { AdbTool = true, AdbState = "unauthorized", Usb = new PhoneUsbState(true, null, "Google") });
         check("Setup: à espera de Allow no telemóvel", PhoneSetup.Current(aut)?.Step == PhoneStep.Unauthorized, "");
         var teth = PhoneSetup.Steps(new PhoneSetupState { AdbTool = true, AdbState = "device" });
@@ -144,7 +144,7 @@ static class Beta10Tests
         var drv = PhoneSetup.Steps(new PhoneSetupState { AdbTool = true, AdbState = "none", Usb = new PhoneUsbState(true, 28, "Samsung") }, samsung: true);
         check("Setup: driver falhado diz o código e o driver da Samsung", PhoneSetup.Current(drv) is { Step: PhoneStep.UsbDriverError } d1 && d1.Detail.Contains("code 28") && d1.Detail.Contains("Samsung USB Driver"), "");
         check("Setup: os botões da app são só passos que ela sabe fazer",
-            // 24 nov.: o cabo ganhou Use the hotspot (abre a lista de Wi-Fi), um botão cinzento, a segunda via (Usabilidade24NovTests)
+            // O cabo tem Use the hotspot (abre a lista de Wi-Fi), um botão cinzento, a segunda via (Usabilidade24NovTests)
             new[] { nada, cabo, dep, aut, teth, wifi, pc }.SelectMany(x => x).Where(i => i.Action != null).All(i => i.Step is PhoneStep.NoAdbTool or PhoneStep.AdbFailed or PhoneStep.TetherOff or PhoneStep.WifiOn or PhoneStep.PcOnPhone
                 || i.Step == PhoneStep.NoUsb && i.Quiet && i.Action == SRT.Texts.HotspotUse), "");
         check("Setup: o painel tem um botão por passo e lê de 2 em 2 s",

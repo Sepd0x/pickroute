@@ -1,5 +1,5 @@
-// What the docs and the site say about the app, held to what the code does (28 Nov. 2026): node --test tools/docs-facts.test.mjs
-// That day ChatGPT marked "usage stats on by default" as a weak point because the README said it three times, while the app asks
+// What the docs and the site say about the app, held to what the code does: node --test tools/docs-facts.test.mjs
+// An AI assistant once marked "usage stats on by default" as a weak point because the README said it three times, while the app asks
 // at the first start, with Send stats and Don't send, before anything is sent (src/App.xaml.cs, StatsGate). Fails when a text that people
 // or AIs read says the stats are on by default again, in any language of the site. No browser needed.
 import { test } from 'node:test';
@@ -19,7 +19,7 @@ const DOCS = ['README.md', 'docs/PRIVACY-AND-SECURITY.md', 'docs/FAQ.md', 'docs/
 // a sentence (or a list item, a table cell) that names the stats
 const sentences = (s) => s.replace(/<[^>]+>/g, ' ').split(/(?<=[.!?;|])\s+|\n/);
 
-// "on by default" next to the stats, in each language of the site (the words the translations used before 28 Nov.)
+// "on by default" next to the stats, in each language of the site (the words the translations used before)
 const STATS = /stats|statistics|telemetry|estatísticas|estadísticas|статистик|istatistik/i;
 const DEFAULT = /on by default|enabled by default|ligadas por padrão|vêm ligadas|activadas por defecto|vienen activadas|по умолчанию|varsayılan olarak açık/i;
 
@@ -35,7 +35,7 @@ test('docs facts: no text says the usage stats are on by default (the app asks b
   }
 });
 
-// 28 Nov. 2026: rows with an install ID are deleted after 90 days, not 12 months (worker/stats, RETAIN_DAYS; the push of the
+// Rows with an install ID are deleted after 90 days, not 12 months (worker/stats, RETAIN_DAYS; the push of the
 // texts goes out with the deploy of that Worker). Every text that says how long, and the app's notice, says 90 days.
 test('docs facts: the stats are kept 90 days, everywhere it is said', () => {
   const long = /12 months|12 meses|12 месяц|12 ay\b|one year|a year/i;
@@ -50,7 +50,7 @@ test('docs facts: the stats are kept 90 days, everywhere it is said', () => {
   }
 });
 
-// 28 Nov. 2026: the Quick start put the phone first as a must, so someone who only wants the server picker read that they need a
+// The Quick start used to put the phone first as a must, so someone who only wants the server picker read that they need a
 // phone. Two paths of the same weight now, and the phone is only asked in the second.
 test('docs facts: the Quick start has two paths of the same weight, and only the phone path asks for a phone', () => {
   const readme = read('README.md');
@@ -67,8 +67,8 @@ test('docs facts: the Quick start has two paths of the same weight, and only the
   assert.match(read('docs/SETUP.md'), /\(\.\.\/README\.md#pick-your-cs2-regions-no-phone\).*\(\.\.\/README\.md#play-on-community-servers-through-your-phone\)/);
 });
 
-// 28 Nov. 2026: the sentences an AI asked for to cite the server picker, only our half (what the others do is said only once it is
-// read in their code, plan B3). Each is what the code does: Regions.Rule (one rule, the game's exe), KeepRegionRule (30 s), Allow all
+// The sentences AI answers need to cite the server picker, only our half (what the others do is said only once it is
+// read in their code). Each is what the code does: Regions.Rule (one rule, the game's exe), KeepRegionRule (30 s), Allow all
 // and --restore (Firewall.Remove and Guard.RestoreAll, the app's rules only).
 test('docs facts: the server picker sentences are in the README, the region guide, the home page and llms.txt', () => {
   const perGame = "Pickroute writes one outbound Windows Firewall rule per game, for that game's exe only, so Steam and everything else are not touched.";
@@ -83,13 +83,13 @@ test('docs facts: the server picker sentences are in the README, the region guid
   assert.ok(read('site/llms.txt').includes(only), 'llms.txt says it');
   assert.match(read('site/index.html'), /<meta name="description" content="[^"]*server picker\? No phone, VPN or Steam sign-in\.">/);
   for (const lang of ['pt-br/', 'es/', 'ru/', 'tr/']) assert.doesNotMatch(read(`site/${lang}index.html`), /Only want the CS2 server picker/, `site/${lang}: translated`);
-  // what the other pickers do only where it links to their code (read on 28 Nov. 2026, site/cs2-server-picker-comparison/): the
+  // what the other pickers do only where it links to their code (site/cs2-server-picker-comparison/): the
   // README's sentence carries the link; the home, the region guide and llms.txt say it in their own words, next to that page
   assert.match(read('README.md'), /Other pickers block the relay IPs for every program on the PC \(\[[^\]]+\]\(https:\/\/sepd0x\.github\.io\/pickroute\/cs2-server-picker-comparison\/\)\)/);
   for (const f of ['site/cs2-region-picker/index.html', 'site/index.html', 'site/llms.txt']) assert.doesNotMatch(read(f), /Other pickers block/, f);
 });
 
-// 28 Nov. 2026: what needs admin and what only runs with it (src/app.manifest asks for admin for the whole app; no helper), in the
+// What needs admin and what only runs with it (src/app.manifest asks for admin for the whole app; no helper), in the
 // README and the safety guide, the same rows, and the attestation check right under it.
 test('docs facts: What needs administrator is the same table in the README and the safety guide, with gh attestation verify', () => {
   const plain = (s) => s.replace(/<[^>]+>|`/g, '').replace(/\\\\/g, '\\').replace(/&#39;/g, "'").trim();
@@ -108,12 +108,12 @@ test('docs facts: What needs administrator is the same table in the README and t
   assert.match(read('src/app.manifest'), /requireAdministrator/, 'the whole app asks for admin (what the paragraph says)');
 });
 
-// 28 Nov. 2026: lines that went old with a release. Pickroute's row of the comparison said "Latest release 12 Nov 2026" after 1.0.1;
+// Lines that went old with a release. Pickroute's row of the comparison said "Latest release 12 Nov 2026" after 1.0.1;
 // it now comes from site/release.json, like the download lines.
 test('docs facts: our comparison row has the latest release date, and no old version or exe name is left', () => {
   const rel = JSON.parse(read('site/release.json'));
   const day = new Date(`${rel.published}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-  // since 28 Nov. 2026 the comparison is its own page (B4); its row Latest release reads the date from release.json
+  // the comparison is its own page; its row Latest release reads the date from release.json
   const guide = read('site/cs2-server-picker-comparison/index.html');
   const row = guide.match(/<tr><th scope="row">Latest release<\/th>(.*?)<\/tr>/)?.[1] || '';
   assert.match(row, new RegExp(`<td class="us"[^>]*>${day} \\(${rel.version.replace(/\./g, '\\.')}\\)</td>`), `Pickroute's cell says ${day}`);
@@ -127,17 +127,17 @@ test('docs facts: our comparison row has the latest release date, and no old ver
   assert.match(setup, /run `Pickroute\.exe --restore`/);
 });
 
-// 28 Nov. 2026 (the owner's D1): the basis is consent, GDPR art. 6(1)(a). "Legitimate interest" never comes back, in any language.
+// The basis is consent, GDPR art. 6(1)(a). "Legitimate interest" never comes back, in any language.
 test('docs facts: no text gives legitimate interest as the basis of the stats, in any language', () => {
   const OLD = /legitimate interest|6\(1\)\(f\)|interesse legítimo|interés legítimo|законный интерес|meşru menfaat/i;
   for (const f of [...DOCS, ...PAGES, 'tools/site-legal.mjs']) if (existsSync(join(ROOT, f))) assert.doesNotMatch(withoutUpdateCheck(read(f)), OLD, f);
   for (const lang of ['pt-br', 'es', 'ru', 'tr']) assert.doesNotMatch(withoutUpdateCheck(read(`tools/i18n/${lang}.json`)), OLD, `tools/i18n/${lang}.json`);
-  // package U: the update check's own basis is there, where it is explained
+  // the update check's own basis is there, where it is explained
   for (const f of ['README.md', 'docs/PRIVACY-AND-SECURITY.md', 'site/is-it-safe/index.html']) assert.match(read(f), /legitimate interest \(GDPR art\. 6\(1\)\(f\)\)/, f);
   for (const f of ['README.md', 'docs/PRIVACY-AND-SECURITY.md', 'site/is-it-safe/index.html']) assert.match(read(f), /your consent \(GDPR art\. 6\(1\)\(a\)\)/, f);
 });
 
-// 28 Nov. 2026 (the owner's D2): with "ban" in the home's title, ChatGPT and Gemini refused or warned, and someone who only wants the
+// With "ban" in the home's title, AI assistants refused or warned, and someone who only wants the
 // server picker didn't see it. The five home titles say the server picker first and the IP over mobile data next; the H1 and the
 // cs2-ip-ban guide stay.
 test('docs facts: the home titles say server picker first and never ban or bypass, in five languages', () => {

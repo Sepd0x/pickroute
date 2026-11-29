@@ -5,7 +5,7 @@
 //   apple-touch-icon.png; and copies app.ico to src/app.ico. --out <folder> is a trial that writes only there.
 // Needs Playwright (PLAYWRIGHT=<folder with node_modules/playwright> when not the repo or the global npm) and paper.js
 // 0.12.18 for the shape (PAPER=<path to paper-core.min.js>; npm i paper@0.12.18 in any folder).
-// Design, the rounds and the critics: docs/DESIGN.md (Logo).
+// The design and its rules: docs/DESIGN.md (Logo).
 import { createRequire } from 'node:module';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -29,7 +29,7 @@ function playwright() {
 }
 const { chromium } = playwright();
 
-// the colours: ground AccentColor, sky AccentDeepColor, the point Top3 (chosen by the owner on 6 Nov 2026)
+// the colours: ground AccentColor, sky AccentDeepColor, the point Top3
 const theme = readFileSync(join(ROOT, 'src', 'Theme.xaml'), 'utf8');
 const key = (k) => {
   const m = theme.match(new RegExp(`<Color x:Key="${k}">#([0-9A-Fa-f]{6})</Color>`));

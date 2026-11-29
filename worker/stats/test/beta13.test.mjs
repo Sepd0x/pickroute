@@ -1,5 +1,5 @@
-// Beta.13 (7 nov. 2026): what the owner found on the dashboard after using beta.12 (publish/PASSAGEM-COORDENADOR-2026-11-07.md,
-// points 4 to 9). Each fix has its test here, written to fail before the fix.
+// Beta.13: the dashboard fixes after beta.12 (the heat map in the whole page, the logo, the tabs, the side bar, numbers that
+// agree with each other, what said "não medido"). Each fix has its test here, written to fail before the fix.
 //   node --test worker/stats/test/beta13.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,14 +20,14 @@ const post = (body) => { const r = new Request('https://stats.example.workers.de
 const sum = async (DB, over = {}) => JSON.parse(JSON.stringify(await summary(DB, { period: 7, f: F0, dev: false, now: Date.now(), ...over })));
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
-// ------------------------------------------------------------------ point 9: the heat map in the page, scroll included
+// ------------------------------------------------------------------ the heat map in the page, scroll included
 
-test('point 9: the contract has the page grid (24 columns, rows of 40 px, 150 rows), apart from the old window grid', () => {
+test('heat map: the contract has the page grid (24 columns, rows of 40 px, 150 rows), apart from the old window grid', () => {
   assert.deepEqual({ cols: contract.page.cols, rowPx: contract.page.rowPx, rows: contract.page.rows }, { cols: 24, rowPx: 40, rows: 150 });
   assert.deepEqual(contract.grid, { cols: 24, rows: 16 });
 });
 
-test('point 9: a beta.13 cell in the page ("s6,30") is kept as it came; the old window cells of beta.12 are kept too, never mixed', async () => {
+test('heat map: a beta.13 cell in the page ("s6,30") is kept as it came; the old window cells of beta.12 are kept too, never mixed', async () => {
   const DB = fakeD1();
   const heat = [['accounts', 'c', 's6,30', 2], ['accounts', 'd', 's6,30', 1], ['accounts', 'c', 's23,149', 1], ['accounts', 'c', '6,12', 4]];
   assert.equal((await ingest.fetch(post(report({ heat })), { DB })).status, 204);
@@ -39,14 +39,14 @@ test('point 9: a beta.13 cell in the page ("s6,30") is kept as it came; the old 
   assert.deepEqual(s.heat.accounts.c, [[6, 12, 4]], 'the old grid has only the old cells');
 });
 
-test('point 9: cells outside the page grid or in a made-up shape are dropped', async () => {
+test('heat map: cells outside the page grid or in a made-up shape are dropped', async () => {
   const DB = fakeD1();
   const heat = [['accounts', 'c', 's24,0', 1], ['accounts', 'c', 's0,150', 1], ['accounts', 'c', 's1,5x', 1], ['accounts', 'c', 'S1,5', 1], ['accounts', 'c', 's-1,5', 1], ['accounts', 'c', 's1,2,3', 1]];
   assert.equal((await ingest.fetch(post(report({ heat })), { DB })).status, 204);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM heat').get().n, 0);
 });
 
-test('point 9: the version filter applies to the page cells too; rage and dead clicks of both grids reach "Sinais de frustração", each with its grid', async () => {
+test('heat map: the version filter applies to the page cells too; rage and dead clicks of both grids reach "Sinais de frustração", each with its grid', async () => {
   const DB = fakeD1();
   await ingest.fetch(post(report({ heat: [['servers', 'r', 's3,40', 1], ['servers', 'd', 's3,40', 2]] })), { DB });
   await ingest.fetch(post(report({ id: ID(2), app: '0.1.0-beta.12', heat: [['servers', 'd', '3,9', 5]] })), { DB });
@@ -59,7 +59,7 @@ test('point 9: the version filter applies to the page cells too; rage and dead c
   assert.equal(only13.heat.servers, undefined);
 });
 
-test('point 9: the dashboard draws the two grids apart and on the whole page capture (no fixed 800 px high map)', () => {
+test('heat map: the dashboard draws the two grids apart and on the whole page capture (no fixed 800 px high map)', () => {
   const app = read('../dashboard/v4/app.js');
   assert.match(app, /heatPage/, 'the page grid is read');
   assert.match(app, /UI\.ROWPX|ROWPX/, 'rows of the page grid in pixels of the capture');
@@ -70,7 +70,7 @@ test('point 9: the dashboard draws the two grids apart and on the whole page cap
 
 // ------------------------------------------------------------------ points 4, 5 and 6: the logo, the way back to Resumo, the loose line
 
-test('point 4: the dashboard shows the app logo (docs/assets/logo-24.svg, the same file), in the top bar of both pages and as the tab icon', () => {
+test('logo: the dashboard shows the app logo (docs/assets/logo-24.svg, the same file), in the top bar of both pages and as the tab icon', () => {
   // the same drawing, whatever line endings the checkout gave each file (a Windows checkout can have CRLF in one and LF in the other)
   const lf = (s) => s.replaceAll('\r\n', '\n');
   assert.equal(lf(read('../dashboard/logo.svg')), lf(read('../../../docs/assets/logo-24.svg')), 'a copy of the logo, not a new drawing');
@@ -83,7 +83,7 @@ test('point 4: the dashboard shows the app logo (docs/assets/logo-24.svg, the sa
   assert.doesNotMatch(read('../dashboard/v5/home.css'), /\.mark \{[^}]*linear-gradient/, 'no gradient square in place of the logo');
 });
 
-test('point 5: Dados has the same Resumo | Dados tabs as Resumo, at the top and a normal size, not a small link under the side bar', () => {
+test('tabs: Dados has the same Resumo | Dados tabs as Resumo, at the top and a normal size, not a small link under the side bar', () => {
   const html = read('../dashboard/v4/index.html');
   assert.match(html, /<nav class="tabs" aria-label="Páginas do painel"><a href="\/dashboard">Resumo<\/a><a href="\/data" aria-current="page">Dados<\/a><\/nav>/);
   const app = read('../dashboard/v4/app.js');
@@ -92,7 +92,7 @@ test('point 5: Dados has the same Resumo | Dados tabs as Resumo, at the top and 
   assert.match(css, /\.tabs a \{[^}]*padding: 5px 14px[^}]*font-size: 13px/, 'a target of a normal size');
 });
 
-test('point 6: the line "Unidade: a instalação…" is no longer loose in the side bar; what it said is in "Como se conta"', () => {
+test('side bar: the line "Unidade: a instalação…" is no longer loose in the side bar; what it said is in "Como se conta"', () => {
   const app = read('../dashboard/v4/app.js');
   assert.doesNotMatch(app, /Unidade: a instalação \(ID fixo/);
   assert.doesNotMatch(app, /Só tu vês este painel: números exatos/);
@@ -100,11 +100,11 @@ test('point 6: the line "Unidade: a instalação…" is no longer loose in the s
   for (const s of ['Instalação: um ID de instalação (fixo desde a beta.9)', 'Instalação-dia', 'Dias em UTC, horas de Lisboa']) assert.ok(how.includes(s), s);
 });
 
-// ------------------------------------------------------------------ point 7: numbers that agree with each other (the owner's 3.png)
+// ------------------------------------------------------------------ numbers that agree with each other
 
 const V4F = () => new Function('window', read('../dashboard/v4/funnel.js') + ';return window.V4F;')({});
 
-test('point 7 (3.png): in the funnel, the exe downloads (GitHub, every origin) are beside the site\'s steps, not a step after "Cliques em Download"', () => {
+test('numbers agree: in the funnel, the exe downloads (GitHub, every origin) are beside the site\'s steps, not a step after "Cliques em Download"', () => {
   const rows = V4F().funnelRows([{ k: 'Visitas ao site', n: 33 }, { k: 'Cliques em Download', n: 0 }, { k: 'Downloads do exe', n: 6, outside: true }]);
   assert.deepEqual(rows.map((r) => [r.k, r.bar, r.ofFirst, r.ofPrev, !!r.outside]), [
     ['Visitas ao site', 100, null, null, false],
@@ -113,14 +113,14 @@ test('point 7 (3.png): in the funnel, the exe downloads (GitHub, every origin) a
   ]);
 });
 
-test('point 7: a step bigger than the one before is flagged (a funnel can only shrink), never drawn as if it came from it', () => {
+test('numbers agree: a step bigger than the one before is flagged (a funnel can only shrink), never drawn as if it came from it', () => {
   const rows = V4F().funnelRows([{ k: 'a', n: 10 }, { k: 'b', n: 4 }, { k: 'c', n: 6 }]);
   assert.deepEqual(rows.map((r) => !!r.bigger), [false, false, true]);
   const na = V4F().funnelRows([{ k: 'Impressões', n: null }, { k: 'Visitas', n: 20 }, { k: 'Cliques', n: 5 }]);
   assert.deepEqual(na.map((r) => [r.bar, r.ofFirst]), [[null, null], [100, null], [25, [5, 20]]], 'a step with no source is not the first');
 });
 
-test('point 7: the brief says how many of the exe downloads were the app updating itself (upd_done), in the same 7 complete days', async () => {
+test('numbers agree: the brief says how many of the exe downloads were the app updating itself (upd_done), in the same 7 complete days', async () => {
   const NOW = Date.parse('2026-11-07T03:00:00Z');
   const DB = seed([[1, 1, 'usb', { upd_done: 1 }], [3, 2, 'usb', { upd_done: 1 }], [3, 3, 'usb', { upd_done: 1 }], [0, 4, 'usb', { upd_done: 1 }], [9, 5, 'usb', { upd_done: 1 }], [5, 6, 'usb', { upd_done: 1 }]], { now: NOW });
   // daily GitHub pictures for every day but the one dated 4 days ago (so the downloads of 5 days ago are not known)
@@ -130,7 +130,7 @@ test('point 7: the brief says how many of the exe downloads were the app updatin
   assert.equal(B.kpis.exe_downloads.app_updates_d7, 3, 'yesterday and 3 days ago; not today, not 9 days ago, not on a day with no picture');
 });
 
-test('point 7: Resumo names its window (the 7 complete days) and the journey says when it is a different one, never "últimos 7 dias" for both', async () => {
+test('numbers agree: Resumo names its window (the 7 complete days) and the journey says when it is a different one, never "últimos 7 dias" for both', async () => {
   const B = JSON.parse(JSON.stringify(await briefOf(launch())));
   const H = buildHome({ B, G: GH_OK });
   const [a, b] = B.window.d7;
@@ -141,7 +141,7 @@ test('point 7: Resumo names its window (the 7 complete days) and the journey say
   assert.match(R.journey.text, /até hoje/);
 });
 
-test('point 7: "Como chegam" keeps the site (visits, clicks) apart from the downloads and new installs, and says the downloads include the app\'s updates', async () => {
+test('numbers agree: "Como chegam" keeps the site (visits, clicks) apart from the downloads and new installs, and says the downloads include the app\'s updates', async () => {
   const B = JSON.parse(JSON.stringify(await briefOf(launch())));
   B.kpis.exe_downloads.app_updates_d7 = 2;
   const H = buildHome({ B, G: GH_OK });
@@ -149,7 +149,7 @@ test('point 7: "Como chegam" keeps the site (visits, clicks) apart from the down
   assert.match(H.arrive[1].rows[0].note, /2 .*atualiza/);
 });
 
-test('point 7: the same heat cell sent by two versions is one dot with the sum (it was two dots on top of each other)', async () => {
+test('numbers agree: the same heat cell sent by two versions is one dot with the sum (it was two dots on top of each other)', async () => {
   const DB = fakeD1();
   await ingest.fetch(post(report({ heat: [['servers', 'c', 's3,4', 2]] })), { DB });
   await ingest.fetch(post(report({ id: ID(2), app: '0.1.0-beta.14', heat: [['servers', 'c', 's3,4', 5]] })), { DB });
@@ -157,9 +157,9 @@ test('point 7: the same heat cell sent by two versions is one dot with the sum (
   assert.deepEqual(s.heatPage.servers.c, [[3, 4, 7]]);
 });
 
-// ------------------------------------------------------------------ point 8: what said "não medido" is measured
+// ------------------------------------------------------------------ what said "não medido" is measured
 
-test('point 8: with GSC_KEY and GSC_SITE the daily cron keeps Google\'s search impressions and clicks per day, and the brief fills the two funnel steps', async () => {
+test('measured: with GSC_KEY and GSC_SITE the daily cron keeps Google\'s search impressions and clicks per day, and the brief fills the two funnel steps', async () => {
   const NOW = Date.parse('2026-11-04T15:30:00Z');
   const day = (n) => new Date(NOW - n * 864e5).toISOString().slice(0, 10);
   const { privateKey, publicKey } = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
@@ -201,7 +201,7 @@ test('point 8: with GSC_KEY and GSC_SITE the daily cron keeps Google\'s search i
   assert.equal(B0.funnel.acquisition.steps[0].reason, 'not_measured');
 });
 
-test('point 7: the same old window cell ("3,4") from beta.11 and beta.12 is one dot with the sum (the cells in the D1 today are all old ones)', async () => {
+test('numbers agree: the same old window cell ("3,4") from beta.11 and beta.12 is one dot with the sum (the cells in the D1 today are all old ones)', async () => {
   const DB = fakeD1();
   await ingest.fetch(post(report({ app: '0.1.0-beta.11', heat: [['servers', 'c', '3,4', 2]] })), { DB });
   await ingest.fetch(post(report({ id: ID(2), app: '0.1.0-beta.12', heat: [['servers', 'c', '3,4', 5]] })), { DB });
@@ -209,7 +209,7 @@ test('point 7: the same old window cell ("3,4") from beta.11 and beta.12 is one 
   assert.deepEqual(s.heat.servers.c, [[3, 4, 7]]);
 });
 
-test('point 7 (verification): each window is said with its dates: Hoje\'s funnel and the rules are the 7 complete days, Funil says how it differs', () => {
+test('numbers agree: each window is said with its dates: Hoje\'s funnel and the rules are the 7 complete days, Funil says how it differs', () => {
   const app = read('../dashboard/v4/app.js');
   assert.doesNotMatch(app, /do \/api\/brief, últimos 7 dias, sem filtros/);
   assert.doesNotMatch(app, /dispararam · últimos 7 dias, sem filtros/);
@@ -219,14 +219,14 @@ test('point 7 (verification): each window is said with its dates: Hoje\'s funnel
   assert.match(app, /No Hoje e no Resumo o funil usa os \$\{esc\(d7Txt\(D\.B\)\)\} \(hoje fica de fora\); aqui é o período escolhido/);
 });
 
-test('point 8: "1.ª entrada num servidor" is measured: of the new installs Protected without a match, how many joined a server (join)', async () => {
+test('measured: "1.ª entrada num servidor" is measured: of the new installs Protected without a match, how many joined a server (join)', async () => {
   const NOW = Date.parse('2026-11-04T15:30:00Z');
-  // 10 nov.: join comes from beta.13 on, so the installs here run it
+  // join comes from beta.13 on, so the installs here run it
   const b13 = '0.1.0-beta.13';
   const DB = seed([[2, 1, 'usb', { first_start: 1, tp_10_30: 1, join: 2 }, b13], [2, 2, 'usb', { first_start: 1, tp_10_30: 1 }, b13], [2, 3, 'usb', { first_start: 1, tp_10_30: 1, join: 1, m_comm: 1 }, b13]], { now: NOW });
   const s = await sum(DB, { now: NOW });
   assert.deepEqual({ n: s.stuck.protected_no_match.n, joined: s.stuck.protected_no_match.joined }, { n: 2, joined: 1 });
-  // 10 nov. (P1): before beta.13 nothing sends join, so "Entraram num servidor" is unknown (null, "sem dados"), never 0
+  // Before beta.13 nothing sends join, so "Entraram num servidor" is unknown (null, "sem dados"), never 0
   const old = await sum(seed([[2, 1, 'usb', { first_start: 1, tp_10_30: 1 }, '0.1.0-beta.12'], [2, 2, 'usb', { first_start: 1, tp_10_30: 1 }, '0.1.0-beta.12']], { now: NOW }), { now: NOW });
   assert.deepEqual({ n: old.stuck.protected_no_match.n, joined: old.stuck.protected_no_match.joined }, { n: 2, joined: null });
   const app = read('../dashboard/v4/app.js');
@@ -234,7 +234,7 @@ test('point 8: "1.ª entrada num servidor" is measured: of the new installs Prot
   assert.match(app, /PM\.joined/);
 });
 
-test('point 8: the data page reads Google\'s numbers when they exist instead of always drawing "não medido"', () => {
+test('measured: the data page reads Google\'s numbers when they exist instead of always drawing "não medido"', () => {
   const app = read('../dashboard/v4/app.js');
   assert.doesNotMatch(app, /k: 'Impressões no Google', n: null/);
   assert.match(app, /history\.search/);

@@ -14,7 +14,7 @@
   .tour-heading h3{margin:0;font:500 2rem/1.1 var(--disp);letter-spacing:-.04em}
   .tour-index{font:.8125rem/1 var(--mono);color:var(--ink3)}
   .tour-intro{margin:.6rem 0 1.25rem;min-height:2.9em;font:400 1rem/1.45 var(--sans);color:var(--ink2);max-width:38ch}
-  /* the close-up (27 Nov., the owner on his S21: text cut at the edges, a box floating over another thing): only the marked
+  /* the close-up (on a real Android phone it had text cut at the edges, a box floating over another thing): only the marked
      part of the real screenshot, with a small margin of its own ground, scaled to fit (up to 2x, the screenshot's own pixels)
      and centred in a box of the app's background, so nothing round it shows half cut. mobile-tour.js gives the scale (--s) */
   .tour-detail{margin:0;background:var(--t-bg);border:1px solid var(--line);border-radius:16px;overflow:hidden}

@@ -18,14 +18,14 @@ public sealed partial class Settings
     /// <summary>A phone connection was checked at least once. Until then cs2.exe isn't locked, so trying the app without a phone
     /// (and closing it) never leaves CS2 unable to connect at home.</summary>
     public bool PhoneSeen { get; set; }
-    /// <summary>The first-run tour was shown (10 Nov 2026). It opens by itself once, only before a phone is seen; Settings > App opens it again.</summary>
+    /// <summary>The first-run tour was shown. It opens by itself once, only before a phone is seen; Settings > App opens it again.</summary>
     public bool TourSeen { get; set; }
-    /// <summary>The first start's door (24 Nov 2026): "regions", "phone", or null (none picked). With no phone yet the app opens on
+    /// <summary>The first start's door: "regions", "phone", or null (none picked). With no phone yet the app opens on
     /// Regions, unless "phone" was picked (MainWindow.StartOnRegions).</summary>
     public string StartDoor { get; set; }
     /// <summary>App language: null or "auto" follows Windows, else en, pt-BR, es, ru or tr (Settings > App, Loc.cs).</summary>
     public string Language { get; set; }
-    /// <summary>Regions said once what the phone adds (10 Nov 2026: every new user used Regions, none plugged in a phone).</summary>
+    /// <summary>Regions said once what the phone adds (most new users use Regions and never plug in a phone).</summary>
     public bool RegionsPitchSeen { get; set; }
     /// <summary>The phone was last seen as an iPhone (beta.12): a hotspot over Wi-Fi alone can't tell, so this decides there.</summary>
     public bool PhoneIsIphone { get; set; }
@@ -60,7 +60,7 @@ public sealed partial class Settings
     public bool StatsOff { get; set; }
     public DateTime? LastUpdateCheck { get; set; }
     /// <summary>
-    /// 1.1.0 (package U): Settings > App > Count my daily update check. On, the automatic check asks the project's server, which
+    /// Settings > App > Count my daily update check. On, the automatic check asks the project's server, which
     /// counts the requests per day and channel (no ID, no IP kept); off, it asks GitHub. Null in a settings file from before 1.1.0:
     /// decided once at the start (<see cref="CountDefault"/>), so nobody who said Don't send gets it turned on.
     /// </summary>
@@ -157,14 +157,14 @@ public sealed partial class Settings
     public bool RulesRenamed { get; set; }
     public string LastHomeIp { get; set; }
     /// <summary>
-    /// LastHomeIp was measured through a home connection (1.0.0). One saved before may be the phone's own IP (9 nov., the PC's Wi-Fi
+    /// LastHomeIp was measured through a home connection (1.0.0). One saved before may be the phone's own IP (with the PC's Wi-Fi
     /// off), so only this one is compared with the phone's IP when the PC has no home network now.
     /// </summary>
     public bool LastHomeIpFromHome { get; set; }
     public string LastServer { get; set; }                // IP:port of the last server you joined through the app
     public DateTime? LastServerAt { get; set; }
     public string AccountSort { get; set; } = "recent";
-    /// <summary>Accounts as "cards" or "rows" (4 nov.). Null until picked: from 12 accounts the page offers rows.</summary>
+    /// <summary>Accounts as "cards" or "rows". Null until picked: from 12 accounts the page offers rows.</summary>
     public string AccountsView { get; set; }
     public bool AutoJoinFollowed { get; set; }            // a followed player moves to another server while CS2 is open: offer to join
     /// <summary>-condebug -conclearlog in CS2's launch options of every account, added while Steam is closed (Cs2LaunchOptions).</summary>
@@ -201,7 +201,7 @@ public sealed class IpHistoryEntry
     public string Isp { get; set; }
     public string Reason { get; set; }
     [JsonIgnore] public string TimeText => Time.ToString(Time.Date == AppClock.Today ? "HH:mm" : "d MMM", System.Globalization.CultureInfo.InvariantCulture);
-    [JsonIgnore] public string ReasonText => Reason switch { "trocado" => Loc.T("changed"), "detetado" => Loc.T("detected"), _ => Reason };   // 9 nov.: not only at startup (also when the phone comes back)
+    [JsonIgnore] public string ReasonText => Reason switch { "trocado" => Loc.T("changed"), "detetado" => Loc.T("detected"), _ => Reason };   // not only at startup (also when the phone comes back)
     /// <summary>"ISP · City · Country" without the country, so the city still fits at the smallest window (the tooltip has it all).</summary>
     [JsonIgnore] public string IspShort => Isp?.Split(" · ") is { Length: >= 3 } p ? string.Join(" · ", p[..^1]) : Isp;
 }
@@ -229,7 +229,7 @@ public sealed class CheckItem : Observable
 }
 
 /// <summary>
-/// The Checks panel folded (beta.11, simulated users: 11 rows were "green noise" and amber read as "my internet is broken"): only
+/// The Checks panel folded (11 rows were "green noise" and amber read as "my internet is broken"): only
 /// the rows that need you, a one-line summary, and Show all (remembered) for everyone who wants every row.
 /// </summary>
 public static class ChecksView
@@ -253,7 +253,7 @@ public static class ChecksView
         adapters?.FirstOrDefault(a => a is { IsVpn: true, IsPhone: false, Up: true } && a.Index == pcDefaultIndex) is { } v ? (v.Description is { Length: > 0 } d ? d : v.Name) : null;
 
     /// <summary>
-    /// The row says why (2nd round of simulated users: "Turn it off before you play" with no reason made Diogo stop). Nothing
+    /// The row says why ("Turn it off before you play" with no reason made people stop). Nothing
     /// stronger until it is tested with a VPN's kill switch: the app's routes and rules still send your servers and CS2 through the phone.
     /// </summary>
     public static string VpnDetail(string name) => Loc.F("On ({0}). Not tested with the app yet: if CS2 or your servers don't connect, turn it off while you play.", name);
@@ -293,7 +293,7 @@ public sealed class ServerItem : Observable
 
     [JsonIgnore] public string Key => $"{Ip}:{Port}";
     [JsonIgnore] public string StarGlyph => Favorite ? "" : "";
-    /// <summary>The server's name for the toasts and questions: your label, its name, else its IP:port (review C7: "Server not
+    /// <summary>The server's name for the toasts and questions: your label, its name, else its IP:port ("Server not
     /// responding" also went into texts about servers that were never asked).</summary>
     [JsonIgnore] public string Title => !string.IsNullOrWhiteSpace(Label) ? Label : !string.IsNullOrWhiteSpace(ServerName) ? ServerName : Key;
     /// <summary>The list's first line (the IP:port is on the second): without a name, whether it was asked and didn't answer.</summary>
@@ -422,7 +422,7 @@ public sealed class PlayerRow : Observable
     public string TimeText => ShortTime(Time);
     /// <summary>
     /// Time on the server in the player chip, always with its unit: "&lt;1m", "38m", "1h 05m". It was "0:38" and "1:05" (hours and
-    /// minutes) until 7 nov., which read as minutes and seconds. From 100 h it is "99h+" (only servers that send made-up times for
+    /// minutes), which read as minutes and seconds. From 100 h it is "99h+" (only servers that send made-up times for
     /// bots get there), so it always fits its 56 px column.
     /// </summary>
     public static string ShortTime(TimeSpan t) => t.TotalMinutes < 1 ? "<1m" : t.TotalHours < 1 ? $"{(int)t.TotalMinutes}m" : t.TotalHours >= 100 ? "99h+" : $"{(int)t.TotalHours}h {t.Minutes:00}m";
@@ -470,7 +470,7 @@ public sealed class ServerBan
     /// <summary>A timed ban that has ended: it no longer counts, and the next look at the list drops it.</summary>
     public bool Over => Until is DateTime u && u <= AppClock.Now;
     /// <summary>
-    /// The public IP the server saw when CS2's console said ban (9 nov., a user: "warn me before I go back in with an IP that was
+    /// The public IP the server saw when CS2's console said ban (a user asked: "warn me before I go back in with an IP that was
     /// banned there"). Null for a ban marked by hand or from before beta.13: the app can't know which IP that was.
     /// </summary>
     public string Ip { get; set; }
@@ -525,13 +525,13 @@ public sealed class AccountItem : Observable
     /// <summary>
     /// The Steam name: the profile's (decoded again here, for profiles saved encoded before beta.10), else the one in loginusers.vdf,
     /// else the login. A bare SteamID64 is skipped: a profile that was never set up shows that instead of a name.
-    /// With Hide usernames on, that last step is the hidden login (Codex audit 29 Nov, S7: the title showed the login the line under it hid).
+    /// With Hide usernames on, that last step is the hidden login (the title showed the login the line under it hid).
     /// </summary>
     public string Name => Steam.ShownName(Steam.WebText(Meta.Profile?.Persona)) ?? Steam.ShownName(Local.PersonaName) ?? LoginShown;
     public string Initial => Rec.On ? "?" : Fmt.Initial(Name);
 
     public bool Active { get => _active; set { if (Set(ref _active, value)) { Raise(nameof(CardBorder)); Raise(nameof(LoginText)); } } }
-    /// <summary>The card's button: "In use" on the account Steam is on, "Log in" on the others (audit 26 nov., X2).</summary>
+    /// <summary>The card's button: "In use" on the account Steam is on, "Log in" on the others.</summary>
     public string LoginText => Active ? Loc.T("In use") : Loc.T("Log in");
     public bool Streamer { get => _streamer; set { if (Set(ref _streamer, value)) { Raise(nameof(LoginShown)); Raise(nameof(Name)); Raise(nameof(Initial)); Raise(nameof(Tip)); } } }
     public bool Busy { get => _busy; set => Set(ref _busy, value); }
@@ -593,7 +593,7 @@ public sealed class AccountItem : Observable
         : Excluded
         ? Loc.T("Not in rotation: New IP + next account never picks this account. Tick to put it back.")
         : Loc.T("In rotation: New IP + next account can pick this account. Untick to leave it out.");
-    // QA 28 nov. (Q1): a hidden account's box shows empty and did the opposite (a click took it out of the rotation for when it came
+    // A hidden account's box shows empty and did the opposite (a click took it out of the rotation for when it came
     // back). While hidden the box and the menu line are off: Show in list is what brings it back, with its own In rotation.
     public bool RotationEditable => !Meta.Hidden;
     public string QuickMenuText => Meta.Hidden ? Loc.T("Out of rotation while hidden") : Excluded ? Loc.T("Put back in rotation") : Loc.T("Take out of rotation");
@@ -602,7 +602,7 @@ public sealed class AccountItem : Observable
     public string HideMenuText => Meta.Hidden ? Loc.T("Show in list") : Loc.T("Hide from list");
     public bool HasLastServer => Meta.LastServer != null;
     public string LastServerText => Meta.LastServer == null ? null
-        // the time first, on one line cut at its end (26 nov., critics: "ago" wrapped alone onto the card's next line)
+        // the time first, on one line cut at its end ("ago" wrapped alone onto the card's next line)
         : Loc.F("Last: {0} · {1}", Fmt.Ago(Meta.LastServerAt), string.IsNullOrWhiteSpace(Meta.LastServerName) ? Meta.LastServer : Meta.LastServerName);
     /// <summary>Eligible for Switch: not skipped, no cooldown, no VAC/game ban.</summary>
     public bool Usable => InRotation && !InCooldown && !HasVac && !HasGameBan;

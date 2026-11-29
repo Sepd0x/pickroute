@@ -1,4 +1,4 @@
-// The country names of Profiles > Country in the app's languages (audit 26 nov., X7: the list was always in English).
+// The country names of Profiles > Country in the app's languages (the list used to be always in English).
 // .NET's RegionInfo only gives a country's name in its own language ("Deutschland"), so the names come from Node's ICU:
 //   node tools/countries.mjs        writes src/Lang/countries.json ({ "pt-BR": { "DE": "Alemanha", ... }, "es": ..., "ru": ..., "tr": ... })
 // The app embeds it as Lang.countries.json (src/ServerRouteTool.csproj takes Lang\*.json); a code missing here shows in English.

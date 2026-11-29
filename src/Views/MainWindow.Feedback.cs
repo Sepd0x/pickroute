@@ -39,7 +39,7 @@ public partial class MainWindow
         _toastTimer.Stop();
         _toastTimer.Interval = TimeSpan.FromSeconds(Math.Clamp(text.Length / 14.0, 3.5, 9));
         _toastTimer.Start();
-        LinkToSettings(text);   // "… Settings > Privacy …" gets Open Settings (27 nov.)
+        LinkToSettings(text);   // "… Settings > Privacy …" gets Open Settings
     }
 
     Func<Task> _toastAction;
@@ -221,7 +221,7 @@ public partial class MainWindow
         DialogCancel_Click(this, null);
     }
 
-    /// <summary>Keys that move the keyboard focus: after one of them the focus ring shows (27 nov.: not after Alt+Tab or a click).</summary>
+    /// <summary>Keys that move the keyboard focus: after one of them the focus ring shows (not after Alt+Tab or a click).</summary>
     public static bool MovesFocus(Key key) => key is Key.Tab or Key.Left or Key.Right or Key.Up or Key.Down;
 
     /// <summary>Shows or hides every focus ring at once (FocusRingShown in Theme.xaml).</summary>
@@ -259,7 +259,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Enter in a question answers yes, except on Cancel and on the X: there the button itself takes the key (27 nov., Codex C1:
+    /// Enter in a question answers yes, except on Cancel and on the X: there the button itself takes the key (in
     /// Configs > Snapshots > Delete, Tab to the X and Enter deleted the snapshot).
     /// </summary>
     public static bool EnterConfirms(object focused, object cancel, object close) => focused != cancel && focused != close;
