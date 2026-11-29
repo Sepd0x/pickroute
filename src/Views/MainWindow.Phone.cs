@@ -16,13 +16,18 @@ namespace SRT;
 // Phone and IP change
 public partial class MainWindow
 {
-    async Task RefreshPhone()
+    /// <param name="wifiOnly">The 2 s check in a match: only the phone's Wi-Fi, while a full read is recent (WifiOnlyRead).</param>
+    async Task RefreshPhone(bool wifiOnly = false)
     {
+        // One read at a time: a second one (the 2 s check while adb is slow, the tick on top of it) is skipped, never stacked
         if (_demo || _phoneBusy || !_s.PartPhone) return;   // package F: phone part off, no adb and no USB search
         _phoneBusy = true;
-        try { await RefreshPhoneCore(); }
+        try { await RefreshPhoneCore(wifiOnly); }
         finally { _phoneBusy = false; }
     }
+
+    /// <summary>When the phone was last read in full (model, carrier, network, battery and Wi-Fi).</summary>
+    DateTime _phoneFullAt;
 
     /// <summary>The phone is an iPhone (beta.11): no ADB, so the Phone box, Phone setup and Change IP have its own steps.</summary>
     bool _iphone;
@@ -34,7 +39,7 @@ public partial class MainWindow
     /// </summary>
     bool _appleOnUsb;
 
-    async Task RefreshPhoneCore()
+    async Task RefreshPhoneCore(bool wifiOnly = false)
     {
         _adb ??= Adb.Find();
         // An iPhone first: it never shows up in ADB, and "install the phone tool" or "turn on USB debugging" would send you the wrong way
@@ -56,7 +61,9 @@ public partial class MainWindow
         }
         AdbInstallBtn.Visibility = Visibility.Collapsed;
         // One stray Wi-Fi answer (an adb error, a timeout) neither flips the block nor lifts it: see Adb.SteadyWifi.
-        var info = Adb.SteadyWifi(await Adb.Status(_adb), _phone, ref _wifiOnReads);
+        var (read, full) = await Adb.Read(_adb, _phone, WifiOnlyRead(wifiOnly, _phone?.Ready == true, (DateTime.UtcNow - _phoneFullAt).TotalSeconds));
+        if (full) _phoneFullAt = DateTime.UtcNow;
+        var info = Adb.SteadyWifi(read, _phone, ref _wifiOnReads);
         _phone = info;   // SetPhone below redraws the buttons for it (PhoneFirstRun)
         if (info?.Ready == true) NotePhoneKind(false);
         Telemetry.Phone(info);

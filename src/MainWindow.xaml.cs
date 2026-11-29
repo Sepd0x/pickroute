@@ -161,8 +161,9 @@ public partial class MainWindow : Window
         _secondTimer.Tick += (_, _) =>
         {
             OnSecond();
-            // In a match, the phone's Wi-Fi coming back on is checked every 2 s (Android moves tethering to Wi-Fi at once).
-            if (PhoneInMatch(_s.Parts, _demo, _changingIp, _adb != null, DateTime.Now.Second, Steam.Cs2Running)) _ = RefreshPhone();
+            // In a match, the phone's Wi-Fi coming back on is checked every 2 s (Android moves tethering to Wi-Fi at once). Only with
+            // a phone seen ready, and only its Wi-Fi (the 10 s tick reads the rest); RefreshPhone skips it while another read runs.
+            if (PhoneInMatch(_s.Parts, _demo, _changingIp, _adb != null, DateTime.Now.Second, Steam.Cs2Running, _phone?.Ready == true)) _ = RefreshPhone(wifiOnly: true);
         };
         _toastTimer.Tick += (_, _) => HideToast();
 

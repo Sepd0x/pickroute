@@ -85,6 +85,9 @@ Astra3PrivacidadeTests.Run(Check);
 // "--astra3-contas": só os da 3.ª auditoria do Astra na área das contas (Astra3ContasTests.cs: S4, S7, S9, A2, A5)
 if (args is ["--astra3-contas"]) { Astra3ContasTests.Run(Check); return fails == 0 ? 0 : 1; }
 Astra3ContasTests.Run(Check);
+// "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)
+if (args is ["--adb-partida"]) { AdbPartidaTests.Run(Check); return fails == 0 ? 0 : 1; }
+AdbPartidaTests.Run(Check);
 
 // Durações dos cooldowns
 Check("21h", Fmt.ParseDuration("21h") == TimeSpan.FromHours(21));
