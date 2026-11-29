@@ -21,6 +21,11 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Log: with Hide usernames on, a line with your old home IP showed it again after the home IP changed, on the page and in Copy all. Every home IP known since the app opened stays hidden, and Save bug report leaves them all out.
 - Connection: after Cancel on the "Phone hotspot" question (or picking a Wi-Fi with no network), the list kept showing the Wi-Fi you turned down instead of the adapter in use.
 - Settings > Privacy > What the app contacts: removing the flag of the last player you followed left steamcommunity.com as "On now" until the panel was opened again.
+- Regions: a preset saved from a shortcut (Only this region, Closest 3, your continent only, Ping under) could turn on cities you never picked. When every city it kept on had left Valve's list, applying it, by hand or when the game starts, allowed the cities Valve added since. Now nothing changes: your regions stay as they are and the app asks you to pick again and save the preset.
+- Regions: after Ping under with every region under the limit, the app stopped reading Valve's list every hour, so cities Valve added later stayed on until you opened the page. It now keeps reading it, and new cities stay off as with the other shortcuts. The same goes for Dota 2 and Deadlock.
+- Notification area menu: a saved preset the app refused (it would have turned every region off) was then confirmed as applied, showing the previous selection. It now says only why it was refused.
+- Notification area menu: Closest 3 that was still measuring the ping could undo a pick you made on the Regions page in the meantime (Only this region, Allow all, a switch, a preset). The later pick now wins and Closest 3 changes nothing.
+- Settings > Mobile data > Warn me after: a value like 0.04 GB showed as 0, which means off, while a warning was still set. The box, the saved value and the warning now use the same one decimal, and a value above 0 is at least 0.1 GB.
 
 ## [1.1.0] - 2026-11-29
 

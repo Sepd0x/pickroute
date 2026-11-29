@@ -1854,6 +1854,7 @@
  "This download goes through the phone's mobile data.": "Эта загрузка идёт через мобильный интернет телефона.",
  "This happens when SRT_Dados is moved instead of copied. Close this, copy SRT_Dados to another place, delete the one here and copy it back, then start the app again.": "Так бывает, когда SRT_Dados переместили вместо копирования. Закройте это окно, скопируйте SRT_Dados в другое место, удалите эту папку и скопируйте обратно, затем запустите приложение снова.",
  "This preset no longer leaves a region available. Choose a different preset.": "В этом наборе больше нет доступных регионов. Выберите другой набор.",
+ "The regions this preset kept on aren't in Valve's list any more, so nothing changed. Pick the regions again and save the preset.": "Регионов, которые оставлял включёнными этот набор, больше нет в списке Valve, поэтому ничего не изменилось. Выберите регионы заново и сохраните набор.",
  "This release has no .sha256 file, so the app won't install it. Opened the release page.": "В этом релизе нет файла .sha256, поэтому приложение его не установит. Открыта страница релиза.",
  "This release has no {0}. Opened the release page.": "В этом релизе нет {0}. Открыта страница релиза.",
  "This release isn't signed with the project's key, so the app won't install it. Opened the release page.": "Этот релиз не подписан ключом проекта, поэтому приложение его не установит. Открыта страница релиза.",

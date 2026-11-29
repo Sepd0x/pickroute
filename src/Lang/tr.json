@@ -1854,6 +1854,7 @@
  "This download goes through the phone's mobile data.": "Bu indirme telefonun mobil verisi üzerinden gider.",
  "This happens when SRT_Dados is moved instead of copied. Close this, copy SRT_Dados to another place, delete the one here and copy it back, then start the app again.": "Bu, SRT_Dados kopyalanmak yerine taşındığında olur. Bunu kapat, SRT_Dados'u başka bir yere kopyala, buradakini sil ve geri kopyala, sonra uygulamayı tekrar başlat.",
  "This preset no longer leaves a region available. Choose a different preset.": "Bu ön ayar artık hiçbir region'ı açık bırakmıyor. Başka bir ön ayar seç.",
+ "The regions this preset kept on aren't in Valve's list any more, so nothing changed. Pick the regions again and save the preset.": "Bu ön ayarın açık bıraktığı region'lar artık Valve'in listesinde yok, bu yüzden hiçbir şey değişmedi. Region'ları tekrar seç ve ön ayarı kaydet.",
  "This release has no .sha256 file, so the app won't install it. Opened the release page.": "Bu sürümde .sha256 dosyası yok, bu yüzden uygulama onu kurmaz. Sürüm sayfası açıldı.",
  "This release has no {0}. Opened the release page.": "Bu sürümde {0} yok. Sürüm sayfası açıldı.",
  "This release isn't signed with the project's key, so the app won't install it. Opened the release page.": "Bu sürüm projenin anahtarıyla imzalanmamış, bu yüzden uygulama onu kurmaz. Sürüm sayfası açıldı.",
