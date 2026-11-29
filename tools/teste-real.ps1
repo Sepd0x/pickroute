@@ -114,6 +114,38 @@ public static class W32 {
     }
     return r.ToArray();
   }
+  // The notification area menu is Windows' own popup menu (#32768): UI Automation finds the window but none of its lines (seen on
+  // 29 Nov, the reason the tray steps failed in both rounds), so the lines are read from the menu itself (MN_GETHMENU)
+  [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] static extern int GetMenuItemCount(IntPtr m);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetMenuString(IntPtr m, uint i, System.Text.StringBuilder s, int n, uint f);
+  [DllImport("user32.dll")] static extern uint GetMenuState(IntPtr m, uint i, uint f);
+  [DllImport("user32.dll")] static extern bool GetMenuItemRect(IntPtr h, IntPtr m, uint i, out RECT r);
+  [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+  // One entry per position: the line's text as drawn ("&&" is one "&"), "" for a separator, "~" before a greyed line
+  public static string[] MenuLines(IntPtr menuWnd) {
+    var m = SendMessage(menuWnd, 0x01E1, IntPtr.Zero, IntPtr.Zero);
+    var n = m == IntPtr.Zero ? 0 : GetMenuItemCount(m);
+    var r = new string[Math.Max(n, 0)];
+    for (uint i = 0; i < r.Length; i++) {
+      var s = new System.Text.StringBuilder(256); GetMenuString(m, i, s, 256, 0x400);
+      var st = GetMenuState(m, i, 0x400);
+      r[i] = (st & 0x800) != 0 ? "" : ((st & 3) != 0 ? "~" : "") + s.ToString().Replace("&&", "\u0001").Replace("&", "").Replace("\u0001", "&");
+    }
+    return r;
+  }
+  // A real left click in the middle of a line (per-monitor DPI, so the point is the one Windows drew)
+  public static bool ClickMenuLine(IntPtr menuWnd, int index) {
+    var old = SetThreadDpiAwarenessContext(new IntPtr(-4));
+    try {
+      var m = SendMessage(menuWnd, 0x01E1, IntPtr.Zero, IntPtr.Zero); RECT rc;
+      if (m == IntPtr.Zero || !GetMenuItemRect(IntPtr.Zero, m, (uint)index, out rc)) return false;
+      SetCursorPos((rc.Left + rc.Right) / 2, (rc.Top + rc.Bottom) / 2); System.Threading.Thread.Sleep(150);
+      mouse_event(2, 0, 0, 0, UIntPtr.Zero); mouse_event(4, 0, 0, 0, UIntPtr.Zero);
+      return true;
+    } finally { SetThreadDpiAwarenessContext(old); }
+  }
 }
 '@
 $AE = [System.Windows.Automation.AutomationElement]
@@ -442,26 +474,34 @@ function Tray-Open {
   }
   return $null
 }
-function Tray-Items($menu) { @($menu.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::MenuItem)) | ForEach-Object { $_ }) }
+# Turn off protection asks first ("Turn off protection?", its button says the same): answered yes, as a person running the test would
+function Confirm-TurnOff {
+  $ok = Wait-For { $x = ById $script:Win 'DialogOk'; if (Shown $x) { $x } } 5
+  if ($ok) { [void](Click $ok); Start-Sleep 1 }
+}
+function Tray-Lines($menu) { @([W32]::MenuLines([IntPtr]$menu.Current.NativeWindowHandle)) }
+function Tray-Close {
+  [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 400
+  # the menu didn't have the keyboard (the app wasn't in front): Escape straight to the menu's window
+  $left = Tray-Menu; if ($left) { [void][W32]::PostMessage([IntPtr]$left.Current.NativeWindowHandle, 0x0100, [IntPtr]0x1B, [IntPtr]::Zero); Start-Sleep -Milliseconds 400 }
+}
+# The lines with text, greyed ones too (their "~" taken off): what a person reads in the menu
 function Tray-Read {
   $m = Tray-Open; if (-not $m) { return @() }
-  $names = Tray-Items $m | ForEach-Object { $_.Current.Name }
-  [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 400
+  $names = Tray-Lines $m | Where-Object { $_ } | ForEach-Object { $_.TrimStart('~') }
+  Tray-Close
   return @($names)
 }
-# A line of the menu picked by its name (a scriptblock: the first line it says yes to)
+# A line of the menu picked by its name (a scriptblock: the first line it says yes to), with a real click; greyed lines aren't picked
 function Tray-Pick($name) {
   $m = Tray-Open; if (-not $m) { return $null }
-  $item = Tray-Items $m | Where-Object { if ($name -is [scriptblock]) { & $name $_.Current.Name } else { $_.Current.Name -eq $name } } | Select-Object -First 1
-  if (-not $item) { [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); return $null }
-  $text = $item.Current.Name
-  if (-not (Click $item)) {
-    $r = $item.Current.BoundingRectangle
-    [void][W32]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 150
-    [W32]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W32]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
-  }
+  $lines = Tray-Lines $m
+  $i = 0; $at = -1
+  foreach ($l in $lines) { if ($l -and -not $l.StartsWith('~') -and $(if ($name -is [scriptblock]) { & $name $l } else { $l -eq $name })) { $at = $i; break }; $i++ }
+  if ($at -lt 0) { Tray-Close; return $null }
+  if (-not [W32]::ClickMenuLine([IntPtr]$m.Current.NativeWindowHandle, $at)) { Tray-Close; return $null }
   Start-Sleep -Milliseconds 500
-  return $text
+  return $lines[$at]
 }
 function Tray-RegionLine { Tray-Read | Where-Object { $_ -match 'regions|Regions' -and $_ -ne 'Regions' } | Select-Object -First 1 }
 
@@ -486,7 +526,7 @@ function Test-Tray {
   $pat2 = $null; if ($script:Win.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$pat2)) { $pat2.Close() }
   $hidden = Wait-For { -not [W32]::IsWindowVisible($h) } 10
   Note '3 App' 'Bandeja: a janela vai para a area de notificacao' (Ok ([bool]$hidden)) $(if ($wasOn) { 'Close to the notification area ja estava ligado' } else { 'Close to the notification area ligado para o teste' })
-  if (-not $hidden) { return }
+  if (-not $hidden) { if (-not $wasOn) { [void](Press (ById $script:Win 'CloseToTrayBox')) }; return }
   $before = Tray-Read
   Note '3 App' 'Bandeja: o menu tem as linhas das regioes' (Ok (($before -contains 'Closest 3') -and ($before -contains 'Allow all (block off)') -and ($before -contains 'Teste guiao'))) ($before -join ' | ')
   $picks = @(
@@ -508,10 +548,12 @@ function Test-Tray {
     Note '3 App' "Bandeja com a janela escondida: $($p.N)" (Ok ([bool]$line -and $state -match $p.Want -and $ruleOk -and $still)) "'$picked' > menu: $state / $r / janela escondida: $still"
   }
   # back: Open, Close to the notification area as it was
-  [void](Tray-Pick 'Open')
+  $opened = Tray-Pick 'Open'
   $back = Wait-For { [W32]::IsWindowVisible($h) } 10
+  # Open from the menu didn't work: the window is brought back another way, so the rest of the run (and Close to tray as it was) goes on
+  if (-not $back) { [void][W32]::ShowWindow($h, 9); [void][W32]::SetForegroundWindow($h); [void](Wait-For { [W32]::IsWindowVisible($h) } 5) }
   $script:Win = Wait-For { foreach ($w in (Windows-Of 0)) { if (ById $w 'NavRegions') { return $w } }; $null } 15
-  Note '3 App' 'Bandeja: Open mostra a janela' (Ok ([bool]$back -and [bool]$script:Win)) '' (Shot $script:Win 'depois-da-bandeja')
+  Note '3 App' 'Bandeja: Open mostra a janela' (Ok ([bool]$opened -and [bool]$back -and [bool]$script:Win)) $(if (-not $back) { 'reaberta pelo ShowWindow' } else { '' }) (Shot $script:Win 'depois-da-bandeja')
   if (-not $wasOn -and $script:Win) { Page 'NavSettings'; [void](Press (ById $script:Win 'CloseToTrayBox')) }
 }
 
@@ -667,7 +709,7 @@ function Phase-Jogo {
   $lines = Log-Since $t2 | Where-Object { $_ -match 'rejoin|Rejoin|log in to|Joining|joined' } | Select-Object -First 4 | ForEach-Object { Cut $_ 120 }
   Note '4 Jogo' 'Rejoin no servidor com a outra conta' (Ok ($in -and [bool]$cs2)) ("ele: $(if ($in) { 'entrou' } else { 'nao entrou' }) / " + ($lines -join ' / ')) ((Shot-Screen 'jogo-rejoin') + ';' + (Shot $script:Win 'jogo-rejoin-app'))
   [void](Ask 'Sai do servidor e fecha o CS2 (o Steam pode ficar aberto).')
-  Page 'NavNet'; [void](Click (ById $script:Win 'TurnOffBtn'))
+  Page 'NavNet'; [void](Click (ById $script:Win 'TurnOffBtn')); Confirm-TurnOff
   $off = Wait-For { $x = State; if ($x -and $x -notmatch '^Protected') { $x } } 60
   Note '4 Jogo' 'Desligar a protecao no fim' (Ok ([bool]$off)) "topo: $(State)"
   [void](Close-App 'Turn off and close')
@@ -747,7 +789,7 @@ function Phase-App([string]$exe) {
           }
         } else { Note '3 App' 'SMOKE 4: Servers' 'SALTADO' 'sem servers.json na app instalada para copiar' }
         # SMOKE 8
-        Page 'NavNet'; [void](Click (ById $script:Win 'TurnOffBtn'))
+        Page 'NavNet'; [void](Click (ById $script:Win 'TurnOffBtn')); Confirm-TurnOff
         $off = Wait-For { $x = State; if ($x -and $x -notmatch '^Protected') { $x } } 60
         Note '3 App' 'SMOKE 8: desligar a protecao' (Ok ([bool]$off)) "topo: $(State)" (Shot $script:Win 'desligado')
         # SMOKE 9

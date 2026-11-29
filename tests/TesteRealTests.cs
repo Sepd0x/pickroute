@@ -28,5 +28,16 @@ static class TesteRealTests
         check("Teste real: os botões que carrega existem na janela",
             new[] { "TurnOnBtn", "TurnOffBtn", "ChangeIpBtn", "EgressIp", "SideState", "PhoneState", "QueryBtn", "ServerList", "OptStreamer", "NavSettings", "DoorLaterBtn", "TourSkipBtn" }
                 .All(id => ps.Contains($"'{id}'") && File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml")).Contains($"x:Name=\"{id}\"")), "");
+        // 29 Nov: both rounds failed the tray steps because UI Automation finds Windows' popup menu but none of its lines; and Turn
+        // off protection waited on its question ("Turn off protection?", MainWindow.Settings.cs) until the step timed out
+        var turnOffs = System.Text.RegularExpressions.Regex.Matches(ps, @"'TurnOffBtn'\)\)[^\n]*").Select(m => m.Value).ToList();
+        check("Teste real: a bandeja lê as linhas do próprio menu (MN_GETHMENU), não pelo UI Automation",
+            ps.Contains("MenuLines(IntPtr menuWnd)") && ps.Contains("0x01E1") && ps.Contains("ClickMenuLine(")
+            && !ps.Contains("$CT::MenuItem"), "");
+        check("Teste real: cada Turn off protection responde à pergunta (DialogOk)",
+            turnOffs.Count >= 2 && turnOffs.All(l => l.Contains("Confirm-TurnOff")) && ps.Contains("ById $script:Win 'DialogOk'")
+            && File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml")).Contains("x:Name=\"DialogOk\""), "");
+        check("Teste real: o Open da bandeja que falha reabre a janela e repõe o Close to tray",
+            ps.Contains("[W32]::ShowWindow($h, 9)") && ps.Contains("if (-not $hidden) { if (-not $wasOn)"), "");
     }
 }

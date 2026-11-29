@@ -4,7 +4,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-11-28
+## [1.1.0] - 2026-11-29
 
 ### Added
 - Settings > Pages: a switch for each part of the app, Connection and Servers, Accounts, Configs and Profiles. A part that is off leaves the sidebar and runs nothing in the background; with Connection and Servers off the app doesn't look for a phone or ask anyone for your IP, and New IP + next account at the top only switches the account. Regions is always on. Connection and Servers stays on while protection is on.
