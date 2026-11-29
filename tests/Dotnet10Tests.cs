@@ -1,0 +1,49 @@
+#nullable enable
+using System.IO;
+using System.Text.RegularExpressions;
+using SRT;
+
+// 29 nov.: a app, os testes e os três workflows passam do .NET 8 (sem suporte desde 10 nov. 2026) para o .NET 10 LTS. O resto fica
+// igual: single-file, self-contained, compressão, nativos extraídos, StartupHookSupport desligado, o nome do exe, o renome para
+// Pickroute.exe e a atestação no Release. Estes testes falham no main de antes (2c3b422), que ainda era net8.0-windows e 8.0.x.
+static class Dotnet10Tests
+{
+    static string Repo(params string[] p) => File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo() }.Concat(p).ToArray())).Replace("\r\n", "\n");
+
+    public static void Run(Action<string, bool, string> check)
+    {
+        var app = Repo("src", "ServerRouteTool.csproj");
+        var tests = Repo("tests", "Tests.csproj");
+        check(".NET 10: a app é net10.0-windows", app.Contains("<TargetFramework>net10.0-windows</TargetFramework>"), "");
+        check(".NET 10: os testes são net10.0-windows, como a app", tests.Contains("<TargetFramework>net10.0-windows</TargetFramework>"), "");
+        check(".NET 10: os testes correm mesmo no runtime 10", Environment.Version.Major == 10, Environment.Version.ToString());
+
+        foreach (var wf in new[] { "ci.yml", "release.yml", "virustotal-test.yml" })
+        {
+            var y = Repo(".github", "workflows", wf);
+            check($".NET 10: {wf} instala o SDK 10.0.x e mais nenhum", y.Contains("dotnet-version: '10.0.x'") && !Regex.IsMatch(y, @"dotnet-version: '(?!10\.0\.x')"), "");
+            check($".NET 10: {wf} não fala do .NET 8", !y.Contains(".NET 8") && !y.Contains("8.0.x"), "");
+        }
+
+        // o que o exe publicado era continua igual
+        foreach (var keep in new[] { "<AssemblyName>CS2IPChanger</AssemblyName>", "<RuntimeIdentifier>win-x64</RuntimeIdentifier>", "<StartupHookSupport>false</StartupHookSupport>",
+            "<SelfContained>true</SelfContained>", "<PublishSingleFile>true</PublishSingleFile>", "<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>",
+            "<EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>", "<StartupObject>SRT.Program</StartupObject>", "<UseWPF>true</UseWPF>" })
+            check(".NET 10: o csproj continua com " + keep, app.Contains(keep), "");
+        var release = Repo(".github", "workflows", "release.yml");
+        check(".NET 10: o Release continua a publicar, a renomear para Pickroute.exe e a atestar", release.Contains("dotnet publish src/ServerRouteTool.csproj -c Release -o out")
+            && release.Contains("Move-Item out/CS2IPChanger.exe out/Pickroute.exe") && release.Contains("actions/attest@") && release.Contains("subject-path: out/Pickroute.exe"), "");
+
+        // o shots.mjs abre o build Debug da pasta da versão certa
+        var tfm = Regex.Match(app, "<TargetFramework>([^<]+)</TargetFramework>").Groups[1].Value;
+        check(".NET 10: o shots.mjs abre o build Debug da pasta " + tfm, Repo("tools", "shots.mjs").Contains($"src/bin/Debug/{tfm}/win-x64/CS2IPChanger.exe"), tfm);
+
+        // O .NET 10 já não junta a pasta do exe single-file às pastas de DLLs nativas; a pasta do exe continua a não contar, e uma
+        // pasta fora da base continua a contar contra
+        var safe = Path.Combine(Path.GetTempPath(), "srt-net10-base");
+        var appDir = Path.Combine(Path.GetTempPath(), "srt-net10-app");
+        check(".NET 10: NativeDirSafe sem a pasta do exe na lista (como o 10 a dá) e sem nada fora da base", SRT.Program.NativeDirSafe(safe, "", appDir), "");
+        check(".NET 10: NativeDirSafe com a pasta do exe na lista (como o 8 a dava) continua a ignorá-la", SRT.Program.NativeDirSafe(safe, appDir, appDir), "");
+        check(".NET 10: NativeDirSafe recusa uma pasta de nativos fora da base", !SRT.Program.NativeDirSafe(safe, Path.Combine(Path.GetTempPath(), "outra", "x"), appDir), "");
+    }
+}

@@ -4,6 +4,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Changed
+- The app now runs on .NET 10, the version of .NET that Microsoft supports until November 2028. .NET 8, which the app used before, stopped getting security fixes on 10 November 2026. .NET is still inside Pickroute.exe, so you don't need to install anything, and the app looks and works the same. The download is about 4.5 MB smaller (59.6 MB instead of 64.0 MB).
+
 ## [1.1.1] - 2026-11-29
 
 ### Added

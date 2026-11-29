@@ -19,9 +19,9 @@ License: MIT
 Copyright (c) 2024 darkroom.engineering
 
 ----------------------------------------------------------------------------------------------------
-System.Security.Cryptography.ProtectedData (8.0.0)    https://github.com/dotnet/runtime
-Where: inside CS2IPChanger.exe (the NuGet package the app uses to seal the Steam Web API key and the Profiles
-       sign-ins with Windows DPAPI).
+System.Security.Cryptography.ProtectedData (part of .NET 10)    https://github.com/dotnet/runtime
+Where: inside CS2IPChanger.exe, with the rest of .NET's Windows Desktop runtime (what the app uses to seal the
+       Steam Web API key and the Profiles sign-ins with Windows DPAPI).
 License: MIT
 
 Copyright (c) .NET Foundation and Contributors
