@@ -583,6 +583,43 @@ public sealed class Cs2ConfigStore
 
     static readonly HashSet<string> WarnedLinked = new(), WarnedRead = new(), WarnedOwn = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Each account's files as the last <see cref="Read"/> found them (29 Nov: the Configs page read every account's files on each
+    /// visit, 25 ms with 40 accounts, 140 ms with 150). Only the text of a read that passed every link check is kept, and it is used
+    /// again only while every file has the same size and time, the app wrote no config since, and the folder is still no link
+    /// (checked on every read, before this).
+    /// </summary>
+    readonly Dictionary<string, (string Stamp, int Writes, Dictionary<CfgPart, string> Files)> _readCache = new();
+
+    /// <summary>Config files the app wrote or removed (any store): a read kept from before one of them is read again.</summary>
+    static int _ownWrites;
+
+    /// <summary>How many reads went to the disk (tests: a second read of files that didn't change doesn't).</summary>
+    public int DiskReads => Volatile.Read(ref _diskReads);
+    int _diskReads;
+
+    /// <summary>
+    /// Size and time of each of the account's files, or null when one changed in the last 2 s: the clock can give two writes close
+    /// together the same time, so a file is only taken as unchanged once its time is older than that.
+    /// </summary>
+    static string ReadStamp(string dir730)
+    {
+        try
+        {
+            var sb = new StringBuilder();
+            var recent = DateTime.UtcNow.AddSeconds(-2);
+            foreach (var p in Enum.GetValues<CfgPart>())
+            {
+                var fi = new FileInfo(Path.Combine(dir730, Cs2Config.PathsOf(p).Local));
+                if (!fi.Exists) { sb.Append("-|"); continue; }
+                if (fi.LastWriteTimeUtc > recent) return null;
+                sb.Append(fi.Length).Append(':').Append(fi.LastWriteTimeUtc.Ticks).Append(':').Append((int)fi.Attributes).Append('|');
+            }
+            return sb.ToString();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
     public CfgSet Read(string steamId)
     {
         var set = new CfgSet();
@@ -593,6 +630,16 @@ public sealed class Cs2ConfigStore
             if (WarnedLinked.Add(steamId)) Log.Warn("Config: an account's CS2 folder goes through a link or junction, so it was not read.");
             return set;
         }
+        // 29 Nov (many accounts): what an earlier read found, while no file of it changed since (see ReadStamp)
+        var writes = Volatile.Read(ref _ownWrites);
+        var stamp = ReadStamp(d);
+        lock (_readCache)
+            if (stamp != null && _readCache.TryGetValue(steamId, out var known) && known.Stamp == stamp && known.Writes == writes)
+            {
+                foreach (var (p, t) in known.Files) set.Files[p] = t;
+                return set;
+            }
+        Interlocked.Increment(ref _diskReads);
         var held = new List<SafeFileHandle>();
         try
         {
@@ -603,9 +650,13 @@ public sealed class Cs2ConfigStore
                 if (ReadText(Path.Combine(d, rel), Path.Combine(real, rel)) is string t) set.Files[p] = t;
             }
             lock (WarnedRead) WarnedRead.Remove(steamId);   // read fine again: the next failure is logged too
+            lock (_readCache)
+                if (stamp != null) _readCache[steamId] = (stamp, writes, new Dictionary<CfgPart, string>(set.Files));
+                else _readCache.Remove(steamId);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            lock (_readCache) _readCache.Remove(steamId);
             // A file in use or locked is not "no file": nothing is read rather than half a config (a copy from it would leave a part out).
             // Otherwise the page only says "No CS2 config" with no reason. Once per account until a read works again (pages read often).
             set.Files.Clear();
@@ -618,7 +669,10 @@ public sealed class Cs2ConfigStore
     }
 
     /// <summary>When the account's config was last changed in game: files that still hold what the app wrote don't count.</summary>
-    public DateTime? Changed(string steamId)
+    public DateTime? Changed(string steamId) => Changed(steamId, null);
+
+    /// <summary>The same, with the files' text from a <see cref="Read"/> just made (the Configs page): each file isn't read a second time for its SHA-1.</summary>
+    public DateTime? Changed(string steamId, CfgSet read)
     {
         if (Dir(steamId) is not string d || Redirected(d)) return null;
         DateTime? best = null;
@@ -627,7 +681,8 @@ public sealed class Cs2ConfigStore
         {
             var path = Path.Combine(d, Cs2Config.PathsOf(p).Local);
             if (!File.Exists(path)) continue;
-            if (mine != null && mine.TryGetValue(p.ToString(), out var sha) && sha == ShaNow(path)) continue;
+            if (mine != null && mine.TryGetValue(p.ToString(), out var sha)
+                && sha == (read != null && read.Files.TryGetValue(p, out var text) ? Cs2Config.Sha(text) : ShaNow(path))) continue;
             var t = File.GetLastWriteTime(path);
             if (best == null || t > best) best = t;
         }
@@ -727,7 +782,12 @@ public sealed class Cs2ConfigStore
     /// Steam's userdata, which programs without admin rights can change: written by handle under 730's real path from Pin (SafeFile),
     /// so a folder emptied and turned into a link after Pin can't take the write somewhere else.
     /// </summary>
-    static void WriteHeld(string real730, string rel, string text) => SafeFile.Write(real730, rel, new UTF8Encoding(false).GetBytes(text));
+    static void WriteHeld(string real730, string rel, string text)
+    {
+        Interlocked.Increment(ref _ownWrites);   // before and after: a read made while it writes isn't kept as the new text
+        try { SafeFile.Write(real730, rel, new UTF8Encoding(false).GetBytes(text)); }
+        finally { Interlocked.Increment(ref _ownWrites); }
+    }
 
     static bool ReadOnly(string path) => File.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReadOnly);
 
@@ -893,16 +953,49 @@ public sealed class Cs2ConfigStore
         catch (Exception ex) { Log.Warn("Could not tidy the old config backups: " + Why(ex)); }
     }
 
+    /// <summary>
+    /// Each backup already read, by its folder, with the folder's time then. 29 Nov: the Configs page read every backup.json twice on
+    /// each visit, walking every folder of every backup (20 per account: 780 with 39 accounts, 150 ms each time; 3000 with 150
+    /// accounts, 670 ms). Now it lists the account folders and their backup folders only, and reads a backup.json again only in a
+    /// folder that is new or whose time changed (Store.Save writes through a .tmp, which changes the folder's time).
+    /// </summary>
+    readonly Dictionary<string, (DateTime At, CfgBackup B)> _backupsRead = new(StringComparer.OrdinalIgnoreCase);
+    readonly object _backupsLock = new();
+
+    /// <summary>How many backup.json files this store has read (tests: a second look reads none of the ones it knows).</summary>
+    public int BackupFilesRead { get; private set; }
+
+    /// <summary>The folders under one folder, as the old Directory.GetFiles(AllDirectories) walked them: never into a link or junction.</summary>
+    static IEnumerable<DirectoryInfo> RealDirs(DirectoryInfo d) =>
+        d.EnumerateDirectories("*", new EnumerationOptions { IgnoreInaccessible = false, AttributesToSkip = 0 }).Where(x => !x.Attributes.HasFlag(FileAttributes.ReparsePoint));
+
     public List<CfgBackup> Backups()
     {
         var list = new List<CfgBackup>();
         if (!Directory.Exists(BackupRoot)) return list;
-        foreach (var f in Directory.GetFiles(BackupRoot, "backup.json", SearchOption.AllDirectories))
+        lock (_backupsLock)
         {
-            var b = Store.Load<CfgBackup>(f, () => null);
-            if (b?.SteamId == null) continue;
-            b.Dir = Path.GetDirectoryName(f);
-            list.Add(b);
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            // backups\<account>\<time>\backup.json, the only place Backup writes one
+            foreach (var acc in RealDirs(new DirectoryInfo(BackupRoot)))
+                foreach (var dir in RealDirs(acc))
+                {
+                    var d = dir.FullName;
+                    seen.Add(d);
+                    CfgBackup b;
+                    if (_backupsRead.TryGetValue(d, out var known) && known.At == dir.LastWriteTimeUtc) b = known.B;
+                    else
+                    {
+                        var f = Path.Combine(d, "backup.json");
+                        b = File.Exists(f) ? Store.Load<CfgBackup>(f, () => null) : null;
+                        if (b != null) { BackupFilesRead++; b.Dir = d; }
+                        _backupsRead[d] = (dir.LastWriteTimeUtc, b);
+                    }
+                    if (b?.SteamId == null) continue;
+                    // A copy: whoever gets the list can change it without changing the next one
+                    list.Add(new CfgBackup { SteamId = b.SteamId, At = b.At, Reason = b.Reason, From = b.From, SyncId = b.SyncId, Files = new(b.Files ?? new()), Created = new(b.Created ?? new()), Dir = b.Dir });
+                }
+            foreach (var gone in _backupsRead.Keys.Where(k => !seen.Contains(k)).ToList()) _backupsRead.Remove(gone);
         }
         foreach (var g in list.GroupBy(b => b.SteamId)) g.MinBy(b => b.Dir, StringComparer.Ordinal)!.Original = true;
         return list.OrderByDescending(b => b.At).ToList();
@@ -937,7 +1030,10 @@ public sealed class Cs2ConfigStore
             // Files the copy created didn't exist before it: the account goes back to CS2's defaults there (deleted as themselves,
             // only in 730's real folder). One still there afterwards (in use, refused) is said, not taken as done.
             foreach (var rel in b.Created.Where(Safe))
+            {
+                Interlocked.Increment(ref _ownWrites);   // a read kept from before it (Read) is read again
                 if (!SafeFile.Delete(real, rel) && File.Exists(Path.Combine(real, rel))) left.Add(rel);
+            }
         }
         finally { foreach (var h in held) h.Dispose(); }
         // What the restore wrote is the app's, not a change made in game (Latest change wins). A created file that stayed is still the app's copy.
@@ -968,7 +1064,10 @@ public sealed class Cs2ConfigStore
     /// An account that can't be restored stays as it is (its id goes in <paramref name="failed"/>) and the others still go back.
     /// </summary>
     /// <summary>The last sync left backups to put back (Undo last sync has something to do).</summary>
-    public bool CanUndo => State.LastSyncId is string last && Backups().Any(b => b.SyncId == last);
+    public bool CanUndo => CanUndoWith(Backups());
+
+    /// <summary>The same, from a list of backups already read (the Configs page reads them once per visit).</summary>
+    public bool CanUndoWith(IEnumerable<CfgBackup> backups) => State.LastSyncId is string last && backups.Any(b => b.SyncId == last);
 
     public int UndoLast(string syncId, List<string> failed = null)
     {

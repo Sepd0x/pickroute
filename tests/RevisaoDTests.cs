@@ -208,7 +208,7 @@ static class RevisaoDTests
             cfgSrc.Contains("\"Each account gets a backup first (Configs > Backups).\"") && Src("MainWindow.xaml").Contains("Text=\"Each account gets a backup first (Configs > Backups).\""), "");
 
         // D6. Compare escolhe B pela regra única das mesmas definições
-        check("Revisão D6: Compare já não escolhe B pela comparação de texto", !cfgSrc.Contains("!Cs2Config.SameText(Cfg.Read(i.SteamId)") && cfgSrc.Contains("!Cs2Config.SameSettings(CfgPart.Convars, Cfg.Read(i.SteamId).Get(CfgPart.Convars), mainConv)"), "");
+        check("Revisão D6: Compare já não escolhe B pela comparação de texto", !cfgSrc.Contains("!Cs2Config.SameText(Cfg.Read(i.SteamId)") && cfgSrc.Contains("!Cs2Config.SameSettings(CfgPart.Convars, SetOf(i.SteamId).Get(CfgPart.Convars), mainConv)"), "");   // 29 nov.: SetOf, a leitura da visita
         check("Revisão D6: \"2.000000\" e \"2\" são as mesmas definições", Cs2Config.SameSettings(CfgPart.Convars, Conv("2.000000"), Conv("2")), "");
 
         // D7. Use as main config diz o que os When ligados fazem

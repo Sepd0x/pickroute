@@ -16,6 +16,8 @@ public partial class MainWindow
     /// <summary>The Copy "To" list: every account except the one picked under From.</summary>
     System.ComponentModel.ICollectionView _cfgToView;
     bool _cfgLoading;
+    /// <summary>All or None is ticking many rows: To's count is said once at the end, not once per row (29 Nov, Codex A4).</summary>
+    bool _cfgBulk;
 
     /// <summary>The store was made without Steam's userdata and Steam is installed now.</summary>
     public static bool CfgStale(string userData, bool demo, Func<string> steamDir) => !demo && userData == null && steamDir() != null;
@@ -349,6 +351,14 @@ public partial class MainWindow
             CfgWhenLabel.Opacity = syncOn ? 1 : 0.5;
 
             var accounts = _accounts.OrderByDescending(a => a.SteamId == _s.ConfigMainId).ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            // 29 Nov: each account's config is read once per visit (Compare's pick and the main account read them all a second time)
+            var sets = new Dictionary<string, CfgSet>();
+            CfgSet SetOf(string id)
+            {
+                if (id == null) return Cfg.Read(id);
+                if (!sets.TryGetValue(id, out var s)) sets[id] = s = Cfg.Read(id);
+                return s;
+            }
             var snaps = Cfg.Snapshots();
             var accItems = accounts.Select(a => new CfgSourceItem(a, null)).ToList();
             var all = accItems.Concat(snaps.Select(s => new CfgSourceItem(null, s.Name))).ToList();
@@ -360,19 +370,19 @@ public partial class MainWindow
             Fill(CfgFromBox, all, "a:" + mainOrActive);
             Fill(CfgSnapFrom, accItems, "a:" + mainOrActive);
             Fill(CfgCmpA, all, "a:" + mainOrActive);
-            var mainConv = Cfg.Read(mainOrActive).Get(CfgPart.Convars);   // read once, not once per account
-            Fill(CfgCmpB, all, all.FirstOrDefault(i => i.SteamId != mainOrActive && i.IsAccount && !Cs2Config.SameSettings(CfgPart.Convars, Cfg.Read(i.SteamId).Get(CfgPart.Convars), mainConv) && Cfg.HasConfig(i.SteamId))?.Key
+            var mainConv = SetOf(mainOrActive).Get(CfgPart.Convars);   // read once, not once per account
+            Fill(CfgCmpB, all, all.FirstOrDefault(i => i.SteamId != mainOrActive && i.IsAccount && !Cs2Config.SameSettings(CfgPart.Convars, SetOf(i.SteamId).Get(CfgPart.Convars), mainConv) && Cfg.HasConfig(i.SteamId))?.Key
                 ?? all.FirstOrDefault(i => i.SteamId != mainOrActive)?.Key);
 
             var selected = _cfgRows.Where(r => r.Selected).Select(r => r.SteamId).ToHashSet();
             _cfgRows.Clear();
             // App v4's Sync status: from a main account, how many settings each account has that differ from it (read once)
-            var mainSet = _s.ConfigMode == CfgMode.Main && _s.ConfigMainId is string mid && accounts.Any(a => a.SteamId == mid) && !Cfg.IsLinked(mid) ? Cfg.Read(mid) : null;
+            var mainSet = _s.ConfigMode == CfgMode.Main && _s.ConfigMainId is string mid && accounts.Any(a => a.SteamId == mid) && !Cfg.IsLinked(mid) ? SetOf(mid) : null;
             if (mainSet?.Empty == true) mainSet = null;
             foreach (var a in accounts)
             {
-                var set = Cfg.Read(a.SteamId);
-                var changed = Cfg.Changed(a.SteamId);
+                var set = SetOf(a.SteamId);
+                var changed = Cfg.Changed(a.SteamId, set);
                 var xh = Cs2Config.ReadCrosshair(set);
                 var linked = Cfg.IsLinked(a.SteamId);
                 var (xhText, changedText) = CfgRowText(set, linked, changed);
@@ -400,7 +410,7 @@ public partial class MainWindow
                     StatusBrush = level switch { "good" => Ui.Good, "warn" => Ui.Warn, "off" => Ui.Faint, _ => null },
                 });
             }
-            foreach (var r in _cfgRows) r.PropertyChanged += (_, ev) => { if (ev.PropertyName == nameof(CfgAccountRow.Selected)) ShowCfgToCount(); };
+            foreach (var r in _cfgRows) r.PropertyChanged += (_, ev) => { if (ev.PropertyName == nameof(CfgAccountRow.Selected) && !_cfgBulk) ShowCfgToCount(); };
             ShowCfgAccounts();
             _cfgToView = new System.Windows.Data.CollectionViewSource { Source = _cfgRows }.View;
             _cfgToView.Filter = o => o is CfgAccountRow r && r.SteamId != (CfgFromBox.SelectedItem as CfgSourceItem)?.SteamId && CfgAccountRow.Matches(r, CfgToSearch.Text);
@@ -421,7 +431,7 @@ public partial class MainWindow
             var backups = allBackups.Take(60).Concat(allBackups.Skip(60).Where(b => b.Original)).Select(b => new CfgBackupRow(b, CfgName(b.SteamId))).ToList();
             CfgBackupList.ItemsSource = backups;
             CfgBackupEmpty.Visibility = backups.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            CfgUndoBtn.IsEnabled = Cfg.CanUndo;   // nothing to put back: greyed out like Sync now
+            CfgUndoBtn.IsEnabled = Cfg.CanUndoWith(allBackups);   // nothing to put back: greyed out like Sync now (the list above, not read twice)
             ShowCfgResult(CfgSyncLine(_s.ConfigMode, _s.ConfigCategories.Count > 0, CfgLastResult(Cfg.State)));
             var mainName = _accounts.FirstOrDefault(a => a.SteamId == _s.ConfigMainId)?.Name;
             CfgSummary.Text = CfgSummaryText(_cfgRows.Count, _s.ConfigMode, mainName);
@@ -647,10 +657,18 @@ public partial class MainWindow
     void CfgToAll_Click(object sender, RoutedEventArgs e)
     {
         if (_cfgToView == null) return;
-        foreach (var r in _cfgToView.OfType<CfgAccountRow>()) r.Selected = true;
+        TickAll(_cfgToView.OfType<CfgAccountRow>(), true);
     }
 
-    void CfgToNone_Click(object sender, RoutedEventArgs e) { foreach (var r in _cfgRows) r.Selected = false; }
+    void CfgToNone_Click(object sender, RoutedEventArgs e) => TickAll(_cfgRows, false);
+
+    void TickAll(IEnumerable<CfgAccountRow> rows, bool on)
+    {
+        _cfgBulk = true;
+        try { foreach (var r in rows.ToList()) r.Selected = on; }
+        finally { _cfgBulk = false; }
+        ShowCfgToCount();
+    }
 
     void CfgFrom_Changed(object sender, SelectionChangedEventArgs e)
     {
@@ -689,8 +707,9 @@ public partial class MainWindow
     {
         if (Acc(sender) is not AccountItem a) return;
         foreach (var r in _cfgRows) r.Selected = false;
-        NavConfigs.IsChecked = true;
-        ShowConfigs();
+        // Opening the page already fills it (Nav_Checked): only when Configs is on screen already is it filled here (29 Nov, Codex: twice per click)
+        if (NavConfigs.IsChecked == true) ShowConfigs();
+        else NavConfigs.IsChecked = true;
         CfgFromBox.SelectedItem = (CfgFromBox.ItemsSource as List<CfgSourceItem>)?.FirstOrDefault(i => i.SteamId == a.SteamId);
         ShowCfgPanel(CfgCopyPanel);   // App v4: Copy is a side panel (CfgCopyGroup is inside it)
         Toast(Loc.F("Copying from {0}: tick the accounts under To, then Copy.", a.Name), true);
