@@ -9,7 +9,7 @@
   "src/Views/NoticeWindow.xaml",
   "src/Views/SteamLoginWindow.xaml"
  ],
- "made": "2026-11-28",
+ "made": "2026-11-29",
  "scale": 2,
  "base": [
   1240,
@@ -34,7 +34,7 @@
   },
   {
    "file": "docs/screenshots/regions.png",
-   "sha256": "d12ce7120116f1249b2943b88bea8d74520997da50bf76cdfbb24b47e0da9c8b",
+   "sha256": "570cf0e79ed84b6dff5623999574816157fac66a0722f6834b73668e68d08712",
    "size": [
     2480,
     1600
@@ -210,7 +210,7 @@
   },
   {
    "file": "docs/assets/shots/regions.png",
-   "sha256": "0e1f07ac8b0d6fb1f234f0db29013d5b1e59d6e0fbd42fdc86384d68c46a64f2",
+   "sha256": "369518b34ce265466d268a5b4961e822c6955c9502debe0c451ab6fb3582fc16",
    "size": [
     2572,
     1692
@@ -218,7 +218,7 @@
   },
   {
    "file": "docs/assets/shots/regions.webp",
-   "sha256": "4feb61f7154f70aa9099c2d86c008d685b7174e137149541af81845e4508623c"
+   "sha256": "ee7154df6e5ebadd6506e2e332efccbe786f1840b90e53438e4ac8a25705cc62"
   },
   {
    "file": "docs/assets/shots/servers.png",
@@ -250,7 +250,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/regions.png",
-   "sha256": "070f96bad6e7e301a8083c31fbeb1f01d201dff9b8ed286c7bd0d14254b9cc08",
+   "sha256": "c3faad7c050357c56083566d6103100b9636901816f9b8f6c5ef0cefe112754c",
    "size": [
     1240,
     800

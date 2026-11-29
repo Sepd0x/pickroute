@@ -4,6 +4,10 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Fixed
+- Regions: with only some regions on, CS2 could still put you on a server in a region you turned off. CS2 rates every region through the relays you left on (a blocked London through an allowed Madrid, for example) and plays anywhere under its Max Acceptable Matchmaking Ping, 150 by default. The tip under the list used to say only "set it to X or more". It now gives a range: at least your slowest region left on, and under the closest region you turned off, as CS2 sees it (read from CS2's console log when there is one, else from the app's own ping). It says when no number fits, because a region you turned off is closer than one you left on. When the app can read CS2's own setting (the account's config file, or CS2's console log), the tip says whether it is right, and turns into a warning that opens by itself when it isn't. The app only reads CS2's files and never changes the setting: you change it in CS2, Settings > Game, or in the console.
+- The region guides on the website, in every language, say the same: the max ping counts from both sides.
+
 ## [1.1.0] - 2026-11-29
 
 ### Added

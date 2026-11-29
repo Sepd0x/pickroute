@@ -66,6 +66,8 @@ void Env(string name, bool ok, string detail = "")
 Paths.Ensure();
 // "--astra2": só os testes da segunda auditoria do Codex (Astra2Tests.cs), para os correr antes e depois de uma correção
 if (args is ["--astra2"]) { Astra2Tests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--ping-maximo": só os testes do ping máximo do CS2 na Regions (RegioesPingMaximoTests.cs)
+if (args is ["--ping-maximo"]) { RegioesPingMaximoTests.Run(Check); return fails == 0 ? 0 : 1; }
 
 // Durações dos cooldowns
 Check("21h", Fmt.ParseDuration("21h") == TimeSpan.FromHours(21));
@@ -757,6 +759,8 @@ QaManualTests.Run(Check);
 JanelaGrandeTests.Run(Check);
 // 29 nov.: a segunda auditoria do Codex à 1.1.0, F1 a F7 (Astra2Tests.cs)
 Astra2Tests.Run(Check);
+// 29 nov.: o ping máximo do CS2 entre a permitida mais lenta e a bloqueada mais perto (RegioesPingMaximoTests.cs)
+RegioesPingMaximoTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

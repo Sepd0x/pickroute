@@ -2534,5 +2534,14 @@
  "• Steam Community ban": "• Banimento da Comunidade Steam",
  "• Trade ban: {0}": "• Banimento de troca: {0}",
  "• {0} through {1}": "• {0} por {1}",
- "• {0}. Blocks: {1}.\n   Rule name: {2}": "• {0}. Bloqueia: {1}.\n   Nome da regra: {2}"
+ "• {0}. Blocks: {1}.\n   Rule name: {2}": "• {0}. Bloqueia: {1}.\n   Nome da regra: {2}",
+ "between {0} and {1}": "entre {0} e {1}",
+ "to {0}": "em {0}",
+ "No max ping keeps CS2 out of {0}: it's closer than {1}.": "Nenhum ping máximo deixa o CS2 fora de {0}: fica mais perto que {1}.",
+ "CS2 can reach {0}, which is off, at about {1} ms through a region you left on, and {2}, which is on, is at {3} ms. Any Max Acceptable Matchmaking Ping that lets in {2} also lets in {0}. To stay out of {0}, turn {2} off too.": "O CS2 alcança {0}, que está bloqueada, com cerca de {1} ms por uma região liberada, e {2}, que está liberada, tem {3} ms. Qualquer Max Acceptable Matchmaking Ping que deixa entrar {2} também deixa entrar {0}. Para ficar fora de {0}, bloqueie {2} também.",
+ "Your slowest allowed region is {0} at {1} ms. CS2 can still reach {2}, which is off, at about {3} ms through a region you left on, and can put you on a server there. In CS2, open Settings > Game and set Max Acceptable Matchmaking Ping {4} ({5} is a safe pick; in the console: mm_dedicated_search_maxping {5}).": "Sua região liberada mais lenta é {0}, com {1} ms. O CS2 ainda alcança {2}, que está bloqueada, com cerca de {3} ms por uma região liberada, e pode colocar você num servidor lá. No CS2, abra Settings > Game e ponha Max Acceptable Matchmaking Ping {4} ({5} é uma escolha segura; no console: mm_dedicated_search_maxping {5}).",
+ "In CS2, set Max Acceptable Matchmaking Ping {0}.": "No CS2, ponha Max Acceptable Matchmaking Ping {0}.",
+ "CS2's Max Acceptable Matchmaking Ping is {0}, so it can still put you in {1}. Set it {2}.": "O Max Acceptable Matchmaking Ping do CS2 está em {0}, então ele ainda pode colocar você em {1}. Ponha o valor {2}.",
+ "CS2's Max Acceptable Matchmaking Ping is {0}, so it won't use {1}. Set it {2}.": "O Max Acceptable Matchmaking Ping do CS2 está em {0}, então ele não vai usar {1}. Ponha o valor {2}.",
+ "CS2's Max Acceptable Matchmaking Ping is {0}: right for these regions.": "O Max Acceptable Matchmaking Ping do CS2 está em {0}: certo para estas regiões."
 }

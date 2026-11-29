@@ -459,7 +459,8 @@ To move or add an option: change it here and in `MainWindow.xaml` in the same st
 - **A row of Phone setup never says done for something the PC can't see** (25 Nov 2026): a hotspot that is picked with the PC
   off it is the red step (Connection, with Wi-Fi list), so the summary can't say "ready" and Turn on protection isn't offered.
 - **A note on a page** (26 Nov 2026): a warning or a tip is one line with its sign and a chevron that opens the rest under
-  it (Regions' warning and tip, `FoldLine`; it opens by itself when the rule failed). The sign is drawn, 16 px: a 1.5 px ring in `Warn` or `Accent` with a 1.75 px stroke and a dot inside (27 Nov: a 10 px "!" of text sat low with its dot on the stem). What the app offers is `Surface2` with
+  it (Regions' warning and tip, `FoldLine`; it opens by itself when the rule failed). The tip about CS2's max ping turns into a
+  warning when the max ping CS2 has now is outside the range (29 Nov 2026): its sign and its line go `Warn`, and it opens once. The sign is drawn, 16 px: a 1.5 px ring in `Warn` or `Accent` with a 1.75 px stroke and a dot inside (27 Nov: a 10 px "!" of text sat low with its dot on the stem). What the app offers is `Surface2` with
   a 2 px `Accent` left border, rounded 6 on the right (the phone's offer under the Regions list, `RegionsPitch`); a bar that
   asks something now (Servers' follow and slot bars, Accounts' Show as rows) is `Field`, rounded 8. Buttons on its right.
   One note per page part.
