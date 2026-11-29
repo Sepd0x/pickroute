@@ -2551,5 +2551,8 @@
  "In CS2, set Max Acceptable Matchmaking Ping {0}.": "No CS2, ponha Max Acceptable Matchmaking Ping {0}.",
  "CS2's Max Acceptable Matchmaking Ping is {0}, so it can still put you in {1}. Set it {2}.": "O Max Acceptable Matchmaking Ping do CS2 está em {0}, então ele ainda pode colocar você em {1}. Ponha o valor {2}.",
  "CS2's Max Acceptable Matchmaking Ping is {0}, so it won't use {1}. Set it {2}.": "O Max Acceptable Matchmaking Ping do CS2 está em {0}, então ele não vai usar {1}. Ponha o valor {2}.",
- "CS2's Max Acceptable Matchmaking Ping is {0}: right for these regions.": "O Max Acceptable Matchmaking Ping do CS2 está em {0}: certo para estas regiões."
+ "CS2's Max Acceptable Matchmaking Ping is {0}: right for these regions.": "O Max Acceptable Matchmaking Ping do CS2 está em {0}: certo para estas regiões.",
+ "Couldn't open the data folder: {0}": "Não foi possível abrir a pasta de dados: {0}",
+ "Couldn't open the browser ({0}). The link is copied: paste it into your browser.": "Não foi possível abrir o navegador ({0}). O link está copiado: cole no seu navegador.",
+ "Couldn't open the browser ({0}) or copy the link. Open {1} by hand.": "Não foi possível abrir o navegador ({0}) nem copiar o link. Abra {1} à mão."
 }

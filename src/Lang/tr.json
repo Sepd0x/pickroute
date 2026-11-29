@@ -2548,5 +2548,8 @@
  "In CS2, set Max Acceptable Matchmaking Ping {0}.": "CS2'de Max Acceptable Matchmaking Ping değerini {0} yap.",
  "CS2's Max Acceptable Matchmaking Ping is {0}, so it can still put you in {1}. Set it {2}.": "CS2'nin Max Acceptable Matchmaking Ping değeri {0}, bu yüzden seni hâlâ {1} region'ına koyabilir. Değeri {2} yap.",
  "CS2's Max Acceptable Matchmaking Ping is {0}, so it won't use {1}. Set it {2}.": "CS2'nin Max Acceptable Matchmaking Ping değeri {0}, bu yüzden {1} region'ını kullanmaz. Değeri {2} yap.",
- "CS2's Max Acceptable Matchmaking Ping is {0}: right for these regions.": "CS2'nin Max Acceptable Matchmaking Ping değeri {0}: bu region'lar için doğru."
+ "CS2's Max Acceptable Matchmaking Ping is {0}: right for these regions.": "CS2'nin Max Acceptable Matchmaking Ping değeri {0}: bu region'lar için doğru.",
+ "Couldn't open the data folder: {0}": "Veri klasörü açılamadı: {0}",
+ "Couldn't open the browser ({0}). The link is copied: paste it into your browser.": "Tarayıcı açılamadı ({0}). Bağlantı kopyalandı: tarayıcına yapıştır.",
+ "Couldn't open the browser ({0}) or copy the link. Open {1} by hand.": "Tarayıcı açılamadı ({0}) ve bağlantı kopyalanamadı. {1} adresini elle aç."
 }

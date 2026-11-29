@@ -25,7 +25,7 @@ public partial class MainWindow
             ModeGame.IsChecked = _s.Mode != "all" && !_s.NoPhone && _s.GameMode;
             ModeAll.IsChecked = _s.Mode == "all";
             ModeHome.IsChecked = _s.NoPhone;
-            DefaultPortBox.Text = _s.DefaultPort.ToString();
+            DefaultPortBox.Text = DefaultPortOf(_s.DefaultPort.ToString()).ToString();   // audit 29 Nov. (C2): a 70000 kept by 1.1.0 shows as the 27015 used
             AutoQueryBox.IsChecked = _s.AutoQuery;
             MethodCombo.SelectedIndex = _s.ChangeMethod == "airplane" ? 1 : 0;
             OffSecondsBox.Text = _s.OffSeconds.ToString();
@@ -184,8 +184,11 @@ public partial class MainWindow
     void ShowApiKey(bool show)
     {
         show &= !HideLogins;
-        // The two boxes always hold the same key; only one is on screen.
-        if (show) ApiKeyBox.Text = ApiKeyPwd.Password; else ApiKeyPwd.Password = ApiKeyBox.Text;
+        // The two boxes always hold the same key; only one is on screen, and it has the key as last typed. Audit 29 Nov. (S6): hiding
+        // the box already hidden (Hide usernames turned on) copied the old key of the other box over the one just typed.
+        var key = ApiKeyPwd.Visibility == Visibility.Visible ? ApiKeyPwd.Password : ApiKeyBox.Text;
+        if (ApiKeyBox.Text != key) ApiKeyBox.Text = key;
+        if (ApiKeyPwd.Password != key) ApiKeyPwd.Password = key;
         ApiKeyBox.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         ApiKeyPwd.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
         ApiKeyShowBtn.Content = show ? Loc.T("Hide") : Loc.T("Show");
@@ -343,7 +346,15 @@ public partial class MainWindow
         return psi;
     }
 
-    void OpenData_Click(object sender, RoutedEventArgs e) =>
-        ShellLaunch.OpenAsUser(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"\"{Paths.Data}\"", null);   // not as admin
-    void ApiKeyLink_Click(object sender, RoutedEventArgs e) => OpenUrl("https://steamcommunity.com/dev/apikey");
+    // Audit 29 Nov. (S3): both clicks say when nothing opened, instead of looking dead
+    void OpenData_Click(object sender, RoutedEventArgs e)
+    {
+        if (ShellLaunch.OpenAsUser(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"\"{Paths.Data}\"", null) is string why)   // not as admin
+            Toast(Loc.F("Couldn't open the data folder: {0}", why), Tone.Error);
+    }
+
+    void ApiKeyLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (OpenUrl("https://steamcommunity.com/dev/apikey") is string why) Toast(why, Tone.Warn);
+    }
 }

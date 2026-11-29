@@ -95,10 +95,12 @@ public static partial class Updater
     /// <summary>
     /// The highest version in the /releases answer. Drafts never (a release taken back is a draft, docs/RELEASING.md). Pre-releases
     /// are the test channel: left out unless <paramref name="test"/> (Settings > App > Get test versions). Links outside this repo are dropped.
+    /// Audit 29 Nov. (U2): the highest one the app can install (an exe with its .sha256 and .sig), as the Worker picks (worker/stats/src/latest.js),
+    /// so a newer release still without its files doesn't hide a signed one; only when none can be installed, the highest (Update opens its page).
     /// </summary>
     public static Release PickLatest(string json, bool test = false)
     {
-        Release best = null;
+        Release best = null, installable = null;
         using var doc = JsonDocument.Parse(json);
         if (doc.RootElement.ValueKind != JsonValueKind.Array) return null;
         foreach (var r in doc.RootElement.EnumerateArray())
@@ -137,8 +139,9 @@ public static partial class Updater
             var page = Str(r, "html_url");
             var rel = new Release(Clean(tag), tag, IsRepoUrl(page, "/releases/") ? page : ReleasesPage, exe, sha, size, sig, isTest, asset);
             if (best == null || Compare(rel.Version, best.Version) > 0) best = rel;
+            if (exe != null && sha != null && sig != null && (installable == null || Compare(rel.Version, installable.Version) > 0)) installable = rel;
         }
-        return best;
+        return installable ?? best;
     }
 
     static string Str(JsonElement e, string name) =>
