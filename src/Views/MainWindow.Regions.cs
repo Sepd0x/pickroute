@@ -180,12 +180,11 @@ public partial class MainWindow
     {
         var settings = state.Settings;
         if (settings.RegionsKeep is not { Count: > 0 } keep) return false;
-        var now = Regions.KeepOnly(state.Infos, keep);
-        if (now == null)
+        var now = ShortcutSet(state.Infos, keep);
+        if (Regions.KeepOnly(state.Infos, keep) == null)
         {
-            if (!quiet) Log.Warn("Regions: none of the regions your shortcut kept on is in Valve's list any more. The saved set stays.");
+            if (!quiet) Log.Warn("Regions: none of the regions your shortcut kept on is in Valve's list any more. The regions Valve added stay off and the previous rule stays until you pick again.");
             if (!atStart && !quiet && state == _regionGame) Toast(Loc.T("The regions your shortcut kept on aren't in Valve's list any more. Pick again."), false);
-            return false;
         }
         var added = now.Except(settings.BlockedRegions).ToList();
         if (added.Count == 0) return false;
@@ -194,6 +193,17 @@ public partial class MainWindow
         foreach (var r in state.Rows) r.Allowed = !settings.BlockedRegions.Contains(r.Id);
         Log.Info($"Regions: Valve added {Fmt.CountEn(added.Count, "region")}, kept off by your shortcut: {string.Join(", ", added)}.");
         return true;
+    }
+
+    /// <summary>
+    /// What a shortcut leaves off in today's list: every region but the ones it kept on. With none of them left (third Codex audit,
+    /// R1 on the live shortcut), every region: the cities Valve added since stay off instead of being the only ones on, and
+    /// ApplyRegions keeps the previous list's rule and says so (D5) until you pick again.
+    /// </summary>
+    public static HashSet<string> ShortcutSet(IEnumerable<RegionInfo> infos, IEnumerable<string> keep)
+    {
+        var list = infos.ToList();
+        return Regions.KeepOnly(list, keep) ?? list.Select(r => r.Id).ToHashSet();
     }
 
     /// <summary>Fills the list, keeping the pings already measured.</summary>
