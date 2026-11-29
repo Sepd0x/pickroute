@@ -2539,5 +2539,14 @@
  "• Steam Community ban": "• Steam Topluluğu banı",
  "• Trade ban: {0}": "• Takas banı: {0}",
  "• {0} through {1}": "• {0}, {1} üzerinden",
- "• {0}. Blocks: {1}.\n   Rule name: {2}": "• {0}. Engeller: {1}.\n   Kural adı: {2}"
+ "• {0}. Blocks: {1}.\n   Rule name: {2}": "• {0}. Engeller: {1}.\n   Kural adı: {2}",
+ "between {0} and {1}": "{0} ile {1} arası",
+ "to {0}": "{0}",
+ "No max ping keeps CS2 out of {0}: it's closer than {1}.": "Hiçbir ping sınırı CS2'yi {0} dışında tutmaz: bu region, {1} region'ından daha yakın.",
+ "CS2 can reach {0}, which is off, at about {1} ms through a region you left on, and {2}, which is on, is at {3} ms. Any Max Acceptable Matchmaking Ping that lets in {2} also lets in {0}. To stay out of {0}, turn {2} off too.": "CS2, kapalı olan {0} region'ına izinli bir region üzerinden yaklaşık {1} ms ile ulaşabiliyor, açık olan {2} ise {3} ms. {2} region'ını içeri alan her Max Acceptable Matchmaking Ping değeri {0} region'ını da alır. {0} dışında kalmak için {2} region'ını da kapat.",
+ "Your slowest allowed region is {0} at {1} ms. CS2 can still reach {2}, which is off, at about {3} ms through a region you left on, and can put you on a server there. In CS2, open Settings > Game and set Max Acceptable Matchmaking Ping {4} ({5} is a safe pick; in the console: mm_dedicated_search_maxping {5}).": "İzinli en yavaş region'ın {0}, ping {1} ms. CS2, kapalı olan {2} region'ına izinli bir region üzerinden yaklaşık {3} ms ile hâlâ ulaşabiliyor ve seni oradaki bir sunucuya koyabilir. CS2'de Ayarlar > Oyun bölümünü açıp Max Acceptable Matchmaking Ping değerini {4} yap (güvenli seçim {5}; konsolda: mm_dedicated_search_maxping {5}).",
+ "In CS2, set Max Acceptable Matchmaking Ping {0}.": "CS2'de Max Acceptable Matchmaking Ping değerini {0} yap.",
+ "CS2's Max Acceptable Matchmaking Ping is {0}, so it can still put you in {1}. Set it {2}.": "CS2'nin Max Acceptable Matchmaking Ping değeri {0}, bu yüzden seni hâlâ {1} region'ına koyabilir. Değeri {2} yap.",
+ "CS2's Max Acceptable Matchmaking Ping is {0}, so it won't use {1}. Set it {2}.": "CS2'nin Max Acceptable Matchmaking Ping değeri {0}, bu yüzden {1} region'ını kullanmaz. Değeri {2} yap.",
+ "CS2's Max Acceptable Matchmaking Ping is {0}: right for these regions.": "CS2'nin Max Acceptable Matchmaking Ping değeri {0}: bu region'lar için doğru."
 }

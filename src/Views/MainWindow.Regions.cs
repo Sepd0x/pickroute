@@ -808,15 +808,68 @@ public partial class MainWindow
             ? Loc.F("Valve list revision {0}. Ping is measured {1}, the same path the game uses now.", _sdr.Revision, pingPath)
             : Loc.F("Valve list revision {0}. Ping is measured {1}. The Regions page does not route {2} through the phone.", _sdr.Revision, pingPath, state.Game.Name));
 
-        // CS2's own limit: a ping cap below the slowest region you allow means that region never comes up.
-        var slowest = _regions.Where(r => r.Allowed && r.PingMs >= 0).OrderByDescending(r => r.PingMs).FirstOrDefault();
-        var worst = slowest?.PingMs ?? -1;
-        RegionsMaxPingHint.Visibility = state == _cs2Regions && off > 0 && worst > 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (worst > 0 && state == _cs2Regions)
+        // CS2's own limit, from both sides (29 Nov): under the slowest region you allow, that region never comes up; over the
+        // closest region turned off, CS2 can put you there through an allowed relay (the owner got Stockholm with Madrid only).
+        var advice = state == _cs2Regions && off > 0 ? MaxPingAdviceNow(_regions) : null;
+        RegionsMaxPingHint.Visibility = advice != null ? Visibility.Visible : Visibility.Collapsed;
+        if (advice != null)
         {
-            RegionsMaxPingHead.Text = Loc.F("In CS2, set Max Acceptable Matchmaking Ping to {0} or more.", worst);
-            RegionsMaxPingHint.Text = Loc.F("Your slowest allowed region is {0} at {1} ms. In CS2, open Settings > Game and set Max Acceptable Matchmaking Ping to {1} or more, or CS2 won't use {0}.", slowest.City, worst);
+            RegionsMaxPingHead.Text = advice.Head;
+            RegionsMaxPingHint.Text = advice.Detail;
+            // A max ping CS2 has now that lets a blocked region in (or keeps an allowed one out) is a warning: Warn, and it opens once
+            RegionsMaxPingHead.Foreground = advice.Alert ? Ui.Warn : Ui.Muted;
+            foreach (var shape in RegionsTipMark.Children.OfType<System.Windows.Shapes.Shape>())
+                if (shape is System.Windows.Shapes.Ellipse) shape.Stroke = advice.Alert ? Ui.Warn : Ui.Accent;
+                else if (shape.Fill != null) shape.Fill = advice.Alert ? Ui.Warn : Ui.Accent;
+                else shape.Stroke = advice.Alert ? Ui.Warn : Ui.Accent;
+            if (advice.Alert && !_maxPingAlert) RegionsTipFold.IsExpanded = true;
         }
+        _maxPingAlert = advice?.Alert == true;
+    }
+
+    bool _maxPingAlert;
+
+    /// <summary>The max ping advice for these rows: the app's pings, CS2's last ping table and the max ping CS2 has now.</summary>
+    MaxPingAdvice MaxPingAdviceNow(IEnumerable<RegionItem> rows)
+    {
+        var (table, current) = Cs2PingNow();
+        var regions = rows.Select(r => new RegionPing(r.City, r.Info.Codes, r.Allowed, r.PingMs)).ToList();
+        return MaxPing.Advice(MaxPing.Range(regions, table), current);
+    }
+
+    // CS2's numbers, read again at most every 10 s (the page shows its status often): its last ping table in console.log, and its
+    // max ping in the account's convars file (CS2 saves it when the setting changes). Only read, never written: see MaxPing.
+    (DateTime At, Cs2PingTable Table, int? Current) _cs2Ping;
+
+    (Cs2PingTable Table, int? Current) Cs2PingNow()
+    {
+        if (_demo) return (null, null);
+        var now = DateTime.Now;
+        if (_cs2Ping.At != default && now - _cs2Ping.At < TimeSpan.FromSeconds(10)) return (_cs2Ping.Table, _cs2Ping.Current);
+        Cs2PingTable table = null;
+        DateTime? logAt = null, fileAt = null;
+        int? fileMax = null;
+        try
+        {
+            if (Cs2ConsoleLog() is string log && File.Exists(log))
+            {
+                logAt = File.GetLastWriteTime(log);
+                table = MaxPing.ReadTableFile(log, now, TimeSpan.FromHours(12));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+        try
+        {
+            if (Steam.InUseSteamId() is string id && Cfg.Dir(id) is string dir)
+            {
+                fileMax = MaxPing.ReadConvars(Cfg.Read(id).Get(CfgPart.Convars));
+                if (fileMax != null) fileAt = File.GetLastWriteTime(Path.Combine(dir, Cs2Config.PathsOf(CfgPart.Convars).Local));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+        var current = MaxPing.Current(fileMax, fileAt, table?.MaxPing, table == null ? null : logAt);
+        _cs2Ping = (now, table, current);
+        return (table, current);
     }
 
     int _regionListVersion;

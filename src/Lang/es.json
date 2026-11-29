@@ -2542,5 +2542,14 @@
  "• Steam Community ban": "• Ban de la Comunidad de Steam",
  "• Trade ban: {0}": "• Ban de intercambio: {0}",
  "• {0} through {1}": "• {0} por {1}",
- "• {0}. Blocks: {1}.\n   Rule name: {2}": "• {0}. Bloquea: {1}.\n   Nombre de la regla: {2}"
+ "• {0}. Blocks: {1}.\n   Rule name: {2}": "• {0}. Bloquea: {1}.\n   Nombre de la regla: {2}",
+ "between {0} and {1}": "entre {0} y {1}",
+ "to {0}": "en {0}",
+ "No max ping keeps CS2 out of {0}: it's closer than {1}.": "Ningún ping máximo deja a CS2 fuera de {0}: está más cerca que {1}.",
+ "CS2 can reach {0}, which is off, at about {1} ms through a region you left on, and {2}, which is on, is at {3} ms. Any Max Acceptable Matchmaking Ping that lets in {2} also lets in {0}. To stay out of {0}, turn {2} off too.": "CS2 puede llegar a {0}, que está bloqueada, con unos {1} ms a través de una región permitida, y {2}, que está permitida, tiene {3} ms. Cualquier Max Acceptable Matchmaking Ping que deja entrar {2} también deja entrar {0}. Para quedarte fuera de {0}, bloquea {2} también.",
+ "Your slowest allowed region is {0} at {1} ms. CS2 can still reach {2}, which is off, at about {3} ms through a region you left on, and can put you on a server there. In CS2, open Settings > Game and set Max Acceptable Matchmaking Ping {4} ({5} is a safe pick; in the console: mm_dedicated_search_maxping {5}).": "Tu región permitida más lenta es {0}, con {1} ms. CS2 todavía puede llegar a {2}, que está bloqueada, con unos {3} ms a través de una región permitida, y ponerte en un servidor allí. En CS2, abre Settings > Game y pon Max Acceptable Matchmaking Ping {4} ({5} es una opción segura; en la consola: mm_dedicated_search_maxping {5}).",
+ "In CS2, set Max Acceptable Matchmaking Ping {0}.": "En CS2, pon Max Acceptable Matchmaking Ping {0}.",
+ "CS2's Max Acceptable Matchmaking Ping is {0}, so it can still put you in {1}. Set it {2}.": "El Max Acceptable Matchmaking Ping de CS2 está en {0}, así que todavía puede ponerte en {1}. Ponlo {2}.",
+ "CS2's Max Acceptable Matchmaking Ping is {0}, so it won't use {1}. Set it {2}.": "El Max Acceptable Matchmaking Ping de CS2 está en {0}, así que no usará {1}. Ponlo {2}.",
+ "CS2's Max Acceptable Matchmaking Ping is {0}: right for these regions.": "El Max Acceptable Matchmaking Ping de CS2 está en {0}: correcto para estas regiones."
 }
