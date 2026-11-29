@@ -2554,5 +2554,8 @@
  "CS2's Max Acceptable Matchmaking Ping is {0}, so it won't use {1}. Set it {2}.": "O Max Acceptable Matchmaking Ping do CS2 está em {0}, então ele não vai usar {1}. Ponha o valor {2}.",
  "CS2's Max Acceptable Matchmaking Ping is {0}: right for these regions.": "O Max Acceptable Matchmaking Ping do CS2 está em {0}: certo para estas regiões.",
  "Couldn't delete {0}. Close any program that has it open, then click Delete log files again.": "Não deu para apagar {0}. Feche o programa que estiver com ele aberto e clique de novo em Apagar arquivos de log.",
- "Your stats were deleted on the server, but the new stats ID couldn't be saved on this PC. Nothing is sent until it is; check that SRT_Dados can be written.": "Suas estatísticas foram apagadas no servidor, mas o novo ID de estatísticas não pôde ser salvo neste PC. Nada é enviado até ele ser salvo; confira se dá para gravar na SRT_Dados."
+ "Your stats were deleted on the server, but the new stats ID couldn't be saved on this PC. Nothing is sent until it is; check that SRT_Dados can be written.": "Suas estatísticas foram apagadas no servidor, mas o novo ID de estatísticas não pôde ser salvo neste PC. Nada é enviado até ele ser salvo; confira se dá para gravar na SRT_Dados.",
+ "Couldn't open the data folder: {0}": "Não foi possível abrir a pasta de dados: {0}",
+ "Couldn't open the browser ({0}). The link is copied: paste it into your browser.": "Não foi possível abrir o navegador ({0}). O link está copiado: cole no seu navegador.",
+ "Couldn't open the browser ({0}) or copy the link. Open {1} by hand.": "Não foi possível abrir o navegador ({0}) nem copiar o link. Abra {1} à mão."
 }

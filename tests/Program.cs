@@ -72,6 +72,8 @@ if (args is ["--mapa-calor"]) { MapaCalorTests.Run(Check); return fails == 0 ? 0
 if (args is ["--atualizacoes"]) { AtualizacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--ping-maximo": só os testes do ping máximo do CS2 na Regions (RegioesPingMaximoTests.cs)
 if (args is ["--ping-maximo"]) { RegioesPingMaximoTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--astra3-settings": só os testes da terceira auditoria do Codex, Settings e atualizações (Astra3SettingsTests.cs)
+if (args is ["--astra3-settings"]) { Astra3SettingsTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
 if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--astra3-privacidade": só os da 3.ª auditoria do Astra à privacidade (S1, S5, S8, C4, C1, S10; Astra3PrivacidadeTests.cs)
@@ -779,6 +781,8 @@ AtualizacoesTests.Run(Check);
 RegioesPingMaximoTests.Run(Check);
 // 29 nov.: terceira auditoria do Astra na Regions: presets, leitura de hora a hora, bandeja e o aviso de dados (Astra3RegioesTests.cs)
 Astra3RegioesTests.Run(Check);
+// 29 nov.: a terceira auditoria do Codex à 1.1.0, Settings e atualizações: U1, U2, S3, S6 e C2 (Astra3SettingsTests.cs)
+Astra3SettingsTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;
