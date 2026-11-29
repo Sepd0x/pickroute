@@ -184,6 +184,7 @@ public static class Telemetry
         _now = now;
         _file = file;
         _canRun = accepted;
+        _idUnsaved = false;
         if (!_on) _st = null;
         if (accepted && !off) TurnOn();
     }
@@ -1028,9 +1029,32 @@ public static class Telemetry
             // Nov. 2026: nothing from the old ID's reports carries on (the best link seen, the extras already sent today)
             _st.BestLink = null; _st.ExtrasDay = null; _st.ExtrasSig = null;
             _st.FirstDay = DateTime.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-            try { Write(File_, _st, true); } catch { }
+            // Audit 29 Nov. (S8): the new ID only counts once telemetry.json says it; until then nothing is sent (IdUnsaved)
+            _idUnsaved = true;
+            SaveNewId();
         }
         return true;
+    }
+
+    // Audit 29 Nov. (S8): Delete my stats made a new ID that telemetry.json doesn't hold yet. A start now would read the old ID back
+    // and send under it again, so nothing is sent until a save of the new one reads back.
+    static bool _idUnsaved;
+
+    /// <summary>After Delete my stats: the new stats ID couldn't be saved on this PC yet, so no report goes out until it is.</summary>
+    public static bool IdUnsaved => _idUnsaved;
+
+    /// <summary>Saves the new ID and reads it back. True once telemetry.json holds it (and clears <see cref="IdUnsaved"/>).</summary>
+    static bool SaveNewId()
+    {
+        lock (Gate)
+        {
+            if (!_idUnsaved) return true;
+            if (_st == null) return false;
+            try { Write(File_, _st, true); } catch { }
+            // One read, not Peek's 2 s of tries: a send can ask from the window's thread
+            try { _idUnsaved = !(Store.TryParse(File.ReadAllText(File_, Encoding.UTF8), out State back) && back.Id == _st.Id); } catch { }
+            return !_idUnsaved;
+        }
     }
 
     public static void Click(string name) => Add(s => s.Clicks, name);
@@ -1366,6 +1390,7 @@ public static class Telemetry
     {
         url ??= Url;
         if (!_on && !always) return false;   // turned off (or handed over): nothing goes out, whichever path asked
+        if (_idUnsaved && !always && !SaveNewId()) return false;   // S8: the new ID isn't on the disk yet (tried again each time)
         if (TestSend != null) return await TestSend(url, body).ConfigureAwait(false);
         using var http = new HttpClient { Timeout = timeout };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.Name);

@@ -139,7 +139,8 @@ The server keeps only how many reports said each value that day.
 ## Delete my stats
 
 `POST /v1/forget`. Only when you click Settings > Delete my stats. The server deletes every row kept under the ID, and the app
-makes a new one.
+makes a new one. If the new ID can't be saved on the PC (`SRT_Dados` can't be written), the app says so and sends nothing until
+it is saved, so a restart can't go back to the old ID.
 
 | Field | What it is | Example |
 |---|---|---|

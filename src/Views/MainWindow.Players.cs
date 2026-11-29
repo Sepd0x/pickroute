@@ -135,6 +135,7 @@ public partial class MainWindow
         if (_followServer != null && f.SeenOn == _followServer.Key) HideFollowBar();
         SaveFlags();
         Toast(Loc.F("Flag removed from {0}.", f.Shown), true);
+        if (f.Follow) ShowContacts();   // audit 29 Nov. (S10): the last followed player gone, steamcommunity.com may be off now
     }
 
     /// <summary>Flag name, color and (optionally) the Steam profile. existing == null adds a new flag for that name.</summary>
