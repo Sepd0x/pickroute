@@ -3,8 +3,8 @@
                     xmlns:local="clr-namespace:SRT">
 
     <!-- ============================================================ Accent color and top line -->
-    <!-- 26 Nov (App v3 design): one accent, the app blue. 26 Nov at night (the owner: "it isn't black, it looks purple or pink";
-         gradients other than the top line read as AI slop): the base is a neutral black and every fill is flat. The only
+    <!-- One accent, the app blue. The base was tinted and read as purple or pink, and gradients other than the top line
+         looked cheap: the base is a neutral black and every fill is flat. The only
          gradient left is the 2 px route line at the top of the window, the brand's mark -->
     <Color x:Key="AccentColor">#5BA8F0</Color>
     <Color x:Key="AccentLightColor">#74B6F3</Color>
@@ -40,23 +40,23 @@
     <SolidColorBrush x:Key="BadDim" Color="#8CEF6461"/>
     <SolidColorBrush x:Key="Info" Color="#CFD1D6"/>
     <SolidColorBrush x:Key="InfoSoft" Color="#10FFFFFF"/>
-    <!-- 26 Nov (App v3, Connection): a field and the picked option (between Surface and Surface2), the accent at 35 % for its
+    <!-- Connection: a field and the picked option (between Surface and Surface2), the accent at 35 % for its
          outline, and the route This PC > phone > servers: its middle dot, and the grey rings and dashes while not protected -->
     <SolidColorBrush x:Key="Field" Color="#161617"/>
     <SolidColorBrush x:Key="AccentLine" Color="#595BA8F0"/>
     <SolidColorBrush x:Key="RouteMid" Color="{StaticResource AccentColor}"/>
     <SolidColorBrush x:Key="RouteOff" Color="#6C6C72"/>
     <SolidColorBrush x:Key="RouteDash" Color="#37373B"/>
-    <!-- 26 Nov (App v3, Servers and Accounts): the row or card under the pointer or picked, the letter box and the tag chips -->
+    <!-- Servers and Accounts: the row or card under the pointer or picked, the letter box and the tag chips -->
     <SolidColorBrush x:Key="Lift" Color="#1D1D1F"/>
-    <!-- 26 Nov (App v3, Profiles): the faint line between the rows of a table (white at 4 % on the page, Line is 7 %) -->
+    <!-- Profiles: the faint line between the rows of a table (white at 4 % on the page, Line is 7 %) -->
     <SolidColorBrush x:Key="LineSoft" Color="#171719"/>
 
     <SolidColorBrush x:Key="Accent" Color="{StaticResource AccentColor}"/>
     <SolidColorBrush x:Key="AccentHover" Color="{StaticResource AccentLightColor}"/>
     <SolidColorBrush x:Key="AccentText" Color="#06111D"/>
     <SolidColorBrush x:Key="AccentSoft" Color="{StaticResource AccentSoftColor}"/>
-    <!-- flat since 26 Nov at night (they were top-to-bottom gradients); the keys stay so the styles don't change -->
+    <!-- flat (they were top-to-bottom gradients); the keys stay so the styles don't change -->
     <SolidColorBrush x:Key="AccentFill" Color="{StaticResource AccentColor}"/>
     <SolidColorBrush x:Key="BoxFill" Color="#262628"/>
     <SolidColorBrush x:Key="BtnFill" Color="#1C1C1E"/>
@@ -67,7 +67,7 @@
         <GradientStop Color="{StaticResource Top2}" Offset="0.88"/>
         <GradientStop Color="{StaticResource Top3}" Offset="1"/>
     </LinearGradientBrush>
-    <!-- the mark of the page picked in the sidebar: 3 x 14 px, the accent (blue to magenta until 26 Nov at night) -->
+    <!-- the mark of the page picked in the sidebar: 3 x 14 px, the accent (it was blue to magenta) -->
     <SolidColorBrush x:Key="NavMark" Color="{StaticResource AccentColor}"/>
 
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
@@ -148,7 +148,7 @@
         </Setter>
     </Style>
 
-    <!-- Dialog (26 nov., critics): the title inside the box, 16 px Display SemiBold, 8 px over the text; no more chip on the
+    <!-- Dialog: the title inside the box, 16 px Display SemiBold, 8 px over the text; no more chip on the
          border (it read as a Windows group box). Square, Surface, the dark Edge rim and a LineStrong line inside it. The overlays
          that use it set Look.Round, so their buttons are the pages' pills and the one Primary is filled -->
     <!-- The title a DialogGroup header holds (set on the TextBlock: a header written in the page inherits from the box, not the template) -->
@@ -182,7 +182,7 @@
         </Setter>
     </Style>
 
-    <!-- ============================================================ Big windows (28 Nov)
+    <!-- ============================================================ Big windows
          The window's content grows in steps with the window (MainWindow.ZoomFor: 1, 1.125, 1.25), as a LayoutTransform on the grid in
          RootBorder. The main window puts its own Zoom in its resources; here it stays 1, so the notice and the Steam sign-in windows
          and their tips stay as they are. Popups take the zoom of what they open from by themselves; tooltips and context menus don't,
@@ -216,8 +216,7 @@
     </Style>
 
     <!-- ============================================================ Buttons -->
-    <!-- Keyboard focus (Tab): a thin accent outline; the mouse doesn't show it. 27 Nov (the owner: "a blue rectangle after
-         alt-tab"): WPF also drew it when the window came back with Alt+Tab, so it shows only after Tab or an arrow key, and goes
+    <!-- Keyboard focus (Tab): a thin accent outline; the mouse doesn't show it. WPF also drew it when the window came back with Alt+Tab, so it shows only after Tab or an arrow key, and goes
          at the next click or when the window is activated again (MainWindow sets FocusRingShown) -->
     <Visibility x:Key="FocusRingShown">Visible</Visibility>
     <Style x:Key="FocusRing">
@@ -278,7 +277,7 @@
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="b" Property="Opacity" Value="0.45"/>
                         </Trigger>
-                        <!-- 26 Nov (App v3): on a page with Look.Round the same button is a 28 px pill, SemiBold, with no outer edge -->
+                        <!-- On a page with Look.Round the same button is a 28 px pill, SemiBold, with no outer edge -->
                         <Trigger Property="local:Look.Round" Value="True">
                             <Setter TargetName="o" Property="BorderThickness" Value="0"/>
                             <Setter TargetName="b" Property="CornerRadius" Value="14"/>
@@ -311,7 +310,7 @@
     </Style>
     <Style TargetType="Button" BasedOn="{StaticResource Btn}"/>
 
-    <!-- 26 Nov (App v3 design): the round buttons. Pill: 28 px, a 1 px LineStrong outline, 12 px SemiBold, the light
+    <!-- The round buttons. Pill: 28 px, a 1 px LineStrong outline, 12 px SemiBold, the light
          surface under the mouse. TopPill: the same at 26 px for the top bar. PrimaryFill: the one filled button of a page,
          the accent with dark text. LinkBtn: a plain word (Refresh) in Info, Text under the mouse -->
     <Style x:Key="Pill" TargetType="Button" BasedOn="{StaticResource Btn}">
@@ -388,7 +387,7 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <!-- 27 Nov (the owner: "how does someone know an option exists when they want to do something?"): next to each page's
+    <!-- So that an option can be found from the page it changes: next to each page's
          title, a gear and "Settings for this page" (LinkBtn, 24 px, 12 px). It opens Settings with that page's options listed
          (MainWindow.SettingsFind.cs, PageSettingsGroups) -->
     <Style x:Key="PageSettingsLink" TargetType="Button" BasedOn="{StaticResource LinkBtn}">
@@ -433,7 +432,7 @@
         </Setter>
     </Style>
 
-    <!-- 24 Nov: a door of the first start (StartPane): a big square tile, Surface2 with the strong line, the accent line under the mouse
+    <!-- A door of the first start (StartPane): a big square tile, Surface2 with the strong line, the accent line under the mouse
          or the keyboard focus. Its content is a drawing of the page it opens, a title, one line and the action in Accent -->
     <Style x:Key="Door" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -470,7 +469,7 @@
         <Setter Property="BorderBrush" Value="{StaticResource AccentDim}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Style.Triggers>
-            <!-- Look.Round (26 Nov, App v3): the page's one filled button, the accent with dark text -->
+            <!-- Look.Round: the page's one filled button, the accent with dark text -->
             <Trigger Property="local:Look.Round" Value="True">
                 <Setter Property="Foreground" Value="{StaticResource AccentText}"/>
                 <Setter Property="Background" Value="{StaticResource Accent}"/>
@@ -494,7 +493,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- A red word (Connection > Turn off protection, 26 Nov, App v3): Bad, SemiBold, 8 px in, a faint red wash under the mouse -->
+    <!-- A red word (Connection > Turn off protection): Bad, SemiBold, 8 px in, a faint red wash under the mouse -->
     <Style x:Key="DangerLink" TargetType="Button" BasedOn="{StaticResource LinkBtn}">
         <Setter Property="Foreground" Value="{StaticResource Bad}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
@@ -663,7 +662,7 @@
         </Setter>
     </Style>
 
-    <!-- ============================================================ Pages on the left (26 Nov at night, the owner: icons back,
+    <!-- ============================================================ Pages on the left (icons,
          the icon over the name, the logo and the version centred). Each page is a 66 px row; in it a 58 px tile 10 px in from
          each side, rounded 10, holds the icon (its Tag, Segoe
          Fluent, 22 px) over the name (12 px, 6 px under). The page picked: the tile in Surface2, the icon in the accent, the name
@@ -825,7 +824,7 @@
         </Setter>
     </Style>
 
-    <!-- Round check (Regions list, 26 Nov): a 14 px circle, the accent with a dark tick when on, a 1.5 px Faint ring when off -->
+    <!-- Round check (Regions list): a 14 px circle, the accent with a dark tick when on, a 1.5 px Faint ring when off -->
     <Style x:Key="RoundCheck" TargetType="CheckBox">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -860,7 +859,7 @@
         </Setter>
     </Style>
 
-    <!-- Check (Servers, Accounts, 26 Nov, App v3): a 14 px square rounded 3; on, the accent with a dark tick; off, a 1.5 px RouteOff
+    <!-- Check (Servers, Accounts): a 14 px square rounded 3; on, the accent with a dark tick; off, a 1.5 px RouteOff
          ring. 8 px to the text, 12.5 px Text -->
     <Style x:Key="Check" TargetType="CheckBox">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
@@ -983,7 +982,7 @@
         </Setter>
     </Style>
 
-    <!-- Field (Servers, Accounts, 26 Nov, App v3): 28 px, rounded 6, Field with the hairline, 10 px in, 12.5 px; the placeholder in Faint -->
+    <!-- Field (Servers, Accounts): 28 px, rounded 6, Field with the hairline, 10 px in, 12.5 px; the placeholder in Faint -->
     <Style x:Key="FieldBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
         <Setter Property="Background" Value="{StaticResource Field}"/>
         <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
@@ -1048,7 +1047,7 @@
         </Setter>
     </Style>
 
-    <!-- The FieldBox look for a hidden entry (Settings > Steam > the API key, 26 Nov, App v3): 28 px, rounded 6, Field with the hairline -->
+    <!-- The FieldBox look for a hidden entry (Settings > Steam > the API key): 28 px, rounded 6, Field with the hairline -->
     <Style x:Key="FieldPwd" TargetType="PasswordBox" BasedOn="{StaticResource {x:Type PasswordBox}}">
         <Setter Property="Background" Value="{StaticResource Field}"/>
         <Setter Property="Height" Value="28"/>
@@ -1143,7 +1142,7 @@
         </Setter>
     </Style>
 
-    <!-- A field that drops down (Accounts > Most recent, 26 Nov, App v3): 28 px, rounded 6, Field with the hairline, 12.5 px, a 7 px
+    <!-- A field that drops down (Accounts > Most recent): 28 px, rounded 6, Field with the hairline, 12.5 px, a 7 px
          chevron in Muted 12 px from the right -->
     <Style x:Key="FieldCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
         <Setter Property="FontSize" Value="12.5"/>
@@ -1186,7 +1185,7 @@
     </Style>
 
     <!-- ============================================================ Thin scrollbars -->
-    <!-- A section that opens (Regions > Region presets, 19 Nov.): the box's chevron in Muted and the title in Text, no circle.
+    <!-- A section that opens (Regions > Region presets): the box's chevron in Muted and the title in Text, no circle.
          Without a style of its own WPF loaded Windows' whole theme for this one control (about 250 ms more at start). -->
     <Style x:Key="ExpanderHeader" TargetType="ToggleButton">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>

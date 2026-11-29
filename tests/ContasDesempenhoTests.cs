@@ -9,10 +9,10 @@ using System.Windows.Controls;
 using SRT;
 using SRT.Core;
 
-// 29 nov., o dono com 38 contas Steam: "com muitas contas pode lagar ou até quase crashar a app ao mudar entre Accounts, Configs e
-// Profiles". Medido no demo com 40 e 150 contas (20 backups por conta): Accounts refazia todos os cartões em cada visita (Clear e
+// Desempenho com muitas contas Steam: com dezenas de contas a app lagava ao mudar entre Accounts, Configs e Profiles.
+// Medido no demo com 40 e 150 contas (20 backups por conta): Accounts refazia todos os cartões em cada visita (Clear e
 // Add), Configs lia todos os backup.json duas vezes e todos os ficheiros de cada conta em cada visita, Profiles abria cada sessão com
-// DPAPI. Um teste por correção, cada um falhava em f9fbcda. O que é novo lê-se por reflexão, para o ficheiro compilar no código de antes.
+// DPAPI. Um teste por correção. O que é novo lê-se por reflexão, para o ficheiro compilar no código de antes.
 static class ContasDesempenhoTests
 {
     const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
@@ -230,7 +230,7 @@ static class ContasDesempenhoTests
         var cfgs = Src("Views/MainWindow.Configs.cs");
         check("Configs: a página lê cada conta uma vez por visita (Compare e a conta principal usam a mesma leitura)",
             cfgs.Contains("CfgSet SetOf(string id)") && cfgs.Contains("var set = SetOf(a.SteamId);") && cfgs.Contains("SetOf(i.SteamId).Get(CfgPart.Convars)")
-            // Auditoria 3 A2 (29 nov.): a data de cada conta lê-se em ReadCfgDisk, fora do fio da UI, com o mesmo texto já lido
+            // a data de cada conta lê-se em ReadCfgDisk, fora do fio da UI, com o mesmo texto já lido
             && cfgs.Contains("store.Changed(id, set, "), "");
     }
 
@@ -261,16 +261,16 @@ static class ContasDesempenhoTests
         check("Profiles: uma sessão apagada já não aparece", ss.Info(a) == null, "");
     }
 
-    // ---------------- O que a auditoria externa (secção 2 do relatório) achou no mesmo percurso
+    // ---------------- Copy config e a volta à Profiles, no mesmo percurso
     static void AuditoriaExterna(Action<string, bool, string> check)
     {
         var cfgs = Src("Views/MainWindow.Configs.cs");
-        check("Configs (auditoria A4): All e None em Copy config dizem a contagem uma vez, não uma por conta",
+        check("Configs: All e None em Copy config dizem a contagem uma vez, não uma por conta",
             cfgs.Contains("ev.PropertyName == nameof(CfgAccountRow.Selected) && !_cfgBulk) ShowCfgToCount();") && cfgs.Contains("TickAll(_cfgToView.OfType<CfgAccountRow>(), true);")
             && cfgs.Contains("void CfgToNone_Click(object sender, RoutedEventArgs e) => TickAll(_cfgRows, false);") && cfgs.Contains("finally { _cfgBulk = false; }\n        ShowCfgToCount();"), "");
-        check("Configs (auditoria): Copy config to enche a página uma vez (abrir a página já a enche)",
+        check("Configs: Copy config to enche a página uma vez (abrir a página já a enche)",
             cfgs.Contains("        if (NavConfigs.IsChecked == true) ShowConfigs();\n        else NavConfigs.IsChecked = true;") && !cfgs.Contains("NavConfigs.IsChecked = true;\n        ShowConfigs();"), "");
-        check("Profiles (auditoria A3): voltar à página procura cada conta num conjunto, não numa lista",
+        check("Profiles: voltar à página procura cada conta num conjunto, não numa lista",
             Src("Views/MainWindow.Profiles.cs").Contains("var ids = _accounts.Select(a => a.SteamId).ToHashSet();"), "");
     }
 }

@@ -3,7 +3,7 @@ using SRT.Core;
 
 namespace SRT;
 
-// CS2's launch options: -condebug -conclearlog added in Steam, so kicks and bans are seen when Steam opens CS2 too (4 nov.)
+// CS2's launch options: -condebug -conclearlog added in Steam, so kicks and bans are seen when Steam opens CS2 too
 public partial class MainWindow
 {
     static string SteamUserData => Steam.InstallDir() is string d ? Path.Combine(d, "userdata") : null;
@@ -42,7 +42,7 @@ public partial class MainWindow
         Cs2LaunchOptions.ApplyAll(SteamUserData, Paths.File("launch-options"), () => !Steam.Closed);
 
     /// <summary>
-    /// What Add to CS2's launch options now says. 27 nov. (audit C21): with no account in Steam's userdata it said "Every account already
+    /// What Add to CS2's launch options now says. With no account in Steam's userdata it said "Every account already
     /// has them" while the Log said there was none.
     /// </summary>
     public static string LaunchOptsToast(int accounts, int added, int left) =>
@@ -62,7 +62,7 @@ public partial class MainWindow
 
     /// <summary>
     /// The Log line for the accounts that got the options. They are Steam's userdata folders, one for every account that ever logged in
-    /// on this PC, so the number can be more than the accounts Steam lists now (7 nov.: "33 Steam accounts on this PC", then "added ...
+    /// on this PC, so the number can be more than the accounts Steam lists now ("33 Steam accounts on this PC", then "added ...
     /// on 35 accounts" and one left): the line says which accounts it means.
     /// </summary>
     public static string AddedText(int added) =>
@@ -70,8 +70,8 @@ public partial class MainWindow
         + "including any no longer in Steam's list (backup in SRT_Dados\\launch-options). Kicks and bans are now seen when Steam opens CS2 too.";
 
     /// <summary>
-    /// The Log line for an account left as it was. The reason's own ", so it was left as it is" goes, so the line doesn't say it twice
-    /// (diagnostics of 7 nov.). Patch keeps its words: other places and tests read them.
+    /// The Log line for an account left as it was. The reason's own ", so it was left as it is" goes, so the line doesn't say it twice.
+    /// Patch keeps its words: other places and tests read them.
     /// </summary>
     public static string LeftText(string why) =>
         $"CS2 launch options: one account was left as it is ({(why ?? "").Replace(", so it was left as it is", "", StringComparison.Ordinal)}).";
@@ -80,7 +80,7 @@ public partial class MainWindow
     int _launchOptsAsk;
 
     /// <summary>
-    /// "3 of 4 accounts have it" under the button. Audit 29 Nov (S9): each visit to Settings read every account's
+    /// "3 of 4 accounts have it" under the button. Each visit to Settings read every account's
     /// localconfig.vdf on the UI thread (150 accounts, before the page answered); now off it, and the line comes when it is counted.
     /// </summary>
     void ShowLaunchOptions()

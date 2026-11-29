@@ -5,7 +5,7 @@ using System.Text;
 namespace SRT.Core;
 
 /// <summary>
-/// 27 nov. (the owner: "after closing the app it's hard to find again without the install .exe"). The installed copy is in the
+/// After closing the app it was hard to find again without the install .exe. The installed copy is in the
 /// Start menu for everyone on the PC (and so in Windows search), made again at each start of that copy when it is missing or points
 /// elsewhere (installs from before this get it with the update). Install also puts one on your desktop, once: delete it and it stays
 /// deleted. Remove takes both away. Only links named Pickroute (or the old name) that point at the installed exe are touched.
@@ -15,7 +15,7 @@ public static class Shortcuts
     public const string Name = "Pickroute";
     /// <summary>The old name: a link with it that points at the app is taken away too (none was ever made, but one made by hand is ours).</summary>
     public const string OldName = "CS2 IP Changer";
-    // The Start menu tooltip: no old name in sight (27 nov., the owner)
+    // The Start menu tooltip: no old name in sight
     public const string Description = "Pickroute: CS2 through your phone's mobile data";
 
     public static string StartMenu(string programs = null) =>
@@ -89,7 +89,7 @@ public static class Shortcuts
 
     /// <summary>
     /// The link may be written: there is none yet, or it opens a program in the app's own folder (a link of ours to an older exe).
-    /// Second audit pass, B3 (27 nov.): a Pickroute.lnk that opens another program, or one that can't be read, is someone else's and
+    /// A Pickroute.lnk that opens another program, or one that can't be read, is someone else's and
     /// stays as it is. It is never replaced, so Remove (which only takes links that open the app) never takes it either.
     /// </summary>
     public static bool Ours(string link, string exe)

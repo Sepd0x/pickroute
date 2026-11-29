@@ -3,7 +3,7 @@ using System.IO;
 using System.Text.RegularExpressions;
 using SRT.Core;
 
-// Auditoria de segurança de 6 nov. (antes da beta.11 chegar a mais gente): publish/seguranca-2026-11-06/RELATORIO.md
+// Segurança do repo e do arranque: nenhum ficheiro do git tem o nome do utilizador do Windows, e a tarefa de Start with Windows.
 static class Seguranca1106Tests
 {
     static readonly string[] Binary = { ".png", ".webp", ".gif", ".ico", ".jpg", ".woff2", ".wav", ".exe", ".dll", ".zip" };
@@ -12,8 +12,8 @@ static class Seguranca1106Tests
     {
         var repo = SecurityTests.Repo();
 
-        // A8: nenhum ficheiro que vai para o GitHub tem o nome do utilizador do Windows deste PC (nem o nome com mais umas
-        // letras), nem a pasta dele. No PC do dono apanha o nome dele; no runner do GitHub o nome é outro e o teste fica vazio.
+        // Nenhum ficheiro que vai para o GitHub tem o nome do utilizador do Windows deste PC (nem o nome com mais umas
+        // letras), nem a sua pasta. No runner do GitHub o nome é outro e o teste fica vazio.
         {
             var user = Environment.UserName;
             var files = TrackedFiles(repo);
@@ -33,11 +33,11 @@ static class Seguranca1106Tests
                     }
                 }
             }
-            check("Dono: nenhum ficheiro do git tem o nome do utilizador do Windows deste PC", files != null && hits.Count == 0,
+            check("Repo: nenhum ficheiro do git tem o nome do utilizador do Windows deste PC", files != null && hits.Count == 0,
                 files == null ? "git ls-files falhou" : string.Join(", ", hits.Take(5)));
         }
 
-        // A1 (defesa que já existe e não pode regredir): a tarefa de Start with Windows corre como admin sem UAC. O comando é o
+        // Defesa que já existe e não pode regredir: a tarefa de Start with Windows corre como admin sem UAC. O comando é o
         // caminho literal do exe instalado: uma variável (%windir%, %LOCALAPPDATA%) viria do ambiente do utilizador, que qualquer
         // programa dele muda (a falha da tarefa SilentCleanup do Windows). E não se arranca a pedido (schtasks /Run).
         {

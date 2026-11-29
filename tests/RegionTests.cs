@@ -2,7 +2,7 @@ using System.IO;
 using System.Net.Http;
 using SRT.Core;
 
-// Regions (beta.5): a lista real da Valve guardada em tests/fixtures/sdrconfig.json (29 out. 2026), a regra, os atalhos e a cache.
+// Regions: a lista real da Valve guardada em tests/fixtures/sdrconfig.json (29 out. 2026), a regra, os atalhos e a cache.
 static class RegionTests
 {
     public delegate void CheckFn(string name, bool ok, string detail = "");
@@ -67,24 +67,24 @@ static class RegionTests
         check("Regiões: nada bloqueado = sem regra", Regions.Rule(regions, Array.Empty<string>(), cs2) == null);
         check("Regiões: sem CS2 = sem regra", Regions.Rule(regions, new[] { "frankfurt-germany" }, null) == null);
         check("Regiões: cidade que a Valve tirou não acrescenta nada", Regions.BlockedIps(regions, new[] { "atlantis-nowhere" }).Count == 0);
-        // 28 nov. (C1): nem um IP a mais. A regra lida de volta não pode cobrir um relay de uma região que ficou ligada.
+        // Nem um IP a mais. A regra lida de volta não pode cobrir um relay de uma região que ficou ligada.
         var ams = R("amsterdam-netherlands").RelayIps;
-        check("Regiões C1: a regra leva os relays das regiões ligadas (KeepOpen), sem nenhum dos bloqueados",
+        check("Regiões: a regra leva os relays das regiões ligadas (KeepOpen), sem nenhum dos bloqueados",
             rule.KeepOpen != null && rule.KeepOpen.Count > 0 && ams.All(rule.KeepOpen.Contains) && !rule.KeepOpen.Intersect(rule.RemoteIps).Any(),
             $"{rule.KeepOpen?.Count}");
         var exact = string.Join(",", rule.RemoteIps);
-        check("Regiões C1: regra igual passa", Firewall.RemoteOk(exact, rule.RemoteIps, rule.KeepOpen));
-        check("Regiões C1: com um IP de uma região ligada falha", !Firewall.RemoteOk(exact + "," + ams[0], rule.RemoteIps, rule.KeepOpen), ams[0]);
-        check("Regiões C1: a proteção continua a aceitar destinos a mais", Firewall.RemoteOk(exact + "," + ams[0], rule.RemoteIps));
-        check("Regiões C1: com um IP a menos falha", !Firewall.RemoteOk(string.Join(",", rule.RemoteIps.Skip(1)), rule.RemoteIps, rule.KeepOpen));
-        check("Regiões C1: '*' (bloqueia tudo) falha", !Firewall.RemoteOk("*", rule.RemoteIps, rule.KeepOpen) && !Firewall.RemoteOk("Any", new[] { "203.0.113.21" }, new[] { "198.51.100.31" }));
+        check("Regiões: regra igual passa", Firewall.RemoteOk(exact, rule.RemoteIps, rule.KeepOpen));
+        check("Regiões: com um IP de uma região ligada falha", !Firewall.RemoteOk(exact + "," + ams[0], rule.RemoteIps, rule.KeepOpen), ams[0]);
+        check("Regiões: a proteção continua a aceitar destinos a mais", Firewall.RemoteOk(exact + "," + ams[0], rule.RemoteIps));
+        check("Regiões: com um IP a menos falha", !Firewall.RemoteOk(string.Join(",", rule.RemoteIps.Skip(1)), rule.RemoteIps, rule.KeepOpen));
+        check("Regiões: '*' (bloqueia tudo) falha", !Firewall.RemoteOk("*", rule.RemoteIps, rule.KeepOpen) && !Firewall.RemoteOk("Any", new[] { "203.0.113.21" }, new[] { "198.51.100.31" }));
         // O Windows junta vizinhos em intervalos e máscaras
         var on = new[] { "198.51.100.31", "203.0.113.24" };
         var off = new[] { "203.0.113.21", "203.0.113.22", "203.0.113.23" };
-        check("Regiões C1: intervalo fundido que não toca nas ligadas passa", Firewall.RemoteOk("203.0.113.21-203.0.113.23", off, on));
-        check("Regiões C1: intervalo que apanha uma ligada falha", !Firewall.RemoteOk("203.0.113.21-203.0.113.24", off, on));
-        check("Regiões C1: CIDR que apanha uma ligada falha", !Firewall.RemoteOk("203.0.113.16/28", off, on) && !Firewall.RemoteOk("203.0.113.16/255.255.255.240", off, on));
-        check("Regiões C1: CIDR e máscara de um IP só passam", Firewall.RemoteOk("203.0.113.21/32,203.0.113.22/255.255.255.255,203.0.113.23", off, on));
+        check("Regiões: intervalo fundido que não toca nas ligadas passa", Firewall.RemoteOk("203.0.113.21-203.0.113.23", off, on));
+        check("Regiões: intervalo que apanha uma ligada falha", !Firewall.RemoteOk("203.0.113.21-203.0.113.24", off, on));
+        check("Regiões: CIDR que apanha uma ligada falha", !Firewall.RemoteOk("203.0.113.16/28", off, on) && !Firewall.RemoteOk("203.0.113.16/255.255.255.240", off, on));
+        check("Regiões: CIDR e máscara de um IP só passam", Firewall.RemoteOk("203.0.113.21/32,203.0.113.22/255.255.255.255,203.0.113.23", off, on));
         // Um IP que está numa região desligada e numa ligada fica bloqueado de propósito: a verificação não luta com a própria regra
         var shared = new List<RegionInfo>
         {
@@ -92,15 +92,15 @@ static class RegionTests
             new("y-on", "Y", null, "Testland", "Europe", new[] { "tsy" }, new[] { "203.0.113.32", "203.0.113.33" }),
         };
         var sr = Regions.Rule(shared, new[] { "x-off" }, cs2);
-        check("Regiões C1: IP partilhado fica bloqueado e fora do KeepOpen", sr.RemoteIps.Contains("203.0.113.32") && sr.KeepOpen.SequenceEqual(new[] { "203.0.113.33" })
+        check("Regiões: IP partilhado fica bloqueado e fora do KeepOpen", sr.RemoteIps.Contains("203.0.113.32") && sr.KeepOpen.SequenceEqual(new[] { "203.0.113.33" })
             && Firewall.RemoteOk(string.Join(",", sr.RemoteIps), sr.RemoteIps, sr.KeepOpen), string.Join(",", sr.KeepOpen));
         var fwSrc = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Network", "Firewall.cs"));
         var verify = fwSrc[fwSrc.IndexOf("public static bool Verify(FwRule r)", StringComparison.Ordinal)..fwSrc.IndexOf("public static bool RemoteOk(", StringComparison.Ordinal)];
-        check("Regiões C1: o Verify usa o RemoteOk com o KeepOpen da regra", verify.Contains("RemoteOk(remote, remoteIps, r.KeepOpen)"));
+        check("Regiões: o Verify usa o RemoteOk com o KeepOpen da regra", verify.Contains("RemoteOk(remote, remoteIps, r.KeepOpen)"));
         var keepSrc = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Regions.cs"));
         var keep = keepSrc[keepSrc.IndexOf("async Task KeepRegionRule(", StringComparison.Ordinal)..];
         keep = keep[..keep.IndexOf("finally { state.Checking = false; }", StringComparison.Ordinal)];
-        check("Regiões C1: KeepRegionRule verifica com a regra das regiões e repõe-na", keep.Contains("Regions.Rule(") && keep.Contains("Firewall.Verify(rule)") && keep.Contains("await ApplyRegions(state, quiet: true)"));
+        check("Regiões: KeepRegionRule verifica com a regra das regiões e repõe-na", keep.Contains("Regions.Rule(") && keep.Contains("Firewall.Verify(rule)") && keep.Contains("await ApplyRegions(state, quiet: true)"));
 
         var allIps = regions.SelectMany(r => r.RelayIps).ToList();
         check("Regiões: os relays estão nos blocos da Valve (o Steam usa os mesmos, só o cs2.exe é bloqueado)", allIps.Count(Net.IsValve) * 2 > allIps.Count, $"{allIps.Count(Net.IsValve)} de {allIps.Count}");
@@ -114,7 +114,7 @@ static class RegionTests
         var europe = Regions.AllExcept(regions, regions.Where(r => r.Continent == "Europe").Select(r => r.Id));
         check("Regiões: Só Europa", europe.All(id => R(id).Continent != "Europe") && europe.Count == regions.Count(r => r.Continent != "Europe"));
 
-        // Atalho guardado como o que fica ligado: uma cidade que a Valve junta depois fica desligada (F21)
+        // Atalho guardado como o que fica ligado: uma cidade que a Valve junta depois fica desligada
         var lisbon = new Pop("lis", "Lisbon (Portugal)", -9.1, 38.7, new[] { new Relay("203.0.113.2", 27015, 27060) });
         var grown = Regions.Group(new SdrConfig { Revision = cfg.Revision + 1, Pops = cfg.Pops.Concat(new[] { lagos, lisbon }).ToList(), FetchedAt = DateTime.Now });
         var keptFra = Regions.KeepOnly(grown, new[] { "frankfurt-germany" });
@@ -131,13 +131,13 @@ static class RegionTests
         check("Regiões: relay trocado na mesma cidade refaz as linhas", !Regions.SameRows(regions, Regions.Group(new SdrConfig { Revision = cfg.Revision, Pops = moved, FetchedAt = DateTime.Now })));
         check("Regiões: sem lista antes refaz as linhas", !Regions.SameRows(null, regions));
 
-        // Regra que sobrou: o nome da app, a cópia a meio de uma atualização, e uma Firewall que não se lê (F33, F57)
+        // Regra que sobrou: o nome da app, a cópia a meio de uma atualização, e uma Firewall que não se lê
         check("Regiões: regra das regiões encontrada", Regions.RuleLeft(new[] { Firewall.RuleName, Firewall.RegionsRuleName }));
         check("Regiões: cópia temporária conta como regra", Regions.RuleLeft(new[] { Firewall.RegionsRuleName + " (updating 0123456789a)" }));
         check("Regiões: só as outras regras = sem regra das regiões", !Regions.RuleLeft(new[] { Firewall.RuleName, Firewall.Cs2RuleName }));
         check("Regiões: Firewall ilegível só conta quando pedido", !Regions.RuleLeft(new FirewallRules { Error = "x" }) && Regions.RuleLeft(new FirewallRules { Error = "x" }, unreadableCounts: true));
 
-        // Verificação de 30 s: um Allow all que falhou também se tenta outra vez depois dos 2 min (F56, F57)
+        // Verificação de 30 s: um Allow all que falhou também se tenta outra vez depois dos 2 min
         var agora = new DateTime(2026, 10, 29, 12, 0, 0);
         check("Regiões: Allow all falhado volta a tentar depois da espera", Regions.ApplyDue(0, false, "Couldn't change the Firewall: x", false, agora, agora.AddMinutes(-1)));
         check("Regiões: Allow all falhado espera os 2 min", !Regions.ApplyDue(0, false, "Couldn't change the Firewall: x", false, agora, agora.AddMinutes(1)));
@@ -164,7 +164,7 @@ static class RegionTests
 
         if (!includeLive) return;
         // A lista ao vivo (depende da rede deste PC)
-        // A cópia vai para o %TEMP% e apaga-se logo (F66)
+        // A cópia vai para o %TEMP% e apaga-se logo
         var liveCache = Path.Combine(Path.GetTempPath(), "cs2ipchanger-live-" + Guid.NewGuid().ToString("N") + ".json");
         SdrConfig live;
         try { live = Regions.Load(liveCache).GetAwaiter().GetResult(); }
@@ -226,7 +226,7 @@ static class RegionTests
             check("Regiões admin: atualizada com a região nova", Firewall.Verify(rule), "");
             check("Regiões admin: uma só regra", Firewall.Remaining().Count(n => n.StartsWith(Firewall.RegionsRuleName)) == 1, "");
 
-            // 28 nov. (C3): a regra mexida de fora é vista pela leitura de 30 s e reposta com a lista exata.
+            // A regra mexida de fora é vista pela leitura de 30 s e reposta com a lista exata.
             // Teste B ligada (198.51.100.31) e C ligada (192.0.2.41); A desligada (203.0.113.21 e .22).
             static dynamic RegionRule() => ((dynamic)Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FwPolicy2", true))).Rules.Item(Firewall.RegionsRuleName);
             var only = new[] { "teste-a" };
@@ -237,7 +237,7 @@ static class RegionTests
                 change();
                 var seen = !Firewall.Verify(exact);
                 Regions.Apply(regions, only, notepad);
-                check($"Regiões admin C3: {what}: a leitura vê e a regra volta exata", seen && Firewall.Verify(exact)
+                check($"Regiões admin: {what}: a leitura vê e a regra volta exata", seen && Firewall.Verify(exact)
                     && Firewall.Remaining().Count(n => n.StartsWith(Firewall.RegionsRuleName)) == 1, seen ? "" : "a mudança não foi vista");
             }
             Recovers("regra apagada", () => Firewall.Remove(Firewall.RegionsRuleName));
@@ -249,7 +249,7 @@ static class RegionTests
             // Um IP de fora de todas as regiões junto só bloqueia mais: não é uma região ligada, por isso a leitura aceita-o
             Regions.Apply(regions, only, notepad);
             RegionRule().RemoteAddresses = "203.0.113.21,203.0.113.22,203.0.113.99";
-            check("Regiões admin C3: IP de fora de todas as regiões não conta como região ligada", Firewall.Verify(exact), "");
+            check("Regiões admin: IP de fora de todas as regiões não conta como região ligada", Firewall.Verify(exact), "");
             Regions.Apply(regions, only, notepad);
 
             Regions.Apply(regions, Array.Empty<string>(), notepad);

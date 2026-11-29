@@ -125,13 +125,13 @@ const style = [...home.matchAll(/<style>[\s\S]*?<\/style>/g)].map((m) => m[0]).f
 @font-face{font-family:"Funnel Sans fb";src:local("Segoe UI Variable Text"),local("Segoe UI"),local("Arial");size-adjust:101.4%}
 :root{--sans:"Funnel Sans","Funnel Sans fb","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;--disp:"Funnel Display","Funnel Display fb","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif}
 .gmain{container-type:inline-size}
-/* the stage: this page's piece of proposal A's world behind the hero, under the glass header as on the home cover */
+/* the stage: this page's piece of the 3D world behind the hero, under the glass header as on the home cover */
 .gstage{position:relative;overflow:hidden;margin-top:calc(-1*var(--top-h));padding-top:var(--top-h)}
 .gw{position:absolute;inset:0;z-index:0;pointer-events:none}
 .gw canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity 1.4s var(--ease-out)}
 .gw.ready canvas{opacity:1}
 /* the veil: text never sits on the picture without the page's own ground behind it; under the copy it is the ground itself
-   (6 Nov.: parts of the world outside the shot, a monitor or a leg of the route, showed through behind the headline) */
+   (parts of the world outside the shot, a monitor or a leg of the route, showed through behind the headline) */
 .gw::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 0,var(--bg) calc(var(--gw-l,44%) - 12%),color-mix(in srgb,var(--bg) 90%,transparent) calc(var(--gw-l,44%) - 3%),transparent calc(var(--gw-l,44%) + 6%)),linear-gradient(transparent 84%,var(--bg))}
 .ghero{position:relative;z-index:1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-items:center;min-height:min(calc(100svh - var(--top-h)),64rem);padding-block:clamp(2.25rem,1rem + 3.2vw,4.5rem) clamp(5.5rem,4rem + 3vw,7.5rem)}
 .ghero-copy{grid-column:1/7;min-width:0;padding-right:clamp(0rem,2vw,2.5rem)}
@@ -159,7 +159,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
 .gw-pause[aria-pressed=true]::before,.gw-pause.play::before{border:0;border-left:9px solid currentColor;border-block:5px solid transparent;width:0;height:0}
 .gw-pause[aria-pressed=true],.gw-pause.play{background:color-mix(in srgb,var(--t-accent) 16%,transparent);box-shadow:inset 0 0 0 1px var(--t-accent)}
 .no-gl .gw,.no-gl .groom,.no-gl .gw-ctl{display:none}
-/* on a phone the band shows its own picture (tools/guide-posters.mjs) until the live scene fades in over it (27 Nov.: it stayed
+/* on a phone the band shows its own picture (tools/guide-posters.mjs) until the live scene fades in over it (it used to stay
    empty for 4 to 5 s on a real Android phone); on a PC the scene stands beside the text, where the ground is plain */
 .gw-poster{display:none}
 @media (max-width:999px){.gw-poster{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.gw canvas{position:relative}}
@@ -211,9 +211,9 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
 .toc a.on::before{transform:none}
 /* the text: a 68ch column, numbered sections */
 .gtext{color:var(--ink2);max-width:42rem;counter-reset:sec}
-/* below the first screen the browser lays these out only when they come near (6 Nov.: the first layout of the whole guide was
+/* below the first screen the browser lays these out only when they come near (the first layout of the whole guide was
    one 600 ms task on a slow phone); the sizes are guesses until each part has been on screen once, then remembered.
-   7 Nov.: guessed per width as they are laid out, without their padding (the guess is the content's height), in rem so they
+   Guessed per width as they are laid out, without their padding (the guess is the content's height), in rem so they
    grow with the type on big screens: the footer is two columns to 900 px (taller from 760, where the brand gets a row) and four after. With the old guesses
    (1250 px for the footer from 760 to 999 px, 120 for the last line everywhere) the page got shorter as the end came on
    screen, and on a tablet held upright or a phone in Desktop site the name at the end jumped */
@@ -252,7 +252,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
   .gtext tbody tr:last-child>*{border-bottom:0}
   .gtext td.us{padding-left:0;background:none;font-weight:500}
 }
-/* the comparison (28 Nov. 2026): its big table takes the column's whole width, up to 58rem; the words keep their 42rem */
+/* the comparison: its big table takes the column's whole width, up to 58rem; the words keep their 42rem */
 .gtext.wide{max-width:58rem}
 .gtext.wide>:not(.vs){max-width:42rem}
 .gtext .vs td.us{font-weight:400}
@@ -374,12 +374,12 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
   .gl .gfaq{margin-top:2.75rem;padding-top:1.9rem}
   .gmore{margin-top:3rem;padding-top:1.9rem}
   .gcard{padding:1rem 0}
-  /* 27 Nov.: the crop of the app as on the home's tour: 16 px corners, no three-colour line (only the page's top keeps it), its
+  /* the crop of the app as on the home's tour: 16 px corners, no three-colour line (only the page's top keeps it), its
      caption in the text face */
   .gwin{border-radius:16px}
   .gwin::before{content:none}
   .gshot-cap{padding:.75rem 1rem .85rem;font:400 .875rem/1.5 var(--sans)}
-  /* a section's number and its short accent line on one row over the heading (27 Nov.: the line, a gap, the number alone and
+  /* a section's number and its short accent line on one row over the heading (the line, a gap, the number alone and
      the heading read as three things), the header as tall as the home's, one rule between the questions and the guides */
   :root{--top-h:3.5rem}
   .gtext h2{background:none;padding-top:0;margin-top:3rem}
@@ -398,7 +398,7 @@ const star = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 // On a PC: the exe itself, with what you get under it. On a phone (a Windows app is no use there): copy this page's link for the PC.
 const download = (url) => `<div class="get-desk"><a class="btn" href="${EXE}">${icon}Download for Windows</a><p class="rel">${relLine}</p><p class="rel-ss">Windows may say "Windows protected your PC": click More info, then Run anyway. <a href="../is-it-safe/">Why it's safe</a></p></div>
           <div class="get-phone"><p class="get-note">It's a Windows app. Open this page on your PC:</p><div class="copyrow"><code class="url">${url.replace(/^https:\/\//, '').replace(/\/$/, '').split('/').map((p) => `<span class="nw">${p}</span>`).join('/<wbr>')}</code><button class="btn" type="button" data-share data-copy="${url}">Send to PC</button></div><a class="link" href="${EXE}">Download the .exe anyway</a></div>`;
-// 27 Nov. 2026: the app's languages are said here, in each page's own language, because the AIs could not tell (one answering in
+// The app's languages are said here, in each page's own language, because AI answers could not tell (one answering in
 // Turkish: "I could not confirm the app itself is in Turkish").
 const req = 'Windows 10/11 · Android or iPhone, by USB cable or hotspot · uses mobile data · admin · app in English, Português, Español, Русский, Türkçe';
 // The copy button and the screenshot viewer: the same code as the home page (between its /* shared */ marks).
@@ -426,11 +426,11 @@ const labelTables = (html) => html.replace(/<table>([\s\S]*?)<\/table>/g, (table
 });
 
 // A crop of a 1240x800 screenshot: [name, x, y, width, height, alt]. The box keeps the crop's shape; the image is scaled and moved inside it.
-// 27 Nov. at night: the app's sidebar went from 168 to 104 px, so the crops moved 64 px left (and the dial and the Connection column, wider now, grew).
+// The app's sidebar went from 168 to 104 px, so the crops moved 64 px left (and the dial and the Connection column, wider now, grew).
 // It is the biggest picture on a phone (the LCP), so it loads at once and first.
 const crop = ([name, x, y, w, h, alt]) => `<a class="crop zoom" href="../img/${name}.png" style="aspect-ratio:${w}/${h}" aria-label="${esc(alt)} (full screenshot)"><picture><source type="image/webp" srcset="../img/${name}.webp"><img src="../img/${name}.png" alt="${esc(alt)}" width="1240" height="800" loading="eager" fetchpriority="high" style="width:${(1240 / w * 100).toFixed(2)}%;margin:${(-y / w * 100).toFixed(2)}% 0 0 ${(-x / w * 100).toFixed(2)}%"></picture></a>`;
 
-// The screenshots page (27 Nov. 2026: image search had none of ours, so the AIs showed other apps under our name): each
+// The screenshots page (image search had none of ours, so AI answers showed other apps under our name): each
 // screenshot whole, under its published name, with the home page's alt and a caption that starts with the app's name.
 const SHOT_ALT = {
   connection: "The Connection page: Protected, the IP servers see is the phone carrier's, next to your masked home IP, the Change IP buttons and the live checks",
@@ -452,7 +452,7 @@ const GALLERY = [
 const capFor = (s) => GALLERY.find(([n]) => n === s)[1];
 const shotFig = (s, cap = esc(capFor(s))) => `<figure class="shotfig"><a class="zoom" href="../img/${shotFile(s)}.png"><picture><source type="image/webp" srcset="../img/${shotFile(s)}.webp"><img src="../img/${shotFile(s)}.png" alt="${esc(shotAlt(s, SHOT_ALT[s]))}" width="1240" height="800" loading="lazy" decoding="async"></picture></a><figcaption>${cap}</figcaption></figure>`;
 
-// 28 Nov. 2026 (an AI assistant looked for the region block in src/Core/Firewall.cs and never found src/Core/Network/): what the app
+// An AI assistant looked for the region block in src/Core/Firewall.cs and never found src/Core/Network/, so: what the app
 // promises and the file and function that do it, the same rows as README.md > Where it is in the code and site/llms.txt
 // (tools/readme-code-links.test.mjs checks the three say the same and that each file and function exists).
 const inCode = (path, ...names) => `<a href="${REPO}/${path.includes('.') ? 'blob' : 'tree'}/main/${path}"><code>${path}</code></a>${names.length ? ` (${names.map((n) => `<code>${n}</code>`).join(', ')})` : ''}`;
@@ -469,9 +469,8 @@ const codeTable = `<div class="tbl"><table><thead><tr><th scope="col">What the a
 ${CODE_ROWS.map(([what, where]) => `<tr><td>${what}</td><td>${where.map((w) => inCode(...w)).join(', ')}</td></tr>`).join('\n')}
 </tbody></table></div>`;
 
-// 28 Nov. 2026: the other server pickers, read in their code at the commit of the version you download, through
-// GitHub's API, without running any of them (publish/plano-28nov/B-concorrentes.md, outside git; the versions, dates, sizes and
-// stars read again with gh api on 28 Nov.). Every cell that says something about another picker links to its lines (a
+// The other server pickers, read in their code at the commit of the version you download, through
+// GitHub's API, without running any of them (the versions, dates, sizes and stars read again with gh api). Every cell that says something about another picker links to its lines (a
 // permanent link: the commit, not main). Pickroute's column is the 1.0.1 release (290f0ae), the version that was compared.
 // Read them again before changing a cell; nothing here was measured yet (benchmarks/windows-region-blocking).
 const AT = {
@@ -555,9 +554,9 @@ const VS_ROWS = [
 const vsTable = `<div class="tbl vs"><table><thead><tr><td></td><th scope="col" class="us">Pickroute 1.0.1</th><th scope="col">Server Picker X 1.2.0</th><th scope="col">Steam Route Tool 2.2.1</th><th scope="col">CS2 Region Picker 1.0.2</th></tr></thead><tbody>
 ${VS_ROWS.map(([topic, us, ...them]) => `<tr><th scope="row">${topic}</th><td class="us">${us}</td>${them.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('\n')}
 </tbody></table></div>`;
-// The drawing (28 Nov.): the same three games and the same relays, above a rule with
+// The drawing: the same three games and the same relays, above a rule with
 // no program, below a rule for cs2.exe. HTML and CSS, not a picture, so it is translated and read like the text around it.
-// 28 Nov. (each line shows where it ends): every line runs from the game through the rule to what
+// Each line shows where it ends: every line runs from the game through the rule to what
 // it gets, and on the right is where it was going, Valve's relay in the region turned off. A blocked line stops at its cross,
 // short of the relay; a line that gets through goes on and ends on the relay with a chevron.
 const flowRow = (r, app, out) => `<span class="fl-app r${r}">${app}</span><span class="fl-w r${r}" aria-hidden="true"></span><span class="fl-out r${r} ${out === 'Blocked' ? 'no' : 'ok'}"><i aria-hidden="true"></i>${out}</span>${out === 'Blocked' ? '' : `<span class="fl-w2 r${r}" aria-hidden="true"></span>`}`;
@@ -567,7 +566,7 @@ const flow = `<figure class="flow">
 <div class="fl-panel"><p class="fl-h"><b>For the game's exe only</b><span>Pickroute</span></p><div class="fl-grid one"><span class="fl-fw us">Rule for <code>cs2.exe</code> only</span>${flowRow(1, 'CS2', 'Blocked')}${flowRow(2, 'Dota 2', 'Reached')}${flowRow(3, 'Deadlock', 'Reached')}${flowDst}</div></div>
 <figcaption>The same three games and the same relays, in a region you turned off. Above, a rule that names no program: Windows blocks those relay IPs for every program on the PC. Below, a rule that names <code>cs2.exe</code>: only CS2 loses them.</figcaption>
 </figure>`;
-// The Regions page after Test the connection (28 Nov.): the app's demo mode at 2x, like the site's captures (1.1.0:
+// The Regions page after Test the connection: the app's demo mode at 2x, like the site's captures (1.1.0:
 // SRT_DEMO_REGIONS=test CS2IPChanger.exe --demo --shot <png> regions --size 1240x800 --scale 2, then lossless WebP). A file of its own
 // in site/img, so tools/shots.mjs and the six captures are not touched. The limits on the packet loss page are Quality.Rate's
 // (src/Core/Network/LinkQuality.cs) and the counts RegionTest's (src/Core/Network/RegionQuality.cs); tools/site-perda.test.mjs
@@ -593,7 +592,7 @@ export const pages = [
       ['How CS2 picks your region', `<p>When you queue, the game measures your ping to Valve's relays (Steam Datagram Relay) in each region and looks for a match where the ping is good. Max Acceptable Matchmaking Ping, in Settings &gt; Game, only sets the highest ping you accept; it doesn't choose a region.</p><p>So the only way to choose is to make the regions you don't want unreachable. If <code>cs2.exe</code> can't reach a region's relays, CS2 treats that region as unavailable and looks elsewhere. That's what a CS2 region picker or server picker does (people also call it a region changer, region selector, region blocker or region lock: it is the same tool), and it's what the Regions page does, with one Windows Firewall rule.</p>`],
       ['What the Regions page does', `<ul><li><b>The real list from Valve.</b> The regions come from Valve's own relay list (<code>GetSDRConfig</code>, app 730), grouped by city and continent. A city with more than one relay site, like Stockholm, is one row, and turning it off blocks all of them. The last list is saved, so the page works offline.</li><li><b>Ping for each region</b>, measured the way the game will feel it: through the phone while protection is on, through your home connection when it's off or in No phone mode. <a href="../cs2-ping-test/">How to test your ping and read the numbers</a>.</li><li><b>Shortcuts:</b> Only this region, Closest 3, your continent only (Europe only, North America only and so on), Ping under X ms, and Allow all (block off).</li><li><b>One firewall rule, for <code>cs2.exe</code> only.</b> Turned-off regions are blocked on Valve's relay IPs only. Steam, your friends list and community servers are not touched.</li><li><b>Kept up to date.</b> While regions are off, Valve's list is read again every hour, and when it changes the rule is rebuilt, so new relays in a region you turned off are blocked too. After a shortcut, a region Valve adds later stays off as well.</li><li><b>Checked every 30 seconds.</b> If something else removes or changes the rule, the app puts it back, with or without protection.</li></ul>`],
       ['Check it in the code', `<p>Pickroute writes one outbound Windows Firewall rule per game, for that game's exe only, so Steam and everything else are not touched. The rule stays when Pickroute is closed, is read back every 30 seconds while it is open, and comes out with Allow all or <code>Pickroute.exe --restore</code>, without resetting Windows Firewall or touching other rules.</p><p>The source is public, so you don't have to take this page's word for it. Each promise, and the file and function that keep it, on <code>main</code>:</p>${codeTable}<p>The tests for the region rule are in <a href="${REPO}/blob/main/tests/RegionTests.cs"><code>tests/RegionTests.cs</code></a>, and the CI runs them on every change.</p>`],
-      // 12 Nov. 2026 (Search Console: "cs2 server picker", "server picker x", "cs2 mm server picker"); 28 Nov. 2026 (B4): the table
+      // Search Console: "cs2 server picker", "server picker x", "cs2 mm server picker". The table
       // moved to its own page, read in each picker's code; here a summary keeps the anchor llms.txt and old links point to.
       ['CS2 server pickers compared', `<p>Every CS2 server picker works the same way underneath: Windows Firewall rules that stop the game from reaching Valve's relays (Steam Datagram Relay) in the regions you don't want. None of them changes the game. Where they differ most is the program the rule is for: Server Picker X, Steam Route Tool and CS2 Region Picker block the relays for every program on the PC, Dota 2 and Deadlock included, and Pickroute for the game's exe only. Checked on 28 Nov 2026 in each one's code: <a href="../cs2-server-picker-comparison/">CS2 server pickers compared</a>, with the lines of code, a drawing of the two ways to block, and where the others are the better pick (Linux, open source, a smaller download).</p>`],
       ['Do it by hand, without the app', `<p>You can build the same block yourself with Windows Firewall:</p><ol><li>Open Valve's relay list for CS2: <code>https://api.steampowered.com/ISteamApps/GetSDRConfig/v1/?appid=730</code>. Each site (a "pop", like <code>fra</code> for Frankfurt) lists the IPs of its relays.</li><li>Open Windows Defender Firewall with Advanced Security and add an Outbound rule: Program, the path to <code>cs2.exe</code> (in <code>steamapps\\common\\Counter-Strike Global Offensive\\game\\bin\\win64</code>), Block the connection.</li><li>In the rule's Scope, add the relay IPs of every region you don't want as remote IP addresses.</li></ol><p>It works, but it's dozens of IPs, some cities have more than one pop (Stockholm has two; Frankfurt, Vienna and London also have a partner's relays), and Valve changes the list from time to time, so a rule made by hand goes out of date. You also don't see the ping of each region. The app reads the list, groups the pops by city, shows the ping and rebuilds the rule when Valve changes it.</p>`],
@@ -618,7 +617,7 @@ export const pages = [
       ['Does it work for Premier?', 'Yes. Premier, Competitive, Casual, Deathmatch and Wingman all pick a server by ping to Valve\'s relays, so they all follow the regions you left on. With few regions on, Premier can take longer to find a match.'],
       ['Can I choose which players I meet?', 'No. It picks the regions your matches are played in, not the players. Players from anywhere can queue into a region they can reach.'],
       ['Do I need the phone for Regions?', 'No. Regions works with or without the phone and doesn\'t depend on protection. The ping is measured through the phone while protection is on, and through your home connection when it\'s off.'],
-      // the words people search with (Search Console, Nov. 2026: "is cs2 server picker safe", "is cs2 server picker bannable")
+      // the words people search with (Search Console: "is cs2 server picker safe", "is cs2 server picker bannable")
       ['What is a CS2 server picker?', 'A Windows tool that chooses which regions CS2 matchmaking can put you in. CS2 has no region setting, so a server picker blocks Valve\'s relays in the regions you don\'t want with Windows Firewall, and matchmaking only finds matches in the regions left on. In Pickroute it is the Regions page.'],
       ['Is a CS2 server picker safe? Can it get you VAC banned?', 'A server picker doesn\'t touch the game, its files or its memory. The Regions page adds one outbound Windows Firewall rule that stops cs2.exe from reaching Valve\'s relays in the regions you turned off, so to the game it looks like a bad connection to those relays. Players have used firewall server pickers since CS:GO. We can\'t speak for Valve and can\'t promise anything about how they treat it.'],
       ['Does a server picker lower my ping?', 'It doesn\'t make any server faster. It keeps matchmaking away from regions that are far from you, so you stop landing on high-ping servers. The Regions page shows the ping of each region, so you know what you are choosing.'],
@@ -627,7 +626,7 @@ export const pages = [
     ],
   },
   {
-    // 28 Nov. 2026 (one more guide comparing with the others, with drawings): the
+    // A guide comparing with the others, with drawings: the
     // server pickers read in their code (VS_ROWS above). No scores and no measured numbers until the benchmark has been run.
     slug: 'cs2-server-picker-comparison',
     title: 'Server Picker X vs Steam Route Tool vs Pickroute (CS2)',
@@ -664,7 +663,7 @@ export const pages = [
   },
   {
     slug: 'copy-cs2-config',
-    // 12 Nov. 2026: the title and the H1 say "another account", the words of the searches that reach this page (Search Console)
+    // the title and the H1 say "another account", the words of the searches that reach this page (Search Console)
     title: 'How to copy CS2 settings to another account (all of them)',
     desc: 'How to copy your CS2 config to another account: binds, crosshair, sensitivity and video between Steam accounts in one click, with backups and undo.',
     nav: 'Copy CS2 settings',
@@ -682,7 +681,7 @@ export const pages = [
       ['Can\'t I just use the crosshair share code?', 'The share code only moves the crosshair. Your binds, sensitivity, viewmodel, video, HUD, radar and audio stay behind, and you have to paste it on every account. The Configs page copies all of it, or only the parts you tick, to every account at once.'],
       ['My settings keep going back. Why?', 'Steam Cloud. If an account was played on another PC since, Steam may bring that version back or ask which one to keep. If it keeps happening, turn off Steam Cloud for CS2 (CS2 > Properties > General).'],
       ['Can I move my config to another PC?', 'Yes. Save a snapshot and export it as a .zip. The .zip only has the config files and the name, never the account.'],
-      // the words people search with (Search Console, Nov. 2026: "cfg cs2", "save config cs2", "how to export cs2 settings")
+      // the words people search with (Search Console: "cfg cs2", "save config cs2", "how to export cs2 settings")
       ['Where is the CS2 config file?', 'In your Steam folder, one folder per account: Steam\\userdata\\(account ID)\\730\\local\\cfg. Binds are in cs2_user_keys_0_slot0.vcfg, the crosshair and game settings in cs2_user_convars_0_slot0.vcfg, video in cs2_video.txt, and HUD, radar and audio in cs2_machine_convars.vcfg.'],
       ['How do I save or export my CS2 settings?', 'Copy that cfg folder somewhere safe, or let the app do it: on the Configs page, save a snapshot under a name and export it as a .zip. You can bring it back on this PC or on another one.'],
     ],
@@ -754,7 +753,7 @@ export const pages = [
     ],
   },
   {
-    // 12 Nov. 2026: a page for the searches about playing on a hotspot ("can you play cs2 on a hotspot", "how much data does
+    // a page for the searches about playing on a hotspot ("can you play cs2 on a hotspot", "how much data does
     // cs2 use"). Facts from docs/FAQ.md (the basics; Phone and connection) and docs/FEATURES.md (Connection quality, Mobile
     // data warning). The data per hour has no official number: the range is what players measured, and the page says so.
     slug: 'cs2-mobile-data',
@@ -781,7 +780,7 @@ export const pages = [
     ],
   },
   {
-    // 12 Nov. 2026: a page for "cs2 ping test", "cs2 server locations", "cs2 ping spikes" (Google suggestions, CRESCIMENTO.md).
+    // a page for "cs2 ping test", "cs2 server locations", "cs2 ping spikes" (Google suggestions).
     // The app's side comes from docs/FEATURES.md (Regions, Connection quality). The ranges of a good ping are players' rules of
     // thumb, not Valve's, and the page says so. Nothing here claims how the app measures a region beyond what the docs say.
     slug: 'cs2-ping-test',
@@ -802,7 +801,7 @@ export const pages = [
 <tr><td>60 to 100 ms</td><td>Playable. You start to notice it in peeks and spray fights.</td></tr>
 <tr><td>Over 100 ms</td><td>Hard to play well: shots and peeks land late.</td></tr>
 </tbody></table></div><p>Ping is only one of three numbers. Jitter is how much the ping moves from one packet to the next, and packet loss is the packets that never arrive. A steady 60 ms plays better than a ping that swings between 20 and 120. On the phone, Connection quality in Checks pings every 30 seconds and shows ping, jitter and loss. It calls the connection Weak at a ping of 150 ms or more, jitter of 40 ms or more, or 2 of 8 pings lost, twice in a row.</p>`],
-      // 28 Nov. 2026: Regions > Test the connection. The limits are Quality.Rate's, the counts RegionTest's (tools/site-perda.test.mjs)
+      // Regions > Test the connection. The limits are Quality.Rate's, the counts RegionTest's (tools/site-perda.test.mjs)
       ['Jitter and packet loss per region', `<p>Ping alone doesn't tell you if a region is bad today. In Pickroute, open Regions and press Test the connection: it sends 20 ICMP echoes to every region you allow, 8 regions at a time, from the connection CS2 uses, and each region shows its average, its jitter (how much the ping moves between two answers) and its loss. Good, fair and weak use the same limits as the app's phone connection check: any loss, 80 ms or more, or jitter of 20 ms or more is fair; 20% loss, 150 ms or jitter of 40 ms is weak. Some of Valve's relays don't answer pings: they show "no answer", which doesn't mean the region is bad.</p><p>What CS2 itself shows during a match, what jitter does to the game and what to do with a weak region: <a href="../cs2-packet-loss-test/">CS2 packet loss test</a>.</p>`],
       ['In the game, and by hand', `<p>In a match, the Ping column of the scoreboard (the Tab key) shows your ping to that server. Matchmaking has a ceiling of its own: Max Acceptable Matchmaking Ping in Settings &gt; Game only sets the highest ping you accept, and it doesn't choose a region.</p><p>You can also ping Valve's relays yourself. Open <code>https://api.steampowered.com/ISteamApps/GetSDRConfig/v1/?appid=730</code>: each site (a "pop", like <code>fra</code> for Frankfurt) lists the IPs of its relays, and <code>ping</code> in Windows Terminal shows the time to one of them. It is a rough guide: <code>ping</code> measures ICMP through your PC's usual connection, and the game sends UDP through Valve's relay network. The app measures ICMP too, but through the connection the game uses (the phone when it is on), so its numbers are closer to what the game gets. Doing it for every region is dozens of IPs, and Valve changes the list from time to time.</p>`],
       ['Ping spikes with good internet', `<p>When the average is fine but the game stutters, the cause is usually one of these:</p><ul><li><b>Wi-Fi.</b> Radio interference and a weak signal come and go. A cable removes the biggest cause.</li><li><b>Something else using the line.</b> Downloads, game updates, a stream or video on another device in the house.</li><li><b>A region that is far away.</b> If matchmaking keeps putting you on a distant region, turn it off on the Regions page and queue again.</li><li><b>Your provider's route.</b> Some routes to a region are worse than others at some hours. A ping test at the same hour as the match shows it.</li></ul><p>To compare, test through another connection. The app measures through your phone's mobile data when protection is on, so you see both numbers (<a href="../cs2-mobile-data/">CS2 on mobile data: what ping to expect</a>).</p>`],
@@ -816,7 +815,7 @@ export const pages = [
     ],
   },
   {
-    // 28 Nov. 2026 (Regions > Test the connection): "cs2 packet loss", "cs2 jitter", "cs2 packet loss test". CS2's
+    // Regions > Test the connection: "cs2 packet loss", "cs2 jitter", "cs2 packet loss test". CS2's
     // telemetry: Settings > Game > Telemetry, read in two players' guides and named after Valve's Steam Support page (it loads
     // with JavaScript, so its words were not read here): the page names no option it could not check. The app's side is
     // RegionQuality.cs and Quality.Rate; the numbers on this page are checked against them (tools/site-perda.test.mjs).
@@ -851,7 +850,7 @@ export const pages = [
     ],
   },
   {
-    // 12 Nov. 2026: a page for "cs2 config file location", "cs2 config folder", "cfg cs2" (Search Console and Google suggestions).
+    // a page for "cs2 config file location", "cs2 config folder", "cfg cs2" (Search Console and Google suggestions).
     // The paths and file names are the ones already on the copy-cs2-config page and docs/FEATURES.md (CS2 config manager); the
     // autoexec.cfg folder is the one CS2 shares with CS:GO. Whether CS2 runs it by itself is said with care: the launch option is the safe way.
     slug: 'cs2-config-file-location',
@@ -936,7 +935,7 @@ export const pages = [
     ],
     faq: [
       ['Does CS2 IP ban?', 'Valve\'s bans (VAC bans, game bans and cooldowns) are on your Steam account, not your IP. Community servers are different: their admin plugins can ban a SteamID, an IP address or a whole IP range.'],
-      // the words people search with (Search Console, Nov. 2026: "can you get ip banned on cs2", "are vac bans ip bans")
+      // the words people search with (Search Console: "can you get ip banned on cs2", "are vac bans ip bans")
       ['Can you get IP banned in CS2?', 'Not by Valve: VAC bans, game bans and cooldowns are on the Steam account. On community servers, yes: the admins and their plugins can ban your IP or a whole range, and that ban only counts on their servers.'],
       ['Is a VAC ban an IP ban?', 'No. A VAC ban is on the Steam account that was caught, not on your IP. Other accounts on the same connection can still play, and a new IP doesn\'t lift the ban.'],
       ['Will a new IP lift a VAC ban?', 'No. VAC and game bans are on the Steam account, not the IP, and nothing in Pickroute hides cheats from VAC or any other anti-cheat.'],
@@ -991,7 +990,7 @@ export const pages = [
     related: ['change-ip-with-phone', 'hide-ip-cs2', 'steam-account-switcher'],
     sections: [
       ['What it changes, and what it never touches', `<ul><li><b>Changes:</b> Windows routes and Windows Firewall rules (all named with the app's prefix), which saved Steam account logs in, and CS2's launch options on your Steam accounts: it adds <code>-condebug -conclearlog</code>, only while Steam is closed, so the app can read kicks and bans in CS2's console log (Settings > Steam turns it off). Only if you use those pages, it also changes CS2's config files (<a href="../cs2-config-file-location/">where CS2 saves your config</a>) and your Steam profiles. Phone setup downloads Google's ADB by itself, and checks that Google signed it.</li><li><b>Never touches:</b> the game process, its memory or its program files. It hides nothing from VAC or any anti-cheat.</li><li><b>Why admin:</b> routes and firewall rules are system settings, and Windows only lets admins change them. Steam, CS2, your browser and the programs it opens for you still run as you, not as admin.</li></ul>`],
-      // 28 Nov. 2026: the same table as README > Is it safe? > Why it needs admin (tools/docs-facts.test.mjs keeps them in step)
+      // the same table as README > Is it safe? > Why it needs admin (tools/docs-facts.test.mjs keeps them in step)
       ['What needs administrator', `<div class="tbl"><table><thead><tr><th scope="col">What needs administrator</th><th scope="col">Why</th></tr></thead><tbody>
 <tr><td>Windows Firewall rules: the region block and the kill switch</td><td>Only admins can add or change them</td></tr>
 <tr><td>Windows routes and the phone connection's metric (what goes through the phone)</td><td>Only admins can change them</td></tr>
@@ -1009,7 +1008,7 @@ export const pages = [
     ],
   },
   {
-    // 26 Nov. 2026: a page for "cs2 server picker not working" (the people who already tried a picker). What the app does comes
+    // a page for "cs2 server picker not working" (the people who already tried a picker). What the app does comes
     // from its own texts (src/Views, the Regions page's warnings and tooltips) and docs/FEATURES.md; nothing here says Valve
     // routes a match a certain way beyond what the app itself tells its users.
     slug: 'cs2-server-picker-not-working',
@@ -1037,8 +1036,8 @@ export const pages = [
     ],
   },
   {
-    // 26 Nov. 2026: Dota 2 and Deadlock on the Regions page (the Game box, since the merge 51e6550). The counts are
-    // Valve's relay lists for app 570 and app 1422450 as saved in tests/ on 19 Nov. 2026; the rest from src/Core/Network/RegionGames.cs
+    // Dota 2 and Deadlock on the Regions page (the Game box, since the merge 51e6550). The counts are
+    // Valve's relay lists for app 570 and app 1422450 as saved in tests/; the rest from src/Core/Network/RegionGames.cs
     // and the page's own texts ("Apply when {0} starts", the rule's name, the tooltips).
     slug: 'dota-2-deadlock-region-picker',
     title: 'Dota 2 and Deadlock region picker (server picker), free',
@@ -1072,7 +1071,7 @@ export const pages = [
     ],
   },
   {
-    // 27 Nov. 2026: one page with every screenshot of the app, whole, each with a caption that starts with the name, so image
+    // one page with every screenshot of the app, whole, each with a caption that starts with the name, so image
     // search has a page whose title and captions say Pickroute and what people look for. The two main pages first.
     slug: 'screenshots',
     title: 'Pickroute screenshots: CS2 server picker and mobile data',
@@ -1100,7 +1099,7 @@ export const pages = [
 
 const bySlug = Object.fromEntries(pages.map((p) => [p.slug, p]));
 
-// 28 Nov. 2026 (organised and balanced): the guides in four groups, in this
+// The guides in four groups, in this
 // order everywhere: the home's list and the footer (below), README.md > Guides, site/llms.txt > Guides and each guide's
 // related guides (sorted by it). No address changes. tools/site-seo.test.mjs checks that all five follow it.
 export const GROUPS = [
@@ -1165,7 +1164,7 @@ const SIG = {
   'screenshots': ['6', 'Pages of the app on this page', 'Real screenshots', 'Taken from the app, with example IPs and names.'],
 };
 
-// Each guide's piece of proposal A's world (site/assets/guides/src/world.js): the scene, what it shows in words (on screen
+// Each guide's piece of the 3D world (site/assets/guides/src/world.js): the scene, what it shows in words (on screen
 // under the picture, and the canvas's text for screen readers), and its replay button. Example values only, as in the README.
 const WORLD = {
   'change-ip-with-phone': ['phone', "Only CS2, Steam and your servers take the phone; the browser, Discord and downloads stay home. Example IP.", 'Play it again'],
@@ -1274,18 +1273,18 @@ function render(p, modified) {
 <script>(function(h){h.classList.add('js');var o=0;try{o=localStorage.getItem('cs2-fx')==='on'}catch(x){}if(!matchMedia('(prefers-reduced-motion: reduce)').matches)h.classList.add('fx');else if(o)h.classList.add('fx','fx-opt')})(document.documentElement)</script>
 <script>
 /* the loading screen: only with JS and WebGL. It stays until the 3D world has drawn its first frame (worldready: the scene built,
-   every shader program made, the screens and the fonts in), on a phone too. 9 Nov.: it went before the scenes were
-   there; it went after 1.1 s on a phone and 6 s on a PC whatever the world was doing. The line (its own transform: a custom
+   every shader program made, the screens and the fonts in), on a phone too. On a timer (1.1 s on a phone, 6 s on a PC) it
+   used to go before the scenes were there. The line (its own transform: a custom
    property on <html> made every step restyle the whole page) follows the real steps: the page, the fonts, the 3D script's bytes
    as they come in (__ldGet), then the world's own steps (worldprogress). It gives up only when nothing has moved for 12 s (a
    stalled network), after 45 s, when the world fails (no-gl), and it never shows without WebGL; then the poster stays until the
    world comes. While it shows, the wheel, touch and the scroll keys wait, so nothing moves under it. Reduced motion: it does not
    hold the page (input passes, at most 1.2 s) and the still world takes the poster's place without a fade.
-   26 Nov.: the screen is only for the home on a PC. On a touch screen, and on every guide and the 404, there is no screen
+   The screen is only for the home on a PC. On a touch screen, and on every guide and the 404, there is no screen
    (ldp): the page shows at once over the poster, input is free, the same line fills at the very top, and the live scene
    fades in over the poster when it is ready (on a phone the screen held the page 4 to 9 s).
-   27 Nov.: search engine and AI crawlers (__bot) get no world and no loading screen, only the page and its poster: the same
-   words. Google's live test failed on every page with the world for months (it worked on the plain root page and on llms.txt) */
+   Search engine and AI crawlers (__bot) get no world and no loading screen, only the page and its poster: the same
+   words. Google's live test failed on every page with the world (it worked on the plain root page and on llms.txt) */
 (function(h){var w=window,d=document;w.__bot=/Googlebot|Google-InspectionTool|Storebot-Google|bingbot|BingPreview|YandexBot|YandexRenderResourcesBot|Applebot|DuckDuckBot|Baiduspider|AhrefsBot|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|PerplexityBot|Bravebot/i.test(navigator.userAgent||'');
 /* the 3D script, read as its bytes come in so the line can follow them (size: its length in bytes, checked by tools/site.test.mjs),
    then run from those bytes. A browser without streams, a failed read or a blocked blob: a plain <script> */
@@ -1429,7 +1428,7 @@ __ldGet('../assets/guides/world.min.js',964648,function(){window.__gw&&window.__
   /* guides: the line beside the contents fills as you read the text */
   var tu=d.querySelector('.toc ul'),art=d.querySelector('.gtext');
   if(tu&&art){var rq=0,rp=function(){rq=0;var r=art.getBoundingClientRect(),k=(innerHeight*.34-r.top)/Math.max(1,r.height);tu.style.setProperty('--rp',Math.min(1,Math.max(0,k)).toFixed(3))};addEventListener('scroll',function(){if(!rq){rq=1;requestAnimationFrame(rp)}},{passive:true});rp()}
-  /* guides: this page's piece of proposal A's world, fitted to the free part of the hero (the right side on a PC, its own band on a phone) */
+  /* guides: this page's piece of the 3D world, fitted to the free part of the hero (the right side on a PC, its own band on a phone) */
   var stg=d.querySelector('.gstage');
   window.__gw=function(){
     if(!stg||!window.GuideWorld||window.__gwOn)return;
@@ -1487,7 +1486,7 @@ for (const p of pages) {
 
 // Sitemap: the home page with its screenshots, then every guide page with the screenshot it shows. The home page's date is
 // its last change in git (today while it has changes that aren't committed yet). The images go by the names that say what
-// they show (tools/shot-names.mjs): 27 Nov. 2026, image search had none of ours.
+// they show (tools/shot-names.mjs): image search had none of ours.
 const shots = ['connection', 'servers', 'accounts', 'regions', 'configs', 'profiles'];
 const imageTag = (s) => `    <image:image><image:loc>${BASE}img/${shotFile(s)}.png</image:loc></image:image>`;
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>

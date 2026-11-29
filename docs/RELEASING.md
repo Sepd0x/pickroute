@@ -15,7 +15,7 @@ It asks for a passphrase, saves the private key encrypted in your user folder (`
 - **Stable**: the release GitHub marks **Latest**. The Download links of the site and the README (`releases/latest/download`) give it, and the app's update offers it by default.
 - **Test**: a release marked **pre-release**. The app only offers it to people who turned on Settings > App > Get test versions (from beta.12 on). Off, as it comes and in an older settings file, the app only sees the stable releases.
 
-Since 27 Nov. 2026: a version of fixes and small updates goes straight out as stable, once the test suite and the audit pass. Only a version that brings something new to try goes out first as a pre-release (test), and becomes stable after the test rounds on a real PC with a phone.
+The rule: a version of fixes and small updates goes straight out as stable, once the test suite and the audit pass. Only a version that brings something new to try goes out first as a pre-release (test), and becomes stable after the test rounds on a real PC with a phone.
 
 A release taken back is a **draft**: no channel and no Download link sees a draft.
 

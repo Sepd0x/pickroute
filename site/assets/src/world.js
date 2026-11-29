@@ -1,4 +1,4 @@
-// CS2 IP Changer home: proposal A's one world, told by the scroll.
+// CS2 IP Changer home: one world, told by the scroll.
 // The app's top line (blue, magenta, yellow) is the route the game takes: out of the PC, along the USB cable, into the phone,
 // up through the air to the carrier's mast and over to the CS2 server, which only ever sees the carrier's IP.
 // The home route stays grey. The kill switch is Windows Firewall on the PC.
@@ -37,7 +37,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const yieldTask = () => new Promise(r => setTimeout(r, 0));
 const IP_OLD = '198.51.100.23', IP_NEW = '192.0.2.140';
 
-// labels: proposal A's callouts; prefixed so they never meet the page's own classes
+// labels: the callouts; prefixed so they never meet the page's own classes
 const CSS = `
 .wd-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;contain:layout paint}
 .wd-lab{position:absolute;left:0;top:0;opacity:var(--o,0);transition:opacity .25s;transform:translate3d(var(--x,-999px),var(--y,-999px),0);will-change:transform,opacity}
@@ -91,7 +91,7 @@ function* build(canvas, opts = {}) {
   // 6b: the sky's own band, much brighter than the haze on things (in the haze it turned the whole floor magenta).
   // 6c: a narrow glow just over the skyline, as in the generated pictures, and night black above it
   float hzSky(vec3 d){ return (exp(-abs(d.y)*42.)*.065 + exp(-abs(d.y)*14.)*.005) * (.3 + .7*smoothstep(.3, -.9, d.z)); }`;
-  // 10 Nov. (3D-008): in the floor's mirror (its camera is under the floor) a thing fades out with its height, between 4.6 and
+  // in the floor's mirror (its camera is under the floor) a thing fades out with its height, between 4.6 and
   // 9.5 m: what stands on the floor is mirrored where it touches it, and nothing high up (the arc, the mast's head) comes back
   // as a loose stain far from its object
   const MIRROR_FADE = 'smoothstep(4.6, 9.5, ';
@@ -132,17 +132,17 @@ function* build(canvas, opts = {}) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = VSMShadowMap; renderer.shadowMap.autoUpdate = false;
   RectAreaLightUniformsLib.init();
   const scene = new Scene();
-  // 9 Nov. (6b): thinner air. At 0.018 the racks, 53 m from the cover's camera, were 60% haze and read as grey blocks
+  // 6b: thinner air. At 0.018 the racks, 53 m from the cover's camera, were 60% haze and read as grey blocks
   scene.fog = new FogExp2(mul(C.bg, 0.45), 0.0105); // 6c: a darker air (OLED): at the floor's far end it was a grey plain under the town
   const camera = new PerspectiveCamera(30, 1, 0.1, 320);
-  // 10 Nov. (3D-008): the floor's mirror shows every object now. What it must not draw (the sky and the far town, the floor's own
+  // the floor's mirror shows every object. What it must not draw (the sky and the far town, the floor's own
   // layers, the flat shadows) lives on a layer of its own that only the picture's camera sees
   const FARL = 2, noMirror = o => { o.layers.set(FARL); return o; };
   camera.layers.enable(FARL);
 
   yield;
   // ---------- a studio for reflections, from the tokens: a dark room, the key's soft box, two tall strips for rims, the route's
-  // colours low on the horizon where each runs in the world. Brighter than white, so metal gets a real highlight. Until 7 Nov.
+  // colours low on the horizon where each runs in the world. Brighter than white, so metal gets a real highlight. Once
   // it was only built when asked (opts.env), so no material had any reflection and every bevel was invisible ----------
   const ENV_K = 1; let envRT = null;
   const envScene = new Scene();
@@ -161,11 +161,11 @@ function* build(canvas, opts = {}) {
   yield;
   // ---------- light: a dim world; each part of the route lights what is near it, the screen lights the desk ----------
   const hemi = new HemisphereLight(C.surface3, C.bg, 0.42); scene.add(hemi); // 6b: more fill from above (0.24), metals read in the shade
-  // 6b: brighter key and rim, the metals read as metal. 10 Nov.: from 6b to here the key's position sat inside that comment, so
+  // 6b: brighter key and rim, the metals read as metal. From 6b the key's position once sat inside that comment, so
   // the key shone straight down from (0, 1, 0): only the tops were lit, every side was in the dark and nothing cast a shadow
   // (its shadow camera starts 4 m below the light, under the floor). Back where it was: high, from the front left
   const key = new DirectionalLight(mul(C.muted, 1), 2.3); key.position.set(-14, 26, 16); key.target.position.set(2, 0, -3);
-  // 11 Nov.: no shadow map. With the key back in place its shadows drew again, and on a slow phone the world's first frame
+  // no shadow map. With the key back in place its shadows drew again, and on a slow phone the world's first frame
   // came 1.8 s later (4.5 to 6.3 s with the CPU 6x slower: the shadow pass and its programs), for shadows that fall on a
   // near-black floor and a dark mat; the scene has had none since 6b, and the contact shadows are baked (bakeContact)
   key.castShadow = false; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0015; key.shadow.normalBias = 0.05; key.shadow.radius = 12; key.shadow.blurSamples = 16;
@@ -180,7 +180,7 @@ function* build(canvas, opts = {}) {
   const Lsrv = new PointLight(C.bad, 0, 7, 1.6); Lsrv.position.set(SX, 2.6, SZ + 2.4); scene.add(Lsrv);
   const Lbad = new PointLight(C.bad, 0, 6, 1.8); Lbad.position.set(-8.4, 1.4, -1.6); scene.add(Lbad);
 
-  // 19 Nov.: clouds, pretty and light enough not to lag. One 512x128 map of soft cloud banks, made once
+  // clouds, pretty and light enough not to lag. One 512x128 map of soft cloud banks, made once
   // here (a few ms), read by the sky's own shader: no new object, no draw call, one texture read per sky pixel. The map goes
   // once round the horizon (it tiles in x) and covers the low sky, where the town's glow lights the clouds from below.
   const cloudMap = cvTex(512, 128, (g, w, h) => {
@@ -207,12 +207,12 @@ function* build(canvas, opts = {}) {
   const sky = new Mesh(new SphereGeometry(150, 48, 24), new ShaderMaterial({
     side: BackSide, depthWrite: false, fog: false, uniforms: { uBg: { value: C.bg }, uNight: { value: C.accentDeep.clone() }, uCloud: { value: cloudMap }, uDrift: { value: 0 } },
     vertexShader: `varying vec3 vP; void main(){ vec4 w = modelMatrix*vec4(position,1.); vP = w.xyz - cameraPosition; gl_Position = projectionMatrix*viewMatrix*w; }`,
-    // 9 Nov. (6b): a night sky, blue going violet low down, under it the band in the route's colours (it was black)
+    // 6b: a night sky, blue going violet low down, under it the band in the route's colours (it was black)
     fragmentShader: `uniform vec3 uBg,uNight; uniform sampler2D uCloud; uniform float uDrift; varying vec3 vP; ${HZ}
-    // 6c: night black overhead (OLED), a hair of blue night low down; the dither moved to the last pass (3D-011: here it was a
+    // 6c: night black overhead (OLED), a hair of blue night low down; the dither moved to the last pass (here it was a
     // sine hash, which mobile GPUs turn into a grid, and in the darkest sky it lit and unlit single pixels)
     void main(){ vec3 d = normalize(vP); vec3 c = uBg*(.62 - .5*smoothstep(.04, .5, d.y)) + uNight*.022*smoothstep(-.04, .05, d.y)*(1. - smoothstep(.06, .3, d.y)) + mix(hzTint(d), ${v3(C.top2)}, .45)*hzSky(d);
-      // 19 Nov.: the clouds. Low banks over the town, thinning upwards; lit from below by the band's colours, a little lighter
+      // the clouds. Low banks over the town, thinning upwards; lit from below by the band's colours, a little lighter
       // than the night round them and never bright (the world stays dark, no bloom on them); the black overhead is untouched
       float ev = clamp(d.y/.4, 0., 1.), az = atan(d.x, d.z)*.1591549 + .5 + uDrift;
       float cl = texture2D(uCloud, vec2(az, ev)).r, under = texture2D(uCloud, vec2(az, max(ev - .045, 0.))).r;
@@ -226,10 +226,10 @@ function* build(canvas, opts = {}) {
       gl_FragColor = vec4(c, 1.); }`,
   })); scene.add(noMirror(sky));
   yield;
-  // the far town: 130 m out, where the floor ends, all round; taller blocks towards the servers. 6c (3D-012): it stands on the
+  // the far town: 130 m out, where the floor ends, all round; taller blocks towards the servers. 6c: it stands on the
   // floor's edge, in front of the ridge (the ridge used to hide it and a dark ring of low hills lay between the floor and the sky,
   // a "hole to the end"). A few dim windows, never smaller than a pixel (a lit window under a pixel sparkles).
-  // Hashes without sine (3D-011: fract(sin) turns into a grid on mobile GPUs)
+  // Hashes without sine (fract(sin) turns into a grid on mobile GPUs)
   const skyline = new Mesh(new CylinderGeometry(130, 130, 30, 192, 1, true), new ShaderMaterial({
     side: BackSide, fog: false, alphaToCoverage: true, uniforms: { uSil: { value: mul(C.bg, 0.3) }, uBg: { value: C.bg }, uWin: { value: C.warn.clone().lerp(C.top2, 0.35) } },
     vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
@@ -262,7 +262,7 @@ function* build(canvas, opts = {}) {
   skyline.position.y = 11; scene.add(noMirror(skyline));
   yield;
   // other carriers' masts among the far roofs, as dark silhouettes (no lights: red means blocked here). 6c: they stood on a ring
-  // of low hills, which left an unlit band between the floor and the horizon (3D-012); the floor now runs out to the town
+  // of low hills, which left an unlit band between the floor and the horizon; the floor now runs out to the town
   const FAR = [[-2.7, 127, 6], [-2.25, 126, 7], [-1.9, 127, 5.5], [-1.55, 125, 7.5], [-1.2, 127, 6], [-0.85, 126, 7], [-0.45, 127, 5]]; // azimuth, metres out, height
   const farMasts = (() => {
     // a thin pole, and at its top a ring of three panels (the head every cell mast has), in one unit-high shape scaled per mast
@@ -319,7 +319,7 @@ function* build(canvas, opts = {}) {
     keycap: new MeshStandardMaterial({ color: mul(C.surface3, 1.5), metalness: 0, roughness: 0.45 }),
     chrome: new MeshStandardMaterial({ color: mul(C.muted, 1.3), metalness: 1, roughness: 0.16 }),
     // the phone's screen glass: the studio's reflections only. The desk's blue lamp (L1), a point a metre in front of it, came
-    // back off it as a hot ball that bloomed in front of the screen in close-ups (3D-002, 9 Nov.; gone with L1 off, and a
+    // back off it as a hot ball that bloomed in front of the screen in close-ups (gone with L1 off, and a
     // rougher glass only made it a bigger blob): the lamps' highlights are taken out of this one material
     phoneGlass: new MeshStandardMaterial({ color: C.edge, metalness: 0, roughness: 0.04, transparent: true, blending: AdditiveBlending, depthWrite: false }),
   };
@@ -327,18 +327,18 @@ function* build(canvas, opts = {}) {
   M.phoneGlass.customProgramCacheKey = () => 'glass-env-only';
   const shadowy = o => { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
   // one geometry per size: the racks, the props and the cards repeat the same boxes, and building each again was a third of
-  // the start's longest task on a slow phone (6 Nov.). Nothing changes a box's geometry after it is made
+  // the start's longest task on a slow phone. Nothing changes a box's geometry after it is made
   const RB = new Map();
   const rgeo = (w, h, d, r, seg = 3) => { const rr = Math.min(r, w / 2, h / 2, d / 2), k = w + ',' + h + ',' + d + ',' + rr + ',' + seg; let g = RB.get(k); if (!g) RB.set(k, g = new RoundedBoxGeometry(w, h, d, seg, rr)); return g; };
   const rbox = (w, h, d, r, mat, seg = 3) => new Mesh(rgeo(w, h, d, r, seg), mat);
   // many small parts in one draw: [x, y, z, rx, ry, rz, sx, sy, sz]
   const inst = (geo, mat, list) => { const m = new InstancedMesh(geo, mat, list.length), o = new Object3D(); list.forEach(([x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1], i) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); return m; };
   const unitBox = new BoxGeometry(1, 1, 1);
-  // 10 Nov. (3D-008): the parts of one thing that share a material become one mesh, so a frame is about half the draw calls.
+  // the parts of one thing that share a material become one mesh, so a frame is about half the draw calls.
   // On a phone the frame's time is mostly draw calls (three passes: the picture, the bloom's, the floor's mirror), and this is
   // what pays for the mirror showing every object instead of only what glows. Only still, opaque parts (plus the materials
   // named in `also`); anything marked noBake and the parts in `keep` stay as they are.
-  // 25 Nov. (1.0.0): the small instanced parts go in too, each copy written out where its matrix puts it (the fins, fans and
+  // the small instanced parts go in too, each copy written out where its matrix puts it (the fins, fans and
   // RAM of the tower, the mast's bolts and fence posts, the raised floor's pedestals: each was a draw call of its own, in every
   // pass, for a few hundred triangles). A set of instanced parts alone with nothing to join stays instanced, and so does one
   // in `keep` (the keyboard's 74 keys: 66 000 points written out to save nothing).
@@ -403,7 +403,7 @@ function* build(canvas, opts = {}) {
   // mirror below and the sky's band in the dots' shader
   const floor = new Mesh(new PlaneGeometry(260, 260), new MeshLambertMaterial({ color: mul(C.bg, 0.3) }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(noMirror(floor));
-  // 6c (3D-011): no dot lattice any more (a 1 m grid of grey dots: on an OLED the floor read as a pattern of points, and far off
+  // 6c: no dot lattice any more (a 1 m grid of grey dots: on an OLED the floor read as a pattern of points, and far off
   // the dots fell under a pixel and shimmered); the name stays. Slow wear like a poured floor, and the light the route's radio leg and arc throw on the ground under them
   // (18 small lamps along them, filled in once the route is built; they go out with the line)
   const dots = new Mesh(new PlaneGeometry(260, 260), new ShaderMaterial({
@@ -412,7 +412,7 @@ function* build(canvas, opts = {}) {
       uRL: { value: Array.from({ length: 18 }, () => new Vector4()) }, uLeg: { value: V3(0, 0, 0) }, uDraw: { value: 1 }, uReveal: { value: 0 }, uK: { value: 0.35 } },
     vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `uniform vec3 uSurf,uCam,c1,c2,c3,uLeg,uNight; uniform vec4 uRL[18]; uniform float uDraw,uReveal,uK; varying vec3 vW; ${HZ}
-    float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); } // no sine (3D-011)
+    float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); } // no sine
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f);
       return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + 1.), f.x), f.y); }
     void main(){
@@ -453,8 +453,8 @@ function* build(canvas, opts = {}) {
         vec3 v = cameraPosition - vW; float dist = length(v);
         // 6b: a wet look, everywhere but the cloth: the reflection is pulled down the screen (taps along the reflection's
         // vertical), as polished stone smears a light into a streak. Until 6b it showed only round the mast and the racks
-        // 10 Nov. (3D-008): a sharper mirror, of every object. Five taps, closer together and less blurred (it was seven at a blur
-        // that turned the racks' lights into a green mist under them); they still overlap (3D-011: further apart than their blur,
+        // a sharper mirror, of every object. Five taps, closer together and less blurred (it was seven at a blur
+        // that turned the racks' lights into a green mist under them); they still overlap (further apart than their blur,
         // a light came back as a column of dots)
         float lod = .55 + r*.9 + dist*.006, sy = uTexel*(1.1 + .9*r);
         vec3 c = vec3(0.);
@@ -470,7 +470,7 @@ function* build(canvas, opts = {}) {
         gl_FragColor = vec4(c*mix(uSolid*(.1 + 3.6*f), uK*(.35+.65*f), hot)*(1.15-.5*r)*exp(-dist*.016)*desk, 1.);
       }`,
   } });
-  mirror.getReflectionCamera(camera).layers.set(0); // every object (10 Nov.); until then only layer REFL, what glows
+  mirror.getReflectionCamera(camera).layers.set(0); // every object; it used to be only layer REFL, what glows
   { const t = mirror.getRenderTarget().texture; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; }
   Object.assign(mirror.material, { transparent: true, depthWrite: false, blending: AdditiveBlending });
   mirror.material.uniforms.tRough.value = R.concrete;
@@ -482,7 +482,7 @@ function* build(canvas, opts = {}) {
   const glows = o => { o.layers.enable(REFL); return o; };
   // contact shadows, baked once from the real shapes: everything that casts a shadow is drawn from below in an orthographic
   // view, darker the nearer the ground, then blurred; dark pools on the floor, the desk mat, the mast's pad and the raised
-  // floor take it. Until 7 Nov. these were round blobs, and the desk's lay under the mat where nobody saw them.
+  // floor take it. These used to be round blobs, and the desk's lay under the mat where nobody saw them.
   // A part that moves or hides (the phone, the plug, the firewall, a guide's prop) is marked userData.noBake
   const blobTex = cvTex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(.55, 'rgba(0,0,0,.35)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }, false);
   const blobMat = new MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 1 });
@@ -534,7 +534,7 @@ function* build(canvas, opts = {}) {
   yield;
   // ---------- your desk: a mat that groups PC, screen, keyboard and phone ----------
   {
-    // a cloth mat (9 Nov.: a 5 cm box with square corners read as a concrete slab): round corners, a soft rolled
+    // a cloth mat (a 5 cm box with square corners read as a concrete slab): round corners, a soft rolled
     // edge, a woven top and a stitched border a little in from the edge, as gaming mats have. Its top stays at 0.05 (MAT_Y)
     const MW = 11.6, MD = 6.8, MR = 0.42, BT = 0.012;
     const matGeo = new ExtrudeGeometry(rrect(new Shape(), -MW / 2 + BT, -MD / 2 + BT, MW - 2 * BT, MD - 2 * BT, MR), { depth: 0.05 - BT, bevelEnabled: true, bevelThickness: BT, bevelSize: BT, bevelSegments: 3, curveSegments: 10 }).rotateX(-Math.PI / 2);
@@ -554,7 +554,7 @@ function* build(canvas, opts = {}) {
   const TW = 1.15, TH = 2.5, TD = 2.5, TX = -7.6, TZ = 0.6;
   {
     const t = new Group(); t.position.set(TX, 0, TZ); pc.add(t); tower = t;
-    // a shell, not a block: a solid body filled the case, so nothing behind the glass ever showed (7 Nov.)
+    // a shell, not a block: a solid body filled the case, so nothing behind the glass ever showed
     const Y0 = 0.06, YC = TH / 2 + Y0;
     for (const [w, h, d, x, y, z] of [[0.05, TH, TD, TW / 2 - 0.025, YC, 0], [TW, 0.08, TD, 0, TH + Y0 - 0.04, 0], [TW, 0.1, TD, 0, Y0 + 0.05, 0], [TW, TH, 0.07, 0, YC, TD / 2 - 0.035], [TW, TH, 0.05, 0, YC, -TD / 2 + 0.025]]) { const p = rbox(w, h, d, 0.03, M.alu); p.position.set(x, y, z); t.add(p); }
     for (const [h, d, y, z] of [[0.1, TD - 0.1, TH + Y0 - 0.09, 0], [0.1, TD - 0.1, Y0 + 0.1, 0], [TH, 0.1, YC, TD / 2 - 0.08], [TH, 0.1, YC, -TD / 2 + 0.08]]) { const b = rbox(0.035, h, d, 0.012, M.alu); b.position.set(-TW / 2 + 0.018, y, z); t.add(b); }
@@ -562,8 +562,8 @@ function* build(canvas, opts = {}) {
     const topMesh = new Mesh(new PlaneGeometry(TW - 0.22, TD - 0.62), new MeshStandardMaterial({ map: meshTex, roughness: 0.8, metalness: 0.3 })); topMesh.rotation.x = -Math.PI / 2; topMesh.position.set(0, TH + Y0 + 0.002, -0.2); t.add(topMesh);
     for (const [w, d, x] of [[0.1, 0.035, -0.28], [0.1, 0.035, -0.14], [0.06, 0.022, -0.02]]) { const s = rbox(w, 0.012, d, 0.006, M.rubber); s.position.set(x, TH + Y0, TD / 2 - 0.2); t.add(s); } // USB-A, USB-A, USB-C
     // feet
-    // feet: they stand on the mat (top 0.05) and reach into the case's floor (from 0.06); until 9 Nov. they went from 0 to
-    // 0.06, all but 1 cm of them inside the mat (3D-003 in lab/BUGS-DEFERRED.md)
+    // feet: they stand on the mat (top 0.05) and reach into the case's floor (from 0.06); they used to go from 0 to
+    // 0.06, all but 1 cm of them inside the mat
     for (const [x, z] of [[-0.4, -1], [0.4, -1], [-0.4, 1], [0.4, 1]]) { const f = new Mesh(new CylinderGeometry(0.08, 0.09, 0.04, 16), M.rubber); f.position.set(x, 0.07, z); t.add(f); }
     // front panel (+z): fine vents and the top line, vertical
     const frontTex = cvTex(256, 560, (g, w, h) => {
@@ -627,7 +627,7 @@ function* build(canvas, opts = {}) {
     blob(TX, TZ, 2.2, 3.4);
   }
   // the ports the two cables leave from
-  const USB_PC = V3(TX + TW / 2, 0.42, TZ + 1.08);   // the USB-C port, on the face of the tower's side (9 Nov.: it was 0.03 off it)
+  const USB_PC = V3(TX + TW / 2, 0.42, TZ + 1.08);   // the USB-C port, on the face of the tower's side (it was 0.03 off it)
   const LAN_PC = V3(TX - 0.15, 0.32, TZ - TD / 2 - 0.02);
 
   yield;
@@ -664,8 +664,8 @@ function* build(canvas, opts = {}) {
     scrIP = ip;
     scrG.drawImage(scrImg, 0, 0, 1240, 800);
     // the two places the app shows the IP servers see (as on the page's own window): the top bar's Protected pill and the big
-    // IP under "IP servers see" (27 Nov. 2026: the places of the Dial capture; until then they were the old app's, over its sidebar)
-    // 28 Nov.: the big IP 64 px further left (of 1240), with the 1.0.1 sidebar; at 0.154 the patch began on its third digit
+    // IP under "IP servers see" (the places of the Dial capture; before, they were the old app's, over its sidebar).
+    // The big IP sits 64 px further left (of 1240), with the 1.0.1 sidebar; at 0.154 the patch began on its third digit
     const patch = (x, y, w, h, size, col) => {
       scrG.fillStyle = col; scrG.fillRect(x, y, w, h);
       scrG.fillStyle = cssv('--t-text'); scrG.font = `600 ${size}px "Fragment Mono", Consolas, monospace`; scrG.textBaseline = 'middle';
@@ -692,7 +692,7 @@ function* build(canvas, opts = {}) {
     const mouse = new Mesh(new SphereGeometry(0.15, 24, 16), M.keycap); mouse.scale.set(0.75, 0.35, 1.15); mouse.position.set(1.9, 0.06, 0.1); kb.add(mouse);
     const wheel = new Mesh(new CylinderGeometry(0.022, 0.022, 0.014, 12), M.rubber); wheel.rotation.z = Math.PI / 2; wheel.position.set(1.9, 0.108, 0.01); kb.add(wheel);
     shadowy(kb); blob(-4.25, 1.75, 3.2, 1.3, 0.28);
-    // 25 Nov. (1.0.0): the tower, the monitor and the keyboard stand on one mat and never move or hide apart from each other, so
+    // the tower, the monitor and the keyboard stand on one mat and never move or hide apart from each other, so
     // what they share (the dark and the plain aluminium, the black plastic, the rubber) is one mesh for the whole desk. Written
     // in the tower's space: the tower has most of the points, and those are copied as they are (it is drawn exactly as before)
     fuse(pc, [keys], [], tower);
@@ -702,7 +702,7 @@ function* build(canvas, opts = {}) {
   // ---------- the phone on a stand, its screen shows its real state ----------
   const phone = new Group(); phone.position.set(-0.55, 0.05, 2.85); phone.rotation.y = -0.6; scene.add(phone);
   const PW = 0.9, PH = 1.86, PD = 0.085, TILT = -0.36;
-  // LIFT (9 Nov.): the phone sits 0.1 higher on its stand, so the USB-C plug in its bottom edge and the plug's
+  // LIFT: the phone sits 0.1 higher on its stand, so the USB-C plug in its bottom edge and the plug's
   // slide out of the port clear the stand's plate (at 0.16 the plug could only go in at a slant, through the plate)
   const LIFT = 0.1, PLATE_TOP = 0.09, phParts = { hooks: [] };
   const tilt = new Group(); tilt.position.set(0, 0.16 + LIFT, 0.12); tilt.rotation.x = TILT; phone.add(tilt);
@@ -729,7 +729,7 @@ function* build(canvas, opts = {}) {
     if (opts.ios) { const cam = rbox(0.36, 0.36, 0.035, 0.08, M.metalDark); cam.position.set(-0.2, PH - 0.3, -PD / 2 - 0.014); tilt.add(cam); for (const [lx, ly] of [[-0.08, 0.08], [-0.08, -0.08], [0.08, 0]]) { const l = new Mesh(new CylinderGeometry(0.055, 0.055, 0.03, 20), M.chrome); l.rotation.x = Math.PI / 2; l.position.set(-0.2 + lx, PH - 0.3 + ly, -PD / 2 - 0.035); tilt.add(l); } }
     else { const cam = rbox(0.7, 0.18, 0.035, 0.08, M.plastic); cam.position.set(0, PH - 0.25, -PD / 2 - 0.014); tilt.add(cam); }
     shadowy(phone); phone.userData.noBake = true; blobAt(-0.55, 0.053, 2.85, 1.3, 1.3, 0.6); // it hides in some shots: a soft blob of its own
-    // 25 Nov. (1.0.0): the stand's eight aluminium parts and the phone's buttons were a draw call each; the phone only ever hides
+    // the stand's eight aluminium parts and the phone's buttons were a draw call each; the phone only ever hides
     // whole, so they are one mesh per material inside its group. The parts the contact check measures stay in the tree, hidden
     for (const o of [plate, rest, body, ...phParts.hooks]) o.userData.stay = true;
     fuse(phone);
@@ -914,7 +914,7 @@ function* build(canvas, opts = {}) {
       for (let u = 0; u < 30; u++) {
         if (u % 7 === 6) continue;
         const y = 0.18 + 0.15 + RH - 0.3 - (u + 0.5) * U;
-        // 10 Nov. (3D-008): every unit has its power light and a row of drive lights, so a cabinet reads as ordered rows of green
+        // every unit has its power light and a row of drive lights, so a cabinet reads as ordered rows of green
         // from across the room, as in the reference pictures (it was one light a unit and two more on every other unit: scattered
         // specks that only the bloom joined up, as a green mist). aK: 1 the game server (its lights follow the traffic), aRow: 1 a
         // power light (steady), 0 a drive light (it flickers a little)
@@ -937,7 +937,7 @@ function* build(canvas, opts = {}) {
     const m = new ShaderMaterial({
       transparent: true, depthWrite: false, blending: AdditiveBlending,
       uniforms: { uTime: { value: 0 }, uG: { value: C.good }, uB: { value: C.bad }, uK: { value: 1 }, uHalo: { value: 1 }, uPx: { value: 1 }, uVH: { value: 900 }, uAct: { value: 1 }, uBan: { value: 0 } },
-      // the hash has no sine (3D-011): a slow tick per light, so the drive lights flicker like disks at work
+      // the hash has no sine: a slow tick per light, so the drive lights flicker like disks at work
       vertexShader: `attribute float aK,aSeed,aRow; uniform float uTime,uPx,uVH,uAct,uBan; varying float vA; varying float vBan; varying float vS;
       float lh(float n){ n = fract(n*.1031); n *= n + 33.33; n *= n + n; return fract(n); }
       void main(){ vec4 mv = modelViewMatrix*vec4(position,1.);
@@ -1021,13 +1021,13 @@ function* build(canvas, opts = {}) {
   scene.add(glows(new Mesh(new TubeGeometry(homeTry, 60, 0.035, 6), tryMat)));
 
   yield;
-  // ---------- the route itself: proposal A's line, at full strength ----------
-  // the USB cable and its two USB-C plugs, one set of contact points (9 Nov.). Each plug is built round its port and
+  // ---------- the route itself: the line, at full strength ----------
+  // the USB cable and its two USB-C plugs, one set of contact points. Each plug is built round its port and
   // along the port's axis: the PC's straight into the tower's side, the phone's angled one (its cable leaves towards the phone's
   // front) in the bottom edge, its boot against the edge. The cable leaves each plug from the end of its strain relief, along the
   // plug's own axis, and lies on the mat (its radius above the cloth, not in it). Pulled (beat 3), the phone's plug slides out
   // along the port's axis, then drops onto the mat in front of the stand, and the cable's last stretch is rebuilt from the plug.
-  // Until 9 Nov. the phone's plug went in at the cable's slant, only the plug moved (0.42, through the stand's plate) and the
+  // Before, the phone's plug went in at the cable's slant, only the plug moved (0.42, through the stand's plate) and the
   // cable's end was hidden in the shader: the cable stopped in mid air and the plug lay apart from it.
   const MAT_Y = 0.05, CR = 0.06, CR_END = 0.028, LY = MAT_Y + CR;   // the mat's top; the cable's radius, and at the plugs; on the mat
   const basis = new Matrix4();
@@ -1039,7 +1039,7 @@ function* build(canvas, opts = {}) {
     if (angled) { boot.position.set(0, -0.04, 0.0775); relief.rotation.x = Math.PI / 2; relief.position.set(0, -0.04, 0.225); }
     else { boot.position.y = -0.112; relief.position.y = -0.25; }
     g.add(boot, relief);
-    boot.userData.stay = relief.userData.stay = true; fuse(g);   // the boot and its strain relief, one mesh that moves with the plug (25 Nov.)
+    boot.userData.stay = relief.userData.stay = true; fuse(g);   // the boot and its strain relief, one mesh that moves with the plug
     return { g, parts: [tip, boot, relief], at: angled ? V3(0, -0.04, 0.25) : V3(0, -0.275, 0), dir: angled ? V3(0, 0, 1) : V3(0, -1, 0) };
   }
   function pose(pl, pos, q) { pl.g.position.copy(pos); pl.g.quaternion.copy(q); pl.g.updateMatrixWorld(true); return { at: pl.at.clone().applyMatrix4(pl.g.matrixWorld), dir: pl.dir.clone().applyQuaternion(q) }; }
@@ -1075,7 +1075,7 @@ function* build(canvas, opts = {}) {
   const routeFS = `uniform vec3 c1,c2,c3,uDead; uniform float uS,uE,uTime,uOn,uDash,uGain,uDraw,uReveal;
   varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying float vWY;
   void main(){
-    float u = clamp(mix(uS,uE,vUv.x),0.,1.);   // a guide may stretch a leg past the ends (6 Nov.): the colours stop there
+    float u = clamp(mix(uS,uE,vUv.x),0.,1.);   // a guide may stretch a leg past the ends: the colours stop there
     vec3 col = u < .5 ? mix(c1,c2,u*2.) : mix(c2,c3,u*2.-1.);
     float core = pow(abs(dot(normalize(vN),normalize(vV))),1.2);
     if(uDash > 0.){ if(fract(vUv.x*uDash - uTime*1.6) > .5) discard; }
@@ -1095,7 +1095,7 @@ function* build(canvas, opts = {}) {
   scene.add(glows(new Mesh(tube(cableMain, 210, mainR), mCable)));
   const tailMesh = glows(new Mesh(tube(tailCur, 40, tailR(tailCur.getLength())), mTail)); tailMesh.userData.noBake = true; scene.add(tailMesh);
   const airTube = glows(new Mesh(new TubeGeometry(air, 200, 0.028, 6), mAir)); scene.add(airTube);
-  const arcTube = glows(new Mesh(new TubeGeometry(arc, 220, 0.07, 10), mArc)); scene.add(arcTube); // 10 Nov.: a thicker arc and radio leg (0.05 and 0.022), nearer the neon tube of the reference pictures; the gain and the bloom are the same
+  const arcTube = glows(new Mesh(new TubeGeometry(arc, 220, 0.07, 10), mArc)); scene.add(arcTube); // a thicker arc and radio leg (0.05 and 0.022), nearer the neon tube of the reference pictures; the gain and the bloom are the same
   { const a = dots.material.uniforms.uRL.value; let n = 0; // the ground's lamps: 6 on the radio leg, 12 on the arc
     for (let j = 0; j < 6; j++) { const t = (j + 0.5) / 6, q = air.getPointAt(t); a[n++].set(q.x, q.y, q.z, lerp(0.3, 0.58, t)); }
     for (let j = 0; j < 12; j++) { const t = (j + 0.5) / 12, q = arc.getPointAt(t); a[n++].set(q.x, q.y, q.z, lerp(0.58, 1, t)); } }
@@ -1160,8 +1160,8 @@ function* build(canvas, opts = {}) {
   M.mat.customProgramCacheKey = () => 'spill';
 
   yield;
-  // ---------- shots: one per beat. Positions are proposal A's where A had them ----------
-  // what stands on the desk mat is not drawn into the floor's mirror (11 Nov.): the mirror shows nothing within a metre of
+  // ---------- shots: one per beat ----------
+  // what stands on the desk mat is not drawn into the floor's mirror: the mirror shows nothing within a metre of
   // the mat, so the PC, the screen, the phone and the plugs were about 55 draw calls a frame that nobody saw, more than the
   // fused parts saved. What glows on the desk (the screens, the tower's line and fans) is mirrored as before
   for (const g of [pc, phone, plugPC.g, plugPhone.g]) g.traverse(o => { if ((o.isMesh || o.isPoints) && !o.layers.isEnabled(REFL)) o.layers.set(FARL); });
@@ -1174,21 +1174,21 @@ function* build(canvas, opts = {}) {
   const mastPts = [mastTop.clone().add(V3(0, 0.2, 0)), mastBase.clone().add(V3(-1.5, 0, 2)), mastBase.clone().add(V3(2.7, 0, 2))];
   // pad: room a point needs round it, in px [t, r, b, l] (labels need room above and beside)
   const K = (p, t = 0, r = 0, b = 0, l = 0) => ({ p, t, r, b, l });
-  // 9 Nov.: the cover (shot 0) keeps the tower in, wide and tall: its chapter is "PC", and on a phone and at 4K the
+  // the cover (shot 0) keeps the tower in, wide and tall: its chapter is "PC", and on a phone and at 4K the
   // tower was cut by the edge (UI-002); upright it also keeps the racks' far corner. The kill switch, wide, comes down to
   // about 28 degrees (it looked straight down on the floor), and upright it keeps the whole phone in (it was cut at the right)
   const SHOTS = {
     wide: [
       { pos: V3(-21, 10.5, 26), tgt: V3(3.5, 3.4, -4), fov: 30, keys: [K(apex, 10), K(mastTop, 130, 60, 0, 180), K(serverTop, 110, 10, 0, 170), ...rackPts.map(p => K(p, 0, 70, 10, 6)), K(PORT, 100, 120, 14), K(cable.getPointAt(0.35), 0, 0, 16, 0), ...towerPts.map(p => K(p, 0, 0, 10, 10))] },
       { pos: V3(-12, 6.5, 13), tgt: V3(-4.5, 0.8, 0.8), fov: 34, keys: [K(mastTop, 96, 40, 0, 10), K(V3(SX + 2.95, RH + 0.2, SZ - 0.75), 20, 60), K(V3(SX + 2.95, 0, SZ + 0.75), 0, 40, 10), K(V3(SX + 2.95, RH, SZ + 0.75), 0, 40), K(apex, 30), ...towerPts.map(p => K(p, 0, 0, 10, 10)), K(monW(0, SY + 1.15), 100, 0, 0, 0), K(PORT, 100, 140, 14, 0), K(PHONE_TOP, 0, 20), K(routerPos.clone().add(V3(0, 1.4, 0)), 110, 40, 0, 20), K(cable.getPointAt(0.5), 0, 0, 40, 0)] },
-      { pos: V3(-1, 2.4, 11), tgt: V3(10, 6, -8), fov: 36, keys: [K(mastTop, 130, 40, 0, 180), K(mastBase, 0, 0, 10), K(apex, 10), K(serverTop, 110, 222, 0, 40), K(V3(SX + 2.95, 0, SZ + 0.75), 0, 8, 8)] }, // 10 Nov. (3D-005): the server's label has room on the right of its point here; on the left the arc comes down through it, and below it are the racks
+      { pos: V3(-1, 2.4, 11), tgt: V3(10, 6, -8), fov: 36, keys: [K(mastTop, 130, 40, 0, 180), K(mastBase, 0, 0, 10), K(apex, 10), K(serverTop, 110, 222, 0, 40), K(V3(SX + 2.95, 0, SZ + 0.75), 0, 8, 8)] }, // the server's label has room on the right of its point here; on the left the arc comes down through it, and below it are the racks
       { pos: V3(-13.5, 9.5, 15), tgt: V3(-6.2, 0.6, -0.6), fov: 34, keys: [...towerPts.map(p => K(p, 0, 0, 10, 10)), K(gatePos.clone().add(V3(0, 1.7, 0)), 110, 60, 0, 30), K(routerPos.clone().add(V3(0, 1.4, 0)), 0, 20, 0, 20), K(PORT, 90, 120, 20), K(monW(1.75, SY + 1.15))] },
       { pos: V3(-1, 4, 10), tgt: V3(12, 5.5, -8), fov: 38, keys: [K(mastTop, 130, 40, 0, 180), K(mastBase, 0, 0, 10), K(apex, 10), K(serverTop, 120, 222, 0, 40), ...rackPts.map(p => K(p, 0, 10, 10, 6))] },
       { pos: scrC.clone().add(scrN.clone().multiplyScalar(9)), tgt: scrC.clone(), fov: 26, keys: [K(monW(-SW / 2, SY - SH / 2)), K(monW(SW / 2, SY + SH / 2)), K(monW(-SW / 2, SY + SH / 2)), K(monW(SW / 2, SY - SH / 2))] },
       { pos: V3(-8, 24, 26), tgt: V3(4, 1, -4), fov: 28, keys: [K(V3(SX + 2.95, RH + 0.2, SZ - 0.75), 20, 60), K(apex, 30), ...towerPts.map(p => K(p)), K(routerPos), ...rackPts.map(p => K(p, 0, 40)), K(V3(SX + 2.95, RH, SZ - 0.75), 0, 40), K(apex, 20), K(mastTop), K(PORT)] },
     ],
     tall: [
-      // 11 Nov. (proposal A): the phone's cover from lower down, (-15, 5.2, 17.5) looking at (3, 3, -5) before.
+      // the phone's cover from lower down, (-15, 5.2, 17.5) looking at (3, 3, -5) before.
       // Seen from above the picture was as tall as the desk is deep and the 3D filled 29 % of the screen with a small PC; from
       // 2.6 m its height is the arc's, so the same points fit with the desk and the racks bigger. Everything still in the frame
       { pos: V3(-13, 2.6, 19), tgt: V3(5, 4.6, -5), fov: 40, keys: [K(apex, 6), K(mastTop, 8), K(serverTop, 6), K(PORT, 0, 0, 10), ...towerPts.map(p => K(p, 0, 0, 6, 6)), K(V3(SX + 2.95, RH, SZ + 0.75), 0, 4)] },
@@ -1234,7 +1234,7 @@ function* build(canvas, opts = {}) {
     fits[i] = { zoom: lo, dx: lerp(r[0], r[1], bx), dy: lerp(r[2], r[3], by), box: fr.box };
     restCam(i, S);
   }
-  // the shot as it rests, fitted: the labels choose their places with it (3D-005)
+  // the shot as it rests, fitted: the labels choose their places with it
   const restCams = []; let fitGen = 0;
   function restCam(i, S) {
     const rc = restCams[i] || (restCams[i] = new PerspectiveCamera()), f = fits[i];
@@ -1284,7 +1284,7 @@ function* build(canvas, opts = {}) {
   for (const y of [0.1, PH / 4, PH / 2, PH * 3 / 4, PH]) for (const x of [-PW / 2, 0, PW / 2]) LINE_PTS.push(tw(x, y, 0));
   // the monitor's face: a label over the app's screen hides what the beat is about
   for (const fy of [-0.5, -0.25, 0, 0.25, 0.5]) for (const fx of [-0.5, -0.25, 0, 0.25, 0.5]) LINE_PTS.push(monW(fx * SW, SY + fy * SH));
-  // 10 Nov. (3D-005): a label's box stays off the objects, not only off sample points along their edges (the router's box sat on
+  // a label's box stays off the objects, not only off sample points along their edges (the router's box sat on
   // the tower, the server's on the racks, the PC's on the monitor). Each thing is a few points round it; on screen their convex
   // outline is what a box may not touch. A label may also take a longer stem to clear one.
   const boxPts = (x0, x1, y0, y1, z0, z1) => [x0, x1].flatMap(x => [y0, y1].flatMap(y => [z0, z1].map(z => V3(x, y, z))));
@@ -1349,7 +1349,7 @@ function* build(canvas, opts = {}) {
     const meet = (q, o2) => q[0] < o2[2] + 10 && o2[0] < q[2] + 10 && q[1] < o2[3] + 8 && o2[1] < q[3] + 8;
     for (const k of order) {
       const lb = LAB[k], el = lb.el, s = lb.s;
-      // full while its beat holds, gone a third of the way to the next: the box is never left half see-through (6 Nov.)
+      // full while its beat holds, gone a third of the way to the next: the box is never left half see-through
       let o = 0; for (const b of lb.beats) o = Math.max(o, 1.6 * (1 - Math.max(Math.abs(p - b), Math.abs(st.p - b)) * 3.2));
       if (layout === 'tall' && !lb.tall && (!(k === 'phone' || k === 'server' || k === 'gate' || k === 'mast') || B - T < 180 || p < 0.5)) o = 0;
       o = clamp(o);
@@ -1363,12 +1363,12 @@ function* build(canvas, opts = {}) {
         const w = s.w, h = s.h;
         const rect = (px, py, rr, dd, sm) => { const y0 = dd ? py + 10 + sm / 2 : py - sm - 12 - h, x0 = rr ? px + 10 - w : px - 10; return [x0, y0, x0 + w, y0 + h]; };
         // each label has its own place for each layout (side: { wide: [r, dn], tall: [r, dn] }), tried first; another side only
-        // when it comes in, never while it is on screen (6 Nov.: the carrier's and the firewall's jumped). one: that place only
+        // when it comes in, never while it is on screen (the carrier's and the firewall's jumped). one: that place only
         const pref = lb.side && lb.side[layout]; if (pref) { r = !!pref[0]; dn = !!pref[1]; }
         const sides = lb.one ? [[r, dn]] : [[r, dn], [!r, dn], [r, !dn], [!r, !dn]];
         const inBox = proj.z < 1 && x > L - 6 && x < R + 6 && y > T && y < B + 4;
         // a label keeps the side it came in with for as long as its beat lasts: choosing again each frame made the carrier's
-        // and the firewall's boxes jump from below to above and back (6 Nov.). Its text may grow (the ban changes it): it
+        // and the firewall's boxes jump from below to above and back. Its text may grow (the ban changes it): it
         // stays. If a label that goes first now takes its place, it fades out there and comes back there; it never moves
         // a place belongs to the beat it was chosen for: after a cut to another beat (the chapter rail, reduced motion) a label
         // that both beats share chooses again (it kept the first beat's side, and sat wherever that fell in the new shot)
@@ -1379,7 +1379,7 @@ function* build(canvas, opts = {}) {
         else if (keep) {
           [r, dn, stem] = keep;
           // taken: it fades out; once it is gone (the fade is .25 s) it may come back somewhere else, never while it shows
-          // the same when its kept place now runs out of the picture's box (6 Nov.: on the guides the phone's was cut by the
+          // the same when its kept place now runs out of the picture's box (on the guides the phone's was cut by the
           // edge, and the profiles' template label, placed while the page was still loading, sat on the text column)
           const q = rect(x, y, r, dn, stem);
           if (placed.some(o2 => meet(q, o2)) || q[0] < Math.max(2, L - 12) || q[2] > Math.min(W - 2, R + 16) || q[1] < Math.max(2, T - 12) || q[3] > Math.min(H - 2, B + 14)) { o = 0; if (!s.hitT) s.hitT = time; else if (time - s.hitT > 0.35) { s.side = null; s.hitT = 0; } }
@@ -1414,35 +1414,35 @@ function* build(canvas, opts = {}) {
   }
 
   yield;
-  // ---------- post: proposal A's bloom, on an MSAA half float buffer ----------
+  // ---------- post: the bloom, on an MSAA half float buffer ----------
   const rt = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new Vector2(256, 256), 0.95, 0.55, 0.12);
-  // 6c (3D-010): the same bloom on the route, without its widest layers. The two widest of its five (a sixteenth and a thirty-second
+  // 6c: the same bloom on the route, without its widest layers. The two widest of its five (a sixteenth and a thirty-second
   // of the frame) spread every light over the whole picture: a grey-violet veil that lifted the night sky from 6 to 30 levels
-  // and laid a white haze over the desk (measured with the bloom off, lab/session6c-probe.mjs). The halo close to the lines stays
+  // and laid a white haze over the desk (measured with the bloom off). The halo close to the lines stays
   [1, 0.9, 0.55, 0.2, 0.05].forEach((k, i) => bloom.bloomTintColors[i].setScalar(k));
-  // 25 Nov. (1.0.0): the pass ends by adding its bloom on top of the texture it was given. Here that is bloomIn, which nothing reads
+  // the pass ends by adding its bloom on top of the texture it was given. Here that is bloomIn, which nothing reads
   // again (the picture takes the bloom from the pass's own target, see renderAll, and bloomIn is cleared and drawn anew each
   // frame): a half-size quad drawn every frame for nobody. A material that is not visible is not drawn
   bloom.blendMaterial.visible = false;
   // the bloom is taken from a second render of the scene in which the screens are black; then added on top of the real one
   const bloomIn = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 0 });
   const black = new MeshBasicMaterial({ color: 0 });
-  // 28 Nov.: the bloom is added and the picture graded in the output pass itself, the last one (it was a pass of its own, which
+  // the bloom is added and the picture graded in the output pass itself, the last one (it was a pass of its own, which
   // wrote the whole frame to a half float buffer, with 4x MSAA as the composer's second buffer is a copy of the first, and the
   // output pass read it back: on a phone a full size write, a resolve and a read for nothing). The same sums in the same order
   const GRADE = `vec4 c = texture2D(tDiffuse,vUv) + vec4(texture2D(tBloom,vUv).rgb,0.);
     // 6b: the shadows graded to night blue and a hair deeper. The darks were a warm grey (the route's magenta and yellow halo
     // over neutral black) that read as washed out and yellowish next to the generated pictures (blue-black darks,
-    // measured by lab/session6b-tint.mjs). Only the darks move: the route, its glow and every highlight stay as they were
+    // as measured). Only the darks move: the route, its glow and every highlight stay as they were
       float l = dot(c.rgb, vec3(.2126,.7152,.0722)), s = 1. - smoothstep(.004, .07, l);
       c.rgb = max(c.rgb*mix(vec3(1.), vec3(.76, .92, 1.16), s) - .0012*s, 0.);
       // 6c: an OLED toe. The darks go down towards black (0.4 at black, 0.7 at the page's own background), while the
       // route and its glow, far brighter, keep 98 to 100 % of themselves
       c.rgb *= (l + .002)/(l + .005);
-      // 6c-bis (10 Nov.): the route stays neon, not white. Over 1 a channel used to clip on its own, so
+      // 6c-bis: the route stays neon, not white. Over 1 a channel used to clip on its own, so
       // the magenta and yellow cores went white; now the brightest channel rolls off to 1 and the others keep their ratio to it
       // (the hue and its saturation stay), with a fifth of the old clip kept for a hot centre. Nothing under 0.75 moves
       float mx = max(c.r, max(c.g, c.b));
@@ -1452,7 +1452,7 @@ function* build(canvas, opts = {}) {
   outPass.uniforms.tBloom = { value: null };
   outPass.material.fragmentShader = outPass.material.fragmentShader.replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse, tBloom;')
     .replace('gl_FragColor = texture2D( tDiffuse, vUv );', GRADE);
-  // 6c (3D-011): the dither, last, in the screen's own 8-bit steps: interleaved gradient noise (no sine, the same on every GPU), half
+  // 6c: the dither, last, in the screen's own 8-bit steps: interleaved gradient noise (no sine, the same on every GPU), half
   // a step either way, and none on black, so an OLED's black pixels stay off (the sky's old dither lit and unlit them)
   outPass.material.fragmentShader = outPass.material.fragmentShader.replace('gl_FragColor = sRGBTransferOETF( gl_FragColor );',
     'gl_FragColor = sRGBTransferOETF( gl_FragColor ); { float n = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); gl_FragColor.rgb += (n - .5)/255.*smoothstep(.5/255., 4./255., max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b))); }');
@@ -1470,7 +1470,7 @@ function* build(canvas, opts = {}) {
     const sm = screen.material, pm = phScreen.material, ki = key.intensity, ri = rim.intensity, hi = hemi.intensity;
     screen.material = black; phScreen.material = black;
     // 6c: the racks' lights glow less (OLED: three green blocks of halo); in the real render they stay sharp and bright
-    // 10 Nov. (3D-008): less still, now that each light has its own tight halo; the ban's red keeps its full bloom
+    // less still, now that each light has its own tight halo; the ban's red keeps its full bloom
     leds.uniforms.uK.value = 0.16 + 0.84 * leds.uniforms.uBan.value;
     // the bloom sees only what glows: no studio reflections, no white key or rim highlights on the metals
     scene.environmentIntensity = 0; key.intensity = rim.intensity = hemi.intensity = 0;
@@ -1483,7 +1483,7 @@ function* build(canvas, opts = {}) {
     outPass.uniforms.tBloom.value = bloom.renderTargetsHorizontal[0].texture;
     renderer.setRenderTarget(null);
     // the wet floor's reflection, drawn here and not from inside the main render: a render started inside another one keeps its
-    // own light state in three.js, so every material both of them draw was worked out again, twice a frame (15 Nov., 4b). The
+    // own light state in three.js, so every material both of them draw was worked out again, twice a frame. The
     // same picture, from the same state; the floor then finds it done (mirrorAt) and draws nothing more
     if (mirror.visible && mirrorAt !== frameNo) {
       _fr.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -1644,10 +1644,10 @@ function* build(canvas, opts = {}) {
   // ---------- loop ----------
   let raf = 0, last = 0, paused = false, ready = false, first = false, destroyed = false, hidden = false;
   // the first frame is drawn even off screen (hidden): it is what tells the page the world is ready (worldready), and the
-  // loading screen waits for it. 9 Nov.: a guide's world below the fold (a phone on its side) never drew, so it never said so
+  // loading screen waits for it. Before, a guide's world below the fold (a phone on its side) never drew, so it never said so
   function request() { if (raf || destroyed || !ready || (hidden && first)) return; if (paused && !dirty) return; raf = requestAnimationFrame(frame); }
-  // 28 Nov.: a touch screen faster than 60 Hz (many Android phones run at 120) that the world cannot keep up with draws 60 even
-  // frames a second instead of an uneven 70 to 90 (the lag he saw); one that keeps up keeps its own rate. See pacer() below
+  // a touch screen faster than 60 Hz (many Android phones run at 120) that the world cannot keep up with draws 60 even
+  // frames a second instead of an uneven 70 to 90 (which shows as lag); one that keeps up keeps its own rate. See pacer() below
   const pace = !still && matchMedia('(pointer: coarse)').matches ? pacer() : null;
   function frame(now) {
     raf = 0;
@@ -1677,7 +1677,7 @@ function* build(canvas, opts = {}) {
   // the real Connection page for the monitor, decoded off the main thread
   const scrURL = opts.screen || new URL('img/connection.webp', document.baseURI).href;
   // as a bitmap at the screen's size, made from the file: drawn from an <img>, the browser decoded it again on the main thread
-  // when the screen was drawn (~50 ms on a slow phone, 6 Nov.), and a bitmap made from the <img> decodes there too (~90 ms).
+  // when the screen was drawn (~50 ms on a slow phone), and a bitmap made from the <img> decodes there too (~90 ms).
   // From the file's bytes it is decoded and scaled off the main thread, so drawing the screen is a plain copy
   const viaImg = () => { const img = new Image(); img.decoding = 'async'; img.src = scrURL; return (img.decode ? img.decode() : new Promise(r => { img.onload = r; })).then(() => img); };
   const imgReady = (window.createImageBitmap && window.fetch
@@ -1687,7 +1687,7 @@ function* build(canvas, opts = {}) {
   yield;
   // ---------- start: build, environment, compile every program without blocking, then draw ----------
   // An InstancedMesh and a plain Mesh drawn with the same material make three.js work out that material's program again at every
-  // switch between them (about 20 times a frame, in each of the three passes: 15 Nov., 4b). Each instanced mesh gets its own copy
+  // switch between them (about 20 times a frame, in each of the three passes). Each instanced mesh gets its own copy
   // of a material it shares, so the two kinds never alternate on one material. The copy keeps the shader hooks (clone() leaves
   // them out). A material the frame changes by hand (the gate, the beacon) is left alone.
   {
@@ -1726,7 +1726,7 @@ function* build(canvas, opts = {}) {
     update(0); tell(0.1);
     bakeContact(); aoMat.dispose();
     await yieldTask(); if (destroyed) return;
-    // the programs start compiling three objects at a time, the page getting the thread back in between (6 Nov.: all at once
+    // the programs start compiling three objects at a time, the page getting the thread back in between (all at once
     // it was one 200 ms task on a slow phone). Objects with a light inside are left to the whole-scene pass below: compiled on
     // their own they would count their light twice and get a program the real frame never uses. That pass then finds the
     // rest ready, so it is short; the GPU compiles them all side by side either way
@@ -1770,7 +1770,7 @@ function* build(canvas, opts = {}) {
     await Promise.all([fontsReady, imgReady]);
     if (destroyed) return;
     // the two screens and the shadow map each on a task of their own: in the first frame together they made it ~105 ms on a
-    // slow phone (6 Nov.). The shadows are drawn from a camera that sees nothing, so only the shadow map costs anything
+    // slow phone. The shadows are drawn from a camera that sees nothing, so only the shadow map costs anything
     phState = ''; drawPhone(true, true); renderer.initTexture(phTex);
     await yieldTask(); if (destroyed) return;
     drawScreen(ipShown); renderer.initTexture(scrTex);
@@ -1813,7 +1813,7 @@ function* build(canvas, opts = {}) {
   };
 }
 
-// Frame pacing (28 Nov.): pace(now, last) says whether this animation frame draws. It watches the time between frames: the
+// Frame pacing: pace(now, last) says whether this animation frame draws. It watches the time between frames: the
 // fifth shortest of the last 90 is the screen's own rate, the middle one what the world gets. While the middle one is within
 // 1.4 times the screen's rate it draws every frame. Once a screen faster than 83 Hz (frames under 12 ms) is seen to get much
 // less than its rate, it draws one frame per 16.7 ms from then on (120 Hz: every other one; 90 Hz: two in three), so the
@@ -1836,7 +1836,7 @@ function pacer() {
 }
 
 // The world is built a part at a time (each `yield` above), the page getting the thread back in between: built in one go it
-// was one ~220 ms task on a slow phone (6 Nov.). The renderer comes first, so a browser without WebGL still gets null at once.
+// was one ~220 ms task on a slow phone. The renderer comes first, so a browser without WebGL still gets null at once.
 // Until the last part is built, the api keeps what it is told (the newest set, pause or hide) and hands it on.
 function mount(canvas, opts = {}) {
   // for profiling: with window.__wdSteps = [] set before the scene starts, each part's time in ms lands in it

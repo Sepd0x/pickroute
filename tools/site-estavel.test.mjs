@@ -1,4 +1,4 @@
-// 27 Nov. 2026, audit of what 1.0.0 had online. A stable release (no suffix in site/release.json) is not called a beta
+// A stable release (no suffix in site/release.json) is not called a beta
 // anywhere on the site or in the README, and the VirusTotal sentence reads right with any number of engines, 1 included.
 // node --test tools/site-estavel.test.mjs
 import { test } from 'node:test';

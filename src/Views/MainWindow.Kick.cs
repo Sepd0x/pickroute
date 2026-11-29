@@ -49,7 +49,7 @@ public partial class MainWindow
             if (Cs2Console.IsConnectLine(line))
             {
                 _consoleServer = _kicks.Server;
-                // beta.13: CS2 joined a server (only how many times, never which one); the menu and local maps aren't one (10 nov.)
+                // beta.13: CS2 joined a server (only how many times, never which one); the menu and local maps aren't one
                 if (Cs2Console.IsJoin(line)) Telemetry.Count("join");
                 WarnBannedIpJoin(_consoleServer);
                 if (_consoleServer != null) RejoinBack(_consoleServer);
@@ -69,7 +69,7 @@ public partial class MainWindow
     readonly HashSet<string> _addOffered = new();
 
     /// <summary>
-    /// beta.11 (simulated users: "I only know my server by its name"): CS2 joined a community server that isn't in your list, so the
+    /// People know a server by its name, not its IP: CS2 joined a community server that isn't in your list, so the
     /// app offers to add it, once per server while the app is open. It never says the join was protected: a server outside the list
     /// goes through the home connection, or the phone only in Whole PC.
     /// </summary>
@@ -82,7 +82,7 @@ public partial class MainWindow
 
     /// <summary>
     /// The notices about servers and the phone after something in CS2's console (add the server you joined, a kick's sound, toast and
-    /// rejoin offer, No Steam logon, a banned IP): only with the phone features on (second audit of 1.1.0, E2). Off, the console is
+    /// rejoin offer, No Steam logon, a banned IP): only with the phone features on. Off, the console is
     /// still read for the Log, the match line and the ban marks on Accounts, quietly.
     /// </summary>
     public static bool PhoneNotices(Parts parts, bool demo) => parts.Phone || demo;
@@ -104,7 +104,7 @@ public partial class MainWindow
     /// </summary>
     void LogNetReport(NetReport r)
     {
-        // The home connection (No phone, or protection off, with or without the option): no phone IP and no phone tips (review C11)
+        // The home connection (No phone, or protection off, with or without the option): no phone IP and no phone tips
         var home = PingOnHome(_s.NoPhone, _protOn);
         var via = home ? "home connection" : "phone IP " + (_egressPublic ?? "not measured");
         var line = r.Line(via, _consoleServer);
@@ -117,7 +117,7 @@ public partial class MainWindow
             Toast(Loc.T("That match lagged on the phone's connection. ") + NetReport.Tips(_last?.Egress?.IsWifi == true), Tone.Info);
         }
         // The stats: Valve or community and the numbers in bands (never the server). A local map or the menu isn't a match.
-        // 10 nov. (P8): a match on the home connection says so (m_home) and leaves the lag bands, which are about the phone
+        // A match on the home connection says so (m_home) and leaves the lag bands, which are about the phone
         if (_kicks.OnValve || _consoleServer != null) Telemetry.Match(r, _kicks.OnValve, home);
         Diag.Write("cs2-network", new { r.Seconds, r.PingP50, r.PingP95, r.JitterUp, r.JitterDown, r.UpLate, r.UpMissedLate, r.DownMissedLate, r.Dropped });
     }
@@ -131,7 +131,7 @@ public partial class MainWindow
         _noSteamLogonAt = DateTime.Now;
         var notices = PhoneNotices(_s.Parts, _demo);
         if (notices) System.Media.SystemSounds.Hand.Play();
-        // Only the code that is "No Steam logon" is called that; Steam dropping or a VAC check that timed out is the same family (review F3)
+        // Only the code that is "No Steam logon" is called that; Steam dropping or a VAC check that timed out is the same family
         var said = Cs2Console.SaysNoSteamLogon(line);
         Log.Warn((said ? "Kicked with \"No Steam logon\": Steam" : "The server dropped you because Steam")
             + " lost its session with Valve (it reconnected on another network, or after a crash). A new IP won't help. Console: " + Cut(line));
@@ -143,7 +143,7 @@ public partial class MainWindow
         (said ? Loc.T("Kicked with \"No Steam logon\": Steam lost its session.") : Loc.T("Steam lost its session, so the server dropped you."))
         + (home ? Loc.T(" Wait for Steam to reconnect (Checks), then join again.") : Loc.T(" Wait for Steam to reconnect through the phone (Checks), then join again."));
 
-    /// <summary>Steam or VAC said no to the account; another PC logging in to it has its own words (review F3).</summary>
+    /// <summary>Steam or VAC said no to the account; another PC logging in to it has its own words.</summary>
     public static string SteamRefusedToast(bool elsewhere) => elsewhere
         ? Loc.T("This account was logged in somewhere else, so Steam ended its session here. Log out there, then join again.")
         : Loc.T("Steam or VAC refused the connection. A new IP won't help: check the account.");
@@ -158,7 +158,7 @@ public partial class MainWindow
 
     /// <summary>
     /// One disconnect can come over two reads: within 20 s only something stronger still counts (a ban after a kick or a timeout).
-    /// A full server after a new Join (<paramref name="joinedAt"/>) is a new refusal, so the wait for a slot goes on (review F6).
+    /// A full server after a new Join (<paramref name="joinedAt"/>) is a new refusal, so the wait for a slot goes on.
     /// </summary>
     public static bool SameDisconnect(KickKind lastKind, DateTime lastAt, KickKind kind, DateTime now, DateTime? joinedAt) =>
         (now - lastAt).TotalSeconds < 20 && Cs2Console.Stronger(lastKind, kind) == lastKind && !(kind == KickKind.Full && joinedAt > lastAt);
@@ -230,7 +230,7 @@ public partial class MainWindow
         if (kind == KickKind.NoAnswer && (_changingIp || _rejoining || (_last?.Egress == null && _last?.Unprotected != true))) { Log.Info("CS2 lost the server while the connection was changing. Console: " + Cut(line)); return; }
         _lastKickAt = DateTime.Now;
         _lastKickKind = kind;
-        // Second audit of 1.1.0 (E2): with the phone features off, the Log and the ban mark on Accounts only
+        // With the phone features off, the Log and the ban mark on Accounts only
         if (!PhoneNotices(_s.Parts, _demo)) { KickedQuietly(d, server, inList, what); return; }
         if (kind != KickKind.Full) System.Media.SystemSounds.Hand.Play();
         var acc = KickAccount();
@@ -286,7 +286,7 @@ public partial class MainWindow
         {
             Log.Info($"{server ?? "The server"}: {Loc.En(d.Reason)}. Console: " + Cut(line));
             Diag.Write("kick", new { kind = "full", line, server });
-            // Turned away right after a Join or Rejoin from the app: the list's count can be old or count spectators (3 nov.: kicked
+            // Turned away right after a Join or Rejoin from the app: the list's count can be old or count spectators (kicked
             // as a spectator for AFK, two left, Rejoin said full). So the app tries again every 15 s, 8 times (2 minutes).
             if (inList != null && byApp && d.Why != KickReason.ReservedSlot)
             {
@@ -351,7 +351,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// A disconnect with the phone features off (second audit of 1.1.0, E2): no sound, no toast about the server, no rejoin, no Add.
+    /// A disconnect with the phone features off: no sound, no toast about the server, no rejoin, no Add.
     /// The Log says it, a ban is still marked on the account (Accounts skips it there), and a cooldown still offers its time when
     /// Accounts is on, as those are the accounts' and not the phone's.
     /// </summary>
@@ -372,7 +372,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The ban toast (beta.11): says which account comes next before you press anything (Hugo: "F9 or F10, and as who?").
+    /// The ban toast: says which account comes next before you press anything ("F9 or F10, and as who?").
     /// With no account left it says so, instead of a key that can't help. It promises only what the key does now: <paramref name="marked"/>
     /// false (the account isn't in Accounts) rejoins as the same account; <paramref name="ipChanges"/> false (no phone mode, a phone not
     /// ready) keeps the IP; <paramref name="asksProtection"/> (protection off) asks in the app first, which can't be seen in game.
@@ -524,12 +524,12 @@ public partial class MainWindow
 
     HashSet<string> _bannedIpTargets = new();
     string _bannedIpSig = "?";   // "?" = not applied yet in this run: the first look (with the IP known) removes a rule a crash left behind
-    /// <summary>The banned-IP rule is written one change at a time, the latest one last (A-08).</summary>
+    /// <summary>The banned-IP rule is written one change at a time, the latest one last.</summary>
     readonly LatestOnly<List<Firewall.FwRule>> _bannedIpWrite = new();
 
     /// <summary>
     /// The first look waits for the IP the servers see: a rule a crash left behind for that IP stays until it is known (removing it first
-    /// left the banned server open until the first IP check, A-08).
+    /// left the banned server open until the first IP check).
     /// </summary>
     public static bool BannedIpWaits(bool first, string ip) => first && ip == null;
 
@@ -624,7 +624,7 @@ public partial class MainWindow
     }
 
     /// <summary>One primary in Status: Turn on protection while it is off, else Change IP and rejoin with a last server, else Change IP.</summary>
-    /// <paramref name="fixFirst"/> (beta.11, simulated users: "three blue buttons"): something blocks the game (the phone's Wi-Fi is
+    /// <paramref name="fixFirst"/> (not three blue buttons): something blocks the game (the phone's Wi-Fi is
     /// on, or the phone is gone), so its fix (Turn off phone Wi-Fi, Phone setup) is the one blue button, not Change IP.
     public static (string Rejoin, string ChangeIp) StatusPrimary(bool protOn, bool noPhone, bool lastServer, bool fixFirst = false) =>
         (!protOn && !noPhone) || (fixFirst && !noPhone) ? ("Btn", "Btn") : lastServer && !noPhone ? ("Primary", "Btn") : ("Btn", "Primary");
@@ -690,7 +690,7 @@ public partial class MainWindow
         choice with { Ip = choice.Ip && !noPhone && !(iphoneByHand && choice.Account) && (adbReady || iphoneByHand) };
 
     // An iPhone that isn't connected now can't run its guided change either (ChangeIpReady, the Change IP button's rule): no IP step then
-    // Package F: with the phone part off only the account step is left (PartSteps), with Accounts off no account step
+    // With the phone part off only the account step is left (PartSteps), with Accounts off no account step
     SwitchSteps QuickChoice => PartSteps(QuickSteps(SwitchChoice, _s.NoPhone, IphoneByHand && (_demo || ChangeIpReady), _demo || _adb != null && _phone?.Ready == true), _s.Parts);
 
     /// <summary>Why <see cref="QuickSteps"/> left the IP step out now, for the Log and the "nothing to do" toast.</summary>
@@ -810,7 +810,7 @@ public partial class MainWindow
     async Task RetryFull(ServerItem s)
     {
         await Task.Delay(15000);
-        // Another command or a question open: wait another round instead of being refused or closing the question (review C10)
+        // Another command or a question open: wait another round instead of being refused or closing the question
         for (var i = 0; i < FullTries && !SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible); i++) await Task.Delay(15000);
         if (_fullServer == s.Key && Steam.Cs2Running && _servers.Contains(s) && SlotAutoJoins(true, CommandBusy, Dialog.Visibility == Visibility.Visible)) await Join(s, fromSlotWait: true);
     }

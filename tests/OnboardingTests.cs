@@ -4,8 +4,8 @@ using System.Windows;
 using SRT;
 using SRT.Core;
 
-// 10 nov. (sessão 10, onboarding): dos 14 utilizadores reais de fora nenhum ligou o telemóvel (publish/DASHBOARD-2026-11-10.md).
-// Um parou em "Sem ADB" (saiu 2 vezes), outro em "Sem cabo USB". Cada mudança leva aqui o seu teste.
+// Onboarding do telemóvel: ADB pelo Phone setup, cabo, depuração por marca, visita guiada e a nota em Regions.
+// Os pontos onde se desiste são "Sem ADB" e "Sem cabo USB". Cada mudança leva aqui o seu teste.
 static class OnboardingTests
 {
     public static void Run(Action<string, bool, string> check)
@@ -68,7 +68,7 @@ static class OnboardingTests
         var early = PhoneSetup.LiveDetail(noUsb, 6);
         check("Onboarding cabo: mostra o que está a ver, ao vivo", early.Contains(Texts.CableLive(6)) && !early.Contains("Still nothing"), early);
         var late = PhoneSetup.LiveDetail(noUsb, Texts.CableHelpAfterSeconds);
-        // 24 nov.: o hotspot passou para o início da linha (Usabilidade24NovTests); aos 20 s fica o que tentar com o cabo
+        // O hotspot passou para o início da linha (Usabilidade24NovTests); aos 20 s fica o que tentar com o cabo
         check("Onboarding cabo: depois de 20 s, o que tentar, e o hotspot sem cabo desde o início", late.Contains("another cable") && late.Contains("Wi-Fi hotspot")
             && late.Contains(Texts.CableStillNothing), late);
         var hot = PhoneSetup.Steps(new PhoneSetupState { AdbTool = true, AdbState = "none", Hotspot = true }).First(i => i.Step == PhoneStep.NoUsb);

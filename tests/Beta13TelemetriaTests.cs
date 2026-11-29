@@ -2,14 +2,14 @@ using System.IO;
 using SRT;
 using SRT.Core;
 
-// 7 nov.: o que o dono trouxe depois de usar a beta.12, parte da telemetria (o que a app manda, o mapa de calor com o scroll e só
-// com a app em primeiro plano). Cada correção leva aqui o seu teste, que falhava antes.
+// Telemetria: o que a app manda, o mapa de calor com o scroll e só com a app em primeiro plano.
+// Cada correção leva aqui o seu teste, que falhava antes.
 static class Beta13TelemetriaTests
 {
     public static void Run(Action<string, bool, string> check)
     {
         var repo = SecurityTests.Repo();
-        check("Beta13 telemetria: o repositório encontra-se", Directory.Exists(Path.Combine(repo, "src")), repo);
+        check("Telemetria: o repositório encontra-se", Directory.Exists(Path.Combine(repo, "src")), repo);
         Mapa(check, repo);
         Atualizacao(check, repo);
         CliqueNaJanela(check);
@@ -17,7 +17,7 @@ static class Beta13TelemetriaTests
     }
 
     /// <summary>
-    /// Verificação de 7 nov.: o MouseDown passa pelo HeatClick, que se testa aqui numa janela WPF a sério (STA, sem a mostrar):
+    /// O MouseDown passa pelo HeatClick, que se testa aqui numa janela WPF a sério (STA, sem a mostrar):
     /// a célula nova com o scroll da página, só a janela principal, nada com um painel por cima, e as listas numa caixa (Previous
     /// IPs, as listas das Configs) sem o seu scroll somado. Cada verificação falha com a linha antiga correspondente.
     /// </summary>
@@ -80,7 +80,7 @@ static class Beta13TelemetriaTests
     }
 
     /// <summary>
-    /// Verificação de 7 nov.: depois do BeforeRestart a cópia velha não conta nem grava (HandOver), e se o Install falhar volta a
+    /// Depois do BeforeRestart a cópia velha não conta nem grava (HandOver), e se o Install falhar volta a
     /// contar (TakeBack), para o upd_failed e o erro no Log chegarem.
     /// </summary>
     static void Entrada(Action<string, bool, string> check, string repo)
@@ -111,7 +111,7 @@ static class Beta13TelemetriaTests
     /// </summary>
     static void Mapa(Action<string, bool, string> check, string repo)
     {
-        // 29 nov. (F7 da segunda auditoria externa): a página começa na coluna de 104 da janela, não aos 80
+        // A página começa na coluna de 104 da janela, não aos 80
         check("Mapa novo: o canto de cima à esquerda da página é s0,0", Telemetry.PageCell(104, 0, 1240) == "s0,0", Telemetry.PageCell(104, 0, 1240));
         check("Mapa novo: a coluna é a mesma da grelha antiga (24 à direita da barra lateral)",
             Telemetry.PageCell(1239.9, 10, 1240) == "s23,0" && Telemetry.PageCell(163, 238, 1240) == "s1,5", Telemetry.PageCell(163, 238, 1240));
@@ -142,7 +142,7 @@ static class Beta13TelemetriaTests
     }
 
     /// <summary>
-    /// Ponto 3 (zip de 7 nov.): numa atualização a beta.10 mandou upd_accepted ao fechar e a beta.12 mandou-o outra vez (e o fs_):
+    /// Numa atualização a beta.10 mandou upd_accepted ao fechar e a beta.12 mandou-o outra vez (e o fs_):
     /// a cópia nova lia o telemetry.json antes de a antiga o gravar. Agora a antiga manda e grava antes de abrir a nova.
     /// </summary>
     static void Atualizacao(Action<string, bool, string> check, string repo)

@@ -49,7 +49,7 @@
       lag: [pct(T.laggy, T.matches), T.matches], crashFree: [T.sessions ? 100 - pct(T.crashes, T.sessions) : null, T.sessions] };
     const ser = { usersPerDay: (d) => d.users, fresh: (d) => d.fresh, minPerSession: (d) => (d.users ? d.minutes / d.users : null), ipNew: (d) => pct(d.ipNew, d.ipNew + d.ipSame + d.ipNone),
       lag: (d) => pct(d.laggy, d.matches), crashFree: (d) => (d.sessions ? 100 - pct(d.crashes, d.sessions) : null) };
-    // Nov. 2026 (audit D4, D9, D10, D11): per day over the whole period (not only the days with data); the day after from the kept
+    // Per day over the whole period (not only the days with data); the day after from the kept
     // IDs; the period before from the server; exact numbers with their n (the page is private, behind Access); labels that say
     // what is counted. With "Hoje" the day before is a whole day, so only the rates compare.
     const P = R.prev || {}, ipPrev = (P.ipNew || 0) + (P.ipSame || 0) + (P.ipNone || 0), nd = (R.installs && R.installs.nextDay) || { n: 0, back: 0 };
@@ -72,7 +72,7 @@
     if (LIVE) { Object.assign(D.live, LIVE); D.live.lastHour.open = D.live.lastHour.open.map(() => null); D.live.lastHour.open[D.live.lastHour.open.length - 1] = LIVE.now; D.live.lastHour.game = D.live.lastHour.game.map(() => null); D.live.lastHour.game[D.live.lastHour.game.length - 1] = LIVE.inGame; }
     D.live.feed = [];
     D.live.noFeed = true;
-    // D9: the first day's steps and when the app is open, from the server (before both stayed at 0)
+    // The first day's steps and when the app is open, from the server (before both stayed at 0)
     if (Array.isArray(R.funnel)) D.funnel = R.funnel;
     if (Array.isArray(R.when) && R.when.length === 7) D.when = R.when;
     D.whenReal = true;
@@ -175,7 +175,7 @@
     }
     D.github.problems = (GH && GH.problems) || [];
 
-    // D8: counted and kept, but with no block of their own until now: one plain list, so nothing the app sends stays unseen
+    // Counted and kept, but with no block of their own until now: one plain list, so nothing the app sends stays unseen
     const SHOWN = /^(ip_changed|ip_same|ip_no_network|app_start|crash|first_start|min_prot|cs2_start|kick_seen|vpn_seen|ban_seen|rej_try|rej_back|leak_ok|leak_bad|(m|ping|jit|jitd|late|loss|sess|st|tp|start|upd|updfrom|phone_setup|chg|chgt|chga|chgq|drop|data|scl|fs)_.*)$/;
     const NAMES = { unclean_exit: 'Saídas sem fechar (crash ou forçadas)', log_error: 'Erros escritos no Log', ip_home_back: 'O IP voltou a ser o de casa',
       rej_wait: 'Rejoin à espera de vaga', cable_hint: 'Aviso do cabo USB mostrado', min_cs2: 'Minutos com o CS2 aberto' };
@@ -189,7 +189,7 @@
       oses: R.oses || [], prevInstalls: I0.prev || 0,
     };
 
-    // Dashboard D1: how fresh the data is, at the top. Red past 12 hours without a report.
+    // How fresh the data is, at the top. Red past 12 hours without a report.
     const ago = (t) => { if (!t) return null; const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} dias`; };
     const at = (t) => new Date(t).toISOString().slice(0, 16).replace('T', ' ');
     const lastRep = R.lastTs, lastLive = LIVE && LIVE.lastTs;

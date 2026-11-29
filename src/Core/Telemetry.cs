@@ -66,13 +66,13 @@ public static class Telemetry
         public long DataBytes { get; set; }
         /// <summary>beta.9. The version that last ran here: after an update, the one it came from is counted once (upd_from).</summary>
         public string LastApp { get; set; }
-        /// <summary>Nov. 2026. The best phone link seen since the last report (usb, then hotspot, other, none), so a report made before the phone was up doesn't say "none".</summary>
+        /// <summary>The best phone link seen since the last report (usb, then hotspot, other, none), so a report made before the phone was up doesn't say "none".</summary>
         public string BestLink { get; set; }
-        /// <summary>Nov. 2026. The UTC day and the content of the list sizes, regions and settings last sent: they only go again on a new day or when they change.</summary>
+        /// <summary>The UTC day and the content of the list sizes, regions and settings last sent: they only go again on a new day or when they change.</summary>
         public string ExtrasDay { get; set; }
         public string ExtrasSig { get; set; }
         /// <summary>
-        /// 1.1.0 (plan G4). When this install first started, UTC, only when the stats were on from that first start (FirstStart):
+        /// When this install first started, UTC, only when the stats were on from that first start (FirstStart):
         /// the time to the first region rule (tr_) is counted from it. Null for an install from before 1.1.0 or one that said
         /// Don't send at first, so those never send tr_. Never sent itself.
         /// </summary>
@@ -116,7 +116,7 @@ public static class Telemetry
         + Loc.T(NoticeDontSend);
 
     /// <summary>
-    /// The notice's last line, in the short notice and the full list (1.1.0, package U): Don't send turns the usage stats off, and the
+    /// The notice's last line, in the short notice and the full list: Don't send turns the usage stats off, and the
     /// daily update check is counted apart (Settings.CountUpdateCheck: on for a new install, whatever the answer here).
     /// </summary>
     public const string NoticeDontSend = "Don't send turns off the usage stats. The daily update check is counted apart, with no ID and no IP kept: Settings > Count my daily update check.";
@@ -208,18 +208,18 @@ public static class Telemetry
         if (off)
         {
             if (!_on) return;
-            // G4: a first region rule written while off isn't seen, so the time to it can't be told any more
+            // A first region rule written while off isn't seen, so the time to it can't be told any more
             lock (Gate) if (_st != null && _st.FirstRun != null) _st.RegionTimed = true;
             Save();
             _on = false;
-            _phoneEnv = null;   // A15: a phone seen before or while off is never sent after turning stats on again
+            _phoneEnv = null;   // a phone seen before or while off is never sent after turning stats on again
             _tick?.Stop(); _live?.Stop(); _first?.Stop();
         }
         else if (!_on && !_handedOver)
         {
             _closed = false;
             // Off counts nothing: the session and the phone drops that go out at close start again here, not at the app's start.
-            // Audit 26 nov. (A10): the screen's clock too, or the next save added the whole time off to the screen open before
+            // The screen's clock too, or the next save added the whole time off to the screen open before
             lock (Gate) { _drops = 0; _screenSince = DateTime.UtcNow; _phoneEnv = null; }
             _started = DateTime.UtcNow;
             TurnOn();
@@ -256,7 +256,7 @@ public static class Telemetry
     static string DevPcFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CS2 IP Changer", "dev-pc");
 
     /// <summary>
-    /// 10 nov. (P4). The development build leaves an empty file <paramref name="marker"/> in the Windows user's local app data;
+    /// The development build leaves an empty file <paramref name="marker"/> in the Windows user's local app data;
     /// a release build there finds it. True when this PC is the developer's. Nothing about the PC or the user goes in the file.
     /// </summary>
     public static bool DevPc(string marker, bool devBuild)
@@ -285,8 +285,8 @@ public static class Telemetry
             _st.Counts["updfrom_" + from] = _st.Counts.GetValueOrDefault("updfrom_" + from) + 1;
         _st.LastApp = appNow;
         if (NewId(_st)) Save(newDay: true);
-        // 10 nov. (dashboard audit, P4): a release on a PC where the development build ran is the developer's, so it counts as Mine
-        // (the dashboard showed 46 of 49 matches from the developer's second PC, a release install with its own ID)
+        // A release on a PC where the development build ran is the developer's, so it counts as Mine
+        // (otherwise a developer's release install, with its own ID, counted as a user)
         if (DevPc(DevPcFile, Dev) && !_st.Mine) { _st.Mine = true; Save(); }
         if (!_hooked)
         {
@@ -300,7 +300,7 @@ public static class Telemetry
             _live.Tick += (_, _) => { if (_live.Interval != TimeSpan.FromMinutes(5)) _live.Interval = TimeSpan.FromMinutes(5); _ = SendLive(); };
             Log.Added += e => { if (e.Level == LogLevel.Error) Count("log_error"); };
             if (Application.Current != null) Application.Current.Exit += (_, _) => SendAtExit();
-            // Nov. 2026 (audit D1, D5): before, a report went out only at the start, on a new UTC day and at close (and at close only
+            // Before, a report went out only at the start, on a new UTC day and at close (and at close only
             // 10 minutes after the last), so an app left in the tray for hours was counted with 1 minute. Now: every 30 minutes when
             // something is new (Periodic), before the PC sleeps and when Windows signs out or shuts down. The dev build does the same.
             _tick = new DispatcherTimer { Interval = TimeSpan.FromMinutes(5) };
@@ -347,7 +347,7 @@ public static class Telemetry
     }
 
     /// <summary>
-    /// Beta.13 (the owner's 1.png: the dots on Accounts were off): the heat map's row is now in the page's content, not in the window.
+    /// Beta.13 (the dots on Accounts were off): the heat map's row is now in the page's content, not in the window.
     /// Rows of <see cref="RowPx"/> from the top of the window with the scroll of the page added, the same 24 columns as before. The
     /// cell starts with "s", so the Worker and the dashboard never mix it with the old window grid that beta.12 and before still send.
     /// </summary>
@@ -355,7 +355,7 @@ public static class Telemetry
 
     /// <summary>
     /// The side bar of today's window (MainWindow.xaml, SideColumn: 104 layout units; the zoom is taken off before, in HeatClick).
-    /// Second audit, F7: the page grid started at 80, so a click at x = 96 on the side bar counted on the page's first
+    /// The page grid started at 80, so a click at x = 96 on the side bar counted on the page's first
     /// column. The dashboard's ui-map.js starts the grid at the same X0. <see cref="SideBar"/> stays the old window grid's.
     /// </summary>
     public const double PageSideBar = 104;
@@ -429,7 +429,7 @@ public static class Telemetry
         if (!Counts(active, _activatedAt, now, overlay)) return null;
         // a dropdown's open list is a popup of its own, not the page under it
         if (source is Visual v && !ReferenceEquals(v, root) && !root.IsAncestorOf(v)) return null;
-        // 28 Nov: on a big window the content is zoomed (MainWindow.ZoomFor); the rows, the sidebar and the scroll are in the
+        // On a big window the content is zoomed (MainWindow.ZoomFor); the rows, the sidebar and the scroll are in the
         // layout's units, so the click and the width go back to them and a click lands in the same cell at any zoom
         var z = ZoomOf(root);
         double x = p.X / z, width = root.ActualWidth / z;
@@ -438,7 +438,7 @@ public static class Telemetry
     }
 
     /// <summary>
-    /// 1.1.1 (the owner, 29 Nov: "the heat map marks the wrong place because the app grows, with accounts and in Settings"): a
+    /// 1.1.1 (the heat map marked the wrong place because the page grows with accounts and in Settings): a
     /// page cell is the height in the page, and the dashboard's capture is the demo's page. With 30 accounts, or a longer list of
     /// flags in Settings, or a narrower window, what is above the click is taller than in the capture and the dot lands lower, on
     /// something else. So a click on a button counts on the button: "b" + its Click handler (as the buttons list, without _Click)
@@ -568,7 +568,7 @@ public static class Telemetry
     public static void Activated() => _activatedAt = DateTime.UtcNow;
 
     /// <summary>
-    /// A click that counts on the heat map: the window has the focus and wasn't brought to the front by this click. 3 nov.: false
+    /// A click that counts on the heat map: the window has the focus and wasn't brought to the front by this click. False
     /// rage clicks came from clicks back into the app from a game or another window (Alt+Tab, the app behind).
     /// </summary>
     public static bool Counts(bool active, DateTime activatedAt, DateTime now, bool overlay = false) =>
@@ -641,7 +641,7 @@ public static class Telemetry
             (string screen, bool cs2, bool prot, bool tray) = _liveNow();
             // the daily report's minutes with CS2 open and with protection on, and CS2 starts, from this 5-minute signal
             if (cs2 && !_cs2Was) Count("cs2_start");
-            // 10 nov. (P7): 5 minutes only when the signal before (5 minutes ago) saw it too; the first one, 30 s after the start,
+            // 5 minutes only when the signal before (5 minutes ago) saw it too; the first one, 30 s after the start,
             // added 5 minutes to a session of 1
             if (LiveMinutes(_cs2Was, cs2) is int mc and > 0) Count("min_cs2", mc);
             if (LiveMinutes(_protWas, prot) is int mp and > 0) Count("min_prot", mp);
@@ -666,7 +666,7 @@ public static class Telemetry
     /// <summary>Delete my stats' body (Forget): only the ID and the version.</summary>
     public static string ForgetBody(string id) => JsonSerializer.Serialize(new { v = 1, id, app = Updater.Clean(AppInfo.Version.Split('+')[0]) });
 
-    // ------------------------------------------------------------------ beta.9 part 2: matches, sessions, scroll, environment
+    // ------------------------------------------------------------------ Matches, sessions, scroll, environment
 
     /// <summary>Bands for one CS2 match (NetReport), so no number can tie reports together. Same names as worker/stats BANDS.</summary>
     public static string PingBand(int v) => v < 30 ? "lt30" : v < 50 ? "30_50" : v < 80 ? "50_80" : v < 120 ? "80_120" : "gt120";
@@ -676,13 +676,13 @@ public static class Telemetry
     public static string SessionBand(TimeSpan t) => t.TotalMinutes < 5 ? "lt5" : t.TotalMinutes < 15 ? "5_15" : t.TotalMinutes < 30 ? "15_30" : t.TotalMinutes < 60 ? "30_60" : t.TotalMinutes < 120 ? "1_2h" : "gt2h";
     public static string StartupBand(TimeSpan t) => t.TotalSeconds < 1 ? "lt1" : t.TotalSeconds < 2 ? "1_2" : t.TotalSeconds < 4 ? "2_4" : t.TotalSeconds < 8 ? "4_8" : "gt8";
     public static string ProtectedBand(TimeSpan t) => t.TotalSeconds < 10 ? "lt10" : t.TotalSeconds < 30 ? "10_30" : t.TotalSeconds < 60 ? "30_60" : t.TotalSeconds < 180 ? "1_3m" : "gt3m";
-    /// <summary>1.1.0 (G4): minutes from the first start to the first region rule, in bands: under 2, 2 to 10, 10 to 30, 30 to 120, more.</summary>
+    /// <summary>Minutes from the first start to the first region rule, in bands: under 2, 2 to 10, 10 to 30, 30 to 120, more.</summary>
     public static string RegionBand(TimeSpan t) => t.TotalMinutes < 2 ? "lt2" : t.TotalMinutes < 10 ? "2_10" : t.TotalMinutes < 30 ? "10_30" : t.TotalMinutes < 120 ? "30_120" : "gt120";
     /// <summary>How far down a screen was scrolled (0 top, 1 bottom), in bands of 25%.</summary>
     public static string ScrollBand(double f) => f >= 0.99 ? "100" : f >= 0.75 ? "75" : f >= 0.5 ? "50" : f >= 0.25 ? "25" : "0";
 
     /// <summary>The counters for one match: Valve or community, lagged or not, and its numbers in bands. Never the server or the time.</summary>
-    /// <remarks>10 nov. (dashboard audit, P8): <paramref name="home"/> is a match on the home connection (No phone, or protection off). It still
+    /// <remarks><paramref name="home"/> is a match on the home connection (No phone, or protection off). It still
     /// counts as a match, with m_home beside it, but without the lag and the bands: those are the phone's numbers on the dashboard.</remarks>
     public static List<string> MatchCounts(NetReport r, bool valve, bool home = false)
     {
@@ -766,8 +766,8 @@ public static class Telemetry
     static readonly Regex RegionCodeShape = new("^[a-z]{3,4}[0-9]?$", RegexOptions.Compiled);
 
     /// <summary>
-    /// A region's Valve code for the stats: its shortest pop code ("fra" for Frankfurt's "fra" and "dfra"), or null. Nov. 2026
-    /// (audit D4): the app sent the Regions page's ids ("frankfurt-germany"), which the server refuses, so no region ever arrived.
+    /// A region's Valve code for the stats: its shortest pop code ("fra" for Frankfurt's "fra" and "dfra"), or null.
+    /// Before, the app sent the Regions page's ids ("frankfurt-germany"), which the server refuses, so no region ever arrived.
     /// </summary>
     public static string RegionCode(RegionInfo r) =>
         r?.Codes?.Where(c => c != null && RegionCodeShape.IsMatch(c)).OrderBy(c => c.Length).ThenBy(c => c, StringComparer.Ordinal).FirstOrDefault();
@@ -780,7 +780,7 @@ public static class Telemetry
         return regions.Where(r => r != null && blocked.Contains(r.Id)).Select(RegionCode).Where(c => c != null).Distinct().ToList();
     }
 
-    // ------------------------------------------------------------------ Nov. 2026: how the phone was connected
+    // ------------------------------------------------------------------ How the phone was connected
 
     static readonly string[] LinkRank = { "none", "other", "hotspot", "usb" };
     /// <summary>The better of two phone links (usb, then hotspot, other, none); an unknown one never wins.</summary>
@@ -830,7 +830,7 @@ public static class Telemetry
     }
 
     /// <summary>
-    /// 1.1.0 (G4): the first start of this install, with the stats on (MainWindow, where first_start is counted). Keeps the time the
+    /// The first start of this install, with the stats on (MainWindow, where first_start is counted). Keeps the time the
     /// exe started, so the first region rule can say how long it took (<see cref="RegionRule"/>). Once: a later start changes nothing.
     /// </summary>
     public static void FirstRunNow()
@@ -841,7 +841,7 @@ public static class Telemetry
     }
 
     /// <summary>
-    /// 1.1.0 (G4): a region rule was written (Regions, any game). The first one after a first start with the stats on counts tr_ and
+    /// A region rule was written (Regions, any game). The first one after a first start with the stats on counts tr_ and
     /// its band of minutes since that start, once for the install (telemetry.json keeps that it was sent). An install from before
     /// 1.1.0, or one whose stats were off at its first start or before its first rule, sends nothing.
     /// </summary>
@@ -932,7 +932,7 @@ public static class Telemetry
 
     /// <summary>
     /// The days active with today in them, the last 7, as a new list (<paramref name="days"/> isn't changed). Each send marks today
-    /// first; See what is sent uses the same list without saving it (second audit of 1.1.0, D12: in the first minutes after midnight
+    /// first; See what is sent uses the same list without saving it (in the first minutes after midnight
     /// UTC the preview counted one day less than the report that went out).
     /// </summary>
     public static List<string> ActiveWith(IEnumerable<string> days, DateTime utcNow)
@@ -946,7 +946,7 @@ public static class Telemetry
     // The environment: once a day, in its own report with no ID (worker/stats /v1/env keeps only counts per day)
     static PhoneInfo _phoneEnv;
     static Func<(double Width, double Scale)> _window;
-    /// <summary>The phone for the day's environment report, only while stats are on (audit 26 nov., A15).</summary>
+    /// <summary>The phone for the day's environment report, only while stats are on.</summary>
     public static void Phone(PhoneInfo p) { if (_on && p?.Ready == true) _phoneEnv = p; }
     public static void WindowFrom(Func<(double, double)> w) => _window = w;
 
@@ -1026,17 +1026,17 @@ public static class Telemetry
             NewId(_st);
             _st.Clicks.Clear(); _st.Counts.Clear(); _st.Errors.Clear(); _st.Heat.Clear(); _st.Screens.Clear(); _st.Paths.Clear(); _st.Active?.Clear();
             _st.Minutes = 0;
-            // Nov. 2026: nothing from the old ID's reports carries on (the best link seen, the extras already sent today)
+            // Nothing from the old ID's reports carries on (the best link seen, the extras already sent today)
             _st.BestLink = null; _st.ExtrasDay = null; _st.ExtrasSig = null;
             _st.FirstDay = DateTime.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-            // Audit 29 Nov. (S8): the new ID only counts once telemetry.json says it; until then nothing is sent (IdUnsaved)
+            // The new ID only counts once telemetry.json says it; until then nothing is sent (IdUnsaved)
             _idUnsaved = true;
             SaveNewId();
         }
         return true;
     }
 
-    // Audit 29 Nov. (S8): Delete my stats made a new ID that telemetry.json doesn't hold yet. A start now would read the old ID back
+    // Delete my stats made a new ID that telemetry.json doesn't hold yet. A start now would read the old ID back
     // and send under it again, so nothing is sent until a save of the new one reads back.
     static bool _idUnsaved;
 
@@ -1157,7 +1157,7 @@ public static class Telemetry
 
     /// <summary>The server's limit: one report per install every 10 minutes, and one more inside them marked exit.</summary>
     public static readonly TimeSpan Gap = TimeSpan.FromMinutes(10);
-    /// <summary>Nov. 2026: how often a report goes out while the app is open (and something is new).</summary>
+    /// <summary>How often a report goes out while the app is open (and something is new).</summary>
     public static readonly TimeSpan Every = TimeSpan.FromMinutes(30);
 
     /// <summary>
@@ -1170,7 +1170,7 @@ public static class Telemetry
 
     /// <summary>
     /// At close, sleep or sign-out: a normal report 10 minutes or more after the last, or one marked exit inside them (the server takes
-    /// one), so a 5-minute session isn't lost (audit D5). Nothing when nothing is new.
+    /// one), so a 5-minute session isn't lost. Nothing when nothing is new.
     /// </summary>
     public static (bool Go, bool Exit) AtClose(DateTime lastSentUtc, DateTime nowUtc, double minutes, int clicks, int counts)
     {
@@ -1183,7 +1183,7 @@ public static class Telemetry
     public const int MaxMinutes = 24 * 60;
 
     /// <summary>
-    /// Nov. 2026 (audit D12): what one report takes, under the server's caps (150 buttons, 100 counters, 30 errors, 300 heat cells,
+    /// What one report takes, under the server's caps (150 buttons, 100 counters, 30 errors, 300 heat cells,
     /// 16 KB), so the server never cuts what the app then takes as sent. The rest waits for the next report.
     /// </summary>
     public const int MaxClicks = 140, MaxCounts = 90, MaxErrors = 30, MaxHeat = 250, MaxBody = 14_000;
@@ -1232,7 +1232,7 @@ public static class Telemetry
         return body;
     }
 
-    /// <summary>The list sizes, regions, settings, age, days active and data band: sent on a new UTC day or when they changed (audit D6).</summary>
+    /// <summary>The list sizes, regions, settings, age, days active and data band: sent on a new UTC day or when they changed.</summary>
     public static bool ExtrasDue(string lastDay, string lastSig, string today, string sig) => lastDay != today || lastSig != sig;
 
     /// <summary>
@@ -1280,7 +1280,7 @@ public static class Telemetry
 
     /// <summary>
     /// The report from what is waiting in <paramref name="st"/> (read only: nothing in it changes), the window's
-    /// <paramref name="input"/>, the minutes and the minutes per screen. Build sends it; See what is sent shows it (G2), so what
+    /// <paramref name="input"/>, the minutes and the minutes per screen. Build sends it; See what is sent shows it, so what
     /// Settings shows is made by the same code that makes what goes out.
     /// </summary>
     /// <param name="active">The days active to count, when not st.Active (the preview's, with today marked as a send marks it).</param>
@@ -1322,7 +1322,7 @@ public static class Telemetry
         return new Snapshot(body, r.Clicks, sentCounts, r.Errors, r.Minutes, r.Heat, r.Screens, r.Paths, extras ? today : null, extras ? sig : null);
     }
 
-    /// <summary>What Settings > Privacy > See what is sent shows (G2): each body as it would go now, and when the last report went.</summary>
+    /// <summary>What Settings > Privacy > See what is sent shows: each body as it would go now, and when the last report went.</summary>
     /// <param name="On">The stats are on (off: nothing goes, these are what would).</param>
     /// <param name="Report">The report (20 s after the start, every 30 minutes when something is new, before sleep and at close).</param>
     /// <param name="Live">The 5-minute signal.</param>
@@ -1331,7 +1331,7 @@ public static class Telemetry
     public sealed record Preview(bool On, string Report, string Live, string Env, DateTime? LastSent);
 
     /// <summary>
-    /// G2 (28 Nov.): the next sends as they would go out now, made by the same code as the real ones (Compose, LiveBody, EnvBody), and
+    /// The next sends as they would go out now, made by the same code as the real ones (Compose, LiveBody, EnvBody), and
     /// nothing changes: nothing is saved, counted, marked sent or sent. With the stats off, from what telemetry.json keeps (off counts
     /// nothing new) and the window as it is now. Null before the notice was answered, in the demo and in the recording build.
     /// </summary>
@@ -1352,7 +1352,7 @@ public static class Telemetry
             var minutes = Math.Min(MaxMinutes, st.Minutes + (on && _since != default ? (now - _since).TotalMinutes : 0));
             var screens = new Dictionary<string, double>(st.Screens ?? new());
             if (on && _visible && _screen != null && _screenSince != default) screens[_screen] = screens.GetValueOrDefault(_screen) + (now - _screenSince).TotalMinutes;
-            // D12: a send marks today active before it composes; the preview counts the same days, on a copy
+            // A send marks today active before it composes; the preview counts the same days, on a copy
             var report = Compose(st, input, false, minutes, screens, now, ActiveWith(st.Active, now)).Body;
             var dev = Dev || st.Mine;
             var liveBody = LiveBody(st.Id, input.Mode, input.Link, live.screen, live.cs2, live.prot, live.tray, dev);
@@ -1390,7 +1390,7 @@ public static class Telemetry
     {
         url ??= Url;
         if (!_on && !always) return false;   // turned off (or handed over): nothing goes out, whichever path asked
-        if (_idUnsaved && !always && !SaveNewId()) return false;   // S8: the new ID isn't on the disk yet (tried again each time)
+        if (_idUnsaved && !always && !SaveNewId()) return false;   // the new ID isn't on the disk yet (tried again each time)
         if (TestSend != null) return await TestSend(url, body).ConfigureAwait(false);
         using var http = new HttpClient { Timeout = timeout };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.Name);
@@ -1535,7 +1535,7 @@ public static class Telemetry
     }
 
     /// <summary>
-    /// Beta.13 (the owner's diagnostics of 7 nov.): Update starts the new copy and only then closes, so the new copy read
+    /// Beta.13: Update starts the new copy and only then closes, so the new copy read
     /// telemetry.json before the old one had sent and saved it, and upd_accepted (and fs_) arrived twice. Update calls this first:
     /// the close's report goes and is saved now, and then this copy stops counting and saving (HandOver), so it never writes over
     /// what the new copy saves. A report already on its way from the timer is waited for (3 s at most), so its save comes first too.

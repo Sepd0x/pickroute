@@ -1,4 +1,4 @@
-// Nov. 2026 (the owner's 24 Nov. review): the funnel and the activation only counted the phone, but most players only use the Regions
+// The funnel and the activation used to count only the phone, but most players only use the Regions
 // page. Two doors now (phone, regions), the first start's question is shown, "played" no longer contradicts "matches" and a link
 // of none is information, not a warning. Run with the rest: node --test "worker/stats/test/*.test.mjs"
 import { test } from 'node:test';
@@ -64,7 +64,7 @@ test('doors: regions picked after day 0 still count within the first 7 days', as
   assert.equal(A.regions.n, 1); assert.equal(A.activated, 1);
 });
 
-// A closed cohort (first day 9 days ago, 5 installs: the owner's page needs 5 to use the closed week)
+// A closed cohort (first day 9 days ago, 5 installs: the dashboard page needs 5 to use the closed week)
 const closed = () => seed([
   [9, 1, 'none', { first_start: 1, regions_blocked: 2, m_valve: 1 }],
   [9, 2, 'usb', { first_start: 1, tp_1: 1, min_prot: 5, m_comm: 1 }],
@@ -91,7 +91,7 @@ test('doors: the brief says how many saw the question, and measured false when n
   assert.deepEqual([b1.funnel.doors.shown, b1.funnel.doors.regions, b1.funnel.doors.phone, b1.funnel.doors.tour, b1.funnel.doors.later], [4, 1, 1, 1, 1]);
 });
 
-test('owner page: the journey shows both doors and "played" counts people, not matches', async () => {
+test('dashboard page: the journey shows both doors and "played" counts people, not matches', async () => {
   const H = buildHome({ B: await brief(closed()), G: null, L: null });
   const by = Object.fromEntries(H.journey.steps.map((s) => [s.id, s]));
   assert.equal(by.regions.n, 2); assert.equal(by.played.n, 2);
@@ -101,7 +101,7 @@ test('owner page: the journey shows both doors and "played" counts people, not m
   assert.notEqual(m.label, by.played.label);
 });
 
-test('owner page: the first start question is a sentence when installs sent it, nothing otherwise', async () => {
+test('dashboard page: the first start question is a sentence when installs sent it, nothing otherwise', async () => {
   const H0 = buildHome({ B: await brief(closed()), G: null, L: null });
   assert.equal(H0.journey.doors, null);
   // Four installs sent the question 7 to 13 days ago

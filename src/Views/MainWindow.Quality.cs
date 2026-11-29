@@ -70,7 +70,7 @@ public partial class MainWindow
             if (_s.WholePcBeforeWeak != null) RestoreWholePc();
             else Toast(Loc.F("Mobile connection is fine again: {0}.", q.Text), true);
         }
-        // Audit 26 nov. (V5): after Change IP or a new start the level starts again from Unknown, so "back from Bad" never came and
+        // After Change IP or a new start the level starts again from Unknown, so "back from Bad" never came and
         // Whole PC, dropped for a weak link, stayed off until CS2 closed. A first sample that isn't weak brings it back too.
         else if (WholePcBack(before, _qualityLevel, _s.WholePcBeforeWeak != null))
         {
@@ -121,7 +121,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// What the toast says when the mode comes back (27 nov., audit C28: it said "Whole PC is back on" for Whole PC while CS2 is open,
+    /// What the toast says when the mode comes back (it said "Whole PC is back on" for Whole PC while CS2 is open,
     /// which with CS2 closed still sends only the game's servers through the phone until CS2 opens).
     /// </summary>
     public static string WholePcBackText(string back) => back == "all"

@@ -6,11 +6,10 @@ using System.Runtime.CompilerServices;
 using SRT;
 using SRT.Core;
 
-// 29 nov., a segunda auditoria externa ao que mudou depois da primeira (rotas do Guard, regra das regiões, bandeja, Ping under),
-// um teste por achado, cada um falhava antes da correção: F1 o Guard desligado só apaga as rotas do owned.json; F2 a limpeza só se
-// dá por feita com a tabela lida e as rotas fora; F3 a regra nunca deixa a última região permitida sem relays; F4 a página e a
-// bandeja dizem que a regra é a da lista anterior; F5 o Ping under recusa números de outra ligação; F6 um segundo Closest 3 da
-// bandeja espera a medição do primeiro; F7 o mapa de cliques começa nos 104 da barra lateral.
+// Rotas do Guard, regra das regiões, bandeja e Ping under, um teste por correção, cada um falhava antes dela: o Guard desligado só
+// apaga as rotas do owned.json; a limpeza só se dá por feita com a tabela lida e as rotas fora; a regra nunca deixa a última região
+// permitida sem relays; a página e a bandeja dizem que a regra é a da lista anterior; o Ping under recusa números de outra ligação;
+// um segundo Closest 3 da bandeja espera a medição do primeiro; o mapa de cliques começa nos 104 da barra lateral.
 // Os campos novos leem-se por reflexão, para o ficheiro compilar também no código de antes (e aí falhar).
 static class RotasRegioesTests
 {
@@ -44,7 +43,7 @@ static class RotasRegioesTests
         return file;
     }
 
-    // ---------------- F1 e F2: o Guard com a parte do telemóvel desligada (o No phone e a proteção desligada)
+    // ---------------- O Guard com a parte do telemóvel desligada (o No phone e a proteção desligada)
     static async Task GuardF1F2(Action<string, bool, string> check)
     {
         var phone = new Adapter { Index = 7, Name = "Phone", Id = "{phone}", Up = true, IsPhone = true, LocalIp = "192.168.42.47", Gateway = "192.168.42.129" };
@@ -60,19 +59,19 @@ static class RotasRegioesTests
             .Invoke(g, new object?[] { s, new List<string> { "203.0.113.50" }, adapters, null, "Windows Firewall is off (test).", false, "home", Distrust.None })!;
         string? Sig(Guard g) => (string?)Get(g, "_fwSignature");
 
-        // F1: só sai a rota do owned.json
+        // Só sai a rota do owned.json
         var deleted = new List<string>();
         var table = new List<Net.Route> { ours, other, server };
         var g1 = new Guard(OwnedFile(RouteKey.Of(ours).ToString()), Ps, new Guard.RouteTable(() => Task.FromResult(table),
             rt => { deleted.Add(rt.Prefix); return Task.FromResult(new ProcResult(0, "")); }));
         await HomeMode(g1);
-        check("F1: com o telemóvel desligado só sai a rota que o owned.json diz ser da app (nem a de outro programa, nem um servidor que a app não pôs)",
+        check("Guard sem telemóvel: com o telemóvel desligado só sai a rota que o owned.json diz ser da app (nem a de outro programa, nem um servidor que a app não pôs)",
             deleted.SequenceEqual(new[] { "203.0.113.9/32" }) && g1.Owned().Routes.Count == 0, string.Join(", ", deleted));
-        check("F1: o --restore continua a reconhecer as rotas da app pela forma (owned.json perdido)",
+        check("Guard sem telemóvel: o --restore continua a reconhecer as rotas da app pela forma (owned.json perdido)",
             Guard.IsOurs(server, new HashSet<string>(), adapters, -1, new HashSet<string> { "203.0.113.50" })
             && Body(Repo("src", "Core", "Network", "Guard.cs"), "public Task<string> RestoreAll(").Contains("await DeleteOurs(routes, adapters, _ => true, set);"), "");
 
-        // F2: a tabela por ler não é "as rotas saíram"
+        // A tabela por ler não é "as rotas saíram"
         var lists = 0;
         List<Net.Route>? now = null;
         var refuse = false;
@@ -86,21 +85,21 @@ static class RotasRegioesTests
             await HomeMode(g2);
             var afterNull = Sig(g2);
             await HomeMode(g2);   // logo a seguir: espera o minuto, não lê a tabela outra vez
-            check("F2: com a tabela por ler a limpeza não se dá por feita e tenta-se outra vez daqui a um minuto (o Log diz uma vez)",
+            check("Guard sem telemóvel: com a tabela por ler a limpeza não se dá por feita e tenta-se outra vez daqui a um minuto (o Log diz uma vez)",
                 afterNull == null && lists == 1 && (DateTime)Get(g2, "_homeRetryAt")! > DateTime.Now && warned.Count == 1, $"{afterNull} {lists} {warned.Count}");
             // o Windows recusa apagar a rota: continua por fazer
             now = new List<Net.Route> { ours };
             refuse = true;
             Set(g2, "_homeRetryAt", default(DateTime));
             await HomeMode(g2);
-            check("F2: uma rota que o Windows não apagou também deixa a limpeza por fazer (e a rota continua da app)",
+            check("Guard sem telemóvel: uma rota que o Windows não apagou também deixa a limpeza por fazer (e a rota continua da app)",
                 Sig(g2) == null && lists == 2 && g2.Owned().Routes.Contains(RouteKey.Of(ours).ToString()), $"{Sig(g2)} {lists}");
             refuse = false;
             Set(g2, "_homeRetryAt", default(DateTime));
             await HomeMode(g2);
             var done = Sig(g2);
             await HomeMode(g2);
-            check("F2: com a tabela lida e a rota fora, fica feita e não se repete", done == "home|fw-off" && lists == 3 && g2.Owned().Routes.Count == 0
+            check("Guard sem telemóvel: com a tabela lida e a rota fora, fica feita e não se repete", done == "home|fw-off" && lists == 3 && g2.Owned().Routes.Count == 0
                 && (DateTime)Get(g2, "_homeRetryAt")! == default, $"{done} {lists}");
         }
         finally { Log.Added -= Warn; }
@@ -114,33 +113,33 @@ static class RotasRegioesTests
         return end < 0 ? src[at..] : src[at..end];
     }
 
-    // ---------------- F3: duas cidades com o mesmo IPv4 (portas diferentes)
+    // ---------------- Duas cidades com o mesmo IPv4 (portas diferentes)
     static void F3(Action<string, bool, string> check)
     {
         RegionInfo R(string id, params string[] ips) => new(id, id, id, "PT", "Europe", new[] { id }, ips);
         var shared = new List<RegionInfo> { R("fra", "198.51.100.1"), R("par", "198.51.100.1") };
-        check("F3: deixar ligada só uma cidade cujo relay uma bloqueada também tem bloqueia todas (recusa-se)",
+        check("Regra das regiões: deixar ligada só uma cidade cujo relay uma bloqueada também tem bloqueia todas (recusa-se)",
             Regions.BlocksAll(shared, new[] { "par" }) && Regions.AllowedIps(shared, new[] { "par" }).Count == 0, "");
         var own = new List<RegionInfo> { R("fra", "198.51.100.1", "198.51.100.2"), R("par", "198.51.100.1") };
-        check("F3: com um relay só dela fica um destino aberto, e isso é permitido",
+        check("Regra das regiões: com um relay só dela fica um destino aberto, e isso é permitido",
             !Regions.BlocksAll(own, new[] { "par" }) && Regions.AllowedIps(own, new[] { "par" }).SequenceEqual(new[] { "198.51.100.2" }), "");
-        check("F3: nada bloqueado nunca é bloquear tudo", !Regions.BlocksAll(shared, Array.Empty<string>()), "");
+        check("Regra das regiões: nada bloqueado nunca é bloquear tudo", !Regions.BlocksAll(shared, Array.Empty<string>()), "");
     }
 
-    // ---------------- F7: o mapa de cliques começa na coluna de 104 da janela
+    // ---------------- O mapa de cliques começa na coluna de 104 da janela
     static void F7(Action<string, bool, string> check)
     {
         var side = typeof(Telemetry).GetField("PageSideBar")?.GetValue(null);
-        check("F7: um clique na barra lateral (x = 96, e a 120 com o zoom a 1,25) não conta na página",
+        check("Mapa de cliques: um clique na barra lateral (x = 96, e a 120 com o zoom a 1,25) não conta na página",
             Telemetry.PageCell(96, 10, 1240) == null && Telemetry.PageCell(120 / 1.25, 10, 1240 / 1.25) == null && Telemetry.PageCell(104, 10, 1240) == "s0,0",
             Telemetry.PageCell(96, 10, 1240) ?? "null");
-        check("F7: a app, a janela e o dashboard usam o mesmo limite (104)", side is 104.0
+        check("Mapa de cliques: a app, a janela e o dashboard usam o mesmo limite (104)", side is 104.0
             && Repo("src", "MainWindow.xaml").Contains("<ColumnDefinition x:Name=\"SideColumn\" Width=\"104\"/>")
             && Repo("worker", "stats", "dashboard", "ui-map.js").Contains("W: 1240, H: 800, X0: 104,")
             && Repo("worker", "stats", "src", "assets.js").Contains("W: 1240, H: 800, X0: 104,"), side?.ToString() ?? "null");
     }
 
-    // ---------------- F4, F5 e F6: a janela sem o construtor (como a Auditoria2Tests)
+    // ---------------- A janela sem o construtor (como a Auditoria2Tests)
     static void Janela(Action<string, bool, string> check)
     {
         var stateType = typeof(MainWindow).GetNestedType("RegionGameState", BindingFlags.NonPublic)!;
@@ -159,7 +158,7 @@ static class RotasRegioesTests
         var phone = new Adapter { Index = 7, Up = true, IsPhone = true, LocalIp = "192.168.42.47", Gateway = "192.168.42.129" };
         var wifi = new Adapter { Index = 18, Up = true, IsWifi = true, LocalIp = "192.0.2.10", Gateway = "192.0.2.1" };
 
-        // ---------------- F5: medido com o telemóvel como única rede, de volta ao Wi-Fi de casa com a proteção desligada
+        // ---------------- Medido com o telemóvel como única rede, de volta ao Wi-Fi de casa com a proteção desligada
         bool Under(string? pingedVia, Settings s)
         {
             var w = Window(s);
@@ -174,19 +173,19 @@ static class RotasRegioesTests
         }
         var s5 = new Settings();
         var otherLink = Under("7|192.168.42.47", s5);
-        check("F5: o Ping under recusa números medidos noutra ligação (o telemóvel), mesmo sem o telemóvel nos dois lados",
+        check("Ping under: o Ping under recusa números medidos noutra ligação (o telemóvel), mesmo sem o telemóvel nos dois lados",
             !otherLink && s5.BlockedRegions.Count == 0, string.Join(",", s5.BlockedRegions));
         bool Link(bool any, string? then, string now) => typeof(MainWindow).GetMethod("OtherLink") is { } m && (bool)m.Invoke(null, new object?[] { any, then, now })!;
         var s5b = new Settings();
         var sameLink = Under("18|192.0.2.10", s5b);
-        check("F5: na mesma ligação aplica como antes", sameLink && s5b.BlockedRegions.SequenceEqual(new[] { "lis", "mad" }), string.Join(",", s5b.BlockedRegions));
-        check("F5: as duas medições guardam a ligação, e o Closest 3 lê a mesma regra",
+        check("Ping under: na mesma ligação aplica como antes", sameLink && s5b.BlockedRegions.SequenceEqual(new[] { "lis", "mad" }), string.Join(",", s5b.BlockedRegions));
+        check("Ping under: as duas medições guardam a ligação, e o Closest 3 lê a mesma regra",
             Link(true, "7|a", "18|b") && !Link(true, "18|b", "18|b") && !Link(false, "7|a", "18|b") && !Link(true, null, "18|b")
             && Body(Repo("src", "Views", "MainWindow.Regions.cs"), "async Task PingRegions(").Contains("state.PingedVia = via;")
             && Body(Repo("src", "Views", "MainWindow.RegionTest.cs"), "async Task TestRegions(").Contains("state.PingedVia = via;")
             && Repo("src", "Views", "MainWindow.Regions.cs").Contains("bool Stale() => RoundStale(state);"), "");
 
-        // ---------------- F6: Closest 3 da bandeja a medir, e outro Closest 3 antes de a medição acabar
+        // ---------------- Closest 3 da bandeja a medir, e outro Closest 3 antes de a medição acabar
         var s6 = new Settings();
         var w6 = Window(s6);
         Set(w6, "_demo", true);
@@ -207,10 +206,10 @@ static class RotasRegioesTests
         Field(st6, "Pinging", false);
         running.SetResult();
         var applied = Try(() => t6.GetAwaiter().GetResult());
-        check("F6: o segundo Closest 3 espera a medição em curso e aplica-se (fica a mais longe bloqueada)", hasDone && waited && applied
+        check("Closest 3: o segundo Closest 3 espera a medição em curso e aplica-se (fica a mais longe bloqueada)", hasDone && waited && applied
             && s6.BlockedRegions.SequenceEqual(new[] { "mad" }), $"{hasDone} {waited} {applied} {string.Join(",", s6.BlockedRegions)}");
 
-        // ---------------- F4: A permitida e B bloqueada; a Valve tira A e muda o IP de B
+        // ---------------- A permitida e B bloqueada; a Valve tira A e muda o IP de B
         var s4 = new Settings { BlockedRegions = new() { "fra", "par" }, RegionsRevision = 1 };
         var w4 = Window(s4);
         Set(w4, "_regionGate", new SemaphoreSlim(1));
@@ -220,12 +219,12 @@ static class RotasRegioesTests
         var old = Get(st4, "OldRule") is true;
         var line = Try(() => (string)typeof(MainWindow).GetMethod("TrayRegionLine")!.Invoke(null, new object[] { 1, 1, false, false, false, true })!
             == "Valve's list has none of the regions left on: the rule is still the previous list's");
-        check("F4: a regra que ficou é marcada como a da lista anterior, e a bandeja e a página dizem-no em vez de \"0 de 1\"", old && line
+        check("Lista anterior: a regra que ficou é marcada como a da lista anterior, e a bandeja e a página dizem-no em vez de \"0 de 1\"", old && line
             && Repo("src", "Views", "MainWindow.Tray.cs").Contains("st.Loading || !_regionRulesReady && !_demo, st.OldRule),")
             && Repo("src", "Views", "MainWindow.Regions.cs").Contains("RegionsTitle(on, total, state.Error != null, state.NoGame, state.OldRule)"), $"{old} {line}");
-        check("F4: sem a marca a linha é a de sempre", MainWindow.TrayRegionLine(1, 1, false, false, false) == "CS2 can play in 0 of 1 regions", "");
+        check("Lista anterior: sem a marca a linha é a de sempre", MainWindow.TrayRegionLine(1, 1, false, false, false) == "CS2 can play in 0 of 1 regions", "");
         var key = "\"Valve's list has none of the regions left on: the rule is still the previous list's\":";
-        check("F4: o texto nas cinco línguas", new[] { "pt-BR", "es", "ru", "tr" }.All(l => Repo("src", "Lang", l + ".json").Contains(key)), "");
-        check("F4: a marca sai quando a regra volta a escrever-se", Body(Repo("src", "Views", "MainWindow.Regions.cs"), "async Task ApplyRegions(").Contains("state.OldRule = false;"), "");
+        check("Lista anterior: o texto nas cinco línguas", new[] { "pt-BR", "es", "ru", "tr" }.All(l => Repo("src", "Lang", l + ".json").Contains(key)), "");
+        check("Lista anterior: a marca sai quando a regra volta a escrever-se", Body(Repo("src", "Views", "MainWindow.Regions.cs"), "async Task ApplyRegions(").Contains("state.OldRule = false;"), "");
     }
 }

@@ -3,12 +3,12 @@ using System.IO;
 using System.Reflection;
 using SRT;
 
-// 29 nov., o dono a jogar com a 1.1.0: "meti apenas servers de Madrid e ele não entrou num server de Madrid". A regra estava certa,
+// O ping máximo do CS2 na Regions. Na 1.1.0, só com Madrid permitida, o CS2 não entrava num servidor de Madrid. A regra estava certa,
 // mas o CS2 continua a dar ping às regiões bloqueadas pelos relays permitidos ("dlhr: 38ms via mad (front=16ms, back=22ms)") e, com
 // mm_dedicated_search_maxping=150, o matchmaking pô-lo em Estocolmo por Madrid ("Ping = 64 = 16+48"). O aviso só dava o limite de
 // baixo ("{0} or more"). Agora dá o intervalo: do ping da permitida mais lenta a um abaixo da bloqueada mais perto, como o CS2 a vê;
 // diz quando o intervalo não existe; e fica em aviso quando o ping máximo que o CS2 tem agora está fora.
-// Tudo por reflexão, para o ficheiro compilar também no código de antes (f9fbcda) e aí falhar.
+// Tudo por reflexão, para o ficheiro compilar também no código da 1.1.0 e aí falhar.
 static class RegioesPingMaximoTests
 {
     static Type? T(string n) => typeof(MainWindow).Assembly.GetType("SRT.Core." + n);
@@ -29,7 +29,7 @@ static class RegioesPingMaximoTests
         return arr;
     }
 
-    // A tabela do console.log do dono às 17:16:48 (cortada), e uma mais antiga antes dela: conta a última.
+    // Uma tabela real do console.log às 17:16:48 (cortada), e uma mais antiga antes dela: conta a última.
     const string Console = """
         11/29 16:31:02 Measured RTT to 35 POPs.  mm_dedicated_search_maxping=200
         11/29 16:31:02   mad: 9ms via direct route
@@ -72,7 +72,7 @@ static class RegioesPingMaximoTests
             Try(() => M("Current", 35, at.AddMinutes(5), 150, at) is 35 && M("Current", 35, at, 150, at.AddMinutes(5)) is 150
                 && M("Current", null, null, 150, at) is 150 && M("Current", 35, at, null, null) is 35), "");
 
-        // ---------------- O intervalo, com os números do dono
+        // ---------------- O intervalo, com os números dessa tabela
         // Madrid e Paris permitidas; Londres, Frankfurt e Estocolmo bloqueadas, com o ping direto da app mais alto que o do CS2
         var owner = Regions(("Madrid", new[] { "mad" }, true, 16), ("Paris", new[] { "par" }, true, 32),
             ("London", new[] { "lhr", "dlhr" }, false, 45), ("Frankfurt", new[] { "fra", "dfra" }, false, 44), ("Stockholm", new[] { "sto", "sto2", "dsto" }, false, 70));

@@ -1,6 +1,6 @@
-// 28 Nov. 2026 (package I of publish/plano-28nov): rows with an install ID kept 90 days, not 12 months. The cron deletes at 90 days
+// 1.1.0: rows with an install ID kept 90 days, not 12 months. The cron deletes at 90 days
 // and keeps the counts with no ID; no read with an ID goes past what is kept; an install from before the cleanup never shows as
-// new; the 7 and 30-day numbers are the same before and after the cleanup. And the owner's page gets the month return, the day
+// new; the 7 and 30-day numbers are the same before and after the cleanup. And the dashboard page gets the month return, the day
 // of the first regions and the sessions without a crash.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -67,7 +67,7 @@ test('90 days: the cron deletes the rows with an ID from 90 days back (the 90th 
 test('90 days: the written days (iday) go with them', async () => {
   const DB = world();
   await rollMissing(DB, NOW, 200);
-  // Audit 28 Nov. (7): a day older than the kept ones (keptFrom) is never written to iday at all, the kept ones are
+  // A day older than the kept ones (keptFrom) is never written to iday at all, the kept ones are
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM iday WHERE day < ?').get(keptFrom(NOW)).n, 0);
   assert.ok(DB.raw.prepare('SELECT COUNT(*) n FROM iday WHERE day >= ?').get(keptFrom(NOW)).n > 0);
   await prune(DB, NOW);
@@ -153,7 +153,7 @@ test('90 days: the 90-day view has no period before (null, never 0); 30 days kee
   assert.ok(S90.site.prevViews >= 0, 'the site (no ID) still has its period before');
 });
 
-test('owner page: a month on, the day of the first regions and the sessions without a crash', async () => {
+test('dashboard page: a month on, the day of the first regions and the sessions without a crash', async () => {
   const DB = world();
   // world(): every new install is back on day 8, none on day 30 to 36; 31 of the 61 pick regions on day 0
   const S = await sum(DB, 30);
@@ -176,7 +176,7 @@ test('owner page: a month on, the day of the first regions and the sessions with
   assert.match(H.journey.regionsWhen, /em dias/);
 });
 
-test('owner page: a brief from before (no month, no day of the regions) draws as it did', async () => {
+test('dashboard page: a brief from before (no month, no day of the regions) draws as it did', async () => {
   const B = await briefOf(launch());
   delete B.kpis.retention_d30;
   delete B.funnel.activation.regions.when; delete B.funnel.activation.regions.running_when;

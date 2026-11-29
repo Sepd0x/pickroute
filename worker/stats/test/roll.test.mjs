@@ -1,4 +1,4 @@
-// 15 Nov. 2026 (audit F-01): a day that has ended is read once (src/roll.js), and the summary reads it from there. The proof that
+// A day that has ended is read once (src/roll.js), and the summary reads it from there. The proof that
 // matters: the dashboard's numbers are the same. The summary is worked out both ways, from the report tables and from the written
 // days, over made-up data that has every awkward case (a PC with a dev build and a release build the same day, an excluded PC,
 // automated installs, kept IDs, errors, several reports a day) and over a grid of periods and filters, and the two must be equal.
@@ -68,7 +68,7 @@ const cases = () => {
 };
 const run = async (db, c, rolledTo = null) => JSON.parse(JSON.stringify(await api.summary(db, { ...c, now: NOW, rolledTo })));
 
-test('F-01: the summary from the written days is the same as from the report tables (periods, filters, dev, excluded PC)', async () => {
+test('written days: the summary from the written days is the same as from the report tables (periods, filters, dev, excluded PC)', async () => {
   const DB = seed();
   const ref = [];
   for (const c of cases()) ref.push(await run(DB, c));
@@ -80,7 +80,7 @@ test('F-01: the summary from the written days is the same as from the report tab
   assert.ok(ref.some((s) => s.installs.active > 0 && s.cohortsExact.length) && ref.some((s) => s.errors.length), 'the data has returns, cohorts and errors to compare');
 });
 
-test('F-01: half-written (some days from the written copy, the rest from the tables) is the same too, whatever day it stops at', async () => {
+test('written days: half-written (some days from the written copy, the rest from the tables) is the same too, whatever day it stops at', async () => {
   const DB = seed(20, 25);
   const c = { period: 30, f: ALL, dev: false, exclude: [] };
   const ref = await run(DB, c);
@@ -91,7 +91,7 @@ test('F-01: half-written (some days from the written copy, the rest from the tab
   }
 });
 
-test('F-01: the closed days are not read from the report tables any more (only the rows of the days not written)', async () => {
+test('written days: the closed days are not read from the report tables any more (only the rows of the days not written)', async () => {
   const DB = seed();
   await rollMissing(DB, NOW, 1000);
   const to = await lastRolled(DB);
@@ -118,7 +118,7 @@ test('F-01: the closed days are not read from the report tables any more (only t
   assert.ok(DB.raw.prepare('SELECT COUNT(*) n FROM counts').get().n > 20 * todayRows('counts'));
 });
 
-test('F-01: a day is written when it has ended (10 minutes after midnight), oldest first, never the open day, and again gives the same rows', async () => {
+test('written days: a day is written when it has ended (10 minutes after midnight), oldest first, never the open day, and again gives the same rows', async () => {
   const DB = seed(5, 10);
   const today = ymd(NOW);
   // the first 10 minutes of a day: yesterday may still have a report in flight, so it is not written yet
@@ -139,7 +139,7 @@ test('F-01: a day is written when it has ended (10 minutes after midnight), olde
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM iday WHERE r = 0').get().n, 0);
 });
 
-test('F-01: the copy has no table, a broken row or a failing read: the summary still answers from the report tables, and the Workers make the table', async () => {
+test('written days: the copy has no table, a broken row or a failing read: the summary still answers from the report tables, and the Workers make the table', async () => {
   const DB = seed(6, 12);
   const c = { period: 7, f: ALL, dev: false, exclude: [] };
   const ref = await run(DB, c);
@@ -156,7 +156,7 @@ test('F-01: the copy has no table, a broken row or a failing read: the summary s
   assert.ok(DB2.raw.prepare('SELECT COUNT(*) n FROM iday').get().n > 0);
 });
 
-test('F-01: Delete my stats and the 12-month cleanup remove the written days too, and the summary has no install ID', async () => {
+test('written days: Delete my stats and the 12-month cleanup remove the written days too, and the summary has no install ID', async () => {
   const DB = seed(8, 12);
   await rollMissing(DB, NOW, 99);
   const n = (id) => DB.raw.prepare('SELECT COUNT(*) n FROM iday WHERE id = ?').get(id).n;
@@ -175,14 +175,14 @@ test('F-01: Delete my stats and the 12-month cleanup remove the written days too
   for (let i = 1; i <= 12; i++) assert.ok(!text.includes(ID(i)), `ID ${i}`);
 });
 
-test('F-01: cachedSummary writes a day after working the summary out, the 10-minute cron one and the daily cron two', async () => {
+test('written days: cachedSummary writes a day after working the summary out, the 10-minute cron one and the daily cron two', async () => {
   const DB = seed(10, 8);
   const done = () => DB.raw.prepare('SELECT COUNT(*) n FROM iday_done').get().n;
   await dash.cachedSummary(DB, { period: 7, f: ALL, dev: false, now: NOW, exclude: [] }, NOW);
   assert.equal(done(), 1);
   await dash.cachedSummary(DB, { period: 30, f: ALL, dev: false, now: NOW, exclude: [] }, NOW);
   assert.equal(done(), 2);
-  // 1.1.0 (package U): the 10-minute run also asks GitHub for the release tags: no network in tests
+  // 1.1.0: the 10-minute run also asks GitHub for the release tags: no network in tests
   globalThis.fetch = async () => new Response('{}', { status: 403 });
   await dash.default.scheduled({ cron: '*/10 * * * *', scheduledTime: NOW }, { DB });
   assert.equal(done(), 3, 'the 10-minute cron writes one');
@@ -195,8 +195,8 @@ test('F-01: cachedSummary writes a day after working the summary out, the 10-min
   assert.equal(done(), before);
 });
 
-// ------------------------------------------------------------------ F-03: schema.sql has every index and table of the migrations
-test('F-03: schema.sql has every index, table and trigger the migrations make (a database made from schema.sql alone is as fast)', () => {
+// ------------------------------------------------------------------ schema.sql has every index and table of the migrations
+test('schema: schema.sql has every index, table and trigger the migrations make (a database made from schema.sql alone is as fast)', () => {
   const schema = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8');
   const dir = new URL('../migrations/', import.meta.url);
   const files = readdirSync(dir).filter((f) => f.endsWith('.sql'));
@@ -211,7 +211,7 @@ test('F-03: schema.sql has every index, table and trigger the migrations make (a
   }
 });
 
-test('F-01: the free plan stops a request at 50 D1 queries: a cold brief and the crons, with days still to write, stay under it', async () => {
+test('written days: the free plan stops a request at 50 D1 queries: a cold brief and the crons, with days still to write, stay under it', async () => {
   const DB = seed(12, 10);
   let q = 0;
   const counted = { ...DB, prepare: (sql) => { q++; return DB.prepare(sql); }, batch: async (l) => { q -= l.length - 1; return DB.batch(l); } };

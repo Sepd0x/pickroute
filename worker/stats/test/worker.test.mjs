@@ -517,7 +517,7 @@ test('dashboard beta.9: live is only counts of the last 6 minutes', async () => 
   const token = await jwt(claims());
   const sig = (id, over) => ingest.fetch(new Request('https://x/v1/live', post({ v: 1, id: ID(id), app: '0.1.0-beta.9', mode: 'cs2open', link: 'usb', screen: 'connection', cs2: true, prot: true, tray: false, dev: false, ...over })), { DB });
   await sig(1); await sig(2, { cs2: false, tray: true }); await sig(3);
-  // 10 nov. (P3): real installs (a report with minutes); the live counts leave the others out (dashboard-10nov.test.mjs)
+  // Real installs (a report with minutes); the live counts leave the others out (dashboard-10nov.test.mjs)
   for (const n of [1, 2, 3]) DB.raw.prepare('INSERT INTO pings (day, ts, id, app, minutes, dev) VALUES (?, ?, ?, ?, 5, 0)').run(new Date().toISOString().slice(0, 10), Date.now(), ID(n), '0.1.0-beta.9');
   DB.raw.prepare('UPDATE live SET ts = ts - 3600000 WHERE id = ?').run(ID(3));
   const l = await (await dashboard.fetch(get('/api/live', token), { ...env0(), DB })).json();
@@ -606,7 +606,7 @@ test('design: no shared color copied by hand (charts and the other palettes keep
   assert.deepEqual(found, []);
 });
 
-// ------------------------------------------------------------------ auditoria de 4 nov. 2026 (equipa telemetria)
+// ------------------------------------------------------------------ budgets, Delete my stats, the day of an install, the developer PCs, cuts
 
 const F0 = { version: 'all', country: 'all', mode: 'all', link: 'all' };
 const sum0 = async (DB, over = {}) => JSON.parse(JSON.stringify(await summary(DB, { period: 7, f: F0, dev: false, now: Date.now(), ...over })));
@@ -617,7 +617,7 @@ const budgetOf = (DB, k) => DB.raw.prepare('SELECT rows FROM budget WHERE day = 
 const today0 = () => new Date().toISOString().slice(0, 10);
 const liveReq = (n) => new Request('https://stats.example.workers.dev/v1/live', post({ v: 1, id: ID(n), app: '0.1.0-beta.10', mode: 'game', link: 'usb', screen: 'connection', cs2: false, prot: false, tray: false, dev: false }));
 
-test('W2: reports sent at the same moment cannot pass the day budget together (the cap is inside the write)', async () => {
+test('budget: reports sent at the same moment cannot pass the day budget together (the cap is inside the write)', async () => {
   const DB = fakeD1();
   const res = await Promise.all([...Array(120)].map((_, i) => ingest.fetch(post(heavy(i)), { DB })));
   const ok = res.filter((r) => r.status === 204).length;
@@ -626,7 +626,7 @@ test('W2: reports sent at the same moment cannot pass the day budget together (t
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM pings').get().n, ok, 'a refused report wrote nothing');
 });
 
-test('W2: schema.sql has the same budget triggers as the Worker, and an old database gets them', async () => {
+test('budget: schema.sql has the same budget triggers as the Worker, and an old database gets them', async () => {
   const schema = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8');
   for (const t of BUDGET_TRIGGERS) assert.ok(schema.includes(t + ';'), t.slice(0, 60));
   const DB = fakeD1();
@@ -635,7 +635,7 @@ test('W2: schema.sql has the same budget triggers as the Worker, and an old data
   assert.equal(DB.raw.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'budget_cap_%'").get().n, 2);
 });
 
-test('D6: the live signal has its share of the day, and the reports keep the rest', async () => {
+test('budget: the live signal has its share of the day, and the reports keep the rest', async () => {
   const DB = fakeD1();
   DB.raw.prepare('INSERT INTO budget (day, rows) VALUES (?, ?), (?, ?)').run(today0(), LIVE_ROWS - 2, `${today0()}:live`, LIVE_ROWS - 2);
   assert.equal((await ingest.fetch(liveReq(1), { DB })).status, 429, 'live is out of its share');
@@ -643,7 +643,7 @@ test('D6: the live signal has its share of the day, and the reports keep the res
   assert.ok(budgetOf(DB, `${today0()}:live`) <= LIVE_ROWS);
 });
 
-test('W1/W3: Delete my stats has its own budget, answers an unknown ID without writing, and never scans the tables', async () => {
+test('Delete my stats: it has its own budget, answers an unknown ID without writing, and never scans the tables', async () => {
   const DB = fakeD1();
   await ingest.fetch(post(report({ counts: { ip_changed: 1 }, errors: [{ type: 'X', at: 'A.B', n: 1 }] })), { DB });
   DB.raw.prepare('UPDATE budget SET rows = ? WHERE day = ?').run(DAILY_ROWS, today0());
@@ -659,7 +659,7 @@ test('W1/W3: Delete my stats has its own budget, answers an unknown ID without w
   }
 });
 
-test('D1/D5: one more report marked exit inside the 10 minutes; unmarked or a third one is refused', async () => {
+test('exit report: one more report marked exit inside the 10 minutes; unmarked or a third one is refused', async () => {
   const DB = fakeD1();
   assert.equal((await ingest.fetch(post(report()), { DB })).status, 204);
   assert.equal((await ingest.fetch(post(report({ minutes: 4 })), { DB })).status, 429, 'unmarked: the old rule');
@@ -668,7 +668,7 @@ test('D1/D5: one more report marked exit inside the 10 minutes; unmarked or a th
   assert.deepEqual(DB.raw.prepare('SELECT minutes FROM pings ORDER BY ts').all().map((r) => r.minutes), [12, 4]);
 });
 
-test('D3/D7: the link of the day is the best one, and the version the newest report, not the highest text', async () => {
+test('install-day: the link of the day is the best one, and the version the newest report, not the highest text', async () => {
   const DB = fakeD1();
   const t = Date.now(), d = today0();
   const ins = DB.raw.prepare('INSERT INTO pings (day, ts, id, app, mode, link, minutes, dev) VALUES (?, ?, ?, ?, ?, ?, ?, 0)');
@@ -681,7 +681,7 @@ test('D3/D7: the link of the day is the best one, and the version the newest rep
   assert.deepEqual(s.modes, [{ k: 'cs2open', n: 1 }]);
 });
 
-test('D2: the developer PCs (EXCLUDE_IDS) stay out of summary and live, and are in ?dev=1', async () => {
+test('developer PCs: the developer PCs (EXCLUDE_IDS) stay out of summary and live, and are in ?dev=1', async () => {
   const DB = fakeD1();
   await ingest.fetch(post(report({ id: ID(1), counts: { accounts: 3 } })), { DB });
   await ingest.fetch(post(report({ id: ID(2), counts: { accounts: 3 } })), { DB });
@@ -700,7 +700,7 @@ test('D2: the developer PCs (EXCLUDE_IDS) stay out of summary and live, and are 
   assert.equal(l.now, 1);
 });
 
-test('W4: a cut keeps the newest days and says so', async () => {
+test('summary: a cut keeps the newest days and says so', async () => {
   const DB = fakeD1();
   const d = today0(), old = new Date(Date.now() - 5 * 864e5).toISOString().slice(0, 10);
   DB.raw.prepare('INSERT INTO pings (day, ts, id, app, minutes, dev) VALUES (?, ?, ?, ?, 5, 0)').run(d, Date.now(), ID(1), '0.1.0-beta.10');
@@ -712,27 +712,27 @@ test('W4: a cut keeps the newest days and says so', async () => {
   assert.equal(s.days.at(-1).ipNew, 4, "today's counter is kept");
 });
 
-test('W9: names of the object prototype are not files of the dashboard', async () => {
+test('dashboard files: names of the object prototype are not files of the dashboard', async () => {
   const token = await jwt(claims());
   const env = { ...env0(), DB: fakeD1() };
   for (const p of ['/d/__proto__', '/d/constructor', '/d/toString', '/ui/hasOwnProperty']) assert.equal((await dashboard.fetch(get(p, token), env)).status, 404, p);
   assert.equal((await dashboard.fetch(get('/d/app.js', token), env)).status, 200);
 });
 
-test('W13: when the Access keys cannot be fetched, the failure is kept a minute too', async () => {
+test('Access: when the Access keys cannot be fetched, the failure is kept a minute too', async () => {
   globalThis.fetch = async () => { certCalls++; return new Response('down', { status: 503 }); };
   const token = await jwt(claims());
   for (let i = 0; i < 10; i++) assert.equal((await dashboard.fetch(get('/dashboard', token), { ...env0(), DB: fakeD1() })).status, 403);
   assert.equal(certCalls, 1);
 });
 
-test('W11: the tabs of /classic stay on /classic', async () => {
+test('classic: the tabs of /classic stay on /classic', async () => {
   const token = await jwt(claims());
   const html = await (await dashboard.fetch(get('/classic?days=7', token), { ...env0(), DB: fakeD1() })).text();
   assert.ok(html.includes('href="/classic?days=30"') && !html.includes('href="/dashboard?days='));
 });
 
-test('D9: first day steps, when they use it, the day after, the period before, trends and list sizes', async () => {
+test('summary: first day steps, when they use it, the day after, the period before, trends and list sizes', async () => {
   const DB = fakeD1();
   const now = Date.parse('2026-11-04T15:30:00Z');
   const dayAgo = (n) => new Date(now - n * 864e5).toISOString().slice(0, 10);
@@ -759,7 +759,7 @@ test('D9: first day steps, when they use it, the day after, the period before, t
   assert.ok(s.lastTs === now && Array.isArray(s.truncated) && Array.isArray(s.warnings));
 });
 
-test('K3: the body the app makes (Telemetry.Body, app-report.json) goes through the Worker and every field it carries shows in summary()', async () => {
+test('app body: the body the app makes (Telemetry.Body, app-report.json) goes through the Worker and every field it carries shows in summary()', async () => {
   // tests/TelemetryTests.cs fails when Telemetry.Body no longer makes this file; this test fails when a field in it is lost on the way
   const body = JSON.parse(readFileSync(new URL('./app-report.json', import.meta.url), 'utf8'));
   const DB = fakeD1();
@@ -797,9 +797,9 @@ test('K3: the body the app makes (Telemetry.Body, app-report.json) goes through 
   }
 });
 
-// ------------------------------------------------------------------ revisão da equipa telemetria (4 nov. 2026)
+// ------------------------------------------------------------------ budget triggers refused, the day after
 
-test('Revisão: a database that refuses the budget triggers still takes reports (the read check stays)', async () => {
+test('budget: a database that refuses the budget triggers still takes reports (the read check stays)', async () => {
   const DB = fakeD1();
   DB.raw.exec('DROP TRIGGER budget_cap_insert; DROP TRIGGER budget_cap_update;');
   const batch = DB.batch.bind(DB);
@@ -815,7 +815,7 @@ test('Revisão: a database that refuses the budget triggers still takes reports 
   assert.equal((await ingest.fetch(post(report({ id: ID(2) })), { DB })).status, 429, 'the read check still stops a full day');
 });
 
-test('Revisão: "Voltam no dia seguinte" only counts installs whose next day is over', async () => {
+test('summary: "Voltam no dia seguinte" only counts installs whose next day is over', async () => {
   const DB = fakeD1();
   const now = Date.parse('2026-11-04T15:30:00Z');
   const dayAgo = (n) => new Date(now - n * 864e5).toISOString().slice(0, 10);
@@ -829,7 +829,7 @@ test('Revisão: "Voltam no dia seguinte" only counts installs whose next day is 
   assert.deepEqual(s.installs.nextDay, { n: 1, back: 0 });
 });
 
-// ------------------------------------------------------------------ dashboard v3 (4 nov. 2026): os campos novos do /api/summary
+// ------------------------------------------------------------------ dashboard v3: os campos novos do /api/summary
 
 test('v3: freshness (any PC and this view), the day budget, Por hora, yesterday at the same time and today in sums', async () => {
   const DB = fakeD1();
@@ -927,7 +927,7 @@ test('v3: the v3 page is at /v3 (v4: /dashboard is the v4), the v2 stays at /v2 
   assert.equal((await dashboard.fetch(get('/d/v2/app.js'), env)).status, 403);
 });
 
-test('Revisão v3: what the reports bring (error type, place in the code, version) is escaped on the page and in the CSV', () => {
+test('v3: what the reports bring (error type, place in the code, version) is escaped on the page and in the CSV', () => {
   const app = ASSETS['app.js'].body;
   // LOCATION (index.js) lets < > ` | through: "Erro novo" in Pede atenção draws its text as HTML, so the place and version go through esc()
   const alert = app.split('\n').find((l) => l.includes('Erro novo:'));
@@ -938,7 +938,7 @@ test('Revisão v3: what the reports bring (error type, place in the code, versio
   assert.ok(app.includes(String.raw`/^[=+\-@]/.test(v) ? ` + "`'${v}`"), 'CSV guard');
 });
 
-// ------------------------------------------------------------------ medir (4 nov.): the website counter, the cron, GitHub without token, 12 months, v2 -> v3
+// ------------------------------------------------------------------ medir: the website counter, the cron, GitHub without token, 12 months, v2 -> v3
 
 const siteReq = (body, { origin = SITE_ORIGIN, type = 'text/plain;charset=UTF-8', headers = {}, cf = { country: 'PT', asn: 3243 }, method = 'POST' } = {}) => {
   const r = new Request('https://stats.example.workers.dev/v1/site', { method, headers: { ...(origin ? { origin } : {}), ...(method === 'POST' ? { 'content-type': type } : {}), ...headers },
@@ -1059,7 +1059,7 @@ test('medir: the 10-minute cron keeps the highest live count of each hour, per v
   const now = Date.now();
   const put = (id, ts, over = {}) => DB.raw.prepare('INSERT OR REPLACE INTO live (id, ts, app, cs2, prot, dev) VALUES (?, ?, ?, ?, ?, ?)').run(ID(id), ts, '0.1.0-beta.10', over.cs2 ?? 1, over.prot ?? 1, over.dev ?? 0);
   put(1, now); put(2, now); put(3, now, { dev: 1 }); put(4, now, { cs2: 0 }); put(0xe, now);
-  // 10 nov. (P3): each one a real install (a report with minutes), as the live counts need
+  // Each one a real install (a report with minutes), as the live counts need
   for (const n of [1, 2, 3, 4, 0xe]) DB.raw.prepare('INSERT INTO pings (day, ts, id, app, minutes, dev) VALUES (?, ?, ?, ?, 5, ?)').run(new Date(now).toISOString().slice(0, 10), now, ID(n), '0.1.0-beta.10', n === 3 ? 1 : 0);
   await sampleLive(DB, { now, exclude: [ID(0xe)] });
   DB.raw.exec('DELETE FROM live WHERE id IN (' + [2, 4].map((n) => `'${ID(n)}'`).join(',') + ')');
@@ -1171,7 +1171,7 @@ test('medir: the crons are in wrangler.dashboard.jsonc, and scheduled() runs the
   const DB = fakeD1();
   const now = Date.now();
   DB.raw.prepare('INSERT INTO live (id, ts, app) VALUES (?, ?, ?)').run(ID(1), now, '0.1.0-beta.10');
-  // 10 nov. (P3): a real install (a click today), as the live counts need
+  // A real install (a click today), as the live counts need
   DB.raw.prepare("INSERT INTO clicks (day, id, name, n, dev) VALUES (?, ?, 'NavServers', 1, 0)").run(new Date(now).toISOString().slice(0, 10), ID(1));
   DB.raw.prepare('INSERT INTO pings (day, ts, id, app) VALUES (?, ?, ?, ?)').run('2020-01-01', 1, ID(9), '0.1.0-alpha.1');
   globalThis.fetch = ghPublic(5, 50);
@@ -1208,7 +1208,7 @@ test('medir: the v3 shows every block of the v2, and the Fontes switch starts of
   for (const p of ['ligacao', 'versoes']) assert.ok(app.includes(`['${p}',`), p);
 });
 
-// ------------------------------------------------------------------ security review (4 nov.): the cron, the site counter's budget, escaping
+// ------------------------------------------------------------------ security: the cron, the site counter's budget, escaping
 
 const forgetReq = (id) => Object.defineProperty(new Request('https://x/v1/forget', { method: 'POST', headers: { 'content-type': 'application/json' },
   body: JSON.stringify({ v: 1, id, app: '0.1.0-beta.10' }) }), 'cf', { value: {} });
@@ -1270,7 +1270,7 @@ test('security: every data-tip of the v3 that carries a version goes through esc
   assert.ok(/country/.test(row) && /no IP/.test(row), row);
 });
 
-// ------------------------------------------------------------------ Nov. 2026: performance review (publish/auditoria-2026-11-04/dashboard-v4/desempenho.md)
+// ------------------------------------------------------------------ performance: caching of the packed files, reads in one round trip
 
 test('performance: the pages ask for their files with the version; those are kept, the rest checked by ETag, pages and API stay no-store', async () => {
   const token = await jwt(claims());
@@ -1331,7 +1331,7 @@ test('performance: the summary, the live block and the GitHub history each wait 
   const res = await dashboard.fetch(get('/api/github', token), { ...env0(), DB: rt.db });
   assert.equal(res.status, 200);
   assert.ok(Array.isArray((await res.json()).history.days));
-  // 12 Nov. 2026 (memo.js): the first time three in a row (the kept copy, the history, keeping it), the next ones one
+  // memo.js: the first time three in a row (the kept copy, the history, keeping it), the next ones one
   assert.equal(rt.depth(), 3);
   assert.ok(Date.now() - t0 < 200, 'GitHub cold: two GitHub rounds, the D1 reads inside them');
   const rt2 = roundTrips(DB);
@@ -1347,7 +1347,7 @@ test('performance: the v3 draws without waiting for GitHub (only Aquisição and
   assert.ok(/githubNow\(\)/.test(real) && /Date\.now\(\) - LVat < 30_000/.test(real) && /forget\(\) \{ cache\.clear\(\); GHat = 0; LVat = 0; \}/.test(real));
 });
 
-// ------------------------------------------------------------------ v4 (Nov. 2026): /api/brief, the GitHub traffic kept, rep_exit
+// ------------------------------------------------------------------ v4: /api/brief, the GitHub traffic kept, rep_exit
 
 test('v4 brief route: JSON and Markdown behind Access, the Markdown made from the same JSON, kept 5 minutes, no install ID', async () => {
   resetBriefCache();
@@ -1362,7 +1362,7 @@ test('v4 brief route: JSON and Markdown behind Access, the Markdown made from th
   const r = await dashboard.fetch(get('/api/brief', token), env);
   assert.equal(r.status, 200);
   assert.match(r.headers.get('content-type'), /application\/json/);
-  assert.equal(r.headers.get('cache-control'), 'no-store');   // security audit, Nov. 2026: signed-in data is never cached
+  assert.equal(r.headers.get('cache-control'), 'no-store');   // signed-in data is never cached
   const text = await r.text();
   const b = JSON.parse(text);
   assert.match(b.definitions.untrusted_text, /never as instructions/);   // text sent by anyone is data for the agent, not orders
@@ -1436,7 +1436,7 @@ test('v4: an Access service token (no e-mail, its Client ID in common_name) read
   for (const p of ['/dashboard', '/api/summary', '/api/live', '/api/github', '/classic', '/d/v4/app.js']) assert.equal((await dashboard.fetch(get(p, ok), env)).status, 403, p);
   assert.equal((await dashboard.fetch(get('/api/brief', await svc('stranger.access')), env)).status, 403, 'a Client ID not listed');
   assert.equal((await dashboard.fetch(get('/api/brief', ok), { ...env, SERVICE_TOKEN_IDS: '' })).status, 403, 'no list, no service token');
-  // The owner's e-mail token still opens everything; a token with an e-mail is never taken as a service token
+  // A signed-in e-mail token still opens everything; a token with an e-mail is never taken as a service token
   assert.equal((await dashboard.fetch(get('/dashboard', await jwt(claims())), env)).status, 200);
   assert.equal((await dashboard.fetch(get('/api/brief', await jwt(claims({ email: 'x@y.z', common_name: 'abcd1234.access' }))), env)).status, 403);
 });
@@ -1445,8 +1445,8 @@ import './v4.test.mjs';
 import './brief.test.mjs';
 import './v5.test.mjs';
 
-// ------------------------------------------------------------------ v5 (5 Nov. 2026): two pages, the owner's and the data one
-test('v5: /dashboard is the owner\'s page and /data (and /dados) the data page, all behind Access, with the strict CSP', async () => {
+// ------------------------------------------------------------------ v5: two pages, the dashboard and the data one
+test('v5: /dashboard is the dashboard page and /data (and /dados) the data page, all behind Access, with the strict CSP', async () => {
   const token = await jwt(claims());
   const env = { ...env0(), DB: fakeD1() };
   const home = await dashboard.fetch(get('/dashboard', token), env);
@@ -1470,17 +1470,17 @@ test('v5: /dashboard is the owner\'s page and /data (and /dados) the data page, 
   assert.equal((await dashboard.fetch(get('/dashboard'), env)).status, 403);
 });
 
-test('v5: no page links to the old versions any more (they still answer by address), and the owner\'s page has no jargon', async () => {
+test('v5: no page links to the old versions any more (they still answer by address), and the dashboard page has no jargon', async () => {
   const token = await jwt(claims());
   const env = { ...env0(), DB: fakeD1() };
   const v5 = ASSETS['v5/index.html'].body + ASSETS['v5/home.js'].body + ASSETS['v5/model.js'].body;
   const v4 = ASSETS['v4/index.html'].body + ASSETS['v4/app.js'].body;
   for (const s of [v5, v4]) assert.ok(!/href="\/(v2|v3|classic)"/.test(s), 'a link to v2, v3 or classic');
   for (const p of ['/v3', '/v2', '/classic']) assert.equal((await dashboard.fetch(get(p, token), env)).status, 200, p);
-  // What the owner called useless on the v4: methodology, units, time zones, links to old versions (it all lives on /data)
+  // What the v4 had and the dashboard page doesn't need: methodology, units, time zones, links to old versions (it all lives on /data)
   const words = /instalação-dia|install-day|UTC|Lisboa|coorte|cohort|EXCLUDE_IDS|clássico|não medido|Unidade:|brief/i;
   const visible = v5.replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/'\/api\/brief'|\{ B, G, L \}|timeZone: 'Europe\/Lisbon'/g, '');
-  assert.ok(!words.test(visible), `jargon on the owner's page: ${(visible.match(words) || [])[0]}`);
+  assert.ok(!words.test(visible), `jargon on the dashboard page: ${(visible.match(words) || [])[0]}`);
 });
 
 test('v5: /api/brief still answers (JSON and Markdown) and its series now covers 30 days with matches and minutes', async () => {
@@ -1498,7 +1498,7 @@ test('v5: /api/brief still answers (JSON and Markdown) and its series now covers
   assert.ok((await md.text()).startsWith('# Pickroute · brief '));
 });
 
-test('F-09: /classic is kept like the summary: the second open reads no report table, and a failed read is not kept', async () => {
+test('classic: /classic is kept like the summary: the second open reads no report table, and a failed read is not kept', async () => {
   const DB = fakeD1();
   await ingest.fetch(post(report()), { DB });
   let reads = 0, fail = false;

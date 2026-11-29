@@ -3,7 +3,7 @@ using SRT.Core;
 
 namespace SRT;
 
-// 28 Nov 2026, package F ("Only what you use", asked by the owner): a switch per part of the app (Models.Parts.cs). With the phone
+// "Only what you use": a switch per part of the app (Models.Parts.cs). With the phone
 // off, no adb, no iPhone search, no quality pings and no home IP questions (api.ipify.org, ipv4.icanhazip.com, checkip.amazonaws.com,
 // ipwho.is), which before went out every 90 s also for someone who only uses Regions. With Accounts, Configs and Profiles off, the
 // Steam accounts watcher doesn't run. Regions needs none of them: Valve's list, CS2's process for the preset on start and the update
@@ -14,7 +14,7 @@ public partial class MainWindow
     public readonly record struct TickJobs(bool SteamAccounts, bool Quality, bool Phone, bool PublicIps);
 
     /// <summary>
-    /// What the 5 s tick starts. With every part on these are the tick's conditions from before package F, unchanged: the accounts
+    /// What the 5 s tick starts. With every part on these are the tick's conditions from before the parts, unchanged: the accounts
     /// watcher and the quality check every tick (each has its own wait), the phone every other tick, the IPs after 90 s (15 s with CS2
     /// open), never while Change IP runs or a check is still running.
     /// </summary>
@@ -25,7 +25,7 @@ public partial class MainWindow
         parts.Phone && !changingIp && ipRunning == 0 && secondsSinceIpCheck > (cs2Running ? 15 : 90));
 
     /// <summary>
-    /// In a match, the phone's Wi-Fi coming back on is checked every 2 s (the 1 s timer). Only with the phone part on, and (29 nov.)
+    /// In a match, the phone's Wi-Fi coming back on is checked every 2 s (the 1 s timer). Only with the phone part on, and
     /// only with a phone the last read saw ready on adb: with none, the 10 s tick looks for one as before, instead of "adb devices"
     /// and two USB searches every 2 s for the whole match.
     /// </summary>
@@ -66,7 +66,7 @@ public partial class MainWindow
     public static string PartLogText(AppPart part, bool on, string why)
     {
         var by = string.IsNullOrEmpty(why) ? "" : " (" + why + ")";
-        // QA 28 Nov (Q21): what turned it off goes right after "are off", so "(Settings > Pages)" no longer reads as where Phone setup is
+        // What turned it off goes right after "are off", so "(Settings > Pages)" no longer reads as where Phone setup is
         if (part == AppPart.Phone && !on)
             return "Phone features (Connection, Servers) are off" + by
                 + ": no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Pages or open Phone setup.";
@@ -94,11 +94,11 @@ public partial class MainWindow
         Log.Info(PartLogText(part, on, why));
         if (on) StartPart(part);
         else if (part == AppPart.Phone && !_demo) PhonePartOff();
-        ShowContacts();   // plan V: Settings > Privacy > What the app contacts follows the parts
+        ShowContacts();   // Settings > Privacy > What the app contacts follows the parts
         ApplyPartsUi();
     }
 
-    // ------------------------------------------------------------ F2: what shows (the sidebar, Settings > Pages, the top bar and the status line)
+    // ------------------------------------------------------------ What shows (the sidebar, Settings > Pages, the top bar and the status line)
 
     /// <summary>A page shows in the sidebar while its part is on; Regions, Log and Settings always.</summary>
     public static bool NavShown(Parts parts, string page) => PartOfPage(page) is not AppPart part || parts.Has(part);
@@ -175,7 +175,7 @@ public partial class MainWindow
         SetPart(part, on, "Settings > Pages");
     }
 
-    // The doors' Choose what shows (A, 28 Nov): the ticks start as the parts are; the phone's tick counts only if it was changed
+    // The doors' Choose what shows: the ticks start as the parts are; the phone's tick counts only if it was changed
     bool _doorPhoneTouched;
 
     void ResetDoorTicks()
@@ -212,8 +212,8 @@ public partial class MainWindow
     void PartWanted(AppPart part, string why) => SetPart(part, true, why);
 
     /// <summary>
-    /// The phone part just turned off (second audit of 1.1.0): the adb server the app started stops now instead of at exit (E4: it kept
-    /// watching USB with "no phone checks" in Settings > Pages), and Wait for a slot stops asking its server (E5).
+    /// The phone part just turned off: the adb server the app started stops now instead of at exit (it kept
+    /// watching USB with "no phone checks" in Settings > Pages), and Wait for a slot stops asking its server.
     /// </summary>
     void PhonePartOff()
     {
@@ -238,7 +238,7 @@ public partial class MainWindow
         else
         {
             WatchSteamAccounts();
-            // Audit 28 Nov. (5): copies queued before Configs was turned off waited for it; they go in now (still not while CS2 is open)
+            // Copies queued before Configs was turned off waited for it; they go in now (still not while CS2 is open)
             if (part == AppPart.Configs)
             {
                 try { FlushCfgQueue(); }

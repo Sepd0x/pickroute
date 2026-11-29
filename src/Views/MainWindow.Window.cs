@@ -28,7 +28,7 @@ public partial class MainWindow
         {
             page.Visibility = nav.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             if (nav.IsChecked == true) PageTitle.Text = Loc.T(title);
-            // Package F: opening a part's page turns that part on, without a restart
+            // Opening a part's page turns that part on, without a restart
             if (nav.IsChecked == true && PartOfPage(title) is AppPart part) PartWanted(part, title + " opened");
         }
         if (IsVisible) Telemetry.Screen(TelemetryScreen());
@@ -45,7 +45,7 @@ public partial class MainWindow
 
     void LogCopy_Click(object sender, RoutedEventArgs e)
     {
-        // What the page shows (audit 26 nov., A11): with Hide logins on, the home IP and the logins stay ••• in what you paste too
+        // What the page shows: with Hide logins on, the home IP and the logins stay ••• in what you paste too
         var text = LogCopyText(_log.Reverse());
         if (Rec.On) text = Rec.Scrub(text, PersonalWords().ToList());   // recording build: what you paste is as clean as the screen
         try { Clipboard.SetText(text); Toast(Loc.T("Log copied."), true); } catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
@@ -78,7 +78,7 @@ public partial class MainWindow
     /// <summary>"3 of 40 lines" while a filter is on, else nothing.</summary>
     public static string LogCountText(bool filtered, int shown, int total) => filtered ? Loc.F("{0} of {1} lines", shown, total) : "";
 
-    // ------------------------------------------------------------ The line under the Log's title (26 Nov, App v3): "3 entries · no warnings or errors"
+    // ------------------------------------------------------------ The line under the Log's title: "3 entries · no warnings or errors"
 
     bool _logSummaryHooked;
 
@@ -93,7 +93,7 @@ public partial class MainWindow
     void ShowLogSummary()
     {
         if (LogSummary == null) return;
-        // 27 nov. (audit C8): the filtered count follows every change of the Log (Clear, new lines), not only a change of the filter
+        // The filtered count follows every change of the Log (Clear, new lines), not only a change of the filter
         var filtered = _logView?.Filter != null;
         LogCount.Text = LogCountText(filtered, filtered ? _logView.Cast<object>().Count() : 0, _log.Count);
         LogSummary.Text = LogSummaryText(_log.Count, _log.Count(l => l.Level == LogLevel.Warn), _log.Count(l => l.Level == LogLevel.Error));
@@ -128,7 +128,7 @@ public partial class MainWindow
     /// <summary>After Hide logins changes, or a new home IP or account list is known.</summary>
     void RemaskLog() { foreach (var e in _log) MaskLog(e); }
 
-    // Audit 29 Nov. (C4): every home IP known while the app is open, so a line with the home IP from before a change stays •••
+    // Every home IP known while the app is open, so a line with the home IP from before a change stays •••
     // after it (only the two now were masked). Kept in memory only, never saved.
     HashSet<string> _homeIpsSeen;
 
@@ -255,12 +255,12 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The sidebar's rows for its height (27 nov.: on a 1366x768 laptop at 125 % the window is 576 tall, under the 660 the sidebar
+    /// The sidebar's rows for its height (on a 1366x768 laptop at 125 % the window is 576 tall, under the 660 the sidebar
     /// was drawn for, and Profiles went under Log). 66 px rows and 24 px under the logo while they fit; else the gap goes to 8 and
-    /// the eight rows share what is left, down to 44 px (27 nov., audit C5: 48 left Profiles 9 px under Log at 1080p and 200 % with
+    /// the eight rows share what is left, down to 44 px (48 left Profiles 9 px under Log at 1080p and 200 % with
     /// Update showing; NavTileFit keeps the icon and the name inside a 44 px row). 74 = the margins and the logo, 25 = the space over
     /// the version and the version.
-    /// <paramref name="update"/>: the height the Update button takes over the version while it shows (second audit pass, B6: at 574 it
+    /// <paramref name="update"/>: the height the Update button takes over the version while it shows (at 574 it
     /// pushed Profiles under Log again).
     /// </summary>
     public static (double Row, double Gap) NavFit(double side, double update = 0)
@@ -292,7 +292,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The tile's space over and under it in its row, and the gap between the icon and the name (27 nov.: at 1080p and 200 % the rows
+    /// The tile's space over and under it in its row, and the gap between the icon and the name (at 1080p and 200 % the rows
     /// are 50 px, and the 22 px icon, the 6 px gap and the 16 px name in a 42 px tile touched its top): 4 and 6 while the row is 56 or
     /// more, else 2 and 2.
     /// </summary>
@@ -302,7 +302,7 @@ public partial class MainWindow
     public const double ZoomStep = 0.125, ZoomMax = 1.25;
 
     /// <summary>
-    /// 28 Nov (the owner: maximised on a 2560 x 1440 screen the app was "very small"): how much the window's content grows for the
+    /// Maximised on a 2560 x 1440 screen the app was very small. How much the window's content grows for the
     /// window's size. Half the room over 1240 x 800 goes to size, half to space, rounded down to steps of 0.125 (dragging the edge
     /// doesn't make it breathe at every pixel: it jumps only at about 1550 x 1000 and 1860 x 1200), at most 1.25. 1 at 1240 x 800
     /// and on laptops, 1.125 maximised at 1920 x 1080, 1.25 at 2560 x 1440. The window's size, never the screen's.

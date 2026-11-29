@@ -1,6 +1,5 @@
-// 28 Nov. 2026, an external audit of 1.1.0, point 7 and two of the counting block: no read of
-// rows with an install ID goes past the kept days (keptFrom, RETAIN_DAYS), and the estimate is never below what is counted.
-// Made from the audit's own cases (publish/codex/worker-tests/auditoria-28.test.mjs), checked against the code here.
+// No read of rows with an install ID goes past the kept days (keptFrom, RETAIN_DAYS), no tags yet is kept too, and the estimate
+// is never below what is counted.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeD1 } from './d1.mjs';
@@ -20,7 +19,7 @@ function ping(db, age, id = ID) {
   db.raw.prepare("INSERT INTO pings (day, ts, id, app, minutes, dev) VALUES (?, ?, ?, '1.1.0', 20, 0)").run(ymd(ts), ts, id);
 }
 
-test('audit 7: the day roll-up never writes a day older than the kept ones', async () => {
+test('kept days: the day roll-up never writes a day older than the kept ones', async () => {
   const db = fakeD1();
   ping(db, 100);
   ping(db, 2);
@@ -29,7 +28,7 @@ test('audit 7: the day roll-up never writes a day older than the kept ones', asy
   assert.equal(db.raw.prepare('SELECT COUNT(*) AS n FROM iday WHERE day < ?').get(keptFrom(NOW)).n, 0);
 });
 
-test('audit 7: a report past the kept days doesn\'t make a live signal real now', async () => {
+test('kept days: a report past the kept days doesn\'t make a live signal real now', async () => {
   const db = fakeD1();
   db.raw.prepare("INSERT INTO live (id, ts, app, dev) VALUES (?, ?, '1.1.0', 0)").run(ID, NOW);
   ping(db, 100);
@@ -38,7 +37,7 @@ test('audit 7: a report past the kept days doesn\'t make a live signal real now'
   assert.equal((await live(db, { dev: false, now: NOW, peaks: async () => [] })).now, 1);
 });
 
-test('audit 7: an id_install mark past the kept days changes nothing in the summary', async () => {
+test('kept days: an id_install mark past the kept days changes nothing in the summary', async () => {
   const db = fakeD1();
   ping(db, 0);
   const opt = { period: 7, f: F0, dev: false, now: NOW };
@@ -47,7 +46,7 @@ test('audit 7: an id_install mark past the kept days changes nothing in the summ
   assert.equal(JSON.stringify(await summary(db, opt)), before);
 });
 
-test('audit 7: every read of the id_install marks and of the live filter starts on the oldest kept day', async () => {
+test('kept days: every read of the id_install marks and of the live filter starts on the oldest kept day', async () => {
   const seen = [];
   const db = fakeD1();
   ping(db, 0);
@@ -61,7 +60,7 @@ test('audit 7: every read of the id_install marks and of the live filter starts 
   assert.ok(lives.length > 0 && lives.every(([sql, a]) => sql.includes('p.day >= ?') && a.includes(keep)), 'live');
 });
 
-test('audit (D13): no tags yet is kept for the few minutes too, so an empty table isn\'t read on every request', async () => {
+test('update check: no tags yet is kept for the few minutes too, so an empty table isn\'t read on every request', async () => {
   const db = fakeD1();
   let reads = 0;
   const counted = { prepare(sql) { if (sql.includes('FROM release_tags')) reads++; return db.prepare(sql); } };
@@ -73,7 +72,7 @@ test('audit (D13): no tags yet is kept for the few minutes too, so an empty tabl
   } finally { forgetTagsMemo(); }
 });
 
-test('audit (D14): everyone is never estimated below those counted with stats', () => {
+test('estimate: everyone is never estimated below those counted with stats', () => {
   const y = ymd(NOW - DAY);
   const d = { date: y, users: 2, usersCounted: 2 };
   const c = countingBlock({ UC: [{ day: y, ch: 'stable', n: 1 }], D: [d], T: d, Y: d, S: { windows: { c7: { active: 2 }, d30: { active: 3 } } }, L: { now: 2 }, G: null,

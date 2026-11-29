@@ -1,4 +1,4 @@
-// 1.1.0 (package U): the app's daily update check, GET /v1/latest?ch=stable|test on the stats Worker (index.js). The Worker answers
+// 1.1.0: the app's daily update check, GET /v1/latest?ch=stable|test on the stats Worker (index.js). The Worker answers
 // with the newest tags only ({"stable":"v1.1.0","test":"v1.2.0-beta.1"}); the app checks them and makes the GitHub links itself, and the
 // download, its SHA-256 and its signature are the same as before. It also counts the requests: one row per UTC day and channel, a
 // number and nothing else (no IP, no country, no version, nothing per request). Above the per-IP limit (RL_LATEST) it still answers
@@ -27,7 +27,7 @@ function compareVersions(a, b) {
 export const CHANNELS = ['stable', 'test'];
 // The most one day and channel can count: the database's writes stay bounded whatever is sent (one write a request below it, none
 // above). 10,000 a channel a day, so 20,000 writes at most next to the reports' 40,000, the live 12,000 and the site's 20,000
-// (under D1's free 100,000). The owner's page says when a day reached it.
+// (under D1's free 100,000). The dashboard says when a day reached it.
 export const LATEST_CAP = 10000;
 // Tags older than this are not given out (the cron stopped): the app then asks GitHub itself, uncounted
 export const TAGS_MAX_AGE = 2 * 864e5;
@@ -78,7 +78,7 @@ export function forgetTagsMemo() { memo = { at: 0, v: null }; }
 
 /** { stable, test } from release_tags, or null when there is none or it is older than TAGS_MAX_AGE. */
 export async function readTags(db, now) {
-  // audit 28 Nov. (D13): no tags yet is kept too, so an empty table isn't read on every request
+  // No tags yet is kept too, so an empty table isn't read on every request
   if (memo.at && now - memo.at < TAGS_MEMO_MS) return fresh(memo.v, now);
   let rows = [];
   try { rows = (await db.prepare('SELECT ch, tag, at FROM release_tags').all()).results ?? []; } catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; }
@@ -112,7 +112,7 @@ export async function latest(url, env, { now = Date.now(), counted = true } = {}
   return new Response(JSON.stringify(tags), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 }
 
-/** The owner's page: the requests per UTC day and channel from <from> on (no ID, nothing per request). Null when the table isn't there yet. */
+/** For the dashboard: the requests per UTC day and channel from <from> on (no ID, nothing per request). Null when the table isn't there yet. */
 export async function readChecks(db, from, until = null) {
   try {
     return (await db.prepare(`SELECT day, ch, n FROM update_checks WHERE day >= ?${until ? ' AND day <= ?' : ''} ORDER BY day`).bind(...(until ? [from, until] : [from])).all()).results ?? [];

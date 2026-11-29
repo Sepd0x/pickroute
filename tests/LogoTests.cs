@@ -2,7 +2,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-// O logo (6 nov.): um só desenho em todo o lado. Falha quando o ícone da app (src/app.ico), o do README e do site
+// O logo: um só desenho em todo o lado. Falha quando o ícone da app (src/app.ico), o do README e do site
 // (docs/assets/icon.png), o favicon, o canto da janela e o cartão social deixam de ser o mesmo logo, ou quando o logo ganha
 // fundo, brilho, máscaras ou cores fora do Theme.xaml. Feito por node tools/logo.mjs; regras em docs/DESIGN.md (Logo).
 static class LogoTests

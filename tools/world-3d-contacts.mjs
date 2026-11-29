@@ -1,4 +1,4 @@
-// The 3D world's USB cable and plugs, measured in the built scene (session 5, 9 Nov. 2026): the contact points are shared and
+// The 3D world's USB cable and plugs, measured in the built scene: the contact points are shared and
 // nothing goes through anything, plugged in, while the cable is pulled, and pulled out. The text tests (world-3d.test.mjs) cannot
 // see this; this one reads the real geometry in Chrome.
 //   node tools/world-3d-contacts.mjs [site folder]   (default site/; needs the lab preview on 127.0.0.1:7947 for the app's images)

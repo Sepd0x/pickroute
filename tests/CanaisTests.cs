@@ -3,7 +3,7 @@ using System.Text.Json;
 using SRT;
 using SRT.Core;
 
-// 6 nov.: dois canais de versões. Estável: o Latest do GitHub, o que o update oferece por omissão. Teste: cada versão nova sai
+// Dois canais de versões. Estável: o Latest do GitHub, o que o update oferece por omissão. Teste: cada versão nova sai
 // primeiro como pre-release e só a recebe quem ligar Settings > App > Get test versions. Uma release puxada passa a ser draft.
 static class CanaisTests
 {
@@ -48,7 +48,7 @@ static class CanaisTests
         // A app usa o canal da opção nas duas procuras, e lembra-se se o que viu era de teste
         var upd = Src("Views", "MainWindow.Update.cs");
         check("Canais: a procura diária e o Update usam o canal da opção",
-            // 1.1.0 (pacote U): a diária passa pelo RunCheck, que leva o canal da opção ao Worker e ao GitHub
+            // desde a 1.1.0 a diária passa pelo RunCheck, que leva o canal da opção ao Worker e ao GitHub
             upd.Contains("res = await RunCheck(_s, force, DateTime.Now, Updater.WorkerInUse, ct: cts.Token);") && upd.Contains("await Updater.Check(s.TestVersions,")
             && upd.Contains("_update = await Updater.Latest(_s.TestVersions, cts.Token) ?? _update;"), "");
         check("Canais: a app guarda se a versão vista é de teste", upd.Contains("_s.UpdateLatestTest = r?.Test == true;"), "");
@@ -69,11 +69,11 @@ static class CanaisTests
         check("Canais: a telemetria conta Get test versions ligada", Telemetry.SettingNames.Contains("TestVersions")
             && Telemetry.Changed(new Settings { TestVersions = true }, new Settings()).Contains("TestVersions") && !Telemetry.Changed(new Settings(), new Settings()).Contains("TestVersions"), "");
 
-        // O RELEASING: pre-release primeiro, estável só depois das rondas; puxar = draft
+        // O RELEASING: pre-release primeiro, estável só depois dos testes; puxar = draft
         var rel = File.ReadAllText(Path.Combine(repo, "docs", "RELEASING.md"));
         check("Canais: o RELEASING publica como pre-release e só depois tira o pre-release",
             rel.Contains("--prerelease") && rel.Contains("gh release edit v<version> --prerelease=false --latest"), "");
-        // 27 Nov. 2026: fixes and small updates go straight out as stable; only something new to try is a pre-release first
+        // Fixes and small updates go straight out as stable; only something new to try is a pre-release first
         check("Canais: o RELEASING tem a regra para passar a estável",
             rel.Contains("a version of fixes and small updates goes straight out as stable, once the test suite and the audit pass")
             && rel.Contains("Only a version that brings something new to try goes out first as a pre-release (test), and becomes stable after the test rounds on a real PC with a phone."), "");

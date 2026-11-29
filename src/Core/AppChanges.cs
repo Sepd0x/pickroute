@@ -1,7 +1,7 @@
 namespace SRT.Core;
 
 /// <summary>
-/// Log > What the app changed (beta.11, simulated users: "the Checks say 2 IPs blocked and never which ones"): the Firewall rules
+/// Log > What the app changed (the Checks said "2 IPs blocked" and never which ones): the Firewall rules
 /// with what they block, the routes, the adapter metric, and the command that undoes all of it. Only read, never changes anything.
 /// </summary>
 public static class AppChanges
@@ -27,7 +27,7 @@ public static class AppChanges
         sb.AppendLine(rules.Count == 0 ? Loc.T("Firewall: no rules from the app.") : Loc.T("Firewall rules (Windows Defender Firewall, outbound block):"));
         foreach (var r in rules.OrderBy(r => r.Name))
             sb.AppendLine(Loc.F("• {0}. Blocks: {1}.\n   Rule name: {2}", Firewall.Meaning(r.Name), Blocks(r.Remote), r.Name));
-        // 2nd round (Hugo, Ines): the old names looked like leftovers
+        // The old names can look like leftovers
         if (rules.Count > 0) sb.AppendLine(Loc.T("The rule names are the same since the first version, so every version finds and removes them."));
         if (other is { Count: > 0 })
         {

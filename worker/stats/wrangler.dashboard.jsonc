@@ -18,7 +18,7 @@
   "vars": { "GITHUB_REPO": "Sepd0x/pickroute" },
   // Nov. 2026, src/dashboard.js scheduled: every 10 minutes the live signal is counted (live_hourly); at 03:07 UTC a picture of
   // GitHub's public numbers (gh_daily) and rows with an install ID older than 12 months deleted. Cron Triggers are free.
-  // 1.1.0 (package U): the 10-minute run also writes the newest release tags (release_tags) that the stats Worker's /v1/latest gives out.
+  // 1.1.0: the 10-minute run also writes the newest release tags (release_tags) that the stats Worker's /v1/latest gives out.
   "triggers": { "crons": ["*/10 * * * *", "7 3 * * *"] },
   "d1_databases": [
     { "binding": "DB", "database_name": "cs2ipc-stats", "database_id": "4c55f7d0-849d-4e6b-8b46-b8a0b7a9e19f" }

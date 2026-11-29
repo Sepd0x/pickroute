@@ -24,7 +24,7 @@ public static class Program
         // Windows looks for a DLL loaded by name (UMPDC, WindowsCodecs, DEVOBJ, ncrypt...) in the exe's folder and the current folder
         // first. From here on only System32 counts. What the host loaded before Main isn't covered: that is what the folder check is for.
         var locked = LockDllSearch();
-        // Loads WPF types (a class handler on FrameworkElement): only after the DLL search is locked (A-13). Nothing makes a window before this.
+        // Loads WPF types (a class handler on FrameworkElement): only after the DLL search is locked. Nothing makes a window before this.
         Loc.Hook();
         IconNames.Hook();
         // As admin, a search Windows wouldn't lock is the same hole as the folder below: the app doesn't start. --restore still works.
@@ -173,7 +173,7 @@ public static class Program
     internal static NoticeWindow InstallWindow(string from, string target)
     {
         var keep = Directory.Exists(Path.Combine(target, AppIds.DataFolder)) && Directory.Exists(Path.Combine(from, AppIds.DataFolder));
-        // beta.11 (audit P5): an older copy updated itself and left its protection on, which stays until the installed app starts
+        // An older copy updated itself and left its protection on, which stays until the installed app starts
         // A Firewall that couldn't be read says nothing here: the note is only shown for a block that was seen
         var blockLeft = Firewall.BlockLeft(Firewall.Remaining(), unreadableCounts: false);
         return new NoticeWindow(Loc.T("Install Pickroute"), InstallText(from, target, keep, Installer.InstalledVersion(target), AppInfo.Version, blockLeft), Loc.T("Install"), Loc.T("Close"), action: async w =>
@@ -200,14 +200,14 @@ public static class Program
             var note = (r.ExeKept != null ? Loc.F("Version {0} was already there and stays.", r.ExeKept) + " " : "")
                 + (r.DataKept ? Loc.T("The SRT_Dados already there was kept.") + " " : "")
                 + (r.Skipped > 0 ? Loc.F("Left out {0} from SRT_Dados (links, files kept online by OneDrive, or in use).", Fmt.Count(r.Skipped, "file")) + " " : "");
-            // beta.11 (audit P4): the old SRT_Dados keeps the Steam sign-ins. Only to the Recycle Bin, and only if you say so
+            // The old SRT_Dados keeps the Steam sign-ins. Only to the Recycle Bin, and only if you say so
             var old = Installer.OldCopy(from, r);
             if (old.Count > 0 && NoticeWindow.Ask(Loc.T("The old copy"), Installer.OldCopyText(from), Loc.T("Send to Recycle Bin"), Loc.T("Keep it")))
             {
                 var left = old.Where(p => !Installer.Recycle(p)).ToList();
                 note += (left.Count == 0 ? Loc.T("The old SRT_Dados is in the Recycle Bin.") : Loc.F("Couldn't move {0} to the Recycle Bin: delete it yourself.", string.Join(", ", left))) + " ";
             }
-            // 27 nov.: the Start menu and the desktop, so the app is easy to open again after you close it
+            // The Start menu and the desktop, so the app is easy to open again after you close it
             if (Shortcuts.KeepStartMenu(r.Exe, target: target) is string sm) note += Loc.F("Couldn't add it to the Start menu ({0}).", sm) + " ";
             if (Shortcuts.AddDesktop(r.Exe) is string dk) note += Loc.F("Couldn't put a shortcut on the desktop ({0}).", dk) + " ";
             try { Installer.Start(r.Exe); }
@@ -407,7 +407,7 @@ public static class Program
         catch { return false; }
     }
 
-    // Reviewed 4 nov. (o192): every MessageBoxW here stays Windows' own box on purpose. Each runs where the app's window must not load:
+    // Every MessageBoxW here stays Windows' own box on purpose. Each runs where the app's window must not load:
     // DLL search not locked, a folder others can change (Downloads), files not unpacked to the admin-only folder, or runtime variables
     // that load code into .NET. WPF loads dozens of DLLs; user32 is already in. The app's own window starts at RunFolderProblem/RunInstall.
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]

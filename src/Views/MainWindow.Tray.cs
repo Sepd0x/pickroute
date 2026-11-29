@@ -28,7 +28,7 @@ public partial class MainWindow
     /// The menu, top to bottom: the state (not clickable), Open, the commands, Quit. Key null = separator. <paramref name="on"/>: protection
     /// is on, so the line turns it off; off, it turns it on (greyed in No phone mode, where there is nothing to turn on). <paramref name="quick"/>:
     /// the switch's name as its button says it now ("Log in to atlas + rejoin" when the IP doesn't change). <paramref name="phoneKnown"/>
-    /// (25 Nov): false while no phone was ever checked on this PC; the line then says what it does, "Set up the phone", as
+    /// false while no phone was ever checked on this PC; the line then says what it does, "Set up the phone", as
     /// Connection's top button (TurnOnLook), with its own key (and usage count, Tray_setup).
     /// </summary>
     public static List<(string Text, string Key, bool Enabled)> TrayLayout(string state, bool on, bool phone, string quick = "New IP + next account", bool phoneKnown = true,
@@ -47,12 +47,12 @@ public partial class MainWindow
         };
         if (regions != null)
         {
-            // 28 Nov (plan E): CS2's regions from the menu, as the page's bar has them: its state, the quick picks, the saved presets,
-            // Allow all. Greyed while Valve's list isn't here, as the page's pills are (Allow all works without it, A5).
+            // CS2's regions from the menu, as the page's bar has them: its state, the quick picks, the saved presets,
+            // Allow all. Greyed while Valve's list isn't here, as the page's pills are (Allow all works without it).
             menu.Add((null, null, false));
             menu.Add((string.IsNullOrWhiteSpace(regions.Line) ? Loc.T("Regions") : regions.Line, "regionsstate", false));
             menu.Add((Loc.T("Closest 3"), "closest", regions.ListReady));
-            // E8 (second audit of 1.1.0): the key carries the continent the line shows, as the page's button keeps it in its Tag
+            // The key carries the continent the line shows, as the page's button keeps it in its Tag
             if (regions.Continent != null) menu.Add((Loc.F("{0} only", Loc.T(regions.Continent)), ContinentKey + regions.Continent, regions.ListReady));
             foreach (var p in regions.Presets ?? []) if (p != null) menu.Add((p.Name, PresetKey + p.Id.ToString("N"), regions.ListReady));
             menu.Add((Loc.T("Allow all (block off)"), "allowall", regions.AllowAll));
@@ -64,7 +64,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// What the menu shows of CS2's regions (28 Nov). <paramref name="Line"/>: the page's title line ("CS2 can play in 8 of 30
+    /// What the menu shows of CS2's regions. <paramref name="Line"/>: the page's title line ("CS2 can play in 8 of 30
     /// regions"); <paramref name="ListReady"/>: Valve's list is here, so the quick picks and presets work; <paramref name="Continent"/>:
     /// the "Europe only" pick, null while the app doesn't know where you play from (the page hides it too); <paramref name="Presets"/>:
     /// CS2's saved presets; <paramref name="AllowAll"/>: as the page's Allow all (block off).
@@ -81,7 +81,7 @@ public partial class MainWindow
     /// <summary>The "Europe only" line: "continent:" and the continent its text names (counted as Tray_continent).</summary>
     public const string ContinentKey = "continent:";
 
-    /// <summary>The continent a line's key picks, or null (second audit of 1.1.0, E8: the click applied the continent of that moment).</summary>
+    /// <summary>The continent a line's key picks, or null (the click applied the continent of that moment).</summary>
     public static string TrayContinent(string key) =>
         key != null && key.StartsWith(ContinentKey, StringComparison.Ordinal) && key.Length > ContinentKey.Length ? key[ContinentKey.Length..] : null;
 
@@ -89,7 +89,7 @@ public partial class MainWindow
     public static bool TrayChangesRegions(string key) => key is "closest" or "allowall" || TrayContinent(key) != null || TrayPresetId(key) != null;
 
     /// <summary>
-    /// The menu's region commands in the order they were clicked (second audit of 1.1.0, E7): a Closest 3 that is still measuring
+    /// The menu's region commands in the order they were clicked: a Closest 3 that is still measuring
     /// goes on only while it is the last one, so a later Allow all or preset isn't undone when the measurement ends.
     /// </summary>
     public sealed class TrayAsks
@@ -156,7 +156,7 @@ public partial class MainWindow
                     : false,
             };
         }
-        finally { if (_trayAsks.Latest(ask)) _trayRegionsAsked = null; }   // E7: the first to end no longer silences a later one
+        finally { if (_trayAsks.Latest(ask)) _trayRegionsAsked = null; }   // the first to end no longer silences a later one
         if (!ok || state.Rows.Count == 0) return;   // what went wrong was said on the way; Allow all without the list says its own line
         var (text, warn) = TrayRegionToast(state.Rows.Count, state.Rows.Count(r => !r.Allowed), state.Error != null, state.NoGame, _last?.FirewallProblem, state.Game.IsRunning);
         Toast(text, warn ? Tone.Warn : Tone.Ok);
@@ -164,7 +164,7 @@ public partial class MainWindow
 
     /// <summary>
     /// The notification after a region command of the menu. With Windows Firewall off it says what the page says, as a warning
-    /// (second audit of 1.1.0, E6: it said "CS2 can play in 3 of 30 regions" while nothing was enforced).
+    /// (it said "CS2 can play in 3 of 30 regions" while nothing was enforced).
     /// </summary>
     public static (string Text, bool Warn) TrayRegionToast(int total, int off, bool failed, bool noGame, string firewallProblem, bool gameOpen)
     {
@@ -174,7 +174,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// What a line of the menu does, by its key. Before any phone was checked on this PC "on" is "setup" too (24 Nov: Phone setup,
+    /// What a line of the menu does, by its key. Before any phone was checked on this PC "on" is "setup" too (Phone setup,
     /// nothing blocked, as Connection's button), also when the menu was drawn before that changed.
     /// </summary>
     public static string TrayDoes(string key, bool phoneKnown) => key == "on" && !phoneKnown ? "setup" : key;
@@ -366,8 +366,8 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The adapter whose bytes count as mobile data: the phone's, none in No phone mode and none with the phone features off (second
-    /// audit of 1.1.0, E2: a phone on the cable was counted, and its monthly warning shown, with Connection and Servers off).
+    /// The adapter whose bytes count as mobile data: the phone's, none in No phone mode and none with the phone features off
+    /// (a phone on the cable was counted, and its monthly warning shown, with Connection and Servers off).
     /// </summary>
     public static Adapter DataAdapter(bool noPhone, bool phonePart, GuardReport last) => noPhone || !phonePart ? null : last?.Egress ?? last?.Candidate;
 
@@ -389,7 +389,7 @@ public partial class MainWindow
     public static string DataText(long session, long month, DateTime now) =>
         Loc.F("Mobile data: {0} since the app opened, {1} in {2}.", DataMeter.Text(session), DataMeter.Text(month), MonthName(now));
 
-    /// <summary>The month in the app's language ("November", "novembro", "ноябрь", "Kasım"); 26 nov.: it stayed in English.</summary>
+    /// <summary>The month in the app's language ("November", "novembro", "ноябрь", "Kasım"); it stayed in English.</summary>
     public static string MonthName(DateTime now)
     {
         var culture = System.Globalization.CultureInfo.InvariantCulture;
@@ -398,8 +398,8 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Settings > Mobile data > Warn me after, in GB: 0 to 10000, "1,5" as "1.5", anything else 0 (27 nov., audit C2: "NaN" was kept
-    /// as NaN, which settings.json can't hold, so every later save of the settings failed). Third audit, S2: kept to the one
+    /// Settings > Mobile data > Warn me after, in GB: 0 to 10000, "1,5" as "1.5", anything else 0 ("NaN" was kept
+    /// as NaN, which settings.json can't hold, so every later save of the settings failed). Kept to the one
     /// decimal the box shows ("0,04" showed 0, "off", while a warning at 0.04 GB was still on), and above 0 at least 0.1.
     /// </summary>
     public static double DataWarnGbOf(string text) =>

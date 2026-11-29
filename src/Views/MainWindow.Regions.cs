@@ -41,7 +41,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// 25 Nov: the window can open on Regions (StartOnRegions), before the list is read and before the first sync says which
+    /// The window can open on Regions (StartOnRegions), before the list is read and before the first sync says which
     /// connection to measure through, so the page being shown (PageRegions_VisibleChanged) comes too early for the pings. Called
     /// when each of the two is done: the pings come by themselves whichever ends last, once.
     /// </summary>
@@ -57,7 +57,7 @@ public partial class MainWindow
 
     async void PageRegions_VisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        // Audit 28 Nov. (6): leaving the page (or hiding the window) stops Test the connection, as its Stop does; what was measured stays
+        // Leaving the page (or hiding the window) stops Test the connection, as its Stop does; what was measured stays
         if (!PageRegions.IsVisible) { StopRegionTests(_regionGames); return; }
         if (_demo || !_regionRulesReady) return;
         await OpenRegionGame(_regionGame);
@@ -74,12 +74,12 @@ public partial class MainWindow
 
     /// <summary>
     /// The line saying where the list and the pings come from gets only the room the header has left, so Refresh stays in the window
-    /// (27 nov., audit C25: in Spanish at 1080p and 200 % Refresh ended 126 px past the window's edge).
+    /// (in Spanish at 1080p and 200 % Refresh ended 126 px past the window's edge).
     /// </summary>
     void RegionDialRoom_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (PageRegions.ColumnDefinitions.Count < 3 || PageRegions.RowDefinitions.Count < 3) return;
-        // 28 Nov: the list grows with the page (RegionListWidth); the dial's column is what is left, worked out here because the
+        // The list grows with the page (RegionListWidth); the dial's column is what is left, worked out here because the
         // grid hasn't measured it again yet inside this same event
         var page = PageRegions.ActualWidth;
         var list = RegionListWidth(page);
@@ -90,8 +90,8 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// 28 Nov (the owner, maximised at 2560 x 1440: the list stayed a narrow column with the dial alone growing): the list's width for
-    /// the page's. 420 up to a 1100 px page (the 1240 x 800 window's is about 1086), then 0.3 of every pixel more, 600 at most.
+    /// The list's width for the page's (maximised at 2560 x 1440 the list stayed a narrow column with the dial alone
+    /// growing). 420 up to a 1100 px page (the 1240 x 800 window's is about 1086), then 0.3 of every pixel more, 600 at most.
     /// </summary>
     public static double RegionListWidth(double page) => Math.Clamp(420 + (page - 1100) * 0.3, 420, 600);
 
@@ -99,7 +99,7 @@ public partial class MainWindow
     public const double DialSlack = 70;
 
     /// <summary>
-    /// QA 28 Nov (Q13): the dial's left margin in its column. The dial is square and as tall as the room, so a wide window (maximised,
+    /// The dial's left margin in its column. The dial is square and as tall as the room, so a wide window (maximised,
     /// ~450 px over) left it by the list with the room empty on its right. Up to <see cref="DialSlack"/> over it stays where it was
     /// (the 1240 window doesn't move); from twice that it sits in the middle of the room; in between it slides, never jumps.
     /// </summary>
@@ -154,7 +154,7 @@ public partial class MainWindow
                 else if (!atStart && !quiet) Toast(Loc.F("Couldn't reach Valve: still using the list from {0}.", Fmt.When(state.Config.FetchedAt)), false);
                 return;
             }
-            // Refresh offline said nothing about Valve (review C17); opening the page offline stays quiet (it tries every time)
+            // Refresh offline said nothing about Valve; opening the page offline stays quiet (it tries every time)
             if (cfg.FromCache && asked && state == _regionGame) Toast(Loc.F("Couldn't reach Valve: still using the list saved on {0}.", Fmt.When(cfg.FetchedAt)), false);
             var changed = state.Config != null && state.Config.Revision != cfg.Revision;
             state.Config = cfg;
@@ -196,9 +196,9 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// What a shortcut leaves off in today's list: every region but the ones it kept on. With none of them left (third audit,
-    /// R1 on the live shortcut), every region: the cities Valve added since stay off instead of being the only ones on, and
-    /// ApplyRegions keeps the previous list's rule and says so (D5) until you pick again.
+    /// What a shortcut leaves off in today's list: every region but the ones it kept on. With none of them left
+    /// (on the live shortcut too), every region: the cities Valve added since stay off instead of being the only ones on, and
+    /// ApplyRegions keeps the previous list's rule and says so until you pick again.
     /// </summary>
     public static HashSet<string> ShortcutSet(IEnumerable<RegionInfo> infos, IEnumerable<string> keep)
     {
@@ -295,7 +295,7 @@ public partial class MainWindow
     Dictionary<string, int> MeasuredPings(RegionGameState state = null) => (state ?? _regionGame).Rows.Where(r => r.PingMs >= 0).ToDictionary(r => r.Id, r => r.PingMs);
 
     /// <summary>
-    /// 28 Nov: a toast about <paramref name="state"/> is said when it is the game on the page, or the game a command from the
+    /// A toast about <paramref name="state"/> is said when it is the game on the page, or the game a command from the
     /// notification area is changing (CS2's, while the page may show Dota 2). Background work on another game stays quiet.
     /// </summary>
     bool Speaks(RegionGameState state) => state != null && (state == _regionGame || state == _trayRegionsAsked);
@@ -312,7 +312,7 @@ public partial class MainWindow
         _ = SetBlocked(set, keepUnknown: true);
     }
 
-    /// <summary>26 Nov: a click on a spoke of the dial does what that region's switch does.</summary>
+    /// <summary>A click on a spoke of the dial does what that region's switch does.</summary>
     void RegionDial_SpokeClicked(RegionItem r)
     {
         var set = _regionGame.Settings.BlockedRegions.ToHashSet();
@@ -341,10 +341,10 @@ public partial class MainWindow
 
     /// <summary>
     /// Closest 3 for <paramref name="state"/>: the page's pill and the notification area's line. <paramref name="measureFirst"/> (the
-    /// tray, 28 Nov): with nothing measured yet, the ping is measured first on the same path as Refresh; when it can't be (protection
+    /// tray): with nothing measured yet, the ping is measured first on the same path as Refresh; when it can't be (protection
     /// on, no phone) the message is the page's.
     /// </summary>
-    /// <param name="stillWanted">The notification area's Closest 3 (second audit of 1.1.0, E7): asked after measuring, false when a later
+    /// <param name="stillWanted">The notification area's Closest 3: asked after measuring, false when a later
     /// pick in the menu came first, and then nothing changes.</param>
     async Task<bool> Closest3(RegionGameState state, bool measureFirst = false, Func<bool> stillWanted = null)
     {
@@ -353,7 +353,7 @@ public partial class MainWindow
         if (measureFirst && (state.Pinging || Stale() || !state.Rows.Any(r => r.PingMs >= 0)))
         {
             var picks = state.Picks;
-            // Second audit, F6: a second Closest 3 while the first one measures waits for that round (the first then sees a
+            // A second Closest 3 while the first one measures waits for that round (the first then sees a
             // later pick and changes nothing), instead of finding no numbers and asking to measure
             if (state.Pinging) await state.PingDone;
             else await PingRegions(quiet: true, state);
@@ -362,24 +362,24 @@ public partial class MainWindow
                 Log.Info("Regions: Closest 3 from the notification area menu changed nothing: a later pick in the menu came while it measured.");
                 return false;
             }
-            // Third audit, C3: a pick on the page (Only this region, Allow all, a switch, a preset) also came later
+            // A pick on the page (Only this region, Allow all, a switch, a preset) also came later
             if (LaterPick(picks, state.Picks))
             {
                 Log.Info("Regions: Closest 3 from the notification area menu changed nothing: regions were picked on the page while it measured.");
                 return false;
             }
         }
-        // Plan V: numbers measured on the other connection are kept on the page, marked old, but never picked from
+        // Numbers measured on the other connection are kept on the page, marked old, but never picked from
         if (Stale()) { Toast(Loc.T("The ping on the page was measured on another connection. Press Refresh to measure it on the one the game uses now."), false); return false; }
         var pick = Regions.ClosestOfRound(ClosestRows(state), TestIsNewest(state), 3);
         if (pick.Ids.Count < 3) { Toast(pick.FromTest ? ClosestTestText(pick.Measured, pick.Valid) : ClosestText(pick.Measured, pick.Valid, MeasureFirst), false); return false; }
         return await SetBlocked(Regions.AllExcept(state.Infos, pick.Ids), keep: pick.Ids, state: state);
     }
 
-    /// <summary>C3: regions were picked since <paramref name="before"/> was read (RegionGameState.Picks).</summary>
+    /// <summary>Regions were picked since <paramref name="before"/> was read (RegionGameState.Picks).</summary>
     public static bool LaterPick(int before, int now) => now != before;
 
-    /// <summary>Plan V: Test the connection is the newest round on the page (its regions, not the older pings, are what Closest 3 reads).</summary>
+    /// <summary>Test the connection is the newest round on the page (its regions, not the older pings, are what Closest 3 reads).</summary>
     public static bool TestIsNewest(DateTime testedAt, DateTime pingedAt, int tested) => testedAt != default && testedAt >= pingedAt && tested > 0;
 
     static bool TestIsNewest(RegionGameState s) => TestIsNewest(s.TestedAt, s.PingedAt, s.TestedIds.Count);
@@ -393,7 +393,7 @@ public partial class MainWindow
             Fmt.Count(tested, "region"), usable);
 
     /// <summary>
-    /// Closest 3 with fewer than 3 pings: measure first only when nothing was measured (review C15: with 2 answers it asked to measure,
+    /// Closest 3 with fewer than 3 pings: measure first only when nothing was measured (with 2 answers it asked to measure,
     /// and Refresh gave the same). <paramref name="measured"/> counts the regions pinged, answered or not.
     /// </summary>
     public static string ClosestText(int measured, int answered, string measureFirst) =>
@@ -423,7 +423,7 @@ public partial class MainWindow
 
     void RegionsAllowAll_Click(object sender, RoutedEventArgs e) => _ = AllowAll(_regionGame);
 
-    /// <summary>Allow all (block off) for <paramref name="state"/>, with or without Valve's list (A5).</summary>
+    /// <summary>Allow all (block off) for <paramref name="state"/>, with or without Valve's list.</summary>
     async Task<bool> AllowAll(RegionGameState state)
     {
         if (state == null) return false;
@@ -432,13 +432,13 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Allow all needs no list (audit 26 nov., A5): with Valve out of reach and no saved copy, the regions turned off before still had
+    /// Allow all needs no list: with Valve out of reach and no saved copy, the regions turned off before still had
     /// their Firewall rule and the page had no way to lift it (only --restore, which also takes protection off). The rule goes by its
     /// name and is read back before the page says so.
     /// </summary>
     async Task<bool> AllowAllWithoutList(RegionGameState state)
     {
-        state.Picks++;   // C3, as in SetBlocked
+        state.Picks++;   // a later pick, as in SetBlocked
         state.Settings.BlockedRegions = new();
         state.Settings.RegionsKeep = null;
         SaveSettings();
@@ -461,7 +461,7 @@ public partial class MainWindow
         return !left;
     }
 
-    /// <summary>Allow all works with or without Valve's list when something is still blocked (A5); the other shortcuts need the list.</summary>
+    /// <summary>Allow all works with or without Valve's list when something is still blocked; the other shortcuts need the list.</summary>
     public static bool AllowAllEnabled(bool hasList, bool demoReady, int blockedSaved, bool ruleOn) => hasList || demoReady || blockedSaved > 0 || ruleOn;
 
     void RegionsMaxPing_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -479,7 +479,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Ping under <paramref name="max"/> ms (second audit of 1.1.0, E9): the same rules as Closest 3, never numbers measured on another
+    /// Ping under <paramref name="max"/> ms: the same rules as Closest 3, never numbers measured on another
     /// connection, and one round only (after Test the connection its average for the regions it measured, else the last Refresh).
     /// </summary>
     async Task<bool> PingUnder(RegionGameState state, int max)
@@ -497,7 +497,7 @@ public partial class MainWindow
         : null;
 
     /// <summary>
-    /// Something was measured on the page, also a round where no region answered (second audit of 1.1.0, D9: such a round wasn't
+    /// Something was measured on the page, also a round where no region answered (such a round wasn't
     /// marked old when the connection changed): a Refresh's ping (-1 no answer, -2 not measured) or a test.
     /// </summary>
     public static bool AnyMeasured(IEnumerable<int> pings, int tested) => tested > 0 || pings.Any(p => p > -2);
@@ -508,7 +508,7 @@ public partial class MainWindow
     bool RoundStale(RegionGameState s) => PingsStale(AnyMeasured(s), s.PingedHome, PingedOnHome) || OtherLink(AnyMeasured(s), s.PingedVia, Guard.KeyOf(PingVia));
 
     /// <summary>
-    /// Second audit, F5: the round was measured on another connection than the one the ping leaves from now (another adapter
+    /// The round was measured on another connection than the one the ping leaves from now (another adapter
     /// or local IP: the phone as the only network, then the home Wi-Fi, both "without the phone"). Unknown on either side is not.
     /// </summary>
     public static bool OtherLink(bool anyPing, string pingedVia, string nowVia) => anyPing && pingedVia != null && nowVia != null && pingedVia != nowVia;
@@ -524,13 +524,13 @@ public partial class MainWindow
     /// Saves the new set and puts the rule in place. <paramref name="keepUnknown"/>: a single toggle keeps cities that are
     /// blocked but not in today's list (Valve may bring them back); the shortcuts start over. <paramref name="keep"/>: what a
     /// shortcut keeps on, saved so cities Valve adds later stay off too; a single toggle or Allow all clears it. True when the set was
-    /// saved and the Firewall rule is in line with it (28 Nov: the notification area says so).
+    /// saved and the Firewall rule is in line with it (the notification area says so).
     /// </summary>
     async Task<bool> SetBlocked(HashSet<string> blocked, bool keepUnknown = false, IEnumerable<string> keep = null, bool onStart = false, RegionGameState state = null)
     {
         state ??= _regionGame;
         if (state.Infos == null) return false;
-        state.Picks++;   // C3: a Closest 3 still measuring from the menu sees a later pick
+        state.Picks++;   // a Closest 3 still measuring from the menu sees a later pick
         var settings = state.Settings;
         var known = state.Infos.Select(r => r.Id).ToHashSet();
         if (!keepUnknown) blocked.IntersectWith(known);
@@ -554,7 +554,7 @@ public partial class MainWindow
         return state.Error == null;
     }
 
-    /// <summary>After a change with CS2 open (review C13: Allow all also said "the block is already on").</summary>
+    /// <summary>After a change with CS2 open (Allow all also said "the block is already on").</summary>
     public static string Cs2OpenRegionsText(int blockedCount) => blockedCount == 0
         ? Loc.T("CS2 is open: every region is allowed again, but CS2 only measures the regions when it starts. Restart it between matches.")
         : Loc.T("CS2 is open: the block is already on, but CS2 only measures the regions when it starts. Restart it between matches.");
@@ -573,14 +573,14 @@ public partial class MainWindow
             var infos = state.Infos;
             var blocked = settings.BlockedRegions.ToList();
             var rev = state.Config.Revision;
-            // Second audit of 1.1.0 (D5): Valve took the last region left on out of its list (with or without a shortcut). A rule with
+            // Valve took the last region left on out of its list (with or without a shortcut). A rule with
             // every region would leave the game with no match, so the rule stays as it was, as SetBlocked refuses that set, and the Log
             // says why once per list (the hourly read is quiet otherwise).
             if (Regions.BlocksAll(infos, blocked))
             {
                 Log.WarnOnce($"regions-all-off|{game.AppId}|{rev}", $"Regions: none of the regions left on for {game.Name} is in Valve's list any more (revision {rev}). "
                     + "The rule wasn't rewritten, because it would block every region and leave no match. Turn a region on, or press Allow all.");
-                // Second audit, F4: the page and the menu say the rule in place is the previous list's, not "0 of 1"
+                // The page and the menu say the rule in place is the previous list's, not "0 of 1"
                 state.OldRule = state.RuleOn;
                 return;
             }
@@ -595,7 +595,7 @@ public partial class MainWindow
                     : Loc.F("{0} wasn't found in the Steam libraries. Install it in Steam and press Refresh.", game.Name);
                 state.RuleOn = false;
                 state.NoGame = true;
-                // A click on a shortcut said nothing before (review C16); the Log says it once until CS2 is found
+                // A click on a shortcut said nothing before; the Log says it once until CS2 is found
                 Log.WarnOnce(missingKey, $"Regions: {game.Exe} wasn't found.");
                 if (!quiet && Speaks(state)) Toast(state.Error, false);
                 return;
@@ -624,7 +624,7 @@ public partial class MainWindow
                 state.OldRule = false;
                 settings.RegionsRevision = rev;
                 SaveSettings();
-                if (rule != null && !_demo) Telemetry.RegionRule();   // 1.1.0 (G4): the first rule since the first start, once (tr_)
+                if (rule != null && !_demo) Telemetry.RegionRule();   // the first rule since the first start, once (tr_)
                 Log.Ok(rule == null ? $"Regions: {game.Name}, all allowed, rule removed."
                     : $"Regions: {game.Exe} blocked from {rule.RemoteIps.Count} Valve relays ({state.Rows.Count(r => !r.Allowed)} regions off).");
             }
@@ -660,7 +660,7 @@ public partial class MainWindow
         {
             if (refresh) await LoadRegions(atStart: false, quiet: true, state: state);
             else if (retry) await ApplyRegions(state, quiet: true);
-            // ApplyRegions running: it reads back its own write. Every region off (D5): the old rule is kept on purpose, not checked
+            // ApplyRegions running: it reads back its own write. Every region off: the old rule is kept on purpose, not checked
             else if (state.RuleOn && _regionGate.CurrentCount > 0 && !Regions.BlocksAll(state.Infos, blocked))
             {
                 // The rule carries the relays of the regions left on (Regions.Rule, KeepOpen): one of them added to it from outside
@@ -680,8 +680,8 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The 30 s check reads Valve's list again: every hour while regions are blocked or a shortcut keeps some on (third audit,
-    /// R2: Ping under with every region under the limit blocks none, and the cities Valve added later were never turned off), and
+    /// The 30 s check reads Valve's list again: every hour while regions are blocked or a shortcut keeps some on
+    /// (Ping under with every region under the limit blocks none, and the cities Valve added later were never turned off), and
     /// 2 min after a startup preset that waits for the list.
     /// </summary>
     public static bool RefreshDue(int blocked, int kept, bool pendingPreset, bool loading, bool pinging, DateTime now, DateTime triedAt) =>
@@ -701,7 +701,7 @@ public partial class MainWindow
     }
 
     /// <summary>"8 of 30 allowed", "All 30 allowed"; before Valve's list is read, the count turned off.</summary>
-    /// <remarks>Review C16: with cs2.exe not found there is no rule at all, and after a failed write the rule didn't change, so
+    /// <remarks>With cs2.exe not found there is no rule at all, and after a failed write the rule didn't change, so
     /// "allowed" would read as a block that isn't there.</remarks>
     public static string RegionsCheckText(int total, int off, bool failed = false, bool noCs2 = false) =>
         off == 0 ? (total > 0 ? Loc.F("All {0} allowed", total) : Loc.T("All allowed"))
@@ -722,8 +722,8 @@ public partial class MainWindow
     public static bool PingsStale(bool anyPing, bool pingedHome, bool nowHome) => anyPing && pingedHome != nowHome;
 
     /// <summary>
-    /// Protection or No phone changed since the ping (review C14: the line said "through the phone" while the game went home, and
-    /// Closest 3 picked from those numbers). Plan V (28 Nov.): the old numbers stay on the page, and the source line says when and on
+    /// Protection or No phone changed since the ping (the line said "through the phone" while the game went home, and
+    /// Closest 3 picked from those numbers). The old numbers stay on the page, and the source line says when and on
     /// which connection they were measured, marked old (StaleText); Closest 3 never picks from them. With the page open they are
     /// measured again on the new path, as before.
     /// </summary>
@@ -734,15 +734,15 @@ public partial class MainWindow
         if (PageRegions.IsVisible && PingVia?.LocalIp != null) _ = PingRegions(quiet: true);
     }
 
-    /// <summary>Plan V: the connection the numbers on the page were measured on, in the page's own words.</summary>
+    /// <summary>The connection the numbers on the page were measured on, in the page's own words.</summary>
     public static string PathText(bool pingedHome, bool homeIsPhone) =>
         homeIsPhone ? Loc.T(" on the phone's connection (the PC has no other network)") : pingedHome ? Loc.T(" without the phone") : Loc.T(" through the phone");
 
-    /// <summary>Plan V: said after the numbers when the connection changed since they were measured (they stay, marked old).</summary>
+    /// <summary>Said after the numbers when the connection changed since they were measured (they stay, marked old).</summary>
     public static string StaleText(bool stale) => stale ? Loc.T(" · old: the connection changed since") : "";
 
     /// <summary>
-    /// The rule's line while it is on (<paramref name="game"/> null = CS2). 24 Nov: it says the rule stays when the app is closed and
+    /// The rule's line while it is on (<paramref name="game"/> null = CS2). It says the rule stays when the app is closed and
     /// how to lift it (21 of 46 one-day users closed the app with regions blocked, and nothing told them it stays).
     /// </summary>
     public static string RuleOnText(string game, bool fewLeft) =>
@@ -772,14 +772,14 @@ public partial class MainWindow
         RegionHeader.Visibility = total == 0 ? Visibility.Hidden : Visibility.Visible;
         RegionsRefreshBtn.IsEnabled = !state.Pinging && !state.Testing;
         RegionsRefreshBtn.Content = Loc.T(state.Pinging ? "Measuring…" : "Refresh");
-        // 28 Nov: Test the connection, which turns into Stop the test while this game's test runs (one test at a time)
+        // Test the connection, which turns into Stop the test while this game's test runs (one test at a time)
         RegionsTestBtn.Content = TestButtonText(state.Testing);
         RegionsTestBtn.IsEnabled = (_regionInfos != null || _demo && _sdr != null) && !state.Pinging && (state.Testing || !_regionGames.Any(g => g.Testing));
         // No list yet: one line on top, and the reason in the empty list (no blank lines under the status).
         RegionsEmpty.Visibility = _sdr == null || total == 0 ? Visibility.Visible : Visibility.Collapsed;
         RegionsRule.Visibility = RegionsSource.Visibility = _sdr == null ? Visibility.Collapsed : Visibility.Visible;
         RegionsEmptyTitle.Text = Loc.T("No regions yet");
-        // 26 Nov: the list's continents read their line again (RegionGroupNote), and its header counts the regions
+        // The list's continents read their line again (RegionGroupNote), and its header counts the regions
         RegionList.Tag = ++_regionListVersion;
         RegionsCount.Text = Loc.F("{0} regions by continent", total);
         // Until the list is here the title's line says why (RegionsStatus); after, the one-line summary takes its place
@@ -822,7 +822,7 @@ public partial class MainWindow
 
         var src = Loc.F("Region list updated {0}", Fmt.Ago(_sdr.FetchedAt));
         if (_sdr.FromCache) src = Loc.F("Offline: using the list saved on {0}", Fmt.When(_sdr.FetchedAt));
-        var pinged = AnyMeasured(state);   // D9: a round where no region answered is said too, and marked old like the others
+        var pinged = AnyMeasured(state);   // a round where no region answered is said too, and marked old like the others
         var path = PathText(state.PingedHome, state.HomeIsPhone);
         var old = StaleText(RoundStale(state));
         src += state.Pinging ? Loc.T(" · measuring ping…")
@@ -833,13 +833,13 @@ public partial class MainWindow
         RegionsSource.Text = src;
         // The path of the pings shown (the same as the line), else the one the next measure takes
         var pingPath = (pinged ? state.PingedHome : PingedOnHome) ? Loc.T("without the phone (protection off or No phone)") : Loc.T("through the phone");
-        // plan V: the whole line first, since a longer language can cut it (the connection of the last measurement made it longer)
+        // The whole line first, since a longer language can cut it (the connection of the last measurement made it longer)
         RegionsSource.ToolTip = src + "\n" + (state == _cs2Regions
             ? Loc.F("Valve list revision {0}. Ping is measured {1}, the same path the game uses now.", _sdr.Revision, pingPath)
             : Loc.F("Valve list revision {0}. Ping is measured {1}. The Regions page does not route {2} through the phone.", _sdr.Revision, pingPath, state.Game.Name));
 
-        // CS2's own limit, from both sides (29 Nov): under the slowest region you allow, that region never comes up; over the
-        // closest region turned off, CS2 can put you there through an allowed relay (the owner got Stockholm with Madrid only).
+        // CS2's own limit, from both sides: under the slowest region you allow, that region never comes up; over the
+        // closest region turned off, CS2 can put you there through an allowed relay (Stockholm came up with Madrid only).
         var advice = state == _cs2Regions && off > 0 ? MaxPingAdviceNow(_regions) : null;
         RegionsMaxPingHint.Visibility = advice != null ? Visibility.Visible : Visibility.Collapsed;
         if (advice != null)

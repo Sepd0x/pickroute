@@ -7,7 +7,7 @@ using SRT.Core;
 
 namespace SRT;
 
-// The first-run tour (10 Nov 2026, asked by the owner): 5 short stops on the real controls, Skip at any time, once by itself,
+// The first-run tour: 5 short stops on the real controls, Skip at any time, once by itself,
 // again from Settings > App. Texts in Texts.Tour.
 public partial class MainWindow
 {
@@ -37,7 +37,7 @@ public partial class MainWindow
             if (!IsVisible || WindowState == WindowState.Minimized || Dialog.Visibility == Visibility.Visible || SetupPane.Visibility == Visibility.Visible
                 || _command != null || PhoneKnown) return;
             _tourWait.Stop();
-            OpenDoors();   // 24 Nov: the two doors first; the tour is behind Show me around (MainWindow.Start.cs)
+            OpenDoors();   // the two doors first; the tour is behind Show me around (MainWindow.Start.cs)
         };
         _tourWait.Start();
     }
@@ -179,7 +179,7 @@ public partial class MainWindow
     void ShowRegionsPitch()
     {
         if (_regionGame != null && _regionGame != _cs2Regions) return;
-        // Not behind the first start's doors, nor before they open (they show it when they close). 25 Nov: _doorsDue is set with
+        // Not behind the first start's doors, nor before they open (they show it when they close). _doorsDue is set with
         // the start page, before the window shows; the wait's timer only starts after the first sync
         if (PitchWaitsForDoors(StartPane.Visibility == Visibility.Visible, _doorsDue)) return;
         var due = RegionsPitchDue(_s.RegionsPitchSeen, PhoneKnown, _s.NoPhone, _demo);

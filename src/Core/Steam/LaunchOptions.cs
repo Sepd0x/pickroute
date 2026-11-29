@@ -4,7 +4,7 @@ namespace SRT.Core;
 
 /// <summary>
 /// CS2's launch options in Steam (localconfig.vdf of each account, apps > 730 > LaunchOptions). The app adds -condebug -conclearlog
-/// there so CS2 writes console.log even when Steam opens it (4 nov.: kicks and bans were only seen when the app opened CS2).
+/// there so CS2 writes console.log even when Steam opens it (without it, kicks and bans were only seen when the app opened CS2).
 /// <list type="bullet">
 /// <item>Only with Steam closed: Steam keeps the file in memory and writes it back when it exits, so a change made while it runs is lost.</item>
 /// <item>Nothing already there is removed or reordered: the two options are added at the end, each only if it is missing.</item>
@@ -116,7 +116,7 @@ public static class Cs2LaunchOptions
     public static (int With, int Total)? Count(string userData) => CountAll(userData) is (int with, int total, _) ? (with, total) : null;
 
     /// <summary>The same, with how many files couldn't be read (in use, no permission): they are in Total, not in With.</summary>
-    /// <remarks>Reads every account's localconfig.vdf: call it off the UI thread (audit 29 Nov, S9).</remarks>
+    /// <remarks>Reads every account's localconfig.vdf: call it off the UI thread.</remarks>
     public static (int With, int Total, int Unreadable)? CountAll(string userData)
     {
         try

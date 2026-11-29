@@ -22,20 +22,20 @@ public partial class MainWindow
         public DateTime PingedAt, RetryAt, TriedAt;
         public (int Pid, DateTime Start, Guid Id)? PendingPreset;
         public DateTime LastObservedStart, PresetSetAt;
-        // 28 Nov: Test the connection (MainWindow.RegionTest.cs)
+        // Test the connection (MainWindow.RegionTest.cs)
         public bool Testing;
         public int TestDone, TestTotal;
         public CancellationTokenSource TestStop;
         public DateTime TestedAt;
-        /// <summary>Plan V: the regions the last test measured (Closest 3 picks only among them when the test is the newest round).</summary>
+        /// <summary>The regions the last test measured (Closest 3 picks only among them when the test is the newest round).</summary>
         public HashSet<string> TestedIds = new();
-        /// <summary>29 Nov (second audit, F5): the connection the last round was measured on (Guard.KeyOf: adapter and local IP).</summary>
+        /// <summary>The connection the last round was measured on (Guard.KeyOf: adapter and local IP).</summary>
         public string PingedVia;
-        /// <summary>F6: the Refresh round being measured, so a second Closest 3 waits for it instead of finding no numbers.</summary>
+        /// <summary>The Refresh round being measured, so a second Closest 3 waits for it instead of finding no numbers.</summary>
         public Task PingDone = Task.CompletedTask;
-        /// <summary>F4: Valve took the last region left on out of its list, so the rule in the Firewall is the previous list's.</summary>
+        /// <summary>Valve took the last region left on out of its list, so the rule in the Firewall is the previous list's.</summary>
         public bool OldRule;
-        /// <summary>Third audit, C3: one more for every pick of regions (page, menu, preset), so a Closest 3 that measured first
+        /// <summary>One more for every pick of regions (page, menu, preset), so a Closest 3 that measured first
         /// changes nothing when a later pick came while it measured.</summary>
         public int Picks;
     }

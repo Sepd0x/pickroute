@@ -8,10 +8,10 @@ using System.Text;
 using SRT;
 using SRT.Core;
 
-// 28 nov., uma auditoria externa à 1.1.0 (atualizações e páginas desligadas), os achados confirmados, um teste
-// cada: (1) a procura pelo Worker com o corpo lento cai no GitHub; (2) uma data no futuro não prende a procura automática; (4) a Servers
-// desligada não pergunta nada aos servidores; (5) a Configs desligada não copia nada e a fila espera; (6) sair da Regions para o teste
-// da ligação. O (3) fica como está e o teste prova a razão. E o D11 do Copy diagnostics.
+// Atualizações e páginas desligadas, um teste por correção: a procura pelo Worker com o corpo lento cai no GitHub; uma data no
+// futuro não prende a procura automática; a Servers desligada não pergunta nada aos servidores; a Configs desligada não copia nada
+// e a fila espera; sair da Regions para o teste da ligação; as portas esperam pelo telemóvel encontrado ao arrancar (fica como está,
+// e o teste prova a razão); o Copy diagnostics tapa a pasta do utilizador.
 // Os cenários com a janela usam-na sem o construtor (que arrancaria o adb, a rede e a Firewall deste PC), como os outros testes da janela.
 static class AtualizacaoPaginasTests
 {
@@ -31,10 +31,10 @@ static class AtualizacaoPaginasTests
         t.SetApartmentState(ApartmentState.STA);
         t.Start();
         t.Join();
-        check("Auditoria: os cenários da janela correram até ao fim", error == null, error?.ToString() ?? "");
+        check("Atualizações e páginas: os cenários da janela correram até ao fim", error == null, error?.ToString() ?? "");
     }
 
-    // ---------------- (1) o corpo lento do Worker
+    // ---------------- O corpo lento do Worker
     sealed class SlowBody(TimeSpan wait) : HttpContent
     {
         protected override bool TryComputeLength(out long length) { length = 0; return false; }
@@ -69,56 +69,56 @@ static class AtualizacaoPaginasTests
             var started = DateTime.UtcNow;
             using var slow = new SlowWorkerHandler(TimeSpan.FromSeconds(3));
             var r = await Updater.Check(false, false, true, now.AddDays(-1), now, "1.1.0", "https://worker.invalid", slow, Github, outer.Token);
-            check("Auditoria 1: o corpo do Worker tem o seu prazo e a procura cai no GitHub enquanto há tempo", !r.Worker && calls == 1 && r.Release?.Version == "98.0.0"
+            check("O corpo do Worker tem o seu prazo e a procura cai no GitHub enquanto há tempo", !r.Worker && calls == 1 && r.Release?.Version == "98.0.0"
                 && DateTime.UtcNow - started < TimeSpan.FromSeconds(2.5), $"{r.Worker} {calls} {(DateTime.UtcNow - started).TotalMilliseconds:0} ms");
             calls = 0;
             using var quick = new SlowWorkerHandler(TimeSpan.FromMilliseconds(20));
             var ok = await Updater.Check(false, false, true, now.AddDays(-1), now, "1.1.0", "https://worker.invalid", quick, Github, outer.Token);
-            check("Auditoria 1: um corpo dentro do prazo continua a ser a resposta do Worker", ok.Worker && calls == 0 && ok.Release?.Version == "99.0.0", "");
+            check("Um corpo dentro do prazo continua a ser a resposta do Worker", ok.Worker && calls == 0 && ok.Release?.Version == "99.0.0", "");
             using var gone = new CancellationTokenSource();
             gone.Cancel();
             var cancelled = false;
             try { await Updater.Check(false, false, true, now.AddDays(-1), now, "1.1.0", "https://worker.invalid", slow, Github, gone.Token); }
             catch (OperationCanceledException) { cancelled = true; }
-            check("Auditoria 1: quem cancela de fora continua a cancelar (nada ao GitHub)", cancelled && calls == 0, "");
+            check("Quem cancela de fora continua a cancelar (nada ao GitHub)", cancelled && calls == 0, "");
         }
         finally { Updater.WorkerLimit = was; }
         var upd = Src("Core", "Updater.cs");
-        check("Auditoria 1: o prazo cobre cabeçalhos e corpo, e a procura toda tem tempo para o GitHub depois do Worker",
+        check("O prazo cobre cabeçalhos e corpo, e a procura toda tem tempo para o GitHub depois do Worker",
             upd.Contains("limit.CancelAfter(WorkerLimit);") && upd.Contains("await resp.Content.ReadAsStringAsync(limit.Token)")
             && Src("Views", "MainWindow.Update.cs").Contains("new CancellationTokenSource(50000)"), "");
     }
 
-    // ---------------- (2) o relógio que andou para trás
+    // ---------------- O relógio que andou para trás
     static void Clock(Action<string, bool, string> check)
     {
         var now = new DateTime(2026, 12, 1, 12, 0, 0);
-        check("Auditoria 2: uma última procura no futuro conta como vencida", MainWindow.AutoCheckDue(now.AddDays(3), default, now), "");
-        check("Auditoria 2: 24 h depois sim, 2 h depois não", MainWindow.AutoCheckDue(now.AddHours(-25), default, now) && !MainWindow.AutoCheckDue(now.AddHours(-2), default, now)
+        check("Uma última procura no futuro conta como vencida", MainWindow.AutoCheckDue(now.AddDays(3), default, now), "");
+        check("24 h depois sim, 2 h depois não", MainWindow.AutoCheckDue(now.AddHours(-25), default, now) && !MainWindow.AutoCheckDue(now.AddHours(-2), default, now)
             && MainWindow.AutoCheckDue(null, default, now), "");
-        check("Auditoria 2: a hora de espera depois de uma falha conta, mas não mais do que uma hora", !MainWindow.AutoCheckDue(null, now.AddMinutes(40), now)
+        check("A hora de espera depois de uma falha conta, mas não mais do que uma hora", !MainWindow.AutoCheckDue(null, now.AddMinutes(40), now)
             && MainWindow.AutoCheckDue(null, now.AddDays(2), now), "");
-        check("Auditoria 2: a semanal ao GitHub também (uma data no futuro vai ao GitHub, que a acerta)", !Updater.ViaWorker(false, true, "https://w", now.AddDays(3), now), "");
+        check("A semanal ao GitHub também (uma data no futuro vai ao GitHub, que a acerta)", !Updater.ViaWorker(false, true, "https://w", now.AddDays(3), now), "");
         var tick = Src("MainWindow.xaml.cs");
-        check("Auditoria 2: o temporizador e a procura usam a mesma regra", tick.Contains("AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)")
+        check("O temporizador e a procura usam a mesma regra", tick.Contains("AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)")
             && Src("Views", "MainWindow.Update.cs").Contains("!AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)")
             && !Src("Views", "MainWindow.Update.cs").Contains("(DateTime.Now - t).TotalHours < 24"), "");
     }
 
     static void Window(Action<string, bool, string> check)
     {
-        // ---------------- (4) Servers desligada
+        // ---------------- Servers desligada
         var off = new Settings { PartPhone = false, Mode = "home" };
-        check("Auditoria 4: com a Servers desligada não se pergunta nada aos servidores", !MainWindow.ServersAsked(off.Parts) && MainWindow.ServersAsked(new Settings().Parts), "");
+        check("Com a Servers desligada não se pergunta nada aos servidores", !MainWindow.ServersAsked(off.Parts) && MainWindow.ServersAsked(new Settings().Parts), "");
         var w = Window(off);
         Set(w, "_querying", true);
         ((Task)Call(w, "QueryServers", true, true)!).GetAwaiter().GetResult();
-        check("Auditoria 4: nem fica uma ronda em espera para depois", (bool)Get(w, "_queryAgain")! == false, "");
+        check("Nem fica uma ronda em espera para depois", (bool)Get(w, "_queryAgain")! == false, "");
         Set(w, "_querying", false);
         ((Task)Call(w, "QueryServers", true, false)!).GetAwaiter().GetResult();   // _servers e _last nem existem aqui: chegar lá rebentava
-        check("Auditoria 4: e no modo de casa (onde o PhoneWork não segura) também não", true, "");
+        check("E no modo de casa (onde o PhoneWork não segura) também não", true, "");
 
-        // ---------------- (5) Configs desligada: nada é copiado, a fila espera, as contas novas ficam só lembradas
+        // ---------------- Configs desligada: nada é copiado, a fila espera, as contas novas ficam só lembradas
         var root = Path.Combine(Path.GetTempPath(), "pickroute-aud-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(root, "userdata"));
         var store = new Cs2ConfigStore(Path.Combine(root, "userdata"), Path.Combine(root, "configs"));
@@ -130,15 +130,15 @@ static class AtualizacaoPaginasTests
         Set(cw, "_cfg", store);
         Set(cw, "_steamIds", new List<string> { "76561198000000001", "76561198000000009" });
         Call(cw, "ConfigsAccountsLoaded");
-        check("Auditoria 5: a Configs desligada não aplica a fila", probes == 0 && store.State.Pending.Count == 1, probes.ToString());
-        check("Auditoria 5: uma conta nova fica só lembrada (ligar a Configs depois não lhe copia nada como nova)", store.State.Known!.Contains("76561198000000009"), "");
+        check("A Configs desligada não aplica a fila", probes == 0 && store.State.Pending.Count == 1, probes.ToString());
+        check("Uma conta nova fica só lembrada (ligar a Configs depois não lhe copia nada como nova)", store.State.Known!.Contains("76561198000000009"), "");
         var cfg = Src("Views", "MainWindow.Configs.cs");
-        check("Auditoria 5: os quatro gatilhos param com a Configs desligada, e a fila entra quando ela volta",
+        check("Os quatro gatilhos param com a Configs desligada, e a fila entra quando ela volta",
             System.Text.RegularExpressions.Regex.Matches(cfg, @"if \(_demo \|\| !_s\.PartConfigs\) return;").Count == 3 && cfg.Contains("if (!off) FlushCfgQueue();")
             && Src("Views", "MainWindow.Parts.cs").Contains("if (part == AppPart.Configs)") && Src("Views", "MainWindow.Parts.cs").Contains("try { FlushCfgQueue(); }"), "");
         try { Directory.Delete(root, true); } catch { }
 
-        // ---------------- (6) sair da Regions para o teste
+        // ---------------- Sair da Regions para o teste
         var stateType = typeof(MainWindow).GetNestedType("RegionGameState", BindingFlags.NonPublic)!;
         var state = Activator.CreateInstance(stateType, Inst, null, new object[] { RegionGames.Cs2, new RegionSettings() }, null)!;
         using var stop = new CancellationTokenSource();
@@ -149,20 +149,20 @@ static class AtualizacaoPaginasTests
         games.SetValue(state, 0);
         games.SetValue(idle, 1);
         var n = (int)typeof(MainWindow).GetMethod("StopRegionTests", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, new object[] { games })!;
-        check("Auditoria 6: sair da página para o teste que corre (como o Stop)", stop.IsCancellationRequested && n == 1, n.ToString());
+        check("Sair da página para o teste que corre (como o Stop)", stop.IsCancellationRequested && n == 1, n.ToString());
         var reg = Src("Views", "MainWindow.Regions.cs");
-        check("Auditoria 6: a página escondida chama-o", reg.Contains("if (!PageRegions.IsVisible) { StopRegionTests(_regionGames); return; }"), "");
+        check("A página escondida chama-o", reg.Contains("if (!PageRegions.IsVisible) { StopRegionTests(_regionGames); return; }"), "");
 
-        // ---------------- (3) fica: as portas esperam pelo telemóvel encontrado ao arrancar
+        // ---------------- Fica: as portas esperam pelo telemóvel encontrado ao arrancar
         var tour = Src("Views", "MainWindow.Tour.cs");
-        check("Auditoria 3: as portas não abrem quando o telemóvel foi encontrado ao arrancar (por isso a procura vem antes delas)",
+        check("As portas não abrem quando o telemóvel foi encontrado ao arrancar (por isso a procura vem antes delas)",
             tour.Contains("|| _command != null || PhoneKnown) return;") && tour.Contains("_doorsDue = DoorsDue(_s.TourSeen, _s.PhoneSeen, _demo, Rec.On);"), "");
 
-        // ---------------- D11: o apelido numa pasta de utilizador com espaço
+        // ---------------- O apelido numa pasta de utilizador com espaço
         var d = new MainWindow.RegionDiag("1.1.0", "CS2", null, "unknown", Array.Empty<string>(), 0, 0, null, false, null, default, false, false, false,
             @"Access denied: D:\Users\Exemplo Apelido\Games and C:\Users\Outra Pessoa");
         var txt = MainWindow.RegionsDiagnostics(d, Array.Empty<string>(), DateTime.Now);
-        check("Auditoria D11: o Copy diagnostics tapa a pasta do utilizador inteira, com espaços", !txt.Contains("Apelido") && !txt.Contains("Exemplo") && !txt.Contains("Pessoa")
+        check("O Copy diagnostics tapa a pasta do utilizador inteira, com espaços", !txt.Contains("Apelido") && !txt.Contains("Exemplo") && !txt.Contains("Pessoa")
             && txt.Contains(@"\Games"), txt);
     }
 }

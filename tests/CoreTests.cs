@@ -2,7 +2,7 @@ using System.IO;
 using SRT;
 using SRT.Core;
 
-// Correções da auditoria do núcleo (sem admin, Steam nem rede): cada bloco diz o que protege.
+// O núcleo (sem admin, Steam nem rede): cada bloco diz o que protege.
 static class CoreTests
 {
     public delegate void CheckFn(string name, bool ok, string detail = "");
@@ -18,12 +18,12 @@ static class CoreTests
 
     public static void Run(CheckFn check)
     {
-        // Troca de conta: o Steam aberto pelo Explorer só entra na conta nova com -login (testado a 29 out.)
+        // Troca de conta: o Steam aberto pelo Explorer só entra na conta nova com -login
         check("Troca: -login com a conta", Steam.LoginArgs("vanityidacc2", "") == "-login vanityidacc2", Steam.LoginArgs("vanityidacc2", ""));
-        // Os outros argumentos vão antes: o que vem depois da conta o Steam lê como a password (Beta13AppTests, ronda 2)
+        // Os outros argumentos vão antes: o que vem depois da conta o Steam lê como a password (Beta13AppTests)
         check("Troca: -login junta os outros argumentos", Steam.LoginArgs("acc_2", "-silent") == "-silent -login acc_2", Steam.LoginArgs("acc_2", "-silent"));
         check("Troca: login estranho não entra na linha de comandos", Steam.LoginArgs("a b\" -x", "-silent") == "-silent", Steam.LoginArgs("a b\" -x", "-silent"));
-        // F03: as DLLs nativas do WPF só contam vindas de %ProgramData%\CS2IPChanger\net só de admins
+        // As DLLs nativas do WPF só contam vindas de %ProgramData%\CS2IPChanger\net só de admins
         {
             var safe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "CS2IPChanger", "net");
             var app = AppContext.BaseDirectory;
@@ -39,7 +39,7 @@ static class CoreTests
             try { Directory.Delete(mine, true); } catch { }
         }
 
-        // F04: o Restore network carrega o NetTCPIP do System32 pelo caminho, nunca pelo PSModulePath (Documentos primeiro)
+        // O Restore network carrega o NetTCPIP do System32 pelo caminho, nunca pelo PSModulePath (Documentos primeiro)
         {
             var a = Guard.PcOffPhoneArgs(18, false);
             var module = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "Modules", "NetTCPIP", "NetTCPIP.psd1");
@@ -50,7 +50,7 @@ static class CoreTests
                 && r.Contains(@"| NetTCPIP\Set-NetIPInterface ") && !r.Contains(" Set-NetIPInterface") && !r.Contains(" Get-NetIPInterface"), r);
         }
 
-        // F07: nas listas públicas (Regions, países) as palavras pessoais não se tapam, os IPs sim; a marca passa para as linhas
+        // Nas listas públicas (Regions, países) as palavras pessoais não se tapam, os IPs sim; a marca passa para as linhas
         {
             check("Gravação: lista pública sem palavras", Rec.Scrub("Germany · 203.0.113.37", null) == "Germany · •••", Rec.Scrub("Germany · 203.0.113.37", null));
             bool inherited = false, plain = true;
@@ -68,7 +68,7 @@ static class CoreTests
             check("Gravação: marca pública herdada pelas linhas", inherited && !plain);
         }
 
-        // F46: o id32 da pasta userdata (e das cópias das configs) é a SteamID64 menos uma constante: tapa-se no ecrã e no Export diagnostics
+        // O id32 da pasta userdata (e das cópias das configs) é a SteamID64 menos uma constante: tapa-se no ecrã e no Export diagnostics
         {
             var msg = @"Access to the path 'C:\Program Files (x86)\Steam\userdata\87654321\730\local\cfg\x.vcfg.srt-tmp' is denied.";
             check("Gravação: id32 no caminho do userdata", !Rec.Scrub(msg).Contains("87654321") && Rec.Scrub(msg).Contains(@"\userdata\•••\730\"), Rec.Scrub(msg));
@@ -78,7 +78,7 @@ static class CoreTests
             check("Gravação: o 730 e outros números ficam", Rec.Scrub(@"userdata 730 \cfg\12345") == @"userdata 730 \cfg\12345", Rec.Scrub(@"userdata 730 \cfg\12345"));
         }
 
-        // F18: a pasta da app tem de ser só de admins (aviso), e as DLLs das P/Invokes vêm do System32
+        // A pasta da app tem de ser só de admins (aviso), e as DLLs das P/Invokes vêm do System32
         {
             var mine = Path.Combine(Path.GetTempPath(), "srt-core-dir-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(mine);
@@ -91,12 +91,12 @@ static class CoreTests
             check("DLLs: nome com caminho recusado", SRT.Program.SystemDll(@"..\iphlpapi.dll") == IntPtr.Zero && SRT.Program.SystemDll(@"C:\x\iphlpapi.dll") == IntPtr.Zero);
         }
 
-        // F50: a ligação confirmada perde a confiança quando desaparece ou muda (volta a ser medida)
+        // A ligação confirmada perde a confiança quando desaparece ou muda (volta a ser medida)
         {
-            // beta.8 (relatório de 1 nov.: o aviso saía 3 s depois do pedido, e o Windows só via o telemóvel aos 5 s)
+            // o aviso saía 3 s depois do pedido, e o Windows só via o telemóvel aos 5 s
             var asked = new DateTime(2026, 11, 1, 18, 22, 20, DateTimeKind.Utc);
             check("Partilha USB: sem aviso logo depois do pedido", !MainWindow.TetherHintDue(asked, asked.AddSeconds(1), asked.AddSeconds(3)));
-            // revisão: ligada no próprio telemóvel (sem pedido da app), a meio de uma partida (leituras de 2 em 2 s)
+            // ligada no próprio telemóvel (sem pedido da app), a meio de uma partida (leituras de 2 em 2 s)
             check("Partilha USB: sem aviso 4 s depois de faltar, sem pedido", !MainWindow.TetherHintDue(DateTime.MinValue, asked, asked.AddSeconds(4)));
             check("Partilha USB: o pedido mais recente conta", !MainWindow.TetherHintDue(asked.AddSeconds(20), asked, asked.AddSeconds(40)));
             check("Partilha USB: aviso quando dura", MainWindow.TetherHintDue(asked, asked.AddSeconds(2), asked.AddSeconds(40))
@@ -127,7 +127,7 @@ static class CoreTests
             check("Contagem: plural irregular", Fmt.Count(2, "entry", "entries") == "2 entries", Fmt.Count(2, "entry", "entries"));
         }
 
-        // F80: horas sem unidade lidas igual em qualquer língua do Windows
+        // Horas sem unidade lidas igual em qualquer língua do Windows
         {
             var before = System.Globalization.CultureInfo.CurrentCulture;
             try
@@ -144,7 +144,7 @@ static class CoreTests
             finally { System.Globalization.CultureInfo.CurrentCulture = before; }
         }
 
-        // F45: a janela nunca abre maior do que a área de trabalho (1366x768 a 125%: cerca de 1093x590)
+        // A janela nunca abre maior do que a área de trabalho (1366x768 a 125%: cerca de 1093x590)
         {
             var (minW, minH, w, h) = MainWindow.FitWorkArea(1020, 660, 1240, 800, 1093, 590);
             check("Janela: cabe num ecrã pequeno", minW == 1020 && minH == 590 && w == 1093 && h == 590, $"{minW} {minH} {w} {h}");
@@ -152,9 +152,9 @@ static class CoreTests
             check("Janela: ecrã grande sem mudança", big == (1020, 660, 1240, 800));
         }
 
-        // Ronda visual 2: regras de layout e textos pequenos da página Connection e Servers
+        // Regras de layout e textos pequenos da página Connection e Servers
         {
-            // beta.9 (o192): o último grupo de cada coluna vai sempre até ao fundo, as duas colunas acabam na mesma linha
+            // O último grupo de cada coluna vai sempre até ao fundo, as duas colunas acabam na mesma linha
             var netXaml = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml"));
             string Group(string header) { var i = netXaml.IndexOf($"Header=\"{header}\""); return netXaml[netXaml.LastIndexOf('<', i)..netXaml.IndexOf('>', i)]; }
             check("Connection: What goes through the phone e Previous IPs vão até ao fundo",
@@ -169,7 +169,7 @@ static class CoreTests
                 && new IpHistoryEntry().IspShort == null, h.IspShort);
         }
 
-        // F17: o loginusers.vdf escreve-se pela pasta presa e pelo próprio handle (pastas temporárias, nunca o Steam deste PC)
+        // O loginusers.vdf escreve-se pela pasta presa e pelo próprio handle (pastas temporárias, nunca o Steam deste PC)
         {
             var root = Path.Combine(Path.GetTempPath(), "srt-core-steam-" + Guid.NewGuid().ToString("N"));
             var config = Path.Combine(root, "Steam", "config");
@@ -245,7 +245,7 @@ static class CoreTests
             check("Contas: formato antigo continua (MostRecent e AllowAutoLogin, Timestamp com maiúscula)", oa.First(a => a.SteamId == A2).MostRecent && od.Child("users").Child(A1).Get("MostRecent") == "0"
                 && a2.Get("AllowAutoLogin") == "1" && a2.Get("WantsOfflineMode") == "1" && ot.Contains("\"Timestamp\"\t\t\"1700000500\""), ot.Replace("\n", " "));
 
-            // Ronda G: segunda tentativa, fecho limpo e a conta em uso quando o ActiveUser fica a 0
+            // Segunda tentativa, fecho limpo e a conta em uso quando o ActiveUser fica a 0
             check("Contas: conta errada tenta mais uma vez, só uma", Steam.RetrySwitch(Steam.LoginState.Other, 1) && !Steam.RetrySwitch(Steam.LoginState.Other, 2)
                 && !Steam.RetrySwitch(Steam.LoginState.Target, 1) && !Steam.RetrySwitch(Steam.LoginState.Waiting, 1));
             check("Contas: o Steam só está fechado sem steam.exe nem steamwebhelper (o serviço fica)", Steam.SteamClosed(new[] { "steamservice" }) && !Steam.SteamClosed(new[] { "steamwebhelper" }) && !Steam.SteamClosed(new[] { "steam", "steamservice" }) && Steam.SteamClosed(null));
@@ -301,7 +301,7 @@ static class CoreTests
                 try { Directory.Delete(root, true); } catch { }
             }
         }
-            // H2/H3 (31 out.): gravar e ler sem perder dados
+            // Gravar e ler sem perder dados
         {
             var dir = Path.Combine(Path.GetTempPath(), "srt-store-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(dir);
@@ -337,7 +337,7 @@ static class CoreTests
             finally { try { Directory.Delete(dir, true); } catch { } }
         }
 
-        // beta.7 (31 out.): relógio, log e crashes
+        // Relógio, log e crashes
         {
             check("Relógio: idade negativa conta como vencida", Fmt.Stale(DateTime.Now.AddDays(3), TimeSpan.FromHours(24)) && Fmt.Stale(DateTime.Now.AddHours(-25), TimeSpan.FromHours(24)) && !Fmt.Stale(DateTime.Now.AddHours(-1), TimeSpan.FromHours(24)));
             var seen = new List<string>();
@@ -350,7 +350,7 @@ static class CoreTests
             lock (seen) mine = seen.Where(t => t.Contains(tag)).ToList();
             check("Log: linha repetida escrita uma vez, com a contagem", mine.SequenceEqual(new[] { "repetida " + tag, $"(\"repetida {tag}\" repeated 2 more times)", "outra " + tag }), string.Join(" | ", mine));
 
-            // beta.8: uma notificação também fica no Log, sem duplicar a linha que o código acabou de escrever
+            // Uma notificação também fica no Log, sem duplicar a linha que o código acabou de escrever
             Log.Added += On;
             Log.Warn("linha do código " + tag); Log.Notice(LogLevel.Warn, "notificação logo a seguir " + tag);
             Thread.Sleep(1100);
@@ -384,7 +384,7 @@ static class CoreTests
             finally { try { Directory.Delete(dir, true); } catch { } }
         }
 
-        // H5 (31 out.): a lista de servidores só aceita IPs públicos
+        // A lista de servidores só aceita IPs públicos
         {
             var refused = new[] { "192.168.1.1", "10.0.0.5", "172.16.0.1", "172.31.255.1", "100.64.0.1", "169.254.1.1", "198.18.0.1", "1.0.0.1", "127.0.0.1", "0.1.2.3", "224.0.0.1" };
             var allowed = new[] { "185.53.1.10", "172.15.0.1", "172.32.0.1", "100.63.0.1", "8.8.8.8" };
@@ -392,8 +392,8 @@ static class CoreTests
             check("Servidores: IPs públicos aceites", allowed.All(MainWindow.ValidIp), string.Join(",", allowed.Where(ip => !MainWindow.ValidIp(ip))));
         }
 
-        // beta.8 (1 nov., lag no 4G): o resumo de rede que o CS2 escreve ao sair de um servidor. Formato real do console.log
-        // de um bug report de 1 nov. 18:56; só os números e o IP são inventados.
+        // Lag no 4G: o resumo de rede que o CS2 escreve ao sair de um servidor. Formato real do console.log
+        // de um bug report; só os números e o IP são inventados.
         {
             var excerto = """
                 11/01 18:40:51 [Client] Disconnected from server: NETWORK_DISCONNECT_TIMEDOUT
@@ -463,7 +463,7 @@ static class CoreTests
             check("Rede CS2: linhas de jogo normais ignoradas", new NetReportReader().Feed("11/01 18:34:32 [Client] 2.3% server ticks missed due to network (0 dropped, 6 late)") == null);
         }
 
-        // beta.8: "Keep changing until the connection is good" (a decisão, sem rede)
+        // "Keep changing until the connection is good" (a decisão, sem rede)
         {
             var good = new LinkQuality(10, 0, 38, 6, "LTE");
             var jittery = new LinkQuality(10, 0, 37, 31, "LTE");
@@ -476,7 +476,7 @@ static class CoreTests
             check("Ligação boa: no máximo 3 vezes", !Quality.ChangeAgain(jittery, Quality.GoodRetries) && Quality.GoodRetries == 3);
             check("Ligação boa: sem medição não muda", !Quality.ChangeAgain(null, 0) && !Quality.ChangeAgain(new LinkQuality(0, 0, 0, 0, null), 0));
             check("Ligação boa: desligada por defeito", !new Settings().RequireGoodLink);
-            // beta.10: a repetição por ligação má usa o modo de avião (os dados ficam na mesma antena), nunca no hotspot
+            // A repetição por ligação má usa o modo de avião (os dados ficam na mesma antena), nunca no hotspot
             check("Ligação boa: troca normal usa o método escolhido",
                 Quality.MethodFor(Adb.Method.MobileData, false, false) == Adb.Method.MobileData && Quality.MethodFor(Adb.Method.Airplane, false, false) == Adb.Method.Airplane);
             check("Ligação boa: repetição por ligação má usa o modo de avião",

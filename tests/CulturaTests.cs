@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 using SRT;
 using SRT.Core;
 
-// 25 nov.: a cultura do Windows (formato regional) não pode mudar o que a app lê e escreve como dados. A app nunca muda a
+// A cultura do Windows (formato regional) não pode mudar o que a app lê e escreve como dados. A app nunca muda a
 // CurrentCulture (o Loc só troca o dicionário), por isso vale a do Windows de cada utilizador. Em turco (tr-TR, e az) o "i" só
 // emparelha com "İ" e o "I" com "ı": uma Regex com IgnoreCase sem CultureInvariant deixava de reconhecer "128tick", "ANDROID",
 // "rndis" ou um login noutra caixa. Em finlandês e dinamarquês a hora escreve-se "14.30.05" e em tailandês, árabe e persa o ano

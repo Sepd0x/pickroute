@@ -32,7 +32,7 @@ public partial class MainWindow
             list = defaults.Select(d => new ServerItem { Ip = d.Ip, Port = d.Port }).ToList();
         }
         // Lists from before beta.6 could hold local addresses; they go, and the Log says so
-        // Review C21: only private, carrier NAT and link-local are "local"; the rest that isn't a public IPv4, the ports out of range
+        // Only private, carrier NAT and link-local are "local"; the rest that isn't a public IPv4, the ports out of range
         // and the repeats get their own line
         var bad = list.Where(s => !ValidIp(s.Ip)).ToList();
         var local = bad.Count(s => IsLocalNet(s.Ip));
@@ -55,18 +55,18 @@ public partial class MainWindow
     {
         var n = ServerList.SelectedItems.Count;
         RemoveBtn.IsEnabled = n > 0;
-        // The button says what it asks (3 nov.: with one server marked, Refresh only ever asked that one)
+        // The button says what it asks (with one server marked, Refresh only ever asked that one)
         QueryBtn.Content = RefreshLabel(n, !string.IsNullOrEmpty(ServerSearch.Text.Trim()));
     }
 
     public static string RefreshLabel(int selected) => RefreshLabel(selected, false);
 
-    /// <summary>With a search, none marked asks only the servers shown (review C19: it said "Refresh all").</summary>
+    /// <summary>With a search, none marked asks only the servers shown (it said "Refresh all").</summary>
     public static string RefreshLabel(int selected, bool filtered) =>
         selected <= 0 ? (filtered ? Loc.T("Refresh shown") : Loc.T("Refresh all")) : selected == 1 ? Loc.T("Refresh 1") : Loc.F("Refresh {0}", selected);
 
     /// <summary>
-    /// Unmarking a server (3 nov.: there was no way back to none marked): a click on the only marked row, a click on the empty
+    /// Unmarking a server (there was no way back to none marked): a click on the only marked row, a click on the empty
     /// part of the list, or Escape. Ctrl+click still adds and takes away as usual; buttons in a row and double-click work as before.
     /// </summary>
     void ServerList_PreviewMouseDown(object sender, MouseButtonEventArgs e)
@@ -137,7 +137,7 @@ public partial class MainWindow
         return keys.Count;
     }
 
-    /// <summary>The default port in the box: 1 to 65535, anything else 27015. Audit 29 Nov. (C2): adding used 27015 for 70000 but kept and
+    /// <summary>The default port in the box: 1 to 65535, anything else 27015. Adding used 27015 for 70000 but kept and
     /// showed 70000, also after a restart; adding, saving and the box now all go by this.</summary>
     public static int DefaultPortOf(string text) => int.TryParse(text?.Trim(), out var p) && p is >= 1 and <= 65535 ? p : 27015;
 
@@ -145,7 +145,7 @@ public partial class MainWindow
 
     /// <summary>
     /// The new "IP:port" in a pasted text, in order. <paramref name="known"/> are the ones in the list (it grows with each new one, so
-    /// a repeat in the same text counts once); <paramref name="dupes"/> counts the ones already there (review C4: a text with no IPv4
+    /// a repeat in the same text counts once); <paramref name="dupes"/> counts the ones already there (a text with no IPv4
     /// said "already in the list"); what isn't a public IP:port goes to <paramref name="ignored"/>.
     /// </summary>
     public static List<string> ParseServers(string text, int defaultPort, ISet<string> known, List<string> ignored, out int dupes)
@@ -192,7 +192,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// What adding means now (review C1: "added and protected" also showed with protection off and in No phone, where nothing is
+    /// What adding means now ("added and protected" also showed with protection off and in No phone, where nothing is
     /// blocked or routed): through the phone, blocked until the phone is ready, or on the home IP.
     /// </summary>
     public static string AddedText(int added, int ignored, bool protOn, bool noPhone, bool egress)
@@ -214,7 +214,7 @@ public partial class MainWindow
         await AddFromText(t);
     }
 
-    /// <summary>Where to find IPs? (26 nov., critics): the same help as the empty list, for a list that isn't empty.</summary>
+    /// <summary>Where to find IPs? The same help as the empty list, for a list that isn't empty.</summary>
     async void WhereIps_Click(object sender, RoutedEventArgs e) =>
         await Ask(Loc.T("Where to find server IPs"), ServersEmptyHelp.Text, Loc.T("OK"), null);
 
@@ -227,7 +227,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The chosen list's text, or null when it can't be read (27 nov., audit C27: a file gone or locked between the dialog and the read
+    /// The chosen list's text, or null when it can't be read (a file gone or locked between the dialog and the read
     /// reached the app's last-resort error handler).
     /// </summary>
     public static async Task<string> ReadListFile(string path)
@@ -277,7 +277,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Why there is no protected connection, in the Guard's words (review C2: with the phone plugged in but its IP still being
+    /// Why there is no protected connection, in the Guard's words (with the phone plugged in but its IP still being
     /// checked, or its Wi-Fi on, the app said "Phone disconnected"). The Guard only leaves it empty when there is no phone at all.
     /// </summary>
     public static string NoLinkWhy(GuardReport rep) => rep?.EgressProblem ?? Loc.T("The phone isn't connected.");
@@ -298,12 +298,12 @@ public partial class MainWindow
     /// <summary>The servers are asked (A2S and their ping) only while the Servers page's part is on.</summary>
     public static bool ServersAsked(Parts parts) => PartOfPage("Servers") is not AppPart part || parts.Has(part);
 
-    /// <summary>A Refresh or new servers came in while the servers were being asked: one more round right after (review C20).</summary>
+    /// <summary>A Refresh or new servers came in while the servers were being asked: one more round right after.</summary>
     bool _queryAgain;
 
     async Task QueryServers(bool quiet, bool queue = false)
     {
-        // Audit 28 Nov. (4): Servers off (the phone part, package F) asks no server, also on the home connection, where PhoneWork doesn't
+        // Servers off (the phone part) asks no server, also on the home connection, where PhoneWork doesn't
         // hold it: no A2S, no ping, and nothing queued for later
         if (_demo || !ServersAsked(_s.Parts)) return;
         if (_querying)
@@ -320,7 +320,7 @@ public partial class MainWindow
             if (!quiet) Toast(OnHome ? Loc.T("No connection to ask the servers through.")
                 : !_protOn ? Loc.T("Protection is off: the servers aren't asked over your home network. Turn it on to see players and ping (or Settings > Use the app with protection off).")
                 : NoLinkWhy(_last) + Loc.T(" Servers aren't asked over your home network."), false);
-            // Nothing is asked now: the last answers would read as live (review C6)
+            // Nothing is asked now: the last answers would read as live
             foreach (var srv in _servers) ClearLive(srv);
             return;
         }
@@ -382,7 +382,7 @@ public partial class MainWindow
 
     /// <summary>
     /// A row without an answer now (not asked, or no answer): no map, players, bar or ping from an older answer. The name stays,
-    /// it is still that server (review C6: "12/20" and "35 ms" stayed for good after protection was turned off).
+    /// it is still that server ("12/20" and "35 ms" stayed for good after protection was turned off).
     /// </summary>
     public static void ClearLive(ServerItem srv)
     {
@@ -399,7 +399,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The server has no slot for you: the players without the bots fill it (the server drops a bot to let a player in, review F7).
+    /// The server has no slot for you: the players without the bots fill it (the server drops a bot to let a player in).
     /// The count on screen still shows the bots.
     /// </summary>
     public static bool IsFull(int players, int bots, int max) => max > 0 && players - bots >= max;
@@ -455,7 +455,7 @@ public partial class MainWindow
 
     async void ServerList_DoubleClick(object sender, MouseButtonEventArgs e)
     {
-        // The double click reaches the list even when a button in the row took both clicks (review C9: the star, the player count
+        // The double click reaches the list even when a button in the row took both clicks (the star, the player count
         // or the row's Join also joined the server)
         if (OnRowControl(e.OriginalSource as DependencyObject, ServerList, out _) || InPlayerList(e.OriginalSource as DependencyObject)) return;
         if ((e.OriginalSource as FrameworkElement)?.DataContext is ServerItem s) await Join(s);
@@ -539,7 +539,7 @@ public partial class MainWindow
                 JoinStarted(s);
                 return await ConnectWhenMenuReady(s, log, menu);
             }
-            // Audit 26 nov. (V1): the waits above (after a crash up to 5 min, Steam up to 60 s) leave time to turn protection off; the
+            // The waits above (after a crash up to 5 min, Steam up to 60 s) leave time to turn protection off; the
             // join with CS2 closed checks again before it connects, this one too
             if (ProtectionChanged(OnHome, _protOn, _distrust))
             {
@@ -587,7 +587,7 @@ public partial class MainWindow
         MarkLast(s);
     }
 
-    /// <summary>The Log line of a join: which connection it went on (review C23: with no other network the "home" one is the phone).</summary>
+    /// <summary>The Log line of a join: which connection it went on (with no other network the "home" one is the phone).</summary>
     public static string JoinLogText(string key, bool noPhone, bool onHome, bool homeIsPhone)
     {
         if (!noPhone && !onHome) return $"Joining {key} through the phone.";
@@ -610,7 +610,7 @@ public partial class MainWindow
     public const int Cs2MenuWait = 90;
 
     /// <summary>
-    /// What the wait after opening CS2 does at second <paramref name="sec"/> (27 nov.: Steam's "Cloud Conflict" kept CS2 from
+    /// What the wait after opening CS2 does at second <paramref name="sec"/> (Steam's "Cloud Conflict" kept CS2 from
     /// opening, and New IP + next account showed "Opening CS2…" for 2 min with no word of why). Steam's question shows inside
     /// Steam's own window, so the app can't see it: after 20 s without CS2 it says Steam may be asking, once, and never answers
     /// for you. Once CS2 runs, its menu gets 90 s from then.
@@ -643,7 +643,7 @@ public partial class MainWindow
                 {
                     if (seen == null && sec > Cs2SteamAsksAfter) ShowProgress(Loc.F("Opening CS2. It joins {0} when the main menu is ready. Cancel at the top stops the join…", s.Title));
                     seen ??= sec;
-                    // cs2.exe wasn't found before it opened (review C18: the join then waited the whole 2 min): the running CS2 says where it is
+                    // cs2.exe wasn't found before it opened (the join then waited the whole 2 min): the running CS2 says where it is
                     if (log == null && (log = Cs2ConsoleLog()) != null) menu.StartAt(log);
                     if (log != null) ready = menu.ReadNew(log).Any(Cs2Console.IsMenu);   // a new console.log (-conclearlog) is read from its start
                 }
@@ -665,7 +665,7 @@ public partial class MainWindow
                 }
             }
             if (ready) await Task.Delay(2000);
-            // Second audit pass, B2 (27 nov.): Cancel and protection are read again after the last wait, right before the join is sent
+            // Cancel and protection are read again after the last wait, right before the join is sent
             // (a Cancel in those 2 s still joined).
             if (CommandCancelled) return false;
             if (!Steam.Cs2Running) { Log.Warn($"CS2 closed before its menu, so {s.Key} wasn't joined."); Toast(Loc.F("CS2 didn't open, so {0} wasn't joined.", s.Title), false); return false; }
@@ -699,7 +699,7 @@ public partial class MainWindow
 
     /// <summary>
     /// The list's count is what the server shows: many keep spectator or reserved slots it doesn't count (the "full" server a console
-    /// connect still got into, 3 nov.). Join anyway asks the server itself; a real "full" comes back from CS2's console and the app
+    /// connect still got into). Join anyway asks the server itself; a real "full" comes back from CS2's console and the app
     /// tries again every 15 s (RetryFull). CS2 has no command to ask for a spectator slot: with the teams full the server puts you there.
     /// </summary>
     public static string FullText(string title, string players) =>
@@ -707,7 +707,7 @@ public partial class MainWindow
         + "\n\n" + Loc.T("Or wait for a slot: the app checks every 5 s and joins (or tells you) when one opens.");
 
     /// <summary>
-    /// A free slot (or the retry on a full server) only joins by itself when nothing else runs and no question is open (review C10:
+    /// A free slot (or the retry on a full server) only joins by itself when nothing else runs and no question is open (else
     /// the join was refused as "still busy" and the wait was gone, or it took over a waiting command and closed your question).
     /// </summary>
     public static bool SlotAutoJoins(bool autoOn, bool busy, bool dialogOpen) => autoOn && !busy && !dialogOpen;
@@ -728,7 +728,7 @@ public partial class MainWindow
     {
         var s = _slotServer;
         if (s == null || _slotChecking) return;
-        if (!ServersAsked(_s.Parts)) return;   // second audit of 1.1.0 (E5): Servers off asks no server, as QueryServers
+        if (!ServersAsked(_s.Parts)) return;   // Servers off asks no server, as QueryServers
         if (!_servers.Contains(s)) { StopSlotWait(); return; }
         // On the home connection on purpose (No phone, or protection off with the option) the slot is checked from there, as Connect does
         if ((OnHome ? HomeAdapter : _last?.Egress) is not Adapter eg) { SlotText.Text = SlotNoLinkText(s.Title, OnHome, _protOn, _last); return; }
@@ -736,7 +736,7 @@ public partial class MainWindow
         try
         {
             if (!await QueryOne(s, eg) || s.MaxPlayers == 0) return;
-            // B2: Cancel (or another wait) while the server was being asked: this answer no longer belongs to a wait, so nothing joins
+            // Cancel (or another wait) while the server was being asked: this answer no longer belongs to a wait, so nothing joins
             if (!ReferenceEquals(_slotServer, s)) return;
             if (IsFull(s.PlayerCount, s.Bots, s.MaxPlayers)) { SlotText.Text = Loc.F("Waiting for a slot on {0} ({1}).", s.Title, s.PlayersText); return; }
             System.Media.SystemSounds.Asterisk.Play();

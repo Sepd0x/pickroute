@@ -3,7 +3,7 @@
 The tests (`CI=true dotnet run --project tests`, `node --test worker/stats/test/`) check the code. This list checks the things only a
 real PC, a real phone and a real Steam can show, the ones that broke between versions before. Run it on the release candidate
 (`dotnet publish src/ServerRouteTool.csproj -c Release -o <folder>`) on the PC that plays CS2, with the phone, before the tag.
-About 20 minutes. Write the result in the release's session note; anything that fails gets fixed with a test that failed first.
+About 20 minutes. Write down the result; anything that fails gets fixed with a test that failed first.
 
 `tools/teste-real.ps1` does the code, the exe and the steps below that a script can do on its own (1 to 5, 8, 9, 14, 17; Join with `-Jogo`), with one UAC prompt, and leaves `publish/testes-auto/<date>/relatorio.md` with pictures. The rest stays by hand.
 

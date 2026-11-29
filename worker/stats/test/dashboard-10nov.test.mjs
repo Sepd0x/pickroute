@@ -1,5 +1,5 @@
-// 10 nov. 2026 (session 9, publish/DASHBOARD-2026-11-10.md): the dashboard's counting checked against the real data. Each fix here
-// has its test, which failed before. P3 and P8 are from the code audit of 10 Nov.
+// The dashboard's counting checked against real data: a live signal counts only from a real install, and a match on the home
+// connection stays out of the lag rate. Each fix here has its test, which failed before.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeD1 } from './d1.mjs';
@@ -13,7 +13,7 @@ const F0 = { version: 'all', country: 'all', mode: 'all', link: 'all' };
 const NOW = Date.parse('2026-11-10T12:00:00Z');
 const today = new Date(NOW).toISOString().slice(0, 10);
 
-// The real data of 10 nov.: 4 antivirus sandboxes (no Steam accounts, no click, 0 minutes, one report) were in Agora and the hourly peaks
+// As in the real data once: 4 antivirus sandboxes (no Steam accounts, no click, 0 minutes, one report) were in Agora and the hourly peaks
 function sandboxAndReal() {
   const DB = fakeD1();
   const live1 = DB.raw.prepare("INSERT INTO live (id, ts, app, mode, link, screen, cs2, prot, tray, dev) VALUES (?, ?, '0.1.0-beta.11', 'game', 'none', 'connection', 0, 0, 0, 0)");
@@ -26,18 +26,18 @@ function sandboxAndReal() {
   return DB;
 }
 
-test('10 nov. (P3): Agora leaves out an install that is not real (no account, no click, no minute), as the reports do', async () => {
+test('real installs: Agora leaves out an install that is not real (no account, no click, no minute), as the reports do', async () => {
   const l = await live(sandboxAndReal(), { dev: false, now: NOW });
   assert.equal(l.now, 3, 'the new person with accounts, the one with a click and the one with minutes; not the sandbox');
 });
 
-test('10 nov. (P3): the hourly peak (cron) leaves the sandbox out too', async () => {
+test('real installs: the hourly peak (cron) leaves the sandbox out too', async () => {
   const DB = sandboxAndReal();
   await sampleLive(DB, { now: NOW });
   assert.equal(DB.raw.prepare('SELECT n FROM live_hourly WHERE dev = 0').get().n, 3);
 });
 
-test('10 nov. (P8): a match on the home connection (m_home) is taken, kept apart, and left out of the lag rate', async () => {
+test('home matches: a match on the home connection (m_home) is taken, kept apart, and left out of the lag rate', async () => {
   assert.ok(counterOk('m_home'), 'the Worker takes m_home');
   assert.ok(!counterOk('m_house'), 'and still nothing else in the m_ family');
   const NOW4 = Date.parse('2026-11-04T15:30:00Z');

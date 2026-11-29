@@ -28,18 +28,18 @@
 <script>(function(h){h.classList.add('js');var o=0;try{o=localStorage.getItem('cs2-fx')==='on'}catch(x){}if(!matchMedia('(prefers-reduced-motion: reduce)').matches)h.classList.add('fx');else if(o)h.classList.add('fx','fx-opt')})(document.documentElement)</script>
 <script>
 /* the loading screen: only with JS and WebGL. It stays until the 3D world has drawn its first frame (worldready: the scene built,
-   every shader program made, the screens and the fonts in), on a phone too. 9 Nov.: it went before the scenes were
-   there; it went after 1.1 s on a phone and 6 s on a PC whatever the world was doing. The line (its own transform: a custom
+   every shader program made, the screens and the fonts in), on a phone too. On a timer (1.1 s on a phone, 6 s on a PC) it
+   used to go before the scenes were there. The line (its own transform: a custom
    property on <html> made every step restyle the whole page) follows the real steps: the page, the fonts, the 3D script's bytes
    as they come in (__ldGet), then the world's own steps (worldprogress). It gives up only when nothing has moved for 12 s (a
    stalled network), after 45 s, when the world fails (no-gl), and it never shows without WebGL; then the poster stays until the
    world comes. While it shows, the wheel, touch and the scroll keys wait, so nothing moves under it. Reduced motion: it does not
    hold the page (input passes, at most 1.2 s) and the still world takes the poster's place without a fade.
-   26 Nov.: the screen is only for the home on a PC. On a touch screen, and on every guide and the 404, there is no screen
+   The screen is only for the home on a PC. On a touch screen, and on every guide and the 404, there is no screen
    (ldp): the page shows at once over the poster, input is free, the same line fills at the very top, and the live scene
    fades in over the poster when it is ready (on a phone the screen held the page 4 to 9 s).
-   27 Nov.: search engine and AI crawlers (__bot) get no world and no loading screen, only the page and its poster: the same
-   words. Google's live test failed on every page with the world for months (it worked on the plain root page and on llms.txt) */
+   Search engine and AI crawlers (__bot) get no world and no loading screen, only the page and its poster: the same
+   words. Google's live test failed on every page with the world (it worked on the plain root page and on llms.txt) */
 (function(h){var w=window,d=document;w.__bot=/Googlebot|Google-InspectionTool|Storebot-Google|bingbot|BingPreview|YandexBot|YandexRenderResourcesBot|Applebot|DuckDuckBot|Baiduspider|AhrefsBot|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|PerplexityBot|Bravebot/i.test(navigator.userAgent||'');
 /* the 3D script, read as its bytes come in so the line can follow them (size: its length in bytes, checked by tools/site.test.mjs),
    then run from those bytes. A browser without streams, a failed read or a blocked blob: a plain <script> */
@@ -208,7 +208,7 @@ h1,h2,h3{text-wrap:balance}
 p,li,dd{text-wrap:pretty}
 .skip{position:absolute;left:-999px;top:8px;background:var(--t-accent);color:var(--t-bg);padding:8px 14px;border-radius:5px;z-index:60}
 .skip:focus{left:12px}
-/* the loading screen (6 Nov.): plain ground, the name and the app's top line filling as the page gets ready, then the page
+/* the loading screen: plain ground, the name and the app's top line filling as the page gets ready, then the page
    comes in with its own entrance. The glint runs on transform only, so it stays smooth while the page is busy */
 .ld-scr{display:none}
 html.ld .ld-scr{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--t-bg);transition:opacity .38s cubic-bezier(.22,1,.36,1),visibility 0s .38s}
@@ -249,7 +249,7 @@ main>*,footer{position:relative;z-index:1}
 .top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 80%,transparent);border-bottom:1px solid var(--line)}
 @supports (backdrop-filter:blur(1px)){.top{background:color-mix(in srgb,var(--bg) 66%,transparent);backdrop-filter:saturate(1.4) blur(18px)}}
 /* on a touch screen the header is the ground itself, a little see-through, without the blur: a phone redid an 18 px blur of the
-   moving 3D under it on every frame of a scroll (27 Nov.: the scroll lagged on a real Android phone) */
+   moving 3D under it on every frame of a scroll (the scroll lagged on a real Android phone) */
 @media (pointer:coarse){.top{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}.pause{-webkit-backdrop-filter:none;backdrop-filter:none}}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;height:var(--top-h)}
 .prog{position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--t-top);transform-origin:0 50%;transform:scaleX(0);pointer-events:none}
@@ -274,7 +274,7 @@ main>*,footer{position:relative;z-index:1}
 .rel{color:var(--ink2);font-size:.86rem;line-height:1.5;margin:.75rem 0 0}
 .rel a{color:var(--ink2);display:inline-block;padding-block:.25rem}
 @media (hover:hover){.rel a:hover{color:var(--ink)}}
-/* 6 Nov.: under Download, what to do at the SmartScreen warning (the .exe is not code-signed yet) */
+/* under Download, what to do at the SmartScreen warning (the .exe is not code-signed yet) */
 .rel-ss,.beat p.rel-ss{color:var(--ink3);font-size:.78rem;line-height:1.45;margin:.3rem 0 0;max-width:34rem}
 .rel-ss a{color:var(--ink2)}@media (hover:hover){.rel-ss a:hover{color:var(--ink)}}
 .nowrap-bits a{white-space:nowrap}
@@ -397,7 +397,7 @@ footer{position:relative;border-top:1px solid var(--line);color:var(--ink3);font
 .fstat i{width:.5rem;height:.5rem;border-radius:2px;background:var(--t-good)}
 footer nav h3{font:500 .9rem/1.4 var(--sans);color:var(--ink);margin:0 0 1rem}
 footer nav ul{list-style:none;margin:0;padding:0;display:grid;gap:0}
-/* the guides in their four groups (28 Nov. 2026): two groups side by side, each with its name over its links */
+/* the guides in their four groups: two groups side by side, each with its name over its links */
 .fgrid{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(0,2.2fr) minmax(0,.8fr)}
 footer nav ul.fgroups{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem 2rem}
 /* a group's name and its links are two rows shared across the columns, so a name on two lines (Russian) keeps the links level */
@@ -407,10 +407,10 @@ footer nav h4{font:500 .8125rem/1.4 var(--sans);color:var(--ink2);margin:0 0 .2r
 footer a{color:var(--ink3);text-decoration:none;transition:color .15s;display:inline-block;padding-block:.55rem}
 @media (hover:hover){footer a:hover{color:var(--ink)}}
 /* the name at the very end: its outline lit in the app's three colors, a packet of light that runs through the letters,
-   the horizon as the route with its packets, and the name's reflection on the floor, as in the 3D world (6 Nov.).
+   the horizon as the route with its packets, and the name's reflection on the floor, as in the 3D world.
    It draws itself in as the page reaches it; the light follows the pointer. Reduced motion or Pause motion: lit and still.
    The lit part's front fades over 260 of the name's 1433 units (wm-edge), so the outline and its glow light up letter by
-   letter with no straight cut between lit and unlit (7 Nov.); --wmp, 0 to 1, slides it in (readout.js) */
+   letter with no straight cut between lit and unlit; --wmp, 0 to 1, slides it in (readout.js) */
 .wordmark{position:relative;max-width:calc(var(--max) + 2*var(--gutter));margin:clamp(2.5rem,2rem + 3vw,5rem) auto 0;padding-inline:var(--gutter);user-select:none}
 .wordmark svg{display:block;width:100%;height:auto;overflow:visible;font:600 200px/1 var(--disp);letter-spacing:-4px}
 .wordmark use{fill:none;vector-effect:non-scaling-stroke}
@@ -432,7 +432,7 @@ footer a{color:var(--ink3);text-decoration:none;transition:color .15s;display:in
 .legal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem 2rem;padding-block:1.6rem 2.2rem;font-size:.84rem}
 @media (max-width:900px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.fbrand{grid-column:1/-1}.fgrid nav[aria-labelledby=f2]{grid-column:1/-1;order:3}}
 @media (max-width:420px){.fgrid{grid-template-columns:minmax(0,1fr)}}
-/* a phone (6 Nov.): the footer in two columns, Product and Project side by side and the guides two to a row, every link
+/* a phone: the footer in two columns, Product and Project side by side and the guides two to a row, every link
    still there and a full 44 px row to tap. One column of twenty links was a fifth of a guide page */
 @media (max-width:759px){
   .fgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6rem 1rem;padding-block:2.6rem 0}
@@ -450,7 +450,7 @@ a.zoom{display:block;cursor:zoom-in}
 .lightbox{padding:0;border:0;background:transparent;max-width:96vw;max-height:94vh;overflow:visible}
 .lightbox::backdrop{background:rgba(0,0,0,.88)}
 .lb-x{position:fixed;z-index:2;right:max(1rem,env(safe-area-inset-right));top:max(1rem,env(safe-area-inset-top));min-height:44px;padding:.5rem 1rem;border:0;border-radius:999px;background:var(--t-surface2);color:var(--ink);font:500 .95rem var(--sans);box-shadow:inset 0 0 0 1px var(--line2);cursor:pointer}
-/* by touch the picture opens the width of the screen, whole, and zooms with two fingers or a double tap (6 Nov.: it opened at full size with a third of it on screen and nothing said it scrolled) */
+/* by touch the picture opens the width of the screen, whole, and zooms with two fingers or a double tap (at full size it opened with a third of it on screen and nothing said it scrolled) */
 @media (pointer:coarse){.lightbox[open]{display:grid;place-items:center;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;overflow:hidden;touch-action:none}.lightbox img{width:100vw;max-width:100vw!important;max-height:100dvh;object-fit:contain;border-radius:0;transform-origin:0 0;cursor:auto}.lb-hint{position:fixed;left:50%;bottom:max(1rem,env(safe-area-inset-bottom));transform:translateX(-50%);padding:.5rem .9rem;border-radius:999px;background:var(--t-surface2);color:var(--ink2);font:400 .85rem/1.2 var(--sans);white-space:nowrap;pointer-events:none;transition:opacity .4s}.lightbox.zoomed .lb-hint{opacity:0}}
 .lb-hint{display:none}@media (pointer:coarse){.lb-hint{display:block}}
 .lightbox img{display:block;width:auto;height:auto;max-width:96vw;max-height:94vh;border-radius:8px;box-shadow:0 0 0 1px var(--line2),0 30px 80px -20px #000;cursor:zoom-out}
@@ -486,17 +486,17 @@ a.zoom{display:block;cursor:zoom-in}
 @media (max-width:440px){.top nav .btn-ghost span{display:none}.top nav .btn-ghost{padding-inline:.75rem}}
 @media (max-width:380px){.top .wrap{gap:.6rem}.top nav{gap:.7rem}.brand{font-size:.94rem}.top nav .btn-ghost{display:none}}
 @media (pointer:coarse){.top .btn-s{min-height:44px}.top .btn-ghost{min-width:44px}.brand{min-height:44px}}
-/* 26 Nov. 2026, direction D: the story stays a scroll with the 3D. On a phone, after it: Is it safe?, And the rest, the two
+/* the story stays a scroll with the 3D. On a phone, after it: Is it safe?, And the rest, the two
    reasons of Phone or VPN and Setup's four steps swipe sideways, each card 82 % wide so the top of the next one peeks, with a
    dot per card right under them; the two pictures of Phone or VPN sit side by side; the VPN table reads one row at a time,
    Pickroute's answer first and the VPN's under it, both always there; the footer's lists open in place; the footer's name is
    centred; and "Send to PC" waits at the bottom, in thumb reach, from the app to the guides (the header's own
-   Send to PC steps aside meanwhile). Reviewed the same night by a designer and a critic (publish/plano-1-0-0/24-site-telemovel.md) */
+   Send to PC steps aside meanwhile) */
 .shelf-dots,.thumb{display:none}
-/* the footer's name sits in the middle of its line, at every width (26 Nov.: it was left of a line that spans the page) */
+/* the footer's name sits in the middle of its line, at every width (it used to sit left of a line that spans the page) */
 .wordmark svg>use,.wordmark svg>g{transform:translateX(282px)}
 @media (max-width:759px){
-  /* 27 Nov. 2026, the phone made clean (on a real Android phone: cards of different heights, text squeezed into small boxes, things
+  /* the phone made clean (on a real Android phone: cards of different heights, text squeezed into small boxes, things
      cut, the spacing of the 01s, the borders). One card for every shelf: 16 px corners, one hairline, 20 px inside. The cards of a
      shelf are all as tall as the tallest, with their parts on the same lines; the next card shows only its empty edge (16 px),
      never half a sentence; captions are in the text face, under their picture, never in a box */
@@ -592,13 +592,13 @@ a.zoom{display:block;cursor:zoom-in}
 @font-face{font-family:"Funnel Sans fb";src:local("Segoe UI Variable Text"),local("Segoe UI"),local("Arial");size-adjust:101.4%}
 :root{--sans:"Funnel Sans","Funnel Sans fb","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;--disp:"Funnel Display","Funnel Display fb","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif}
 .gmain{container-type:inline-size}
-/* the stage: this page's piece of proposal A's world behind the hero, under the glass header as on the home cover */
+/* the stage: this page's piece of the 3D world behind the hero, under the glass header as on the home cover */
 .gstage{position:relative;overflow:hidden;margin-top:calc(-1*var(--top-h));padding-top:var(--top-h)}
 .gw{position:absolute;inset:0;z-index:0;pointer-events:none}
 .gw canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity 1.4s var(--ease-out)}
 .gw.ready canvas{opacity:1}
 /* the veil: text never sits on the picture without the page's own ground behind it; under the copy it is the ground itself
-   (6 Nov.: parts of the world outside the shot, a monitor or a leg of the route, showed through behind the headline) */
+   (parts of the world outside the shot, a monitor or a leg of the route, showed through behind the headline) */
 .gw::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 0,var(--bg) calc(var(--gw-l,44%) - 12%),color-mix(in srgb,var(--bg) 90%,transparent) calc(var(--gw-l,44%) - 3%),transparent calc(var(--gw-l,44%) + 6%)),linear-gradient(transparent 84%,var(--bg))}
 .ghero{position:relative;z-index:1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-items:center;min-height:min(calc(100svh - var(--top-h)),64rem);padding-block:clamp(2.25rem,1rem + 3.2vw,4.5rem) clamp(5.5rem,4rem + 3vw,7.5rem)}
 .ghero-copy{grid-column:1/7;min-width:0;padding-right:clamp(0rem,2vw,2.5rem)}
@@ -626,7 +626,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
 .gw-pause[aria-pressed=true]::before,.gw-pause.play::before{border:0;border-left:9px solid currentColor;border-block:5px solid transparent;width:0;height:0}
 .gw-pause[aria-pressed=true],.gw-pause.play{background:color-mix(in srgb,var(--t-accent) 16%,transparent);box-shadow:inset 0 0 0 1px var(--t-accent)}
 .no-gl .gw,.no-gl .groom,.no-gl .gw-ctl{display:none}
-/* on a phone the band shows its own picture (tools/guide-posters.mjs) until the live scene fades in over it (27 Nov.: it stayed
+/* on a phone the band shows its own picture (tools/guide-posters.mjs) until the live scene fades in over it (it used to stay
    empty for 4 to 5 s on a real Android phone); on a PC the scene stands beside the text, where the ground is plain */
 .gw-poster{display:none}
 @media (max-width:999px){.gw-poster{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.gw canvas{position:relative}}
@@ -678,9 +678,9 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
 .toc a.on::before{transform:none}
 /* the text: a 68ch column, numbered sections */
 .gtext{color:var(--ink2);max-width:42rem;counter-reset:sec}
-/* below the first screen the browser lays these out only when they come near (6 Nov.: the first layout of the whole guide was
+/* below the first screen the browser lays these out only when they come near (the first layout of the whole guide was
    one 600 ms task on a slow phone); the sizes are guesses until each part has been on screen once, then remembered.
-   7 Nov.: guessed per width as they are laid out, without their padding (the guess is the content's height), in rem so they
+   Guessed per width as they are laid out, without their padding (the guess is the content's height), in rem so they
    grow with the type on big screens: the footer is two columns to 900 px (taller from 760, where the brand gets a row) and four after. With the old guesses
    (1250 px for the footer from 760 to 999 px, 120 for the last line everywhere) the page got shorter as the end came on
    screen, and on a tablet held upright or a phone in Desktop site the name at the end jumped */
@@ -719,7 +719,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
   .gtext tbody tr:last-child>*{border-bottom:0}
   .gtext td.us{padding-left:0;background:none;font-weight:500}
 }
-/* the comparison (28 Nov. 2026): its big table takes the column's whole width, up to 58rem; the words keep their 42rem */
+/* the comparison: its big table takes the column's whole width, up to 58rem; the words keep their 42rem */
 .gtext.wide{max-width:58rem}
 .gtext.wide>:not(.vs){max-width:42rem}
 .gtext .vs td.us{font-weight:400}
@@ -841,12 +841,12 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
   .gl .gfaq{margin-top:2.75rem;padding-top:1.9rem}
   .gmore{margin-top:3rem;padding-top:1.9rem}
   .gcard{padding:1rem 0}
-  /* 27 Nov.: the crop of the app as on the home's tour: 16 px corners, no three-colour line (only the page's top keeps it), its
+  /* the crop of the app as on the home's tour: 16 px corners, no three-colour line (only the page's top keeps it), its
      caption in the text face */
   .gwin{border-radius:16px}
   .gwin::before{content:none}
   .gshot-cap{padding:.75rem 1rem .85rem;font:400 .875rem/1.5 var(--sans)}
-  /* a section's number and its short accent line on one row over the heading (27 Nov.: the line, a gap, the number alone and
+  /* a section's number and its short accent line on one row over the heading (the line, a gap, the number alone and
      the heading read as three things), the header as tall as the home's, one rule between the questions and the guides */
   :root{--top-h:3.5rem}
   .gtext h2{background:none;padding-top:0;margin-top:3rem}
@@ -1106,7 +1106,7 @@ __ldGet('../assets/guides/world.min.js',964648,function(){window.__gw&&window.__
   /* guides: the line beside the contents fills as you read the text */
   var tu=d.querySelector('.toc ul'),art=d.querySelector('.gtext');
   if(tu&&art){var rq=0,rp=function(){rq=0;var r=art.getBoundingClientRect(),k=(innerHeight*.34-r.top)/Math.max(1,r.height);tu.style.setProperty('--rp',Math.min(1,Math.max(0,k)).toFixed(3))};addEventListener('scroll',function(){if(!rq){rq=1;requestAnimationFrame(rp)}},{passive:true});rp()}
-  /* guides: this page's piece of proposal A's world, fitted to the free part of the hero (the right side on a PC, its own band on a phone) */
+  /* guides: this page's piece of the 3D world, fitted to the free part of the hero (the right side on a PC, its own band on a phone) */
   var stg=d.querySelector('.gstage');
   window.__gw=function(){
     if(!stg||!window.GuideWorld||window.__gwOn)return;

@@ -212,7 +212,7 @@ public static class Store
 
     static readonly object SaveLock = new();
 
-    // Audit 29 Nov. (S1): saves skipped on this thread because the file couldn't be read at start, so a caller that must know
+    // Saves skipped on this thread because the file couldn't be read at start, so a caller that must know
     // (the usage stats switch) can tell a skipped save from a written one without every other caller getting an exception.
     [ThreadStatic] static int _held;
 
@@ -403,7 +403,7 @@ public static class Log
     }
 
     /// <summary>
-    /// The line that counts a repeat. QA 28 Nov (Q9): "the line above" pointed the wrong way on the Log page, which shows the newest
+    /// The line that counts a repeat. "The line above" pointed the wrong way on the Log page, which shows the newest
     /// first (the file has it right): the line names the start of the text it counts instead, so it reads the same in both. English,
     /// like every Log line.
     /// </summary>
@@ -439,7 +439,7 @@ public static class Log
     }
 
     /// <summary>
-    /// Settings > Delete log files: the file and its .old, and the crash file. Audit 29 Nov. (S5): also the names of the ones still
+    /// Settings > Delete log files: the file and its .old, and the crash file. Also the names of the ones still
     /// there afterwards (open in another program, no access), so the app never says they were deleted while one is left.
     /// <paramref name="dir"/>: SRT_Dados (null), or a folder of the tests.
     /// </summary>
@@ -539,7 +539,7 @@ public static class Streaming
 public static class Fmt
 {
     /// <summary>"27 Oct 21:05": the same on every Windows language, never month/day mix-ups.</summary>
-    // 27 nov.: the month in the app's language (it was "6 Nov" in every language)
+    // The month in the app's language (it was "6 Nov" in every language)
     public static string When(DateTime? t) => t?.ToString("d MMM HH:mm", Loc.Culture) ?? "";
 
     /// <summary>"1 account", "3 accounts": the right word for the number, never "account(s)".</summary>
@@ -548,7 +548,7 @@ public static class Fmt
 
     public static string Count(int n, string one, string many = null) => Loc.Lang != "en" && Loc.Plural(n, one) is string p ? p : n == 1 ? "1 " + one : $"{n} {many ?? one + "s"}";
     /// <summary>
-    /// <see cref="Count"/> always in English, for the Log (which stays in English). QA 28 Nov (Q4): in pt-BR and ru the Log said
+    /// <see cref="Count"/> always in English, for the Log (which stays in English). In pt-BR and ru the Log said
     /// "4 Conta Steam on this PC.", only the counted word translated.
     /// </summary>
     public static string CountEn(int n, string one, string many = null) => n == 1 ? "1 " + one : $"{n} {many ?? one + "s"}";
@@ -566,14 +566,14 @@ public static class Fmt
     public static string Left(TimeSpan d)
     {
         if (d.TotalSeconds <= 0) return Loc.T("ended");
-        // Two units at most and no zero one (26 nov., critics: "2 d 0 h" next to "1 h 35 min"): "2 d", "1 d 4 h", "1 h", "1 h 35 min"
+        // Two units at most and no zero one ("2 d 0 h" read badly next to "1 h 35 min"): "2 d", "1 d 4 h", "1 h", "1 h 35 min"
         if (d.TotalDays >= 1) return d.Hours == 0 ? Loc.F("{0} d", (int)d.TotalDays) : Loc.F("{0} d {1} h", (int)d.TotalDays, d.Hours);
         if (d.TotalHours >= 1) return d.Minutes == 0 ? Loc.F("{0} h", (int)d.TotalHours) : Loc.F("{0} h {1} min", (int)d.TotalHours, d.Minutes);
         return d.Seconds == 0 && d.Minutes > 0 ? Loc.F("{0} min", d.Minutes) : Loc.F("{0} min {1} s", d.Minutes, d.Seconds.ToString("00"));
     }
 
     /// <summary>
-    /// A name's letter for its avatar: the whole first character as it shows, upper case ("?" for none). 27 nov. (audit C20): the first
+    /// A name's letter for its avatar: the whole first character as it shows, upper case ("?" for none). The first
     /// UTF-16 unit of "🎮Teste" was half of the emoji, which draws as a broken character.
     /// </summary>
     public static string Initial(string name) =>
@@ -589,16 +589,16 @@ public static class Fmt
     /// <summary>"3d 4h", "21h", "90m" or just hours ("36").</summary>
     public static TimeSpan? ParseDuration(string text)
     {
-        // Counted in minutes as a double and checked before it becomes a TimeSpan (audit 26 nov., A13: "100000000d" threw OverflowException)
+        // Counted in minutes as a double and checked before it becomes a TimeSpan ("100000000d" threw OverflowException)
         var minutes = 0.0;
         var any = false;
-        // 27 nov. (audit C7): with units, the whole text has to be units ("-2h" was two hours, "1h 30" one hour); anything left over is
+        // With units, the whole text has to be units ("-2h" was two hours, "1h 30" one hour); anything left over is
         // input it doesn't understand
         const System.Text.RegularExpressions.RegexOptions Opts = System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant;
         var trimmed = (text ?? "").Trim();
         if (System.Text.RegularExpressions.Regex.IsMatch(trimmed, "[dhm]", Opts)
             && !System.Text.RegularExpressions.Regex.IsMatch(trimmed, @"^(?:[0-9]+(?:[.,][0-9]+)?\s*[dhm]\s*)+$", Opts)) return null;
-        // ASCII digits only (second audit pass, B4): \d also takes Arabic-Indic digits ("٢h"), which double.Parse then refused with an
+        // ASCII digits only: \d also takes Arabic-Indic digits ("٢h"), which double.Parse then refused with an
         // exception that closed the Cooldown dialog. Now "٢h" is just input it doesn't understand, like "abc".
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text ?? "", @"([0-9]+(?:[.,][0-9]+)?)\s*(d|h|m)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant))
         {

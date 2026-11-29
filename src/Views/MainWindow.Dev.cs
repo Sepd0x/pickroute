@@ -25,7 +25,7 @@ public partial class MainWindow
     partial void DiagTick();
     partial void UpdateDiagInfo();
 
-    /// <summary>Sidebar: the version on one line in mono at the bottom (26 Nov, 168 px wide); the full one goes in the tooltip.</summary>
+    /// <summary>Sidebar: the version on one line in mono at the bottom (168 px wide); the full one goes in the tooltip.</summary>
     void ShowVersion()
     {
         var parts = AppInfo.Version.Split('+');

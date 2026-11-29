@@ -16,7 +16,7 @@ public sealed class SteamLogWatcher
     static readonly Regex Stamp = new(@"^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\]", RegexOptions.Compiled);
     long _pos = -1;
     string _path;
-    // Audit 26 nov. (A16): the file's encoding, from its byte order mark at the start, kept for the reads after the first (they start
+    // The file's encoding, from its byte order mark at the start, kept for the reads after the first (they start
     // in the middle, where there is no mark), and the length of that mark
     Encoding _enc;
     int _bom;

@@ -16,7 +16,7 @@ public partial class MainWindow
     /// <summary>The Copy "To" list: every account except the one picked under From.</summary>
     System.ComponentModel.ICollectionView _cfgToView;
     bool _cfgLoading;
-    /// <summary>All or None is ticking many rows: To's count is said once at the end, not once per row (29 Nov, audit A4).</summary>
+    /// <summary>All or None is ticking many rows: To's count is said once at the end, not once per row.</summary>
     bool _cfgBulk;
 
     /// <summary>The store was made without Steam's userdata and Steam is installed now.</summary>
@@ -26,7 +26,7 @@ public partial class MainWindow
     {
         get
         {
-            // 27 nov. (audit C19): made before Steam was installed, the store had no userdata, so an account found later showed with no
+            // Made before Steam was installed, the store had no userdata, so an account found later showed with no
             // config until the app restarted; it is made again once Steam is there
             if (_cfg != null && !CfgStale(_cfg.UserData, _demo, () => Steam.InstallDir())) return _cfg;
             var userData = _demo ? _cfgDemoUserData : Steam.InstallDir() is string d ? Path.Combine(d, "userdata") : null;
@@ -45,7 +45,7 @@ public partial class MainWindow
         if (_demo) return;
         try
         {
-            // Audit 28 Nov. (5): with Configs off nothing is copied. The copies already queued wait (they go in when Configs is on again,
+            // With Configs off nothing is copied. The copies already queued wait (they go in when Configs is on again,
             // StartPart), and accounts added meanwhile are only remembered, so turning Configs on later doesn't copy to them as new
             var off = !_s.PartConfigs;
             if (!off) FlushCfgQueue();   // copies left from an earlier run (nothing happens while CS2 is open)
@@ -66,7 +66,7 @@ public partial class MainWindow
     /// <summary>Before the app logs in to an account (Log in, Switch): CS2 is closed by then, so the copy goes in now.</summary>
     void ConfigsBeforeLogin(AccountItem a)
     {
-        if (_demo || !_s.PartConfigs) return;   // audit 28 Nov. (5): Configs off copies nothing (the queue waits)
+        if (_demo || !_s.PartConfigs) return;   // Configs off copies nothing (the queue waits)
         try
         {
             FlushCfgQueue();
@@ -81,7 +81,7 @@ public partial class MainWindow
     /// <summary>Right before the app opens CS2 on the account already logged in (Join with CS2 closed, Steam restart).</summary>
     void ConfigsBeforeCs2()
     {
-        if (_demo || !_s.PartConfigs) return;   // audit 28 Nov. (5)
+        if (_demo || !_s.PartConfigs) return;   // Configs off copies nothing
         try
         {
             FlushCfgQueue();
@@ -94,7 +94,7 @@ public partial class MainWindow
     /// <summary>CS2 closed: the queued copies go in, and with Latest change wins the account changed last passes its config on.</summary>
     void ConfigsCs2Closed()
     {
-        if (_demo || !_s.PartConfigs) return;   // audit 28 Nov. (5)
+        if (_demo || !_s.PartConfigs) return;   // Configs off copies nothing
         try
         {
             FlushCfgQueue();
@@ -157,7 +157,7 @@ public partial class MainWindow
 
     /// <summary>
     /// The copies that wait for CS2 to close, in one Log line: Sync now with CS2 open wrote one line per account, 31 the same
-    /// (diagnostics of 7 nov., 01:08:22). Null when none waits.
+    /// in one second. Null when none waits.
     /// </summary>
     public static string QueuedLine(string reason, List<string> names) => names.Count switch
     {
@@ -168,7 +168,7 @@ public partial class MainWindow
 
     /// <summary>
     /// The copies done, one Log line for each kind (the same settings from the same source), with the accounts named up to 5 and the
-    /// rest counted. 9 nov., the owner's call: the 31 "copied" lines of one Sync now go in one line. Never the file contents.
+    /// rest counted. The 31 "copied" lines of one Sync now go in one line. Never the file contents.
     /// </summary>
     public static List<string> CopiedLines(string reason, List<(string Cats, string From, string Who)> copies) =>
         copies.GroupBy(c => (c.Cats, c.From)).Select(g =>
@@ -190,7 +190,7 @@ public partial class MainWindow
             var who = CfgName(r.Target);
             switch (r.Outcome)
             {
-                case CfgOutcome.Copied: break;   // one line per kind of copy, below (9 nov.: 31 "copied" lines for one Sync now)
+                case CfgOutcome.Copied: break;   // one line per kind of copy, below (not 31 "copied" lines for one Sync now)
                 case CfgOutcome.Queued: break;   // one line for all of them, below
                 case CfgOutcome.Same: if (manual) Log.Info($"Config ({logReason}): {who} already has the same config."); break;
                 case CfgOutcome.Skipped: Log.Info($"Config ({logReason}): {who} not changed: {r.Detail}."); break;
@@ -217,7 +217,7 @@ public partial class MainWindow
 
     /// <summary>
     /// The last sync line, with its time in mono like every other absolute time on the page: under Sync now in the Sync menu, and
-    /// after the mode on the Sync line under the title (App v4: "· last run 6 Nov 16:00 Sync now: 2 copied, 3 already the same.").
+    /// after the mode on the Sync line under the title ("· last run 6 Nov 16:00 Sync now: 2 copied, 3 already the same.").
     /// </summary>
     void ShowCfgResult(string text)
     {
@@ -228,11 +228,11 @@ public partial class MainWindow
         var mono = (FontFamily)FindResource("Mono");
         CfgResult.Inlines.Add(new System.Windows.Documents.Run(m.Groups[1].Value) { FontFamily = mono });
         CfgResult.Inlines.Add(new System.Windows.Documents.Run(" · " + m.Groups[2].Value));
-        // 26 nov. (critics): on the title's Sync line the time stays in the line's own font, with a separator before what it did
+        // On the title's Sync line the time stays in the line's own font, with a separator before what it did
         CfgSyncLast.Text = CfgSyncLastText(m.Groups[1].Value, m.Groups[2].Value);
     }
 
-    /// <summary>"6 Nov 16:40 · Sync now: 2 copied, 3 already the same." in the app's language at the time it shows (26 nov.: it kept the
+    /// <summary>"6 Nov 16:40 · Sync now: 2 copied, 3 already the same." in the app's language at the time it shows (it kept the
     /// language of the moment it ran).</summary>
     public static string CfgLastResultText(DateTime at, string why, int[] c)
     {
@@ -246,7 +246,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// "2 copiadas, 3 já estão iguais" (27 nov.: pt-BR and es said "2 copiada, 3 já está igual"): the forms by the number where the
+    /// "2 copiadas, 3 já estão iguais" (pt-BR and es said "2 copiada, 3 já está igual"): the forms by the number where the
     /// language has them ("one|other" under <paramref name="key"/>), else the sentence with the number (ru and tr write "2: ...").
     /// </summary>
     public static string CfgCounted(int n, string sentence, string key) => Loc.Lang != "en" && Loc.Plural(n, key) is string p ? p : Loc.F(sentence, n);
@@ -258,7 +258,7 @@ public partial class MainWindow
     /// <summary>"last run 6 Nov 16:40 · Sync now: 2 copied, 3 already the same."</summary>
     public static string CfgSyncLastText(string when, string what) => Loc.T("last run") + " " + when + " · " + what;
 
-    /// <summary>The mode on the Sync line (App v4): "from main account nightfall", "off".</summary>
+    /// <summary>The mode on the Sync line: "from main account nightfall", "off".</summary>
     public static string CfgSyncModeText(string mode, string mainName) => mode switch
     {
         CfgMode.Main => mainName != null ? Loc.F("from main account {0}", CfgAccountRow.ShownName(mainName)) : Loc.T("from a main account"),
@@ -268,7 +268,7 @@ public partial class MainWindow
     };
 
     /// <summary>
-    /// An account's Sync status column (App v4), from what the page already knows: the main account, a link, a copy waiting for CS2 to
+    /// An account's Sync status column, from what the page already knows: the main account, a link, a copy waiting for CS2 to
     /// close, Sync off for it, the mode, and (from a main account) how many settings differ from the main one. Level: "good", "warn",
     /// "off", or "none" (no mark). <paramref name="diffs"/> is null when there is nothing to compare with.
     /// </summary>
@@ -288,7 +288,7 @@ public partial class MainWindow
         return (onLogin ? Loc.T("Differs · syncs at next login") : Loc.T("Differs") + " · " + Differ(diffs.Value), "warn");
     }
 
-    // ------------------------------------------------------------ The side panels and the Sync menu (App v4)
+    // ------------------------------------------------------------ The side panels and the Sync menu
 
     /// <summary>Opens Copy config… or Compare over the page (null closes both); the page behind is dimmed.</summary>
     void ShowCfgPanel(FrameworkElement panel)
@@ -340,7 +340,7 @@ public partial class MainWindow
     public sealed record CfgDiskView(Dictionary<string, CfgDisk> Accounts, List<CfgSnapshot> Snaps, List<CfgBackup> Backups);
 
     /// <summary>
-    /// Reads what the Configs page shows. Audit 29 Nov (A2): the page read every account's files on the UI thread on each visit
+    /// Reads what the Configs page shows. The page read every account's files on the UI thread on each visit
     /// (0.3 s with 150 accounts even with the reads kept while the files don't change), so typing and clicks waited. This runs off it:
     /// it only reads the disk and the store's own locked caches; <paramref name="written"/> is a copy of what the app wrote, taken on the UI thread.
     /// </summary>
@@ -399,15 +399,15 @@ public partial class MainWindow
             CfgOnNewBox.IsChecked = _s.ConfigOnNewAccount;
             CfgOnLoginBox.IsChecked = _s.ConfigOnLogin;
             CfgMainBox.IsEnabled = _s.ConfigMode == CfgMode.Main;
-            CfgMainBox.Visibility = _s.ConfigMode == CfgMode.Main ? Visibility.Visible : Visibility.Collapsed;   // App v4: on its option's line, only when picked
+            CfgMainBox.Visibility = _s.ConfigMode == CfgMode.Main ? Visibility.Visible : Visibility.Collapsed;   // on its option's line, only when picked
             // Sync Off: the When boxes and Sync now do nothing, so they show as disabled. The ticks stay saved for the next mode.
             var syncOn = _s.ConfigMode != CfgMode.Off;
             CfgOnNewBox.IsEnabled = CfgOnLoginBox.IsEnabled = CfgSyncNowBtn.IsEnabled = syncOn;   // one primary on the page: Copy
             CfgWhenLabel.Opacity = syncOn ? 1 : 0.5;
 
             var accounts = _accounts.OrderByDescending(a => a.SteamId == _s.ConfigMainId).ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-            // 29 Nov: each account's config is read once per visit (Compare's pick and the main account read them all a second time)
-            // 29 Nov (audit A2): read off the UI thread, before this (ReadCfgDisk)
+            // Each account's config is read once per visit (Compare's pick and the main account read them all a second time)
+            // Read off the UI thread, before this (ReadCfgDisk)
             CfgSet SetOf(string id) => id != null && disk.Accounts.TryGetValue(id, out var d) ? d.Set : new CfgSet();
             var snaps = disk.Snaps;
             var accItems = accounts.Select(a => new CfgSourceItem(a, null)).ToList();
@@ -428,7 +428,7 @@ public partial class MainWindow
 
             var selected = _cfgRows.Where(r => r.Selected).Select(r => r.SteamId).ToHashSet();
             _cfgRows.Clear();
-            // App v4's Sync status: from a main account, how many settings each account has that differ from it (read once)
+            // The Sync status: from a main account, how many settings each account has that differ from it (read once)
             var mainSet = _s.ConfigMode == CfgMode.Main && _s.ConfigMainId is string mid && accounts.Any(a => a.SteamId == mid) && !disk.Accounts[mid].Linked ? SetOf(mid) : null;
             if (mainSet?.Empty == true) mainSet = null;
             foreach (var a in accounts)
@@ -455,7 +455,7 @@ public partial class MainWindow
                     Linked = linked,
                     CrosshairText = xhText,
                     ChangedText = changedText,
-                    CrosshairImage = CrosshairImage(xh, 36),   // App v4: the list's box is 36 px
+                    CrosshairImage = CrosshairImage(xh, 36),   // the list's box is 36 px
                     CrosshairSmall = CrosshairImage(xh, 20),   // and 20 px in Copy config… > To
                     GroupKey = set.Empty ? CfgAccountRow.NoConfig : Cs2Config.CrosshairSummary(set) ?? "default",
                     StatusText = status,
@@ -473,7 +473,7 @@ public partial class MainWindow
             // No accounts: nothing to copy to or save, so the buttons don't look like they'd do something.
             var any = _cfgRows.Count > 0;
             CfgCopyBtn.IsEnabled = CfgToAllBtn.IsEnabled = CfgToNoneBtn.IsEnabled = CfgSnapSaveBtn.IsEnabled = any;
-            // App v4 says "Never while CS2 is open." here; the text with Configs > Backups stays (RevisaoDTests D5)
+            // "Never while CS2 is open." here; the text with Configs > Backups stays (a test reads it)
             CfgCopyHint.Text = any ? Loc.T("Each account gets a backup first (Configs > Backups).") : Loc.T("No accounts to copy to yet.");
 
             CfgSnapList.ItemsSource = snaps.Select(s => new CfgSnapshotRow(s)).ToList();
@@ -503,7 +503,7 @@ public partial class MainWindow
         : set.Empty ? (Loc.T("No CS2 config yet"), Loc.T("Opens with CS2's defaults (or gets the sync)"))
         : (Cs2Config.CrosshairSummary(set) ?? Loc.T("Default crosshair"), changed != null ? Loc.F("Changed in game {0}", Fmt.Ago(changed)) : Loc.T("Not changed in game since the last copy"));
 
-    /// <summary>The line under the page title (App v3): "8 accounts · sync from main account nightfall".</summary>
+    /// <summary>The line under the page title: "8 accounts · sync from main account nightfall".</summary>
     public static string CfgSummaryText(int accounts, string mode, string mainName) => Fmt.Count(accounts, "account") + " · " + mode switch
     {
         CfgMode.Main => mainName != null ? Loc.F("sync from main account {0}", CfgAccountRow.ShownName(mainName)) : Loc.T("sync from a main account"),
@@ -584,7 +584,7 @@ public partial class MainWindow
         if (!r.Sync) _s.ConfigOptOut.Add(r.SteamId);
         SaveSettings();
         if (!r.Sync) Cfg.DropQueued(j => j.Target == r.SteamId);
-        if (PageConfigs.IsVisible) ShowConfigs();   // App v4: the row's Sync status follows the switch
+        if (PageConfigs.IsVisible) ShowConfigs();   // the row's Sync status follows the switch
         Toast(r.Sync ? Loc.F("The sync copies to {0} again.", r.Name) : Loc.F("The sync won't touch {0}'s config.", r.Name), true);
     }
 
@@ -700,7 +700,7 @@ public partial class MainWindow
         var from = (CfgFromBox.SelectedItem as CfgSourceItem)?.SteamId;
         var n = _cfgRows.Count(r => r.Selected && r.SteamId != from);
         CfgToCount.Text = n == 0 ? Loc.T("None ticked") : Loc.F("{0} of {1} ticked", n, Fmt.Count(_cfgRows.Count(r => r.SteamId != from), "account"));
-        CfgCopyBtn.Content = n == 0 ? Loc.T("Copy") : Loc.F("Copy to {0}", Fmt.Count(n, "account"));   // App v4: "Copy to 2 accounts"
+        CfgCopyBtn.Content = n == 0 ? Loc.T("Copy") : Loc.F("Copy to {0}", Fmt.Count(n, "account"));   // "Copy to 2 accounts"
     }
 
     // ------------------------------------------------------------ Copy
@@ -731,7 +731,7 @@ public partial class MainWindow
         ShowCfgFrom();
     }
 
-    /// <summary>App v4: the crosshair of the account under From, beside it and in mono under it (none for a snapshot).</summary>
+    /// <summary>The crosshair of the account under From, beside it and in mono under it (none for a snapshot).</summary>
     void ShowCfgFrom()
     {
         if (CfgFromXh == null) return;
@@ -759,12 +759,12 @@ public partial class MainWindow
     {
         if (Acc(sender) is not AccountItem a) return;
         foreach (var r in _cfgRows) r.Selected = false;
-        _cfgFromWanted = a.SteamId;   // the page fills once its files are read (audit A2): From gets this account then too
-        // Opening the page already fills it (Nav_Checked): only when Configs is on screen already is it filled here (29 Nov, audit: twice per click)
+        _cfgFromWanted = a.SteamId;   // the page fills once its files are read: From gets this account then too
+        // Opening the page already fills it (Nav_Checked): only when Configs is on screen already is it filled here (it was filled twice per click)
         if (NavConfigs.IsChecked == true) ShowConfigs();
         else NavConfigs.IsChecked = true;
         CfgFromBox.SelectedItem = (CfgFromBox.ItemsSource as List<CfgSourceItem>)?.FirstOrDefault(i => i.SteamId == a.SteamId);
-        ShowCfgPanel(CfgCopyPanel);   // App v4: Copy is a side panel (CfgCopyGroup is inside it)
+        ShowCfgPanel(CfgCopyPanel);   // Copy is a side panel (CfgCopyGroup is inside it)
         Toast(Loc.F("Copying from {0}: tick the accounts under To, then Copy.", a.Name), true);
     }
 
@@ -861,7 +861,7 @@ public partial class MainWindow
         var b = CfgCmpB.SelectedItem as CfgSourceItem;
         var sa = CfgRead(a);
         var sb = CfgRead(b);
-        CfgCmpImgA.Source = CrosshairImage(Cs2Config.ReadCrosshair(sa), 36);   // 36 px boxes, as in the list (App v4)
+        CfgCmpImgA.Source = CrosshairImage(Cs2Config.ReadCrosshair(sa), 36);   // 36 px boxes, as in the list
         CfgCmpImgB.Source = CrosshairImage(Cs2Config.ReadCrosshair(sb), 36);
         string None(CfgSourceItem it) => it?.SteamId is string id && Cfg.IsLinked(id) ? Loc.T("CS2 folder is a link") : Loc.T("No CS2 config");
         CfgCmpXhA.Text = sa == null ? "" : sa.Empty ? None(a) : Cs2Config.CrosshairSummary(sa) ?? Loc.T("Default crosshair");
@@ -910,7 +910,7 @@ public partial class MainWindow
     /// <summary>
     /// The rectangles of the preview on a <paramref name="box"/> px square, outlines first: CS2's pixels at 1080p
     /// (<see cref="Cs2Config.CrosshairPixels"/>) at twice the size, or smaller when that doesn't fit, everything by the same amount so
-    /// the bars keep their length against the gap (beta.12 cut big bars at the edge and kept the gap, 7 nov.).
+    /// the bars keep their length against the gap (beta.12 cut big bars at the edge and kept the gap).
     /// </summary>
     public static List<CrosshairShape> CrosshairShapes(Crosshair c, double box)
     {
@@ -975,7 +975,7 @@ public sealed class CfgAccountRow : Observable
     public bool Selected { get => _selected; set => Set(ref _selected, value); }
     public bool IsMain { get; init; }
     /// <summary>The page's Sync is off: the Gets sync switch draws off (dimmed, RouteOff ring) whatever it holds, and keeps its value
-    /// for when Sync is back (26 nov., critics: four switches lit in the accent next to "Sync is off").</summary>
+    /// for when Sync is back (four switches lit in the accent next to "Sync is off").</summary>
     public bool SyncPaused { get; init; }
     /// <summary>Gets sync's tip: what the switch does, or, with Sync off for the page, that it keeps the choice.</summary>
     public string SyncTip => SyncPaused ? Loc.T("Sync is off, so no account gets it now. This keeps your choice for when Sync is on again.")
@@ -989,7 +989,7 @@ public sealed class CfgAccountRow : Observable
     /// <summary>The same crosshair drawn for the 20 px boxes of Copy config… > To.</summary>
     public ImageSource CrosshairSmall { get; init; }
     public bool HasCrosshair => CrosshairImage != null;
-    /// <summary>The Sync status column (App v4, <see cref="MainWindow.CfgStatus"/>): the line and its mark's colour (null: no mark).</summary>
+    /// <summary>The Sync status column (<see cref="MainWindow.CfgStatus"/>): the line and its mark's colour (null: no mark).</summary>
     public string StatusText { get; init; }
     public Brush StatusBrush { get; init; }
     public bool HasStatusMark => StatusBrush != null;

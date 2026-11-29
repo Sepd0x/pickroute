@@ -4,16 +4,16 @@ using System.Text.Json;
 using SRT;
 using SRT.Core;
 
-// 26 nov.: o nome novo, Pickroute (publish/plano-1-0-0/11-nome.md, 6.2). Muda o que se vê; ficam o exe, as pastas, a tarefa, as chaves
+// O nome novo, Pickroute. Muda o que se vê; ficam o exe, as pastas, a tarefa, as chaves
 // de cifra, o endereço das estatísticas e o User-Agent. As regras "CS2 IP Changer - ..." (builds da 1.0.0 antes do nome, só em PCs de
 // teste) são lidas e tiradas como as "ServerRouteTool v9".
 static class PickrouteTests
 {
     // os únicos textos que se veem com o nome antigo: o que tem mesmo esse nome no PC (a tarefa, a pasta, os dispositivos da Steam
-    // feitos antes). 27 nov. (o dono): a linha "Formerly CS2 IP Changer" das Settings saiu; o nome antigo fica só no que não se lê
+    // feitos antes). A linha "Formerly CS2 IP Changer" das Settings saiu; o nome antigo fica só no que não se lê
     static readonly string[] Allowed =
     {
-        // QA 28 nov. (Q3): a dica de Start with Windows já não diz o nome da tarefa nem a pasta
+        // A dica de Start with Windows já não diz o nome da tarefa nem a pasta
         "task \"CS2 IP Changer\"",
         "C:\\Program Files\\CS2 IP Changer",
         "or CS2 IP Changer before 1.0.0",

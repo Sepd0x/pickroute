@@ -37,7 +37,7 @@
   /* ------------------------------------------------------------ where the story is, from the scroll */
   // each beat holds the camera while its text is read: an anchor (or, for the ban, a stretch) in scroll px
   var A = [], ctaAt = 0, ctaH = 0, storyEnd = 0, H = innerHeight;
-  // the note under the ban's IP keeps the height of its longest text, so its three texts never push the log (7 Nov.)
+  // the note under the ban's IP keeps the height of its longest text, so its three texts never push the log
   var BAN_NOTES = [T('IP servers see. Example, banned on this server'), T('Mobile data off, then on: getting a new IP'), T('New IP, new /16 range. Example IP')];
   function noteHeight() {
     if (!banNote) return;
@@ -68,12 +68,12 @@
     for (var i = 1; i < A.length; i++) { A[i].s = Math.max(A[i].s, A[i - 1].e + 1); A[i].e = Math.max(A[i].e, A[i].s); }
     // the story ends when the page's own app window docks where the 3D screen is
     // measured where the window sits in the page, not where it is stuck: a reload or a turn of the phone with the window
-    // stuck put the end of the story at the page being read (6 Nov.), and the 3D came back over the window's pages
+    // stuck put the end of the story at the page being read, and the 3D came back over the window's pages
     var wr = winRect(), fp = fig ? fig.style.position : '';
     if (fig) fig.style.position = 'static';
     var figTop = fig ? docTop(fig) : 0;
     if (fig) fig.style.position = fp;
-    // whole px: the snap rests the window on a whole px, and half a px short left the 3D on and the window hidden (6 Nov.)
+    // whole px: the snap rests the window on a whole px, and half a px short left the 3D on and the window hidden
     storyEnd = Math.floor(wr ? figTop - wr.fig : (appBody ? docTop(appBody) : 1e9));
     if (mobileTour && MOBILE.matches) storyEnd = Math.floor(mobileTour.element.getBoundingClientRect().top + scrollY - topH() - 12);
     ctaAt = cta ? docTop(cta) : 1e9; ctaH = cta ? cta.offsetHeight : 0;
@@ -120,7 +120,7 @@
     var r = col ? col.getBoundingClientRect() : null;
     var right = r && r.width ? r.left + r.width : Wd * .4;
     var land = innerHeight < 541;
-    // 9 Nov.: the cover's scene comes down to the foot of the screen, the desk under the chapter bar (34 px, was 70)
+    // the cover's scene comes down to the foot of the screen, the desk under the chapter bar (34 px, was 70)
     return { box: [right + Math.max(24, Wd * .025), th + (land ? 8 : 18), Wd - Math.max(16, Wd * .02), Hh - (land ? 12 : shot === 0 ? 34 : 70)], bias: [.5, .5] };
   }
   // what the scene's labels must not sit under: the beat cards on screen and the pause button (css px of the canvas)
@@ -167,13 +167,13 @@
   }); });
   // a step picked on the rail or the chip rests on that step's own shot (A[i].s). As a plain anchor it rested where the
   // beat's top goes under the header, 81 px before the shot, and the camera eased back off it once the jump was over
-  // (10 Nov., found by touch on a phone on its side; the rail on a PC did the same). The app (step 6) keeps its anchor.
+  // (found by touch on a phone on its side; the rail on a PC did the same). The app (step 6) keeps its anchor.
   function stepGo(i, e) {
     if (i < 1 || i > NB - 2 || !A[i] || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button) return;
     e.preventDefault(); e.stopPropagation();
     var y = Math.round(A[i].s);
     try { history.pushState(null, '', STEPS[i]); } catch (x) {}
-    // no lock on a touch screen: a locked trip cancels every touchmove, so the finger could not scroll for 1.1 s (25 Nov.)
+    // no lock on a touch screen: a locked trip cancels every touchmove, so the finger could not scroll for 1.1 s
     if (W.__lenis) W.__lenis.scrollTo(y, { duration: 1.1, lock: !matchMedia('(pointer: coarse)').matches }); else scrollTo({ top: y, behavior: FX ? 'smooth' : 'auto' });
     var heading = copies[i] && $('h2,h3', copies[i]);
     if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true }); }
@@ -206,8 +206,8 @@
     // held upright, the ground under the cover's text stays plain; past the cover each beat has its own card
     if (tall()) { var cr = copies[0].getBoundingClientRect(), on0 = cr.bottom > 0; stage.style.setProperty('--vt', (on0 ? Math.max(0, cr.top / innerHeight * 100) : 100).toFixed(1) + '%'); stage.style.setProperty('--vb', (on0 ? Math.max(0, cr.bottom / innerHeight * 100) : 100).toFixed(1) + '%'); }
     // held upright, a beat's card goes once it has risen into the upper part of the screen, so the next card never stacks
-    // under a readable one and the route above is clear (6 Nov.: cards piled up between beats on a phone).
-    // It is readable or gone, with a short fade in the CSS (.beat .copy): until 25 Nov. its opacity followed its place,
+    // under a readable one and the route above is clear (cards piled up between beats on a phone).
+    // It is readable or gone, with a short fade in the CSS (.beat .copy): its opacity used to follow its place,
     // 1 to 0 over a third of the screen, and most of the way between two beats its text sat at 30 to 50 % over the scene
     var T = tall(), th = topH(), av = H - th;
     for (var k = 1; k < NB; k++) { var cc = copies[k]; if (!cc) continue; var o = !T || cc.getBoundingClientRect().bottom > th + av * .42 ? 1 : 0; if (cc.__o !== o) { cc.__o = o; cc.style.opacity = o ? '' : '0'; } }
@@ -241,7 +241,7 @@
   function onScroll() { if (!uq) { uq = 1; requestAnimationFrame(update); } clearTimeout(settleT); settleT = setTimeout(settle, 160); }
   addEventListener('scroll', onScroll, { passive: true });
 
-  /* ------------------------------------------------------------ once the scroll rests: the step (6 Nov., from the study of
+  /* ------------------------------------------------------------ once the scroll rests: the step (from the study of
      the best story sites). The rail, the chip and aria-current mark it then, not on every frame on the way past; and the
      address takes it (#carrier, #ban, #servers...), so a reload or a shared link opens on that step */
   var STEPS = ['', '#how', '#carrier', '#kill-switch', '#ban', '#features'], PGS = $$('#pages > li').map(function (li) { return li.getAttribute('data-pg'); });
@@ -271,7 +271,7 @@
     if ((s || ours(location.hash)) && h !== location.hash) try { history.replaceState(history.state, '', location.pathname + location.search + h); } catch (x) {}
   }
   // a slow, steady wheel never rests: a step that stays the same for 400 ms is taken too, so the rail keeps up with a reader
-  // and only a quick pass over a step leaves it out (6 Nov.: at 100 px every 450 ms the rail stayed on PC for a minute)
+  // and only a quick pass over a step leaves it out (at 100 px every 450 ms the rail stayed on PC for a minute)
   var cand = -2, candT = 0;
   function dwell(y) {
     if (railGo) return;
@@ -311,7 +311,7 @@
   var lastW = innerWidth;
   var seen = null, pageNow = function () { return null; }, pageGo = function () {};
   // a new width (the phone turned, a window resized): back to the beat, or the window's page, that was on screen. Where that
-  // was is kept from the last scroll, before the browser moved the page for the new layout (6 Nov.: turned on a page of the
+  // was is kept from the last scroll, before the browser moved the page for the new layout (turned on a page of the
   // window, a phone landed in the ban, and stayed there when turned back)
   var was = null;
   addEventListener('resize', function () { var coarse = matchMedia('(pointer:coarse)').matches; if (coarse && innerWidth === lastW) { measure(); update(); return; } lastW = innerWidth; if (!was && seen) was = { inStory: seen.inStory, p: seen.p, sub: seen.sub, pg: seen.pg }; clearTimeout(rq); rq = setTimeout(function () { var w0 = was || { inStory: scrollY < storyEnd, p: where(scrollY).p, sub: where(scrollY).sub, pg: pageNow(scrollY) }; was = null; measure(); veil(); if (api) api.resize(); if (w0.inStory && A.length) { var i = Math.min(Math.round(w0.p), A.length - 1), a = A[i]; scrollTo(0, Math.round(a.s + (a.e - a.s) * (i === 4 ? w0.sub : 0))); } else if (w0.pg) pageGo(w0.pg); update(); }, 120); });
@@ -326,7 +326,7 @@
   });
 
   /* ------------------------------------------------------------ keyboard in the story: one beat per PageDown or Space, one log
-     line in the ban (6 Nov.: like a finger on a phone, a key never lands between two beats with the camera half way) */
+     line in the ban (like a finger on a phone, a key never lands between two beats with the camera half way) */
   var keyGo = function (to) { if (W.__lenis) W.__lenis.scrollTo(to, { duration: .7 }); else scrollTo({ top: to, behavior: FX ? 'smooth' : 'auto' }); };
   var keyDir = function (e) {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return 0;
@@ -378,7 +378,7 @@
       if (car) { var pe = $('#pages'), b = docTop(pe) + pe.offsetHeight; return y >= storyEnd - 1 && y <= b - innerHeight * .35 ? cur : null; }
       return rests.length && y >= storyEnd - 1 && y <= rests[rests.length - 1] + innerHeight * .6 ? cur : null;
     };
-    /* held upright on a phone (6 Nov.) the six pages sit side by side (CSS): a swipe sideways is a page, the numbers above
+    /* held upright on a phone the six pages sit side by side (CSS): a swipe sideways is a page, the numbers above
        go straight to one, and each of a page's three things gets a cut of the real window at full size, ring and all */
     var CAR = matchMedia('(max-width:759px) and (orientation:portrait)'), car = CAR.matches, pagesBox = $('#pages'), nav = null, tabs = [];
     if (pagesBox) {
@@ -494,7 +494,7 @@
     }
     // rests: the scroll where each page is read (the keyboard and a turn of the phone go there). A phone on its side has
     // the window beside a short column: each page rests with its title level with the window's top, and the window shows
-    // the page that fills most of the column, its title above the column's middle (6 Nov.: by the middle of the screen it showed the next page
+    // the page that fills most of the column, its title above the column's middle (by the middle of the screen it showed the next page
     // while the text on the left was still the one before)
     var centres = [], rests = [], line0 = 0, side = false, figTop = 0;
     var mPages = function () {
@@ -551,7 +551,7 @@
   var later = function () { var under = root.classList.contains('ld') || root.classList.contains('ldp'); setTimeout(function () { idle(start, { timeout: under ? 100 : 1200 }); }, FX && !under ? 900 : 0); };
   if (W.WorldScene) later(); else W.__worldReady = later;
 })();
-/* Android or iPhone, on a phone: a switch of two tabs over the two cards (6 Nov.). It opens on the
+/* Android or iPhone, on a phone: a switch of two tabs over the two cards. It opens on the
    iPhone for a visitor on iOS, on Android for everyone else. Arrows, Home and End move between the tabs. On a PC, or
    without JS, both cards show side by side as before (index.html, .ph-tabs and .duo.tabbed) */
 (function () {
@@ -590,7 +590,7 @@
   set(); if (Q.addEventListener) Q.addEventListener('change', set); else if (Q.addListener) Q.addListener(set);
 })();
 
-/* 26 Nov. 2026, direction D (index.html, .shelf, .thumb): on a phone Is it safe?, And the rest, the two reasons of Phone or VPN
+/* (index.html, .shelf, .thumb) on a phone Is it safe?, And the rest, the two reasons of Phone or VPN
    and Setup's four steps swipe sideways with the top of the next card peeking and a dot per card under them; "Send the link to
    my PC" waits at the bottom from the app to the guides (not over the story's cards, not next to the final one). No new text:
    the bar copies the cover's button. Without JS, or wider than 759 px, the page is as before */
@@ -619,7 +619,7 @@
     var place = function () {
       var on = Q.matches && from.getBoundingClientRect().top < innerHeight * .5 && to.getBoundingClientRect().top > innerHeight - 8;
       bar.classList.toggle('on', on); bar.setAttribute('aria-hidden', !on); b.tabIndex = on ? 0 : -1;
-      // 27 Nov.: and the header's Send to PC steps aside while the close's own Send to PC is on screen (two at once)
+      // and the header's Send to PC steps aside while the close's own Send to PC is on screen (two at once)
       var tr = to.getBoundingClientRect(); d.documentElement.classList.toggle('cta-in', Q.matches && tr.top < innerHeight && tr.bottom > 0);
     };
     addEventListener('scroll', function () { requestAnimationFrame(place); }, { passive: true });

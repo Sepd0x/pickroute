@@ -25,7 +25,7 @@ static class DesempenhoTests
             && phone.Contains("if (wasOpen) return;") && phone.Contains("await ReadSetupNow();")
             && phone.Contains("_setupTimer?.Stop();"), "");
 
-        // 19 nov.: the Regions presets brought the app's only Expander, with no style in Theme.xaml: WPF loaded Windows' whole theme
+        // The Regions presets brought the app's only Expander, with no style in Theme.xaml: WPF loaded Windows' whole theme
         // for it (start 1393 to 1643 ms, median of 8 alternated runs of the demo) and drew a white circle. Every control type the
         // windows use has a style of the app's own.
         var theme = File.ReadAllText(Path.Combine(source, "Theme.xaml"));

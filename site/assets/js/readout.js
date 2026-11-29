@@ -28,7 +28,7 @@
   if (HAS) {
     G.registerPlugin(ST);
     // the guides lay out their text, questions and footer only when they come near (content-visibility); each time one is
-    // laid out for the first time the page's height changes, so the scroll-linked parts measure again (6 Nov.)
+    // laid out for the first time the page's height changes, so the scroll-linked parts measure again
     if (d.querySelector('.gtext') && 'ResizeObserver' in W) {
       var rhH = 0, rhT = 0;
       new ResizeObserver(function () { var h = d.documentElement.scrollHeight; if (Math.abs(h - rhH) < 2) return; rhH = h; clearTimeout(rhT); rhT = setTimeout(function () { ST.refresh(); }, 200); }).observe(d.body);
@@ -47,7 +47,7 @@
         if (!t) return;
         e.preventDefault();
         // with a mouse the trip is locked (a turn of the wheel does not stop it half way). On a touch screen it is not:
-        // with lock Lenis cancels every touchmove, and for 1.1 s the page went on against the finger (25 Nov.). Without it
+        // with lock Lenis cancels every touchmove, and for 1.1 s the page went on against the finger. Without it
         // a finger that drags stops the trip and scrolls the page as always
         lenis.scrollTo(Math.round(t.getBoundingClientRect().top + scrollY - topH() - 16), { duration: 1.1, lock: !matchMedia('(pointer: coarse)').matches, onComplete: function () { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); } });
         history.pushState(null, '', u.hash);
@@ -280,7 +280,7 @@
     if (right > b[0]) b[2] = Math.min(b[2], right);
     return b;
   };
-  // the free part of the cover, where proposal A's route is drawn as large as it fits: right of the copy, or under it
+  // the free part of the cover, where the route is drawn as large as it fits: right of the copy, or under it
   // when that is bigger (a tall window), down to the number; the title and the instrument's head are kept clear
   var coverRoom = function (W, H, layout) {
     var gl = hcv.parentNode;
@@ -301,7 +301,7 @@
     return { box: box, avoid: avoid, labTop: topH() + 10, layout: (box[2] - box[0]) / Math.max(1, box[3] - box[1]) < .9 ? 'tall' : 'wide' };
   };
   var startHero = function () {
-    // the cover is proposal A's own scene (cover.js in scenes.min.js)
+    // the cover has its own scene (cover.js in scenes.min.js)
     if (!hcv || HAPI || !W.CoverScene) return;
     var hp = $('.hero-pause'), held = false;
     try { held = localStorage.getItem('cs2-motion') === 'paused'; } catch (x) {}
@@ -422,7 +422,7 @@
   /* ------------------------------------------------------------ trust: VirusTotal squares */
   var vg = $('.vt-grid'), vn = $('.instr .rd');
   if (vg && vn) {
-    // the two numbers in any language ("0 of 70", "0 de 70", Turkish "70'te 0"): the engines are the larger (audit 26 Nov 2026, S5)
+    // the two numbers in any language ("0 of 70", "0 de 70", Turkish "70'te 0"): the engines are the larger
     var nums = (vn.textContent.match(/\d+/g) || []).map(Number), m = nums.length === 2;
     if (m) { var bad = Math.min(nums[0], nums[1]), all = Math.max(nums[0], nums[1]), h = ''; for (var j = 0; j < all; j++) h += '<i' + (j < bad ? ' class="bad"' : '') + ' style="--d:' + j + '"></i>'; vg.style.setProperty('--cols', Math.ceil(all / 4)); vg.innerHTML = h; }
   }
@@ -668,8 +668,8 @@
         if (!near) return;
         var m = svg.getScreenCTM(); if (!m) return;
         pt.x = e.clientX; pt.y = e.clientY; var q = pt.matrixTransform(m.inverse());
-        /* the spot is in the lit group's mask, and that group is moved to centre the name (.wordmark svg>g, 26 Nov.): the
-           pointer is read in the group's own units, or the light sat that far right of it (28 Nov.) */
+        /* the spot is in the lit group's mask, and that group is moved to centre the name (.wordmark svg>g): the
+           pointer is read in the group's own units, or the light sat that far right of it */
         var lit = svg.querySelector('g[mask]'), tf = lit && getComputedStyle(lit).transform;
         if (tf && tf !== 'none' && W.DOMMatrix) { var k = new DOMMatrix(tf).inverse(); q = { x: k.a * q.x + k.c * q.y + k.e, y: k.b * q.x + k.d * q.y + k.f }; }
         if (sx < -300) { sx = q.x; sy = q.y; }

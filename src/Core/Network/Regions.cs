@@ -90,7 +90,7 @@ public static class Regions
         }
         catch (Exception ex)
         {
-            // Said before the saved copy is used (review C17: with a copy the failure never reached the Log), once until Valve answers again
+            // Said before the saved copy is used (with a copy the failure never reached the Log), once until Valve answers again
             Log.WarnOnce(logKey, $"Couldn't get Valve's relay list for {game.Name}: " + (ex.InnerException ?? ex).Message);
             try
             {
@@ -138,7 +138,7 @@ public static class Regions
     };
 
     /// <summary>
-    /// The country in the app's language, for the Regions list (26 nov., critics: "Spain", "United States · Virginia" in pt-BR). The
+    /// The country in the app's language, for the Regions list (it said "Spain", "United States · Virginia" in pt-BR). The
     /// literals are here so tools/loc-keys.mjs and tests/LocTests.cs find them; a country Valve adds later shows in English.
     /// </summary>
     public static string CountryName(string country) => country switch
@@ -226,7 +226,7 @@ public static class Regions
     public sealed record ClosestPick(List<string> Ids, int Measured, int Valid, bool FromTest);
 
     /// <summary>
-    /// Plan V (28 Nov.): the closest <paramref name="n"/> from one kind of measurement, made in one round, never two mixed. When the
+    /// The closest <paramref name="n"/> from one kind of measurement, made in one round, never two mixed. When the
     /// newest round on the page is Test the connection (<paramref name="testRound"/>), only the regions it measured count, by their
     /// average over the 20 echoes; one with no answer, or weak by loss alone (<see cref="Quality.BadLossPct"/> or more), never wins
     /// on its average. Otherwise the Refresh's ping (one per region; -1 no answer, -2 not measured). No answer is never 0.
@@ -238,7 +238,7 @@ public static class Regions
     }
 
     /// <summary>
-    /// Ping under <paramref name="maxMs"/> from the same one round as Closest 3 (second audit of 1.1.0, E9: it mixed a test's average
+    /// Ping under <paramref name="maxMs"/> from the same one round as Closest 3 (it once mixed a test's average
     /// with an older single ping). The regions kept are the valid ones at or under the limit, lowest first.
     /// </summary>
     public static ClosestPick UnderOfRound(IEnumerable<(string Id, int PingMs, RegionQuality Test)> rows, bool testRound, int maxMs)
@@ -317,8 +317,8 @@ public static class Regions
 
     /// <summary>
     /// Every region of this list is in <paramref name="blocked"/>: a rule for it leaves the game with no match. SetBlocked refuses such a
-    /// set, and ApplyRegions doesn't write it when Valve took the last region left on out of its list (second audit of 1.1.0, D5).
-    /// 29 Nov (second audit, F3): by the relays the rule really blocks, not only by the cities: a region left on whose every
+    /// set, and ApplyRegions doesn't write it when Valve took the last region left on out of its list.
+    /// By the relays the rule really blocks, not only by the cities: a region left on whose every
     /// relay a blocked city also has (the same IPv4, another port) has nothing left open, so that set blocks every region too.
     /// </summary>
     public static bool BlocksAll(IEnumerable<RegionInfo> regions, IEnumerable<string> blocked)

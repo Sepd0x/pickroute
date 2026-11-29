@@ -1,6 +1,6 @@
 // Usage stats for Pickroute (beta), with a random install ID (pseudonymous; the heat map and /v1/env have no ID). README > Telemetry says what the app sends.
-// Nov. 2026: also the website's visit counter (/v1/site), with no ID and no cookie, only counts per day. Rows with an install ID are
-// deleted after 90 days (since 28 Nov. 2026; 12 months before) by the dashboard Worker's daily cron (src/dashboard.js, src/retain.js), the added-up counts stay.
+// Also the website's visit counter (/v1/site), with no ID and no cookie, only counts per day. Rows with an install ID are
+// deleted after 90 days (12 months before 1.1.0) by the dashboard Worker's daily cron (src/dashboard.js, src/retain.js), the added-up counts stay.
 //
 // What is kept: a random ID made on the PC (fixed per install until beta.7, new every day in beta.8, fixed per install again
 // since beta.9 so returns can be counted; never made from the PC or the user, and Delete my stats in the app deletes it all here), the app and Windows versions, the mode, how the phone is connected,
@@ -19,39 +19,39 @@ const MAX_BODY = contract.limits.bodyBytes;
 // Rows written a day, index updates included (D1 counts them). Well under D1's free 100,000: the per-install limit below is keyed
 // on an id the sender picks, so a flood with fresh ids stops here instead of using up the day's writes (or costing money).
 export const DAILY_ROWS = 40000;
-// Nov. 2026: the live signal (every 5 minutes from each open app) may use at most this much of the day, so it can never
+// The live signal (every 5 minutes from each open app) may use at most this much of the day, so it can never
 // leave nothing for the reports. Delete my stats has its own small budget outside the day's, so a flood can't stop it.
 export const LIVE_ROWS = 12000;
 export const FORGET_ROWS = 2000;
-// Nov. 2026 (security audit): reports from installs with nothing before today may use at most this much of the day. A flood of
+// Reports from installs with nothing before today may use at most this much of the day. A flood of
 // made-up reports always comes with fresh IDs, so the installs that were already here keep the rest (10,000 rows) whatever happens.
 export const NEW_ROWS = 30000;
-// Nov. 2026 (security audit): the most one report may add to one counter, button or heat cell. The app adds 1 per event and sends
+// The most one report may add to one counter, button or heat cell. The app adds 1 per event and sends
 // every 30 minutes, so real values are far below; a bigger one is kept at the cap, so one report can't outweigh everyone else's.
 export const MAX_COUNT = 5000, MAX_HEAT = 1000;
-// Nov. 2026: the website's visit counter (POST /v1/site) has its own small budget, outside the day's, so a flood of made-up
+// The website's visit counter (POST /v1/site) has its own small budget, outside the day's, so a flood of made-up
 // visits can't take anything from the app's reports
-// 15 Nov. 2026 (audit F-02): a visit costs 4 of this (2 for its row and 2 for the budget row), so 3,000 stopped the counter at 750 visits
+// A visit costs 4 of this (2 for its row and 2 for the budget row), so 3,000 stopped the counter at 750 visits
 // a day, with the SEO work and one post enough to fill it. 20,000 is 5,000 visits a day. The writes a visit really makes are at most 3
 // (the site row and its index, once per new combination, and the budget row), so at most 15,000 a day; with the reports' 40,000 (about
 // 50,000 real, counts have 3 index writes) and Delete my stats' 2,000 it is under 70,000 of D1's free 100,000. test/audit-f.test.mjs has the sum.
 export const SITE_ROWS = 20000;
 // The website: the only origin that may send visits, and its pages (site/ and tools/site-pages.mjs; a test checks the list),
-// in English and, since Nov. 2026, under /pt-br/, /es/, /ru/ and /tr/ (tools/site-i18n.mjs): the same pages, one folder down
+// in English and under /pt-br/, /es/, /ru/ and /tr/ (tools/site-i18n.mjs): the same pages, one folder down
 export const SITE_ORIGIN = 'https://sepd0x.github.io';
 const SITE_EN = ['/', '/change-ip-with-phone/', '/copy-cs2-config/', '/cs2-ip-ban/', '/cs2-iphone-hotspot/', '/cs2-mobile-data/', '/cs2-ping-test/', '/cs2-packet-loss-test/', '/cs2-config-file-location/', '/cs2-region-picker/', '/cs2-server-picker-comparison/', '/hide-ip-cs2/', '/is-it-safe/',
   '/steam-account-switcher/', '/steam-profile-editor/', '/cs2-server-picker-not-working/', '/dota-2-deadlock-region-picker/', '/screenshots/'];
 export const SITE_PAGES = ['', '/pt-br', '/es', '/ru', '/tr'].flatMap((l) => SITE_EN.map((p) => l + p));
 const SITE_TABLE = 'CREATE TABLE IF NOT EXISTS site (day TEXT NOT NULL, page TEXT NOT NULL, ref TEXT NOT NULL, country TEXT NOT NULL, event TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, page, ref, country, event))';
 const HOSTNAME = /^(?=.{3,80}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/;
-const REF_TAG = /^ref:[a-z0-9-]{1,20}$/;   // ?ref=<name> on a link to the site (Nov. 2026)
+const REF_TAG = /^ref:[a-z0-9-]{1,20}$/;   // ?ref=<name> on a link to the site
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|preview/i;
 // Same as schema.sql. wrangler deploy doesn't run the schema, so a database made before the budget existed gets the table here.
 const BUDGET_TABLE = 'CREATE TABLE IF NOT EXISTS budget (day TEXT PRIMARY KEY, rows INTEGER NOT NULL)';
 // The cap inside the database (schema.sql has the same text): the budget row can't go over its cap, and since every write is in
 // one batch (a transaction) with its budget row, requests sent at the same moment can't all pass on the same reading.
 const CAP = `CASE WHEN NEW.day LIKE '%:live' THEN ${LIVE_ROWS} WHEN NEW.day LIKE '%:forget' THEN ${FORGET_ROWS} ELSE ${DAILY_ROWS} END`;
-// Nov. 2026: the website's share has triggers of its own (a database made before keeps the two above as they were, and these
+// The website's share has triggers of its own (a database made before keeps the two above as they were, and these
 // add the site's cap next to them, so nothing old has to be dropped)
 export const BUDGET_TRIGGERS = [...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_cap_${op.toLowerCase()} BEFORE ${op} ON budget `
   + `WHEN NEW.rows > ${CAP} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
@@ -61,7 +61,7 @@ export const BUDGET_TRIGGERS = [...['INSERT', 'UPDATE'].map((op) => `CREATE TRIG
   + `WHEN NEW.day LIKE '%:new' AND NEW.rows > ${NEW_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`)];
 
 /**
- * Nov. 2026 (security audit): requests per sender IP, through Cloudflare's Rate Limiting bindings (RL_APP for the app's routes,
+ * Requests per sender IP, through Cloudflare's Rate Limiting bindings (RL_APP for the app's routes,
  * RL_SITE for the website's, both in wrangler.jsonc). The key is a SHA-256 of the IP: the IP itself never leaves this request, is
  * never written and never logged. Without the binding (tests, an older deploy) or when it fails, the request goes on as before.
  */
@@ -207,7 +207,7 @@ function budgetKeys(day, kind) {
   if (kind === 'forget') return [[`${day}:forget`, FORGET_ROWS]];
   if (kind === 'site') return [[`${day}:site`, SITE_ROWS]];
   if (kind === 'live') return [[day, DAILY_ROWS], [`${day}:live`, LIVE_ROWS]];
-  // audit 26 nov. (W2): the live signal of an ID with no live row yet, and the environment report (no ID at all), also spend the
+  // The live signal of an ID with no live row yet, and the environment report (no ID at all), also spend the
   // share of new installs, so a flood of either can't take the rows NEW_ROWS keeps for the installs already here
   if (kind === 'live-new') return [[day, DAILY_ROWS], [`${day}:live`, LIVE_ROWS], [`${day}:new`, NEW_ROWS]];
   if (kind === 'new') return [[day, DAILY_ROWS], [`${day}:new`, NEW_ROWS]];
@@ -298,7 +298,7 @@ async function envReport(request, env) {
 /**
  * POST /v1/forget (Settings > Delete my stats): everything kept under this install's ID goes. The heat map and the environment
  * report have no ID, so nothing there is tied to it. The ID is random and only on that PC, so only that PC can ask.
- * Nov. 2026: an ID with nothing kept is answered at once, with one read on an index and nothing written; for one with rows, the
+ * An ID with nothing kept is answered at once, with one read on an index and nothing written; for one with rows, the
  * deletes only look at the days it reported (indexed), never the whole tables. Its own budget (FORGET_ROWS), outside the day's.
  */
 async function forget(request, env) {
@@ -310,7 +310,7 @@ async function forget(request, env) {
   try { liveRow = await env.DB.prepare('SELECT 1 AS y FROM live WHERE id = ?').bind(b.id).first(); } catch (e) {
     if (!/no such table/i.test(String(e && e.message))) throw e;
   }
-  // 27 Nov. 2026 (second audit pass, B1): a summary row left with no reports behind it (one written by a roll-up while an older
+  // A summary row left with no reports behind it (one written by a roll-up while an older
   // delete ran) still counts as kept, so asking again removes it instead of answering at once
   let idayRow = null;
   if (!kept && !liveRow) {
@@ -323,7 +323,7 @@ async function forget(request, env) {
   const stmts = ['clicks', 'counts', 'errors'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE day IN (${days}) AND id = ?`).bind(b.id, b.id));
   stmts.push(env.DB.prepare('DELETE FROM pings WHERE id = ?').bind(b.id));
   if (liveRow) stmts.push(env.DB.prepare('DELETE FROM live WHERE id = ?').bind(b.id));
-  // 15 Nov. 2026: the copy of the install's days the dashboard keeps (roll.js), by its own index on the ID
+  // The copy of the install's days the dashboard keeps (roll.js), by its own index on the ID
   stmts.push(env.DB.prepare('DELETE FROM iday WHERE id = ?').bind(b.id));
   return withinBudget(env, day, stmts, 60, 'forget');
 }
@@ -332,7 +332,7 @@ async function forget(request, env) {
 const siteHeaders = (extra = {}) => ({ 'access-control-allow-origin': SITE_ORIGIN, vary: 'Origin', 'cache-control': 'no-store', ...extra });
 
 /**
- * POST /v1/site (Nov. 2026), from the website's pages: a visit or a click on Download, added into the day's counts by page,
+ * POST /v1/site, from the website's pages: a visit or a click on Download, added into the day's counts by page,
  * referrer host and country. No cookie, no ID, no IP, nothing about the browser: { v: 1, p: page, r: referrer host or "", e: "view" | "download" }.
  * The page sends it with navigator.sendBeacon as text/plain (a simple request, no preflight), only from SITE_ORIGIN, and never
  * when the browser says Do Not Track or Global Privacy Control; the Worker also drops those, hosting networks and bots.
@@ -377,7 +377,7 @@ export default {
           : new Response('origin', { status: 403 });
       if (request.method === 'POST') return siteHit(request, env);
     }
-    // 1.1.0 (package U, src/latest.js): the app's daily update check. Counted per UTC day and channel, nothing else; a sender over
+    // 1.1.0 (src/latest.js): the app's daily update check. Counted per UTC day and channel, nothing else; a sender over
     // its per-IP limit (RL_LATEST, wide: mobile networks put many people behind one IP) gets the same answer, uncounted
     if (url.pathname === '/v1/latest') {
       if (request.method !== 'GET') return new Response('GET only', { status: 405, headers: { allow: 'GET' } });
@@ -397,7 +397,7 @@ export default {
     const cc = request.cf && typeof request.cf.country === 'string' && COUNTRY.test(request.cf.country) ? request.cf.country : null;
     const hosting = !!(request.cf && HOSTING.has(request.cf.asn));
 
-    // One report per install every 10 minutes at most: more is a loop or someone playing with the endpoint. Nov. 2026: one more
+    // One report per install every 10 minutes at most: more is a loop or someone playing with the endpoint. One more
     // inside those 10 minutes when it is marked exit (the app closing, the PC going to sleep or Windows signing out), so a short
     // session isn't lost. Apps before that never mark it and get the old rule.
     const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM pings WHERE id = ? AND ts > ?').bind(b.id, now - GAP).first();
@@ -409,7 +409,7 @@ export default {
     ];
     // Caps a little above what the app sends (it stops at 140 buttons and 90 counters with their bands, 30 errors). The good
     // names are picked before the cap, so junk first in the body can't push real counters out.
-    // a name Object.prototype has (toString, __proto__...) is never kept: it broke the dashboard's sums (audit 26 nov., W1)
+    // a name Object.prototype has (toString, __proto__...) is never kept: it broke the dashboard's sums
     for (const [table, obj, max, cap, ok] of [['clicks', b.clicks, 100000, contract.limits.clicks, (x) => NAME.test(x) && !(x in Object.prototype)], ['counts', b.counts, 1000000, contract.limits.counts, (x) => counterOk(x) && !(x in Object.prototype)]]) {
       if (!plain(obj)) continue;
       for (const [name, n] of Object.entries(obj).filter(([name, n]) => ok(name) && int(n, max) !== null).slice(0, cap))
@@ -427,13 +427,13 @@ export default {
     if (plain(b.paths))
       for (const [p, n] of Object.entries(b.paths).slice(0, 60)) {
         const [from, to, more] = p.split('>');
-        if (more === undefined && SCREEN.test(from || '') && SCREEN.test(to || '') && from !== to && int(n, 10000) && `path_${from}_${to}`.length <= 48) extra.push([`path_${from}_${to}`, Math.min(n, MAX_COUNT)]);   // W4: the same cap as every count
+        if (more === undefined && SCREEN.test(from || '') && SCREEN.test(to || '') && from !== to && int(n, 10000) && `path_${from}_${to}`.length <= 48) extra.push([`path_${from}_${to}`, Math.min(n, MAX_COUNT)]);   // the same cap as every count
       }
     if (typeof b.age === 'string' && Object.hasOwn(AGES, b.age)) extra.push([`age_${AGES[b.age]}`, 1]);
     if (hosting) extra.push(['net_dc', 1]);
     // beta.9: the ID is kept per install (before, new every day). Marked, so the dashboard counts returns only for these IDs.
     if (b.idk === 'install') extra.push(['id_install', 1]);
-    // v4 (spec R7): a report sent at close, sleep or sign-out, so the dashboard can say what share of the reports arrive that way
+    // v4: a report sent at close, sleep or sign-out, so the dashboard can say what share of the reports arrive that way
     if (b.exit === true) extra.push(['rep_exit', 1]);
     // Mobile data today in a band, and the regions turned off on the Regions page (Valve's public codes, like fra)
     if (DATA.includes(b.data)) extra.push([`data_${b.data}`, 1]);
@@ -457,8 +457,8 @@ export default {
           + 'ON CONFLICT (day, app, screen, kind, cell, dev) DO UPDATE SET n = n + excluded.n').bind(day, b.app, s, kind, cell, Math.min(n, MAX_HEAT), dev));
         cost += 2;
       }
-    // Nov. 2026 (security audit): an install with nothing before today counts against NEW_ROWS too (one read on pings_id_ts).
-    // Audit 26 nov. (W2, its third path): IDs seeded the day before a flood count as here already. Left so on purpose: asking for
+    // An install with nothing before today counts against NEW_ROWS too (one read on pings_id_ts).
+    // IDs seeded the day before a flood count as here already. Left so on purpose: asking for
     // two days would send a real install's second day to the new share too, and a flood planned a day ahead is rare
     const seen = await env.DB.prepare('SELECT 1 AS y FROM pings WHERE id = ? AND day < ? LIMIT 1').bind(b.id, day).first();
     return withinBudget(env, day, stmts, cost, seen ? 'report' : 'new');

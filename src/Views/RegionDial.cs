@@ -9,7 +9,7 @@ using System.Windows.Media;
 
 namespace SRT;
 
-/// <summary>The Regions dial (26 Nov, the App v3 design): every region of the list as one spoke round a circle, the continents
+/// <summary>The Regions dial: every region of the list as one spoke round a circle, the continents
 /// one after the other with an empty slot before each one for its name. The spoke's length is the ping (0 to 200 ms), the ring is
 /// the "Ping under" limit, and a thin arc, blue to magenta, runs over the regions CS2 may play in, with a yellow point on the
 /// slowest. Drawn on a 576 px square (the design's), scaled to the room it has. Only draws what the list already holds; a click
@@ -109,7 +109,7 @@ public sealed class RegionDial : FrameworkElement
     };
 
     /// <summary>
-    /// The amber dot, on the slowest region CS2 may play in: only among the regions with a ping (audit 26 nov., X8: one not measured
+    /// The amber dot, on the slowest region CS2 may play in: only among the regions with a ping (one not measured
     /// yet or with no answer was drawn as 200 ms and took the dot). None while no allowed region has a ping.
     /// </summary>
     public static RegionItem Slowest(IEnumerable<RegionItem> allowed) =>
@@ -206,7 +206,7 @@ public sealed class RegionDial : FrameworkElement
                 var th = hot ? 6 : 4;
                 var pen = new Pen(accent, th) { StartLineCap = PenLineCap.Flat, EndLineCap = PenLineCap.Round };
                 dc.DrawLine(pen, new Point(C + R0, C), new Point(C + R0 + Math.Max(0, len - th / 2.0), C));
-                // its piece of the arc, in the accent (blue to magenta round the dial until 26 Nov at night: gradients other than
+                // its piece of the arc, in the accent (it was blue to magenta round the dial: gradients other than
                 // the window's top line looked cheap)
                 DrawSegment(dc, new Pen(accent, 2), 14);
             }
@@ -235,7 +235,7 @@ public sealed class RegionDial : FrameworkElement
             var flip = Flip(deg);
             dc.PushTransform(new RotateTransform(flip ? deg + 180 : deg, C, C));
             var y = C - 9;
-            // 28 Nov: a tested region's word as a 4 px dot in the 8 px gap between its ping and its city (a ring for no answer)
+            // A tested region's word as a 4 px dot in the 8 px gap between its ping and its city (a ring for no answer)
             if (r.Quality != null)
             {
                 var at = new Point(flip ? C - LabelR - 26 : C + LabelR + 26, C);
@@ -262,7 +262,7 @@ public sealed class RegionDial : FrameworkElement
         foreach (var (continent, deg) in names)
         {
             var flip = Flip(deg);
-            var word = Loc.T(continent).ToUpper(CultureInfo.GetCultureInfo(Loc.Lang));   // X5: the app's language, not Windows' region ("AFRİCA")
+            var word = Loc.T(continent).ToUpper(CultureInfo.GetCultureInfo(Loc.Lang));   // the app's language, not Windows' region ("AFRİCA")
             var glyphs = word.Select(ch => T(ch.ToString(), sansBold, 11, muted)).ToList();
             var width = glyphs.Sum(g => g.WidthIncludingTrailingWhitespace) + 0.66 * (glyphs.Count - 1);
             dc.PushTransform(new RotateTransform(flip ? deg + 180 : deg, C, C));
@@ -298,7 +298,7 @@ public sealed class RegionDial : FrameworkElement
 
     /// <summary>
     /// Where a scale number starts (from the centre), on its ring down to the right at <paramref name="p"/> on both axes. Centred on the
-    /// ring, unless its box would reach past the arc (180 px): then it moves left until it doesn't. QA 28 Nov (Q8): "200 ms" ran up to
+    /// ring, unless its box would reach past the arc (180 px): then it moves left until it doesn't. "200 ms" ran up to
     /// 189 px and touched a continent's name, which starts at 190 ("MIDDLE EAST", "ORIENTE MÉDIO", "БЛИЖНИЙ ВОСТОК").
     /// </summary>
     public static double ScaleLabelLeft(double p, double width, double height)

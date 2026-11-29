@@ -1,4 +1,4 @@
-// The 3D review of 28 Nov. 2026: what must hold after it.
+// The 3D review: what must hold after it.
 //   node --test tools/site-3d-revisao.test.mjs
 // - the IP the app shows on the Connection capture is under its patches (the 3D monitor and the home's window) and the rings
 //   sit on the app of today (the 1.0.1 sidebar moved the content 64 px of 1240 to the left; nothing checked it)

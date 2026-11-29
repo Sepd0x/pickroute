@@ -1,11 +1,11 @@
 // The site on a phone, used by a finger, not a mouse. node --test tools/site-touch.test.mjs
-// 10 Nov. 2026 (session 8, the owner: "test everything like a human on the phone, not with the mouse"): with taps and flicks
+// With taps and flicks
 // (touch points with their own timestamps, so Chrome flings on as from a finger) on 320 to 430 px phones, upright and on their
 // side, these were found and fixed: a tapped FAQ question kept the hover colour after it was shut, and every hover style stuck
-// the same way after a tap (a phone keeps :hover on what was tapped); the Android | iPhone switch broke "Androi / d" (UI-001);
+// the same way after a tap (a phone keeps :hover on what was tapped); the Android | iPhone switch broke "Androi / d";
 // a guide's contents link left its heading 100 px under the header (the page's scroll padding and the heading's scroll margin
 // both added the header); a step picked on the rail (PC) or the chip (phone on its side) rested 81 px before the step's shot.
-// 25 Nov. 2026 (the phone audit, publish/plano-1-0-0/10-site-telemovel.md): the snap between the beats, which this file kept
+// Later, the snap between the beats, which this file kept
 // until then ("a flick from the cover rests on the next beat's card"), is gone, and the test says the opposite: a drag on a
 // step, held and let go, leaves the page where the finger left it (the snap undid swipes shorter than half a screen); and
 // a tap on a link of the menu no longer holds the finger while the page travels (drag(): a finger in real time, by CDP).
@@ -65,7 +65,7 @@ test('Touch: no heading adds the header to its scroll margin, the page\'s scroll
   assert.deepEqual([...new Set(twice)], [], 'scroll-padding-top on html already has var(--top-h); a scroll margin with it lands the heading a header lower');
 });
 
-// 25 Nov. 2026 (A1): the guides and the language folders carry a copy of the home's style, so the snap must be gone from all
+// The guides and the language folders carry a copy of the home's style, so the snap must be gone from all
 test('Touch: the page itself has no scroll snap (html, body), on the home in every language, the guides and the 404', () => {
   const snaps = [];
   for (const { file, css } of sheets()) for (const r of rules(css)) {
@@ -149,8 +149,8 @@ async function tap(page, el) {
   await sleep(400);
 }
 
-// 25 Nov. 2026 (phone audit, M2): on 6 Nov. the owner had the steps of "How it works" made shorter on a phone held upright
-// (#how .beat: 78svh, in the home's style), and a stylesheet loaded after it (assets/story-reading.css) put 100svh back:
+// The steps of "How it works" are shorter on a phone held upright
+// (#how .beat: 78svh, in the home's style), and a stylesheet loaded after it (assets/story-reading.css) once put 100svh back:
 // three steps of a whole screen each for cards of 330 to 500 px. The home's 78svh is the only height a step is given.
 test('Touch: a step of "How it works" is shorter than the screen on a phone held upright (78svh), and no stylesheet puts 100svh back', async (t) => {
   const tall = [];
@@ -168,7 +168,7 @@ test('Touch: a step of "How it works" is shorter than the screen on a phone held
   }
 });
 
-// 25 Nov. 2026 (phone audit, M3): held upright, a card's opacity followed its place on the screen (1 to 0 over a third of the
+// Held upright, a card's opacity once followed its place on the screen (1 to 0 over a third of the
 // screen), so for most of the way between two steps its text sat at 30 to 50 % over the 3D scene, like a drawing error. A card
 // is now readable or gone (a 0.18 s fade between the two): wherever the page rests, no card is in between.
 test('Touch: wherever the page rests between the steps, a card is readable or gone, never half faded over the scene', async (t) => {
@@ -206,7 +206,7 @@ test('Touch: wherever the page rests between the steps, a card is readable or go
   assert.deepEqual(errors, []);
 });
 
-test('Touch: Android | iPhone, each name on one line on a 320 and a 390 px phone (UI-001)', async (t) => {
+test('Touch: Android | iPhone, each name on one line on a 320 and a 390 px phone', async (t) => {
   if (!browser) return t.skip(why);
   for (const w of [320, 390]) {
     const { page } = await open(t, '', phone(w, w === 320 ? 568 : 844));
@@ -280,7 +280,7 @@ async function drag(cdp, x, y, dy, { step = 10, hold = 0 } = {}) {
   return () => send('touchEnd', []);
 }
 
-// 25 Nov. 2026 (phone audit, A2): a tap on a link of the menu (or the chip, or "Follow the route") sent the page there with
+// A tap on a link of the menu (or the chip, or "Follow the route") once sent the page there with
 // Lenis and lock: true, and with lock Lenis cancels every touchmove: for 1.1 s the finger could not scroll (12 of 24 moves
 // blocked) and the page went on to the FAQ, 5000 px away, against it. On a touch screen the trip has no lock: the finger wins.
 test('Touch: after a tap on "FAQ" in the menu the finger still scrolls the page: no touchmove is blocked and the trip stops', async (t) => {
@@ -319,11 +319,11 @@ test('Touch: with a mouse, a link of the header still takes the page to its sect
   assert.ok(end > before + 1000 && Math.abs(at - 16) <= 4, `Guides rests ${at} px under the header (16), the page at ${end}`);
 });
 
-// 25 Nov. 2026 (phone audit, A1; the owner: "the scroll is strange"): held upright and by touch, the page snapped to each
+// Held upright and by touch, the page once snapped to each
 // beat's card (html: scroll-snap-type y proximity; the cards: snap-align end and snap-stop always), one screen apart. A drag
 // of 250 px, held and let go, went back 235 px to where it started; a short flick went 185 px with the finger and came back;
 // let go 74 px from a card, the page jumped to it. The snap is gone: by touch the page stays where the finger leaves it.
-// (From 10 Nov. until then this test kept the snap: "each flick from the cover on rests on a card".)
+// (Before, this test kept the snap: "each flick from the cover on rests on a card".)
 test('Touch: no snap between the beats: a 250 px drag on a step, held and let go, leaves the page where the finger left it, down and up', async (t) => {
   if (!browser) return t.skip(why);
   for (const [w, h] of [[390, 844], [820, 1180]]) {
@@ -375,8 +375,8 @@ test('Touch: the app tour says "Scroll image sideways" only when the close-up ha
   }
 });
 
-// 25 Nov. 2026 (phone audit, A5): the close-up of the app tour cut the text next to its mark in half. 27 Nov. (the owner on his
-// S21: "ervers", "egions", a box floating over another thing): it shows only the marked part of the real window with a few px of
+// The close-up of the app tour once cut the text next to its mark in half, and later, on a real Android phone, showed
+// "ervers", "egions" and a box floating over another thing. It shows only the marked part of the real window with a few px of
 // its own ground, clipped (clip-path) and scaled to fit the box (up to 2x, the screenshot's own pixels), so nothing round it shows.
 // Every mark stays whole and clear of the box's edges, at 390x844 and 320x568, and a tall mark is scaled down to fit.
 test('Touch: in the app tour the close-up shows only its mark, whole, clipped and scaled to fit, even a tall one', async (t) => {
@@ -414,7 +414,7 @@ test('Touch: in the app tour the close-up shows only its mark, whole, clipped an
   }
 });
 
-test('Touch: with the text at 200% (UI-004) nothing is wider than a 390 px phone; at 100% the header keeps the name', async (t) => {
+test('Touch: with the text at 200% nothing is wider than a 390 px phone; at 100% the header keeps the name', async (t) => {
   if (!browser) return t.skip(why);
   for (const p of ['', ...GUIDES.map((g) => g + '/'), '404.html']) {
     const { page } = await open(t, p, phone(390, 844));

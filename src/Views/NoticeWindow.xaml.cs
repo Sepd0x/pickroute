@@ -91,7 +91,7 @@ public partial class NoticeWindow : Window
     public void Finish()
     {
         _action = null;
-        OkBtn.Content = Loc.T("Close");   // X6: set after the window was translated
+        OkBtn.Content = Loc.T("Close");   // set after the window was translated
         OtherBtn.Visibility = Visibility.Collapsed;
     }
 
@@ -126,7 +126,7 @@ public partial class NoticeWindow : Window
     {
         var open = MoreBox.Visibility != Visibility.Visible;
         var wa = SystemParameters.WorkArea;
-        // 27 nov. (audit C4): on 1366x768 at 125 % the list pushed the two buttons under the bottom of the screen; it gets only the
+        // On 1366x768 at 125 % the list pushed the two buttons under the bottom of the screen; it gets only the
         // room the screen has left, and the window moves up to keep its buttons in view
         if (open) MoreBox.MaxHeight = MoreRoom(wa.Height, ActualHeight);
         MoreBox.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
