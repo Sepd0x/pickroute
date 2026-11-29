@@ -61,6 +61,12 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Website, on a phone: a guide's 3D band shows its picture while the 3D loads (it was an empty black space) and stays in place when you open "On this page".
 - Website: Pickroute's row in the CS2 server pickers comparison shows the date of the latest release (it still said 12 Nov 2026). The other projects' dates were checked again.
 - Dependabot now also checks the app's NuGet packages once a month, not only the GitHub Actions.
+- No phone and protection off only remove the routes the app wrote down as its own. Before, with the phone part off and a phone on the cable, they could also remove another program's route through the phone. `--restore` still finds the app's routes when its list was lost. Found in a second audit of 1.1.0.
+- Turning protection off or switching to No phone tries again every minute when the route table couldn't be read or Windows refused to remove a route. Before, one failed try was taken as done, and a route through the phone could stay in place. Found in a second audit of 1.1.0.
+- Regions: the app no longer accepts a set where the regions left on only share relays with regions turned off (the same address on another port). The rule then blocked every relay of the last region allowed. Found in a second audit of 1.1.0.
+- Regions: when Valve takes the last region you left on out of its list, the page and the notification area menu say the rule is still the previous list's, instead of "CS2 can play in 0 of 1 regions".
+- Regions: Ping under and Closest 3 no longer pick from numbers measured on another connection, such as the phone as the PC's only network before you came back to the home Wi-Fi. Press Refresh to measure again.
+- Regions: a second Closest 3 from the notification area menu while the first one measures now waits for that measurement and applies, instead of asking you to measure first.
 - The setup page and llms.txt: `Pickroute.exe --restore`, the name of the download since 1.0.1, and "stable since 1.0.0".
 - Regions: the check every 30 seconds now also puts the rule back when something adds a relay of a region you left on to it. Before, a rule that blocked more than you picked still passed the check. Windows merging the IPs into ranges is fine.
 - `tools/restore.cmd` also removes the Start with Windows task, like `Pickroute.exe --restore` does. It says nothing when there is no task.

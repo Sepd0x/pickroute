@@ -33,6 +33,7 @@ public partial class MainWindow
         state.TestTotal = allowed.Count;
         var pingedHome = PingedOnHome;
         var homeIsPhone = pingedHome && _last != null && HomeIsPhone(_last);
+        var via = Guard.KeyOf(PingVia);
         ShowRegionsStatus();
         try
         {
@@ -45,6 +46,7 @@ public partial class MainWindow
                 state.TestedAt = state.PingedAt = DateTime.Now;
                 state.PingedHome = pingedHome;
                 state.HomeIsPhone = homeIsPhone;
+                state.PingedVia = via;
                 state.View?.Refresh();
             }
             var q = results.Values.ToList();

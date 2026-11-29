@@ -2473,6 +2473,7 @@
  "{0} of {1} regions answered.": "Ответили регионы: {0} из {1}.",
  "{0} of {1} regions picked, not blocked yet": "Выбрано регионов: {0} из {1}, пока не заблокированы",
  "{0} of {1} regions picked: the Firewall rule didn't change": "Выбрано регионов: {0} из {1}: правило файрвола не изменилось",
+ "Valve's list has none of the regions left on: the rule is still the previous list's": "В списке Valve нет ни одного из оставленных регионов: правило всё ещё от предыдущего списка",
  "{0} of {1} responded": "Ответили {0} из {1}",
  "{0} of {1} ticked": "Отмечено {0} из {1}",
  "{0} on {1}": "{0} на {1}",

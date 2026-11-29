@@ -30,7 +30,9 @@ Change CS2's regions from the notification area icon, test the connection to eve
 
 ### Fixed
 - The daily update check no longer stops for a day or more after the PC's clock was put back.
-- Regions: when Valve takes the last region you left on out of its list, the app no longer writes a rule that blocks every region. The rule stays as it was, and the Log says why.
+- Regions: when Valve takes the last region you left on out of its list, the app no longer writes a rule that blocks every region. The rule stays as it was, and the page and the menu say so.
+- No phone and protection off only remove the app's own routes, and try again every minute when a route couldn't be removed.
+- Regions: Ping under and Closest 3 never pick from numbers measured on another connection, and a second Closest 3 from the menu waits for the first one's measurement.
 - `tools/restore.cmd` also removes the Start with Windows task, like `Pickroute.exe --restore` does.
 - Accounts: a hidden account's In rotation box no longer takes it out of the rotation, and the bar no longer jumps when you hide an account.
 - Connection no longer says regions are blocked while the Regions block isn't in place.

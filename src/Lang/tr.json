@@ -2473,6 +2473,7 @@
  "{0} of {1} regions answered.": "{1} region'dan {0} tanesi yanıt verdi.",
  "{0} of {1} regions picked, not blocked yet": "{1} region'dan {0} tanesi seçildi, henüz engellenmedi",
  "{0} of {1} regions picked: the Firewall rule didn't change": "{1} region'dan {0} tanesi seçildi: güvenlik duvarı kuralı değişmedi",
+ "Valve's list has none of the regions left on: the rule is still the previous list's": "Valve'ın listesinde açık bıraktığın region'lardan hiçbiri yok: kural hâlâ önceki listenin kuralı",
  "{0} of {1} responded": "{1} sunucudan {0} tanesi yanıt verdi",
  "{0} of {1} ticked": "{0} / {1} işaretli",
  "{0} on {1}": "{1} üzerinde {0}",

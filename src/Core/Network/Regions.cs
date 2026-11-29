@@ -318,12 +318,14 @@ public static class Regions
     /// <summary>
     /// Every region of this list is in <paramref name="blocked"/>: a rule for it leaves the game with no match. SetBlocked refuses such a
     /// set, and ApplyRegions doesn't write it when Valve took the last region left on out of its list (second audit of 1.1.0, D5).
+    /// 29 Nov (second Codex audit, F3): by the relays the rule really blocks, not only by the cities: a region left on whose every
+    /// relay a blocked city also has (the same IPv4, another port) has nothing left open, so that set blocks every region too.
     /// </summary>
     public static bool BlocksAll(IEnumerable<RegionInfo> regions, IEnumerable<string> blocked)
     {
+        var list = regions.ToList();
         var b = blocked as ISet<string> ?? blocked.ToHashSet();
-        var ids = regions.Select(r => r.Id).ToList();
-        return ids.Count > 0 && ids.All(b.Contains);
+        return list.Count > 0 && list.Any(r => b.Contains(r.Id)) && AllowedIps(list, b).Count == 0;
     }
 
     /// <summary>The relay IPs of the blocked regions that exist in this list (a blocked city Valve dropped adds nothing).</summary>

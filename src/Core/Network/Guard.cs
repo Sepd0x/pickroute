@@ -804,23 +804,32 @@ public sealed class Guard
         {
             var was = _fwSignature;
             if (fwProblem == null) Firewall.RemoveProtection();
-            await DeleteOurs(await _routes.List(), adapters, _ => true, ips.Append(Net.EchoIp).ToHashSet(), anyHostOnPhone: true);
+            // Second audit of 1.1.0, F1: only the routes owned.json says are the app's. A /32 through the phone's gateway may be
+            // another program's; --restore still finds the app's routes by their shape when owned.json was lost.
+            var routes = await _routes.List();
+            await DeleteOurs(routes, adapters, rt => _ownedRoutes.Contains(RouteKey.Of(rt).ToString()), NoServers);
+            // F2: a table that couldn't be read or a route Windows didn't delete is not "the routes are off": tried again
+            var routeLeft = OwnedRouteLeft(routes, _ownedRoutes);
+            if (routes == null) { if (_warned.Add("home-routes")) Log.Warn("The route table couldn't be read, so a route of the app may still send traffic through the phone. The app tries again every minute."); }
+            else _warned.Remove("home-routes");
             var errors = new List<string>();
             // A rule Windows didn't remove (the Firewall busy for a moment) is tried again, once a minute, and said once
+            var ruleLeft = false;
             if (fwProblem == null && Firewall.BlockLeft(Firewall.Remaining(), unreadableCounts: false))
             {
                 errors.Add("a protection rule is still there");
-                _homeRetryAt = DateTime.Now.AddSeconds(60);
+                ruleLeft = true;
                 if (_warned.Add("home-left")) Log.Warn("A rule of the app's protection couldn't be removed, so servers or CS2 may still be blocked at home. The app tries again every minute; Log > What the app changed shows it.");
             }
-            else { _homeRetryAt = default; _warned.Remove("home-left"); }
+            else _warned.Remove("home-left");
+            _homeRetryAt = ruleLeft || routeLeft ? DateTime.Now.AddSeconds(60) : default;
             if (off && phone != null && fwProblem == null)
             {
                 TryRule(errors, () => Firewall.Apply(EchoRule(phone.LocalIp)));
                 if (FirewallErrorLine(errors, ref _fwErrors) is string line) { if (errors.Count > 0) Log.Error(line); else Log.Ok(line); }
             }
             // A rule that wasn't written is tried again on the next sync (the Log line above is only said once)
-            if (errors.Count == 0)
+            if (errors.Count == 0 && !routeLeft)
             {
                 if (off && was?.StartsWith("off|", StringComparison.Ordinal) != true) Log.Info("Protection is off: no kill switch, no CS2 lock and no routes. CS2 and servers see your home IP.");
                 if (!off && was?.StartsWith("home", StringComparison.Ordinal) != true) Log.Info("No phone mode: the kill switch and the routes are off. CS2 and servers see your home IP.");
@@ -856,6 +865,13 @@ public sealed class Guard
     /// rule was left behind, not before <paramref name="retryAt"/> (once a minute, not every 5 s with 6 Firewall calls each).
     /// </summary>
     public static bool HomeRewriteDue(bool force, bool changed, DateTime now, DateTime retryAt) => force || changed && now >= retryAt;
+
+    /// <summary>
+    /// After No phone or protection off deleted the app's routes: the table couldn't be read (null), or a route owned.json still
+    /// lists is in it (Windows refused to delete it). Then the cleanup isn't done and HomeMode tries again (F2).
+    /// </summary>
+    public static bool OwnedRouteLeft(List<Net.Route> routes, IReadOnlySet<string> owned) =>
+        routes == null || routes.Any(rt => owned.Contains(RouteKey.Of(rt).ToString()));
 
     /// <summary>DNS (UDP and TCP 53) only from the protected connection's local IP; all outbound IPv6 blocked.</summary>
     static Firewall.FwRule[] FullModeRules(string allowLocalIp) => new[]
