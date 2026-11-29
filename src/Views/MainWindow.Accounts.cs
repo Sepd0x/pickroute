@@ -106,12 +106,14 @@ public partial class MainWindow
     /// </summary>
     void WatchSteamAccounts()
     {
-        if (_demo || _switching || _refreshingAcc) return;
+        if (_demo || _switching) return;
         DateTime written = default;
         try { if (Steam.LoginUsersPath is string p && File.Exists(p)) written = File.GetLastWriteTimeUtc(p); } catch { }
         var active = Steam.InUseSteamId();   // today's client leaves ActiveUser at 0: then loginusers.vdf says who
         var unknown = active != null && !_accounts.Any(a => a.SteamId == active) && !AccHiddenId(active);
-        if (written != _loginUsersAt || unknown || DateTime.Now - _loginUsersReadAt > TimeSpan.FromSeconds(30))
+        // While Refresh runs (it holds the list's items) the list is read again only after it, but who is logged in is still followed:
+        // a Refresh of 40 accounts takes over 40 s (Codex audit 29 Nov, A5: the old account stayed "In use" all that time)
+        if (!_refreshingAcc && (written != _loginUsersAt || unknown || DateTime.Now - _loginUsersReadAt > TimeSpan.FromSeconds(30)))
         {
             List<LocalAccount> disk;
             try { disk = Steam.ReadAccounts(); }
@@ -136,11 +138,17 @@ public partial class MainWindow
         if (active == _activeSeen) return;
         _activeSeen = active;
         if (active == null) return;   // Steam closed or logging in: keep the last one shown
-        var changed = false;
-        foreach (var a in _accounts.Concat(_accHiddenItems)) { var me = a.SteamId == active; if (a.Active != me) { a.Active = me; changed = true; } }
-        if (!changed) return;
+        if (!MarkActive(_accounts.Concat(_accHiddenItems), active)) return;
         if (ActiveAccount() is AccountItem now) Log.Info($"Steam is now logged in to {now.Name}.");
         ApplyAccountFilter();
+    }
+
+    /// <summary>"In use" on the account Steam is on, by SteamID64, off on the others. True when one changed.</summary>
+    public static bool MarkActive(IEnumerable<AccountItem> items, string active)
+    {
+        var changed = false;
+        foreach (var a in items) { var me = a.SteamId == active; if (a.Active != me) { a.Active = me; changed = true; } }
+        return changed;
     }
 
     /// <summary>Accounts hidden from the list (right-click > Hide from list) that Steam still has on this PC.</summary>
@@ -759,9 +767,7 @@ public partial class MainWindow
         _s.SteamSilent = OptSilent.IsChecked == true;
         _s.SteamOffline = OptOffline.IsChecked == true;
         if (sender == OptStreamer) _s.StreamerMode = OptStreamer.IsChecked == true;   // the other options share this handler
-        foreach (var a in _accounts) a.Streamer = HideLogins;
-        ShowApiKey(false);
-        RemaskLog();
+        ApplyHideLogins();   // the hidden accounts too (Codex audit 29 Nov, S4)
         SaveSettings();
     }
 }

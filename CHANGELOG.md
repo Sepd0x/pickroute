@@ -33,6 +33,11 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Settings > Steam: a key you just typed while it was hidden could go back to the old one when Hide usernames was turned on, and the next setting you changed saved the old key.
 - Settings > Mobile data > Warn me after: a warning saved by 1.1.0 as a small value like 0.04 GB showed as 0 (off) each time Settings opened, while the warning was still on. The box now shows the value the warning uses.
 - Servers: a default port outside 1 to 65535 (70000, say) added servers on 27015 but was saved and shown as typed, also after a restart. The box now shows and saves the port the app uses.
+- Hide usernames: turning it on (in Settings > Privacy, or by opening OBS or Streamlabs) now also hides the usernames of the accounts you hid from the list. Before, Show hidden brought them back with their username readable on the card and in its tip.
+- Hide usernames: an account with no Steam name (or only its SteamID64 as name) showed its username as the card's title, right above the line that hid it, and on Profiles. It now shows the hidden username there too.
+- Configs: each visit no longer reads every account's CS2 files while the window waits. They are read in the background and the page fills when they are, so clicks and typing keep working (with 150 accounts that was 0.2 s per visit on our test PC).
+- Settings: opening it no longer reads every account's Steam launch options file while the window waits (with 150 accounts and files of a used account, 1.3 s on our test PC). The "3 of 4 accounts have it" line under Add to CS2's launch options is counted in the background, and it says how many files couldn't be read (one Steam has open, say) instead of counting them as without the options.
+- Accounts: while Refresh goes through your accounts (over a minute with many), logging in to another account in Steam now moves "In use" to it right away. Before, the old account stayed "In use" until Refresh ended.
 
 ## [1.1.0] - 2026-11-29
 

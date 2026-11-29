@@ -2473,6 +2473,7 @@
  "{0} of mobile data used through the phone this month: your warning is at {1} GB (Settings > Mobile data).": "{0} de dados móveis usados pelo celular neste mês: o seu aviso está em {1} GB (Configurações > Dados móveis).",
  "{0} of {1}": "{0} de {1}",
  "{0} of {1} accounts have it.": "{0} de {1} contas têm.",
+ "{0} of {1} accounts have it ({2} couldn't be read now).": "{0} de {1} contas têm ({2} não puderam ser lidas agora).",
  "{0} of {1} accounts picked": "{0} de {1} contas escolhidas",
  "{0} of {1} allowed": "{0} de {1} liberadas",
  "{0} of {1} allowed (Regions page)": "{0} de {1} liberadas (página Regiões)",

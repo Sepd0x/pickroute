@@ -29,7 +29,11 @@ public partial class MainWindow
 
     void ApplyHideLogins()
     {
-        foreach (var a in _accounts) a.Streamer = HideLogins;
+        // The hidden accounts too (Codex audit 29 Nov, S4): Show hidden puts them back on the list with whatever they were given last
+        foreach (var a in _accounts.Concat(_accHiddenItems)) a.Streamer = HideLogins;
+        // Profiles' rows and Configs' rows show the account's name, which is the hidden login when the account has no Steam name (S7)
+        if (_profRows != null) foreach (var r in _profRows) r.RefreshAccount();
+        if (PageConfigs?.IsVisible == true) ShowConfigs();
         ShowApiKey(false);
         RemaskLog();
     }
@@ -57,7 +61,7 @@ public partial class MainWindow
     IEnumerable<string> PersonalWords()
     {
         // Tags are your own labels ("main", "new"), not who you are: as words they would blur the same words all over the UI.
-        foreach (var a in _accounts) { yield return a.Login; yield return a.Name; yield return a.Local.PersonaName; if (!CommonNote(a.Note)) yield return a.Note; }
+        foreach (var a in _accounts.Concat(_accHiddenItems)) { yield return a.Login; yield return a.Name; yield return a.Local.PersonaName; if (!CommonNote(a.Note)) yield return a.Note; }
         foreach (var s in _servers) if (s.Players != null) foreach (var p in s.Players) yield return p.Name;
         foreach (var f in _flags) { yield return f.Name; yield return f.Persona; }
         foreach (var i in new[] { _homeInfo, _egressInfo }) if (i != null) { yield return i.Isp; yield return Net.CarrierName(i.Isp); yield return i.City; yield return i.Country; }

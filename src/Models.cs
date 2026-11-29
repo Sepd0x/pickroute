@@ -525,14 +525,15 @@ public sealed class AccountItem : Observable
     /// <summary>
     /// The Steam name: the profile's (decoded again here, for profiles saved encoded before beta.10), else the one in loginusers.vdf,
     /// else the login. A bare SteamID64 is skipped: a profile that was never set up shows that instead of a name.
+    /// With Hide usernames on, that last step is the hidden login (Codex audit 29 Nov, S7: the title showed the login the line under it hid).
     /// </summary>
-    public string Name => Steam.ShownName(Steam.WebText(Meta.Profile?.Persona)) ?? Steam.ShownName(Local.PersonaName) ?? Login;
+    public string Name => Steam.ShownName(Steam.WebText(Meta.Profile?.Persona)) ?? Steam.ShownName(Local.PersonaName) ?? LoginShown;
     public string Initial => Rec.On ? "?" : Fmt.Initial(Name);
 
     public bool Active { get => _active; set { if (Set(ref _active, value)) { Raise(nameof(CardBorder)); Raise(nameof(LoginText)); } } }
     /// <summary>The card's button: "In use" on the account Steam is on, "Log in" on the others (audit 26 nov., X2).</summary>
     public string LoginText => Active ? Loc.T("In use") : Loc.T("Log in");
-    public bool Streamer { get => _streamer; set { if (Set(ref _streamer, value)) { Raise(nameof(LoginShown)); Raise(nameof(Tip)); } } }
+    public bool Streamer { get => _streamer; set { if (Set(ref _streamer, value)) { Raise(nameof(LoginShown)); Raise(nameof(Name)); Raise(nameof(Initial)); Raise(nameof(Tip)); } } }
     public bool Busy { get => _busy; set => Set(ref _busy, value); }
     public bool Favorite { get => Meta.Favorite; set { Meta.Favorite = value; Raise(nameof(Favorite)); Raise(nameof(StarGlyph)); } }
     public string StarGlyph => Favorite ? "" : "";

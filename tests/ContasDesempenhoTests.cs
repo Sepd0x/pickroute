@@ -230,7 +230,8 @@ static class ContasDesempenhoTests
         var cfgs = Src("Views/MainWindow.Configs.cs");
         check("Configs: a página lê cada conta uma vez por visita (Compare e a conta principal usam a mesma leitura)",
             cfgs.Contains("CfgSet SetOf(string id)") && cfgs.Contains("var set = SetOf(a.SteamId);") && cfgs.Contains("SetOf(i.SteamId).Get(CfgPart.Convars)")
-            && cfgs.Contains("var changed = Cfg.Changed(a.SteamId, set);"), "");
+            // Astra3 A2 (29 nov.): a data de cada conta lê-se em ReadCfgDisk, fora do fio da UI, com o mesmo texto já lido
+            && cfgs.Contains("store.Changed(id, set, "), "");
     }
 
     // ---------------- Profiles: cada sessão guardada só se abre (DPAPI) outra vez quando o ficheiro muda

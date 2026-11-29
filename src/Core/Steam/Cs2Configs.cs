@@ -627,7 +627,9 @@ public sealed class Cs2ConfigStore
         // The app runs as admin: a source folder that is a link could make it copy any file on the PC into another account.
         if (Redirected(d))
         {
-            if (WarnedLinked.Add(steamId)) Log.Warn("Config: an account's CS2 folder goes through a link or junction, so it was not read.");
+            bool first;
+            lock (WarnedLinked) first = WarnedLinked.Add(steamId);   // the Configs page reads off the UI thread (29 Nov, Codex A2)
+            if (first) Log.Warn("Config: an account's CS2 folder goes through a link or junction, so it was not read.");
             return set;
         }
         // 29 Nov (many accounts): what an earlier read found, while no file of it changed since (see ReadStamp)
@@ -674,9 +676,18 @@ public sealed class Cs2ConfigStore
     /// <summary>The same, with the files' text from a <see cref="Read"/> just made (the Configs page): each file isn't read a second time for its SHA-1.</summary>
     public DateTime? Changed(string steamId, CfgSet read)
     {
+        State.Written.TryGetValue(steamId, out var mine);
+        return Changed(steamId, read, mine);
+    }
+
+    /// <summary>
+    /// The same, with a copy of what the app wrote to this account (<see cref="CfgState.Written"/>, taken on the UI thread): the Configs
+    /// page reads off it, while a copy on the UI thread may be changing that list (29 Nov, Codex A2).
+    /// </summary>
+    public DateTime? Changed(string steamId, CfgSet read, IReadOnlyDictionary<string, string> mine)
+    {
         if (Dir(steamId) is not string d || Redirected(d)) return null;
         DateTime? best = null;
-        State.Written.TryGetValue(steamId, out var mine);
         foreach (var p in Enum.GetValues<CfgPart>())
         {
             var path = Path.Combine(d, Cs2Config.PathsOf(p).Local);
