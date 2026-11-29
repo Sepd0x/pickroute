@@ -75,6 +75,9 @@ if (args is ["--ping-maximo"]) { RegioesPingMaximoTests.Run(Check); return fails
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
 if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return fails == 0 ? 0 : 1; }
 ContasDesempenhoTests.Run(Check);
+// "--astra3-contas": só os da 3.ª auditoria do Astra na área das contas (Astra3ContasTests.cs: S4, S7, S9, A2, A5)
+if (args is ["--astra3-contas"]) { Astra3ContasTests.Run(Check); return fails == 0 ? 0 : 1; }
+Astra3ContasTests.Run(Check);
 
 // Durações dos cooldowns
 Check("21h", Fmt.ParseDuration("21h") == TimeSpan.FromHours(21));

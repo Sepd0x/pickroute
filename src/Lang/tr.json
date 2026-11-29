@@ -2469,6 +2469,7 @@
  "{0} of mobile data used through the phone this month: your warning is at {1} GB (Settings > Mobile data).": "Bu ay telefon üzerinden {0} mobil veri kullanıldı: uyarı sınırın {1} GB (Ayarlar > Mobil veri).",
  "{0} of {1}": "{0} / {1}",
  "{0} of {1} accounts have it.": "{1} hesaptan {0} tanesinde var.",
+ "{0} of {1} accounts have it ({2} couldn't be read now).": "{1} hesaptan {0} tanesinde var ({2} tanesi şu an okunamadı).",
  "{0} of {1} accounts picked": "{1} hesaptan {0} seçili",
  "{0} of {1} allowed": "{1} region'dan {0} izinli",
  "{0} of {1} allowed (Regions page)": "{1} tanesinden {0} izinli (Regions sayfası)",
