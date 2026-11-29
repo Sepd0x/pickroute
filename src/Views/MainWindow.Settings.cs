@@ -60,7 +60,7 @@ public partial class MainWindow
             if (LanguageBox.Items.Count == 1) foreach (var n in Loc.Names) LanguageBox.Items.Add(new ComboBoxItem { Content = n });
             LanguageBox.SelectedIndex = _s.Language is null or "auto" ? 0 : Math.Max(0, Array.FindIndex(Loc.Codes, c => string.Equals(c, _s.Language, StringComparison.OrdinalIgnoreCase)) + 1);
             LaunchOptsBox.IsChecked = _s.Cs2LaunchOptions;
-            DataWarnBox.Text = _s.DataWarnGb > 0 ? _s.DataWarnGb.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : "0";
+            (_s.DataWarnGb, DataWarnBox.Text) = DataWarnOnOpen(_s.DataWarnGb);
             ApiKeyBox.Text = _s.SteamApiKey ?? "";
             ApiKeyPwd.Password = _s.SteamApiKey ?? "";
             ShowApiKey(false);
@@ -74,6 +74,17 @@ public partial class MainWindow
             ApplyAccountView();
         }
         finally { _uiLock = false; }
+    }
+
+    /// <summary>
+    /// Settings > Mobile data > Warn me after, when Settings fill in: the saved GB read as if typed (DataWarnGbOf), which the warning uses
+    /// from then on, and the box's text for exactly that value. Audit 29 Nov. (S2): a 0.04 kept by 1.1.0 showed "0" while the warning was on.
+    /// </summary>
+    public static (double Gb, string Text) DataWarnOnOpen(double saved)
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var gb = DataWarnGbOf(saved.ToString("R", inv));
+        return (gb, gb > 0 ? gb.ToString("R", inv) : "0");
     }
 
     void SettingChanged(object sender, RoutedEventArgs e)

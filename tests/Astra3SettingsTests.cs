@@ -36,6 +36,7 @@ static class Astra3SettingsTests
         U2(check);
         S3(check);
         C2(check);
+        S2(check);
         Exception? error = null;
         var t = new Thread(() => { try { S6(check); } catch (Exception ex) { error = ex.GetBaseException(); } });
         t.SetApartmentState(ApartmentState.STA);
@@ -184,6 +185,26 @@ static class Astra3SettingsTests
             && !add.Contains("_s.DefaultPort = int.TryParse(DefaultPortBox.Text"), "");
         check("Astra 3 C2: um 70000 já guardado aparece como 27015 ao abrir",
             Src("Views", "MainWindow.Settings.cs").Contains("DefaultPortBox.Text = DefaultPortOf(_s.DefaultPort.ToString()).ToString();"), "");
+    }
+
+    // ---------------- S2 (o resto, pedido pelo coordenador): ao abrir, Warn me after mostra o valor que o aviso usa
+    // A sessão das regiões arredonda no DataWarnGbOf (0.04 passa a 0.1); quem tem 0.04 guardado pela 1.1.0 via "0" na caixa ao abrir as
+    // Settings, até lhe mexer, e o aviso continuava ligado. Este teste vale com o DataWarnGbOf de antes e com o dela.
+    static void S2(Action<string, bool, string> check)
+    {
+        var open = typeof(MainWindow).GetMethod("DataWarnOnOpen", Stat);
+        check("Astra 3 S2: há uma leitura do aviso guardado ao abrir as Settings", open != null, "");
+        if (open != null)
+            foreach (var saved in new[] { 0.04, 0.3, 1.5, 0, 20000, -3, double.NaN })
+            {
+                var (gb, text) = ((double, string))open.Invoke(null, [saved])!;
+                var same = gb == MainWindow.DataWarnGbOf(saved.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                check($"Astra 3 S2: guardado {saved}: a caixa mostra o valor que o aviso usa",
+                    same && MainWindow.DataWarnGbOf(text) == gb && (text == "0") == (gb == 0), $"aviso={gb}, caixa={text}");
+            }
+        var body = Body(Src("Views", "MainWindow.Settings.cs"), "void ApplySettingsToUi(");
+        check("Astra 3 S2: as Settings usam essa leitura para o valor e para a caixa",
+            body.Contains("(_s.DataWarnGb, DataWarnBox.Text) = DataWarnOnOpen(_s.DataWarnGb);"), "");
     }
 
     // ---------------- S6: a chave editada na caixa escondida
