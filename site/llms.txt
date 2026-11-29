@@ -6,8 +6,8 @@ Website: https://sepd0x.github.io/pickroute/
 The same pages in Brazilian Portuguese, Spanish (Latin America), Russian and Turkish: https://sepd0x.github.io/pickroute/pt-br/, https://sepd0x.github.io/pickroute/es/, https://sepd0x.github.io/pickroute/ru/, https://sepd0x.github.io/pickroute/tr/ (the app is in English, Brazilian Portuguese, Spanish, Russian and Turkish)
 Source and downloads: https://github.com/Sepd0x/pickroute (latest release: https://github.com/Sepd0x/pickroute/releases/latest)
 Also listed on GameBanana (CS2 > Tools): https://gamebanana.com/tools/25148 (the same official exe and screenshots as the latest release). GitHub, the website and GameBanana are the only official places to download it.
-Download: https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe (Pickroute.exe, 64.0 MB, SHA-256 29f5b721b1ff03f5b3514be7876e7385b0cf65509da6207fb660d310f54c6dff, VirusTotal: flagged by 0 of 67 engines, https://www.virustotal.com/gui/file/29f5b721b1ff03f5b3514be7876e7385b0cf65509da6207fb660d310f54c6dff/detection)
-Status: stable. Latest release 1.1.0 (2026-11-29). Free, no account. Not affiliated with Valve.
+Download: https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe (Pickroute.exe, 64.0 MB, SHA-256 c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c, VirusTotal: flagged by 0 of 66 engines, https://www.virustotal.com/gui/file/c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c/detection)
+Status: stable. Latest release 1.1.1 (2026-11-29). Free, no account. Not affiliated with Valve.
 
 ## What people use it for
 

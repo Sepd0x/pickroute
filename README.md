@@ -7,7 +7,7 @@
   <a href="https://github.com/Sepd0x/pickroute/releases/latest"><img src="https://img.shields.io/github/v/release/Sepd0x/pickroute?label=stable&color=2b74c2" alt="Latest release"></a>
   <a href="https://github.com/Sepd0x/pickroute/releases"><img src="https://img.shields.io/github/downloads/Sepd0x/pickroute/total?label=downloads&color=2b74c2" alt="Total downloads"></a>
   <a href="#quick-start"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2b74c2" alt="Windows 10 and 11"></a>
-  <!--rel:vtbadge--><a href="https://www.virustotal.com/gui/file/29f5b721b1ff03f5b3514be7876e7385b0cf65509da6207fb660d310f54c6dff/detection"><img src="https://img.shields.io/badge/VirusTotal-0%2F67-2b74c2" alt="VirusTotal: flagged by 0 of 67 engines"></a><!--/rel-->
+  <!--rel:vtbadge--><a href="https://www.virustotal.com/gui/file/c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c/detection"><img src="https://img.shields.io/badge/VirusTotal-0%2F66-2b74c2" alt="VirusTotal: flagged by 0 of 66 engines"></a><!--/rel-->
   <a href="https://github.com/Sepd0x/pickroute/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Sepd0x/pickroute/ci.yml?branch=main&label=build" alt="Build and tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-personal%20use-2b74c2" alt="License: free for personal use, all rights reserved"></a>
 </p>
@@ -25,7 +25,7 @@
     </picture>
   </a>
   <br>
-  <sub><!--rel:line--><a href="https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe">Pickroute.exe</a> · v1.1.0 · 64.0 MB · 29 Nov 2026 · <a href="https://github.com/Sepd0x/pickroute/releases/latest">release notes and checksums</a><!--/rel--></sub>
+  <sub><!--rel:line--><a href="https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe">Pickroute.exe</a> · v1.1.1 · 64.0 MB · 29 Nov 2026 · <a href="https://github.com/Sepd0x/pickroute/releases/latest">release notes and checksums</a><!--/rel--></sub>
   <br>
   <sub>Official downloads only here, on the website and on <a href="https://gamebanana.com/tools/25148">GameBanana</a>. <a href="#check-your-download">Check your download</a>.</sub>
 </p>
@@ -186,7 +186,7 @@ To check only the hash, put the `.sha256` file next to the exe and run this in P
 ```
 </details>
 
-Each release is also scanned on VirusTotal. <!--rel:vt-->1.1.0: flagged by [0 of 67 engines](https://www.virustotal.com/gui/file/29f5b721b1ff03f5b3514be7876e7385b0cf65509da6207fb660d310f54c6dff/detection)<!--/rel-->.
+Each release is also scanned on VirusTotal. <!--rel:vt-->1.1.1: flagged by [0 of 66 engines](https://www.virustotal.com/gui/file/c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c/detection)<!--/rel-->.
 
 <details>
 <summary><b>Why some engines flag it</b></summary>

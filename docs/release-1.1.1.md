@@ -38,3 +38,5 @@ Fixes after 1.1.0: CS2's max ping explained from both sides, a faster app with m
 - To check the download: `gh attestation verify Pickroute.exe -R Sepd0x/pickroute`, or compare `Get-FileHash .\Pickroute.exe` with `Pickroute.exe.sha256`.
 
 The full list is in the [CHANGELOG](https://github.com/Sepd0x/pickroute/blob/main/CHANGELOG.md).
+
+VirusTotal: flagged by [0 of 66 engines](https://www.virustotal.com/gui/file/c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c/detection).
