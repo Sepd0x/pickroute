@@ -4,6 +4,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-11-29
+
 ### Added
 - Settings > Maintenance > Check now: looks for a new version right away, on the channel you picked in Settings > App (stable, or test versions too), and says what it found under the button: you have the latest version and when that was checked, which new version is out, or why the check failed. Before, the only way to check again was to turn a switch off and on, and it said nothing when there was nothing new.
 
@@ -26,12 +28,11 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Regions: after Ping under with every region under the limit, the app stopped reading Valve's list every hour, so cities Valve added later stayed on until you opened the page. It now keeps reading it, and new cities stay off as with the other shortcuts. The same goes for Dota 2 and Deadlock.
 - Notification area menu: a saved preset the app refused (it would have turned every region off) was then confirmed as applied, showing the previous selection. It now says only why it was refused.
 - Notification area menu: Closest 3 that was still measuring the ping could undo a pick you made on the Regions page in the meantime (Only this region, Allow all, a switch, a preset). The later pick now wins and Closest 3 changes nothing.
-- Settings > Mobile data > Warn me after: a value like 0.04 GB showed as 0, which means off, while a warning was still set. The box, the saved value and the warning now use the same one decimal, and a value above 0 is at least 0.1 GB.
+- Settings > Mobile data > Warn me after: a value like 0.04 GB showed as 0, which means off, while a warning was still set, also each time Settings opened with a value saved by 1.1.0. The box, the saved value and the warning now use the same one decimal, and a value above 0 is at least 0.1 GB.
 - Updates: turning off Get test versions while a check was still running could bring back the test version's notice and the Update button a moment later, from the old check's answer. That answer is now dropped and the check runs again on the channel you picked. The same goes for Check now.
 - Updates: when a newer release on GitHub doesn't have its files yet (the exe, its .sha256 and its signature), the app now offers the newest release it can install, as the daily check through our server already did, instead of sending you to that release's page.
 - Settings > Maintenance > Open data folder and Settings > Steam > Get key did nothing on screen when Windows couldn't open the folder or the browser. They now say why, and Get key says whether the link was copied for you to paste.
 - Settings > Steam: a key you just typed while it was hidden could go back to the old one when Hide usernames was turned on, and the next setting you changed saved the old key.
-- Settings > Mobile data > Warn me after: a warning saved by 1.1.0 as a small value like 0.04 GB showed as 0 (off) each time Settings opened, while the warning was still on. The box now shows the value the warning uses.
 - Servers: a default port outside 1 to 65535 (70000, say) added servers on 27015 but was saved and shown as typed, also after a restart. The box now shows and saves the port the app uses.
 - Hide usernames: turning it on (in Settings > Privacy, or by opening OBS or Streamlabs) now also hides the usernames of the accounts you hid from the list. Before, Show hidden brought them back with their username readable on the card and in its tip.
 - Hide usernames: an account with no Steam name (or only its SteamID64 as name) showed its username as the card's title, right above the line that hid it, and on Profiles. It now shows the hidden username there too.
