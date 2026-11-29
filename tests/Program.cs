@@ -66,6 +66,9 @@ void Env(string name, bool ok, string detail = "")
 Paths.Ensure();
 // "--astra2": só os testes da segunda auditoria do Codex (Astra2Tests.cs), para os correr antes e depois de uma correção
 if (args is ["--astra2"]) { Astra2Tests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
+if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return fails == 0 ? 0 : 1; }
+ContasDesempenhoTests.Run(Check);
 
 // Durações dos cooldowns
 Check("21h", Fmt.ParseDuration("21h") == TimeSpan.FromHours(21));

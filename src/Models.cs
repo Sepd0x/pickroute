@@ -675,6 +675,13 @@ public sealed class AccountItem : Observable
         }) Raise(n);
     }
 
+    /// <summary>The card's lines that count from now ("Last: 38 min ago", the tip's "Checked 2 h ago"), for a card shown again.</summary>
+    public void RefreshTimes()
+    {
+        Raise(nameof(LastServerText));
+        Raise(nameof(Tip));
+    }
+
     public void TickCooldown()
     {
         Raise(nameof(InCooldown));

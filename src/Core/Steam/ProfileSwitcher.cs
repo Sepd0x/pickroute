@@ -634,9 +634,37 @@ public sealed class SessionStore
 
     public SessionInfo Info(string steamId)
     {
+        // 29 Nov (many accounts): the Profiles page asks for every account on each visit, and each answer opened its file with DPAPI
+        // (16 ms with 40 accounts, 90 ms with 150). The answer (dates only, never the token) is kept while the file is the same.
+        var stamp = InfoStamp(steamId);
+        lock (_infos)
+            if (stamp != null && _infos.TryGetValue(steamId, out var known) && known.Stamp == stamp && !ProfilePaths.Redirected(_dir)) return known.Info;
+        InfoReads++;
         var s = Read(steamId);
         var t = SteamToken.Read(s?.Token);
-        return t == null ? null : new SessionInfo(steamId, s.At, t.Expires);
+        var info = t == null ? null : new SessionInfo(steamId, s.At, t.Expires);
+        lock (_infos)
+            if (stamp != null) _infos[steamId] = (stamp, info);
+            else _infos.Remove(steamId);
+        return info;
+    }
+
+    readonly Dictionary<string, (string Stamp, SessionInfo Info)> _infos = new();
+
+    /// <summary>How many times <see cref="Info"/> opened a file (tests: asking again for a file that didn't change doesn't).</summary>
+    public int InfoReads { get; private set; }
+
+    /// <summary>The file's size, time and attributes, or null when it changed in the last 2 s (two saves close together can share a time).</summary>
+    string InfoStamp(string steamId)
+    {
+        try
+        {
+            var fi = new FileInfo(FileOf(steamId));
+            if (!fi.Exists) return "-";
+            if (fi.LastWriteTimeUtc > DateTime.UtcNow.AddSeconds(-2)) return null;
+            return $"{fi.Length}:{fi.LastWriteTimeUtc.Ticks}:{(int)fi.Attributes}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
     // A folder that goes through a link: nothing is deleted there (the files behind it are not the app's).

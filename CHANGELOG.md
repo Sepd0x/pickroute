@@ -4,6 +4,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Fixed
+- With many Steam accounts, going to Accounts, Configs or Profiles no longer stalls the window. Accounts keeps its cards between visits and only moves the ones whose place changed, instead of building all of them again each time (with 40 accounts a visit took 240 ms on our test PC, now 4; with 150, 1.2 s, now 10 ms). Configs reads each backup and each account's CS2 files only when they changed, and no longer reads every backup twice per visit (with 40 accounts and 20 backups each, 0.8 s a visit, now 60 ms; with 150 accounts, 3.4 s, now 0.3 s). Profiles opens each saved sign-in again only when its file changed. Copy config to from an account's menu fills the Configs page once instead of twice, and All or None under To counts the ticks once. The pages look and work the same.
+
 ## [1.1.0] - 2026-11-29
 
 ### Added
