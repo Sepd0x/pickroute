@@ -11,10 +11,9 @@ static class Rename1Tests
     public static void Run(Action<string, bool, string> check)
     {
         var wf = Repo(".github", "workflows", "release.yml");
-        // 28 nov. (pacote V, 3c, decisão do dono): a partir da 1.1.0 a release só leva o Pickroute.exe; o nome antigo confundia quem
-        // descarrega. O exe do build continua CS2IPChanger.exe (o nome instalado não muda) e é renomeado no workflow.
-        check("Rename 1: o workflow dá ao exe o nome Pickroute.exe",
-            wf.Contains("Move-Item out/CS2IPChanger.exe out/Pickroute.exe") && !wf.Contains("Copy-Item out/CS2IPChanger.exe"), "");
+        // A partir da 1.1.0 a release só leva o Pickroute.exe, e o exe do build já sai com esse nome (AssemblyName no csproj)
+        check("Rename 1: o workflow põe o Pickroute.exe do build, sem mudar nomes",
+            wf.Contains("Get-FileHash out/Pickroute.exe") && !wf.Contains("CS2IPChanger.exe out/") && !wf.Contains("Copy-Item out/CS2IPChanger.exe"), "");
         check("Rename 1: o .sha256 tem o nome Pickroute.exe (a linha que o release-key e o Updater leem)",
             wf.Contains("WriteAllText(\"$PWD/out/Pickroute.exe.sha256\", \"$hash  Pickroute.exe`n\")"), "");
         check("Rename 1: só o Pickroute.exe é atestado e só ele e o .sha256 vão para o rascunho",

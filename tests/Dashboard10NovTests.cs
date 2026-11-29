@@ -86,6 +86,6 @@ static class Dashboard10NovTests
         }
         finally { try { Directory.Delete(dir, true); } catch { } }
         check("Dashboard 10 nov. (P4): com a marca, a release fica Mine (fora dos números de toda a gente)",
-            Src("Core", "Telemetry.cs").Contains("if (DevPc(DevPcFile, Dev) && !_st.Mine) { _st.Mine = true; Save(); }"), "");
+            Src("Core", "Telemetry.cs").Contains("if ((DevPc(DevPcFile, Dev) || (!Dev && File.Exists(LegacyDevPcFile))) && !_st.Mine) { _st.Mine = true; Save(); }"), "");
     }
 }

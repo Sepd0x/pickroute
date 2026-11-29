@@ -136,13 +136,13 @@ static class ContatosVTests
         check("3c: o .sha256 do Pickroute.exe é lido com esse nome", Updater.ParseSha256(new string('a', 64) + "  Pickroute.exe\n", "Pickroute.exe") == new string('a', 64)
             && Updater.ParseSha256(new string('a', 64) + "  CS2IPChanger.exe\n", "Pickroute.exe") == null, "");
         var rel = Read(".github", "workflows", "release.yml");
-        check("3c: o workflow só põe o Pickroute.exe e o seu .sha256 na release", rel.Contains("$files = 'out/Pickroute.exe', 'out/Pickroute.exe.sha256'") && rel.Contains("Move-Item out/CS2IPChanger.exe out/Pickroute.exe")
+        check("3c: o workflow só põe o Pickroute.exe e o seu .sha256 na release", rel.Contains("$files = 'out/Pickroute.exe', 'out/Pickroute.exe.sha256'") && !rel.Contains("Move-Item")
             && rel.Contains("subject-path: out/Pickroute.exe") && !rel.Contains("'out/CS2IPChanger.exe'") && !rel.Contains("CS2IPChanger.exe.sha256"), "");
         var key = Read("tools", "release-key.mjs");
         check("3c: o release-key assina um ficheiro só", key.Contains("const EXES = ['Pickroute.exe'];") && !key.Contains("'CS2IPChanger.exe'"), "");
         check("3c: o VirusTotal lê o Pickroute.exe (e o nome antigo nas releases de antes)", Read(".github", "workflows", "virustotal.yml").Contains("-p Pickroute.exe || gh release download"), "");
         check("3c: o Worker só dá tags de releases com o Pickroute.exe", Read("worker", "stats", "src", "latest.js").Contains("const EXE = 'Pickroute.exe';"), "");
-        check("3c: o nome instalado não muda", AppIds.ExeName == "CS2IPChanger.exe" && Updater.AssetNames.SequenceEqual(new[] { "Pickroute.exe", "CS2IPChanger.exe" }), "");
+        check("3c: o exe instalado também se chama Pickroute.exe; as releases antigas ainda se leem", AppIds.ExeName == "Pickroute.exe" && Updater.AssetNames.SequenceEqual(new[] { "Pickroute.exe", "CS2IPChanger.exe" }), "");
         check("3c: o CHANGELOG diz às betas o que fazer", Read("CHANGELOG.md").Contains("The betas up to beta.14 can't update themselves to it") && Read("docs", "RELEASING.md").Contains("From 1.1.0 that is the only exe on a release"), "");
     }
 }

@@ -621,7 +621,7 @@ public static class Fmt
 /// </summary>
 public static class Secret
 {
-    static byte[] Entropy(string purpose) => System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes("CS2IPChanger/Secret/v1/" + purpose));
+    static byte[] Entropy(string purpose) => System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(AppIds.SecretPrefix + "/Secret/v1/" + purpose));
 
     public static string Seal(string plain, string purpose)
     {

@@ -237,8 +237,8 @@ static class SecurityTests
                 check("Instalar: fora da pasta preparada o argumento não conta", Installer.StagedSource(new[] { AppIds.Args.InstallFrom, tmp }, tmp, stage) == null);
                 check("Instalar: origem relativa, que não existe ou em falta não conta", Installer.StagedSource(new[] { AppIds.Args.InstallFrom, "Downloads" }, stage, stage) == null
                     && Installer.StagedSource(new[] { AppIds.Args.InstallFrom, Path.Combine(tmp, "nao-existe") }, stage, stage) == null && Installer.StagedSource(new[] { AppIds.Args.InstallFrom }, stage, stage) == null);
-                check("Instalar: a pasta preparada fica em ProgramData\\CS2IPChanger", Installer.StageDir.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), StringComparison.OrdinalIgnoreCase)
-                    && Installer.StageDir.EndsWith(@"CS2IPChanger\install", StringComparison.OrdinalIgnoreCase));
+                check("Instalar: a pasta preparada fica em ProgramData\\Pickroute", Installer.StageDir.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), StringComparison.OrdinalIgnoreCase)
+                    && Installer.StageDir.EndsWith(@"Pickroute\install", StringComparison.OrdinalIgnoreCase));
 
                 // Revisão: nunca leva uma versão instalada para trás
                 check("Instalar: mais nova ou igual instalada fica; mais antiga ou nenhuma é substituída", Installer.KeepExe("0.1.0-beta.9", "0.1.0-beta.8") && Installer.KeepExe("0.1.0-beta.8", "0.1.0-beta.8+dev")
@@ -346,8 +346,8 @@ static class SecurityTests
                 var busyDir = Path.Combine(tmp, "busy");
                 Directory.CreateDirectory(busyDir);
                 check("Instalar: sem cópia preparada não está ocupada", !Installer.StageBusy(busyDir));
-                File.WriteAllText(Path.Combine(busyDir, "CS2IPChanger.exe"), "x");
-                using (new FileStream(Path.Combine(busyDir, "CS2IPChanger.exe"), FileMode.Open, FileAccess.Read, FileShare.Read))
+                File.WriteAllText(Path.Combine(busyDir, AppIds.ExeName), "x");
+                using (new FileStream(Path.Combine(busyDir, AppIds.ExeName), FileMode.Open, FileAccess.Read, FileShare.Read))
                     check("Instalar: cópia preparada em uso está ocupada", Installer.StageBusy(busyDir));
                 if (new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))
                     using (var self = Installer.OpenSelf())
@@ -379,7 +379,7 @@ static class SecurityTests
             {
                 var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
                 var why = SRT.Program.FolderProblem(tmp, Path.Combine(tmp, "SRT_Dados"));
-                check("Pasta: do utilizador recusada, com o que fazer", why != null && why.Contains(tmp) && why.Contains(@"C:\Program Files\CS2 IP Changer"), why);
+                check("Pasta: do utilizador recusada, com o que fazer", why != null && why.Contains(tmp) && why.Contains(@"C:\Program Files\Pickroute"), why);
                 check("Pasta: Program Files passa", SRT.Program.FolderProblem(programFiles, Path.Combine(programFiles, "nao-existe-SRT_Dados")) == null);
                 var data = Path.Combine(tmp, "SRT_Dados");
                 Directory.CreateDirectory(data);

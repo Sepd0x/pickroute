@@ -7,13 +7,13 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>CS2IPChanger</AssemblyName>
+    <AssemblyName>Pickroute</AssemblyName>
     <RootNamespace>SRT</RootNamespace>
     <Version>1.1.1</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Pickroute</Product>
-    <!-- The exe's version resource (Properties > Details, and what antivirus engines read): without these it said
-         "CS2IPChanger" as its description and had no company or copyright -->
+    <!-- The exe's version resource (Properties > Details, and what antivirus engines read): without these it would show the
+         assembly name as its description, with no company or copyright -->
     <AssemblyTitle>Pickroute</AssemblyTitle>
     <Company>Sepd0x</Company>
     <Authors>Sepd0x</Authors>
@@ -40,7 +40,7 @@
   <!-- Recording build (dotnet publish -c Release -p:Recording=true): personal data never reaches the screen, see Core/Recording.cs -->
   <PropertyGroup Condition="'$(Recording)'=='true'">
     <DefineConstants>$(DefineConstants);RECORDING</DefineConstants>
-    <AssemblyName>CS2IPChanger-Recording</AssemblyName>
+    <AssemblyName>Pickroute-Recording</AssemblyName>
     <InformationalVersion>$(Version)</InformationalVersion>
   </PropertyGroup>
 

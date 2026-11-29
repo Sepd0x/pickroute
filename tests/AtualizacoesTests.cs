@@ -70,7 +70,11 @@ static class AtualizacoesTests
         check("Atualizações R1: os links são os do Pickroute.exe no repo novo",
             r?.ExeUrl == "https://github.com/Sepd0x/pickroute/releases/download/v1.1.0/Pickroute.exe"
             && r.ShaUrl == r.ExeUrl + ".sha256" && r.SigUrl == r.ExeUrl + ".sha256.sig", r?.ExeUrl ?? "");
-        check("Atualizações R1: dois pedidos, o antigo e o novo", gh.Asked.Count == 2, string.Join(" ", gh.Asked));
+        // A app já pergunta no endereço do repo novo: um pedido só (o salto do endereço antigo continua aceite, ver abaixo)
+        check("Atualizações R1: um pedido, já no endereço do repo novo", gh.Asked.Count == 1 && gh.Asked[0] == "https://github.com/Sepd0x/pickroute/releases/latest", string.Join(" ", gh.Asked));
+        check("Atualizações R1: um salto para o releases/latest de qualquer dos dois nomes do repo ainda se segue",
+            Updater.RenamedLatest(new Uri("https://github.com/Sepd0x/cs2-ip-changer/releases/latest")) != null
+            && Updater.RenamedLatest(new Uri("https://github.com/Sepd0x/pickroute/releases/latest")) != null, "");
 
         foreach (var to in new[] { "https://evil.example/Sepd0x/pickroute/releases/latest", "https://github.com/someone/pickroute/releases/latest",
                                    "http://github.com/Sepd0x/pickroute/releases/latest", "https://github.com/Sepd0x/pickroute/releases" })

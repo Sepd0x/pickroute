@@ -253,7 +253,10 @@ public static class Telemetry
         if (NewId(st)) Write(file, st, true);
     }
 
-    static string DevPcFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CS2 IP Changer", "dev-pc");
+    static string DevPcFile => DevPcIn(AppIds.Name);
+    /// <summary>Where the development build left the mark before the folder took the name Pickroute: still read.</summary>
+    static string LegacyDevPcFile => DevPcIn(AppIds.LegacyDisplayName);
+    static string DevPcIn(string folder) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), folder, "dev-pc");
 
     /// <summary>
     /// 10 nov. (P4). The development build leaves an empty file <paramref name="marker"/> in the Windows user's local app data;
@@ -287,7 +290,7 @@ public static class Telemetry
         if (NewId(_st)) Save(newDay: true);
         // 10 nov. (dashboard audit, P4): a release on a PC where the development build ran is the developer's, so it counts as Mine
         // (the dashboard showed 46 of 49 matches from the developer's second PC, a release install with its own ID)
-        if (DevPc(DevPcFile, Dev) && !_st.Mine) { _st.Mine = true; Save(); }
+        if ((DevPc(DevPcFile, Dev) || (!Dev && File.Exists(LegacyDevPcFile))) && !_st.Mine) { _st.Mine = true; Save(); }
         if (!_hooked)
         {
             _hooked = true;

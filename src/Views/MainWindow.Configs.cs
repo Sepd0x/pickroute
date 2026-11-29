@@ -30,7 +30,7 @@ public partial class MainWindow
             // config until the app restarted; it is made again once Steam is there
             if (_cfg != null && !CfgStale(_cfg.UserData, _demo, () => Steam.InstallDir())) return _cfg;
             var userData = _demo ? _cfgDemoUserData : Steam.InstallDir() is string d ? Path.Combine(d, "userdata") : null;
-            var root = _demo ? _cfgDemoStore ?? Path.Combine(Path.GetTempPath(), "CS2IPChanger-demo", "configs") : Paths.File("configs");
+            var root = _demo ? _cfgDemoStore ?? Path.Combine(Path.GetTempPath(), AppIds.Name + "-demo", "configs") : Paths.File("configs");
             _cfg = new Cs2ConfigStore(userData, root);
             if (_demo) _cfg.Cs2Running = () => false;
             return _cfg;

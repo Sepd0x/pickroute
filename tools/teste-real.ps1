@@ -66,7 +66,7 @@ function Phase-Code {
     Note '0 Codigo' 'Testes do site' (Ok ($s.Code -eq 0 -and $sf -eq '0')) "$sp passam, $sf falham"
   }
   $p = Run-Logged 'publish' 'dotnet' "publish src/ServerRouteTool.csproj -c Release -o `"$Out\exe`""
-  $exe = Join-Path $Out 'exe\CS2IPChanger.exe'
+  $exe = Join-Path $Out 'exe\Pickroute.exe'
   if ($p.Code -eq 0 -and (Test-Path $exe)) { Note-Exe $exe } else { Note '1 Exe' 'Exe para testar' 'FALHA' (Split-Path -Leaf $p.Log) }
   return $exe
 }
@@ -198,7 +198,7 @@ function Wait-For([scriptblock]$test, [int]$seconds) {
 # the app starts itself again from an admin-only folder (Program.Main), so its window is in a second process: every copy started by
 # this run counts, never one that was running before it
 $script:T0 = Get-Date
-function Ours { @(Get-Process CS2IPChanger -ErrorAction SilentlyContinue | Where-Object { try { $_.StartTime -ge $script:T0 } catch { $false } }) }
+function Ours { @(Get-Process Pickroute, CS2IPChanger -ErrorAction SilentlyContinue | Where-Object { try { $_.StartTime -ge $script:T0 } catch { $false } }) }
 function Windows-Of([int]$ignored) { foreach ($p in (Ours)) { try { $AE::RootElement.FindAll($TS::Children, (Cond $AE::ProcessIdProperty $p.Id)) } catch {} } }
 $script:Shot = 0
 function Shot($win, [string]$name) {
@@ -235,7 +235,7 @@ $DataDir = Join-Path $AppDir 'SRT_Dados'
 $script:App = $null; $script:Win = $null; $script:NoticeDone = $false; $script:DoorAt = $null
 
 function Start-App([hashtable]$envs = @{}, [string]$door = 'DoorLaterBtn') {
-  $psi = New-Object System.Diagnostics.ProcessStartInfo (Join-Path $AppDir 'CS2IPChanger.exe')
+  $psi = New-Object System.Diagnostics.ProcessStartInfo (Join-Path $AppDir 'Pickroute.exe')
   $psi.UseShellExecute = $false; $psi.WorkingDirectory = $AppDir
   foreach ($k in $envs.Keys) { $psi.EnvironmentVariables[$k] = $envs[$k] }
   $script:App = [System.Diagnostics.Process]::Start($psi)
@@ -337,7 +337,7 @@ function Read-Settings { $f = Join-Path $DataDir 'settings.json'; if (Test-Path 
 # --restore of the test copy (audit 26 Nov 2026, S2): it ends on a window that waits for a click, so the script waits for the rules
 # to go (up to 60 s) and then closes that copy itself; before, it waited 2 minutes and left the last one open as admin.
 function Restore-Test([int]$before) {
-  $r = Start-Process -FilePath (Join-Path $AppDir 'CS2IPChanger.exe') -ArgumentList '--restore' -PassThru -WindowStyle Hidden
+  $r = Start-Process -FilePath (Join-Path $AppDir 'Pickroute.exe') -ArgumentList '--restore' -PassThru -WindowStyle Hidden
   $t = Get-Date
   while (((Get-Date) - $t).TotalSeconds -lt 60 -and -not $r.HasExited -and (Rules) -gt $before) { Start-Sleep -Milliseconds 500 }
   Start-Sleep 2
@@ -345,14 +345,24 @@ function Restore-Test([int]$before) {
   Rules
 }
 
-# Start with Windows of the real install (S4): --restore of the test copy takes the task "CS2 IP Changer" off whatever exe it
-# starts, so its XML is kept before phase 3 and put back after it (also when the test copy pointed it at itself)
-$TaskName = 'CS2 IP Changer'
-function Save-Task { $x = & schtasks /Query /TN $TaskName /XML 2>$null; if ($LASTEXITCODE -eq 0 -and $x) { $f = Join-Path $Out 'tarefa-arranque.xml'; [IO.File]::WriteAllText($f, ($x -join "`r`n"), [Text.Encoding]::Unicode); $f } }
-function Put-Task([string]$f) {
-  if (-not $f) { return }
-  & schtasks /Create /TN $TaskName /XML $f /F 2>$null | Out-Null
-  Note '3 App' 'Fim: Start with Windows da instalacao real' (Ok ($LASTEXITCODE -eq 0)) 'a tarefa foi reposta como estava antes do teste'
+# Start with Windows of the real install (S4): --restore of the test copy takes the tasks "Pickroute" and "CS2 IP Changer" (older
+# copies) off whatever exe they start, so their XML is kept before phase 3 and put back after it (also when the test copy pointed
+# one at itself)
+$TaskNames = 'Pickroute', 'CS2 IP Changer'
+function Save-Task {
+  $i = 0
+  foreach ($n in $TaskNames) {
+    $i++
+    $x = & schtasks /Query /TN $n /XML 2>$null
+    if ($LASTEXITCODE -eq 0 -and $x) { $f = Join-Path $Out "tarefa-arranque-$i.xml"; [IO.File]::WriteAllText($f, ($x -join "`r`n"), [Text.Encoding]::Unicode); [pscustomobject]@{ Name = $n; File = $f } }
+  }
+}
+function Put-Task($saved) {
+  foreach ($t in @($saved)) {
+    if (-not $t) { continue }
+    & schtasks /Create /TN $t.Name /XML $t.File /F 2>$null | Out-Null
+    Note '3 App' ('Fim: Start with Windows da instalacao real (' + $t.Name + ')') (Ok ($LASTEXITCODE -eq 0)) 'a tarefa foi reposta como estava antes do teste'
+  }
 }
 
 function Phase-Admin {
@@ -455,7 +465,7 @@ function Test-Privacy {
   }
 }
 
-# ---------- the notification area menu (1.1.0, plan E): Windows' own popup menu on the hidden window "CS2IPChangerTray" ----------
+# ---------- the notification area menu (1.1.0, plan E): Windows' own popup menu on the hidden window "PickrouteTray" ----------
 function Tray-Menu {
   $pids = @((Ours) | ForEach-Object { $_.Id })
   try { @($AE::RootElement.FindAll($TS::Children, (Cond $AE::ClassNameProperty '#32768'))) | Where-Object { $pids -contains $_.Current.ProcessId } | Select-Object -First 1 } catch { $null }
@@ -635,7 +645,7 @@ function Worker-Hits { $f = Join-Path $Out 'worker-local.log'; if (Test-Path $f)
 function Test-Update {
   $name = 'Procura de atualizacoes: Worker local e Worker em baixo'
   if (-not $HasRepo) { Note '3 App' $name 'SALTADO' 'sem o repo neste PC (o Worker local precisa de worker/stats); o exe final usa o Worker real, ver o Log'; return }
-  if ((Get-Item (Join-Path $AppDir 'CS2IPChanger.exe')).VersionInfo.ProductVersion -notmatch '\+dev') { Note '3 App' $name 'SALTADO' 'o exe nao e de desenvolvimento: SRT_UPDATE_URL so conta no Debug e no PRIVADO'; return }
+  if ((Get-Item (Join-Path $AppDir 'Pickroute.exe')).VersionInfo.ProductVersion -notmatch '\+dev') { Note '3 App' $name 'SALTADO' 'o exe nao e de desenvolvimento: SRT_UPDATE_URL so conta no Debug e no PRIVADO'; return }
   if (-not (Get-Command wrangler -ErrorAction SilentlyContinue)) { Note '3 App' $name 'SALTADO' 'sem o wrangler neste PC (npm i -g wrangler)'; return }
   if ((Ours).Count -gt 0) { [void](Close-App 'Turn off and close') }
   $wp = Worker-Start
@@ -668,9 +678,15 @@ function Test-Update {
   } else { Note '3 App' 'Atualizacoes: Worker em baixo' 'FALHA' 'a janela nao abriu' }
 }
 
+# The real install's SRT_Dados: in C:\Program Files\Pickroute, or in the older folder of a copy that hasn't moved yet
+function Real-Data {
+  foreach ($d in 'Pickroute', 'CS2 IP Changer') { $p = Join-Path $env:ProgramFiles "$d\SRT_Dados"; if (Test-Path $p) { return $p } }
+  Join-Path $env:ProgramFiles 'Pickroute\SRT_Dados'
+}
+
 # ---------- the PC that plays CS2 (-Jogo, step 3d): his data, his two accounts, the ban, Change IP, the switch and the rejoin ----------
 function Phase-Jogo {
-  $real = Join-Path $env:ProgramFiles 'CS2 IP Changer\SRT_Dados'
+  $real = Real-Data
   if (-not (Test-Path (Join-Path $real 'settings.json'))) { Note '4 Jogo' 'Dados da instalacao real' 'FALHA' "nao ha $real\settings.json"; return }
   if ((Ours).Count -gt 0) { [void](Close-App 'Turn off and close') }
   New-DataFolder $real 'antes-jogo'
@@ -717,11 +733,11 @@ function Phase-Jogo {
 }
 
 function Phase-App([string]$exe) {
-  if (Get-Process CS2IPChanger -ErrorAction SilentlyContinue) { Note '3 App' 'Arranque' 'SALTADO' 'a app ja esta aberta (instancia unica): fecha-a (Quit no icone ao pe do relogio) e corre outra vez'; return }
+  if (Get-Process Pickroute, CS2IPChanger -ErrorAction SilentlyContinue) { Note '3 App' 'Arranque' 'SALTADO' 'a app ja esta aberta (instancia unica): fecha-a (Quit no icone ao pe do relogio) e corre outra vez'; return }
   New-Item -ItemType Directory -Force -Path $AppDir | Out-Null
   New-DataFolder $null 'anterior'
-  Copy-Item $exe (Join-Path $AppDir 'CS2IPChanger.exe') -Force
-  $mine = Join-Path $env:ProgramFiles 'CS2 IP Changer\SRT_Dados\servers.json'
+  Copy-Item $exe (Join-Path $AppDir 'Pickroute.exe') -Force
+  $mine = Join-Path (Real-Data) 'servers.json'
   if (Test-Path $mine) { New-Item -ItemType Directory -Force -Path $DataDir | Out-Null; Copy-Item $mine $DataDir }   # his server list, a copy
   $rulesBefore = Rules
   $taskFile = Save-Task

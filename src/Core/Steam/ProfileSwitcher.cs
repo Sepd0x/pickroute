@@ -482,7 +482,7 @@ public sealed class SessionStore
     bool _secured;
     public SessionStore(string dir = null) { _dir = dir ?? ProfilePaths.Sessions; }
 
-    static byte[] Entropy(string steamId) => SHA256.HashData(Encoding.UTF8.GetBytes("CS2IPChanger/ProfileSession/v1/" + steamId));
+    static byte[] Entropy(string steamId) => SHA256.HashData(Encoding.UTF8.GetBytes(AppIds.SecretPrefix + "/ProfileSession/v1/" + steamId));
     string FileOf(string steamId) => Path.Combine(_dir, Valid(steamId) + ".bin");
     static string Valid(string steamId) => SteamIds.IsId64(steamId) ? steamId : throw new ArgumentException("not a SteamID64");
 

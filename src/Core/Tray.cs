@@ -31,7 +31,7 @@ public sealed class Tray : IDisposable
         _open = open;
         DarkMenus();
         // A hidden top-level window (not message-only: those never get "TaskbarCreated" when Explorer restarts).
-        _win = new HwndSource(new HwndSourceParameters("CS2IPChangerTray") { Width = 0, Height = 0, WindowStyle = 0 });
+        _win = new HwndSource(new HwndSourceParameters(AppIds.Name + "Tray") { Width = 0, Height = 0, WindowStyle = 0 });
         _win.AddHook(WndProc);
         _taskbarCreated = RegisterWindowMessageW("TaskbarCreated");
         // The app runs as admin and Explorer doesn't: Windows drops its messages to a higher window unless they are let through.
