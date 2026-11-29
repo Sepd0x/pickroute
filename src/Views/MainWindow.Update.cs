@@ -12,11 +12,20 @@ public partial class MainWindow
     bool _checkingUpdate, _updating, _justUpdated;
     DateTime _updateRetryAt;
 
-    async Task CheckForUpdates(bool force = false)
+    /// <summary>What a check found (29 Nov., Settings > Maintenance > Check now says it): skipped (demo, off, not due, one already running),
+    /// the latest version, a newer one, or failed with its reason.</summary>
+    public enum UpdateOutcome { Skipped, Latest, Found, Failed }
+    public sealed record UpdateCheckResult(UpdateOutcome Outcome, string Error = null);
+
+    UpdateCheckResult _lastCheck;
+
+    async Task<UpdateCheckResult> CheckForUpdates(bool force = false)
     {
-        if (_demo || _checkingUpdate || !_s.CheckUpdates) { ShowUpdateNotice(); return; }
-        if (!force && !AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)) { ShowUpdateNotice(); return; }
+        if (_demo || _checkingUpdate || !_s.CheckUpdates) { ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
+        if (!force && !AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)) { ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
         _checkingUpdate = true;
+        ShowCheckNow();
+        var outcome = new UpdateCheckResult(UpdateOutcome.Latest);
         try
         {
             Updater.CheckResult res;
@@ -29,9 +38,9 @@ public partial class MainWindow
             {
                 _updateRetryAt = DateTime.Now.AddHours(1);   // offline or rate-limited: not every tick
                 Log.Info("Update check failed: " + ex.Message);
-                return;
+                return outcome = new(UpdateOutcome.Failed, ex.Message);
             }
-            if (res == null) return;
+            if (res == null) return outcome = new(UpdateOutcome.Skipped);
             var r = res.Release;
             _s.LastUpdateCheck = DateTime.Now;
             var wasKnown = _s.UpdateLatest;
@@ -46,6 +55,7 @@ public partial class MainWindow
             catch (Exception ex) { Log.Warn("Couldn't save the settings after the update check: " + ex.Message); }
             if (r != null && Updater.IsNewer(r.Version, AppInfo.Version))
             {
+                outcome = new(UpdateOutcome.Found);
                 _update = r;
                 if (wasKnown != r.Version)
                 {
@@ -54,9 +64,51 @@ public partial class MainWindow
                     Toast(UpdateToast(r.Version, r.Test), Tone.Info);
                 }
             }
+            return outcome;
         }
-        finally { _checkingUpdate = false; ShowUpdateNotice(); }
+        finally
+        {
+            _checkingUpdate = false;
+            if (outcome.Outcome != UpdateOutcome.Skipped) _lastCheck = outcome;
+            ShowUpdateNotice();
+        }
     }
+
+    // ------------------------------------------------------------ Settings > Maintenance > Check now (29 Nov.)
+    // The owner: "the only way to force an update was turning on Get test versions". Check for updates on asked once, by itself, and
+    // said nothing when there was nothing newer. Check now asks GitHub on the channel set in Settings > App and says what it found.
+    // In Maintenance, right under App, because App already has the 7 things a group may have (DESIGN.md).
+
+    async void CheckNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_demo) { Toast(Loc.T("Demo: update."), true); return; }
+        if (_checkingUpdate || !_s.CheckUpdates) { ShowCheckNow(); return; }
+        var r = await CheckForUpdates(force: true);
+        if (r.Outcome == UpdateOutcome.Latest) Log.Info($"Update check by hand: {AppInfo.Version} is the latest version.");
+    }
+
+    /// <summary>The Check now row: the button (only with Check for updates on, and not while a check runs) and the line under it.</summary>
+    void ShowCheckNow()
+    {
+        if (CheckNowBtn == null) return;
+        CheckNowBtn.IsEnabled = _s.CheckUpdates && !_checkingUpdate;
+        CheckNowBtn.ToolTip = _s.CheckUpdates ? Loc.T("Asks GitHub now for the newest version on the channel above. Nothing installs without your OK.")
+            : Loc.T("Turn on Check for updates first.");
+        CheckNowText.Text = _checkingUpdate ? Loc.T("Checking…") : CheckNowSays(_lastCheck, _s.LastUpdateCheck, _s.CheckUpdates ? _s.UpdateLatest : null, _s.UpdateLatestTest, AppInfo.Version);
+    }
+
+    /// <summary>
+    /// The line under Check now: the last check failed (and why), a newer version is known (the same words as its notification), or this
+    /// is the latest version and when that was checked; "Not checked yet." before the first check.
+    /// </summary>
+    public static string CheckNowSays(UpdateCheckResult last, DateTime? lastAt, string known, bool knownTest, string current) =>
+        last?.Outcome == UpdateOutcome.Failed ? Loc.F("Couldn't check: {0} Try again later.", Sentence(last.Error))
+        : Updater.IsNewer(known, current) ? UpdateToast(Updater.Clean(known), knownTest)
+        : lastAt is DateTime t ? Loc.F("You have the latest version ({0}). Checked {1}.", Updater.Clean(current), Fmt.When(t))
+        : Loc.T("Not checked yet.");
+
+    /// <summary>An error message as a sentence: a full stop at the end, if it has none.</summary>
+    static string Sentence(string s) => string.IsNullOrWhiteSpace(s) ? Loc.T("no answer.") : s.TrimEnd().EndsWith('.') ? s.TrimEnd() : s.TrimEnd() + ".";
 
     /// <summary>
     /// One update check with these settings (package U). None with Check for updates off. By hand (<paramref name="manual"/>: the
@@ -102,6 +154,7 @@ public partial class MainWindow
         UpdateBtn.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (show) UpdateBtn.ToolTip = UpdateTip(v, _s.UpdateLatestTest);
         FitSideNav();   // B6: the sidebar's rows make room for the button (or take it back)
+        ShowCheckNow();
     }
 
     async void Update_Click(object sender, RoutedEventArgs e)

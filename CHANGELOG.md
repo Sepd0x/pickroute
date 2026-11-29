@@ -4,6 +4,14 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+- Settings > Maintenance > Check now: looks for a new version right away, on the channel you picked in Settings > App (stable, or test versions too), and says what it found under the button: you have the latest version and when that was checked, which new version is out, or why the check failed. Before, the only way to check again was to turn a switch off and on, and it said nothing when there was nothing new.
+
+### Fixed
+- The update check works again when GitHub's API doesn't answer (it allows 60 requests an hour per IP, and many people on one mobile network share an IP). Since the project's page moved to github.com/Sepd0x/pickroute, the backup way the app uses then never found the new version.
+- Settings > Steam > Show: with Hide usernames on, or OBS or Streamlabs open, the button was greyed out and did nothing. It now says why the key stays hidden and where to change that (Settings > Privacy).
+- Spanish, Brazilian Portuguese and Russian: the Steam Web API key was called a keyboard key in the Show button's messages.
+
 ## [1.1.0] - 2026-11-29
 
 ### Added

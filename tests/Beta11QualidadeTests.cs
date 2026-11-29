@@ -180,7 +180,7 @@ static class Beta11QualidadeTests
             && Updater.FromLatestRedirect(new Uri("https://github.com/Sepd0x/cs2-ip-changer/releases/tag/v1.0.0%2F..%2Fx")) == null, "");
         check("Updates: sem redirect não", Updater.FromLatestRedirect(null) == null, "");
         var upd = Src("Core", "Updater.cs");
-        check("Updates: a API primeiro, o redirect se ela falhar", upd.Contains("AllowAutoRedirect = false") && upd.IndexOf("ApiUrl + \"?per_page=50\"") < upd.IndexOf("LatestPage, HttpCompletionOption"), "");
+        check("Updates: a API primeiro, o redirect se ela falhar", upd.Contains("AllowAutoRedirect = false") && upd.IndexOf("ApiUrl + \"?per_page=50\"") < upd.IndexOf("await LatestByRedirect(null, ct)"), "");   // 29 nov.: o redirect passou para LatestByRedirect (segue o nome novo do repo)
         check("Updates: a instalação continua a exigir a assinatura", upd.Contains("if (r.SigUrl == null) throw") && upd.Contains("SignedByProject(r.Version, shaFile"), "");
 
         // ---------------- 10. Install: sem programas do SRT_Dados antigo, Reciclagem, regras que ficam
