@@ -56,6 +56,20 @@ static class Astra3RegioesTests
         var manual = new RegionPreset(Guid.NewGuid(), "À mão", new() { "fra" }, null);
         check("R1: um preset sem atalho (à mão) continua como antes", RegionPresets.Resolve(manual, noMad)?.Blocked.SetEquals(new[] { "fra" }) == true, "");
 
+        // ---------------- R1 no atalho vivo (pedido do coordenador): "Only this region" em A, A sai e entram 4 novas
+        var shortcut = typeof(MainWindow).GetMethod("ShortcutSet", BindingFlags.Public | BindingFlags.Static);
+        HashSet<string>? Live(IEnumerable<RegionInfo> infos, IEnumerable<string> keep) =>
+            shortcut?.Invoke(null, new object[] { infos, keep }) as HashSet<string>;
+        var liveGone = Live(after, new[] { before[0] });
+        check("R1 vivo: com a cidade do atalho fora da lista, as cidades novas ficam fora (nenhuma abre sem ser escolhida)",
+            liveGone != null && after.All(r => liveGone.Contains(r.Id)) && Regions.BlocksAll(after, liveGone),
+            $"abertas={(liveGone == null ? -1 : after.Count(r => !liveGone.Contains(r.Id)))}");
+        check("R1 vivo: com a cidade ainda na lista, o atalho fica como antes (só ela ligada, as novas fora)",
+            Live(noMad, new[] { "par" })?.SetEquals(new[] { "fra", "nova" }) == true && Live(noMad, new[] { "mad", "par" })?.SetEquals(new[] { "fra", "nova" }) == true, "");
+        var keepBody = Body(Src("Views", "MainWindow.Regions.cs"), "bool KeepShortcut(");
+        check("R1 vivo: KeepShortcut usa ShortcutSet e já não sai antes de pôr as novas fora", keepBody.Contains("var now = ShortcutSet(state.Infos, keep);")
+            && !keepBody.Contains("The saved set stays.") && keepBody.Contains("Pick again."), "");
+
         var presets = Src("Views", "MainWindow.RegionPresets.cs");
         var apply = Body(presets, "async Task<bool?> ApplyRegionPreset(");
         const string text = "The regions this preset kept on aren't in Valve's list any more, so nothing changed. Pick the regions again and save the preset.";
