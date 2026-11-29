@@ -2548,5 +2548,7 @@
  "In CS2, set Max Acceptable Matchmaking Ping {0}.": "CS2'de Max Acceptable Matchmaking Ping değerini {0} yap.",
  "CS2's Max Acceptable Matchmaking Ping is {0}, so it can still put you in {1}. Set it {2}.": "CS2'nin Max Acceptable Matchmaking Ping değeri {0}, bu yüzden seni hâlâ {1} region'ına koyabilir. Değeri {2} yap.",
  "CS2's Max Acceptable Matchmaking Ping is {0}, so it won't use {1}. Set it {2}.": "CS2'nin Max Acceptable Matchmaking Ping değeri {0}, bu yüzden {1} region'ını kullanmaz. Değeri {2} yap.",
- "CS2's Max Acceptable Matchmaking Ping is {0}: right for these regions.": "CS2'nin Max Acceptable Matchmaking Ping değeri {0}: bu region'lar için doğru."
+ "CS2's Max Acceptable Matchmaking Ping is {0}: right for these regions.": "CS2'nin Max Acceptable Matchmaking Ping değeri {0}: bu region'lar için doğru.",
+ "Couldn't delete {0}. Close any program that has it open, then click Delete log files again.": "{0} silinemedi. Onu açık tutan programı kapat, sonra Günlük dosyalarını sil'e tekrar tıkla.",
+ "Your stats were deleted on the server, but the new stats ID couldn't be saved on this PC. Nothing is sent until it is; check that SRT_Dados can be written.": "İstatistiklerin sunucuda silindi, ama yeni istatistik ID'si bu bilgisayara kaydedilemedi. Kaydedilene kadar hiçbir şey gönderilmez; SRT_Dados klasörüne yazılabildiğini kontrol et."
 }

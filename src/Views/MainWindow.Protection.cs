@@ -782,6 +782,19 @@ public partial class MainWindow
         finally { _uiLock = false; }
     }
 
+    /// <summary>
+    /// A pick that was refused (Cancel on the hotspot question, a Wi-Fi with no network): the list shows the saved one again. Audit
+    /// 29 Nov. (C1): the list itself hadn't changed, so FillEgressCombo returned at once and left the refused one selected.
+    /// </summary>
+    void UndoEgressPick(List<Adapter> adapters)
+    {
+        FillEgressCombo(adapters);
+        if (EgressCombo.Items.Count == 0) return;
+        _uiLock = true;
+        try { EgressCombo.SelectedItem = EgressCombo.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == _s.EgressAdapterId) ?? EgressCombo.Items[0]; }
+        finally { _uiLock = false; }
+    }
+
     /// <summary>The question before a Wi-Fi network is taken as the phone's hotspot (the list under Phone, and Phone setup since 24 Nov).</summary>
     public static string HotspotAskText(string ssid) =>
         Loc.F("The PC's Wi-Fi is connected to \"{0}\". Confirm this is the phone's network (hotspot).", ssid) + "\n\n" +
@@ -798,12 +811,12 @@ public partial class MainWindow
             if (a.Ssid == null)
             {
                 Toast(a.SsidUnknown ? Loc.T(Net.SsidLocationText) : Loc.T("First connect the PC's Wi-Fi to the phone's hotspot, then pick it again."), false);
-                FillEgressCombo(_last.Adapters);
+                UndoEgressPick(_last.Adapters);
                 return;
             }
             if (!await Ask(Loc.T("Phone hotspot"), HotspotAskText(a.Ssid), Loc.T("It's the phone")))
             {
-                FillEgressCombo(_last.Adapters);
+                UndoEgressPick(_last.Adapters);
                 return;
             }
             _s.EgressSsid = a.Ssid;
@@ -1041,7 +1054,7 @@ public partial class MainWindow
             if (LookUpHome(h, _homePublic, cached: false)) _homeInfo = await Net.Lookup(h, homeIf);
             _homeCached = false;
             // h is only ever measured through a home connection (HomeIf), never a phone's
-            if (_s.LastHomeIp != h || !_s.LastHomeIpFromHome) { _s.LastHomeIp = h; _s.LastHomeIpFromHome = true; SaveSettings(); }
+            if (_s.LastHomeIp != h || !_s.LastHomeIpFromHome) { NoteHomeIps(); _s.LastHomeIp = h; _s.LastHomeIpFromHome = true; SaveSettings(); }
         }
         else if (_s.LastHomeIp != null)
         {
@@ -1068,6 +1081,7 @@ public partial class MainWindow
                     + "The phone connection may be weak. Showing the last IP that answered.");
             }
         }
+        NoteHomeIps();   // C4: the home IP before this one stays hidden in the Log's older lines
         if (h != _homePublic && HideLogins) { _homePublic = h; RemaskLog(); }
         _homePublic = h;
         DiagIps(e, h, same);

@@ -115,9 +115,10 @@ public partial class MainWindow
     /// <summary>With Hide logins on, the home IP and the account logins show as ••• in the Log page.</summary>
     void MaskLog(LogEntry e)
     {
+        NoteHomeIps();
         if (_s == null || !HideLogins || Rec.On) { e.Shown = null; return; }   // recording build: blurred on screen instead
         var text = e.Text ?? "";
-        foreach (var ip in new[] { _s.LastHomeIp, _homePublic }.Where(x => !string.IsNullOrEmpty(x)).Distinct())
+        foreach (var ip in _homeIpsSeen)
             text = Regex.Replace(text, @"(?<![\d.])" + Regex.Escape(ip) + @"(?![\d])", "•••");
         foreach (var login in _accounts.Select(a => a.Login).Where(l => !string.IsNullOrWhiteSpace(l)).Distinct(StringComparer.OrdinalIgnoreCase))
             text = Regex.Replace(text, @"(?<![\w])" + Regex.Escape(login) + @"(?![\w])", "•••", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -126,6 +127,25 @@ public partial class MainWindow
 
     /// <summary>After Hide logins changes, or a new home IP or account list is known.</summary>
     void RemaskLog() { foreach (var e in _log) MaskLog(e); }
+
+    // Audit 29 Nov. (C4): every home IP known while the app is open, so a line with the home IP from before a change stays •••
+    // after it (only the two now were masked). Kept in memory only, never saved.
+    HashSet<string> _homeIpsSeen;
+
+    /// <summary>Adds the home IPs known now (the saved one and the one measured) to those the Log hides.</summary>
+    void NoteHomeIps()
+    {
+        _homeIpsSeen ??= new(StringComparer.Ordinal);
+        if (!string.IsNullOrEmpty(_s?.LastHomeIp)) _homeIpsSeen.Add(_s.LastHomeIp);
+        if (!string.IsNullOrEmpty(_homePublic)) _homeIpsSeen.Add(_homePublic);
+    }
+
+    /// <summary>The home IPs that Save bug report leaves out: the ones now and every one before them while the app is open.</summary>
+    string[] HomeIpsToHide()
+    {
+        NoteHomeIps();
+        return _homeIpsSeen.ToArray();
+    }
 
     void SideStatus_Click(object sender, MouseButtonEventArgs e) => NavNet.IsChecked = true;
     void Min_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

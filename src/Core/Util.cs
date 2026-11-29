@@ -212,13 +212,20 @@ public static class Store
 
     static readonly object SaveLock = new();
 
+    // Audit 29 Nov. (S1): saves skipped on this thread because the file couldn't be read at start, so a caller that must know
+    // (the usage stats switch) can tell a skipped save from a written one without every other caller getting an exception.
+    [ThreadStatic] static int _held;
+
+    /// <summary>How many saves on this thread were skipped for a file that couldn't be read at start. Compare before and after a save.</summary>
+    public static int HeldSaves => _held;
+
     /// <summary>Writes to a .tmp file flushed to the disk, then swaps it in and keeps the file before as .prev, so a power
     /// loss leaves either the old or the new file, never an empty one.</summary>
     public static void Save<T>(string path, T value)
     {
         lock (SaveLock)
         {
-            lock (Unreadable) if (Unreadable.Contains(path)) return;
+            lock (Unreadable) if (Unreadable.Contains(path)) { _held++; return; }
             var tmp = path + AppIds.Files.TmpSuffix;
             foreach (var f in new[] { path, tmp, path + ".prev" }) Paths.NoLink(f);
             var bytes = new UTF8Encoding(false).GetBytes(JsonSerializer.Serialize(value, Opt));
@@ -431,14 +438,23 @@ public static class Log
             System.Globalization.DateTimeStyles.None, out var t) ? t : null;
     }
 
-    /// <summary>Settings > Delete log files: the file and its .old, and the crash file.</summary>
-    public static int DeleteFiles()
+    /// <summary>
+    /// Settings > Delete log files: the file and its .old, and the crash file. Audit 29 Nov. (S5): also the names of the ones still
+    /// there afterwards (open in another program, no access), so the app never says they were deleted while one is left.
+    /// <paramref name="dir"/>: SRT_Dados (null), or a folder of the tests.
+    /// </summary>
+    public static (int Deleted, List<string> Left) DeleteFiles(string dir = null)
     {
         var n = 0;
+        var left = new List<string>();
         lock (Lock)
             foreach (var f in new[] { "registo.log", "registo.log.old", "crash.txt" })
-                try { var p = Paths.NoLink(Paths.File(f)); if (System.IO.File.Exists(p)) { System.IO.File.Delete(p); n++; } } catch { }
-        return n;
+            {
+                var p = dir == null ? Paths.File(f) : Path.Combine(dir, f);
+                try { p = Paths.NoLink(p); if (System.IO.File.Exists(p)) { System.IO.File.Delete(p); n++; } } catch { }
+                try { if (System.IO.File.Exists(p)) left.Add(f); } catch { left.Add(f); }
+            }
+        return (n, left);
     }
 }
 

@@ -46,7 +46,7 @@ DNS: names like `ipwho.is` are looked up by Windows' normal DNS, which is your h
 ## What stays on your PC
 
 Everything is in `SRT_Dados` next to the exe, a folder only admins can change:
-- settings, servers, accounts list, ban marks, flags, logs (they hold your home IP, Steam names and servers; Settings > Delete log files removes them);
+- settings, servers, accounts list, ban marks, flags, logs (they hold your home IP, Steam names and servers; Settings > Delete log files removes them, and names any file another program keeps open so you can try again);
 - the Steam Web API key, encrypted with Windows DPAPI for your Windows user;
 - Profiles sign-ins: a Steam sign-in token per account (never the password), encrypted with DPAPI, in a folder only Administrators and SYSTEM can open, so a program of yours without admin rights can't read it;
 - config backups and snapshots.

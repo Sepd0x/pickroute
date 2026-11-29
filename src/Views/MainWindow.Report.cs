@@ -11,10 +11,19 @@ public partial class MainWindow
     async void DeleteLogs_Click(object sender, RoutedEventArgs e)
     {
         if (!await Ask(Loc.T("Delete log files"), Loc.T("Deletes registo.log, its older copy and crash.txt from SRT_Dados. They hold your home IP, Steam names and servers. Save bug report won't have them afterwards."), Loc.T("Delete"))) return;
-        var n = Log.DeleteFiles();
+        var (n, left) = Log.DeleteFiles();
         LogClear_Click(sender, e);
-        Toast(n > 0 ? Loc.T("Log files deleted.") : Loc.T("There were no log files."), true);
+        var (text, ok) = DeleteLogsResult(n, left);
+        Toast(text, ok ? Tone.Ok : Tone.Error);
     }
+
+    /// <summary>
+    /// What Delete log files says (audit 29 Nov., S5): a file still there is named, never "deleted", and clicking again tries again.
+    /// </summary>
+    public static (string Text, bool Ok) DeleteLogsResult(int deleted, IReadOnlyCollection<string> left) =>
+        left.Count > 0 ? (Loc.F("Couldn't delete {0}. Close any program that has it open, then click Delete log files again.", string.Join(", ", left)), false)
+        : deleted > 0 ? (Loc.T("Log files deleted."), true)
+        : (Loc.T("There were no log files."), true);
 
     async void ExportReport_Click(object sender, RoutedEventArgs e)
     {
@@ -30,7 +39,7 @@ public partial class MainWindow
             var json = JsonSerializer.Serialize(copy, new JsonSerializerOptions { WriteIndented = true });
             var steamDir = Steam.InstallDir();
             var console = Cs2ConsoleLog();
-            var hide = new[] { _s.LastHomeIp, _homePublic };
+            var hide = HomeIpsToHide();   // C4: also a home IP from before a change this session (the Log's lines have it)
             var personal = PersonalWords().Where(w => w != _homeInfo?.Country && w != _egressInfo?.Country).ToList();   // the country helps a bug report
             var path = await Task.Run(() => Report.Export(now, json, steamDir, console, hide, personal: personal));
             Log.Ok("Bug report saved: " + path);
