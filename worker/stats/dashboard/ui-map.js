@@ -6,7 +6,9 @@
 // beta.12 (ROWS linhas da janela de H píxeis, sem o scroll, contract.json grid). Nunca no mesmo mapa.
 'use strict';
 const UI = {
-  W: 1240, H: 800, X0: 104, COLS: 24, ROWS: 16, ROWPX: 40, PAGEROWS: 150,
+  // 1.1.1: STEPPX is contract.json anchor.stepPx, the step of a click beside a list row's first button (b cells, heatBtn). A click
+  // on a button goes on its box here by its id and which one it is (r, then more), whatever the height of the user's page.
+  W: 1240, H: 800, X0: 104, COLS: 24, ROWS: 16, ROWPX: 40, PAGEROWS: 150, STEPPX: 8,
   screens: [
     { id: 'connection', name: 'Connection', img: 'ui/connection.png', icon: 'shield',
       buttons: [
