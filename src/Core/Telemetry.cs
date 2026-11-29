@@ -351,15 +351,22 @@ public static class Telemetry
     /// cell starts with "s", so the Worker and the dashboard never mix it with the old window grid that beta.12 and before still send.
     /// </summary>
     public const double RowPx = 40;
+
+    /// <summary>
+    /// The side bar of today's window (MainWindow.xaml, SideColumn: 104 layout units; the zoom is taken off before, in HeatClick).
+    /// Second Codex audit, F7: the page grid started at 80, so a click at x = 96 on the side bar counted on the page's first
+    /// column. The dashboard's ui-map.js starts the grid at the same X0. <see cref="SideBar"/> stays the old window grid's.
+    /// </summary>
+    public const double PageSideBar = 104;
     public const int PageRows = 150;
 
     /// <summary>The cell ("s" col,row) of a click at x in a window w wide, <paramref name="docY"/> down the page (scroll included); null outside.</summary>
     public static string PageCell(double x, double docY, double w)
     {
-        if (w <= SideBar || x < SideBar || x >= w || docY < 0) return null;
+        if (w <= PageSideBar || x < PageSideBar || x >= w || docY < 0) return null;
         var r = (int)(docY / RowPx);
         if (r >= PageRows) return null;
-        var c = Math.Clamp((int)((x - SideBar) / (w - SideBar) * Cols), 0, Cols - 1);
+        var c = Math.Clamp((int)((x - PageSideBar) / (w - PageSideBar) * Cols), 0, Cols - 1);
         return $"s{c},{r}";
     }
 

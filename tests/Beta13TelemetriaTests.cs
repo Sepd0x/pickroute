@@ -111,7 +111,8 @@ static class Beta13TelemetriaTests
     /// </summary>
     static void Mapa(Action<string, bool, string> check, string repo)
     {
-        check("Mapa novo: o canto de cima à esquerda da página é s0,0", Telemetry.PageCell(80, 0, 1240) == "s0,0", Telemetry.PageCell(80, 0, 1240));
+        // 29 nov. (F7 da segunda auditoria do Codex): a página começa na coluna de 104 da janela, não aos 80
+        check("Mapa novo: o canto de cima à esquerda da página é s0,0", Telemetry.PageCell(104, 0, 1240) == "s0,0", Telemetry.PageCell(104, 0, 1240));
         check("Mapa novo: a coluna é a mesma da grelha antiga (24 à direita da barra lateral)",
             Telemetry.PageCell(1239.9, 10, 1240) == "s23,0" && Telemetry.PageCell(163, 238, 1240) == "s1,5", Telemetry.PageCell(163, 238, 1240));
         check("Mapa novo: a barra lateral, fora da janela e abaixo das 150 linhas não contam",

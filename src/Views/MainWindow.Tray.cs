@@ -105,8 +105,8 @@ public partial class MainWindow
     /// The region line of the menu: the page's title line once Valve's list is here, before it "Loading regions…" or "Couldn't
     /// load the regions", as the page says.
     /// </summary>
-    public static string TrayRegionLine(int total, int off, bool failed, bool noGame, bool loading) =>
-        total > 0 ? RegionsTitle(total - off, total, failed, noGame) : loading ? Loc.T("Loading regions…") : Loc.T("Couldn't load the regions");
+    public static string TrayRegionLine(int total, int off, bool failed, bool noGame, bool loading, bool oldRule = false) =>
+        total > 0 ? RegionsTitle(total - off, total, failed, noGame, oldRule) : loading ? Loc.T("Loading regions…") : Loc.T("Couldn't load the regions");
 
     /// <summary>Built each time the menu opens, from the state of that moment. The state lines have no command, so they are greyed.</summary>
     public static List<Tray.Item> TrayItems(string state, bool on, bool phone, Action<string> command, string quick = "New IP + next account", bool phoneKnown = true,
@@ -127,7 +127,7 @@ public partial class MainWindow
         if (st == null) return null;
         var off = st.Rows.Count(r => !r.Allowed);
         var hasList = st.Infos != null;
-        return new TrayRegions(TrayRegionLine(st.Rows.Count, off, st.Error != null, st.NoGame, st.Loading || !_regionRulesReady && !_demo),
+        return new TrayRegions(TrayRegionLine(st.Rows.Count, off, st.Error != null, st.NoGame, st.Loading || !_regionRulesReady && !_demo, st.OldRule),
             hasList, hasList ? ContinentOf(st) : null, (st.Settings.RegionPresets ?? new()).Where(p => p != null).ToList(),
             AllowAllEnabled(hasList, false, st.Settings.BlockedRegions.Count, st.RuleOn));
     }

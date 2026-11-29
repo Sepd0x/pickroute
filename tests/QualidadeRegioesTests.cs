@@ -123,7 +123,8 @@ static class QualidadeRegioesTests
                 && Src("Views", "RegionDial.cs").Contains("if (r.Quality != null)") && Src("Views", "RegionDial.cs").Contains("nameof(RegionItem.Quality)"), "");
             // pacote V (28 nov.): os números de outro caminho ficam na página marcados como antigos (já não saem), e o Closest 3 não os usa
             check("D: um teste noutro caminho (proteção ligada ou desligada) fica marcado como antigo e o Closest 3 não o usa", Src("Views", "MainWindow.Regions.cs") is var rg
-                && !rg.Contains("r.PingMs = -2; r.Quality = null;") && rg.Contains("StaleText(PingsStale(pinged, state.PingedHome, PingedOnHome))") && rg.Contains("if (Stale()) { Toast("), "");
+                && !rg.Contains("r.PingMs = -2; r.Quality = null;") && rg.Contains("StaleText(RoundStale(state))")
+                && rg.Contains("bool RoundStale(RegionGameState s) => PingsStale(AnyMeasured(s), s.PingedHome, PingedOnHome) ||") && rg.Contains("if (Stale()) { Toast("), "");
             var keys = new[] { "Test the connection", "Stop the test", "good", "fair", "weak", "no answer", " · testing {0} of {1}…", " · tested {0}{1} (ICMP, not the game's ping)",
                 "Test stopped: {0} of {1} regions tested.", "No answer to the ICMP echoes. Some relays don't answer them, so this doesn't mean the region is bad.",
                 "Average {0} ms · jitter {1} ms · {2}% loss, over {3} ICMP echoes. Not the game's own ping." };

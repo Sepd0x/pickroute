@@ -2476,6 +2476,7 @@
  "{0} of {1} regions answered.": "{0} de {1} regiões responderam.",
  "{0} of {1} regions picked, not blocked yet": "{0} de {1} regiões escolhidas, ainda sem bloqueio",
  "{0} of {1} regions picked: the Firewall rule didn't change": "{0} de {1} regiões escolhidas: a regra do firewall não mudou",
+ "Valve's list has none of the regions left on: the rule is still the previous list's": "A lista da Valve não tem nenhuma das regiões deixadas ligadas: a regra ainda é a da lista anterior",
  "{0} of {1} responded": "{0} de {1} responderam",
  "{0} of {1} ticked": "{0} de {1} marcadas",
  "{0} on {1}": "{0} em {1}",
