@@ -115,7 +115,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Null when the preset can't be used with today's list (nothing changed, said why); else what SetBlocked returned (third Codex
+    /// Null when the preset can't be used with today's list (nothing changed, said why); else what SetBlocked returned (third
     /// audit, R3: a set it refused was confirmed in the notification area as if applied).
     /// </summary>
     async Task<bool?> ApplyRegionPreset(RegionGameState state, RegionPreset preset, bool onStart)

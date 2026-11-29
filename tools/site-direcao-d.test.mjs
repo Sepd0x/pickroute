@@ -22,9 +22,9 @@ const PC = { viewport: { width: 1440, height: 900 } };
 
 let browser = null, server = null, origin = '', why = '';
 before(async () => {
-  const where = [process.env.PLAYWRIGHT, ROOT, 'C:/dev/puredeploy-site-v2'];
+  const where = [process.env.PLAYWRIGHT, ROOT];
   const g = spawnSync('npm root -g', { encoding: 'utf8', shell: true });
-  if (g.status === 0 && g.stdout.trim()) where.push(g.stdout.trim());
+  if (g.status === 0 && g.stdout.trim()) where.push(g.stdout.trim(), join(g.stdout.trim(), '@playwright', 'cli'));
   let chromium = null;
   for (const w of where.filter(Boolean)) {
     try { const m = await import(pathToFileURL(createRequire(join(resolve(w), 'x.js')).resolve('playwright')).href); chromium = m.chromium || m.default.chromium; break; } catch { /* not there */ }

@@ -259,7 +259,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Enter in a question answers yes, except on Cancel and on the X: there the button itself takes the key (27 nov., Codex C1:
+    /// Enter in a question answers yes, except on Cancel and on the X: there the button itself takes the key (27 nov., audit C1:
     /// Configs > Snapshots > Delete, Tab to the X and Enter deleted the snapshot).
     /// </summary>
     public static bool EnterConfirms(object focused, object cancel, object close) => focused != cancel && focused != close;

@@ -6,13 +6,13 @@ using System.Runtime.CompilerServices;
 using SRT;
 using SRT.Core;
 
-// 29 nov., a segunda auditoria do Codex (GPT-6.2 Astra) ao que mudou depois da primeira (ServerRouteToolCodex/CODEX-RELATORIO.md),
+// 29 nov., a segunda auditoria externa ao que mudou depois da primeira (rotas do Guard, regra das regiões, bandeja, Ping under),
 // um teste por achado, cada um falhava antes da correção: F1 o Guard desligado só apaga as rotas do owned.json; F2 a limpeza só se
 // dá por feita com a tabela lida e as rotas fora; F3 a regra nunca deixa a última região permitida sem relays; F4 a página e a
 // bandeja dizem que a regra é a da lista anterior; F5 o Ping under recusa números de outra ligação; F6 um segundo Closest 3 da
 // bandeja espera a medição do primeiro; F7 o mapa de cliques começa nos 104 da barra lateral.
 // Os campos novos leem-se por reflexão, para o ficheiro compilar também no código de antes (e aí falhar).
-static class Astra2Tests
+static class RotasRegioesTests
 {
     const BindingFlags Inst = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
     static string Repo(params string[] p) => File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo() }.Concat(p).ToArray())).Replace("\r\n", "\n");
@@ -32,12 +32,12 @@ static class Astra2Tests
         t.SetApartmentState(ApartmentState.STA);
         t.Start();
         t.Join();
-        check("Astra 2: os cenários da janela correram até ao fim", error == null, error?.ToString() ?? "");
+        check("Rotas e regiões: os cenários da janela correram até ao fim", error == null, error?.ToString() ?? "");
     }
 
     static string OwnedFile(params string[] routes)
     {
-        var dir = Path.Combine(Path.GetTempPath(), "srt-astra2-" + Guid.NewGuid().ToString("N")[..8]);
+        var dir = Path.Combine(Path.GetTempPath(), "srt-rotas-" + Guid.NewGuid().ToString("N")[..8]);
         Untangle12Tests.OwnedDir(dir);
         var file = Path.Combine(dir, "owned.json");
         Store.Save(file, new Guard.OwnedState { Routes = routes.ToList(), MetricIf = -1, Boot = DateTime.UtcNow.AddMilliseconds(-Environment.TickCount64) });

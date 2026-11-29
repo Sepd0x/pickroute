@@ -74,7 +74,7 @@ public partial class MainWindow
 
     /// <summary>
     /// The line saying where the list and the pings come from gets only the room the header has left, so Refresh stays in the window
-    /// (27 nov., Codex C25: in Spanish at 1080p and 200 % Refresh ended 126 px past the window's edge).
+    /// (27 nov., audit C25: in Spanish at 1080p and 200 % Refresh ended 126 px past the window's edge).
     /// </summary>
     void RegionDialRoom_SizeChanged(object sender, SizeChangedEventArgs e)
     {
@@ -196,7 +196,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// What a shortcut leaves off in today's list: every region but the ones it kept on. With none of them left (third Codex audit,
+    /// What a shortcut leaves off in today's list: every region but the ones it kept on. With none of them left (third audit,
     /// R1 on the live shortcut), every region: the cities Valve added since stay off instead of being the only ones on, and
     /// ApplyRegions keeps the previous list's rule and says so (D5) until you pick again.
     /// </summary>
@@ -353,7 +353,7 @@ public partial class MainWindow
         if (measureFirst && (state.Pinging || Stale() || !state.Rows.Any(r => r.PingMs >= 0)))
         {
             var picks = state.Picks;
-            // Second Codex audit, F6: a second Closest 3 while the first one measures waits for that round (the first then sees a
+            // Second audit, F6: a second Closest 3 while the first one measures waits for that round (the first then sees a
             // later pick and changes nothing), instead of finding no numbers and asking to measure
             if (state.Pinging) await state.PingDone;
             else await PingRegions(quiet: true, state);
@@ -362,7 +362,7 @@ public partial class MainWindow
                 Log.Info("Regions: Closest 3 from the notification area menu changed nothing: a later pick in the menu came while it measured.");
                 return false;
             }
-            // Third Codex audit, C3: a pick on the page (Only this region, Allow all, a switch, a preset) also came later
+            // Third audit, C3: a pick on the page (Only this region, Allow all, a switch, a preset) also came later
             if (LaterPick(picks, state.Picks))
             {
                 Log.Info("Regions: Closest 3 from the notification area menu changed nothing: regions were picked on the page while it measured.");
@@ -508,7 +508,7 @@ public partial class MainWindow
     bool RoundStale(RegionGameState s) => PingsStale(AnyMeasured(s), s.PingedHome, PingedOnHome) || OtherLink(AnyMeasured(s), s.PingedVia, Guard.KeyOf(PingVia));
 
     /// <summary>
-    /// Second Codex audit, F5: the round was measured on another connection than the one the ping leaves from now (another adapter
+    /// Second audit, F5: the round was measured on another connection than the one the ping leaves from now (another adapter
     /// or local IP: the phone as the only network, then the home Wi-Fi, both "without the phone"). Unknown on either side is not.
     /// </summary>
     public static bool OtherLink(bool anyPing, string pingedVia, string nowVia) => anyPing && pingedVia != null && nowVia != null && pingedVia != nowVia;
@@ -580,7 +580,7 @@ public partial class MainWindow
             {
                 Log.WarnOnce($"regions-all-off|{game.AppId}|{rev}", $"Regions: none of the regions left on for {game.Name} is in Valve's list any more (revision {rev}). "
                     + "The rule wasn't rewritten, because it would block every region and leave no match. Turn a region on, or press Allow all.");
-                // Second Codex audit, F4: the page and the menu say the rule in place is the previous list's, not "0 of 1"
+                // Second audit, F4: the page and the menu say the rule in place is the previous list's, not "0 of 1"
                 state.OldRule = state.RuleOn;
                 return;
             }
@@ -680,7 +680,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The 30 s check reads Valve's list again: every hour while regions are blocked or a shortcut keeps some on (third Codex audit,
+    /// The 30 s check reads Valve's list again: every hour while regions are blocked or a shortcut keeps some on (third audit,
     /// R2: Ping under with every region under the limit blocks none, and the cities Valve added later were never turned off), and
     /// 2 min after a startup preset that waits for the list.
     /// </summary>

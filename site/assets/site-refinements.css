@@ -1,4 +1,4 @@
-/* Session 3: page-wide reading and navigation. Keep the existing type and route. */
+/* Page-wide reading and navigation. Keep the existing type and route. */
 main :is(h1,h2,h3){text-wrap:balance}
 .top .brand span{line-height:1.15}
 

@@ -7,9 +7,9 @@ using System.Windows.Controls;
 using SRT;
 using SRT.Core;
 
-// 29 nov., terceira auditoria do Astra à 1.1.0 (ServerRouteToolCodex/CODEX-RELATORIO.md): S1, S5, S8, C4, C1 e S10, a parte da
+// 29 nov., terceira auditoria externa à 1.1.0: S1, S5, S8, C4, C1 e S10, a parte da
 // privacidade. Cada verificação falhava em f390e7f. O que é novo lê-se por reflexão, para o ficheiro compilar no código de antes.
-static class Astra3PrivacidadeTests
+static class PrivacidadeTests
 {
     const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
     static string Src(string rel) => File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", rel)).Replace("\r\n", "\n");
@@ -25,7 +25,7 @@ static class Astra3PrivacidadeTests
 
     public static void Run(Action<string, bool, string> check)
     {
-        var tmp = Path.Combine(Path.GetTempPath(), "srt-astra3p-" + Guid.NewGuid().ToString("N")[..8]);
+        var tmp = Path.Combine(Path.GetTempPath(), "srt-privacidade-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(tmp);
         try
         {
@@ -37,7 +37,7 @@ static class Astra3PrivacidadeTests
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
             t.Join();
-            check("Astra3 privacidade: os testes da janela correram até ao fim", error == null, error?.ToString() ?? "");
+            check("Privacidade: os testes da janela correram até ao fim", error == null, error?.ToString() ?? "");
             S10(check);
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
@@ -54,7 +54,7 @@ static class Astra3PrivacidadeTests
         session.StatsOff = true;
         var error = MainWindow.SwitchStats(true, () => Store.Save(path, session));
         var saved = Store.Peek<Settings>(path);
-        check("Astra3 S1: a escolha das estatísticas persistiu ou a interface recebeu a falha", saved.StatsOff || error != null,
+        check("Auditoria 3 S1: a escolha das estatísticas persistiu ou a interface recebeu a falha", saved.StatsOff || error != null,
             $"persistiu={saved.StatsOff}, erro comunicado={error != null}");
 
         // Um ficheiro que se lê continua a gravar sem erro (o caminho de sempre não muda)
@@ -63,7 +63,7 @@ static class Astra3PrivacidadeTests
         Store.Save(good, s);
         s.StatsOff = true;
         var ok = MainWindow.SwitchStats(true, () => Store.Save(good, s));
-        check("Astra3 S1: um settings.json normal grava e não dá erro", ok == null && Store.Peek<Settings>(good).StatsOff, ok?.Message ?? "");
+        check("Auditoria 3 S1: um settings.json normal grava e não dá erro", ok == null && Store.Peek<Settings>(good).StatsOff, ok?.Message ?? "");
     }
 
     /// <summary>S5: Delete log files diz quais ficaram, e nunca "apagados" com um ainda lá.</summary>
@@ -79,14 +79,14 @@ static class Astra3PrivacidadeTests
             result = m?.Invoke(null, new object?[] { dir });
         var left = result?.GetType().GetField("Item2")?.GetValue(result) as List<string>;
         var deleted = result?.GetType().GetField("Item1")?.GetValue(result) as int? ?? -1;
-        check("Astra3 S5: Delete log files diz o ficheiro que ficou", left != null && left.SequenceEqual(new[] { "registo.log" }) && deleted == 1
+        check("Auditoria 3 S5: Delete log files diz o ficheiro que ficou", left != null && left.SequenceEqual(new[] { "registo.log" }) && deleted == 1
             && !File.Exists(Path.Combine(dir, "crash.txt")), m == null ? "sem DeleteFiles(string)" : $"apagados={deleted}, ficaram={string.Join(",", left ?? new())}");
 
         var say = typeof(MainWindow).GetMethod("DeleteLogsResult", Any);
         var (text, ok) = say?.Invoke(null, new object[] { 1, new List<string> { "registo.log" } }) is ValueTuple<string, bool> r ? r : ("", true);
         var (allText, allOk) = say?.Invoke(null, new object[] { 3, new List<string>() }) is ValueTuple<string, bool> a ? a : ("", false);
-        check("Astra3 S5: com um ficheiro ainda lá, a mensagem é de erro e nomeia-o", !ok && text.Contains("registo.log") && text != Loc.T("Log files deleted."), text);
-        check("Astra3 S5: tudo apagado continua a dizer apagados", allOk && allText == Loc.T("Log files deleted."), allText);
+        check("Auditoria 3 S5: com um ficheiro ainda lá, a mensagem é de erro e nomeia-o", !ok && text.Contains("registo.log") && text != Loc.T("Log files deleted."), text);
+        check("Auditoria 3 S5: tudo apagado continua a dizer apagados", allOk && allText == Loc.T("Log files deleted."), allText);
         File.Delete(log);
     }
 
@@ -128,19 +128,19 @@ static class Astra3PrivacidadeTests
                 Call("SendLive");
                 lock (gate) whileHeld = sent.ToList();
             }
-            check("Astra3 S8: o servidor apagou, mas a app sabe que o ID novo não ficou gravado", forgot && unsaved && IdIn(tf) == oldId,
+            check("Auditoria 3 S8: o servidor apagou, mas a app sabe que o ID novo não ficou gravado", forgot && unsaved && IdIn(tf) == oldId,
                 $"apagado={forgot}, por gravar={unsaved}, ID no disco igual ao antigo={IdIn(tf) == oldId}");
-            check("Astra3 S8: com o ID novo por gravar não sai nenhum relatório", whileHeld.Count == 0, string.Join(",", whileHeld));
+            check("Auditoria 3 S8: com o ID novo por gravar não sai nenhum relatório", whileHeld.Count == 0, string.Join(",", whileHeld));
 
             lock (gate) sent.Clear();
             Call("SendLive");
             var unsavedAfter = typeof(Telemetry).GetProperty("IdUnsaved", Any)?.GetValue(null) is true;
             var newId = IdIn(tf);
-            check("Astra3 S8: quando o ficheiro se deixa escrever, o ID novo grava e os envios voltam", !unsavedAfter && newId != "" && newId != oldId && sent.Contains("/live"),
+            check("Auditoria 3 S8: quando o ficheiro se deixa escrever, o ID novo grava e os envios voltam", !unsavedAfter && newId != "" && newId != oldId && sent.Contains("/live"),
                 $"por gravar={unsavedAfter}, ID novo no disco={newId != oldId}, enviados={string.Join(",", sent)}");
 
             var ui = Body(Src("Views/MainWindow.Telemetry.cs"), "async void DeleteStats_Click");
-            check("Astra3 S8: Delete my stats avisa quando o ID novo não ficou gravado", ui.Contains("Telemetry.IdUnsaved") && ui.Contains("Tone.Warn"), "");
+            check("Auditoria 3 S8: Delete my stats avisa quando o ID novo não ficou gravado", ui.Contains("Telemetry.IdUnsaved") && ui.Contains("Tone.Warn"), "");
         }
         finally
         {
@@ -168,16 +168,16 @@ static class Astra3PrivacidadeTests
         box.SelectedIndex = 1;   // a escolha recusada
         var undo = typeof(MainWindow).GetMethod("UndoEgressPick", Any);
         undo?.Invoke(window, new object[] { adapters });
-        check("Astra3 C1: depois de recusar o hotspot, a lista mostra o adaptador guardado", undo != null && box.SelectedIndex == 0,
+        check("Auditoria 3 C1: depois de recusar o hotspot, a lista mostra o adaptador guardado", undo != null && box.SelectedIndex == 0,
             undo == null ? "sem UndoEgressPick" : $"índice mostrado={box.SelectedIndex}, esperado=0");
         settings.EgressAdapterId = "wifi-teste";
         box.SelectedIndex = 0;
         undo?.Invoke(window, new object[] { adapters });
-        check("Astra3 C1: com o hotspot guardado, a reposição mostra o hotspot", box.SelectedIndex == 1, $"índice={box.SelectedIndex}");
+        check("Auditoria 3 C1: com o hotspot guardado, a reposição mostra o hotspot", box.SelectedIndex == 1, $"índice={box.SelectedIndex}");
         settings.EgressAdapterId = null;
         var changed = Body(Src("Views/MainWindow.Protection.cs"), "async void EgressCombo_Changed");
         var refusals = changed.Split("UndoEgressPick(_last.Adapters);").Length - 1;
-        check("Astra3 C1: os dois caminhos de recusa (sem rede e Cancel) repõem a escolha", refusals == 2 && !changed.Contains("                FillEgressCombo(_last.Adapters);\n                return;"),
+        check("Auditoria 3 C1: os dois caminhos de recusa (sem rede e Cancel) repõem a escolha", refusals == 2 && !changed.Contains("                FillEgressCombo(_last.Adapters);\n                return;"),
             $"reposições={refusals}");
 
         // C4: mudar o IP de casa conserva a máscara das linhas anteriores, no ecrã, no Copy all e no relatório de erro
@@ -193,25 +193,25 @@ static class Astra3PrivacidadeTests
         Set("_homePublic", settings.LastHomeIp);
         Call("RemaskLog");
         var copy = MainWindow.LogCopyText(entries);
-        check("Astra3 C4: mudar o IP de casa conserva a máscara das linhas anteriores", before && !copy.Contains("192.0.2.7"),
+        check("Auditoria 3 C4: mudar o IP de casa conserva a máscara das linhas anteriores", before && !copy.Contains("192.0.2.7"),
             $"mascarado antes={before}, cópia={copy}");
         var newer = new LogEntry { Text = "Home IP 192.0.2.8" };
         entries.Add(newer);
         Call("RemaskLog");
-        check("Astra3 C4: o IP de casa novo também fica escondido", !(newer.Shown ?? newer.Text).Contains("192.0.2.8"), newer.Shown ?? "");
+        check("Auditoria 3 C4: o IP de casa novo também fica escondido", !(newer.Shown ?? newer.Text).Contains("192.0.2.8"), newer.Shown ?? "");
         var hide = Call("HomeIpsToHide") as string[];
-        check("Astra3 C4: o relatório de erro esconde também o IP de casa de antes", hide != null && hide.Contains("192.0.2.7") && hide.Contains("192.0.2.8"),
+        check("Auditoria 3 C4: o relatório de erro esconde também o IP de casa de antes", hide != null && hide.Contains("192.0.2.7") && hide.Contains("192.0.2.8"),
             hide == null ? "sem HomeIpsToHide" : string.Join(",", hide));
-        check("Astra3 C4: Save bug report usa essa lista", Body(Src("Views/MainWindow.Report.cs"), "async void ExportReport_Click").Contains("var hide = HomeIpsToHide();"), "");
+        check("Auditoria 3 C4: Save bug report usa essa lista", Body(Src("Views/MainWindow.Report.cs"), "async void ExportReport_Click").Contains("var hide = HomeIpsToHide();"), "");
         settings.StreamerMode = false;
         Call("RemaskLog");
-        check("Astra3 C4: com Hide usernames desligado o Log mostra tudo", entry.Shown == entry.Text, entry.Shown ?? "");
+        check("Auditoria 3 C4: com Hide usernames desligado o Log mostra tudo", entry.Shown == entry.Text, entry.Shown ?? "");
     }
 
     /// <summary>S10: remover a bandeira de um jogador seguido refaz What the app contacts, como desligar Follow.</summary>
     static void S10(Action<string, bool, string> check)
     {
         var remove = Body(Src("Views/MainWindow.Players.cs"), "void RemoveFlag(PlayerFlag f)");
-        check("Astra3 S10: remover uma bandeira seguida atualiza What the app contacts", remove.Contains("ShowContacts();"), remove.Length == 0 ? "sem RemoveFlag" : "");
+        check("Auditoria 3 S10: remover uma bandeira seguida atualiza What the app contacts", remove.Contains("ShowContacts();"), remove.Length == 0 ? "sem RemoveFlag" : "");
     }
 }

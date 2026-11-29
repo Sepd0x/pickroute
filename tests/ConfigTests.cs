@@ -207,7 +207,7 @@ static class ConfigTests
         if (Junction(bLink, prot, links))
         {
             var jb = new CfgBackup { SteamId = E, At = DateTime.Now, Files = new() { kL }, Dir = bLink };
-            // 27 nov. (segunda passagem do Codex, B7): o ficheiro do outro lado não conta como do backup, e o restauro diz que não repôs
+            // 27 nov. (segunda passagem da auditoria, B7): o ficheiro do outro lado não conta como do backup, e o restauro diz que não repôs
             var refused = false;
             try { store.Restore(jb, "j8b"); } catch (IOException) { refused = true; }
             check("Configs: backup em junção não é lido (e o restauro diz que não repôs)", refused && Get(ud, E, kL) == eKeys, Get(ud, E, kL) ?? "null");

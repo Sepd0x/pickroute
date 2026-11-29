@@ -180,7 +180,7 @@ public static class Loc
         if (d is HeaderedContentControl h && h.Header is string hs && !Bound(h, HeaderedContentControl.HeaderProperty)) { if (Changes(hs, out var ht)) h.Header = ht; }
         else if (d is HeaderedItemsControl hi && hi.Header is string his && !Bound(hi, HeaderedItemsControl.HeaderProperty) && Changes(his, out var hit)) hi.Header = hit;
         if (d is FrameworkElement fe && fe.ToolTip is string tt && !Bound(fe, FrameworkElement.ToolTipProperty) && Changes(tt, out var ttt)) fe.ToolTip = ttt;
-        // 27 nov. (Codex C13): the name a screen reader reads, when the XAML writes it ("Find a setting" stayed English)
+        // 27 nov. (audit C13): the name a screen reader reads, when the XAML writes it ("Find a setting" stayed English)
         if (d is UIElement && System.Windows.Automation.AutomationProperties.GetName(d) is { Length: > 0 } an
             && !Bound(d, System.Windows.Automation.AutomationProperties.NameProperty) && Changes(an, out var ant)) System.Windows.Automation.AutomationProperties.SetName(d, ant);
         // the grey hint inside an empty box is its Tag (the style draws it)

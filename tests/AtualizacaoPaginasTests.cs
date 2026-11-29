@@ -8,12 +8,12 @@ using System.Text;
 using SRT;
 using SRT.Core;
 
-// 28 nov., a auditoria do Astra à 1.1.0 (ServerRouteToolCodex/CODEX-RELATORIO.md), os achados que o coordenador confirmou, um teste
+// 28 nov., uma auditoria externa à 1.1.0 (atualizações e páginas desligadas), os achados confirmados, um teste
 // cada: (1) a procura pelo Worker com o corpo lento cai no GitHub; (2) uma data no futuro não prende a procura automática; (4) a Servers
 // desligada não pergunta nada aos servidores; (5) a Configs desligada não copia nada e a fila espera; (6) sair da Regions para o teste
-// da ligação. O (3) fica como está (ver publish/plano-28nov/AUD-relatorio.md) e o teste prova a razão. E o D11 do Copy diagnostics.
-// Os cenários com a janela usam-na sem o construtor (que arrancaria o adb, a rede e a Firewall deste PC), como os testes do Astra.
-static class AuditoriaAstraTests
+// da ligação. O (3) fica como está e o teste prova a razão. E o D11 do Copy diagnostics.
+// Os cenários com a janela usam-na sem o construtor (que arrancaria o adb, a rede e a Firewall deste PC), como os outros testes da janela.
+static class AtualizacaoPaginasTests
 {
     const BindingFlags Inst = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
     static string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo(), "src" }.Concat(p).ToArray())).Replace("\r\n", "\n");

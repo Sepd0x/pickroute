@@ -120,7 +120,7 @@
     var r = col ? col.getBoundingClientRect() : null;
     var right = r && r.width ? r.left + r.width : Wd * .4;
     var land = innerHeight < 541;
-    // 9 Nov. (session 6b): the cover's scene comes down to the foot of the screen, the desk under the chapter bar (34 px, was 70)
+    // 9 Nov.: the cover's scene comes down to the foot of the screen, the desk under the chapter bar (34 px, was 70)
     return { box: [right + Math.max(24, Wd * .025), th + (land ? 8 : 18), Wd - Math.max(16, Wd * .02), Hh - (land ? 12 : shot === 0 ? 34 : 70)], bias: [.5, .5] };
   }
   // what the scene's labels must not sit under: the beat cards on screen and the pause button (css px of the canvas)
@@ -206,7 +206,7 @@
     // held upright, the ground under the cover's text stays plain; past the cover each beat has its own card
     if (tall()) { var cr = copies[0].getBoundingClientRect(), on0 = cr.bottom > 0; stage.style.setProperty('--vt', (on0 ? Math.max(0, cr.top / innerHeight * 100) : 100).toFixed(1) + '%'); stage.style.setProperty('--vb', (on0 ? Math.max(0, cr.bottom / innerHeight * 100) : 100).toFixed(1) + '%'); }
     // held upright, a beat's card goes once it has risen into the upper part of the screen, so the next card never stacks
-    // under a readable one and the route above is clear (6 Nov., the owner saw cards pile up between beats on a phone).
+    // under a readable one and the route above is clear (6 Nov.: cards piled up between beats on a phone).
     // It is readable or gone, with a short fade in the CSS (.beat .copy): until 25 Nov. its opacity followed its place,
     // 1 to 0 over a third of the screen, and most of the way between two beats its text sat at 30 to 50 % over the scene
     var T = tall(), th = topH(), av = H - th;
@@ -551,7 +551,7 @@
   var later = function () { var under = root.classList.contains('ld') || root.classList.contains('ldp'); setTimeout(function () { idle(start, { timeout: under ? 100 : 1200 }); }, FX && !under ? 900 : 0); };
   if (W.WorldScene) later(); else W.__worldReady = later;
 })();
-/* Android or iPhone, on a phone: a switch of two tabs over the two cards (6 Nov., the owner asked for it). It opens on the
+/* Android or iPhone, on a phone: a switch of two tabs over the two cards (6 Nov.). It opens on the
    iPhone for a visitor on iOS, on Android for everyone else. Arrows, Home and End move between the tabs. On a PC, or
    without JS, both cards show side by side as before (index.html, .ph-tabs and .duo.tabbed) */
 (function () {

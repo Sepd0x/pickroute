@@ -116,7 +116,7 @@ public static class Cs2LaunchOptions
     public static (int With, int Total)? Count(string userData) => CountAll(userData) is (int with, int total, _) ? (with, total) : null;
 
     /// <summary>The same, with how many files couldn't be read (in use, no permission): they are in Total, not in With.</summary>
-    /// <remarks>Reads every account's localconfig.vdf: call it off the UI thread (Codex audit 29 Nov, S9).</remarks>
+    /// <remarks>Reads every account's localconfig.vdf: call it off the UI thread (audit 29 Nov, S9).</remarks>
     public static (int With, int Total, int Unreadable)? CountAll(string userData)
     {
         try

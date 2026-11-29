@@ -398,8 +398,8 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Settings > Mobile data > Warn me after, in GB: 0 to 10000, "1,5" as "1.5", anything else 0 (27 nov., Codex C2: "NaN" was kept
-    /// as NaN, which settings.json can't hold, so every later save of the settings failed). Third Codex audit, S2: kept to the one
+    /// Settings > Mobile data > Warn me after, in GB: 0 to 10000, "1,5" as "1.5", anything else 0 (27 nov., audit C2: "NaN" was kept
+    /// as NaN, which settings.json can't hold, so every later save of the settings failed). Third audit, S2: kept to the one
     /// decimal the box shows ("0,04" showed 0, "off", while a warning at 0.04 GB was still on), and above 0 at least 0.1.
     /// </summary>
     public static double DataWarnGbOf(string text) =>

@@ -8,11 +8,11 @@ using System.Windows.Controls;
 using SRT;
 using SRT.Core;
 
-// 29 nov., terceira auditoria do Astra (Codex) à 1.1.0, área Accounts, Configs e Settings > Steam: S4 e S7 (Hide usernames deixava ver
+// 29 nov., terceira auditoria externa à 1.1.0, área Accounts, Configs e Settings > Steam: S4 e S7 (Hide usernames deixava ver
 // logins), S9 (Settings lia os localconfig.vdf de todas as contas no fio da UI), A2 (Configs lia as contas no fio da UI) e A5 (Refresh
 // deixava a conta ativa desatualizada). Cada verificação de uma correção falha no main de f390e7f; o que é novo lê-se por reflexão,
 // para o ficheiro compilar no código de antes.
-static class Astra3ContasTests
+static class ContasConfigsTests
 {
     const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
     const string Mask = "••••••••";
@@ -36,7 +36,7 @@ static class Astra3ContasTests
 
     public static void Run(Action<string, bool, string> check)
     {
-        var tmp = Path.Combine(Path.GetTempPath(), "srt-astra3-" + Guid.NewGuid().ToString("N")[..8]);
+        var tmp = Path.Combine(Path.GetTempPath(), "srt-contas-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(tmp);
         try
         {
@@ -45,7 +45,7 @@ static class Astra3ContasTests
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
             t.Join();
-            check("Astra3 contas: os testes da máscara dos logins correram até ao fim", error == null, error?.ToString() ?? "");
+            check("Contas: os testes da máscara dos logins correram até ao fim", error == null, error?.ToString() ?? "");
             Active(check);
             LaunchOptions(check, tmp);
             Configs(check, tmp);

@@ -1,5 +1,5 @@
 // What the docs and the site say about the app, held to what the code does (28 Nov. 2026): node --test tools/docs-facts.test.mjs
-// That day ChatGPT marked "usage stats on by default" as a weak point because the README said it three times, while the app asks
+// That day an AI assistant marked "usage stats on by default" as a weak point because the README said it three times, while the app asks
 // at the first start, with Send stats and Don't send, before anything is sent (src/App.xaml.cs, StatsGate). Fails when a text that people
 // or AIs read says the stats are on by default again, in any language of the site. No browser needed.
 import { test } from 'node:test';
@@ -137,7 +137,7 @@ test('docs facts: no text gives legitimate interest as the basis of the stats, i
   for (const f of ['README.md', 'docs/PRIVACY-AND-SECURITY.md', 'site/is-it-safe/index.html']) assert.match(read(f), /your consent \(GDPR art\. 6\(1\)\(a\)\)/, f);
 });
 
-// 28 Nov. 2026 (the owner's D2): with "ban" in the home's title, ChatGPT and Gemini refused or warned, and someone who only wants the
+// 28 Nov. 2026 (D2): with "ban" in the home's title, AI assistants refused or warned, and someone who only wants the
 // server picker didn't see it. The five home titles say the server picker first and the IP over mobile data next; the H1 and the
 // cs2-ip-ban guide stay.
 test('docs facts: the home titles say server picker first and never ban or bypass, in five languages', () => {

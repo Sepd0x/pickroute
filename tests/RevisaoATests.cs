@@ -63,8 +63,8 @@ static class RevisaoATests
               && !MainWindow.TurnOffAsk(false).Contains("CS2 is open") && settings.Contains("TurnOffAsk(!_demo && Steam.Cs2Running)"), "");
 
         // A4: proteção desligada, a caixa do IP não escreve o IP de casa nem "phone ready" sem confiança
-        check("Revisão A4: proteção desligada, IP sem confiança não aparece nem diz 'ready'", !MainWindow.OffEgressLine("85.1.1.1", ready: false).Contains("85.1.1.1")
-              && !MainWindow.OffEgressLine("85.1.1.1", ready: false).Contains("ready") && MainWindow.OffEgressLine("85.1.1.1", ready: true).Contains("phone ready: 85.1.1.1"), "");
+        check("Revisão A4: proteção desligada, IP sem confiança não aparece nem diz 'ready'", !MainWindow.OffEgressLine("198.51.100.85", ready: false).Contains("198.51.100.85")
+              && !MainWindow.OffEgressLine("198.51.100.85", ready: false).Contains("ready") && MainWindow.OffEgressLine("198.51.100.85", ready: true).Contains("phone ready: 198.51.100.85"), "");
         check("Revisão A4: a caixa usa a mesma confiança que o Status", prot.Contains("OffEgressLine(_egressPublic, PhoneReadyOff(_last))") && prot.Contains("var phoneReady = PhoneReadyOff(rep);"), "");
 
         // A6: frases que diziam "blocked" ou "servers see it" com a proteção desligada

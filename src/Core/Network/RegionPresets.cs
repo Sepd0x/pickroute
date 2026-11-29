@@ -47,7 +47,7 @@ public static class RegionPresets
     {
         if (regions is not { Count: > 0 }) return null;
         var known = regions.Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
-        // Third Codex audit, R1: a shortcut's preset ("Madrid only") whose regions all left Valve's list changes nothing. Its saved
+        // Third audit, R1: a shortcut's preset ("Madrid only") whose regions all left Valve's list changes nothing. Its saved
         // block list only knows the cities of that day, so the cities Valve added since would have been turned on.
         if (preset.Keep is { Count: > 0 })
             return Regions.KeepOnly(regions, preset.Keep) is { } shortcut ? (shortcut, preset.Keep) : null;

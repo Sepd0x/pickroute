@@ -89,7 +89,7 @@ public static class Shortcuts
 
     /// <summary>
     /// The link may be written: there is none yet, or it opens a program in the app's own folder (a link of ours to an older exe).
-    /// Second Codex pass, B3 (27 nov.): a Pickroute.lnk that opens another program, or one that can't be read, is someone else's and
+    /// Second audit pass, B3 (27 nov.): a Pickroute.lnk that opens another program, or one that can't be read, is someone else's and
     /// stays as it is. It is never replaced, so Remove (which only takes links that open the app) never takes it either.
     /// </summary>
     public static bool Ours(string link, string exe)

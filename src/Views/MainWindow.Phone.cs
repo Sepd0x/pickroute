@@ -34,7 +34,7 @@ public partial class MainWindow
 
     /// <summary>
     /// An iPhone is on the cable right now: Apple on USB or Apple's tethering adapter, seen in this session. The protection decision
-    /// (MobileUnconfirmedNow) uses this and not the saved kind (second Codex pass, A1, 27 nov.): an Android plugged in after an
+    /// (MobileUnconfirmedNow) uses this and not the saved kind (second audit pass, A1, 27 nov.): an Android plugged in after an
     /// iPhone, that the USB scan can't name, must not pass for the iPhone that was there before.
     /// </summary>
     bool _appleOnUsb;

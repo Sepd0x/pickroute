@@ -93,7 +93,7 @@ public partial class MainWindow
     void ShowLogSummary()
     {
         if (LogSummary == null) return;
-        // 27 nov. (Codex C8): the filtered count follows every change of the Log (Clear, new lines), not only a change of the filter
+        // 27 nov. (audit C8): the filtered count follows every change of the Log (Clear, new lines), not only a change of the filter
         var filtered = _logView?.Filter != null;
         LogCount.Text = LogCountText(filtered, filtered ? _logView.Cast<object>().Count() : 0, _log.Count);
         LogSummary.Text = LogSummaryText(_log.Count, _log.Count(l => l.Level == LogLevel.Warn), _log.Count(l => l.Level == LogLevel.Error));
@@ -257,10 +257,10 @@ public partial class MainWindow
     /// <summary>
     /// The sidebar's rows for its height (27 nov.: on a 1366x768 laptop at 125 % the window is 576 tall, under the 660 the sidebar
     /// was drawn for, and Profiles went under Log). 66 px rows and 24 px under the logo while they fit; else the gap goes to 8 and
-    /// the eight rows share what is left, down to 44 px (27 nov., Codex C5: 48 left Profiles 9 px under Log at 1080p and 200 % with
+    /// the eight rows share what is left, down to 44 px (27 nov., audit C5: 48 left Profiles 9 px under Log at 1080p and 200 % with
     /// Update showing; NavTileFit keeps the icon and the name inside a 44 px row). 74 = the margins and the logo, 25 = the space over
     /// the version and the version.
-    /// <paramref name="update"/>: the height the Update button takes over the version while it shows (second Codex pass, B6: at 574 it
+    /// <paramref name="update"/>: the height the Update button takes over the version while it shows (second audit pass, B6: at 574 it
     /// pushed Profiles under Log again).
     /// </summary>
     public static (double Row, double Gap) NavFit(double side, double update = 0)

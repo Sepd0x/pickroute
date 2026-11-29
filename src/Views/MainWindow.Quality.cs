@@ -121,7 +121,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// What the toast says when the mode comes back (27 nov., Codex C28: it said "Whole PC is back on" for Whole PC while CS2 is open,
+    /// What the toast says when the mode comes back (27 nov., audit C28: it said "Whole PC is back on" for Whole PC while CS2 is open,
     /// which with CS2 closed still sends only the game's servers through the phone until CS2 opens).
     /// </summary>
     public static string WholePcBackText(string back) => back == "all"

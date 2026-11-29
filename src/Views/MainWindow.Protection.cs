@@ -1108,7 +1108,7 @@ public partial class MainWindow
         hasHome == false && exit is { IsPhone: true, IsWifi: false } && !iphone && !PhoneUsb.IsIphone(exit) && !adbReady && !homeIpFromHome;
 
     // The phone's adapter whether trusted or not (Exit): once blocked for this, the report has no Egress, only the Candidate.
-    // Only an iPhone on the cable now counts (_appleOnUsb), never the kind saved from an earlier session (second Codex pass, A1).
+    // Only an iPhone on the cable now counts (_appleOnUsb), never the kind saved from an earlier session (second audit pass, A1).
     bool MobileUnconfirmedNow(GuardReport rep) =>
         MobileUnconfirmed(rep?.HasHome, PhoneLink.Exit(rep), _appleOnUsb, _phone?.Ready == true, _s.LastHomeIp != null && _s.LastHomeIpFromHome);
 
@@ -1126,7 +1126,7 @@ public partial class MainWindow
     bool _unconfirmedSaid;
 
     /// <summary>The phone's IP is the home IP. With protection off nothing is blocked: the Log says what to do before turning it on.
-    /// Audit 26 nov. (A14): the IP is the home IP, so the Log gets it masked (82.154.•••.•••). A bug report only hides the home IPs
+    /// Audit 26 nov. (A14): the IP is the home IP, so the Log gets it masked (203.0.•••.•••). A bug report only hides the home IPs
     /// known when it is made, so a line from before the provider changed it would carry the old one whole.</summary>
     public static string SameIpText(string ip, bool unprotected) => unprotected
         ? $"The phone's IP ({Fmt.MaskIp(ip)}) is the same as your home IP: it is sharing your Wi-Fi. Turn off the phone's Wi-Fi before you turn on protection."

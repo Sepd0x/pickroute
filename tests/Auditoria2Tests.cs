@@ -11,7 +11,7 @@ using SRT.Core;
 // de ban ficam); E3 a Profiles desligada só lembra as contas novas; E4 desligar o telemóvel para o servidor do adb; E5 a espera por vaga
 // não pergunta com a Servers desligada; E6 a bandeja diz o que a página diz com a Firewall desligada; E10 a lista dos contactos cobre os
 // redirects; D5 sem regra que bloqueia todas as regiões; D15 a lista diz steamcommunity.com com um jogador seguido.
-// Os cenários com a janela usam-na sem o construtor (que arrancaria o adb, a rede e a Firewall deste PC), como a AuditoriaAstraTests.
+// Os cenários com a janela usam-na sem o construtor (que arrancaria o adb, a rede e a Firewall deste PC), como a AtualizacaoPaginasTests.
 static class Auditoria2Tests
 {
     const BindingFlags Inst = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;

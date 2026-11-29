@@ -1,5 +1,5 @@
 // The links from the docs to the code (28 Nov. 2026): node --test tools/readme-code-links.test.mjs
-// ChatGPT looked for the region block in src/Core/Firewall.cs and src/Core/Regions.cs, never reached src/Core/Network/, and wrote
+// An AI assistant looked for the region block in src/Core/Firewall.cs and src/Core/Regions.cs, never reached src/Core/Network/, and wrote
 // that this part "is based on the author's docs". README.md > Where it is in the code, the region guide (Check it in the code, in
 // every language) and site/llms.txt now say where each promise is kept. Fails when a linked file isn't in the repo, when a function
 // named next to it isn't declared in that file, or when the three stop saying the same. No browser, no network.

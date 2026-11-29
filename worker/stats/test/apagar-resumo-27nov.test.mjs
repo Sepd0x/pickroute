@@ -1,4 +1,4 @@
-// 27 Nov. 2026 (second Codex pass, B1): a daily roll-up (src/roll.js) that read a day before Delete my stats (src/index.js forget)
+// 27 Nov. 2026 (second audit pass, B1): a daily roll-up (src/roll.js) that read a day before Delete my stats (src/index.js forget)
 // must not write that install's row back after the delete said it was done. Two normal operations on SQLite in memory: the delete
 // lands after the roll-up read the day and right before it writes its first slice.
 import { test } from 'node:test';

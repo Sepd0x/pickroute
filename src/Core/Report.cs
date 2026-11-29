@@ -21,7 +21,7 @@ public static class Report
     /// <summary>The Wi-Fi names in the app's Log lines, as (hidden).</summary>
     public static string HideSsids(string text) => SsidInLine.Replace(text ?? "", "(hidden)");
 
-    // Second Codex pass, A14 (27 nov.): before 1.0.0 the Log wrote "The phone connection IP (x) is the same as your home IP" and
+    // Second audit pass, A14 (27 nov.): before 1.0.0 the Log wrote "The phone connection IP (x) is the same as your home IP" and
     // "The phone's IP (x) is the same as your home IP" with x whole. That x was the home IP then; after the provider changes it, it is
     // no longer among the IPs hidden at export, so every IPv4 address on a line that says it is the home IP is hidden too.
     static readonly Regex HomeIpLine = new(@"^.*\bsame as your home IP\b.*$", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.Multiline | RegexOptions.IgnoreCase);

@@ -34,7 +34,7 @@
 <script>(function(h){h.classList.add('js');var o=0;try{o=localStorage.getItem('cs2-fx')==='on'}catch(x){}if(!matchMedia('(prefers-reduced-motion: reduce)').matches)h.classList.add('fx');else if(o)h.classList.add('fx','fx-opt')})(document.documentElement)</script>
 <script>
 /* the loading screen: only with JS and WebGL. It stays until the 3D world has drawn its first frame (worldready: the scene built,
-   every shader program made, the screens and the fonts in), on a phone too. 9 Nov.: the owner saw it go before the scenes were
+   every shader program made, the screens and the fonts in), on a phone too. 9 Nov.: it went before the scenes were
    there; it went after 1.1 s on a phone and 6 s on a PC whatever the world was doing. The line (its own transform: a custom
    property on <html> made every step restyle the whole page) follows the real steps: the page, the fonts, the 3D script's bytes
    as they come in (__ldGet), then the world's own steps (worldprogress). It gives up only when nothing has moved for 12 s (a
@@ -228,7 +228,7 @@ main>*,footer{position:relative;z-index:1}
 .top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 80%,transparent);border-bottom:1px solid var(--line)}
 @supports (backdrop-filter:blur(1px)){.top{background:color-mix(in srgb,var(--bg) 66%,transparent);backdrop-filter:saturate(1.4) blur(18px)}}
 /* on a touch screen the header is the ground itself, a little see-through, without the blur: a phone redid an 18 px blur of the
-   moving 3D under it on every frame of a scroll (27 Nov., the owner felt the scroll lag on his S21) */
+   moving 3D under it on every frame of a scroll (27 Nov.: the scroll lagged on a real Android phone) */
 @media (pointer:coarse){.top{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}.pause{-webkit-backdrop-filter:none;backdrop-filter:none}}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;height:var(--top-h)}
 .prog{position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--t-top);transform-origin:0 50%;transform:scaleX(0);pointer-events:none}
@@ -783,7 +783,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
 .rail a{display:inline-flex;align-items:center;min-height:32px;color:var(--ink2);text-decoration:none;transition:color .3s}
 @media (hover:hover){.rail a:hover{color:var(--ink)}}
 .rail li.on a{color:var(--ink);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.5em;text-decoration-color:currentColor}
-/* 5 Nov.: a quiet round icon, not a labelled pill (the owner found the pill tacky). The text stays as the accessible name. */
+/* 5 Nov.: a quiet round icon, not a labelled pill (the pill looked tacky). The text stays as the accessible name. */
 .pause{position:fixed;right:max(var(--gutter),(100% - var(--max))/2);bottom:calc(2.3rem + 32px);z-index:5;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;gap:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--t-surface) 70%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink3);font-size:0;cursor:pointer;opacity:.7;transition:opacity .4s,visibility .4s,color .2s,background-color .2s,box-shadow .2s}
 .pause:focus-visible{opacity:1;color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink3)}@media (hover:hover){.pause:hover{opacity:1;color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink3)}}
 .pause::before{content:"";flex:none;width:8px;height:10px;border-inline:2.5px solid currentColor}
@@ -963,7 +963,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
   .js .pages .mk-key li::before{grid-row:2}
   .js .pages .mk-key li>span{grid-row:2}
 }
-/* Android or iPhone on a phone (6 Nov., the owner: a button, phone components): Android | iPhone switches the one card
+/* Android or iPhone on a phone (6 Nov.: a button, phone components): Android | iPhone switches the one card
    shown, iPhone first for a visitor on iOS (home.js). Both cards share one cell, so the box is the taller card's height
    and a switch fades without moving anything below. Without JS, or on a PC, both cards show as before */
 .ph-tabs{display:none}
@@ -1056,10 +1056,10 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
    centred; and "Send to PC" waits at the bottom, in thumb reach, from the app to the guides (the header's own
    Send to PC steps aside meanwhile). Reviewed the same night by a designer and a critic (publish/plano-1-0-0/24-site-telemovel.md) */
 .shelf-dots,.thumb{display:none}
-/* the footer's name sits in the middle of its line, at every width (the owner, 26 Nov.: it was left of a line that spans the page) */
+/* the footer's name sits in the middle of its line, at every width (26 Nov.: it was left of a line that spans the page) */
 .wordmark svg>use,.wordmark svg>g{transform:translateX(282px)}
 @media (max-width:759px){
-  /* 27 Nov. 2026, the phone made clean (the owner on his S21: cards of different heights, text squeezed into small boxes, things
+  /* 27 Nov. 2026, the phone made clean (on a real Android phone: cards of different heights, text squeezed into small boxes, things
      cut, the spacing of the 01s, the borders). One card for every shelf: 16 px corners, one hairline, 20 px inside. The cards of a
      shelf are all as tall as the tallest, with their parts on the same lines; the next card shows only its empty edge (16 px),
      never half a sentence; captions are in the text face, under their picture, never in a box */

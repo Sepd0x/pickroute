@@ -26,7 +26,7 @@ static class Rede15NovTests
     // A app dizia "Protected" e os servidores viam o IP de casa.
     static void SemCasaSemAdb(Action<string, bool, string> check)
     {
-        const string ip = "92.250.100.160";
+        const string ip = "203.0.113.160";
         check("Bloqueador 1: sem rede de casa, um IP de casa medido por uma ligação de casa compara (igual = bloqueia)",
             MainWindow.SameAsHome(ip, ip, hasHome: false, homeIpFromHome: true) && !MainWindow.SameAsHome(ip, "1.2.3.4", false, true), "");
         check("Bloqueador 1: o caso do iPhone de 9 nov. continua (um IP guardado antes, que pode ser o do telemóvel, não compara)",

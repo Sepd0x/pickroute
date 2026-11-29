@@ -58,7 +58,7 @@ public static partial class Steam
     }
 
     /// <summary>
-    /// loginusers.vdf's "timestamp", in seconds since 1970: 0 (unknown) when it isn't a number DateTimeOffset can hold (27 nov., Codex
+    /// loginusers.vdf's "timestamp", in seconds since 1970: 0 (unknown) when it isn't a number DateTimeOffset can hold (27 nov., audit
     /// C24: one in milliseconds, 1700000000000, made Accounts' default sort throw before the list showed).
     /// </summary>
     public static long UnixSeconds(string text) =>

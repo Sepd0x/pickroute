@@ -3,7 +3,7 @@ using SRT;
 using SRT.Core;
 
 // 10 nov.: a contagem da dashboard com os dados reais (sessão 9, publish/DASHBOARD-2026-11-10.md). Cada correção leva aqui o seu
-// teste, que falhava antes. P1 a P8 são os da auditoria de código (ServerRouteToolCodex/lab/reports/dashboard-audit-2026-11-10.md).
+// teste, que falhava antes. P1 a P8 são os da auditoria de código de 10 nov.
 static class Dashboard10NovTests
 {
     public static void Run(Action<string, bool, string> check)

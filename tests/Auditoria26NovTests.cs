@@ -8,7 +8,7 @@ using System.Windows.Threading;
 using SRT;
 using SRT.Core;
 
-// 26 nov.: a continuação da auditoria do Codex (áreas 7 a 11), achados confirmados no main, um teste por correção. Os relatórios estão
+// 26 nov.: a continuação da auditoria externa (áreas 7 a 11), achados confirmados no main, um teste por correção. Os relatórios estão
 // nas notas da sessão (auditoria-views.md, auditoria-xaml.md, auditoria-site-ci.md, auditoria-worker.md); os do Worker e do site têm
 // os seus testes em worker/stats/test/auditoria-w*.test.mjs e tools/site-auditoria-26nov.test.mjs.
 public sealed class FonteX : System.ComponentModel.INotifyPropertyChanged

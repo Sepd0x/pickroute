@@ -5,9 +5,9 @@ using System.Reflection;
 using SRT;
 using SRT.Core;
 
-// 29 nov., terceira auditoria do Astra à 1.1.0 (CODEX-RELATORIO.md), área Regions: R1, R2, R3, C3 e S2.
+// 29 nov., terceira auditoria externa à 1.1.0, área Regions: R1, R2, R3, C3 e S2.
 // O que é novo lê-se por reflexão e no código, para o ficheiro compilar também no main de antes (f390e7f) e aí falhar.
-static class Astra3RegioesTests
+static class RegioesAtalhosTests
 {
     static string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo(), "src" }.Concat(p).ToArray())).Replace("\r\n", "\n");
 

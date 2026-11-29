@@ -138,7 +138,7 @@ static class Correcoes27NoiteTests
         });
         Case("27 noite: o gancho dos nomes dos ícones arranca com o da tradução", () => Src("Program.cs").Contains("Loc.Hook();\n        IconNames.Hook();") || Src("Program.cs").Contains("Loc.Hook();\r\n        IconNames.Hook();"));
 
-        // Achados da terceira passagem do Codex (ServerRouteToolCodex/CODEX-RELATORIO.md, C1 a C8)
+        // Achados da terceira passagem da auditoria externa (C1 a C8)
         Case("27 noite C1: Enter no X ou no Cancel de uma pergunta não confirma (apagava a cópia de Configs)", () =>
         {
             object cancel = new object(), close = new object(), ok = new object(), input = new object();

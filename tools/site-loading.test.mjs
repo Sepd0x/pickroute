@@ -51,7 +51,7 @@ test('Loading: no timer ends it while the world is loading, and the 3D script it
 });
 
 async function findChromium() {
-  const where = [process.env.PLAYWRIGHT, ROOT, 'C:/dev/puredeploy-site-v2'];
+  const where = [process.env.PLAYWRIGHT, ROOT];
   const g = spawnSync('npm root -g', { encoding: 'utf8', shell: true });
   if (g.status === 0 && g.stdout.trim()) where.push(g.stdout.trim(), join(g.stdout.trim(), '@playwright', 'cli'));
   for (const w of where.filter(Boolean)) {

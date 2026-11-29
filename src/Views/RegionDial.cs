@@ -207,7 +207,7 @@ public sealed class RegionDial : FrameworkElement
                 var pen = new Pen(accent, th) { StartLineCap = PenLineCap.Flat, EndLineCap = PenLineCap.Round };
                 dc.DrawLine(pen, new Point(C + R0, C), new Point(C + R0 + Math.Max(0, len - th / 2.0), C));
                 // its piece of the arc, in the accent (blue to magenta round the dial until 26 Nov at night: gradients other than
-                // the window's top line read as AI slop)
+                // the window's top line looked cheap)
                 DrawSegment(dc, new Pen(accent, 2), 14);
             }
             else

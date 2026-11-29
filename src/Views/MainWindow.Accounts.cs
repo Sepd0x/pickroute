@@ -112,7 +112,7 @@ public partial class MainWindow
         var active = Steam.InUseSteamId();   // today's client leaves ActiveUser at 0: then loginusers.vdf says who
         var unknown = active != null && !_accounts.Any(a => a.SteamId == active) && !AccHiddenId(active);
         // While Refresh runs (it holds the list's items) the list is read again only after it, but who is logged in is still followed:
-        // a Refresh of 40 accounts takes over 40 s (Codex audit 29 Nov, A5: the old account stayed "In use" all that time)
+        // a Refresh of 40 accounts takes over 40 s (audit 29 Nov, A5: the old account stayed "In use" all that time)
         if (!_refreshingAcc && (written != _loginUsersAt || unknown || DateTime.Now - _loginUsersReadAt > TimeSpan.FromSeconds(30)))
         {
             List<LocalAccount> disk;
@@ -273,7 +273,7 @@ public partial class MainWindow
     public static int ReadyRank(AccountItem a) => a.HasVac || a.HasGameBan ? 3 : !a.InRotation ? 2 : a.InCooldown ? 1 : 0;
 
     /// <summary>
-    /// "No accounts yet" shows only when the list has nothing to show (27 nov., Codex C23: with the only account hidden and Show hidden
+    /// "No accounts yet" shows only when the list has nothing to show (27 nov., audit C23: with the only account hidden and Show hidden
     /// on, the account came back under the empty panel and its Add account button).
     /// </summary>
     public static bool AccEmptyShows(int accounts, bool showHidden, int hiddenShown) => accounts == 0 && !(showHidden && hiddenShown > 0);
@@ -767,7 +767,7 @@ public partial class MainWindow
         _s.SteamSilent = OptSilent.IsChecked == true;
         _s.SteamOffline = OptOffline.IsChecked == true;
         if (sender == OptStreamer) _s.StreamerMode = OptStreamer.IsChecked == true;   // the other options share this handler
-        ApplyHideLogins();   // the hidden accounts too (Codex audit 29 Nov, S4)
+        ApplyHideLogins();   // the hidden accounts too (audit 29 Nov, S4)
         SaveSettings();
     }
 }

@@ -92,7 +92,7 @@ static class Feedback9NovTests
     // "alertar se estiver a entrar de novo com um ip que ja fui ban e cortar mesmo com proteção off e on"
     static void IpBanido(Action<string, bool, string> check)
     {
-        var ban = new ServerBan { At = new DateTime(2026, 11, 8, 21, 0, 0), Name = "EXAMPLE.GG • Retakes #1", Ip = "85.240.10.20" };
+        var ban = new ServerBan { At = new DateTime(2026, 11, 8, 21, 0, 0), Name = "EXAMPLE.GG • Retakes #1", Ip = "192.0.2.20" };
         var bans = new Dictionary<string, ServerBan> { ["203.0.113.37:27015"] = ban };
         var servers = new List<(string, string, string)>
         {
@@ -100,27 +100,27 @@ static class Feedback9NovTests
             ("203.0.113.40:27016", "EXAMPLE.GG • Retakes #2", null),
             ("198.51.100.9:27015", "Outra comunidade", null),
         };
-        var targets = ServerBan.IpTargets(bans, servers, "85.240.10.20");
+        var targets = ServerBan.IpTargets(bans, servers, "192.0.2.20");
         check("9 nov.: com o IP banido, bloqueia esse servidor e os da mesma comunidade, não os outros",
             targets.Count == 2 && targets.Contains("203.0.113.37:27015") && targets.Contains("203.0.113.40:27016"), string.Join(", ", targets));
         check("9 nov.: com outro IP (Change IP) ou um ban sem IP (marcado à mão, antigo) não bloqueia nada",
-            ServerBan.IpTargets(bans, servers, "85.240.10.99").Count == 0 && ServerBan.IpTargets(bans, servers, null).Count == 0
-            && ServerBan.IpTargets(new Dictionary<string, ServerBan> { ["203.0.113.37:27015"] = new ServerBan { At = DateTime.Now, Name = "x" } }, servers, "85.240.10.20").Count == 0, "");
-        var acabado = new ServerBan { At = DateTime.Now.AddHours(-2), Ip = "85.240.10.20", Until = DateTime.Now.AddMinutes(-1) };
+            ServerBan.IpTargets(bans, servers, "192.0.2.99").Count == 0 && ServerBan.IpTargets(bans, servers, null).Count == 0
+            && ServerBan.IpTargets(new Dictionary<string, ServerBan> { ["203.0.113.37:27015"] = new ServerBan { At = DateTime.Now, Name = "x" } }, servers, "192.0.2.20").Count == 0, "");
+        var acabado = new ServerBan { At = DateTime.Now.AddHours(-2), Ip = "192.0.2.20", Until = DateTime.Now.AddMinutes(-1) };
         check("9 nov.: um ban com tempo que já acabou não bloqueia",
-            ServerBan.IpTargets(new Dictionary<string, ServerBan> { ["203.0.113.37:27015"] = acabado }, servers, "85.240.10.20").Count == 0, "");
+            ServerBan.IpTargets(new Dictionary<string, ServerBan> { ["203.0.113.37:27015"] = acabado }, servers, "192.0.2.20").Count == 0, "");
 
         var accs = new List<(string, IEnumerable<KeyValuePair<string, ServerBan>>)> { ("conta1", bans), ("conta2", null) };
-        var hit = ServerBan.IpBanFor(accs, "85.240.10.20", "203.0.113.40:27016", "EXAMPLE.GG • Retakes #2", null);
+        var hit = ServerBan.IpBanFor(accs, "192.0.2.20", "203.0.113.40:27016", "EXAMPLE.GG • Retakes #2", null);
         check("9 nov.: o Join vê o ban do IP de qualquer conta, também noutro servidor da comunidade",
-            hit is { Account: "conta1", Key: "203.0.113.37:27015" } && ServerBan.IpBanFor(accs, "85.240.10.99", "203.0.113.40:27016", "EXAMPLE.GG • Retakes #2", null) == null
-            && ServerBan.IpBanFor(accs, "85.240.10.20", "198.51.100.9:27015", "Outra comunidade", null) == null, "");
+            hit is { Account: "conta1", Key: "203.0.113.37:27015" } && ServerBan.IpBanFor(accs, "192.0.2.99", "203.0.113.40:27016", "EXAMPLE.GG • Retakes #2", null) == null
+            && ServerBan.IpBanFor(accs, "192.0.2.20", "198.51.100.9:27015", "Outra comunidade", null) == null, "");
 
         check("9 nov.: o IP que os servidores veem (proteção ligada: o do telemóvel; desligada: o de casa)",
-            MainWindow.ServersSee(onHome: false, pcOnPhone: false, "37.1.1.1", "85.240.10.20") == "37.1.1.1"
-            && MainWindow.ServersSee(onHome: false, pcOnPhone: false, null, "85.240.10.20") == null
-            && MainWindow.ServersSee(onHome: true, pcOnPhone: false, "37.1.1.1", "85.240.10.20") == "85.240.10.20"
-            && MainWindow.ServersSee(onHome: true, pcOnPhone: true, "37.1.1.1", "85.240.10.20") == "37.1.1.1", "");
+            MainWindow.ServersSee(onHome: false, pcOnPhone: false, "198.51.100.37", "192.0.2.20") == "198.51.100.37"
+            && MainWindow.ServersSee(onHome: false, pcOnPhone: false, null, "192.0.2.20") == null
+            && MainWindow.ServersSee(onHome: true, pcOnPhone: false, "198.51.100.37", "192.0.2.20") == "192.0.2.20"
+            && MainWindow.ServersSee(onHome: true, pcOnPhone: true, "198.51.100.37", "192.0.2.20") == "198.51.100.37", "");
 
         // 26 nov. (auditoria A4): uma regra por porta, só com os pares exatos
         var rules = Firewall.BannedIpRules(new[] { "203.0.113.37:27015", "203.0.113.40:27016", "203.0.113.37:27015", "lixo", "::1:27015" });
@@ -136,9 +136,9 @@ static class Feedback9NovTests
             && !Firewall.BlockLeft(new[] { Firewall.BannedIpRuleName }) && Firewall.Meaning(Firewall.BannedIpRuleName) != "From an older version"
             && Src("Core", "Network", "Guard.cs").Contains("Firewall.Remove(Firewall.BannedIpRuleName)"), "");
 
-        var text = MainWindow.IpBanText("Retakes #2", "85.240.10.20", "conta1", ban.At, onHome: false, noPhone: false);
+        var text = MainWindow.IpBanText("Retakes #2", "192.0.2.20", "conta1", ban.At, onHome: false, noPhone: false);
         check("9 nov.: o aviso diz o IP, quando, a conta e o que fazer (Change IP; proteção desligada: ligar)",
-            text.Contains("85.240.10.20") && text.Contains("conta1") && text.Contains("Change IP")
+            text.Contains("192.0.2.20") && text.Contains("conta1") && text.Contains("Change IP")
             && MainWindow.IpBanText("x", "1", "c", ban.At, onHome: true, noPhone: false).Contains("turn on protection")
             && MainWindow.IpBanText("x", "1", "c", ban.At, onHome: true, noPhone: true).Contains("No phone mode"), text);
 

@@ -42,7 +42,7 @@ public partial class MainWindow
         Cs2LaunchOptions.ApplyAll(SteamUserData, Paths.File("launch-options"), () => !Steam.Closed);
 
     /// <summary>
-    /// What Add to CS2's launch options now says. 27 nov. (Codex C21): with no account in Steam's userdata it said "Every account already
+    /// What Add to CS2's launch options now says. 27 nov. (audit C21): with no account in Steam's userdata it said "Every account already
     /// has them" while the Log said there was none.
     /// </summary>
     public static string LaunchOptsToast(int accounts, int added, int left) =>
@@ -80,7 +80,7 @@ public partial class MainWindow
     int _launchOptsAsk;
 
     /// <summary>
-    /// "3 of 4 accounts have it" under the button. Codex audit 29 Nov (S9): each visit to Settings read every account's
+    /// "3 of 4 accounts have it" under the button. Audit 29 Nov (S9): each visit to Settings read every account's
     /// localconfig.vdf on the UI thread (150 accounts, before the page answered); now off it, and the line comes when it is counted.
     /// </summary>
     void ShowLaunchOptions()

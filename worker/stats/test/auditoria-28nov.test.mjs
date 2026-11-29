@@ -1,4 +1,4 @@
-// 28 Nov. 2026, the Astra audit of 1.1.0 (ServerRouteToolCodex/CODEX-RELATORIO.md), point 7 and two of the counting block: no read of
+// 28 Nov. 2026, an external audit of 1.1.0, point 7 and two of the counting block: no read of
 // rows with an install ID goes past the kept days (keptFrom, RETAIN_DAYS), and the estimate is never below what is counted.
 // Made from the audit's own cases (publish/codex/worker-tests/auditoria-28.test.mjs), checked against the code here.
 import { test } from 'node:test';

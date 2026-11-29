@@ -160,7 +160,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
 .gw-pause[aria-pressed=true],.gw-pause.play{background:color-mix(in srgb,var(--t-accent) 16%,transparent);box-shadow:inset 0 0 0 1px var(--t-accent)}
 .no-gl .gw,.no-gl .groom,.no-gl .gw-ctl{display:none}
 /* on a phone the band shows its own picture (tools/guide-posters.mjs) until the live scene fades in over it (27 Nov.: it stayed
-   empty for 4 to 5 s on the owner's S21); on a PC the scene stands beside the text, where the ground is plain */
+   empty for 4 to 5 s on a real Android phone); on a PC the scene stands beside the text, where the ground is plain */
 .gw-poster{display:none}
 @media (max-width:999px){.gw-poster{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.gw canvas{position:relative}}
 @media (max-width:760px){.gw .wd-lab>div{padding:.4rem .55rem;width:max-content;max-width:min(11.5rem,46vw);white-space:normal}.gw .wd-lab b{font-size:.82rem}.gw .wd-lab span,.gw .wd-lab small{font-size:.8125rem}}
@@ -398,7 +398,7 @@ const star = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 // On a PC: the exe itself, with what you get under it. On a phone (a Windows app is no use there): copy this page's link for the PC.
 const download = (url) => `<div class="get-desk"><a class="btn" href="${EXE}">${icon}Download for Windows</a><p class="rel">${relLine}</p><p class="rel-ss">Windows may say "Windows protected your PC": click More info, then Run anyway. <a href="../is-it-safe/">Why it's safe</a></p></div>
           <div class="get-phone"><p class="get-note">It's a Windows app. Open this page on your PC:</p><div class="copyrow"><code class="url">${url.replace(/^https:\/\//, '').replace(/\/$/, '').split('/').map((p) => `<span class="nw">${p}</span>`).join('/<wbr>')}</code><button class="btn" type="button" data-share data-copy="${url}">Send to PC</button></div><a class="link" href="${EXE}">Download the .exe anyway</a></div>`;
-// 27 Nov. 2026: the app's languages are said here, in each page's own language, because the AIs could not tell (ChatGPT in
+// 27 Nov. 2026: the app's languages are said here, in each page's own language, because the AIs could not tell (one answering in
 // Turkish: "I could not confirm the app itself is in Turkish").
 const req = 'Windows 10/11 · Android or iPhone, by USB cable or hotspot · uses mobile data · admin · app in English, Português, Español, Русский, Türkçe';
 // The copy button and the screenshot viewer: the same code as the home page (between its /* shared */ marks).
@@ -452,7 +452,7 @@ const GALLERY = [
 const capFor = (s) => GALLERY.find(([n]) => n === s)[1];
 const shotFig = (s, cap = esc(capFor(s))) => `<figure class="shotfig"><a class="zoom" href="../img/${shotFile(s)}.png"><picture><source type="image/webp" srcset="../img/${shotFile(s)}.webp"><img src="../img/${shotFile(s)}.png" alt="${esc(shotAlt(s, SHOT_ALT[s]))}" width="1240" height="800" loading="lazy" decoding="async"></picture></a><figcaption>${cap}</figcaption></figure>`;
 
-// 28 Nov. 2026 (ChatGPT looked for the region block in src/Core/Firewall.cs and never found src/Core/Network/): what the app
+// 28 Nov. 2026 (an AI assistant looked for the region block in src/Core/Firewall.cs and never found src/Core/Network/): what the app
 // promises and the file and function that do it, the same rows as README.md > Where it is in the code and site/llms.txt
 // (tools/readme-code-links.test.mjs checks the three say the same and that each file and function exists).
 const inCode = (path, ...names) => `<a href="${REPO}/${path.includes('.') ? 'blob' : 'tree'}/main/${path}"><code>${path}</code></a>${names.length ? ` (${names.map((n) => `<code>${n}</code>`).join(', ')})` : ''}`;
@@ -469,7 +469,7 @@ const codeTable = `<div class="tbl"><table><thead><tr><th scope="col">What the a
 ${CODE_ROWS.map(([what, where]) => `<tr><td>${what}</td><td>${where.map((w) => inCode(...w)).join(', ')}</td></tr>`).join('\n')}
 </tbody></table></div>`;
 
-// 28 Nov. 2026 (package B4): the other server pickers, read in their code at the commit of the version you download, through
+// 28 Nov. 2026: the other server pickers, read in their code at the commit of the version you download, through
 // GitHub's API, without running any of them (publish/plano-28nov/B-concorrentes.md, outside git; the versions, dates, sizes and
 // stars read again with gh api on 28 Nov.). Every cell that says something about another picker links to its lines (a
 // permanent link: the commit, not main). Pickroute's column is the 1.0.1 release (290f0ae), the version that was compared.
@@ -555,9 +555,9 @@ const VS_ROWS = [
 const vsTable = `<div class="tbl vs"><table><thead><tr><td></td><th scope="col" class="us">Pickroute 1.0.1</th><th scope="col">Server Picker X 1.2.0</th><th scope="col">Steam Route Tool 2.2.1</th><th scope="col">CS2 Region Picker 1.0.2</th></tr></thead><tbody>
 ${VS_ROWS.map(([topic, us, ...them]) => `<tr><th scope="row">${topic}</th><td class="us">${us}</td>${them.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('\n')}
 </tbody></table></div>`;
-// The drawing (the owner, 28 Nov.: "like the drawings ChatGPT made"): the same three games and the same relays, above a rule with
+// The drawing (28 Nov.): the same three games and the same relays, above a rule with
 // no program, below a rule for cs2.exe. HTML and CSS, not a picture, so it is translated and read like the text around it.
-// 28 Nov. (the owner asked for the end of the line, as in ChatGPT's): every line runs from the game through the rule to what
+// 28 Nov. (each line shows where it ends): every line runs from the game through the rule to what
 // it gets, and on the right is where it was going, Valve's relay in the region turned off. A blocked line stops at its cross,
 // short of the relay; a line that gets through goes on and ends on the relay with a chevron.
 const flowRow = (r, app, out) => `<span class="fl-app r${r}">${app}</span><span class="fl-w r${r}" aria-hidden="true"></span><span class="fl-out r${r} ${out === 'Blocked' ? 'no' : 'ok'}"><i aria-hidden="true"></i>${out}</span>${out === 'Blocked' ? '' : `<span class="fl-w2 r${r}" aria-hidden="true"></span>`}`;
@@ -567,7 +567,7 @@ const flow = `<figure class="flow">
 <div class="fl-panel"><p class="fl-h"><b>For the game's exe only</b><span>Pickroute</span></p><div class="fl-grid one"><span class="fl-fw us">Rule for <code>cs2.exe</code> only</span>${flowRow(1, 'CS2', 'Blocked')}${flowRow(2, 'Dota 2', 'Reached')}${flowRow(3, 'Deadlock', 'Reached')}${flowDst}</div></div>
 <figcaption>The same three games and the same relays, in a region you turned off. Above, a rule that names no program: Windows blocks those relay IPs for every program on the PC. Below, a rule that names <code>cs2.exe</code>: only CS2 loses them.</figcaption>
 </figure>`;
-// The Regions page after Test the connection (package D, 28 Nov.): the app's demo mode at 2x, like the site's captures (1.1.0:
+// The Regions page after Test the connection (28 Nov.): the app's demo mode at 2x, like the site's captures (1.1.0:
 // SRT_DEMO_REGIONS=test CS2IPChanger.exe --demo --shot <png> regions --size 1240x800 --scale 2, then lossless WebP). A file of its own
 // in site/img, so tools/shots.mjs and the six captures are not touched. The limits on the packet loss page are Quality.Rate's
 // (src/Core/Network/LinkQuality.cs) and the counts RegionTest's (src/Core/Network/RegionQuality.cs); tools/site-perda.test.mjs
@@ -627,7 +627,7 @@ export const pages = [
     ],
   },
   {
-    // 28 Nov. 2026 (package B4, the owner: "one more guide comparing with the others, with drawings like ChatGPT's"): the
+    // 28 Nov. 2026 (one more guide comparing with the others, with drawings): the
     // server pickers read in their code (VS_ROWS above). No scores and no measured numbers until the benchmark has been run.
     slug: 'cs2-server-picker-comparison',
     title: 'Server Picker X vs Steam Route Tool vs Pickroute (CS2)',
@@ -802,7 +802,7 @@ export const pages = [
 <tr><td>60 to 100 ms</td><td>Playable. You start to notice it in peeks and spray fights.</td></tr>
 <tr><td>Over 100 ms</td><td>Hard to play well: shots and peeks land late.</td></tr>
 </tbody></table></div><p>Ping is only one of three numbers. Jitter is how much the ping moves from one packet to the next, and packet loss is the packets that never arrive. A steady 60 ms plays better than a ping that swings between 20 and 120. On the phone, Connection quality in Checks pings every 30 seconds and shows ping, jitter and loss. It calls the connection Weak at a ping of 150 ms or more, jitter of 40 ms or more, or 2 of 8 pings lost, twice in a row.</p>`],
-      // 28 Nov. 2026 (package D): Regions > Test the connection. The limits are Quality.Rate's, the counts RegionTest's (tools/site-perda.test.mjs)
+      // 28 Nov. 2026: Regions > Test the connection. The limits are Quality.Rate's, the counts RegionTest's (tools/site-perda.test.mjs)
       ['Jitter and packet loss per region', `<p>Ping alone doesn't tell you if a region is bad today. In Pickroute, open Regions and press Test the connection: it sends 20 ICMP echoes to every region you allow, 8 regions at a time, from the connection CS2 uses, and each region shows its average, its jitter (how much the ping moves between two answers) and its loss. Good, fair and weak use the same limits as the app's phone connection check: any loss, 80 ms or more, or jitter of 20 ms or more is fair; 20% loss, 150 ms or jitter of 40 ms is weak. Some of Valve's relays don't answer pings: they show "no answer", which doesn't mean the region is bad.</p><p>What CS2 itself shows during a match, what jitter does to the game and what to do with a weak region: <a href="../cs2-packet-loss-test/">CS2 packet loss test</a>.</p>`],
       ['In the game, and by hand', `<p>In a match, the Ping column of the scoreboard (the Tab key) shows your ping to that server. Matchmaking has a ceiling of its own: Max Acceptable Matchmaking Ping in Settings &gt; Game only sets the highest ping you accept, and it doesn't choose a region.</p><p>You can also ping Valve's relays yourself. Open <code>https://api.steampowered.com/ISteamApps/GetSDRConfig/v1/?appid=730</code>: each site (a "pop", like <code>fra</code> for Frankfurt) lists the IPs of its relays, and <code>ping</code> in Windows Terminal shows the time to one of them. It is a rough guide: <code>ping</code> measures ICMP through your PC's usual connection, and the game sends UDP through Valve's relay network. The app measures ICMP too, but through the connection the game uses (the phone when it is on), so its numbers are closer to what the game gets. Doing it for every region is dozens of IPs, and Valve changes the list from time to time.</p>`],
       ['Ping spikes with good internet', `<p>When the average is fine but the game stutters, the cause is usually one of these:</p><ul><li><b>Wi-Fi.</b> Radio interference and a weak signal come and go. A cable removes the biggest cause.</li><li><b>Something else using the line.</b> Downloads, game updates, a stream or video on another device in the house.</li><li><b>A region that is far away.</b> If matchmaking keeps putting you on a distant region, turn it off on the Regions page and queue again.</li><li><b>Your provider's route.</b> Some routes to a region are worse than others at some hours. A ping test at the same hour as the match shows it.</li></ul><p>To compare, test through another connection. The app measures through your phone's mobile data when protection is on, so you see both numbers (<a href="../cs2-mobile-data/">CS2 on mobile data: what ping to expect</a>).</p>`],
@@ -816,7 +816,7 @@ export const pages = [
     ],
   },
   {
-    // 28 Nov. 2026 (package D, Regions > Test the connection): "cs2 packet loss", "cs2 jitter", "cs2 packet loss test". CS2's
+    // 28 Nov. 2026 (Regions > Test the connection): "cs2 packet loss", "cs2 jitter", "cs2 packet loss test". CS2's
     // telemetry: Settings > Game > Telemetry, read in two players' guides and named after Valve's Steam Support page (it loads
     // with JavaScript, so its words were not read here): the page names no option it could not check. The app's side is
     // RegionQuality.cs and Quality.Rate; the numbers on this page are checked against them (tools/site-perda.test.mjs).
@@ -1037,7 +1037,7 @@ export const pages = [
     ],
   },
   {
-    // 26 Nov. 2026: Dota 2 and Deadlock on the Regions page (the Game box, since the Codex merge 51e6550). The counts are
+    // 26 Nov. 2026: Dota 2 and Deadlock on the Regions page (the Game box, since the merge 51e6550). The counts are
     // Valve's relay lists for app 570 and app 1422450 as saved in tests/ on 19 Nov. 2026; the rest from src/Core/Network/RegionGames.cs
     // and the page's own texts ("Apply when {0} starts", the rule's name, the tooltips).
     slug: 'dota-2-deadlock-region-picker',
@@ -1100,7 +1100,7 @@ export const pages = [
 
 const bySlug = Object.fromEntries(pages.map((p) => [p.slug, p]));
 
-// 28 Nov. 2026 (B6, the owner: "organise and balance it, so things are better organised"): the guides in four groups, in this
+// 28 Nov. 2026 (organised and balanced): the guides in four groups, in this
 // order everywhere: the home's list and the footer (below), README.md > Guides, site/llms.txt > Guides and each guide's
 // related guides (sorted by it). No address changes. tools/site-seo.test.mjs checks that all five follow it.
 export const GROUPS = [
@@ -1274,7 +1274,7 @@ function render(p, modified) {
 <script>(function(h){h.classList.add('js');var o=0;try{o=localStorage.getItem('cs2-fx')==='on'}catch(x){}if(!matchMedia('(prefers-reduced-motion: reduce)').matches)h.classList.add('fx');else if(o)h.classList.add('fx','fx-opt')})(document.documentElement)</script>
 <script>
 /* the loading screen: only with JS and WebGL. It stays until the 3D world has drawn its first frame (worldready: the scene built,
-   every shader program made, the screens and the fonts in), on a phone too. 9 Nov.: the owner saw it go before the scenes were
+   every shader program made, the screens and the fonts in), on a phone too. 9 Nov.: it went before the scenes were
    there; it went after 1.1 s on a phone and 6 s on a PC whatever the world was doing. The line (its own transform: a custom
    property on <html> made every step restyle the whole page) follows the real steps: the page, the fonts, the 3D script's bytes
    as they come in (__ldGet), then the world's own steps (worldprogress). It gives up only when nothing has moved for 12 s (a

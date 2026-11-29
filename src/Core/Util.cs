@@ -573,7 +573,7 @@ public static class Fmt
     }
 
     /// <summary>
-    /// A name's letter for its avatar: the whole first character as it shows, upper case ("?" for none). 27 nov. (Codex C20): the first
+    /// A name's letter for its avatar: the whole first character as it shows, upper case ("?" for none). 27 nov. (audit C20): the first
     /// UTF-16 unit of "🎮Teste" was half of the emoji, which draws as a broken character.
     /// </summary>
     public static string Initial(string name) =>
@@ -592,13 +592,13 @@ public static class Fmt
         // Counted in minutes as a double and checked before it becomes a TimeSpan (audit 26 nov., A13: "100000000d" threw OverflowException)
         var minutes = 0.0;
         var any = false;
-        // 27 nov. (Codex C7): with units, the whole text has to be units ("-2h" was two hours, "1h 30" one hour); anything left over is
+        // 27 nov. (audit C7): with units, the whole text has to be units ("-2h" was two hours, "1h 30" one hour); anything left over is
         // input it doesn't understand
         const System.Text.RegularExpressions.RegexOptions Opts = System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant;
         var trimmed = (text ?? "").Trim();
         if (System.Text.RegularExpressions.Regex.IsMatch(trimmed, "[dhm]", Opts)
             && !System.Text.RegularExpressions.Regex.IsMatch(trimmed, @"^(?:[0-9]+(?:[.,][0-9]+)?\s*[dhm]\s*)+$", Opts)) return null;
-        // ASCII digits only (second Codex pass, B4): \d also takes Arabic-Indic digits ("٢h"), which double.Parse then refused with an
+        // ASCII digits only (second audit pass, B4): \d also takes Arabic-Indic digits ("٢h"), which double.Parse then refused with an
         // exception that closed the Cooldown dialog. Now "٢h" is just input it doesn't understand, like "abc".
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text ?? "", @"([0-9]+(?:[.,][0-9]+)?)\s*(d|h|m)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant))
         {

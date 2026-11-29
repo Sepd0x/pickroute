@@ -16,7 +16,7 @@ public partial class MainWindow
     /// <summary>The Copy "To" list: every account except the one picked under From.</summary>
     System.ComponentModel.ICollectionView _cfgToView;
     bool _cfgLoading;
-    /// <summary>All or None is ticking many rows: To's count is said once at the end, not once per row (29 Nov, Codex A4).</summary>
+    /// <summary>All or None is ticking many rows: To's count is said once at the end, not once per row (29 Nov, audit A4).</summary>
     bool _cfgBulk;
 
     /// <summary>The store was made without Steam's userdata and Steam is installed now.</summary>
@@ -26,7 +26,7 @@ public partial class MainWindow
     {
         get
         {
-            // 27 nov. (Codex C19): made before Steam was installed, the store had no userdata, so an account found later showed with no
+            // 27 nov. (audit C19): made before Steam was installed, the store had no userdata, so an account found later showed with no
             // config until the app restarted; it is made again once Steam is there
             if (_cfg != null && !CfgStale(_cfg.UserData, _demo, () => Steam.InstallDir())) return _cfg;
             var userData = _demo ? _cfgDemoUserData : Steam.InstallDir() is string d ? Path.Combine(d, "userdata") : null;
@@ -340,7 +340,7 @@ public partial class MainWindow
     public sealed record CfgDiskView(Dictionary<string, CfgDisk> Accounts, List<CfgSnapshot> Snaps, List<CfgBackup> Backups);
 
     /// <summary>
-    /// Reads what the Configs page shows. Codex audit 29 Nov (A2): the page read every account's files on the UI thread on each visit
+    /// Reads what the Configs page shows. Audit 29 Nov (A2): the page read every account's files on the UI thread on each visit
     /// (0.3 s with 150 accounts even with the reads kept while the files don't change), so typing and clicks waited. This runs off it:
     /// it only reads the disk and the store's own locked caches; <paramref name="written"/> is a copy of what the app wrote, taken on the UI thread.
     /// </summary>
@@ -407,7 +407,7 @@ public partial class MainWindow
 
             var accounts = _accounts.OrderByDescending(a => a.SteamId == _s.ConfigMainId).ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             // 29 Nov: each account's config is read once per visit (Compare's pick and the main account read them all a second time)
-            // 29 Nov (Codex A2): read off the UI thread, before this (ReadCfgDisk)
+            // 29 Nov (audit A2): read off the UI thread, before this (ReadCfgDisk)
             CfgSet SetOf(string id) => id != null && disk.Accounts.TryGetValue(id, out var d) ? d.Set : new CfgSet();
             var snaps = disk.Snaps;
             var accItems = accounts.Select(a => new CfgSourceItem(a, null)).ToList();
@@ -759,8 +759,8 @@ public partial class MainWindow
     {
         if (Acc(sender) is not AccountItem a) return;
         foreach (var r in _cfgRows) r.Selected = false;
-        _cfgFromWanted = a.SteamId;   // the page fills once its files are read (Codex A2): From gets this account then too
-        // Opening the page already fills it (Nav_Checked): only when Configs is on screen already is it filled here (29 Nov, Codex: twice per click)
+        _cfgFromWanted = a.SteamId;   // the page fills once its files are read (audit A2): From gets this account then too
+        // Opening the page already fills it (Nav_Checked): only when Configs is on screen already is it filled here (29 Nov, audit: twice per click)
         if (NavConfigs.IsChecked == true) ShowConfigs();
         else NavConfigs.IsChecked = true;
         CfgFromBox.SelectedItem = (CfgFromBox.ItemsSource as List<CfgSourceItem>)?.FirstOrDefault(i => i.SteamId == a.SteamId);

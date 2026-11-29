@@ -628,7 +628,7 @@ public sealed class Cs2ConfigStore
         if (Redirected(d))
         {
             bool first;
-            lock (WarnedLinked) first = WarnedLinked.Add(steamId);   // the Configs page reads off the UI thread (29 Nov, Codex A2)
+            lock (WarnedLinked) first = WarnedLinked.Add(steamId);   // the Configs page reads off the UI thread (29 Nov, audit A2)
             if (first) Log.Warn("Config: an account's CS2 folder goes through a link or junction, so it was not read.");
             return set;
         }
@@ -682,7 +682,7 @@ public sealed class Cs2ConfigStore
 
     /// <summary>
     /// The same, with a copy of what the app wrote to this account (<see cref="CfgState.Written"/>, taken on the UI thread): the Configs
-    /// page reads off it, while a copy on the UI thread may be changing that list (29 Nov, Codex A2).
+    /// page reads off it, while a copy on the UI thread may be changing that list (29 Nov, audit A2).
     /// </summary>
     public DateTime? Changed(string steamId, CfgSet read, IReadOnlyDictionary<string, string> mine)
     {
@@ -1021,7 +1021,7 @@ public sealed class Cs2ConfigStore
         // Read first: the backup made just below can push this one out of the kept ones.
         // A saved file that is there but can't be read stops it here, before anything is written (it was left out, and the restore said it went fine).
         var read = b.Files.Where(Safe).Select(rel => (rel, text: ReadOwn(Path.Combine(b.Dir, rel), fail: true))).ToList();
-        // Second Codex pass, B7 (27 nov.): a file the backup lists that is gone from it (or is no longer the backup's own file) was
+        // Second audit pass, B7 (27 nov.): a file the backup lists that is gone from it (or is no longer the backup's own file) was
         // left out, and Restore said it went fine with the account's current file still in its place. Now nothing is written.
         if (read.FirstOrDefault(x => x.text == null).rel is string gone)
             throw new IOException(Loc.F("{0} is missing from this backup, so nothing was restored", Path.GetFileName(gone)));

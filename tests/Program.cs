@@ -64,27 +64,27 @@ void Env(string name, bool ok, string detail = "")
 }
 
 Paths.Ensure();
-// "--astra2": só os testes da segunda auditoria do Codex (Astra2Tests.cs), para os correr antes e depois de uma correção
-if (args is ["--astra2"]) { Astra2Tests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--rotas-regioes": só os testes da segunda auditoria externa (RotasRegioesTests.cs), para os correr antes e depois de uma correção
+if (args is ["--rotas-regioes"]) { RotasRegioesTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--mapa-calor": só os testes do mapa de cliques por botão (MapaCalorTests.cs, 1.1.1)
 if (args is ["--mapa-calor"]) { MapaCalorTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--atualizacoes": só os de 29 nov. depois da 1.1.0 (AtualizacoesTests.cs)
 if (args is ["--atualizacoes"]) { AtualizacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--ping-maximo": só os testes do ping máximo do CS2 na Regions (RegioesPingMaximoTests.cs)
 if (args is ["--ping-maximo"]) { RegioesPingMaximoTests.Run(Check); return fails == 0 ? 0 : 1; }
-// "--astra3-settings": só os testes da terceira auditoria do Codex, Settings e atualizações (Astra3SettingsTests.cs)
-if (args is ["--astra3-settings"]) { Astra3SettingsTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--settings-atualizacoes": só os testes da terceira auditoria externa, Settings e atualizações (SettingsAtualizacoesTests.cs)
+if (args is ["--settings-atualizacoes"]) { SettingsAtualizacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
 if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return fails == 0 ? 0 : 1; }
-// "--astra3-privacidade": só os da 3.ª auditoria do Astra à privacidade (S1, S5, S8, C4, C1, S10; Astra3PrivacidadeTests.cs)
-if (args is ["--astra3-privacidade"]) { Astra3PrivacidadeTests.Run(Check); return fails == 0 ? 0 : 1; }
-// "--astra3-regioes": só os da terceira auditoria do Astra na Regions, R1 a R3, C3 e S2 (Astra3RegioesTests.cs)
-if (args is ["--astra3-regioes"]) { Astra3RegioesTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--privacidade": só os da 3.ª auditoria externa à privacidade (S1, S5, S8, C4, C1, S10; PrivacidadeTests.cs)
+if (args is ["--privacidade"]) { PrivacidadeTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--regioes-atalhos": só os da terceira auditoria externa na Regions, R1 a R3, C3 e S2 (RegioesAtalhosTests.cs)
+if (args is ["--regioes-atalhos"]) { RegioesAtalhosTests.Run(Check); return fails == 0 ? 0 : 1; }
 ContasDesempenhoTests.Run(Check);
-Astra3PrivacidadeTests.Run(Check);
-// "--astra3-contas": só os da 3.ª auditoria do Astra na área das contas (Astra3ContasTests.cs: S4, S7, S9, A2, A5)
-if (args is ["--astra3-contas"]) { Astra3ContasTests.Run(Check); return fails == 0 ? 0 : 1; }
-Astra3ContasTests.Run(Check);
+PrivacidadeTests.Run(Check);
+// "--contas-configs": só os da 3.ª auditoria externa na área das contas (ContasConfigsTests.cs: S4, S7, S9, A2, A5)
+if (args is ["--contas-configs"]) { ContasConfigsTests.Run(Check); return fails == 0 ? 0 : 1; }
+ContasConfigsTests.Run(Check);
 // "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)
 if (args is ["--adb-partida"]) { AdbPartidaTests.Run(Check); return fails == 0 ? 0 : 1; }
 AdbPartidaTests.Run(Check);
@@ -743,13 +743,13 @@ PickrouteTests.Run(Check);
 TesteRealTests.Run(Check);
 // 26 nov.: a triagem dos críticos antes da 1.0.0 (Criticos26NovTests.cs)
 Criticos26NovTests.Run(Check);
-// 26 nov.: os achados confirmados da auditoria do Codex (CodexAuditTests.cs)
-CodexAuditTests.Run(Check);
+// 26 nov.: os achados confirmados da auditoria externa (ProtecaoFirewallTests.cs)
+ProtecaoFirewallTests.Run(Check);
 // 26 nov.: a continuação da auditoria, áreas 7 a 11 (Auditoria26NovTests.cs)
 Auditoria26NovTests.Run(Check);
 // 27 nov.: o que o dono viu ao usar a 1.0.0 no PC dele (Uso27NovTests.cs)
 Uso27NovTests.Run(Check);
-// 27 nov.: a segunda passagem da auditoria do Codex, A1, A9, A14 e B2 a B7 (SegundaPassagem27Tests.cs; B1 no Worker)
+// 27 nov.: a segunda passagem da auditoria externa, A1, A9, A14 e B2 a B7 (SegundaPassagem27Tests.cs; B1 no Worker)
 SegundaPassagem27Tests.Run(Check);
 // 27 nov., à noite: pequenos defeitos do GUI nas cinco línguas e em ecrãs pequenos, a barra lateral e os metadados do exe (Correcoes27NoiteTests.cs)
 Correcoes27NoiteTests.Run(Check);
@@ -769,26 +769,26 @@ EstatisticasGTests.Run(Check);
 ContagemUTests.Run(Check);
 // 28 nov.: pacote V, Closest 3 de uma ronda, a ligação da última medição, Copy diagnostics, What the app contacts, e a release só com o Pickroute.exe (ContatosVTests.cs)
 ContatosVTests.Run(Check);
-// 28 nov.: os achados da auditoria do Astra à 1.1.0 confirmados pelo coordenador (AuditoriaAstraTests.cs)
-AuditoriaAstraTests.Run(Check);
+// 28 nov.: os achados confirmados de uma auditoria externa à 1.1.0 (AtualizacaoPaginasTests.cs)
+AtualizacaoPaginasTests.Run(Check);
 // 28 nov.: a segunda auditoria da 1.1.0, E1 a E6, E10, D5 e D15 (Auditoria2Tests.cs)
 Auditoria2Tests.Run(Check);
 // 28 nov.: o QA à mão da 1.1.0, Q1 a Q24 corrigidos (QaManualTests.cs)
 QaManualTests.Run(Check);
 // 28 nov. à noite: a janela maximizada, o zoom por degraus, a lista da Regions e os tetos de Configs e Profiles (JanelaGrandeTests.cs)
 JanelaGrandeTests.Run(Check);
-// 29 nov.: a segunda auditoria do Codex à 1.1.0, F1 a F7 (Astra2Tests.cs)
-Astra2Tests.Run(Check);
+// 29 nov.: a segunda auditoria externa à 1.1.0, F1 a F7 (RotasRegioesTests.cs)
+RotasRegioesTests.Run(Check);
 // 29 nov.: o mapa de cliques conta pelo botão, não pela altura na página (MapaCalorTests.cs, 1.1.1)
 MapaCalorTests.Run(Check);
 // 29 nov., depois da 1.1.0: o redirect com o nome novo do repo, o Check now, o Show da chave e a chave traduzida como tecla (AtualizacoesTests.cs)
 AtualizacoesTests.Run(Check);
 // 29 nov.: o ping máximo do CS2 entre a permitida mais lenta e a bloqueada mais perto (RegioesPingMaximoTests.cs)
 RegioesPingMaximoTests.Run(Check);
-// 29 nov.: terceira auditoria do Astra na Regions: presets, leitura de hora a hora, bandeja e o aviso de dados (Astra3RegioesTests.cs)
-Astra3RegioesTests.Run(Check);
-// 29 nov.: a terceira auditoria do Codex à 1.1.0, Settings e atualizações: U1, U2, S3, S6 e C2 (Astra3SettingsTests.cs)
-Astra3SettingsTests.Run(Check);
+// 29 nov.: terceira auditoria externa na Regions: presets, leitura de hora a hora, bandeja e o aviso de dados (RegioesAtalhosTests.cs)
+RegioesAtalhosTests.Run(Check);
+// 29 nov.: a terceira auditoria externa à 1.1.0, Settings e atualizações: U1, U2, S3, S6 e C2 (SettingsAtualizacoesTests.cs)
+SettingsAtualizacoesTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

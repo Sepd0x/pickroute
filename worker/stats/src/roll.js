@@ -63,7 +63,7 @@ export async function rollDay(db, d) {
   for (const r of ck) { const x = rec(r); if (x) x.k[r.name] = r.n; }
   for (const r of er) { const x = rec(r); if (x) x.e.push([r.type, r.at, r.app, r.n]); }
   for (const r of hr) { const x = rec(r); if (x) x.h.push(r.h); }
-  // 27 Nov. 2026 (second Codex pass, B1): a Delete my stats that lands between the reads above and the writes below must win.
+  // 27 Nov. 2026 (second audit pass, B1): a Delete my stats that lands between the reads above and the writes below must win.
   // Each row is written only while the day's reports of that install are still there, checked in the same statement: after the
   // delete there is nothing to write, and a delete after the write takes the row with it (src/index.js forget).
   const ins = 'INSERT OR REPLACE INTO iday (day, id, dev, ms, ta, tm, country, lk, os, r, kept, j) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? '

@@ -2,7 +2,7 @@
 using System.IO;
 using SRT.Core;
 
-// 28 nov., pacotes A e C do plano de 28 nov. (o chat com o ChatGPT): as provas à vista e o restore completo. Um teste por mudança.
+// 28 nov., as partes A e C do plano de 28 nov. (uma revisão externa): as provas à vista e o restore completo. Um teste por mudança.
 // A regra exata das regiões (C1) e os casos de recuperação com admin (C3) estão em RegionTests.cs.
 static class Provas28NovTests
 {

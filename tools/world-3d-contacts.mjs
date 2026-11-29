@@ -2,13 +2,21 @@
 // nothing goes through anything, plugged in, while the cable is pulled, and pulled out. The text tests (world-3d.test.mjs) cannot
 // see this; this one reads the real geometry in Chrome.
 //   node tools/world-3d-contacts.mjs [site folder]   (default site/; needs the lab preview on 127.0.0.1:7947 for the app's images)
-// Playwright from C:/dev/puredeploy-site-v2 (or PLAYWRIGHT=<folder with it>). Exit code 1 on any failure, with the list.
+// Playwright from PLAYWRIGHT=<folder with it>, the repo or the global npm. Exit code 1 on any failure, with the list.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const siteDir = path.resolve(process.argv[2] || path.join(ROOT, 'site'));
-const { chromium } = createRequire(path.join(process.env.PLAYWRIGHT || 'C:/dev/puredeploy-site-v2', 'package.json'))('playwright');
+const chromium = (() => {
+  const where = [process.env.PLAYWRIGHT, ROOT];
+  try { const g = execSync('npm root -g', { encoding: 'utf8' }).trim(); if (g) where.push(g, path.join(g, '@playwright', 'cli')); } catch { /* no npm */ }
+  for (const w of where.filter(Boolean)) {
+    try { return createRequire(path.join(path.resolve(w), 'package.json'))('playwright').chromium; } catch { /* not there */ }
+  }
+  console.error('No Playwright: PLAYWRIGHT=<folder with it> node tools/world-3d-contacts.mjs'); process.exit(1);
+})();
 const tokens = /\/\* tokens:[\s\S]*?\/\* \/tokens \*\//.exec(fs.readFileSync(path.join(siteDir, 'index.html'), 'utf8'))[0];
 const HARNESS = `<!doctype html><html><head><meta charset="utf-8"><style>:root{${tokens}}html,body{margin:0;height:100%}canvas{width:100%;height:100%;display:block}</style></head>
 <body><canvas id="c"></canvas><script src="assets/js/scenes.min.js"></script><script>

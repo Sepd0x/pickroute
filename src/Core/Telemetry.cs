@@ -355,7 +355,7 @@ public static class Telemetry
 
     /// <summary>
     /// The side bar of today's window (MainWindow.xaml, SideColumn: 104 layout units; the zoom is taken off before, in HeatClick).
-    /// Second Codex audit, F7: the page grid started at 80, so a click at x = 96 on the side bar counted on the page's first
+    /// Second audit, F7: the page grid started at 80, so a click at x = 96 on the side bar counted on the page's first
     /// column. The dashboard's ui-map.js starts the grid at the same X0. <see cref="SideBar"/> stays the old window grid's.
     /// </summary>
     public const double PageSideBar = 104;

@@ -42,8 +42,8 @@ static class IphoneNov9Tests
             MainWindow.HomeIf(new GuardReport { Adapters = new() { iphone }, PcDefaultIndex = 68 }, null) == -1
             && MainWindow.HomeIf(new GuardReport { Adapters = new() { iphone, wifi }, PcDefaultIndex = 18 }, null) == 18, "");
         check("iPhone 9 nov.: sem rede de casa não há 'mesmo IP que o de casa'",
-            !MainWindow.SameAsHome("92.250.100.160", "92.250.100.160", hasHome: false)
-            && MainWindow.SameAsHome("92.250.100.160", "92.250.100.160", hasHome: true) && MainWindow.SameAsHome("1.1.1.1", "1.1.1.1", null)
+            !MainWindow.SameAsHome("203.0.113.160", "203.0.113.160", hasHome: false)
+            && MainWindow.SameAsHome("203.0.113.160", "203.0.113.160", hasHome: true) && MainWindow.SameAsHome("1.1.1.1", "1.1.1.1", null)
             && !MainWindow.SameAsHome("1.1.1.1", "2.2.2.2", true) && !MainWindow.SameAsHome(null, "2.2.2.2", true), "");
     }
 

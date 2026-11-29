@@ -15,7 +15,7 @@ It asks for a passphrase, saves the private key encrypted in your user folder (`
 - **Stable**: the release GitHub marks **Latest**. The Download links of the site and the README (`releases/latest/download`) give it, and the app's update offers it by default.
 - **Test**: a release marked **pre-release**. The app only offers it to people who turned on Settings > App > Get test versions (from beta.12 on). Off, as it comes and in an older settings file, the app only sees the stable releases.
 
-Since 27 Nov. 2026 (the owner): a version of fixes and small updates goes straight out as stable, once the test suite and the audit pass. Only a version that brings something new to try goes out first as a pre-release (test), and becomes stable after the test rounds with the owner on his PC.
+Since 27 Nov. 2026: a version of fixes and small updates goes straight out as stable, once the test suite and the audit pass. Only a version that brings something new to try goes out first as a pre-release (test), and becomes stable after the test rounds on a real PC with a phone.
 
 A release taken back is a **draft**: no channel and no Download link sees a draft.
 
@@ -35,8 +35,8 @@ Older copies: beta.11 already leaves the pre-releases out, so it only gets stabl
 
    It downloads `Pickroute.exe` and its `.sha256`, checks they match and that its attestation comes from this repo's Release workflow, asks for the passphrase, signs it, uploads `Pickroute.exe.sha256.sig` and publishes the draft as a **pre-release** (`gh release edit v<version> --draft=false --prerelease`): a test version. For a version of fixes, make it stable right after: `gh release edit v<version> --prerelease=false --latest` (step 6). `--no-publish` leaves it as a draft. On GitHub, check that the release says Pre-release and that the one marked Latest is still the previous stable version.
 4. Publishing starts the VirusTotal workflow (needs the `VT_API_KEY` repository secret): it sends the exe and writes "N of M engines flag it" with the link in the run's summary. Put that line in `README.md` (Safety), `site/is-it-safe` (in `tools/site-pages.mjs`) and the release notes. Again by hand: `gh workflow run virustotal.yml -f tag=v<version>`.
-5. The test rounds: the copies with Get test versions on (the owner's first) update to it. Each round is the owner on his PC with the phone, the [smoke test](SMOKE.md) and what changed in this version. A problem found here is fixed in a new version (`-beta.N+1`), which goes out as a pre-release again from step 1; the one with the problem goes back to a draft (step 1 of [If a release breaks something](#if-a-release-breaks-something)).
-6. Stable, only when the test suite passes, the audit is done and the test rounds with the owner are OK:
+5. The test rounds: the copies with Get test versions on (the maintainer's first) update to it. Each round is a real PC with a phone, the [smoke test](SMOKE.md) and what changed in this version. A problem found here is fixed in a new version (`-beta.N+1`), which goes out as a pre-release again from step 1; the one with the problem goes back to a draft (step 1 of [If a release breaks something](#if-a-release-breaks-something)).
+6. Stable, only when the test suite passes, the audit is done and the test rounds are OK:
 
    ```
    gh release edit v<version> --prerelease=false --latest

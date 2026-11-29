@@ -227,7 +227,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The chosen list's text, or null when it can't be read (27 nov., Codex C27: a file gone or locked between the dialog and the read
+    /// The chosen list's text, or null when it can't be read (27 nov., audit C27: a file gone or locked between the dialog and the read
     /// reached the app's last-resort error handler).
     /// </summary>
     public static async Task<string> ReadListFile(string path)
@@ -665,7 +665,7 @@ public partial class MainWindow
                 }
             }
             if (ready) await Task.Delay(2000);
-            // Second Codex pass, B2 (27 nov.): Cancel and protection are read again after the last wait, right before the join is sent
+            // Second audit pass, B2 (27 nov.): Cancel and protection are read again after the last wait, right before the join is sent
             // (a Cancel in those 2 s still joined).
             if (CommandCancelled) return false;
             if (!Steam.Cs2Running) { Log.Warn($"CS2 closed before its menu, so {s.Key} wasn't joined."); Toast(Loc.F("CS2 didn't open, so {0} wasn't joined.", s.Title), false); return false; }

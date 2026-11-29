@@ -1,5 +1,5 @@
 // 10 nov. 2026 (session 9, publish/DASHBOARD-2026-11-10.md): the dashboard's counting checked against the real data. Each fix here
-// has its test, which failed before. P3 and P8 are from the code audit (ServerRouteToolCodex/lab/reports/dashboard-audit-2026-11-10.md).
+// has its test, which failed before. P3 and P8 are from the code audit of 10 Nov.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeD1 } from './d1.mjs';

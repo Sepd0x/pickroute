@@ -5,7 +5,7 @@ using System.Runtime.CompilerServices;
 using SRT;
 using SRT.Core;
 
-// 27 nov.: a segunda passagem da auditoria do Codex (ServerRouteToolCodex/CODEX-RELATORIO.md), A1, A9, A14 e B2 a B7, um teste por
+// 27 nov.: a segunda passagem da auditoria externa, A1, A9, A14 e B2 a B7, um teste por
 // achado. B1 (o Worker) está em worker/stats/test/apagar-resumo-27nov.test.mjs.
 static class SegundaPassagem27Tests
 {

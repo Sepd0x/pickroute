@@ -28,7 +28,7 @@
 <script>(function(h){h.classList.add('js');var o=0;try{o=localStorage.getItem('cs2-fx')==='on'}catch(x){}if(!matchMedia('(prefers-reduced-motion: reduce)').matches)h.classList.add('fx');else if(o)h.classList.add('fx','fx-opt')})(document.documentElement)</script>
 <script>
 /* the loading screen: only with JS and WebGL. It stays until the 3D world has drawn its first frame (worldready: the scene built,
-   every shader program made, the screens and the fonts in), on a phone too. 9 Nov.: the owner saw it go before the scenes were
+   every shader program made, the screens and the fonts in), on a phone too. 9 Nov.: it went before the scenes were
    there; it went after 1.1 s on a phone and 6 s on a PC whatever the world was doing. The line (its own transform: a custom
    property on <html> made every step restyle the whole page) follows the real steps: the page, the fonts, the 3D script's bytes
    as they come in (__ldGet), then the world's own steps (worldprogress). It gives up only when nothing has moved for 12 s (a
@@ -299,7 +299,7 @@ main>*,footer{position:relative;z-index:1}
 .top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 80%,transparent);border-bottom:1px solid var(--line)}
 @supports (backdrop-filter:blur(1px)){.top{background:color-mix(in srgb,var(--bg) 66%,transparent);backdrop-filter:saturate(1.4) blur(18px)}}
 /* on a touch screen the header is the ground itself, a little see-through, without the blur: a phone redid an 18 px blur of the
-   moving 3D under it on every frame of a scroll (27 Nov., the owner felt the scroll lag on his S21) */
+   moving 3D under it on every frame of a scroll (27 Nov.: the scroll lagged on a real Android phone) */
 @media (pointer:coarse){.top{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}.pause{-webkit-backdrop-filter:none;backdrop-filter:none}}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;height:var(--top-h)}
 .prog{position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--t-top);transform-origin:0 50%;transform:scaleX(0);pointer-events:none}
@@ -543,10 +543,10 @@ a.zoom{display:block;cursor:zoom-in}
    centred; and "Send to PC" waits at the bottom, in thumb reach, from the app to the guides (the header's own
    Send to PC steps aside meanwhile). Reviewed the same night by a designer and a critic (publish/plano-1-0-0/24-site-telemovel.md) */
 .shelf-dots,.thumb{display:none}
-/* the footer's name sits in the middle of its line, at every width (the owner, 26 Nov.: it was left of a line that spans the page) */
+/* the footer's name sits in the middle of its line, at every width (26 Nov.: it was left of a line that spans the page) */
 .wordmark svg>use,.wordmark svg>g{transform:translateX(282px)}
 @media (max-width:759px){
-  /* 27 Nov. 2026, the phone made clean (the owner on his S21: cards of different heights, text squeezed into small boxes, things
+  /* 27 Nov. 2026, the phone made clean (on a real Android phone: cards of different heights, text squeezed into small boxes, things
      cut, the spacing of the 01s, the borders). One card for every shelf: 16 px corners, one hairline, 20 px inside. The cards of a
      shelf are all as tall as the tallest, with their parts on the same lines; the next card shows only its empty edge (16 px),
      never half a sentence; captions are in the text face, under their picture, never in a box */
@@ -677,7 +677,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
 .gw-pause[aria-pressed=true],.gw-pause.play{background:color-mix(in srgb,var(--t-accent) 16%,transparent);box-shadow:inset 0 0 0 1px var(--t-accent)}
 .no-gl .gw,.no-gl .groom,.no-gl .gw-ctl{display:none}
 /* on a phone the band shows its own picture (tools/guide-posters.mjs) until the live scene fades in over it (27 Nov.: it stayed
-   empty for 4 to 5 s on the owner's S21); on a PC the scene stands beside the text, where the ground is plain */
+   empty for 4 to 5 s on a real Android phone); on a PC the scene stands beside the text, where the ground is plain */
 .gw-poster{display:none}
 @media (max-width:999px){.gw-poster{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.gw canvas{position:relative}}
 @media (max-width:760px){.gw .wd-lab>div{padding:.4rem .55rem;width:max-content;max-width:min(11.5rem,46vw);white-space:normal}.gw .wd-lab b{font-size:.82rem}.gw .wd-lab span,.gw .wd-lab small{font-size:.8125rem}}

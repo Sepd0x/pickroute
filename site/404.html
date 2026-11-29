@@ -4,7 +4,7 @@
 <meta charset="utf-8"><!--i18n:nf--><script>(function(l){var m=/^\/pickroute\/(pt-br|es|ru|tr)\//.exec(l.pathname);if(m&&!/\/404\.html$/.test(l.pathname))l.replace('/pickroute/'+m[1]+'/404.html#from='+encodeURIComponent(l.pathname+l.search))})(location)</script><!--/i18n:nf-->
 <script>
 /* the loading screen: only with JS and WebGL. It stays until the 3D world has drawn its first frame (worldready: the scene built,
-   every shader program made, the screens and the fonts in), on a phone too. 9 Nov.: the owner saw it go before the scenes were
+   every shader program made, the screens and the fonts in), on a phone too. 9 Nov.: it went before the scenes were
    there; it went after 1.1 s on a phone and 6 s on a PC whatever the world was doing. The line (its own transform: a custom
    property on <html> made every step restyle the whole page) follows the real steps: the page, the fonts, the 3D script's bytes
    as they come in (__ldGet), then the world's own steps (worldprogress). It gives up only when nothing has moved for 12 s (a

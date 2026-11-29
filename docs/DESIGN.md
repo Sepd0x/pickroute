@@ -94,7 +94,7 @@ The line at the top (blue, magenta, yellow, `TopLine`) is the one shape all four
 app's window (and 2 px on its toasts), 3 to 5 px on the web. In the app it runs blue to magenta and the yellow only at its
 end (88 %); on the web the magenta is at 50 %.
 
-On the site (26 Nov 2026, the owner: gradients other than the top line read as AI slop): the three colours only on the page's
+On the site (26 Nov 2026: gradients other than the top line looked cheap): the three colours only on the page's
 top line (the body's 2 px border, the header's reading line, the loading screen and line) and where the site shows the app's own
 window (its 2 px top line on screenshots and close-ups, the route's key). Every other line, mark and underline is the flat
 `--t-accent`: the open FAQ question, the VPN table's head, the first Setup number, the guides' underlines and headings, the
@@ -119,13 +119,13 @@ changed). The dashboard's click map (`ui-map.js`) had five buttons in the beta.1
 
 Different on purpose (bigger than a token, a design call): the site's fonts (Funnel) against the app's Segoe; the site's
 filled buttons in `accent-deep` with white text against the app's in `accent` with dark text; the web's neutral text white.
-Since 26 Nov 2026 both have round buttons (pills). Change these only with the owner.
+Since 26 Nov 2026 both have round buttons (pills). Change these only with the maintainer.
 
 ## Logo
 
 A disc crossed by one jump: the connection leaves the ground (light blue), crosses the sky (deep blue) and lands on a new
-point, the carrier's IP (a yellow core in a deep blue ring). Chosen by the owner on 6 Nov 2026 after three rounds and three
-independent critics (the study, the sketches and the scores are in `publish/logo-2026-11-06/`, outside git).
+point, the carrier's IP (a yellow core in a deep blue ring). Chosen on 6 Nov 2026 after three rounds and three
+independent critics (the study, the sketches and the scores are kept outside git).
 
 | Part | Colour | Theme.xaml key |
 |---|---|---|
@@ -176,8 +176,8 @@ there.
 ### The window
 
 - A 2 px line across the very top, over the sidebar and the top bar: `TopLine` in full (it was at 42 % until 26 Nov at night), no glow.
-- The sidebar, 104 px (168 px until 27 Nov at night, when the owner found it wide to the left and right of the icons), `Side` with a 1 px `Line` on its right (26 Nov at night, the owner: the logo was weak in its corner,
-  the pages stuck under it and an empty black below; he asked for the logo and the version centred, the icon over the name, the
+- The sidebar, 104 px (168 px until 27 Nov at night, when it was too wide to the left and right of the icons), `Side` with a 1 px `Line` on its right (26 Nov at night: the logo was weak in its corner,
+  the pages stuck under it and an empty black below; so the logo and the version centred, the icon over the name, the
   pages under the logo with a clean gap, and Log and Settings at the foot): the logo centred on top, 40 px; 24 px of air; the six
   pages you use (Connection to Profiles); at the foot Log and Settings, then Update and the version, centred. Everything fits
   at the 660 px minimum height. A page: a 66 px row with a 58 px tile 8 px in from each side (`NavTile`), rounded 10, holding the icon
@@ -188,7 +188,7 @@ there.
   leaves 516) takes the gap under the logo to 8 and shares the rest between the eight rows, down to 44 px (`NavFit`; 48 until 27 Nov, when Update showing at 1080p and 200 % still pushed Profiles under Log); under 56 px the tile keeps 2 px over and under and the name sits 2 px under the icon (`NavTileFit`, `NavNameGap`), so the icon never touches the tile, and
   Profiles never goes under Log (27 Nov).
 - The keyboard focus ring (`FocusRing`, 1 px `Accent`, 2 px out) shows only after Tab or an arrow key, and goes at the next
-  click or when the window is activated again (27 Nov, the owner: a blue rectangle stayed on the sidebar after Alt+Tab; WPF
+  click or when the window is activated again (27 Nov: a blue rectangle stayed on the sidebar after Alt+Tab; WPF
   draws it whenever the last input was a key, Alt included). `FocusRingShown` in `Theme.xaml` holds it for every ring.
 - The top bar, 40 px: "Pickroute / Page" in 13 px (`Muted`, the "/" in `Faint`, the page in `Text`), the activity pill
   while something runs, then on the right the state chip (24 px, rounded, a 10 % wash of the state's colour, its
@@ -203,7 +203,7 @@ there.
 - The status bar, 28 px, `Side` with a 1 px `Line` above it, 24 px in: the phone as Connection > Phone shows it (its mark,
   the state SemiBold, the detail in `Muted`) and the mobile data, and on the right New IP + next account with its hotkey in
   a key box (Settings > Hotkeys and sounds). It only repeats what the app already shows. Its left part is a `DockPanel`: in a narrow window the phone's detail and the mobile data end in "..." (27 Nov; a `StackPanel` cut them in the middle of a word).
-- Big windows (28 Nov 2026, the owner maximised on a 2560x1440 screen: "very small"): everything inside the window grows in
+- Big windows (28 Nov 2026: maximised on a 2560x1440 screen, it was very small): everything inside the window grows in
   steps with the window, the sidebar, the bars and the text together, so the proportions stay the ones drawn at 1240x800.
   Half the room over 1240x800 goes to size, half to space: `zoom = 1 + (min(width / 1240, height / 800) - 1) / 2`, rounded
   down to steps of 0.125, at most 1.25 (`ZoomFor`). 1 at 1240x800, on laptops and in every capture; 1.125 maximised at
@@ -243,28 +243,28 @@ there.
   `OptSub` line (the server adds the country; docs/TELEMETRY.md), and a read-only box (`StatsPreviewText`: `Field`, 1 px
   `Line`, `Mono` 11.5 px, 10,8 inside, 320 px high, scrolling both ways) with the three bodies under their names. No colour
   of its own: it shows, it doesn't ask.
-- **What the app contacts** (Settings > Privacy, 28 Nov 2026, package V): inside the See what is sent panel, under the box,
+- **What the app contacts** (Settings > Privacy, 28 Nov 2026): inside the See what is sent panel, under the box,
   a `Text` line in SemiBold, one `OptSub` line, then `ContactsText`: for each service `On now` in `Good` (or `Off now` in
   `Muted`), SemiBold, its name in SemiBold, its addresses in `Muted`, and under them what for in `Muted`. In that panel and not as
   a fold of its own, so Privacy keeps its 7 things to click.
-- **Copy diagnostics** (Regions, 28 Nov 2026, package V): a `LinkBtn` inside the warning's fold, under the rule's line (the fold
+- **Copy diagnostics** (Regions, 28 Nov 2026): a `LinkBtn` inside the warning's fold, under the rule's line (the fold
   opens by itself when the rule failed, which is when it is needed). Not in the top row: in Russian it pushed Refresh off the
   page. Copies text; a toast says so. No colour of its own.
-- **Count my daily update check** (Settings > App, 28 Nov 2026, package U): a `Switch` right under Check for updates, with
+- **Count my daily update check** (Settings > App, 28 Nov 2026): a `Switch` right under Check for updates, with
   one `OptSub` line, the same as the switches around it. Greyed (`IsEnabled` false) while Check for updates is off: with no
   check there is nothing to count. No colour of its own.
-- **Check now** (Settings > Maintenance, 29 Nov 2026, after 1.1.0: the owner could only force a check by turning on Get test
+- **Check now** (Settings > Maintenance, 29 Nov 2026, after 1.1.0: a check could only be forced by turning on Get test
   versions): the first `SetRow` of Maintenance, right under App's update switches (App already has its 7 things), the same
   shape as Language and Remove Pickroute: its name, one `OptSub` line under it that says what the last check found (not
   checked yet, the latest version and when, a newer one, or why it failed), and a plain `Button` on the right. Greyed while
   Check for updates is off or a check runs. No colour of its own.
-- **Settings > Pages** (28 Nov 2026, package F, the owner picked A): a group of its own between Privacy and App (so App keeps
+- **Settings > Pages** (28 Nov 2026): a group of its own between Privacy and App (so App keeps
   its 7 things), with its row in the list. Four `Switch` rows in the sidebar's order, Connection and Servers, Accounts,
   Configs, Profiles, each with one `OptSub` line, then a `SetRow` with one `OptSub` line: Regions is always on, and a page
   that is off leaves the sidebar and runs nothing in the background. Connection and Servers stays on while protection is on
   (a toast says to turn protection off first). No colour of its own.
 - The route's colours (`Top1` to `Top3`) only on the window's top line and the toast's strip, the brand's mark. Since 26 Nov at
-  night (the owner: gradients elsewhere read as AI slop) the sidebar's mark, the route on Connection (`RouteOn`, `RouteMid`) and the
+  night (gradients elsewhere looked cheap) the sidebar's mark, the route on Connection (`RouteOn`, `RouteMid`) and the
   dial's lit arc are the flat accent, and no other fill is a gradient. Everything else uses the one accent.
 - A state shows with `StatusMark` (a filled square when all is well, other shapes for the rest, so it reads without its
   colour), not a dot. Green, amber and red only for a state, a ping against Regions > Ping under, or a ban.
@@ -440,13 +440,13 @@ To move or add an option: change it here and in `MainWindow.xaml` in the same st
   the page the door opens, made of the app's own parts (the Regions rows with real check boxes and green or red pings; the
   phone as Phone setup draws it with the home IP and the carrier's IP), the title 16 px SemiBold, one line in
   `Sub`, and the action in `Accent` with a chevron at the bottom. Show me around and Later on the right under them. One door
-  = one page. Package F (28 Nov 2026, the owner picked A from the sheet): on the left of that row, Choose what shows in `LinkBtn`
+  = one page. Since 28 Nov 2026: on the left of that row, Choose what shows in `LinkBtn`
   with a 10 px chevron (down closed, up open) opens, between the doors and the row, a 1 px `Line` and 12 px under it one line
   in 12 px `Sub` and the pages' ticks in one wrapping row (`Check`, 20 px apart): Regions ticked and greyed (always on),
   Connection and Servers, Accounts, Configs, Profiles, ticked as the parts are. Closed at every start. The door still decides
   the phone (Pick my regions off, Play through my phone on) unless its tick was changed by hand; the ticks decide the rest
   (`DoorParts`). Nothing else is asked there.
-- **Pages that are off** (package F, `MainWindow.Parts.cs`): a part turned off in Settings > Pages (or by Pick my regions)
+- **Pages that are off** (`MainWindow.Parts.cs`): a part turned off in Settings > Pages (or by Pick my regions)
   leaves the sidebar, and the rows under it move up; Regions, Log and Settings never leave. A page on screen that goes off
   goes to Regions. With the phone off the top bar has no state chip and the status line under the page goes (all of it is
   the phone's); the quick switch stays only as the account switch ("Log in to atlas"), and only with Accounts on.
@@ -508,8 +508,8 @@ serves the site and the lab to look at.
 Under 760 px, and on a phone held on its side (up to 999 px wide and 540 px tall), the home has its own parts: the menu
 button with every section, the app as six tabs with a close-up of each page and More details (`assets/js/mobile-tour.js`,
 `assets/mobile-tour.css`), Android | iPhone as a switch of two equal halves, and each guide opens with its contents.
-Since 26 Nov 2026 (direction D, the owner: keep the story in scroll with its 3D and effects, and take the best parts of the
-Claude Design proposals A, B and C; then reviewed by a designer and a critic): under 760 px Is it safe?, And the rest, the
+Since 26 Nov 2026 (direction D: keep the story in scroll with its 3D and effects, and take the best parts of three
+design proposals, A, B and C; then reviewed by a designer and a critic): under 760 px Is it safe?, And the rest, the
 two reasons of Phone or VPN and Setup's four steps are shelves that swipe sideways, cards 82 % wide and top-aligned so the
 top of the next one peeks, with a dot per card right under them; the two pictures of Phone or VPN sit side by side; the VPN
 table reads one row at a time, Pickroute's answer first and the VPN's under it (both always shown, no switch); the guides
@@ -517,7 +517,7 @@ stay a list; the footer's three lists open in place under their heading and its 
 PC" waits at the bottom, in thumb reach, from the app to the guides (never over the story's cards; the header's Send to PC
 steps aside meanwhile). No new text: the bar copies the cover's button (`assets/js/home.js`, `assets/js/footer-fold.js`).
 The 3D stills (`.still`) no longer carry the three-colour line: it is not the app's window.
-On 27 Nov 2026 the owner saw it on his Samsung S21 and turned it down (cards of different heights, text squeezed into small
+On 27 Nov 2026 a test on a real Android phone turned it down (cards of different heights, text squeezed into small
 boxes, things cut, the spacing of the 01s, the borders, the guides). Since then, under 760 px:
 
 - **One card for every shelf:** 16 px corners, a 1 px `--line` border, 20 px inside, `--t-surface`. The cards of a shelf
@@ -561,7 +561,7 @@ boxes, things cut, the spacing of the 01s, the borders, the guides). Since then,
   the 404's guides were three kinds of line): a hairline under each, 16 px above and below, the title in the display face at
   18 px (`--ink`), a short `--ink3` line under it in the text face (.875rem) when there is one, a .5rem chevron at the end. No
   01 to 14 or 01 to 05 in mono before the rows (the guides had none). The FAQ's questions keep their + on the same lines.
-- **The guides in four groups** (28 Nov 2026, the owner: "organise and balance it"): Server picker, Community servers over
+- **The guides in four groups** (28 Nov 2026): Server picker, Community servers over
   mobile data, Accounts and configs, The app, in that order on the home, in the footer, in README.md, in `llms.txt` and in
   each guide's related guides (`GROUPS` in `tools/site-pages.mjs` puts the rows in order; `tools/site-comparacao.test.mjs`
   checks all five). On the home a group is a label (16 px, the text face, `--ink`) after the 20 px `--t-accent` line that the
@@ -574,7 +574,7 @@ boxes, things cut, the spacing of the 01s, the borders, the guides). Since then,
   in 6 px boxes on `--bg`, 1 px `--line2` lines and the rule as a box in `--t-surface2`; Pickroute's rule has the flat
   `--t-accent` outline. What a game gets is a mark and a word: a red cross (`--t-bad`) for blocked, the green square of
   the app's StatusMark (`--t-good`) for reached, so it reads without its colour. On the right of each panel is where the
-  lines were going (28 Nov 2026, the owner asked for it, as in ChatGPT's drawing): one box for Valve's relay in the region
+  lines were going (28 Nov 2026): one box for Valve's relay in the region
   turned off, in `--t-surface2` like the rule, over the three rows. Every line runs from the game through the rule to its mark;
   a blocked line stops at its cross, short of the relay, and a line that gets through goes on to the relay and ends on it with
   a small chevron. On a phone (480 px and under) the relay is a narrow strip with its words read upwards, so the lines keep

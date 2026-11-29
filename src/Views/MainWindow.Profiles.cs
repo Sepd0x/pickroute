@@ -66,7 +66,7 @@ public partial class MainWindow
     {
         if (!_profReady) return;
         if (_demo && !_profDemo) ProfilesDemo();
-        var ids = _accounts.Select(a => a.SteamId).ToHashSet();   // a set: one look per row (29 Nov, Codex A3: a list made it 11 325 looks with 150)
+        var ids = _accounts.Select(a => a.SteamId).ToHashSet();   // a set: one look per row (29 Nov, audit A3: a list made it 11 325 looks with 150)
         var rebuild = _profRows.Count != ids.Count || _profRows.Any(r => !ids.Contains(r.SteamId));
         if (rebuild) RebuildProfileRows();
         else foreach (var r in _profRows) { r.RefreshAccount(); RefreshSession(r); }

@@ -1,5 +1,5 @@
 // What AI answers and image search take from the site (27 Nov. 2026): node --test tools/site-ai-images.test.mjs
-// That day Bing Images had no picture of ours, ChatGPT put another app's picture under our name and called it "a real screenshot
+// That day Bing Images had no picture of ours, an AI answer put another app's picture under our name and called it "a real screenshot
 // from the official website", the AIs could not tell the app is in Turkish, and two of them did not find "Pickroute" on GitHub.
 // Fails when a page shows a screenshot of the app under its bare name (regions.png) or with an alt that doesn't start with the
 // app's name, when a page of the sitemap has no screenshot, when the Pages workflow doesn't publish the named copies, when a
@@ -107,7 +107,7 @@ test('AI images: llms.txt keeps the facts the AIs got wrong on 27 Nov. 2026', ()
 });
 
 // 27 Nov. 2026, later: a page with only the screenshots, so image search has a page whose title and captions say Pickroute and
-// what people look for (ChatGPT and Perplexity show pictures from Bing Images with the title of the page they come from).
+// what people look for (AI answers show pictures from Bing Images with the title of the page they come from).
 test('AI images: the screenshots page shows all six, the two main pages first, with captions and a gallery that start with Pickroute', () => {
   const order = ['connection', 'regions', 'servers', 'accounts', 'configs', 'profiles'];
   for (const l of LANGS) {

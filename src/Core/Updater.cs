@@ -503,7 +503,7 @@ public static partial class Updater
 
     /// <summary>
     /// The two renames of an update: the running exe to .old (Windows lets a running exe be renamed, not overwritten), then the new
-    /// one to the usual name. Second Codex pass, A9 (27 nov.): a crash or a power cut between the two left no file at the usual name,
+    /// one to the usual name. Second audit pass, A9 (27 nov.): a crash or a power cut between the two left no file at the usual name,
     /// and the shortcuts and the sign-in task pointed to nothing. So before the first rename Windows is asked to put .old back at the
     /// usual name on the next start of the PC (<paramref name="restoreAtReboot"/>). That rename never replaces a file: after an update
     /// that went through, the usual name is taken (the new exe) or .old is already gone, and it does nothing. Nothing about the new exe

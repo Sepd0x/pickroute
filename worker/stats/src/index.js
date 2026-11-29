@@ -310,7 +310,7 @@ async function forget(request, env) {
   try { liveRow = await env.DB.prepare('SELECT 1 AS y FROM live WHERE id = ?').bind(b.id).first(); } catch (e) {
     if (!/no such table/i.test(String(e && e.message))) throw e;
   }
-  // 27 Nov. 2026 (second Codex pass, B1): a summary row left with no reports behind it (one written by a roll-up while an older
+  // 27 Nov. 2026 (second audit pass, B1): a summary row left with no reports behind it (one written by a roll-up while an older
   // delete ran) still counts as kept, so asking again removes it instead of answering at once
   let idayRow = null;
   if (!kept && !liveRow) {
