@@ -35,6 +35,9 @@ public partial class MainWindow
         public Task PingDone = Task.CompletedTask;
         /// <summary>F4: Valve took the last region left on out of its list, so the rule in the Firewall is the previous list's.</summary>
         public bool OldRule;
+        /// <summary>Third Codex audit, C3: one more for every pick of regions (page, menu, preset), so a Closest 3 that measured first
+        /// changes nothing when a later pick came while it measured.</summary>
+        public int Picks;
     }
 
     RegionGameState _cs2Regions, _regionGame;

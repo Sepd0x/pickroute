@@ -74,6 +74,8 @@ if (args is ["--atualizacoes"]) { AtualizacoesTests.Run(Check); return fails == 
 if (args is ["--ping-maximo"]) { RegioesPingMaximoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
 if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--astra3-regioes": só os da terceira auditoria do Astra na Regions, R1 a R3, C3 e S2 (Astra3RegioesTests.cs)
+if (args is ["--astra3-regioes"]) { Astra3RegioesTests.Run(Check); return fails == 0 ? 0 : 1; }
 ContasDesempenhoTests.Run(Check);
 
 // Durações dos cooldowns
@@ -772,6 +774,8 @@ MapaCalorTests.Run(Check);
 AtualizacoesTests.Run(Check);
 // 29 nov.: o ping máximo do CS2 entre a permitida mais lenta e a bloqueada mais perto (RegioesPingMaximoTests.cs)
 RegioesPingMaximoTests.Run(Check);
+// 29 nov.: terceira auditoria do Astra na Regions: presets, leitura de hora a hora, bandeja e o aviso de dados (Astra3RegioesTests.cs)
+Astra3RegioesTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

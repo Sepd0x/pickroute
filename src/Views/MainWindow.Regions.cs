@@ -342,6 +342,7 @@ public partial class MainWindow
         bool Stale() => RoundStale(state);
         if (measureFirst && (state.Pinging || Stale() || !state.Rows.Any(r => r.PingMs >= 0)))
         {
+            var picks = state.Picks;
             // Second Codex audit, F6: a second Closest 3 while the first one measures waits for that round (the first then sees a
             // later pick and changes nothing), instead of finding no numbers and asking to measure
             if (state.Pinging) await state.PingDone;
@@ -351,6 +352,12 @@ public partial class MainWindow
                 Log.Info("Regions: Closest 3 from the notification area menu changed nothing: a later pick in the menu came while it measured.");
                 return false;
             }
+            // Third Codex audit, C3: a pick on the page (Only this region, Allow all, a switch, a preset) also came later
+            if (LaterPick(picks, state.Picks))
+            {
+                Log.Info("Regions: Closest 3 from the notification area menu changed nothing: regions were picked on the page while it measured.");
+                return false;
+            }
         }
         // Plan V: numbers measured on the other connection are kept on the page, marked old, but never picked from
         if (Stale()) { Toast(Loc.T("The ping on the page was measured on another connection. Press Refresh to measure it on the one the game uses now."), false); return false; }
@@ -358,6 +365,9 @@ public partial class MainWindow
         if (pick.Ids.Count < 3) { Toast(pick.FromTest ? ClosestTestText(pick.Measured, pick.Valid) : ClosestText(pick.Measured, pick.Valid, MeasureFirst), false); return false; }
         return await SetBlocked(Regions.AllExcept(state.Infos, pick.Ids), keep: pick.Ids, state: state);
     }
+
+    /// <summary>C3: regions were picked since <paramref name="before"/> was read (RegionGameState.Picks).</summary>
+    public static bool LaterPick(int before, int now) => now != before;
 
     /// <summary>Plan V: Test the connection is the newest round on the page (its regions, not the older pings, are what Closest 3 reads).</summary>
     public static bool TestIsNewest(DateTime testedAt, DateTime pingedAt, int tested) => testedAt != default && testedAt >= pingedAt && tested > 0;
@@ -418,6 +428,7 @@ public partial class MainWindow
     /// </summary>
     async Task<bool> AllowAllWithoutList(RegionGameState state)
     {
+        state.Picks++;   // C3, as in SetBlocked
         state.Settings.BlockedRegions = new();
         state.Settings.RegionsKeep = null;
         SaveSettings();
@@ -509,6 +520,7 @@ public partial class MainWindow
     {
         state ??= _regionGame;
         if (state.Infos == null) return false;
+        state.Picks++;   // C3: a Closest 3 still measuring from the menu sees a later pick
         var settings = state.Settings;
         var known = state.Infos.Select(r => r.Id).ToHashSet();
         if (!keepUnknown) blocked.IntersectWith(known);
@@ -629,8 +641,8 @@ public partial class MainWindow
         var blocked = state.Settings.BlockedRegions;
         var count = state.Infos == null ? blocked.Count : state.Rows.Count(row => !row.Allowed);
         var retry = Regions.ApplyDue(count, state.RuleOn, state.Error, state.NoGame, DateTime.Now, state.RetryAt);
-        var refresh = !state.Loading && !state.Pinging && ((blocked.Count > 0 && (DateTime.Now - state.TriedAt).TotalHours >= 1)
-            || (state.PendingPreset != null && (DateTime.Now - state.TriedAt).TotalMinutes >= 2));
+        var refresh = RefreshDue(blocked.Count, state.Settings.RegionsKeep?.Count ?? 0, state.PendingPreset != null, state.Loading, state.Pinging,
+            DateTime.Now, state.TriedAt);
         // With nothing blocked the check only runs to try a failed Allow all again (the old rule is still there).
         if (!refresh && (state.Infos == null || (count == 0 && !retry))) return;
         state.Checking = true;
@@ -656,6 +668,14 @@ public partial class MainWindow
         }
         finally { state.Checking = false; }
     }
+
+    /// <summary>
+    /// The 30 s check reads Valve's list again: every hour while regions are blocked or a shortcut keeps some on (third Codex audit,
+    /// R2: Ping under with every region under the limit blocks none, and the cities Valve added later were never turned off), and
+    /// 2 min after a startup preset that waits for the list.
+    /// </summary>
+    public static bool RefreshDue(int blocked, int kept, bool pendingPreset, bool loading, bool pinging, DateTime now, DateTime triedAt) =>
+        !loading && !pinging && (((blocked > 0 || kept > 0) && (now - triedAt).TotalHours >= 1) || (pendingPreset && (now - triedAt).TotalMinutes >= 2));
 
     // ------------------------------------------------------------ Status
 

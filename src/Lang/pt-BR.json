@@ -1854,6 +1854,7 @@
  "This download goes through the phone's mobile data.": "Este download usa os dados móveis do celular.",
  "This happens when SRT_Dados is moved instead of copied. Close this, copy SRT_Dados to another place, delete the one here and copy it back, then start the app again.": "Isso acontece quando a SRT_Dados é movida em vez de copiada. Feche isto, copie a SRT_Dados para outro lugar, apague a que está aqui e copie de volta, depois inicie o app de novo.",
  "This preset no longer leaves a region available. Choose a different preset.": "Esta predefinição já não deixa nenhuma região disponível. Escolha outra.",
+ "The regions this preset kept on aren't in Valve's list any more, so nothing changed. Pick the regions again and save the preset.": "As regiões que esta predefinição mantinha ligadas não estão mais na lista da Valve, então nada mudou. Escolha as regiões de novo e salve a predefinição.",
  "This release has no .sha256 file, so the app won't install it. Opened the release page.": "Esta versão não tem arquivo .sha256, então o app não vai instalá-la. Abri a página da versão.",
  "This release has no {0}. Opened the release page.": "Esta versão não tem {0}. Abri a página da versão.",
  "This release isn't signed with the project's key, so the app won't install it. Opened the release page.": "Esta versão não está assinada com a chave do projeto, então o app não vai instalá-la. Abri a página da versão.",

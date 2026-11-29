@@ -108,23 +108,30 @@ public partial class MainWindow
     }
 
     /// <summary>A preset picked by hand: on the page (Apply) or in the notification area's menu (28 Nov). Same path, same checks.</summary>
-    Task<bool> ApplyRegionPresetNow(RegionGameState state, RegionPreset preset)
+    async Task<bool> ApplyRegionPresetNow(RegionGameState state, RegionPreset preset)
     {
         state.PendingPreset = null;
-        return ApplyRegionPreset(state, preset, onStart: false);
+        return await ApplyRegionPreset(state, preset, onStart: false) == true;
     }
 
-    async Task<bool> ApplyRegionPreset(RegionGameState state, RegionPreset preset, bool onStart)
+    /// <summary>
+    /// Null when the preset can't be used with today's list (nothing changed, said why); else what SetBlocked returned (third Codex
+    /// audit, R3: a set it refused was confirmed in the notification area as if applied).
+    /// </summary>
+    async Task<bool?> ApplyRegionPreset(RegionGameState state, RegionPreset preset, bool onStart)
     {
         if (RegionPresets.Resolve(preset, state.Infos) is not { } selection)
         {
+            // R1: a shortcut's preset whose regions all left Valve's list keeps the current selection and asks for a new pick
+            var gone = RegionPresets.KeptGone(preset, state.Infos);
+            if (gone) Log.Warn($"Regions: the preset \"{preset.Name}\" for {state.Game.Name} wasn't applied: none of the regions it kept on is in Valve's list any more.");
             if (Speaks(state))
-                Toast(Loc.T("This preset no longer leaves a region available. Choose a different preset."), false);
-            else Log.Warn($"Regions: skipped the startup preset for {state.Game.Name}, since no region would be left available.");
-            return false;
+                Toast(gone ? Loc.T("The regions this preset kept on aren't in Valve's list any more, so nothing changed. Pick the regions again and save the preset.")
+                    : Loc.T("This preset no longer leaves a region available. Choose a different preset."), false);
+            else if (!gone) Log.Warn($"Regions: skipped the startup preset for {state.Game.Name}, since no region would be left available.");
+            return null;
         }
-        await SetBlocked(selection.Blocked, keep: selection.Keep, onStart: onStart, state: state);
-        return true;
+        return await SetBlocked(selection.Blocked, keep: selection.Keep, onStart: onStart, state: state);
     }
 
     async void RegionGameStarted(RegionGameState state, int pid, DateTime startedAt)
@@ -153,6 +160,6 @@ public partial class MainWindow
         catch (ArgumentException) { return false; }
         catch (InvalidOperationException) { return false; }
         catch (Win32Exception) { return false; }
-        return await ApplyRegionPreset(state, preset, onStart: true);
+        return await ApplyRegionPreset(state, preset, onStart: true) != null;   // tried: the list's read stops here, as before R3
     }
 }
