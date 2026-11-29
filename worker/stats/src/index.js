@@ -98,13 +98,24 @@ const { cols: COLS, rows: ROWS } = contract.grid;
 // stays as it was, and the dashboard draws the two apart (never on the same map)
 const PAGE_CELL = /^s(\d{1,2}),(\d{1,3})$/;
 const { cols: PCOLS, rows: PROWS } = contract.page;
-/** A heat cell of either grid, inside it. */
+// 1.1.1: a click on a button counts on the button (b<handler>.<index>, @<dx>,<dy> beside a list row's first button), so a page
+// taller than the dashboard's capture doesn't move the dot
+const BTN_CELL = /^b([A-Za-z0-9_]{1,48})\.(\d{1,2})(?:@(-?\d{1,2}),(-?\d{1,2}))?$/;
+const { maxIndex: AMAX, maxStep: ASTEP } = contract.anchor;
+/** A button cell's parts, or null: { name, k, dx, dy } (dx and dy null on the button itself). */
+export function btnCell(cell) {
+  const b = typeof cell === 'string' ? BTN_CELL.exec(cell) : null;
+  if (!b || +b[2] > AMAX || (b[3] != null && (Math.abs(+b[3]) > ASTEP || Math.abs(+b[4]) > ASTEP))) return null;
+  return { name: b[1], k: +b[2], dx: b[3] == null ? null : +b[3], dy: b[4] == null ? null : +b[4] };
+}
+/** A heat cell of either grid, inside it, or a button cell (1.1.1). */
 export function cellOk(cell) {
   if (typeof cell !== 'string') return false;
   const o = CELL.exec(cell);
   if (o) return +o[1] < COLS && +o[2] < ROWS;
   const p = PAGE_CELL.exec(cell);
-  return !!p && +p[1] < PCOLS && +p[2] < PROWS;
+  if (p) return +p[1] < PCOLS && +p[2] < PROWS;
+  return !!btnCell(cell);
 }
 const AGES = { '0': '0', '1': '1', '2-3': '2_3', '4-6': '4_6', '7-13': '7_13', '14-29': '14_29', '30+': '30p' };
 // Hosting and cloud networks (Google, Amazon, Microsoft, OVH, Hetzner, DigitalOcean, Linode, Vultr, Alibaba, Tencent, Oracle, M247,

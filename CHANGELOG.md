@@ -4,6 +4,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Fixed
+- Usage stats: a click on a button is now sent as that button, not as its height on the page. With more accounts than the stats dashboard's picture of the page, a longer list in Settings or a narrower window, the dashboard's click map put the dot lower down, on something else. Clicks beside the buttons of an account card or a server row are sent from that row's first button. docs/TELEMETRY.md has the new form; nothing else is sent.
+
 ## [1.1.0] - 2026-11-29
 
 ### Added

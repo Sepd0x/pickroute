@@ -141,6 +141,9 @@
     const b = S.buttons.find((q2) => q2.r && [q2.r, ...(q2.more || [])].some((rr) => x >= rr[0] - 4 && x <= rr[0] + rr[2] + 4 && y >= rr[1] - 4 && y <= rr[1] + rr[3] + 4));
     return b ? b.label : null;
   }
+  // 1.1.1: a button cell (heatBtn) on the capture, by the button's id and which one it is (v4/heatbtn.js, tested on its own)
+  const btnBox = (S, ...a) => V4H.btnBox(UI, S, ...a);
+  const btnName = (S, ...a) => V4H.btnName(UI, S, ...a);
   function whenMap(when) {
     const days = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
     const all = when.flat(), m = Math.max(1, ...all), tot = all.reduce((s, v) => s + v, 0);
@@ -513,7 +516,7 @@
     const never = S.buckets[0].n;
     const setupRows = S.setup.filter((x) => x.open || x.left || x.pressed);
     const sig = Object.fromEntries(S.signals.map((x) => [x.id, x]));
-    const cellName = (x) => { const sc = UI.screens.find((s) => s.id === x.screen); return `${scrName(x.screen)} · ${sc ? btnAt(sc, x.c, x.r, !!x.page) || 'fora dos botões' : 'ecrã desconhecido'}`; };
+    const cellName = (x) => { const sc = UI.screens.find((s) => s.id === x.screen); return `${scrName(x.screen)} · ${!sc ? 'ecrã desconhecido' : x.btn ? btnName(sc, x.btn, x.k, x.dx, x.dy) : btnAt(sc, x.c, x.r, !!x.page) || 'fora dos botões'}`; };
     // Beta.13: the cells added up by the place they name (before, "Connection · fora dos botões (1)" came twice, one per cell)
     const where = (top) => { const by = new Map(); for (const x of top) { const k = cellName(x); by.set(k, (by.get(k) || 0) + x.n); } return [...by].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${esc(k)} (${N(n)})`).join(' · ') || '-'; };
     const NP = S.phone_not_protected, PM = S.protected_no_match;
@@ -663,35 +666,46 @@
     // Beta.13: two grids, never on the same map. "page": the cell in the page with its scroll (beta.13 and later), rows of UI.ROWPX
     // down the whole page capture. "old": the window grid of beta.9 to beta.12, 16 rows of the window as it was, with no scroll
     // (so it only covers the top 800 px of the capture, and a click after scrolling fell in the wrong place: the owner's 1.png).
-    const grids = { page: R.heatPage || {}, old: R.heat || {} };
-    const heatIn = (g, id) => grids[g][id] || { c: [], d: [], r: [] };
-    const any = (g) => Object.values(grids[g]).some((x) => x.c.length || x.d.length || x.r.length);
+    // 1.1.1: heatBtn, the clicks on a button by its name (b cells), on the same map as the page grid: each on its button's box in
+    // the capture, so a page taller than the capture (30 accounts, a longer list in Settings) doesn't move it
+    const grids = { page: R.heatPage || {}, old: R.heat || {} }, byBtn = R.heatBtn || {};
+    const none = { c: [], d: [], r: [] };
+    const heatIn = (g, id) => grids[g][id] || none;
+    const btnIn = (g, id) => (g === 'page' && byBtn[id]) || none;
+    const any = (g) => [...Object.values(grids[g]), ...(g === 'page' ? Object.values(byBtn) : [])].some((x) => x.c.length || x.d.length || x.r.length);
     if (!st.heatFmt) st.heatFmt = any('page') || !any('old') ? 'page' : 'old';
     const fmt = st.heatFmt, page = fmt === 'page';
     const heatOf = (id) => heatIn(fmt, id);
-    const totalOf = (id) => heatOf(id).c.reduce((s, x) => s + x[2], 0);
-    const tabs = UI.screens.filter((s) => s.id === 'connection' || totalOf(s.id) || heatOf(s.id).d.length || heatOf(s.id).r.length);
+    const totalOf = (id) => heatOf(id).c.reduce((s, x) => s + x[2], 0) + btnIn(fmt, id).c.reduce((s, x) => s + x[4], 0);
+    const tabs = UI.screens.filter((s) => s.id === 'connection' || totalOf(s.id) || heatOf(s.id).d.length || heatOf(s.id).r.length || btnIn(fmt, s.id).d.length || btnIn(fmt, s.id).r.length);
     if (!tabs.some((s) => s.id === st.appTab)) st.appTab = 'connection';
     const S = UI.screens.find((s) => s.id === st.appTab);
-    const h = heatOf(S.id), total = totalOf(S.id);
+    const h = heatOf(S.id), hb = btnIn(fmt, S.id), total = totalOf(S.id);
     const nameAt = (c, r) => btnAt(S, c, r, page) || 'fora dos botões';
     const dots = total < 30;
-    const m = Math.max(1, ...h.c.map((x) => x[2]));
     // Across: a share of the capture's width. Down: pixels of the capture, over its height (--ih, read from the image when it loads)
     const ch = cellH(page);
     const pos = (c, r) => ({ x: ((X0 + c * cw) / W) * 100, y: r * ch, w: (cw / W) * 100, hh: ch });
     const at = (x, y, w, hh) => `left:${x}%;top:calc(100% * ${y} / var(--ih));width:${w}%;height:calc(100% * ${hh} / var(--ih))`;
-    const cells = h.c.map(([c, r, n]) => {
-      const p = pos(c, r), name = nameAt(c, r);
+    // every mark as { p, n, name }: the grid cells, then the button cells with a box in the capture (the rest listed under the map)
+    const lost = {};
+    const marks = (grid, btns) => [...grid.map(([c, r, n]) => ({ p: pos(c, r), n, name: nameAt(c, r) })),
+      ...btns.flatMap(([b, k, dx, dy, n]) => {
+        const q = btnBox(S, b, k, dx, dy);
+        if (!q) { lost[b] = (lost[b] || 0) + n; return []; }
+        return [{ p: { x: (q.x / W) * 100, y: q.y, w: (q.w / W) * 100, hh: q.h }, n, name: btnName(S, b, k, dx, dy) }];
+      })];
+    const cm = marks(h.c, hb.c);
+    const m = Math.max(1, ...cm.map((x) => x.n));
+    const cells = cm.map(({ p, n, name }) => {
       if (dots) return `<div class="cell" style="${at(p.x, p.y, p.w, p.hh)}" data-tip="${N(n)} ${n === 1 ? 'clique' : 'cliques'} · ${esc(name)}"><span class="dot">${n}</span></div>`;
       const a = 0.04 + (0.8 * n) / m;
       return `<div class="hot" style="${at(p.x - p.w * 0.6, p.y - p.hh * 0.6, p.w * 2.2, p.hh * 2.2)};background:radial-gradient(circle, rgba(255,241,184,${a}) 0, rgba(240,90,79,${a * 0.6}) 45%, transparent 70%)"></div><div class="cell" style="${at(p.x, p.y, p.w, p.hh)}" data-tip="${N(n)} cliques · ${esc(name)}"></div>`;
     }).join('');
-    const rings = [...h.d.map((x) => [...x, 'd']), ...h.r.map((x) => [...x, 'r'])].map(([c, r, n, kind]) => {
-      const p = pos(c, r);
-      return `<div class="ring ${kind}" style="${at(p.x, p.y, p.w, p.hh)}" data-tip="${N(n)} ${kind === 'd' ? (n === 1 ? 'clique sem efeito' : 'cliques sem efeito') : (n === 1 ? 'clique repetido' : 'cliques repetidos')} · ${esc(nameAt(c, r))}"></div>`;
-    }).join('');
-    const dN = h.d.reduce((s, x) => s + x[2], 0), rN = h.r.reduce((s, x) => s + x[2], 0);
+    const rings = [...marks(h.d, hb.d).map((x) => ({ ...x, kind: 'd' })), ...marks(h.r, hb.r).map((x) => ({ ...x, kind: 'r' }))].map(({ p, n, name, kind }) =>
+      `<div class="ring ${kind}" style="${at(p.x, p.y, p.w, p.hh)}" data-tip="${N(n)} ${kind === 'd' ? (n === 1 ? 'clique sem efeito' : 'cliques sem efeito') : (n === 1 ? 'clique repetido' : 'cliques repetidos')} · ${esc(name)}"></div>`).join('');
+    const lostTxt = Object.keys(lost).length ? ` Botões que a captura não mostra: ${Object.entries(lost).sort((a, b) => b[1] - a[1]).map(([b, n]) => `${esc(b)} ${N(n)}`).join(', ')}.` : '';
+    const dN = h.d.reduce((s, x) => s + x[2], 0) + hb.d.reduce((s, x) => s + x[4], 0), rN = h.r.reduce((s, x) => s + x[2], 0) + hb.r.reduce((s, x) => s + x[4], 0);
     const fmtSeg = `<div class="seg hfmt" role="group" aria-label="Grelha do mapa"><button data-hfmt="page" aria-pressed="${page}" title="A posição na página, com o scroll. A partir da beta.13.">Na página, com scroll</button><button data-hfmt="old" aria-pressed="${!page}" title="A posição na janela, sem o scroll. Até à beta.12: depois de rolar a página, o ponto cai no sítio errado.">Grelha antiga (até à beta.12)</button></div>`;
     const map = `<div class="mapwrap"><div class="map" style="--ih:${UI.H}"><img src="/ui/${S.id}.png" alt="" data-map><div class="dim"></div>${cells}${rings}${total || dN || rN ? '' : `<div class="mapmsg">Sem cliques neste ecrã no período${page && any('old') ? ' com a grelha nova. A grelha antiga tem cliques das versões até à beta.12.' : '.'}</div>`}</div></div>`;
     const btn = (id) => R.buttons[id + '_Click'] || R.buttons[id] || null;
@@ -716,7 +730,7 @@
     <div class="g">${rulesBand(D, 'app')}
       ${box('Onde clicam', `${esc(S.name)} · ${N(total)} ${total === 1 ? 'clique' : 'cliques'}`, [['e', `${page ? 'heatPage' : 'heat'}.${S.id}`]], `${fmtSeg}<div class="tabs">${tabs.map((s) => `<button data-tab="${s.id}" aria-pressed="${s.id === S.id}">${esc(s.name)}<span class="c">${N(totalOf(s.id))}</span></button>`).join('')}</div>${map}
         <p class="note">${dots ? 'Menos de 30 cliques neste ecrã: o número em cada célula, sem mancha de calor.' : 'Mapa de calor: 30 ou mais cliques neste ecrã.'}${dN || rN ? ` Círculos: ${N(dN)} sem efeito (tracejado) e ${N(rN)} repetidos (cheio).` : ''} ${page
-          ? `Só cliques com a app à frente, fora do Phone setup e das perguntas. A captura é a página inteira, com o scroll: cada ponto está onde foi clicado no conteúdo da página (numa janela mais larga as listas arrumam-se de outra forma, por isso é aproximado).`
+          ? `Só cliques com a app à frente, fora do Phone setup e das perguntas. A captura é a página inteira, com o scroll. A partir da 1.1.1 um clique num botão fica nesse botão da captura, mesmo com mais contas ou uma lista maior nas Settings (numa linha que a captura não tem, fica na primeira); o resto fica onde foi clicado no conteúdo da página e é aproximado.${lostTxt}`
           : `Grelha antiga (até à beta.12): a posição na janela, sem o scroll, por isso só cobre o topo da página e um clique depois de rolar cai mais acima do que foi.`} Só segue o filtro de versão.</p>`, 's8')}
       <div class="s4 stack">${box(`Botões do ${esc(S.name)}`, 'vezes · instalações-dia', [['e', 'buttons']], bl(btns, { extra: (u) => `${N(u)} inst.-dia${UD >= 10 ? ` · ${Math.round((100 * u) / UD)}%` : ''}`, none: 'Nenhum botão deste ecrã clicado no período.' }) + (rare.length ? `<h3>Quase não se usa <small class="dim">3% das instalações-dia ou menos</small></h3><div class="chips">${rare.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : UD < 30 ? `<p class="note">Poucos dados para dizer o que não se usa (${N(UD)} instalações-dia; a partir de 30).</p>` : '') + `<h3>Atalho contra rato</h3><div class="tw"><table class="t"><thead><tr><th>Ação</th><th class="n">Atalho</th><th class="n">Rato</th></tr></thead><tbody>${shortcuts.map(([a2, kb, ms]) => `<tr><td>${a2}</td><td class="n">${N(kb)}</td><td class="n">${N(ms)}</td></tr>`).join('')}</tbody></table></div>`)}
         ${box('1.º ecrã', 'o primeiro que abrem no 1.º arranque', [['e', 'firstScreen']], fsTot ? bl(R.firstScreen.map((x) => [scrName(x.screen), x.n]), { pct: true }) : empty('Nenhuma instalação nova com 1.º ecrã no período.'), 'grow')}</div>
@@ -774,10 +788,13 @@
     for (const S of UI.screens) {
       // both grids (beta.13 page cells and the old window cells), each cell named on its own grid, added up by button
       const hs = [[(R.heat || {})[S.id], false], [(R.heatPage || {})[S.id], true]].filter(([h]) => h);
-      if (!hs.length) continue;
+      const hb = (R.heatBtn || {})[S.id];
+      if (!hs.length && !hb) continue;
       for (const [kind, min, label] of [['d', 5, 'Cliques sem efeito'], ['r', 3, 'Cliques repetidos']]) {
         const by = {};
         for (const [h, page] of hs) for (const [c, r, n] of h[kind] || []) { const name = btnAt(S, c, r, page) || ''; by[name] = (by[name] || 0) + n; }
+        // 1.1.1: the button cells by the button's name
+        for (const [b, k, dx, dy, n] of (hb && hb[kind]) || []) { const name = btnName(S, b, k, dx, dy, true); const key = name === 'fora dos botões' ? '' : name; by[key] = (by[key] || 0) + n; }
         for (const [name, n] of Object.entries(by)) if (n >= min) out.push({ tone: 'warn', t: `${label} ${name ? `em ${name}` : 'numa área sem botão'} (${S.name})`, d: `${N(n)} ${kind === 'd' ? 'cliques que não fizeram nada' : 'rajadas de cliques'} no período.`, rule: `${kind === 'd' ? 'cliques sem efeito' : 'cliques repetidos'} no mesmo sítio: ${min} ou mais`, href: '#app' });
       }
     }

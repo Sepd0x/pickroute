@@ -6,7 +6,7 @@
 // installs up to 2 nov. 2026 were these: no Steam account, no click, 0 minutes). An install-day counts as real when it has a Steam
 // account, a click or a minute; the rest is shown apart as "automated".
 
-import { DAILY_ROWS, LIVE_ROWS, SITE_ROWS, FORGET_ROWS, contract } from './index.js';
+import { DAILY_ROWS, LIVE_ROWS, SITE_ROWS, FORGET_ROWS, contract, btnCell } from './index.js';
 import { rawFromDay, readRolled, readKept, readLatest, expand } from './roll.js';
 import { RETAIN_DAYS, keptFrom } from './retain.js';
 
@@ -448,9 +448,19 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
 
   // The heat map has no install ID (added up on arrival): only the version filter applies to it
   // beta.13: heat is the old window grid (beta.9 to beta.12), heatPage the page grid with the scroll ("s" cells); never mixed
-  const heatOut = {}, heatPage = {};
+  // 1.1.1: heatBtn, the clicks on a button (b cells: [name, index, dx, dy, n], dx and dy null on the button), drawn on the button's
+  // place in the capture whatever the page's height; on the same map as heatPage
+  const heatOut = {}, heatPage = {}, heatBtn = {};
   for (const h of heat) {
     if (f.version !== 'all' && h.app !== f.version) continue;
+    const b = btnCell(h.cell);
+    if (b) {
+      const s = heatBtn[h.screen] || (heatBtn[h.screen] = { c: [], d: [], r: [] });
+      if (!s[h.kind]) continue;
+      const same = s[h.kind].find((x) => x[0] === b.name && x[1] === b.k && x[2] === b.dx && x[3] === b.dy);
+      if (same) same[4] += h.n; else s[h.kind].push([b.name, b.k, b.dx, b.dy, h.n]);
+      continue;
+    }
     const m = /^(s?)(\d+),(\d+)$/.exec(h.cell); if (!m) continue;
     const to = m[1] ? heatPage : heatOut;
     const s = to[h.screen] || (to[h.screen] = { c: [], d: [], r: [] });
@@ -749,7 +759,7 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
     days, prev: prevCovered ? prev : null, automated, automatedDc, funnel, when, sizes,
     countries: tally((i) => i.country), versions: tally((i) => i.app), modes: tally((i) => i.mode), links: tally((i) => i.link), oses: tally((i) => i.os),
     counters, screens, paths, age: Object.values(AGE).filter((b) => age[b]).map((band) => ({ band, n: age[band] })),
-    buttons: btn, heat: heatOut, heatPage,
+    buttons: btn, heat: heatOut, heatPage, heatBtn,
     errors: errOut,
     // v3 (Nov. 2026): added, nothing above changed
     fresh, recentDays, hourly, sameTime, funnelProtected, funnelDays, cohortsDaily, site,
@@ -978,9 +988,11 @@ function v4Blocks({ now, today, since, prevSince, okAll, inWin, seen, errors, er
   const cells = (kind) => {
     const out = new Map();
     for (const h of heat) if (h.kind === kind && (f.version === 'all' || h.app === f.version)) {
-      // beta.13: page cells ("s") too, marked page, so the dashboard finds the button on the right grid
-      const m = /^(s?)(\d+),(\d+)$/.exec(h.cell); if (!m) continue;
+      // beta.13: page cells ("s") too, marked page, so the dashboard finds the button on the right grid; 1.1.1: button cells by name
       const k = `${h.screen}|${h.cell}`;
+      const b = btnCell(h.cell);
+      if (b) { if (out.has(k)) out.get(k).n += h.n; else out.set(k, { screen: h.screen, btn: b.name, k: b.k, dx: b.dx, dy: b.dy, n: h.n }); continue; }
+      const m = /^(s?)(\d+),(\d+)$/.exec(h.cell); if (!m) continue;
       if (out.has(k)) out.get(k).n += h.n; else out.set(k, { screen: h.screen, c: +m[2], r: +m[3], n: h.n, ...(m[1] ? { page: true } : {}) });
     }
     return [...out.values()].sort((a, b) => b.n - a.n);
