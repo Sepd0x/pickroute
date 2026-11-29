@@ -76,14 +76,29 @@ public partial class MainWindow
     public static string LeftText(string why) =>
         $"CS2 launch options: one account was left as it is ({(why ?? "").Replace(", so it was left as it is", "", StringComparison.Ordinal)}).";
 
-    /// <summary>"3 of 4 accounts have it" under the button.</summary>
+    /// <summary>The last count asked for: an older one that ends later doesn't write over it.</summary>
+    int _launchOptsAsk;
+
+    /// <summary>
+    /// "3 of 4 accounts have it" under the button. Codex audit 29 Nov (S9): each visit to Settings read every account's
+    /// localconfig.vdf on the UI thread (150 accounts, before the page answered); now off it, and the line comes when it is counted.
+    /// </summary>
     void ShowLaunchOptions()
     {
         if (_demo) { LaunchOptsText.Text = Loc.F("{0} of {1} accounts have it.", 4, 4); return; }
-        var c = Cs2LaunchOptions.Count(SteamUserData);
-        LaunchOptsText.Text = c is not (int with, int total) ? "" : total == 0 ? Loc.T("No account has opened Steam on this PC yet.")
-            : with == total ? Loc.F("All {0} have it.", Fmt.Count(total, "account")) : Loc.F("{0} of {1} accounts have it.", with, total);
+        var ask = ++_launchOptsAsk;
+        _ = Task.Run(() => Cs2LaunchOptions.CountAll(SteamUserData)).ContinueWith(t =>
+        {
+            var c = t.IsCompletedSuccessfully ? t.Result : null;
+            Dispatcher.BeginInvoke(() => { if (ask == _launchOptsAsk) LaunchOptsText.Text = LaunchOptsLine(c); });
+        }, TaskScheduler.Default);
     }
+
+    /// <summary>The line under the button from the count (empty when Steam's userdata can't be read).</summary>
+    public static string LaunchOptsLine((int With, int Total, int Unreadable)? c) =>
+        c is not (int with, int total, int unreadable) ? "" : total == 0 ? Loc.T("No account has opened Steam on this PC yet.")
+        : unreadable > 0 ? Loc.F("{0} of {1} accounts have it ({2} couldn't be read now).", with, total, unreadable)
+        : with == total ? Loc.F("All {0} have it.", Fmt.Count(total, "account")) : Loc.F("{0} of {1} accounts have it.", with, total);
 
     async void LaunchOpts_Click(object sender, RoutedEventArgs e)
     {

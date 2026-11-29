@@ -113,12 +113,16 @@ public static class Cs2LaunchOptions
     }
 
     /// <summary>Accounts whose launch options already have both (read only, Steam may be open). Null when it can't be read.</summary>
-    public static (int With, int Total)? Count(string userData)
+    public static (int With, int Total)? Count(string userData) => CountAll(userData) is (int with, int total, _) ? (with, total) : null;
+
+    /// <summary>The same, with how many files couldn't be read (in use, no permission): they are in Total, not in With.</summary>
+    /// <remarks>Reads every account's localconfig.vdf: call it off the UI thread (Codex audit 29 Nov, S9).</remarks>
+    public static (int With, int Total, int Unreadable)? CountAll(string userData)
     {
         try
         {
             if (userData == null || !Directory.Exists(userData)) return null;
-            int with = 0, total = 0;
+            int with = 0, total = 0, unreadable = 0;
             foreach (var dir in Directory.GetDirectories(userData))
             {
                 if (!uint.TryParse(Path.GetFileName(dir), out var n) || n == 0) continue;
@@ -131,9 +135,10 @@ public static class Cs2LaunchOptions
                     using var r = new StreamReader(f, new UTF8Encoding(false));
                     if (Has(Of(VdfNode.Parse(r.ReadToEnd())))) with++;
                 }
-                catch { }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { unreadable++; }
+                catch { }   // read, but not a localconfig.vdf the parser takes: it hasn't got them
             }
-            return (with, total);
+            return (with, total, unreadable);
         }
         catch { return null; }
     }

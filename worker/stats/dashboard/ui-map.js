@@ -6,7 +6,9 @@
 // beta.12 (ROWS linhas da janela de H píxeis, sem o scroll, contract.json grid). Nunca no mesmo mapa.
 'use strict';
 const UI = {
-  W: 1240, H: 800, X0: 104, COLS: 24, ROWS: 16, ROWPX: 40, PAGEROWS: 150,
+  // 1.1.1: STEPPX is contract.json anchor.stepPx, the step of a click beside a list row's first button (b cells, heatBtn). A click
+  // on a button goes on its box here by its id and which one it is (r, then more), whatever the height of the user's page.
+  W: 1240, H: 800, X0: 104, COLS: 24, ROWS: 16, ROWPX: 40, PAGEROWS: 150, STEPPX: 8,
   screens: [
     { id: 'connection', name: 'Connection', img: 'ui/connection.png', icon: 'shield',
       buttons: [
@@ -196,10 +198,11 @@ const UI = {
         { id: 'CheckUpdates', label: 'CheckUpdates', r: [321,3102,886,58] },
         { id: 'StatsSee', label: 'See what is sent (Privacy)', r: [321,2502,117,28], note: '1.1.0: o próximo envio tal como sai (pacote G2)' },
         { id: 'DeleteStats', label: 'Delete my stats', r: [446,2502,114,28] },
-        { id: 'OpenData', label: 'OpenData', r: [321,3395,123,28] },
-        { id: 'OpenFirewall', label: 'OpenFirewall', r: [452,3395,158,28] },
+        { id: 'CheckNow', label: 'Check now (Maintenance)', r: [1118,3399,89,28], note: '1.1.1: procurar uma atualização já' },
+        { id: 'OpenData', label: 'OpenData', r: [321,3453,123,28] },
+        { id: 'OpenFirewall', label: 'OpenFirewall', r: [452,3453,158,28] },
         { id: 'DeleteLogs', label: 'DeleteLogs', r: [568,2502,111,28] },
-        { id: 'RemoveAll', label: 'RemoveAll', r: [1081,3503,126,28] },
+        { id: 'RemoveAll', label: 'RemoveAll', r: [1081,3561,126,28] },
       ] },
   ],
 };

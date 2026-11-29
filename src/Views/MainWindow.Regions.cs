@@ -180,12 +180,11 @@ public partial class MainWindow
     {
         var settings = state.Settings;
         if (settings.RegionsKeep is not { Count: > 0 } keep) return false;
-        var now = Regions.KeepOnly(state.Infos, keep);
-        if (now == null)
+        var now = ShortcutSet(state.Infos, keep);
+        if (Regions.KeepOnly(state.Infos, keep) == null)
         {
-            if (!quiet) Log.Warn("Regions: none of the regions your shortcut kept on is in Valve's list any more. The saved set stays.");
+            if (!quiet) Log.Warn("Regions: none of the regions your shortcut kept on is in Valve's list any more. The regions Valve added stay off and the previous rule stays until you pick again.");
             if (!atStart && !quiet && state == _regionGame) Toast(Loc.T("The regions your shortcut kept on aren't in Valve's list any more. Pick again."), false);
-            return false;
         }
         var added = now.Except(settings.BlockedRegions).ToList();
         if (added.Count == 0) return false;
@@ -194,6 +193,17 @@ public partial class MainWindow
         foreach (var r in state.Rows) r.Allowed = !settings.BlockedRegions.Contains(r.Id);
         Log.Info($"Regions: Valve added {Fmt.CountEn(added.Count, "region")}, kept off by your shortcut: {string.Join(", ", added)}.");
         return true;
+    }
+
+    /// <summary>
+    /// What a shortcut leaves off in today's list: every region but the ones it kept on. With none of them left (third Codex audit,
+    /// R1 on the live shortcut), every region: the cities Valve added since stay off instead of being the only ones on, and
+    /// ApplyRegions keeps the previous list's rule and says so (D5) until you pick again.
+    /// </summary>
+    public static HashSet<string> ShortcutSet(IEnumerable<RegionInfo> infos, IEnumerable<string> keep)
+    {
+        var list = infos.ToList();
+        return Regions.KeepOnly(list, keep) ?? list.Select(r => r.Id).ToHashSet();
     }
 
     /// <summary>Fills the list, keeping the pings already measured.</summary>
@@ -342,6 +352,7 @@ public partial class MainWindow
         bool Stale() => RoundStale(state);
         if (measureFirst && (state.Pinging || Stale() || !state.Rows.Any(r => r.PingMs >= 0)))
         {
+            var picks = state.Picks;
             // Second Codex audit, F6: a second Closest 3 while the first one measures waits for that round (the first then sees a
             // later pick and changes nothing), instead of finding no numbers and asking to measure
             if (state.Pinging) await state.PingDone;
@@ -351,6 +362,12 @@ public partial class MainWindow
                 Log.Info("Regions: Closest 3 from the notification area menu changed nothing: a later pick in the menu came while it measured.");
                 return false;
             }
+            // Third Codex audit, C3: a pick on the page (Only this region, Allow all, a switch, a preset) also came later
+            if (LaterPick(picks, state.Picks))
+            {
+                Log.Info("Regions: Closest 3 from the notification area menu changed nothing: regions were picked on the page while it measured.");
+                return false;
+            }
         }
         // Plan V: numbers measured on the other connection are kept on the page, marked old, but never picked from
         if (Stale()) { Toast(Loc.T("The ping on the page was measured on another connection. Press Refresh to measure it on the one the game uses now."), false); return false; }
@@ -358,6 +375,9 @@ public partial class MainWindow
         if (pick.Ids.Count < 3) { Toast(pick.FromTest ? ClosestTestText(pick.Measured, pick.Valid) : ClosestText(pick.Measured, pick.Valid, MeasureFirst), false); return false; }
         return await SetBlocked(Regions.AllExcept(state.Infos, pick.Ids), keep: pick.Ids, state: state);
     }
+
+    /// <summary>C3: regions were picked since <paramref name="before"/> was read (RegionGameState.Picks).</summary>
+    public static bool LaterPick(int before, int now) => now != before;
 
     /// <summary>Plan V: Test the connection is the newest round on the page (its regions, not the older pings, are what Closest 3 reads).</summary>
     public static bool TestIsNewest(DateTime testedAt, DateTime pingedAt, int tested) => testedAt != default && testedAt >= pingedAt && tested > 0;
@@ -418,6 +438,7 @@ public partial class MainWindow
     /// </summary>
     async Task<bool> AllowAllWithoutList(RegionGameState state)
     {
+        state.Picks++;   // C3, as in SetBlocked
         state.Settings.BlockedRegions = new();
         state.Settings.RegionsKeep = null;
         SaveSettings();
@@ -509,6 +530,7 @@ public partial class MainWindow
     {
         state ??= _regionGame;
         if (state.Infos == null) return false;
+        state.Picks++;   // C3: a Closest 3 still measuring from the menu sees a later pick
         var settings = state.Settings;
         var known = state.Infos.Select(r => r.Id).ToHashSet();
         if (!keepUnknown) blocked.IntersectWith(known);
@@ -629,8 +651,8 @@ public partial class MainWindow
         var blocked = state.Settings.BlockedRegions;
         var count = state.Infos == null ? blocked.Count : state.Rows.Count(row => !row.Allowed);
         var retry = Regions.ApplyDue(count, state.RuleOn, state.Error, state.NoGame, DateTime.Now, state.RetryAt);
-        var refresh = !state.Loading && !state.Pinging && ((blocked.Count > 0 && (DateTime.Now - state.TriedAt).TotalHours >= 1)
-            || (state.PendingPreset != null && (DateTime.Now - state.TriedAt).TotalMinutes >= 2));
+        var refresh = RefreshDue(blocked.Count, state.Settings.RegionsKeep?.Count ?? 0, state.PendingPreset != null, state.Loading, state.Pinging,
+            DateTime.Now, state.TriedAt);
         // With nothing blocked the check only runs to try a failed Allow all again (the old rule is still there).
         if (!refresh && (state.Infos == null || (count == 0 && !retry))) return;
         state.Checking = true;
@@ -656,6 +678,14 @@ public partial class MainWindow
         }
         finally { state.Checking = false; }
     }
+
+    /// <summary>
+    /// The 30 s check reads Valve's list again: every hour while regions are blocked or a shortcut keeps some on (third Codex audit,
+    /// R2: Ping under with every region under the limit blocks none, and the cities Valve added later were never turned off), and
+    /// 2 min after a startup preset that waits for the list.
+    /// </summary>
+    public static bool RefreshDue(int blocked, int kept, bool pendingPreset, bool loading, bool pinging, DateTime now, DateTime triedAt) =>
+        !loading && !pinging && (((blocked > 0 || kept > 0) && (now - triedAt).TotalHours >= 1) || (pendingPreset && (now - triedAt).TotalMinutes >= 2));
 
     // ------------------------------------------------------------ Status
 
@@ -808,15 +838,68 @@ public partial class MainWindow
             ? Loc.F("Valve list revision {0}. Ping is measured {1}, the same path the game uses now.", _sdr.Revision, pingPath)
             : Loc.F("Valve list revision {0}. Ping is measured {1}. The Regions page does not route {2} through the phone.", _sdr.Revision, pingPath, state.Game.Name));
 
-        // CS2's own limit: a ping cap below the slowest region you allow means that region never comes up.
-        var slowest = _regions.Where(r => r.Allowed && r.PingMs >= 0).OrderByDescending(r => r.PingMs).FirstOrDefault();
-        var worst = slowest?.PingMs ?? -1;
-        RegionsMaxPingHint.Visibility = state == _cs2Regions && off > 0 && worst > 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (worst > 0 && state == _cs2Regions)
+        // CS2's own limit, from both sides (29 Nov): under the slowest region you allow, that region never comes up; over the
+        // closest region turned off, CS2 can put you there through an allowed relay (the owner got Stockholm with Madrid only).
+        var advice = state == _cs2Regions && off > 0 ? MaxPingAdviceNow(_regions) : null;
+        RegionsMaxPingHint.Visibility = advice != null ? Visibility.Visible : Visibility.Collapsed;
+        if (advice != null)
         {
-            RegionsMaxPingHead.Text = Loc.F("In CS2, set Max Acceptable Matchmaking Ping to {0} or more.", worst);
-            RegionsMaxPingHint.Text = Loc.F("Your slowest allowed region is {0} at {1} ms. In CS2, open Settings > Game and set Max Acceptable Matchmaking Ping to {1} or more, or CS2 won't use {0}.", slowest.City, worst);
+            RegionsMaxPingHead.Text = advice.Head;
+            RegionsMaxPingHint.Text = advice.Detail;
+            // A max ping CS2 has now that lets a blocked region in (or keeps an allowed one out) is a warning: Warn, and it opens once
+            RegionsMaxPingHead.Foreground = advice.Alert ? Ui.Warn : Ui.Muted;
+            foreach (var shape in RegionsTipMark.Children.OfType<System.Windows.Shapes.Shape>())
+                if (shape is System.Windows.Shapes.Ellipse) shape.Stroke = advice.Alert ? Ui.Warn : Ui.Accent;
+                else if (shape.Fill != null) shape.Fill = advice.Alert ? Ui.Warn : Ui.Accent;
+                else shape.Stroke = advice.Alert ? Ui.Warn : Ui.Accent;
+            if (advice.Alert && !_maxPingAlert) RegionsTipFold.IsExpanded = true;
         }
+        _maxPingAlert = advice?.Alert == true;
+    }
+
+    bool _maxPingAlert;
+
+    /// <summary>The max ping advice for these rows: the app's pings, CS2's last ping table and the max ping CS2 has now.</summary>
+    MaxPingAdvice MaxPingAdviceNow(IEnumerable<RegionItem> rows)
+    {
+        var (table, current) = Cs2PingNow();
+        var regions = rows.Select(r => new RegionPing(r.City, r.Info.Codes, r.Allowed, r.PingMs)).ToList();
+        return MaxPing.Advice(MaxPing.Range(regions, table), current);
+    }
+
+    // CS2's numbers, read again at most every 10 s (the page shows its status often): its last ping table in console.log, and its
+    // max ping in the account's convars file (CS2 saves it when the setting changes). Only read, never written: see MaxPing.
+    (DateTime At, Cs2PingTable Table, int? Current) _cs2Ping;
+
+    (Cs2PingTable Table, int? Current) Cs2PingNow()
+    {
+        if (_demo) return (null, null);
+        var now = DateTime.Now;
+        if (_cs2Ping.At != default && now - _cs2Ping.At < TimeSpan.FromSeconds(10)) return (_cs2Ping.Table, _cs2Ping.Current);
+        Cs2PingTable table = null;
+        DateTime? logAt = null, fileAt = null;
+        int? fileMax = null;
+        try
+        {
+            if (Cs2ConsoleLog() is string log && File.Exists(log))
+            {
+                logAt = File.GetLastWriteTime(log);
+                table = MaxPing.ReadTableFile(log, now, TimeSpan.FromHours(12));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+        try
+        {
+            if (Steam.InUseSteamId() is string id && Cfg.Dir(id) is string dir)
+            {
+                fileMax = MaxPing.ReadConvars(Cfg.Read(id).Get(CfgPart.Convars));
+                if (fileMax != null) fileAt = File.GetLastWriteTime(Path.Combine(dir, Cs2Config.PathsOf(CfgPart.Convars).Local));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+        var current = MaxPing.Current(fileMax, fileAt, table?.MaxPing, table == null ? null : logAt);
+        _cs2Ping = (now, table, current);
+        return (table, current);
     }
 
     int _regionListVersion;

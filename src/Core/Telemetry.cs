@@ -184,6 +184,7 @@ public static class Telemetry
         _now = now;
         _file = file;
         _canRun = accepted;
+        _idUnsaved = false;
         if (!_on) _st = null;
         if (accepted && !off) TurnOn();
     }
@@ -431,7 +432,92 @@ public static class Telemetry
         // 28 Nov: on a big window the content is zoomed (MainWindow.ZoomFor); the rows, the sidebar and the scroll are in the
         // layout's units, so the click and the width go back to them and a click lands in the same cell at any zoom
         var z = ZoomOf(root);
-        return PageCell(p.X / z, DocY(p.Y / z, ScrolledAbove(source, w)), root.ActualWidth / z);
+        double x = p.X / z, width = root.ActualWidth / z;
+        if (width <= PageSideBar || x < PageSideBar || x >= width) return null;
+        return AnchorCell(root, source, p, z) ?? PageCell(x, DocY(p.Y / z, ScrolledAbove(source, w)), width);
+    }
+
+    /// <summary>
+    /// 1.1.1 (the owner, 29 Nov: "the heat map marks the wrong place because the app grows, with accounts and in Settings"): a
+    /// page cell is the height in the page, and the dashboard's capture is the demo's page. With 30 accounts, or a longer list of
+    /// flags in Settings, or a narrower window, what is above the click is taller than in the capture and the dot lands lower, on
+    /// something else. So a click on a button counts on the button: "b" + its Click handler (as the buttons list, without _Click)
+    /// + "." + which one of the buttons with that handler it is, in the order the demo's --mapa lists them (ui-map.js r, then more).
+    /// A click beside the buttons inside a list's row (an account card, a server row) counts on the row's first button with how
+    /// far from it, in steps of <see cref="AnchorStepPx"/>. Anything else stays a page cell. No new data: the handler names are
+    /// the code's, already sent in the buttons list; the index is capped at <see cref="AnchorMaxIndex"/>.
+    /// </summary>
+    public const int AnchorMaxIndex = 47, AnchorStepPx = 8, AnchorMaxStep = 63;
+
+    /// <summary>The cell of a click on the button with this handler: "bAccSwitch.3", or with the step from it "bAccSwitch.3@-20,-9".</summary>
+    public static string ButtonCell(string handler, int index, (int Dx, int Dy)? step = null)
+    {
+        if (handler == null || !Name.IsMatch(handler)) return null;
+        var n = handler.EndsWith("_Click", StringComparison.Ordinal) && handler.Length > 6 ? handler[..^6] : handler;
+        var cell = $"b{n}.{Math.Clamp(index, 0, AnchorMaxIndex)}";
+        if (step is not { } s) return cell;
+        if (Math.Abs(s.Dx) > AnchorMaxStep || Math.Abs(s.Dy) > AnchorMaxStep) return null;
+        return cell + $"@{s.Dx},{s.Dy}";
+    }
+
+    /// <summary>The button the click is on, or the first one of the list row it is in, as a ButtonCell; null when neither.</summary>
+    public static string AnchorCell(FrameworkElement root, DependencyObject source, Point p, double zoom = 1)
+    {
+        var rows = new List<FrameworkElement>();
+        for (var (d, i) = (source, 0); d != null && i < 80 && !ReferenceEquals(d, root); i++)
+        {
+            if (d is ButtonBase b && ClickHandler(b) is string h) return ButtonCell(h, ButtonIndex(root, b, h));
+            if (d is FrameworkElement fe && ItemsControl.ItemsControlFromItemContainer(fe) != null) rows.Add(fe);
+            d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+        }
+        foreach (var row in rows)
+        {
+            if (FirstButton(row) is not (ButtonBase a, string h)) continue;
+            if (!root.IsAncestorOf(a)) return null;
+            var at = a.TransformToAncestor(root).Transform(new Point(0, 0));
+            var z = zoom > 0 ? zoom : 1;
+            var step = ((int)Math.Round((p.X - at.X) / z / AnchorStepPx), (int)Math.Round((p.Y - at.Y) / z / AnchorStepPx));
+            return ButtonCell(h, ButtonIndex(root, a, h), step);
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Which of the window's buttons with this handler it is, in the order of the visual tree (as the demo's --mapa walks it). In a
+    /// list that makes its rows as they scroll into view (Servers), the row's place in the list: its rows aren't all in the tree.
+    /// </summary>
+    public static int ButtonIndex(FrameworkElement root, ButtonBase b, string handler)
+    {
+        for (DependencyObject d = b; d != null && !ReferenceEquals(d, root); d = VisualTreeHelper.GetParent(d))
+            if (d is FrameworkElement row && ItemsControl.ItemsControlFromItemContainer(row) is ItemsControl ic
+                && VisualTreeHelper.GetParent(row) is VirtualizingPanel && VirtualizingPanel.GetIsVirtualizing(ic))
+                return Math.Max(0, ic.ItemContainerGenerator.IndexFromContainer(row));
+        var k = 0;
+        bool Walk(DependencyObject d)
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++)
+            {
+                var c = VisualTreeHelper.GetChild(d, i);
+                if (c is UIElement { Visibility: not Visibility.Visible }) continue;
+                if (c is ButtonBase bb && ClickHandler(bb) == handler) { if (ReferenceEquals(bb, b)) return true; k++; }
+                if (Walk(c)) return true;
+            }
+            return false;
+        }
+        Walk(root);
+        return k;
+    }
+
+    static (ButtonBase, string)? FirstButton(DependencyObject d)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++)
+        {
+            var c = VisualTreeHelper.GetChild(d, i);
+            if (c is UIElement { Visibility: not Visibility.Visible }) continue;
+            if (c is ButtonBase b && ClickHandler(b) is string h) return (b, h);
+            if (FirstButton(c) is { } f) return f;
+        }
+        return null;
     }
 
     /// <summary>The zoom of the window's content: the scale of the LayoutTransform on the root's child (1 without one).</summary>
@@ -943,9 +1029,32 @@ public static class Telemetry
             // Nov. 2026: nothing from the old ID's reports carries on (the best link seen, the extras already sent today)
             _st.BestLink = null; _st.ExtrasDay = null; _st.ExtrasSig = null;
             _st.FirstDay = DateTime.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-            try { Write(File_, _st, true); } catch { }
+            // Audit 29 Nov. (S8): the new ID only counts once telemetry.json says it; until then nothing is sent (IdUnsaved)
+            _idUnsaved = true;
+            SaveNewId();
         }
         return true;
+    }
+
+    // Audit 29 Nov. (S8): Delete my stats made a new ID that telemetry.json doesn't hold yet. A start now would read the old ID back
+    // and send under it again, so nothing is sent until a save of the new one reads back.
+    static bool _idUnsaved;
+
+    /// <summary>After Delete my stats: the new stats ID couldn't be saved on this PC yet, so no report goes out until it is.</summary>
+    public static bool IdUnsaved => _idUnsaved;
+
+    /// <summary>Saves the new ID and reads it back. True once telemetry.json holds it (and clears <see cref="IdUnsaved"/>).</summary>
+    static bool SaveNewId()
+    {
+        lock (Gate)
+        {
+            if (!_idUnsaved) return true;
+            if (_st == null) return false;
+            try { Write(File_, _st, true); } catch { }
+            // One read, not Peek's 2 s of tries: a send can ask from the window's thread
+            try { _idUnsaved = !(Store.TryParse(File.ReadAllText(File_, Encoding.UTF8), out State back) && back.Id == _st.Id); } catch { }
+            return !_idUnsaved;
+        }
     }
 
     public static void Click(string name) => Add(s => s.Clicks, name);
@@ -987,14 +1096,25 @@ public static class Telemetry
         if (!ReferenceEquals(sender, e.Source) || sender is not UIElement el) return;
         try
         {
-            var store = Handlers?.GetValue(el);
-            var get = store?.GetType().GetMethod("GetRoutedEventHandlers", BindingFlags.Instance | BindingFlags.Public);
-            var list = get?.Invoke(store, new object[] { e.RoutedEvent }) as RoutedEventHandlerInfo[];
-            var name = list?.Select(h => h.Handler.Method.Name).FirstOrDefault(n => Name.IsMatch(n))
-                       ?? (el is FrameworkElement fe && Name.IsMatch(fe.Name ?? "") ? fe.Name : null);
+            var name = HandlerOf(el, e.RoutedEvent) ?? (el is FrameworkElement fe && Name.IsMatch(fe.Name ?? "") ? fe.Name : null);
             if (name != null) Click(name);
         }
         catch { }
+    }
+
+    /// <summary>The element's own handler for this event, by its method name (the one the buttons list counts), or null.</summary>
+    static string HandlerOf(UIElement el, RoutedEvent ev)
+    {
+        var store = Handlers?.GetValue(el);
+        var get = store?.GetType().GetMethod("GetRoutedEventHandlers", BindingFlags.Instance | BindingFlags.Public);
+        var list = get?.Invoke(store, new object[] { ev }) as RoutedEventHandlerInfo[];
+        return list?.Select(h => h.Handler.Method.Name).FirstOrDefault(n => Name.IsMatch(n));
+    }
+
+    /// <summary>A button's Click handler (what the demo's --mapa puts in ui-map.js), or null: a button with none isn't on the map.</summary>
+    public static string ClickHandler(ButtonBase b)
+    {
+        try { return HandlerOf(b, ButtonBase.ClickEvent); } catch { return null; }
     }
 
     /// <summary>A file that can't be written (locked by an antivirus, a link) never stops the app: the stats wait for the next save.</summary>
@@ -1270,6 +1390,7 @@ public static class Telemetry
     {
         url ??= Url;
         if (!_on && !always) return false;   // turned off (or handed over): nothing goes out, whichever path asked
+        if (_idUnsaved && !always && !SaveNewId()) return false;   // S8: the new ID isn't on the disk yet (tried again each time)
         if (TestSend != null) return await TestSend(url, body).ConfigureAwait(false);
         using var http = new HttpClient { Timeout = timeout };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.Name);

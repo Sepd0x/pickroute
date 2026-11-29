@@ -42,3 +42,5 @@ Change CS2's regions from the notification area icon, test the connection to eve
 - Two new guides, in five languages: CS2 server pickers compared, and CS2 packet loss test.
 
 The full list is in the [CHANGELOG](https://github.com/Sepd0x/pickroute/blob/main/CHANGELOG.md).
+
+VirusTotal: flagged by [0 of 67 engines](https://www.virustotal.com/gui/file/29f5b721b1ff03f5b3514be7876e7385b0cf65509da6207fb660d310f54c6dff/detection).

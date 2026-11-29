@@ -106,12 +106,14 @@ public partial class MainWindow
     /// </summary>
     void WatchSteamAccounts()
     {
-        if (_demo || _switching || _refreshingAcc) return;
+        if (_demo || _switching) return;
         DateTime written = default;
         try { if (Steam.LoginUsersPath is string p && File.Exists(p)) written = File.GetLastWriteTimeUtc(p); } catch { }
         var active = Steam.InUseSteamId();   // today's client leaves ActiveUser at 0: then loginusers.vdf says who
         var unknown = active != null && !_accounts.Any(a => a.SteamId == active) && !AccHiddenId(active);
-        if (written != _loginUsersAt || unknown || DateTime.Now - _loginUsersReadAt > TimeSpan.FromSeconds(30))
+        // While Refresh runs (it holds the list's items) the list is read again only after it, but who is logged in is still followed:
+        // a Refresh of 40 accounts takes over 40 s (Codex audit 29 Nov, A5: the old account stayed "In use" all that time)
+        if (!_refreshingAcc && (written != _loginUsersAt || unknown || DateTime.Now - _loginUsersReadAt > TimeSpan.FromSeconds(30)))
         {
             List<LocalAccount> disk;
             try { disk = Steam.ReadAccounts(); }
@@ -136,11 +138,17 @@ public partial class MainWindow
         if (active == _activeSeen) return;
         _activeSeen = active;
         if (active == null) return;   // Steam closed or logging in: keep the last one shown
-        var changed = false;
-        foreach (var a in _accounts.Concat(_accHiddenItems)) { var me = a.SteamId == active; if (a.Active != me) { a.Active = me; changed = true; } }
-        if (!changed) return;
+        if (!MarkActive(_accounts.Concat(_accHiddenItems), active)) return;
         if (ActiveAccount() is AccountItem now) Log.Info($"Steam is now logged in to {now.Name}.");
         ApplyAccountFilter();
+    }
+
+    /// <summary>"In use" on the account Steam is on, by SteamID64, off on the others. True when one changed.</summary>
+    public static bool MarkActive(IEnumerable<AccountItem> items, string active)
+    {
+        var changed = false;
+        foreach (var a in items) { var me = a.SteamId == active; if (a.Active != me) { a.Active = me; changed = true; } }
+        return changed;
     }
 
     /// <summary>Accounts hidden from the list (right-click > Hide from list) that Steam still has on this PC.</summary>
@@ -172,6 +180,29 @@ public partial class MainWindow
         return sorted.Where(pos.ContainsKey).OrderBy(id => pos[id]).Concat(sorted.Where(id => !pos.ContainsKey(id))).ToList();
     }
 
+    /// <summary>
+    /// Makes <paramref name="list"/> hold <paramref name="target"/> (the same objects, in that order) with as few changes as it can:
+    /// items already in place stay, the others move, come in or go. Each item kept keeps its card on screen, so a list that didn't
+    /// change costs nothing (Clear and Add built all of them again: 160 ms with 40 accounts, 720 ms with 150). Returns the changes made.
+    /// </summary>
+    public static int SyncList<T>(ObservableCollection<T> list, IReadOnlyList<T> target) where T : class
+    {
+        var changes = 0;
+        var want = new HashSet<T>(target, ReferenceEqualityComparer.Instance);
+        for (var i = list.Count - 1; i >= 0; i--)
+            if (!want.Contains(list[i])) { list.RemoveAt(i); changes++; }
+        for (var i = 0; i < target.Count; i++)
+        {
+            if (i < list.Count && ReferenceEquals(list[i], target[i])) continue;
+            var at = -1;
+            for (var j = i + 1; j < list.Count; j++) if (ReferenceEquals(list[j], target[i])) { at = j; break; }
+            if (at >= 0) list.Move(at, i); else list.Insert(i, target[i]);
+            changes++;
+        }
+        while (list.Count > target.Count) { list.RemoveAt(list.Count - 1); changes++; }
+        return changes;
+    }
+
     // Cards in a grid: as many columns as fit (min. 250 px each), all the same width.
     System.Windows.Controls.Primitives.UniformGrid _accGrid;
 
@@ -182,7 +213,14 @@ public partial class MainWindow
         if (!_accVisibleHooked)
         {
             _accVisibleHooked = true;
-            PageAccounts.IsVisibleChanged += (_, _) => { if (PageAccounts.IsVisible) { _accResort = true; ApplyAccountFilter(); } };
+            PageAccounts.IsVisibleChanged += (_, _) =>
+            {
+                if (!PageAccounts.IsVisible) return;
+                _accResort = true;
+                ApplyAccountFilter();
+                // The cards stay built between visits now (SyncList): the lines that say "38 min ago" are said again, as a new card did
+                foreach (var a in _accShown) a.RefreshTimes();
+            };
         }
     }
 
@@ -267,8 +305,8 @@ public partial class MainWindow
         var byId = sorted.GroupBy(a => a.SteamId).ToDictionary(g => g.Key, g => g.First());
         var ids = StableOrder(_accShown.Select(a => a.SteamId).ToList(), sorted.Select(a => a.SteamId).ToList(), keep: PageAccounts.IsVisible && !_accResort);
         _accResort = false;
-        _accShown.Clear();
-        foreach (var id in ids) _accShown.Add(byId[id]);
+        // 29 Nov (38 accounts: "it lags going to Accounts"): only what changed moves, so a visit no longer builds every card again
+        SyncList(_accShown, ids.Select(id => byId[id]).ToList());
         var bans = _accounts.Count(a => a.HasVac || a.HasGameBan);
         var hid = HiddenCountText(_accHidden, _showHidden ? _accShown.Count(a => a.Meta.Hidden) : 0);
         // Shown hidden ones (Show hidden) are counted in "1 hidden", not in "7 of 7"
@@ -729,9 +767,7 @@ public partial class MainWindow
         _s.SteamSilent = OptSilent.IsChecked == true;
         _s.SteamOffline = OptOffline.IsChecked == true;
         if (sender == OptStreamer) _s.StreamerMode = OptStreamer.IsChecked == true;   // the other options share this handler
-        foreach (var a in _accounts) a.Streamer = HideLogins;
-        ShowApiKey(false);
-        RemaskLog();
+        ApplyHideLogins();   // the hidden accounts too (Codex audit 29 Nov, S4)
         SaveSettings();
     }
 }

@@ -127,7 +127,7 @@ public partial class MainWindow
     int ParseInto(string text, out List<string> ignored, out int dupes)
     {
         ignored = new();
-        var port = int.TryParse(DefaultPortBox.Text.Trim(), out var dp) && dp is >= 1 and <= 65535 ? dp : 27015;
+        var port = DefaultPortOf(DefaultPortBox.Text);
         var keys = ParseServers(text, port, _servers.Select(s => s.Key).ToHashSet(), ignored, out dupes);
         foreach (var k in keys)
         {
@@ -136,6 +136,10 @@ public partial class MainWindow
         }
         return keys.Count;
     }
+
+    /// <summary>The default port in the box: 1 to 65535, anything else 27015. Audit 29 Nov. (C2): adding used 27015 for 70000 but kept and
+    /// showed 70000, also after a restart; adding, saving and the box now all go by this.</summary>
+    public static int DefaultPortOf(string text) => int.TryParse(text?.Trim(), out var p) && p is >= 1 and <= 65535 ? p : 27015;
 
     public static List<string> ParseServers(string text, int defaultPort) => ParseServers(text, defaultPort, new HashSet<string>(), new List<string>(), out _);
 
@@ -180,7 +184,8 @@ public partial class MainWindow
         }
         Log.Info($"Added {Fmt.CountEn(n, "server")}." + (ignored.Count > 0 ? " Ignored (not a public IP:port): " + string.Join(", ", ignored.Take(20)) + (ignored.Count > 20 ? $" and {ignored.Count - 20} more" : "") : ""));
         Toast(n > 0 ? AddedText(n, ignored.Count, _protOn, _s.NoPhone, _last?.Egress != null) : NothingAdded(dupes, ignored.Count), n > 0);
-        _s.DefaultPort = int.TryParse(DefaultPortBox.Text, out var dp) ? dp : 27015;
+        _s.DefaultPort = DefaultPortOf(DefaultPortBox.Text);
+        DefaultPortBox.Text = _s.DefaultPort.ToString();
         SaveSettings();
         await SyncNow(force: true);
         await QueryServers(true, queue: true);   // the new ones get asked even while the 30 s refresh runs

@@ -10,16 +10,29 @@ public partial class MainWindow
 {
     Updater.Release _update;
     bool _checkingUpdate, _updating, _justUpdated;
+    bool _checkAgain;   // a forced check asked while another ran (a switch changed): it runs once that one ends (audit 29 Nov. U1)
     DateTime _updateRetryAt;
 
-    async Task CheckForUpdates(bool force = false)
+    /// <summary>What a check found (29 Nov., Settings > Maintenance > Check now says it): skipped (demo, off, not due, one already running),
+    /// the latest version, a newer one, or failed with its reason.</summary>
+    public enum UpdateOutcome { Skipped, Latest, Found, Failed }
+    public sealed record UpdateCheckResult(UpdateOutcome Outcome, string Error = null);
+
+    UpdateCheckResult _lastCheck;
+
+    async Task<UpdateCheckResult> CheckForUpdates(bool force = false)
     {
-        if (_demo || _checkingUpdate || !_s.CheckUpdates) { ShowUpdateNotice(); return; }
-        if (!force && !AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)) { ShowUpdateNotice(); return; }
+        if (_demo || !_s.CheckUpdates) { ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
+        // Audit 29 Nov. (U1): a switch changed while a check ran (Get test versions): that one's answer is for the old channel, so this runs after it
+        if (_checkingUpdate) { _checkAgain |= force; ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
+        if (!force && !AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)) { ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
         _checkingUpdate = true;
+        ShowCheckNow();
+        var outcome = new UpdateCheckResult(UpdateOutcome.Latest);
         try
         {
             Updater.CheckResult res;
+            var test = _s.TestVersions;   // the channel this check asks
             try
             {
                 using var cts = new CancellationTokenSource(50000);   // the Worker's 15 s, then GitHub's API and its redirect, 15 s each (audit 28 Nov. 1)
@@ -29,23 +42,18 @@ public partial class MainWindow
             {
                 _updateRetryAt = DateTime.Now.AddHours(1);   // offline or rate-limited: not every tick
                 Log.Info("Update check failed: " + ex.Message);
-                return;
+                return outcome = new(UpdateOutcome.Failed, ex.Message);
             }
-            if (res == null) return;
+            if (res == null) return outcome = new(UpdateOutcome.Skipped);
             var r = res.Release;
-            _s.LastUpdateCheck = DateTime.Now;
             var wasKnown = _s.UpdateLatest;
-            // The server only names a version newer than this one: "nothing newer" from it leaves what GitHub said last as it is
-            if (!res.Worker || r != null)
-            {
-                _s.UpdateLatest = r?.Version;
-                _s.UpdateLatestTest = r?.Test == true;
-            }
+            if (!TakeCheck(_s, test, res, DateTime.Now)) return outcome = new(UpdateOutcome.Skipped);
             // The check itself worked: a settings file that can't be written is its own Log line, and the new version is still said
             try { SaveSettings(); }
             catch (Exception ex) { Log.Warn("Couldn't save the settings after the update check: " + ex.Message); }
             if (r != null && Updater.IsNewer(r.Version, AppInfo.Version))
             {
+                outcome = new(UpdateOutcome.Found);
                 _update = r;
                 if (wasKnown != r.Version)
                 {
@@ -54,9 +62,71 @@ public partial class MainWindow
                     Toast(UpdateToast(r.Version, r.Test), Tone.Info);
                 }
             }
+            return outcome;
         }
-        finally { _checkingUpdate = false; ShowUpdateNotice(); }
+        finally
+        {
+            _checkingUpdate = false;
+            if (outcome.Outcome != UpdateOutcome.Skipped) _lastCheck = outcome;
+            ShowUpdateNotice();
+            if (_checkAgain) { _checkAgain = false; _ = CheckForUpdates(force: true); }
+        }
     }
+
+    /// <summary>
+    /// Takes a check's answer into the settings: when it was checked and the version it found. Audit 29 Nov. (U1): false, and nothing
+    /// changes, when the answer is for another channel than the one set now (<paramref name="askedTest"/>: Get test versions when the check
+    /// started) or Check for updates was turned off meanwhile: a late answer of the test channel brought the beta back after turning it off.
+    /// </summary>
+    public static bool TakeCheck(Settings s, bool askedTest, Updater.CheckResult res, DateTime now)
+    {
+        if (!s.CheckUpdates || s.TestVersions != askedTest) return false;
+        s.LastUpdateCheck = now;
+        var r = res.Release;
+        // The server only names a version newer than this one: "nothing newer" from it leaves what GitHub said last as it is
+        if (!res.Worker || r != null)
+        {
+            s.UpdateLatest = r?.Version;
+            s.UpdateLatestTest = r?.Test == true;
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------ Settings > Maintenance > Check now (29 Nov.)
+    // The owner: "the only way to force an update was turning on Get test versions". Check for updates on asked once, by itself, and
+    // said nothing when there was nothing newer. Check now asks GitHub on the channel set in Settings > App and says what it found.
+    // In Maintenance, right under App, because App already has the 7 things a group may have (DESIGN.md).
+
+    async void CheckNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_demo) { Toast(Loc.T("Demo: update."), true); return; }
+        if (_checkingUpdate || !_s.CheckUpdates) { ShowCheckNow(); return; }
+        var r = await CheckForUpdates(force: true);
+        if (r.Outcome == UpdateOutcome.Latest) Log.Info($"Update check by hand: {AppInfo.Version} is the latest version.");
+    }
+
+    /// <summary>The Check now row: the button (only with Check for updates on, and not while a check runs) and the line under it.</summary>
+    void ShowCheckNow()
+    {
+        if (CheckNowBtn == null) return;
+        CheckNowBtn.IsEnabled = _s.CheckUpdates && !_checkingUpdate;
+        CheckNowBtn.ToolTip = _s.CheckUpdates ? Loc.T("Asks GitHub now for the newest version on the channel above. Nothing installs without your OK.")
+            : Loc.T("Turn on Check for updates first.");
+        CheckNowText.Text = _checkingUpdate ? Loc.T("Checking…") : CheckNowSays(_lastCheck, _s.LastUpdateCheck, _s.CheckUpdates ? _s.UpdateLatest : null, _s.UpdateLatestTest, AppInfo.Version);
+    }
+
+    /// <summary>
+    /// The line under Check now: the last check failed (and why), a newer version is known (the same words as its notification), or this
+    /// is the latest version and when that was checked; "Not checked yet." before the first check.
+    /// </summary>
+    public static string CheckNowSays(UpdateCheckResult last, DateTime? lastAt, string known, bool knownTest, string current) =>
+        last?.Outcome == UpdateOutcome.Failed ? Loc.F("Couldn't check: {0} Try again later.", Sentence(last.Error))
+        : Updater.IsNewer(known, current) ? UpdateToast(Updater.Clean(known), knownTest)
+        : lastAt is DateTime t ? Loc.F("You have the latest version ({0}). Checked {1}.", Updater.Clean(current), Fmt.When(t))
+        : Loc.T("Not checked yet.");
+
+    /// <summary>An error message as a sentence: a full stop at the end, if it has none.</summary>
+    static string Sentence(string s) => string.IsNullOrWhiteSpace(s) ? Loc.T("no answer.") : s.TrimEnd().EndsWith('.') ? s.TrimEnd() : s.TrimEnd() + ".";
 
     /// <summary>
     /// One update check with these settings (package U). None with Check for updates off. By hand (<paramref name="manual"/>: the
@@ -102,6 +172,7 @@ public partial class MainWindow
         UpdateBtn.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (show) UpdateBtn.ToolTip = UpdateTip(v, _s.UpdateLatestTest);
         FitSideNav();   // B6: the sidebar's rows make room for the button (or take it back)
+        ShowCheckNow();
     }
 
     async void Update_Click(object sender, RoutedEventArgs e)
@@ -183,13 +254,24 @@ public partial class MainWindow
         Toast(Loc.F("Updated to {0}.", AppInfo.Version), true);
     }
 
-    /// <summary>Opens a web page in the browser as the signed-in user (a browser started by the app would have admin rights).</summary>
-    static void OpenUrl(string url)
+    /// <summary>
+    /// Opens a web page in the browser as the signed-in user (a browser started by the app would have admin rights). Null when it opened;
+    /// otherwise what happened, for a click to say it (audit 29 Nov. S3: Get key did nothing on screen when Explorer couldn't open it).
+    /// </summary>
+    static string OpenUrl(string url)
     {
-        if (ShellLaunch.OpenAsUser(url, "", null) == null) return;
+        if (ShellLaunch.OpenAsUser(url, "", null) is not string why) return null;
         // No fallback that starts the browser from here: it would run as admin. The link goes to the clipboard instead.
-        try { Clipboard.SetText(url); } catch { }
+        bool copied;
+        try { Clipboard.SetText(url); copied = true; } catch { copied = false; }
+        return OpenUrlSays(url, why, copied);
     }
+
+    /// <summary>A link that didn't open in the browser (<paramref name="why"/>; null: it opened): copied to paste, or to open by hand.</summary>
+    public static string OpenUrlSays(string url, string why, bool copied) =>
+        why == null ? null
+        : copied ? Loc.F("Couldn't open the browser ({0}). The link is copied: paste it into your browser.", why)
+        : Loc.F("Couldn't open the browser ({0}) or copy the link. Open {1} by hand.", why, url);
 
     void CheckUpdates_Click(object sender, RoutedEventArgs e)
     {

@@ -93,16 +93,20 @@ public partial class MainWindow
     /// The switch itself: the stats go off (or on) first and only then is the choice saved, so a settings.json that can't be written
     /// (held by an antivirus, a full disk) never leaves them sending behind a switch that says off. Off is saved twice, like the API
     /// key: settings.json.prev says off too, and a settings.json damaged before the next save can't turn them back on by itself.
-    /// Gives the save's error, or null.
+    /// Gives the save's error, or null. Audit 29 Nov. (S1): a settings.json that couldn't be read at start is never written over
+    /// (Store.Save skips it), so that skip is an error here too: the switch's warning says the choice holds only while the app is open.
     /// </summary>
     public static Exception SwitchStats(bool off, Action save)
     {
         Telemetry.SetOff(off);
         try
         {
+            var held = Store.HeldSaves;
             save();
             if (off) save();
-            return null;
+            return Store.HeldSaves != held
+                ? new System.IO.IOException("settings.json couldn't be read at the start, so it isn't written over until the app restarts")
+                : null;
         }
         catch (Exception ex) { return ex; }
     }
@@ -161,7 +165,16 @@ public partial class MainWindow
         // The stats were never on here (Don't send at the first start): no ID was made, so there is nothing to delete and no new ID
         if (!Telemetry.HasId()) { Toast(Loc.T("Nothing to delete: there is no stats ID on this PC. One is only made when the stats are on."), Tone.Info); return; }
         if (!await Ask(Loc.T("Delete my stats"), Loc.T("Delete everything the stats server keeps under this install's ID? The app then starts over with a new ID. The stats stay as they are, on or off."), Loc.T("Delete"))) return;
-        if (await Telemetry.Forget()) { Log.Ok("Usage stats deleted on the server. New stats ID made."); Toast(Loc.T("Your stats were deleted. The app has a new stats ID."), true); }
+        if (await Telemetry.Forget())
+        {
+            // Audit 29 Nov. (S8): the server deleted them, but the new ID isn't saved here yet: said, and nothing is sent until it is
+            if (Telemetry.IdUnsaved)
+            {
+                Log.Warn("Usage stats deleted on the server, but the new stats ID couldn't be saved in telemetry.json. Nothing is sent until it is.");
+                Toast(Loc.T("Your stats were deleted on the server, but the new stats ID couldn't be saved on this PC. Nothing is sent until it is; check that SRT_Dados can be written."), Tone.Warn);
+            }
+            else { Log.Ok("Usage stats deleted on the server. New stats ID made."); Toast(Loc.T("Your stats were deleted. The app has a new stats ID."), true); }
+        }
         else Toast(Loc.T("Couldn't reach the stats server. Nothing was deleted; try again later."), Tone.Error);
     }
 
