@@ -3,7 +3,7 @@ using SRT.Core;
 
 namespace SRT;
 
-// Regions > Test the connection (28 Nov, plan D): 20 ICMP echoes to each allowed region, 8 regions at a time, from the same local IP
+// Regions > Test the connection: 20 ICMP echoes to each allowed region, 8 regions at a time, from the same local IP
 // as the page's ping. Each row gets a word (good, fair, weak, no answer) with its jitter and loss; nothing is saved or sent.
 public partial class MainWindow
 {
@@ -81,7 +81,7 @@ public partial class MainWindow
 
     /// <summary>
     /// The part of the source line about the test: " · testing 3 of 8…" while it runs, " · tested 2 min ago through the phone (ICMP, not
-    /// the game's ping)" when the pings on the page are the test's (plan V: with the connection it ran on, <paramref name="path"/>,
+    /// the game's ping)" when the pings on the page are the test's (with the connection it ran on, <paramref name="path"/>,
     /// MainWindow.PathText), else null (the ping's own words).
     /// </summary>
     public static string TestSourceText(bool testing, int done, int total, DateTime testedAt, DateTime pingedAt, string path = "") =>

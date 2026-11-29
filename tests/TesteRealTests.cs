@@ -2,7 +2,7 @@
 using System.IO;
 using SRT.Core;
 
-// 26 nov.: a versão de testes automática (tools/teste-real.ps1, publish/plano-1-0-0/20-testes-automaticos.md). O que ela nunca
+// A versão de testes automática (tools/teste-real.ps1). O que ela nunca
 // pode fazer: apagar ficheiros, mexer em passwords ou deixar regras da app na Firewall.
 static class TesteRealTests
 {
@@ -19,7 +19,7 @@ static class TesteRealTests
         check("Teste real: acaba sempre com --restore e conta as regras pelos três prefixos da app",
             ps.Contains("} finally {") && ps.IndexOf("Restore-Test $rulesBefore", ps.IndexOf("} finally {", StringComparison.Ordinal), StringComparison.Ordinal) > 0
             && ps.Contains("-ArgumentList '--restore'") && ps.Contains($"'{AppIds.RulePrefix} - *', '{AppIds.FormerRulePrefix} - *', 'ServerRouteTool v9*'"), "");
-        // 26 nov. (auditoria S2, S4): a cópia do --restore nunca fica aberta, e a tarefa Start with Windows da instalação real volta
+        // A cópia do --restore nunca fica aberta, e a tarefa Start with Windows da instalação real volta
         check("Teste real: o --restore do teste fecha a sua cópia e repõe o Start with Windows da instalação real",
             ps.Contains("if (-not $r.HasExited) { try { $r.Kill()") && ps.Contains("$taskFile = Save-Task") && ps.Contains("Put-Task $taskFile")
             && !ps.Contains("WaitForExit(120000)"), "");
@@ -28,7 +28,7 @@ static class TesteRealTests
         check("Teste real: os botões que carrega existem na janela",
             new[] { "TurnOnBtn", "TurnOffBtn", "ChangeIpBtn", "EgressIp", "SideState", "PhoneState", "QueryBtn", "ServerList", "OptStreamer", "NavSettings", "DoorLaterBtn", "TourSkipBtn" }
                 .All(id => ps.Contains($"'{id}'") && File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml")).Contains($"x:Name=\"{id}\"")), "");
-        // 29 Nov: both rounds failed the tray steps because UI Automation finds Windows' popup menu but none of its lines; and Turn
+        // The tray steps used to fail because UI Automation finds Windows' popup menu but none of its lines; and Turn
         // off protection waited on its question ("Turn off protection?", MainWindow.Settings.cs) until the step timed out
         var turnOffs = System.Text.RegularExpressions.Regex.Matches(ps, @"'TurnOffBtn'\)\)[^\n]*").Select(m => m.Value).ToList();
         check("Teste real: a bandeja lê as linhas do próprio menu (MN_GETHMENU), não pelo UI Automation",

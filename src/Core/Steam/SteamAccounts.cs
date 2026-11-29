@@ -58,8 +58,8 @@ public static partial class Steam
     }
 
     /// <summary>
-    /// loginusers.vdf's "timestamp", in seconds since 1970: 0 (unknown) when it isn't a number DateTimeOffset can hold (27 nov., Codex
-    /// C24: one in milliseconds, 1700000000000, made Accounts' default sort throw before the list showed).
+    /// loginusers.vdf's "timestamp", in seconds since 1970: 0 (unknown) when it isn't a number DateTimeOffset can hold
+    /// (one in milliseconds, 1700000000000, made Accounts' default sort throw before the list showed).
     /// </summary>
     public static long UnixSeconds(string text) =>
         long.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var ts) && ts <= 253402300799 ? ts : 0;
@@ -106,7 +106,7 @@ public static partial class Steam
     /// logs in it also rewrites loginusers.vdf, and the account with a timestamp newer than the app's own write is the one it took.
     /// <paramref name="activeTrusted"/>: ActiveUser may still hold the account from before the restart for a moment, so another account
     /// there only counts once it has stayed (the file counts at once). <paramref name="nowUnix"/>: a timestamp more than a minute after
-    /// it was written in the future (the PC's clock was ahead), not by this login, so it doesn't count (review F4).
+    /// it was written in the future (the PC's clock was ahead), not by this login, so it doesn't count.
     /// </summary>
     public static (LoginState State, string Other) LoginDecision(string target, string activeId, IReadOnlyCollection<LocalAccount> accounts, long writtenAt, bool activeTrusted,
         long? nowUnix = null)
@@ -144,7 +144,7 @@ public static partial class Steam
 
     /// <summary>
     /// Another account in ActiveUser counts after 10 s and three readings in a row, and only while ActiveProcess's pid is a steam.exe
-    /// that runs now: a Steam that was killed leaves its ActiveUser behind (review F11). No pid written: as before.
+    /// that runs now: a Steam that was killed leaves its ActiveUser behind. No pid written: as before.
     /// </summary>
     public static bool ActiveTrusted(TimeSpan elapsed, int same, int? pid, Func<int, bool> isSteam) =>
         elapsed > TimeSpan.FromSeconds(10) && same >= 2 && (pid is not int p || p == 0 || isSteam(p));
@@ -333,7 +333,7 @@ public static partial class Steam
     /// </summary>
     static async Task CloseSteam(Action whileClosed)
     {
-        // Already closed (by you): the files are changed now all the same, before the app opens it again (review F10)
+        // Already closed (by you): the files are changed now all the same, before the app opens it again
         if (SteamClosedNow()) { await WhileClosed(whileClosed); return; }
         // "-shutdown" only signals the running Steam, but it is still steam.exe started by this process: through Explorer, like the rest.
         if (ShellLaunch.OpenAsUser(Exe, "-shutdown", InstallDir()) is string err) Log.Warn($"Could not ask Steam to close ({err}); closing it the hard way.");
@@ -451,7 +451,7 @@ public static partial class Steam
                 }
                 catch
                 {
-                    // A write that stopped half way (a full disk) leaves the file as it was, not empty or cut short (review F8)
+                    // A write that stopped half way (a full disk) leaves the file as it was, not empty or cut short
                     try { WriteAll(file, bytes); } catch (Exception ex) { Log.Warn("Could not put loginusers.vdf back as it was (a copy is next to it, .srt-backup-…): " + ex.Message); }
                     throw;
                 }
@@ -477,7 +477,7 @@ public static partial class Steam
     /// loginusers.vdf and logs back in to the account it had; with -login it takes that account's saved sign-in (no password here).
     /// Tested on 29 Oct 2026 with the current client: Explorer without -login 0 of 4 on the new account, with -login 2 of 2.
     /// The extra arguments go first: Steam reads "-login &lt;account&gt; &lt;password&gt;", so "-login acc -silent" sent -silent as the
-    /// password and Steam asked for the real one instead of using the saved sign-in (7 Nov 2026, "Invalid Password" in its connection_log).
+    /// password and Steam asked for the real one instead of using the saved sign-in ("Invalid Password" in its connection_log).
     /// </summary>
     public static string LoginArgs(string accountName, string extra)
     {
@@ -594,7 +594,7 @@ public static partial class Steam
     {
         if (Exe == null || !File.Exists(Exe)) throw new InvalidOperationException(Loc.T("Could not find Steam installed on this PC."));
         await CloseSteam(whileClosed);
-        // A Steam still running would only get the arguments, on the network it was on (review F5)
+        // A Steam still running would only get the arguments, on the network it was on
         if (!SteamClosedNow()) throw new InvalidOperationException(Loc.T("Steam didn't close, so it wasn't restarted. Close Steam yourself and try again."));
         Launch(args);
     }
@@ -615,7 +615,7 @@ public static partial class Steam
     public static async Task AddNew(Action whileClosed = null)
     {
         await CloseSteam(whileClosed);
-        // A Steam still running writes its own account back when it exits, and the login screen never opens (review F5)
+        // A Steam still running writes its own account back when it exits, and the login screen never opens
         if (!SteamClosedNow()) throw new InvalidOperationException(Loc.T("Steam didn't close, so the login screen can't open. Close Steam yourself and try again."));
         using (var k = Registry.CurrentUser.CreateSubKey(@"Software\Valve\Steam")) k.SetValue("AutoLoginUser", "", RegistryValueKind.String);
         Launch("");

@@ -1,4 +1,4 @@
-/* Session 4: the route keeps its world; the reader gets a clear next step. */
+/* The route keeps its world; the reader gets a clear next step. */
 .story-next{display:inline-flex;align-items:center;gap:.8rem;min-height:44px;margin-top:.5rem;font:500 .9rem/1.4 var(--sans);color:var(--t-accent-light);text-underline-offset:.3em}
 .story-next::after{content:'↓';font-family:var(--mono)}
 .b-cover>.cue{display:none}
@@ -6,8 +6,8 @@
   .b-cover h1{max-width:20ch;text-wrap:balance;font-size:clamp(1.85rem,1rem + 4.6vw,2.8rem)}
   .b-cover .facts{max-width:44ch}
   .b-cover{padding-bottom:1rem}
-  /* no height for the steps here: the home's own style has it (78svh on a phone held upright, the owner's choice of 6 Nov.;
-     a rule in this file put 100svh back until 25 Nov.) */
+  /* no height for the steps here: the home's own style has it (78svh on a phone held upright;
+     a rule in this file used to put 100svh back) */
   .beat:not(.b-cover):not(.beat-long) .copy{margin-inline:0;border-radius:12px}
   .beat .story-next{margin-bottom:0}
 }

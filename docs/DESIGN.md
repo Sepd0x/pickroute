@@ -10,7 +10,7 @@ something is left behind (see [Checks](#checks)).
 ### Colors (from `src/Theme.xaml`)
 
 `node tools/design-tokens.mjs` reads `Theme.xaml` and writes these between `/* tokens` and `/* /tokens */` in every file
-listed in `FILES` there. Values as of 26 Nov 2026 (the palette of the new GUI: a neutral black base (violet until 26 Nov at night) and one accent, the
+listed in `FILES` there. The values now (a neutral black base and one accent, the
 app blue; see [App layout](#app-layout)):
 
 | Token | Theme.xaml key | Value | What for |
@@ -31,7 +31,7 @@ app blue; see [App layout](#app-layout)):
 | `--t-accent-rgb` | `AccentColor` | `91,168,240` | `rgba(var(--t-accent-rgb), .1)` |
 
 The app also has keys with alpha (`AccentSoft`, `GoodSoft`, `WarnSoft`, `BadSoft`, `BadDim`, …), the button fills (`BoxFill`,
-`BtnFill`, `BtnFillHover`, flat neutral greys; no gradient but the top line since 26 Nov at night) and keys of its own that the web doesn't take:
+`BtnFill`, `BtnFillHover`, flat neutral greys; no gradient but the top line) and keys of its own that the web doesn't take:
 
 | Theme.xaml key | Value | What for |
 |---|---|---|
@@ -42,8 +42,8 @@ The app also has keys with alpha (`AccentSoft`, `GoodSoft`, `WarnSoft`, `BadSoft
 | `RouteMid`, `RouteOff`, `RouteDash` | `AccentColor`, `#6c6c72`, `#37373b` | the route on Connection: its middle dot; the grey rings and dashes while not protected (`RouteOff` also rings a tick or a switch that is off) |
 | `Lift` | `#1d1d1f` | the row or card under the mouse or picked, the letter box, the tags, the Settings group in view |
 | `LineSoft` | `#171719` | white at 4 %: the line between the rows of a table (Log, Profiles, Compare) |
-| `TopLine` | `Top1`, `Top2` at 88 %, `Top3` | the window's 2 px top line, in full (42 % until 26 Nov at night); the toast's strip |
-| `NavMark` | `AccentColor` (`Top1` to `Top2` until 26 Nov at night) | the 3 x 14 px mark of the page picked in the sidebar |
+| `TopLine` | `Top1`, `Top2` at 88 %, `Top3` | the window's 2 px top line, in full; the toast's strip |
+| `NavMark` | `AccentColor` | the 3 x 14 px mark of the page picked in the sidebar |
 
 The web makes its soft colors with `color-mix(in srgb, var(--t-good) 12%, transparent)` or `rgba(var(--t-accent-rgb), …)`.
 
@@ -62,8 +62,8 @@ Each page keeps short names of its own; the shared ones must be `var(--t-…)` (
 | `--t-good`, `warn`, `bad` | (used directly) | `--good`, `--warn` | `--good`, `--warn`, `--bad`, `--live` | `--good`, `--warn`, `--bad` |
 | `--t-top` | the page's top line | `--gradient` | the logo square (`.mark`) | `--top1`…`--top3` |
 
-Kept on purpose, page by page: the text white (site `#e8e8e8`, dashboards `#ededed` and `#e4e4e4`: neutral greys, where the
-the app's `#ededef` is neutral too since 26 Nov at night; the README card takes the app's); the dashboard's charts, heat map and its other palettes (`quente`, `contraste`);
+Kept on purpose, page by page: the text white (site `#e8e8e8`, dashboards `#ededed` and `#e4e4e4`: neutral greys, as
+the app's `#ededef` is; the README card takes the app's); the dashboard's charts, heat map and its other palettes (`quente`, `contraste`);
 the v5 page's light "Papel" palette (its greys, green and red are made for a white page; only its blue is the app's
 `accent-deep`); the README SVGs' greys (`docs/assets/src/components.mjs`, tuned for GitHub's light and dark pages; their
 blue, green, red and top line come from `Theme.xaml`).
@@ -94,23 +94,22 @@ The line at the top (blue, magenta, yellow, `TopLine`) is the one shape all four
 app's window (and 2 px on its toasts), 3 to 5 px on the web. In the app it runs blue to magenta and the yellow only at its
 end (88 %); on the web the magenta is at 50 %.
 
-On the site (26 Nov 2026, the owner: gradients other than the top line read as AI slop): the three colours only on the page's
+On the site (gradients other than the top line looked cheap): the three colours only on the page's
 top line (the body's 2 px border, the header's reading line, the loading screen and line) and where the site shows the app's own
 window (its 2 px top line on screenshots and close-ups, the route's key). Every other line, mark and underline is the flat
 `--t-accent`: the open FAQ question, the VPN table's head, the first Setup number, the guides' underlines and headings, the
 guide cards and the reading line of a guide's contents, the 404's rule, the peek card and the story rail. The footer's name is
 drawn in `--t-accent` with no blur glow (its drawing, light pass and reflection stay). Nothing glows: the marks on the app
 window are plain rings, and buttons have no light edge or coloured shadow. The scrims that keep text readable over the 3D
-scene (a fade to `--bg`) and the masks that fade a strip's edge are not colour gradients and stay. Before 26 Nov the SVG name
-used the line with middle stops `color-mix(in oklch, ...)`, because SVG blends in sRGB. The marks on the app window (Features)
+scene (a fade to `--bg`) and the masks that fade a strip's edge are not colour gradients and stay. The marks on the app window (Features)
 are 1.5 px `--t-accent` rings with a numbered `--t-accent` dot, and the same numbers in the page's text. The 3D scene's
 labels sit on a solid `--t-bg` (no blur behind them). A label's box stays off the objects (the tower, the screen, the phone,
 the mast and its site, the racks, the router) and off the route's line: it picks its side for the shot at rest and may take a
-longer stem (44, 76, 112 or 150 px; 30, 62, 98 or 136 on a phone) to clear them (10 Nov 2026, `tools/world-3d.test.mjs`).
+longer stem (44, 76, 112 or 150 px; 30, 62, 98 or 136 on a phone) to clear them (`tools/world-3d.test.mjs`).
 The floor mirrors every object that stands on it, sharper near the camera's eye line and never above 9.5 m (the arc is
-mirrored only where it comes down); the racks' lights are rows of short dashes with a halo of their own, not the bloom's. The loading screen is `--t-bg` with the top line, the name and a 2 px `--t-top` bar on a `--t-line` track, and since 26 Nov 2026 only on the home on a PC (a mouse). On a touch screen, and on every guide and the 404, there is no screen: the page shows at once over the poster, input is free, the same bar fills as a 3 px line at the very top (`html.ldp`), and the live scene fades in over the poster at `worldready` (on a phone the screen had held the page 4 to 9 s).
+mirrored only where it comes down); the racks' lights are rows of short dashes with a halo of their own, not the bloom's. The loading screen is `--t-bg` with the top line, the name and a 2 px `--t-top` bar on a `--t-line` track, only on the home on a PC (a mouse). On a touch screen, and on every guide and the 404, there is no screen: the page shows at once over the poster, input is free, the same bar fills as a 3 px line at the very top (`html.ldp`), and the live scene fades in over the poster at `worldready` (on a phone the screen had held the page 4 to 9 s).
 
-### Where they differ, and what was aligned (5 Nov 2026)
+### Where they differ, and what was aligned
 
 Aligned: the v5 dashboard typed the app's colors by hand, and its dark palette had near copies (`#151515` for `#171717`,
 `#252525`/`#333333` for the lines, `#b4b4b4`/`#8c8c8c` for the greys): it now takes the tokens. The README card
@@ -119,13 +118,12 @@ changed). The dashboard's click map (`ui-map.js`) had five buttons in the beta.1
 
 Different on purpose (bigger than a token, a design call): the site's fonts (Funnel) against the app's Segoe; the site's
 filled buttons in `accent-deep` with white text against the app's in `accent` with dark text; the web's neutral text white.
-Since 26 Nov 2026 both have round buttons (pills). Change these only with the owner.
+Both have round buttons (pills). Change these only with the maintainer.
 
 ## Logo
 
 A disc crossed by one jump: the connection leaves the ground (light blue), crosses the sky (deep blue) and lands on a new
-point, the carrier's IP (a yellow core in a deep blue ring). Chosen by the owner on 6 Nov 2026 after three rounds and three
-independent critics (the study, the sketches and the scores are in `publish/logo-2026-11-06/`, outside git).
+point, the carrier's IP (a yellow core in a deep blue ring).
 
 | Part | Colour | Theme.xaml key |
 |---|---|---|
@@ -154,8 +152,8 @@ The window draws the logo at the top of the sidebar, above Connection (`SideLogo
 paths of `logo-24.svg` with the theme's brushes): change both together. The README card (`docs/assets/src/social-preview.html`)
 signs with `logo.svg` in its lower left corner, and so does `banner.png` (`docs/assets/src/banner.html`, `render.cmd`). The
 README's animated demo (`demo.gif`, `demo-mobile.gif` and their `.png` stills) draws `logo-24.svg` (desktop) and `logo.svg`
-(phone) in its header; it is made outside git (`publish/readme-gif-2026-11-26-neutro/LEIA-ME.md`; recorded again on 26 Nov 2026 with the Dial colours and the name Pickroute, and that night with the neutral black), so record it again when the logo
-changes. The GitHub avatar (`publish/logo-2026-11-06/avatar-460.png`) is uploaded by
+(phone) in its header; it is made outside git, so record it again when the logo
+changes. The GitHub avatar is uploaded by
 hand. `tests/LogoTests.cs` fails if any of these stop being the same logo, or if the logo gains a background, glow, mask or a
 colour outside the table.
 
@@ -166,8 +164,7 @@ GitHub live; the VirusTotal badge sits in a `<!--rel:vtbadge-->` mark that `node
 
 ## App layout
 
-Where each thing goes in the app, so every page reads the same way. The look of the window and its eight pages (26 Nov
-2026) was drawn as HTML mock-ups first and ported to WPF page by page; the mock-ups and the steps are kept outside git. `tests/OrganizacaoTests.cs` reads the two tables
+Where each thing goes in the app, so every page reads the same way. The look of the window and its eight pages was drawn as HTML mock-ups first and ported to WPF page by page; the mock-ups and the steps are kept outside git. `tests/OrganizacaoTests.cs` reads the two tables
 below and fails when `src/MainWindow.xaml` leaves them: a section out of order or in the wrong column, a Settings option
 in another group, a name used twice, a section drawn as a box, a red button that is not last, a frame or a page title that
 is off, a list that is missing, a route colour on something that isn't live, or a text that points to a place that is not
@@ -175,35 +172,35 @@ there.
 
 ### The window
 
-- A 2 px line across the very top, over the sidebar and the top bar: `TopLine` in full (it was at 42 % until 26 Nov at night), no glow.
-- The sidebar, 104 px (168 px until 27 Nov at night, when the owner found it wide to the left and right of the icons), `Side` with a 1 px `Line` on its right (26 Nov at night, the owner: the logo was weak in its corner,
-  the pages stuck under it and an empty black below; he asked for the logo and the version centred, the icon over the name, the
-  pages under the logo with a clean gap, and Log and Settings at the foot): the logo centred on top, 40 px; 24 px of air; the six
+- A 2 px line across the very top, over the sidebar and the top bar: `TopLine` in full, no glow.
+- The sidebar, 104 px (168 px was too wide to the left and right of the icons), `Side` with a 1 px `Line` on its right (a logo
+  in a corner read weak, with the pages stuck under it and an empty black below; so the logo and the version centred, the icon
+  over the name, the pages under the logo with a clean gap, and Log and Settings at the foot): the logo centred on top, 40 px; 24 px of air; the six
   pages you use (Connection to Profiles); at the foot Log and Settings, then Update and the version, centred. Everything fits
   at the 660 px minimum height. A page: a 66 px row with a 58 px tile 8 px in from each side (`NavTile`), rounded 10, holding the icon
   (`Tag`, Segoe Fluent 22 px) over the name (12 px, 6 px under), `Muted`; under the pointer the tile in `Surface` and the name
   in `Text`; the page picked has the tile in `Surface2`, the icon in `Accent`, the name white SemiBold and a 3 x 32 px
   `NavMark` on the sidebar's left edge. With the keyboard the tile gets a 1 px `Accent` ring rounded 10 (`NavFocusRing`).
   The tile is the row less 4 px over and under. A window under 660 px (1366x768 at 125 % leaves 576, 1080p at 200 %
-  leaves 516) takes the gap under the logo to 8 and shares the rest between the eight rows, down to 44 px (`NavFit`; 48 until 27 Nov, when Update showing at 1080p and 200 % still pushed Profiles under Log); under 56 px the tile keeps 2 px over and under and the name sits 2 px under the icon (`NavTileFit`, `NavNameGap`), so the icon never touches the tile, and
-  Profiles never goes under Log (27 Nov).
+  leaves 516) takes the gap under the logo to 8 and shares the rest between the eight rows, down to 44 px (`NavFit`; at 48, Update showing at 1080p and 200 % still pushed Profiles under Log); under 56 px the tile keeps 2 px over and under and the name sits 2 px under the icon (`NavTileFit`, `NavNameGap`), so the icon never touches the tile, and
+  Profiles never goes under Log.
 - The keyboard focus ring (`FocusRing`, 1 px `Accent`, 2 px out) shows only after Tab or an arrow key, and goes at the next
-  click or when the window is activated again (27 Nov, the owner: a blue rectangle stayed on the sidebar after Alt+Tab; WPF
+  click or when the window is activated again (otherwise a blue rectangle stayed on the sidebar after Alt+Tab; WPF
   draws it whenever the last input was a key, Alt included). `FocusRingShown` in `Theme.xaml` holds it for every ring.
 - The top bar, 40 px: "Pickroute / Page" in 13 px (`Muted`, the "/" in `Faint`, the page in `Text`), the activity pill
   while something runs, then on the right the state chip (24 px, rounded, a 10 % wash of the state's colour, its
   `StatusMark`, the state SemiBold and the IP in mono; a click goes to Connection), the quick switch (`TopPill`, 26 px:
   New IP + next account and the next account's name after a person mark, both in `Accent`) and the window buttons (`Chrome`).
   A dialog covers the page, not this bar (`Dialog`, Phone setup's `SetupPane` and the doors' `StartPane`, all 40 px from
-  the top, so the bar keeps its colours and the window buttons stay clickable; 26 Nov 2026). A dialog box (`DialogGroup`: a question, Phone
+  the top, so the bar keeps its colours and the window buttons stay clickable). A dialog box (`DialogGroup`: a question, Phone
   setup, the two doors, the tour) is square, `Surface` with the `Edge` rim and a `LineStrong` line inside it, its title inside
   the box (`DialogTitle`: 16 px Display SemiBold on a 20 px line, 8 px over the text), the X 8 px from its right edge; its
-  overlay has `Look.Round`, so its buttons are the pages' pills and its one `Primary` is filled (26 Nov 2026: the title chip
-  on the border and the square OK read as a Windows group box).
+  overlay has `Look.Round`, so its buttons are the pages' pills and its one `Primary` is filled (a title chip
+  on the border and a square OK read as a Windows group box).
 - The status bar, 28 px, `Side` with a 1 px `Line` above it, 24 px in: the phone as Connection > Phone shows it (its mark,
   the state SemiBold, the detail in `Muted`) and the mobile data, and on the right New IP + next account with its hotkey in
-  a key box (Settings > Hotkeys and sounds). It only repeats what the app already shows. Its left part is a `DockPanel`: in a narrow window the phone's detail and the mobile data end in "..." (27 Nov; a `StackPanel` cut them in the middle of a word).
-- Big windows (28 Nov 2026, the owner maximised on a 2560x1440 screen: "very small"): everything inside the window grows in
+  a key box (Settings > Hotkeys and sounds). It only repeats what the app already shows. Its left part is a `DockPanel`: in a narrow window the phone's detail and the mobile data end in "..." (a `StackPanel` cut them in the middle of a word).
+- Big windows (maximised on a 2560x1440 screen, it was very small): everything inside the window grows in
   steps with the window, the sidebar, the bars and the text together, so the proportions stay the ones drawn at 1240x800.
   Half the room over 1240x800 goes to size, half to space: `zoom = 1 + (min(width / 1240, height / 800) - 1) / 2`, rounded
   down to steps of 0.125, at most 1.25 (`ZoomFor`). 1 at 1240x800, on laptops and in every capture; 1.125 maximised at
@@ -235,36 +232,35 @@ there.
   page with `Look.Round`), plain words (`LinkBtn`) or a red word (`DangerLink`). A word at the right end of a line has a
   -8 px right margin, so its text ends where the pills end (its hover wash keeps the 8 px).
 - The app's own message windows (`NoticeWindow`: install, already running, --restore, the usage stats question) have one
-  `Primary` button, taken by Enter, and Esc on the other. The usage stats question is the one exception (28 Nov 2026):
+  `Primary` button, taken by Enter, and Esc on the other. The usage stats question is the one exception:
   Send stats and Don't send are both the grey `Btn` and Enter presses neither, so no answer is picked for you
   (`NoticeWindow.OkLook`, `even`); Esc and closing it are Don't send.
-- **See what is sent** (Settings > Privacy, 28 Nov 2026): a grey `Btn`, first in the row with Delete my stats, that
+- **See what is sent** (Settings > Privacy): a grey `Btn`, first in the row with Delete my stats, that
   turns into Hide what is sent. Under the row it opens one line in `Text` (on or off, and when the last report went), one
   `OptSub` line (the server adds the country; docs/TELEMETRY.md), and a read-only box (`StatsPreviewText`: `Field`, 1 px
   `Line`, `Mono` 11.5 px, 10,8 inside, 320 px high, scrolling both ways) with the three bodies under their names. No colour
   of its own: it shows, it doesn't ask.
-- **What the app contacts** (Settings > Privacy, 28 Nov 2026, package V): inside the See what is sent panel, under the box,
+- **What the app contacts** (Settings > Privacy): inside the See what is sent panel, under the box,
   a `Text` line in SemiBold, one `OptSub` line, then `ContactsText`: for each service `On now` in `Good` (or `Off now` in
   `Muted`), SemiBold, its name in SemiBold, its addresses in `Muted`, and under them what for in `Muted`. In that panel and not as
   a fold of its own, so Privacy keeps its 7 things to click.
-- **Copy diagnostics** (Regions, 28 Nov 2026, package V): a `LinkBtn` inside the warning's fold, under the rule's line (the fold
+- **Copy diagnostics** (Regions): a `LinkBtn` inside the warning's fold, under the rule's line (the fold
   opens by itself when the rule failed, which is when it is needed). Not in the top row: in Russian it pushed Refresh off the
   page. Copies text; a toast says so. No colour of its own.
-- **Count my daily update check** (Settings > App, 28 Nov 2026, package U): a `Switch` right under Check for updates, with
+- **Count my daily update check** (Settings > App): a `Switch` right under Check for updates, with
   one `OptSub` line, the same as the switches around it. Greyed (`IsEnabled` false) while Check for updates is off: with no
   check there is nothing to count. No colour of its own.
-- **Check now** (Settings > Maintenance, 29 Nov 2026, after 1.1.0: the owner could only force a check by turning on Get test
+- **Check now** (Settings > Maintenance; in 1.1.0 a check could only be forced by turning on Get test
   versions): the first `SetRow` of Maintenance, right under App's update switches (App already has its 7 things), the same
   shape as Language and Remove Pickroute: its name, one `OptSub` line under it that says what the last check found (not
   checked yet, the latest version and when, a newer one, or why it failed), and a plain `Button` on the right. Greyed while
   Check for updates is off or a check runs. No colour of its own.
-- **Settings > Pages** (28 Nov 2026, package F, the owner picked A): a group of its own between Privacy and App (so App keeps
+- **Settings > Pages**: a group of its own between Privacy and App (so App keeps
   its 7 things), with its row in the list. Four `Switch` rows in the sidebar's order, Connection and Servers, Accounts,
   Configs, Profiles, each with one `OptSub` line, then a `SetRow` with one `OptSub` line: Regions is always on, and a page
   that is off leaves the sidebar and runs nothing in the background. Connection and Servers stays on while protection is on
   (a toast says to turn protection off first). No colour of its own.
-- The route's colours (`Top1` to `Top3`) only on the window's top line and the toast's strip, the brand's mark. Since 26 Nov at
-  night (the owner: gradients elsewhere read as AI slop) the sidebar's mark, the route on Connection (`RouteOn`, `RouteMid`) and the
+- The route's colours (`Top1` to `Top3`) only on the window's top line and the toast's strip, the brand's mark. Gradients elsewhere looked cheap, so the sidebar's mark, the route on Connection (`RouteOn`, `RouteMid`) and the
   dial's lit arc are the flat accent, and no other fill is a gradient. Everything else uses the one accent.
 - A state shows with `StatusMark` (a filled square when all is well, other shapes for the rest, so it reads without its
   colour), not a dot. Green, amber and red only for a state, a ping against Regions > Ping under, or a ban.
@@ -291,7 +287,7 @@ there.
    gets Open Settings; each of the six pages has Settings for this page beside its title, `PageSettingsLink`: a 12 px gear
    and the words in `LinkBtn`, 10 px after the title, which opens Settings with that page's groups listed in the list's
    place, "Settings for Accounts" and All groups on top, then each group's name once in 11 px SemiBold capitals with its
-   options under it, `PageSettingsGroups` in `MainWindow.SettingsFind.cs`), the groups one under the other on the right, at most 900 px wide (780 until 27 Nov); on a wide
+   options under it, `PageSettingsGroups` in `MainWindow.SettingsFind.cs`), the groups one under the other on the right, at most 900 px wide; on a wide
    window the list and the groups sit together in the middle, the scroll bar at the window's edge (`SettingsPad`); the list
    scrolls when the window is short. The list picks the group under a line 40 px from the top, and in the last screen of
    scroll that line slides to the bottom, so the end picks the last group: how you play first (protection,
@@ -311,7 +307,7 @@ there.
   search, Refresh every 30 s, Refresh all, Copy IPs and Remove; the follow and slot bars when they show (`Field`, rounded 8,
   an `AccentLine` outline); the table Server (up to 560), Map 116, Players 140, Ping 78, Route 112, Join 80 (46 px rows, Protected
   with its mark, cut with an ellipsis 8 px before Join; the ping in mono coloured against Regions > Ping under). A wider window
-  puts its extra room between Route and Join (28 Nov 2026), so the numbers stay next to their server; "—" (nothing yet) in
+  puts its extra room between Route and Join, so the numbers stay next to their server; "—" (nothing yet) in
   Map, Players and Ping is the same mono dash.
 - **Searches:** 200 px on every page (Servers, Accounts, Configs, Log).
 - **Regions:** the title's line counts (8 allowed · best 24 ms · block on), the list's source and Refresh on its right;
@@ -321,7 +317,7 @@ there.
   tick, its ping and a short bar; Only this region on the row under the mouse; the warning and the tip as one line each
   that opens; the dial on the right (as tall as the room; in a wider window than 1240 x 800 it sits in the middle of what is
   left, so maximised it is not by the list with the rest empty). The list is 420 px up to a 1100 px page and then takes 0.3 of every
-  pixel more, up to 600 (`RegionListWidth`, 28 Nov 2026), so on a big window the list grows too and not only the dial. Test the connection (28 Nov 2026) is a `LinkBtn` word before Refresh, and Stop the test
+  pixel more, up to 600 (`RegionListWidth`), so on a big window the list grows too and not only the dial. Test the connection is a `LinkBtn` word before Refresh, and Stop the test
   while it runs; it adds no block of text: a tested row has, in its bar's place, the word (good, fair, weak in `Good`, `Warn`,
   `Bad`; no answer in `Faint`, never weak) at 12 px and then ` ±jitter · loss%` in 11 px mono `Faint`, the whole result in its
   tooltip; the test's average is the row's ping; the dial puts a 4 px dot of the same colour in the 8 px gap between the ping and the
@@ -334,13 +330,13 @@ there.
   (`Surface`, rounded 10, the account in use with an accent outline).
 - **Configs:** the Sync line ("Sync: from main account nightfall · last run …") opens its menu (the four modes, When,
   What it copies, Sync now, Undo last sync); the bar with the search (from 8 accounts), the count, Compare and Copy
-  config…; the table Account (up to 600, 28 Nov 2026, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Gets sync (54 px rows, the crosshair in a 36 px box, … for more;
+  config…; the table Account (up to 600, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Gets sync (54 px rows, the crosshair in a 36 px box, … for more;
   a custom crosshair colour said as a word, the box draws it; with Sync off every Gets sync switch draws off at 40 % and keeps
   its value); Backups and snapshots folded under it (Backups, then Snapshots folded inside).
 - **Profiles:** 1 The look (the template and its fields, the picture, Privacy; Copy the look of an account…), 2 Accounts
   (Pick All, Signed in, None and the count on the step's line; two columns of accounts with Sign in), 3 Review and apply
   (Fields to change, Now, After and Status for the accounts picked, Use this template on new accounts, Apply; Restore
-  originals and Sign out of all as words under it). The look's fields and Review's After are 640 px at most (28 Nov 2026): on a
+  originals and Sign out of all as words under it). The look's fields and Review's After are 640 px at most: on a
   big window the picture, Privacy and Status stay next to them instead of at the window's edge.
 - **Log:** the search and the filters on the title's line; rows of time (mono), mark and text (the entry SemiBold, the
   rest in `Info`); under a line, Copy all, What the app changed, Save bug report, Report a problem, and Clear screen as a
@@ -381,7 +377,7 @@ there.
   right (Connection > How it works, Configs > Backups and snapshots), a note's one line (the warning and the tip on
   Regions) or a pill that drops a panel (Regions > Preset). The chevron is 7 px, `Muted`, `Text` under the mouse; no
   circle, no box. Every control type a window uses has a style in `Theme.xaml`: one without it makes WPF load Windows'
-  whole theme (the Expander cost about 250 ms at start, 19 Nov 2026; `tests/DesempenhoTests.cs`).
+  whole theme (the Expander cost about 250 ms at start; `tests/DesempenhoTests.cs`).
 
 ### Pages
 
@@ -424,29 +420,29 @@ programs) and the buttons are not named here.
 To move or add an option: change it here and in `MainWindow.xaml` in the same step, and the texts that point to it
 (the test lists them).
 
-### First run, notes and drawn phone screens (10 Nov 2026)
+### First run, notes and drawn phone screens
 
-- **Texts.** Every visible text added since then lives in `src/Texts.cs`, and the XAML reads it with
+- **Texts.** Every new visible text lives in `src/Texts.cs`, and the XAML reads it with
   `{x:Static local:Texts.Name}`, so the app can be translated in one place. `tests/OrganizacaoTests.cs` reads them the same way.
 - **The tour** (`TourPane`, `src/Views/MainWindow.Tour.cs`): the window under a `#B0000000` shade (the same as the dialogs)
   with a hole 6 px larger than the real control it points at, a 1 px `Accent` ring round the hole, and a `DialogGroup` box
   360 px wide, 14 px from the control (right, else below, else above, else left) and at least 12 px inside the window.
   4 to 6 stops; the buttons are Skip tour, Back and Next, the last stop's are Later and Open Phone setup. Nothing in it
   is clickable but its box. The box stays 360 px in every language: "2 of 5" sits in its title (`Faint`, Cascadia Mono), and
-  the buttons go to a second line when a language doesn't fit them (24 Nov 2026: ru, es and pt-BR cut them).
-- **The first start's two doors** (`StartPane`, `src/Views/MainWindow.Start.cs`, 24 Nov 2026): where the tour opened by itself,
+  the buttons go to a second line when a language doesn't fit them (ru, es and pt-BR cut them otherwise).
+- **The first start's two doors** (`StartPane`, `src/Views/MainWindow.Start.cs`): where the tour opened by itself,
   a `DialogGroup` box 640 px wide over the same `#B0000000` shade, titled with the question. Two equal tiles in the `Door` style
   (`Surface2`, 1 px `LineStrong`, `Accent` border under the mouse or the keyboard, square), 12 px apart: a 112 px drawing of
   the page the door opens, made of the app's own parts (the Regions rows with real check boxes and green or red pings; the
   phone as Phone setup draws it with the home IP and the carrier's IP), the title 16 px SemiBold, one line in
   `Sub`, and the action in `Accent` with a chevron at the bottom. Show me around and Later on the right under them. One door
-  = one page. Package F (28 Nov 2026, the owner picked A from the sheet): on the left of that row, Choose what shows in `LinkBtn`
+  = one page. On the left of that row, Choose what shows in `LinkBtn`
   with a 10 px chevron (down closed, up open) opens, between the doors and the row, a 1 px `Line` and 12 px under it one line
   in 12 px `Sub` and the pages' ticks in one wrapping row (`Check`, 20 px apart): Regions ticked and greyed (always on),
   Connection and Servers, Accounts, Configs, Profiles, ticked as the parts are. Closed at every start. The door still decides
   the phone (Pick my regions off, Play through my phone on) unless its tick was changed by hand; the ticks decide the rest
   (`DoorParts`). Nothing else is asked there.
-- **Pages that are off** (package F, `MainWindow.Parts.cs`): a part turned off in Settings > Pages (or by Pick my regions)
+- **Pages that are off** (`MainWindow.Parts.cs`): a part turned off in Settings > Pages (or by Pick my regions)
   leaves the sidebar, and the rows under it move up; Regions, Log and Settings never leave. A page on screen that goes off
   goes to Regions. With the phone off the top bar has no state chip and the status line under the page goes (all of it is
   the phone's); the quick switch stays only as the account switch ("Log in to atlas"), and only with Accounts on.
@@ -454,18 +450,18 @@ To move or add an option: change it here and in `MainWindow.xaml` in the same st
   was picked). Until then Connection's first button is "Set up the phone" in grey, and Phone setup (on the title's line of
   Connection > Phone) is the page's filled button; the notification area menu says "Set up the phone" on that line too.
   The same with the phone lost and protection on: Change IP greyed out, Phone setup filled.
-- **The page never changes by itself** (25 Nov 2026): the page the window opens on is picked before the window is on screen
+- **The page never changes by itself**: the page the window opens on is picked before the window is on screen
   (`PickStartPage`, in the constructor), and after that only a click changes it. Later on the doors closes them and leaves
   the page as it is.
 - **A second way in a Phone setup row** (Use the hotspot on the cable row) is a grey `Btn`; the row's main action stays `Primary`.
-- **How Phone setup ends** (`SetupEnd`, 24 Nov 2026): one `Primary` button at most, on the right. A step still to do: Close
+- **How Phone setup ends** (`SetupEnd`): one `Primary` button at most, on the right. A step still to do: Close
   alone, grey (`Btn`). Nothing left to do with protection off: Close grey and Turn on protection `Primary` (`SetupTurnOnBtn`),
   the step that comes next. Nothing left to do with protection on, or in No phone mode: Done alone, `Primary`.
-- **A row of Phone setup never says done for something the PC can't see** (25 Nov 2026): a hotspot that is picked with the PC
+- **A row of Phone setup never says done for something the PC can't see**: a hotspot that is picked with the PC
   off it is the red step (Connection, with Wi-Fi list), so the summary can't say "ready" and Turn on protection isn't offered.
-- **A note on a page** (26 Nov 2026): a warning or a tip is one line with its sign and a chevron that opens the rest under
+- **A note on a page**: a warning or a tip is one line with its sign and a chevron that opens the rest under
   it (Regions' warning and tip, `FoldLine`; it opens by itself when the rule failed). The tip about CS2's max ping turns into a
-  warning when the max ping CS2 has now is outside the range (29 Nov 2026): its sign and its line go `Warn`, and it opens once. The sign is drawn, 16 px: a 1.5 px ring in `Warn` or `Accent` with a 1.75 px stroke and a dot inside (27 Nov: a 10 px "!" of text sat low with its dot on the stem). What the app offers is `Surface2` with
+  warning when the max ping CS2 has now is outside the range: its sign and its line go `Warn`, and it opens once. The sign is drawn, 16 px: a 1.5 px ring in `Warn` or `Accent` with a 1.75 px stroke and a dot inside (a 10 px "!" of text sat low with its dot on the stem). What the app offers is `Surface2` with
   a 2 px `Accent` left border, rounded 6 on the right (the phone's offer under the Regions list, `RegionsPitch`); a bar that
   asks something now (Servers' follow and slot bars, Accounts' Show as rows) is `Field`, rounded 8. Buttons on its right.
   One note per page part.
@@ -508,8 +504,7 @@ serves the site and the lab to look at.
 Under 760 px, and on a phone held on its side (up to 999 px wide and 540 px tall), the home has its own parts: the menu
 button with every section, the app as six tabs with a close-up of each page and More details (`assets/js/mobile-tour.js`,
 `assets/mobile-tour.css`), Android | iPhone as a switch of two equal halves, and each guide opens with its contents.
-Since 26 Nov 2026 (direction D, the owner: keep the story in scroll with its 3D and effects, and take the best parts of the
-Claude Design proposals A, B and C; then reviewed by a designer and a critic): under 760 px Is it safe?, And the rest, the
+The story stays in scroll with its 3D and effects. Under 760 px Is it safe?, And the rest, the
 two reasons of Phone or VPN and Setup's four steps are shelves that swipe sideways, cards 82 % wide and top-aligned so the
 top of the next one peeks, with a dot per card right under them; the two pictures of Phone or VPN sit side by side; the VPN
 table reads one row at a time, Pickroute's answer first and the VPN's under it (both always shown, no switch); the guides
@@ -517,8 +512,8 @@ stay a list; the footer's three lists open in place under their heading and its 
 PC" waits at the bottom, in thumb reach, from the app to the guides (never over the story's cards; the header's Send to PC
 steps aside meanwhile). No new text: the bar copies the cover's button (`assets/js/home.js`, `assets/js/footer-fold.js`).
 The 3D stills (`.still`) no longer carry the three-colour line: it is not the app's window.
-On 27 Nov 2026 the owner saw it on his Samsung S21 and turned it down (cards of different heights, text squeezed into small
-boxes, things cut, the spacing of the 01s, the borders, the guides). Since then, under 760 px:
+A test on a real Android phone turned the first version down (cards of different heights, text squeezed into small
+boxes, things cut, the spacing of the 01s, the borders, the guides). So, under 760 px:
 
 - **One card for every shelf:** 16 px corners, a 1 px `--line` border, 20 px inside, `--t-surface`. The cards of a shelf
   are all as tall as the tallest (`align-items: stretch`), and their parts sit on the same lines (Is it safe?: the reading
@@ -550,18 +545,18 @@ boxes, things cut, the spacing of the 01s, the borders, the guides). Since then,
   mono, `--ink3`); the header is as tall as the home's; one rule between the questions and the related guides; and their
   crop of the app has 16 px corners, no three-colour line, its caption in the text face. The band always sits on its room
   in the page (`.groom`): from the first paint, while the 3D still loads, and when "On this page" opens and moves the room
-  down (28 Nov 2026: CSS anchors in `guide-reading.css`, and the guides' script follows the hero's height where a browser
+  down (CSS anchors in `guide-reading.css`, and the guides' script follows the hero's height where a browser
   cannot anchor).
-- **The 3D on a touch screen faster than 60 Hz** (28 Nov 2026) draws every frame while it keeps up; once most frames come
+- **The 3D on a touch screen faster than 60 Hz** draws every frame while it keeps up; once most frames come
   late it draws 60 even frames a second (120 Hz: every other frame), never an uneven 70 to 90. The picture is the same.
 - **The patches and rings on the app's window** follow the Connection capture: the 3D monitor's two IP patches
   (`world.js`), the home window's `.p-ip`/`.p-bar` and the six `.ring`s. When the GUI moves the content, all of them move
   with it (`tools/site-3d-revisao.test.mjs` finds the IP in `docs/screenshots/connection.png`).
-- **One row for every list of links** (27 Nov 2026: the home's guides, its FAQ's more answers, a guide's related guides and
+- **One row for every list of links** (the home's guides, its FAQ's more answers, a guide's related guides and
   the 404's guides were three kinds of line): a hairline under each, 16 px above and below, the title in the display face at
   18 px (`--ink`), a short `--ink3` line under it in the text face (.875rem) when there is one, a .5rem chevron at the end. No
   01 to 14 or 01 to 05 in mono before the rows (the guides had none). The FAQ's questions keep their + on the same lines.
-- **The guides in four groups** (28 Nov 2026, the owner: "organise and balance it"): Server picker, Community servers over
+- **The guides in four groups**: Server picker, Community servers over
   mobile data, Accounts and configs, The app, in that order on the home, in the footer, in README.md, in `llms.txt` and in
   each guide's related guides (`GROUPS` in `tools/site-pages.mjs` puts the rows in order; `tools/site-comparacao.test.mjs`
   checks all five). On the home a group is a label (16 px, the text face, `--ink`) after the 20 px `--t-accent` line that the
@@ -574,7 +569,7 @@ boxes, things cut, the spacing of the 01s, the borders, the guides). Since then,
   in 6 px boxes on `--bg`, 1 px `--line2` lines and the rule as a box in `--t-surface2`; Pickroute's rule has the flat
   `--t-accent` outline. What a game gets is a mark and a word: a red cross (`--t-bad`) for blocked, the green square of
   the app's StatusMark (`--t-good`) for reached, so it reads without its colour. On the right of each panel is where the
-  lines were going (28 Nov 2026, the owner asked for it, as in ChatGPT's drawing): one box for Valve's relay in the region
+  lines were going: one box for Valve's relay in the region
   turned off, in `--t-surface2` like the rule, over the three rows. Every line runs from the game through the rule to its mark;
   a blocked line stops at its cross, short of the relay, and a line that gets through goes on to the relay and ends on it with
   a small chevron. On a phone (480 px and under) the relay is a narrow strip with its words read upwards, so the lines keep
@@ -588,22 +583,22 @@ boxes, things cut, the spacing of the 01s, the borders, the guides). Since then,
 - **The page's address** (`code.url`, to type on the PC) breaks only after a slash: each part is a `.nw` span.
 - **Mono** stays for addresses, code, numbers, the readouts' labels and the app's own words; sentences after the story
   (Android's Mobile data off and on, a guide's note under its IP) are in the text face.
-- **One name for the button that sends the page to the PC** (27 Nov 2026): "Send to PC" in the header, on the cover, in the
+- **One name for the button that sends the page to the PC**: "Send to PC" in the header, on the cover, in the
   bar at the bottom, on the close, on the 404 and in the guides (it was Send to PC, Send the link to my PC and Send to my PC),
   with the line "It's a Windows app: open this page on your PC." under the cover's. The old name, CS2 IP Changer, is shown
   nowhere on the site but in the install folder's path; it stays for machines in the JSON-LD `alternateName` and `llms.txt`.
 - **Other languages:** nothing is cut or shortened for them; a long word may run past a heading's measure (the close's
   11ch), never past the screen (`overflow-wrap: normal` there). Checked at 360 px in the five languages by
   `tools/site-direcao-d.test.mjs`.
-Rules, checked by `node --test tools/site-touch.test.mjs` with taps and flicks (10 Nov 2026):
+Rules, checked by `node --test tools/site-touch.test.mjs` with taps and flicks:
 
 - every `:hover` style sits in `@media (hover:hover)`, so a phone, which keeps `:hover` on what was tapped, leaves nothing
   lit; a `:focus-visible` that shared the rule stays outside it;
 - `html` has `scroll-padding-top: calc(var(--top-h) + 1rem)`, so a heading's `scroll-margin-top` never adds the header
   again;
 - every target is at least 44 px; a label never breaks inside a word;
-- by touch the page has no scroll snap: it stays where the finger leaves it. From 6 to 25 Nov 2026 the beats' cards
-  snapped (`proximity`, `snap-stop: always`); they are a screen apart, so a swipe shorter than half a screen was undone
+- by touch the page has no scroll snap: it stays where the finger leaves it. When the beats' cards
+  snapped (`proximity`, `snap-stop: always`), a swipe shorter than half a screen was undone (they are a screen apart)
   and the page was pulled back up to 235 px;
 - a trip started by a tap (a link of the menu, a step of the chip) never holds the finger: Lenis locks it only when the
   main pointer is a mouse (`pointer: coarse` has no `lock`), so a finger that drags stops it;
@@ -613,13 +608,13 @@ Rules, checked by `node --test tools/site-touch.test.mjs` with taps and flicks (
   over the scene;
 - a step picked on the rail or the chip rests on that step's shot (`A[i].s` in `home.js`), not where its anchor would go;
 - the close-up of the app tour (`.tour-crop`, `clamp(132px, 19svh, 168px)` tall; 130 px on a phone on its side) shows
-  only its mark with 4 px round it, clipped and scaled to fit (27 Nov 2026; until then a 1:1 window whose faded edges
+  only its mark with 4 px round it, clipped and scaled to fit (a 1:1 window with faded edges
   still showed words cut in half). Every mark stays whole, 8 px clear of the box's edges.
 
 ## The site in other languages
 
 English is the site (x-default). `site/pt-br/`, `site/es/`, `site/ru/` and `site/tr/` (Brazilian Portuguese, Spanish for Latin
-America, Russian, Turkish; chosen 10 Nov 2026 from where the real users came from, Turkish added 24 Nov) are made by `node tools/site-i18n.mjs` from the
+America, Russian, Turkish; chosen from where the real users came from) are made by `node tools/site-i18n.mjs` from the
 English pages and `tools/i18n/<lang>.json`; never edit them by hand. `node tools/site-pages.mjs` runs it after the guides.
 Same design, same `assets/`, same 3D script; only the words change.
 
@@ -668,7 +663,7 @@ Any visual change to the app (a color, a text, a layout, anything in a `.xaml`) 
 
 At every release the version changes, so the captures (the sidebar shows it) are taken again before the release commit.
 
-### Languages (11 Nov 2026)
+### Languages
 
 - The app is in English (the source and the fallback), pt-BR, es (neutral, Latin America), ru and tr. The language follows Windows the
   first time; Settings > App > Language changes it (it applies the next time the app opens).
@@ -680,11 +675,11 @@ At every release the version changes, so the captures (the sidebar shows it) are
   text 40% to check the layout.
 - Menu names of Windows and Android that a text quotes are the ones the user sees on screen in that language.
 - Dates the app shows go through `Fmt.When` ("6 Nov 16:40", "6 нояб. 16:40"): the month in the app's language (`Loc.Culture`), never
-  the culture of Windows and never English in another language (27 Nov). A text on one line that can run out of room (a list of
+  the culture of Windows and never English in another language. A text on one line that can run out of room (a list of
   names, a status line) ends in "..." (`TextTrimming`) inside a panel that gives it a width (`DockPanel`, `Grid`), never a horizontal
-  `StackPanel`, and with `local:Look.TrimTip` its whole text is its tooltip while it is cut (28 Nov). A label of two or three words
+  `StackPanel`, and with `local:Look.TrimTip` its whole text is its tooltip while it is cut. A label of two or three words
   in a narrow column goes onto two lines instead (Profiles > Privacy).
-- A button that shows only an icon has a name for screen readers: its tooltip (`IconNames`, 27 Nov), or its own
+- A button that shows only an icon has a name for screen readers: its tooltip (`IconNames`), or its own
   `AutomationProperties.Name`.
 - `tools/loc-keys.mjs` lists the keys, `tools/loc-merge.mjs` folds translations in, `tests/LocTests.cs` fails when a key is missing
   in a language or a Toast carries a raw literal.

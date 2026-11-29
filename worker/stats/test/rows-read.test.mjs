@@ -1,4 +1,4 @@
-// 12 Nov. 2026: D1 went over its free 5 M rows read a day (9 M in 24 h; 22:00 UTC, D1_ERROR on POST /v1/site) and the app's
+// D1 once went over its free 5 M rows read a day (9 M in 24 h; 22:00 UTC, D1_ERROR on POST /v1/site) and the app's
 // reports and the site's visits were lost until midnight UTC. The 30-day summary read ~66,000 rows per dashboard load (D1 >
 // Metrics: 5 M rows in 76 runs). Now the dashboard keeps its answers in the memo table (src/memo.js) and the sums read counts once.
 // Two parts: the memo's rules on the fake D1 (always run), and the rows a load reads, measured on a local D1 (Miniflare, the
@@ -117,7 +117,7 @@ const backup = findBackup();
 const mfMod = backup ? await loadMiniflare() : null;
 const skip = !backup ? 'no backup (publish/backup-d1-2026-11-12-antes-indices.sql or D1_BACKUP)' : !mfMod ? 'no Miniflare (npm i -g wrangler, or MINIFLARE=<path>)' : false;
 
-test('rows read: the summary, a dashboard load, the live tick and the cron stay under their limits with the data of 12 Nov.', { skip, timeout: 120_000 }, async () => {
+test('rows read: the summary, a dashboard load, the live tick and the cron stay under their limits with the backup\'s data', { skip, timeout: 120_000 }, async () => {
   const { db, dispose } = await localD1(mfMod.Miniflare, backup, { indexes: true });
   try {
     const rows = async (fn) => (await countRows(db, fn)).total;
@@ -139,9 +139,9 @@ test('rows read: the summary, a dashboard load, the live tick and the cron stay 
   } finally { await dispose(); }
 });
 
-// 15 Nov. 2026 (audit F-01): what a summary reads must not grow with the days of data. The same backup copied back in time (stretch:
+// What a summary reads must not grow with the days of data. The same backup copied back in time (stretch:
 // 15, 30 and 60 days, then 120, at the same users a day), the summary of 30 days worked out from the tables (rolledTo null, as before)
-// and from the written days (roll.js), on a local D1. Measured 15 Nov. 2026 (rows read): from the tables 38,847 / 77,464 / 100,296,
+// and from the written days (roll.js), on a local D1. Measured (rows read): from the tables 38,847 / 77,464 / 100,296,
 // from the written days 4,528 / 6,697 / 7,248, and the numbers the same.
 export const LIMIT_ROLLED = { days60: 9_000, over: 1.15 };
 test('rows read: the summary from the written days reads about the same at 15, 30, 60 and 120 days of data, and gives the same numbers', { skip, timeout: 300_000 }, async () => {
@@ -155,7 +155,7 @@ test('rows read: the summary from the written days reads about the same at 15, 3
       const opt = { period: 30, f: ALL, dev: false, now: NOW };
       const a = await countRows(db, (d) => api.summary(d, opt));
       const ref = JSON.parse(JSON.stringify(await api.summary(db, opt)));
-      // audit 28 Nov. (7): every day that has ended and is still kept (RETAIN_DAYS: today and the 89 before it); older days are never written
+      // Every day that has ended and is still kept (RETAIN_DAYS: today and the 89 before it); older days are never written
       assert.equal((await rollMissing(db, NOW, 1000)).length, Math.min(days - 1, (await import('../src/retain.js')).RETAIN_DAYS - 1), 'every day that has ended and is kept');
       const to = await lastRolled(db);
       const b = await countRows(db, (d) => api.summary(d, { ...opt, rolledTo: to }));

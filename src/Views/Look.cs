@@ -3,7 +3,7 @@ using System.Windows;
 namespace SRT;
 
 /// <summary>
-/// 26 Nov (the App v3 design): a page that sets <c>local:Look.Round="True"</c> draws the shared buttons round (Btn, Primary
+/// A page that sets <c>local:Look.Round="True"</c> draws the shared buttons round (Btn, Primary
 /// and a plain Button as 28 px pills, Primary filled with the accent). The code keeps picking the styles by the same keys
 /// ("Primary", "Btn", the plain Button), so the page changes look without the code that picks the main button changing.
 /// Inherited, so it is set once on the page.
@@ -17,7 +17,7 @@ public static class Look
     public static void SetRound(DependencyObject d, bool v) => d.SetValue(RoundProperty, v);
 
     /// <summary>
-    /// QA 28 Nov (Q15): a text that can end in "..." shows its whole self as a tip, only while it is cut. On a TextBlock, or on a
+    /// A text that can end in "..." shows its whole self as a tip, only while it is cut. On a TextBlock, or on a
     /// control whose text is a TextBlock inside it (a Settings list item). An element with a tip of its own keeps it.
     /// </summary>
     public static readonly DependencyProperty TrimTipProperty = DependencyProperty.RegisterAttached("TrimTip", typeof(bool), typeof(Look),
@@ -62,7 +62,7 @@ public static class Look
 }
 
 /// <summary>
-/// Log (26 Nov, App v3): a line's lead ("Config (Sync now):") in SemiBold and the rest after it. ConverterParameter "head" gives the
+/// Log: a line's lead ("Config (Sync now):") in SemiBold and the rest after it. ConverterParameter "head" gives the
 /// lead with its colon, anything else the rest. A line with no short lead before its first ": " is all rest.
 /// </summary>
 public sealed class LogPart : System.Windows.Data.IValueConverter
@@ -90,7 +90,7 @@ public sealed class LogPart : System.Windows.Data.IValueConverter
 }
 
 /// <summary>
-/// Settings > Player flags (26 Nov, App v3): the name of "kestrel · Staff" in SemiBold, apart from its label. Values: the flag's Title
+/// Settings > Player flags: the name of "kestrel · Staff" in SemiBold, apart from its label. Values: the flag's Title
 /// (which follows the Steam name) and its Label; the Title without " · Label" at its end.
 /// </summary>
 public sealed class FlagName : System.Windows.Data.IMultiValueConverter

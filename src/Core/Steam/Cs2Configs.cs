@@ -8,7 +8,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace SRT.Core;
 
-// ------------------------------------------------------------ CS2 config of each account (Steam/userdata/<id32>/730), see publish/configs-pesquisa.md
+// ------------------------------------------------------------ CS2 config of each account (Steam/userdata/<id32>/730)
 
 /// <summary>A file of CS2's per-account config.</summary>
 public enum CfgPart { Keys, Convars, Video, Machine }
@@ -59,7 +59,7 @@ public sealed class CfgState
     public string LastSyncId { get; set; }
     public DateTime? LastSyncAt { get; set; }
     public string LastResult { get; set; }
-    /// <summary>26 nov.: the last result as data (when, why, copied/same/waiting/not changed), so its line follows the app's language;
+    /// <summary>The last result as data (when, why, copied/same/waiting/not changed), so its line follows the app's language;
     /// LastResult stays for a state saved by an older version.</summary>
     public DateTime? LastAt { get; set; }
     public string LastWhy { get; set; }
@@ -474,7 +474,7 @@ public static class Cs2Config
     }
 
     /// <summary>
-    /// A custom colour as a word (26 nov., critics: "#00FF0…" was cut in the middle of the hex; the crosshair drawn next to it
+    /// A custom colour as a word ("#00FF0…" was cut in the middle of the hex; the crosshair drawn next to it
     /// shows the exact colour). Grey, white and black when there's little colour, else the hue's name.
     /// </summary>
     public static string ColorWord(int? r, int? g, int? b)
@@ -584,7 +584,7 @@ public sealed class Cs2ConfigStore
     static readonly HashSet<string> WarnedLinked = new(), WarnedRead = new(), WarnedOwn = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Each account's files as the last <see cref="Read"/> found them (29 Nov: the Configs page read every account's files on each
+    /// Each account's files as the last <see cref="Read"/> found them (the Configs page read every account's files on each
     /// visit, 25 ms with 40 accounts, 140 ms with 150). Only the text of a read that passed every link check is kept, and it is used
     /// again only while every file has the same size and time, the app wrote no config since, and the folder is still no link
     /// (checked on every read, before this).
@@ -628,11 +628,11 @@ public sealed class Cs2ConfigStore
         if (Redirected(d))
         {
             bool first;
-            lock (WarnedLinked) first = WarnedLinked.Add(steamId);   // the Configs page reads off the UI thread (29 Nov, Codex A2)
+            lock (WarnedLinked) first = WarnedLinked.Add(steamId);   // the Configs page reads off the UI thread
             if (first) Log.Warn("Config: an account's CS2 folder goes through a link or junction, so it was not read.");
             return set;
         }
-        // 29 Nov (many accounts): what an earlier read found, while no file of it changed since (see ReadStamp)
+        // Many accounts: what an earlier read found, while no file of it changed since (see ReadStamp)
         var writes = Volatile.Read(ref _ownWrites);
         var stamp = ReadStamp(d);
         lock (_readCache)
@@ -682,7 +682,7 @@ public sealed class Cs2ConfigStore
 
     /// <summary>
     /// The same, with a copy of what the app wrote to this account (<see cref="CfgState.Written"/>, taken on the UI thread): the Configs
-    /// page reads off it, while a copy on the UI thread may be changing that list (29 Nov, Codex A2).
+    /// page reads off it, while a copy on the UI thread may be changing that list.
     /// </summary>
     public DateTime? Changed(string steamId, CfgSet read, IReadOnlyDictionary<string, string> mine)
     {
@@ -965,7 +965,7 @@ public sealed class Cs2ConfigStore
     }
 
     /// <summary>
-    /// Each backup already read, by its folder, with the folder's time then. 29 Nov: the Configs page read every backup.json twice on
+    /// Each backup already read, by its folder, with the folder's time then. Before, the Configs page read every backup.json twice on
     /// each visit, walking every folder of every backup (20 per account: 780 with 39 accounts, 150 ms each time; 3000 with 150
     /// accounts, 670 ms). Now it lists the account folders and their backup folders only, and reads a backup.json again only in a
     /// folder that is new or whose time changed (Store.Save writes through a .tmp, which changes the folder's time).
@@ -1021,7 +1021,7 @@ public sealed class Cs2ConfigStore
         // Read first: the backup made just below can push this one out of the kept ones.
         // A saved file that is there but can't be read stops it here, before anything is written (it was left out, and the restore said it went fine).
         var read = b.Files.Where(Safe).Select(rel => (rel, text: ReadOwn(Path.Combine(b.Dir, rel), fail: true))).ToList();
-        // Second Codex pass, B7 (27 nov.): a file the backup lists that is gone from it (or is no longer the backup's own file) was
+        // A file the backup lists that is gone from it (or is no longer the backup's own file) was
         // left out, and Restore said it went fine with the account's current file still in its place. Now nothing is written.
         if (read.FirstOrDefault(x => x.text == null).rel is string gone)
             throw new IOException(Loc.F("{0} is missing from this backup, so nothing was restored", Path.GetFileName(gone)));

@@ -66,7 +66,7 @@ public static class Loc
         _hooked = true;
         EventManager.RegisterClassHandler(typeof(FrameworkElement), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) => ApplyOne((DependencyObject)s)));
         // Loaded is only raised in the branches of the tree where an element has its own Loaded handler, so the rows of a list, the
-        // contents of a template and the like never got it (15 nov.: "As admin", "Follow" and the player list stayed English in pt-BR,
+        // contents of a template and the like never got it ("As admin", "Follow" and the player list stayed English in pt-BR,
         // es and ru). SizeChanged is raised for every element at its first layout, before it is drawn.
         EventManager.RegisterClassHandler(typeof(FrameworkElement), FrameworkElement.SizeChangedEvent, new RoutedEventHandler((s, _) => ApplyOne((DependencyObject)s)));
     }
@@ -152,7 +152,7 @@ public static class Loc
 
     /// <summary>
     /// The value comes from a Binding or a TemplateBinding: the code gives it already translated and changes it later, so a translated
-    /// copy written over it as a local value would hide every later change (audit 26 nov., X1 and X3: the Profiles menu kept "Sign in"
+    /// copy written over it as a local value would hide every later change (the Profiles menu kept "Sign in"
     /// after signing in, a Servers row's tip showed another server, the dialog box kept the first hint).
     /// </summary>
     public static bool Bound(DependencyObject d, DependencyProperty p) =>
@@ -165,7 +165,7 @@ public static class Loc
         if (Lang == "en" && !Pseudo) return;
         if (d == null || Done.TryGetValue(d, out _)) return;
         Done.Add(d, d);
-        // 26 nov. (X3): only a text that changes is written. A TemplateBinding inside a template is not an expression for WPF
+        // Only a text that changes is written. A TemplateBinding inside a template is not an expression for WPF
         // (its source is ParentTemplate), so Bound can't see it; the box's hint comes already translated from the Tag, and writing
         // the same text over it as a local value cut the TemplateBinding, so the next dialog kept the first hint.
         switch (d)
@@ -180,7 +180,7 @@ public static class Loc
         if (d is HeaderedContentControl h && h.Header is string hs && !Bound(h, HeaderedContentControl.HeaderProperty)) { if (Changes(hs, out var ht)) h.Header = ht; }
         else if (d is HeaderedItemsControl hi && hi.Header is string his && !Bound(hi, HeaderedItemsControl.HeaderProperty) && Changes(his, out var hit)) hi.Header = hit;
         if (d is FrameworkElement fe && fe.ToolTip is string tt && !Bound(fe, FrameworkElement.ToolTipProperty) && Changes(tt, out var ttt)) fe.ToolTip = ttt;
-        // 27 nov. (Codex C13): the name a screen reader reads, when the XAML writes it ("Find a setting" stayed English)
+        // The name a screen reader reads, when the XAML writes it ("Find a setting" stayed English)
         if (d is UIElement && System.Windows.Automation.AutomationProperties.GetName(d) is { Length: > 0 } an
             && !Bound(d, System.Windows.Automation.AutomationProperties.NameProperty) && Changes(an, out var ant)) System.Windows.Automation.AutomationProperties.SetName(d, ant);
         // the grey hint inside an empty box is its Tag (the style draws it)

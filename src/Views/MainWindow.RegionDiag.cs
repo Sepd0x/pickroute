@@ -3,7 +3,7 @@ using SRT.Core;
 
 namespace SRT;
 
-// Plan V (28 Nov.): Regions > Copy diagnostics. The page's state as text for a bug report, in English (the reader may not know the
+// Regions > Copy diagnostics. The page's state as text for a bug report, in English (the reader may not know the
 // app's language): the app version, the game, Windows Firewall, whether the rule checks out (the same read as the 30-second check,
 // Firewall.Verify), the regions allowed by Valve's codes, the age of Valve's list, the last measurement and its connection, and the
 // page's last error. Never an IP, an account, a preset's name or a path with the Windows user name: the text goes through the same
@@ -22,7 +22,7 @@ public partial class MainWindow
             var r = state.Infos == null ? null : Regions.Rule(state.Infos, state.Settings.BlockedRegions.ToList(), RegionGameExe(state), state.Game);
             rule = r == null ? "not in place" : await Task.Run(() => { try { return Firewall.Verify(r) ? "in place, checks out" : "in place, does not check out"; } catch (Exception ex) { return "couldn't be read (" + ex.Message + ")"; } });
         }
-        var pinged = AnyMeasured(state);   // D9: a round with no answer is a measurement too
+        var pinged = AnyMeasured(state);   // a round with no answer is a measurement too
         var test = TestIsNewest(state);
         var text = RegionsDiagnostics(new RegionDiag(
             Updater.Clean(AppInfo.Version), $"{state.Game.Name} ({state.Game.AppId})", _last?.FirewallProblem, rule,
@@ -65,7 +65,7 @@ public partial class MainWindow
         var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (temp.Length > 0) text = text.Replace(temp, "%TEMP%", StringComparison.OrdinalIgnoreCase);
         if (profile.Length > 0) text = text.Replace(profile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
-        // a user folder's name can have spaces ("Exemplo Apelido"): everything up to the next backslash goes (audit 28 Nov., D11)
+        // a user folder's name can have spaces ("Exemplo Apelido"): everything up to the next backslash goes
         text = System.Text.RegularExpressions.Regex.Replace(text, @"\b([A-Z]:\\Users\\)[^\\""'\r\n]+", "$1(user)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
         return Rec.Scrub(text, personal);
     }

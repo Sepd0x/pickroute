@@ -29,9 +29,9 @@ public partial class MainWindow
 
     void ApplyHideLogins()
     {
-        // The hidden accounts too (Codex audit 29 Nov, S4): Show hidden puts them back on the list with whatever they were given last
+        // The hidden accounts too: Show hidden puts them back on the list with whatever they were given last
         foreach (var a in _accounts.Concat(_accHiddenItems)) a.Streamer = HideLogins;
-        // Profiles' rows and Configs' rows show the account's name, which is the hidden login when the account has no Steam name (S7)
+        // Profiles' rows and Configs' rows show the account's name, which is the hidden login when the account has no Steam name
         if (_profRows != null) foreach (var r in _profRows) r.RefreshAccount();
         if (PageConfigs?.IsVisible == true) ShowConfigs();
         ShowApiKey(false);

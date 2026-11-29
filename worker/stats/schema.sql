@@ -9,12 +9,12 @@ CREATE TABLE IF NOT EXISTS clicks (day TEXT NOT NULL, id TEXT NOT NULL, name TEX
 CREATE INDEX IF NOT EXISTS clicks_day ON clicks (day);
 CREATE TABLE IF NOT EXISTS counts (day TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL, dev INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS counts_day ON counts (day);
--- v4 (migrations/0001-v4-indexes.sql, kept here too since 15 Nov. 2026: a database made from this file alone lacked them and the dashboard read more): the counters by day and name, and the installs with a kept ID
+-- v4 (migrations/0001-v4-indexes.sql, kept here too: a database made from this file alone lacked them and the dashboard read more): the counters by day and name, and the installs with a kept ID
 CREATE INDEX IF NOT EXISTS counts_day_name ON counts (day, name);
 CREATE INDEX IF NOT EXISTS counts_install ON counts (id) WHERE name = 'id_install';
 CREATE TABLE IF NOT EXISTS errors (day TEXT NOT NULL, id TEXT NOT NULL, app TEXT NOT NULL, type TEXT NOT NULL, at TEXT NOT NULL, n INTEGER NOT NULL, dev INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS errors_day ON errors (day);
--- Rows written each day (src/index.js DAILY_ROWS): a flood of fresh ids can't use up D1's daily writes. Nov. 2026: day:live is the
+-- Rows written each day (src/index.js DAILY_ROWS): a flood of fresh ids can't use up D1's daily writes. day:live is the
 -- live signal's share of the day (LIVE_ROWS) and day:forget the budget of Delete my stats (FORGET_ROWS). The triggers keep each row
 -- under its cap inside the write itself, so requests at the same moment can't pass it together. Same text as src/index.js
 -- BUDGET_TRIGGERS; the Worker also makes them when they are missing.
@@ -30,27 +30,27 @@ CREATE INDEX IF NOT EXISTS live_ts ON live (ts);
 -- beta.9. The environment report (POST /v1/env): no install ID and no country, only counts per day of each value (Windows language,
 -- window and scale bands, Windows build, phone brand and Android version, 4G/5G). k = reports counts the reports. Made by the Worker if missing.
 CREATE TABLE IF NOT EXISTS env (day TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, n INTEGER NOT NULL, dev INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, k, v, dev));
--- Nov. 2026. The website's visit counter (POST /v1/site): no ID, no IP, no cookie, only counts per day of page, referrer host,
+-- The website's visit counter (POST /v1/site): no ID, no IP, no cookie, only counts per day of page, referrer host,
 -- country and event (view or download). Its own share of the day's budget (day:site, SITE_ROWS in src/index.js) with its own
--- triggers, next to the two above. Made by the Worker if missing. 15 Nov. 2026: 20,000 (was 3,000: the counter stopped at 750 visits a day);
+-- triggers, next to the two above. Made by the Worker if missing. 20,000 (3,000 stopped the counter at 750 visits a day);
 -- a database made before keeps the old text of these two (CREATE TRIGGER IF NOT EXISTS): migrations/0003-site-budget.sql replaces them.
 CREATE TABLE IF NOT EXISTS site (day TEXT NOT NULL, page TEXT NOT NULL, ref TEXT NOT NULL, country TEXT NOT NULL, event TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, page, ref, country, event));
 CREATE TRIGGER IF NOT EXISTS budget_site_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:site' AND NEW.rows > 20000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS budget_site_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:site' AND NEW.rows > 20000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
--- Nov. 2026 (security audit). Reports from installs with nothing before today: at most NEW_ROWS of the day (day:new), so the
+-- Reports from installs with nothing before today: at most NEW_ROWS of the day (day:new), so the
 -- installs already here keep the rest even through a flood of made-up reports. Made by the Worker if missing.
 CREATE TRIGGER IF NOT EXISTS budget_new_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:new' AND NEW.rows > 30000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS budget_new_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:new' AND NEW.rows > 30000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
--- Nov. 2026, written by the dashboard Worker's cron (src/dashboard.js scheduled), no ID in either. gh_daily: once a day a picture of
+-- Written by the dashboard Worker's cron (src/dashboard.js scheduled), no ID in either. gh_daily: once a day a picture of
 -- GitHub's public numbers (kind repo: stars, forks, watchers, issues; kind asset: tag/file and its download count), so downloads
 -- and stars per day are the difference between two days. live_hourly: every 10 minutes the live signal is counted and the
 -- highest of each UTC hour kept (dev 0 everyone, dev 1 only the developer's PCs).
 CREATE TABLE IF NOT EXISTS gh_daily (day TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, kind, name));
 CREATE TABLE IF NOT EXISTS live_hourly (hour INTEGER NOT NULL, dev INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL, game INTEGER NOT NULL, prot INTEGER NOT NULL, PRIMARY KEY (hour, dev));
--- 12 Nov. 2026, written by the dashboard Worker (src/memo.js): its added-up answers (the summary, the GitHub history, the live
+-- Written by the dashboard Worker (src/memo.js): its added-up answers (the summary, the GitHub history, the live
 -- peaks), one row per question, so a page load reads one row instead of every report again. Never an install ID. Made by the Worker if missing.
 CREATE TABLE IF NOT EXISTS memo (k TEXT PRIMARY KEY, at INTEGER NOT NULL, stamp TEXT, v TEXT NOT NULL);
--- 15 Nov. 2026 (audit F-01, src/roll.js, migrations/0002-iday.sql): one row per install-day for each day that has ended, with what the
+-- src/roll.js, migrations/0002-iday.sql: one row per install-day for each day that has ended, with what the
 -- dashboard's summary needs of it already added up, so the summary reads that row instead of the day's reports, counters, clicks and
 -- errors. A copy made by the dashboard Worker's cron (it can be dropped and made again); it has the install ID the other tables
 -- have, so Delete my stats (src/index.js forget, by iday_id) and the 90-day cleanup (src/dashboard.js prune) remove it too.
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS memo (k TEXT PRIMARY KEY, at INTEGER NOT NULL, stamp 
 CREATE TABLE IF NOT EXISTS iday (day TEXT NOT NULL, id TEXT NOT NULL, dev INTEGER NOT NULL DEFAULT 0, ms INTEGER, ta TEXT, tm TEXT, country TEXT, lk INTEGER, os TEXT, r INTEGER NOT NULL DEFAULT 0, kept INTEGER NOT NULL DEFAULT 0, j TEXT NOT NULL, PRIMARY KEY (day, id, dev));
 CREATE INDEX IF NOT EXISTS iday_id ON iday (id);
 CREATE TABLE IF NOT EXISTS iday_done (day TEXT PRIMARY KEY);
--- 28 Nov. 2026 (1.1.0, package U, src/latest.js, migrations/0004-update-checks.sql): the app's daily update check (GET /v1/latest).
+-- 1.1.0 (src/latest.js, migrations/0004-update-checks.sql): the app's daily update check (GET /v1/latest).
 -- update_checks: requests per UTC day and channel, a number only (no IP, country, version or ID). release_tags: the newest stable and
 -- test tags, from the dashboard Worker's cron. Same text as src/latest.js; made by the Workers if missing.
 CREATE TABLE IF NOT EXISTS update_checks (day TEXT NOT NULL, ch TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, ch)) WITHOUT ROWID;

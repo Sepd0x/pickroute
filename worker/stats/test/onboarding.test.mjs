@@ -1,4 +1,4 @@
-// 10 nov. 2026 (app onboarding, beta.13): of 14 new users none plugged in a phone. The app now has a first-run tour, downloads ADB by
+// App onboarding (beta.13): of 14 new users none plugged in a phone. The app now has a first-run tour, downloads ADB by
 // itself in Phone setup and says once on Regions what the phone adds. These counts reach the Worker and the "Onde encalham" page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

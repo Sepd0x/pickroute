@@ -1,4 +1,4 @@
-// Markers on the dashboard's time series and in /api/brief (spec dashboard-v4 5, "Annotations"): videos, posts and incidents,
+// Markers on the dashboard's time series and in /api/brief: videos, posts and incidents,
 // by hand, in the repo. The releases come by themselves from GitHub (gh_daily and /api/github), so they are not listed here.
 // One entry: { date: 'YYYY-MM-DD' (UTC), kind: 'video' | 'post' | 'incident' | 'release', label: 'short text', url: 'https://…' (optional) }
 // Only real events: nothing goes here before it happened.

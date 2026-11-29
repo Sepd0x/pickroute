@@ -4,14 +4,14 @@ using SRT.Core;
 
 namespace SRT;
 
-// Plan V (28 Nov.): Settings > Privacy > What the app contacts, under See what is sent (what is sent, then where). Read only: each
+// Settings > Privacy > What the app contacts, under See what is sent (what is sent, then where). Read only: each
 // service from Contacts.All, on or off with the settings as they are now, its addresses and what for. Filled when the panel opens and
 // again when a setting it depends on changes.
 public partial class MainWindow
 {
     /// <summary>
     /// The settings the list reads (Contacts.State). The stats as the Send usage stats switch and See what is sent say them. Following
-    /// (second audit of 1.1.0, D15): a followed player's Steam profile is read every 2 minutes while Servers asks its servers.
+    /// A followed player's Steam profile is read every 2 minutes while Servers asks its servers.
     /// </summary>
     Contacts.State ContactsNow => new(_s.CheckUpdates, _s.CountUpdateCheck == true, !_s.StatsOff && (_s.StatsAccepted || _demo), _s.PartPhone, _s.PartAccounts, _s.PartProfiles,
         _s.PartPhone && _flags.Any(f => f.Follow));

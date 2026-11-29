@@ -4,18 +4,18 @@
 <meta charset="utf-8"><!--i18n:nf--><script>(function(l){var m=/^#from=(.+)$/.exec(l.hash);if(m){var p=decodeURIComponent(m[1]);if(p.indexOf('/pickroute/tr/')===0)history.replaceState(null,'',p)}})(location)</script><!--/i18n:nf--><script>window.__i18n={"IP servers see. Example, banned on this server":"Sunucuların gördüğü IP. Örnek, bu sunucuda banlı","Mobile data off, then on: getting a new IP":"Mobil veri kapat, sonra aç: yeni IP alınıyor","New IP, new /16 range. Example IP":"Yeni IP, yeni /16 aralığı. Örnek IP","Play motion":"Animasyonu oynat","The six pages":"Altı sayfa","Your phone":"Telefonun","Example: IP servers see ":"Örnek: sunucuların gördüğü IP ","Your home IP":"Ev IP'n","Protection off":"Koruma kapalı","Turning on protection":"Koruma açılıyor","IP servers see":"Sunucuların gördüğü IP","Android: mobile data off":"Android: mobil veri kapalı","Mobile data off":"Mobil veri kapalı","No connection":"Bağlantı yok","Android: mobile data on":"Android: mobil veri açık","Mobile data on":"Mobil veri açık","Getting a new IP":"Yeni IP alınıyor","New IP, checked: new /16 range":"Yeni IP, kontrol edildi: yeni /16 aralığı","New IP, new /16":"Yeni IP, yeni /16",", a new range. Was ":", yeni bir aralık. Önceki: ","your masked home IP":"gizlenmiş ev IP'n","one IP, example":"tek IP, örnek","many phones on one carrier":"tek operatörde birçok telefon","VPN, on the list: ban":"VPN, listede: ban","datacenter":"veri merkezi","a VPN provider's addresses, example":"bir VPN sağlayıcısının adresleri, örnek","See the IP servers see. Change it and rejoin from one place.":"Sunucuların gördüğü IP'yi gör. Tek yerden değiştir ve yeniden katıl.","Find your server, check its players and ping, then join.":"Sunucunu bul, oyuncularına ve ping'ine bak, sonra katıl.","Switch saved Steam accounts. Keep bans and cooldowns in view.":"Kayıtlı Steam hesaplarını değiştir. Banları ve cooldown'ları gözünün önünde tut.","Choose where CS2 can match you, with ping through your phone.":"CS2'nin seni nerede eşleştirebileceğini seç, ping telefonun üzerinden ölçülür.","Take your settings to another account. Keep a backup to undo.":"Ayarlarını başka bir hesaba taşı. Geri almak için yedek tutulur.","One template for your Steam profiles. Preview before applying.":"Steam profillerin için tek şablon. Uygulamadan önce önizle.","Explore the Windows app":"Windows uygulamasını keşfet","Previous detail":"Önceki detay","Next detail":"Sonraki detay","Full screenshot":"Tam ekran görüntüsü","More details":"Daha fazla detay","Windows app · Example IPs and names":"Windows uygulaması · Örnek IP'ler ve adlar","Screenshot detail":"Ekran görüntüsü detayı","Less detail":"Daha az detay"};window.__root='../'</script>
 <script>
 /* the loading screen: only with JS and WebGL. It stays until the 3D world has drawn its first frame (worldready: the scene built,
-   every shader program made, the screens and the fonts in), on a phone too. 9 Nov.: the owner saw it go before the scenes were
-   there; it went after 1.1 s on a phone and 6 s on a PC whatever the world was doing. The line (its own transform: a custom
+   every shader program made, the screens and the fonts in), on a phone too. On a timer (1.1 s on a phone, 6 s on a PC) it
+   used to go before the scenes were there. The line (its own transform: a custom
    property on <html> made every step restyle the whole page) follows the real steps: the page, the fonts, the 3D script's bytes
    as they come in (__ldGet), then the world's own steps (worldprogress). It gives up only when nothing has moved for 12 s (a
    stalled network), after 45 s, when the world fails (no-gl), and it never shows without WebGL; then the poster stays until the
    world comes. While it shows, the wheel, touch and the scroll keys wait, so nothing moves under it. Reduced motion: it does not
    hold the page (input passes, at most 1.2 s) and the still world takes the poster's place without a fade.
-   26 Nov.: the screen is only for the home on a PC. On a touch screen, and on every guide and the 404, there is no screen
+   The screen is only for the home on a PC. On a touch screen, and on every guide and the 404, there is no screen
    (ldp): the page shows at once over the poster, input is free, the same line fills at the very top, and the live scene
    fades in over the poster when it is ready (on a phone the screen held the page 4 to 9 s).
-   27 Nov.: search engine and AI crawlers (__bot) get no world and no loading screen, only the page and its poster: the same
-   words. Google's live test failed on every page with the world for months (it worked on the plain root page and on llms.txt) */
+   Search engine and AI crawlers (__bot) get no world and no loading screen, only the page and its poster: the same
+   words. Google's live test failed on every page with the world (it worked on the plain root page and on llms.txt) */
 (function(h){var w=window,d=document;w.__bot=/Googlebot|Google-InspectionTool|Storebot-Google|bingbot|BingPreview|YandexBot|YandexRenderResourcesBot|Applebot|DuckDuckBot|Baiduspider|AhrefsBot|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|PerplexityBot|Bravebot/i.test(navigator.userAgent||'');
 /* the 3D script, read as its bytes come in so the line can follow them (size: its length in bytes, checked by tools/site.test.mjs),
    then run from those bytes. A browser without streams, a failed read or a blocked blob: a plain <script> */
@@ -89,7 +89,7 @@ a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--t-line-
 .rule{position:relative;overflow:visible;height:1.4rem;margin-top:.9rem;border-top:1px solid var(--t-line-strong);background:repeating-linear-gradient(90deg,var(--t-line-strong) 0 1px,transparent 1px calc(100%/60)) 0 0/100% 6px no-repeat,repeating-linear-gradient(90deg,var(--ink3) 0 1px,transparent 1px calc(100%/12)) 0 0/100% 12px no-repeat}
 .rule::after{content:"";position:absolute;left:0;top:-1px;height:2px;width:62%;background:var(--t-accent)}
 .rule::before{content:"";position:absolute;left:62%;top:-7px;width:2px;height:14px;background:var(--t-bad)}
-/* proposal A's world behind the page: the route leaves the carrier and runs into the fog, with no server at the end */
+/* the 3D world behind the page: the route leaves the carrier and runs into the fog, with no server at the end */
 .gw{position:absolute;inset:0;z-index:0;pointer-events:none}
 .gw canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity 1.4s var(--ease-out)}
 .gw.ready canvas{opacity:1}
@@ -103,7 +103,7 @@ a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--t-line-
 .demo{display:inline-flex;align-items:center;gap:.6rem;min-height:44px;padding:.55rem 1.1rem .55rem 1rem;border:0;border-radius:999px;background:color-mix(in srgb,var(--t-bg) 88%,transparent);box-shadow:inset 0 0 0 1px var(--t-line-strong);color:var(--ink);font:500 .92rem/1.2 var(--sans);cursor:pointer}
 .demo[hidden]{visibility:hidden}@media (prefers-reduced-motion:reduce){.demo[hidden]{display:none}}
 @media (hover:hover){.demo:hover{box-shadow:inset 0 0 0 1px var(--ink3)}}
-/* 6 Nov.: the quiet round icon of the home and the guides, not a labelled pill; the text stays as its name */
+/* the quiet round icon of the home and the guides, not a labelled pill; the text stays as its name */
 .foot .demo{width:44px;padding:0;gap:0;justify-content:center;font-size:0;color:var(--ink3);flex:none}.foot .demo:focus-visible{color:var(--ink)}@media (hover:hover){.foot .demo:hover{color:var(--ink)}}
 .more{padding:.85rem 1rem .25rem;border-radius:12px;background:color-mix(in srgb,var(--t-bg) 92%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px var(--t-line)}
 .more li:last-child{border-bottom:0}
@@ -139,7 +139,7 @@ main:focus{outline:0}
 @media (max-height:500px){.num{font-size:min(18vw,30svh)}}
 @media (max-height:500px) and (orientation:landscape){.nf{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 2rem;align-items:center;padding-top:1rem}.ro{margin:0}.cp{margin-top:0;grid-template-columns:minmax(0,1fr)}}
 @media (pointer:coarse){.brand{min-height:44px}}
-/* the loading screen (6 Nov.): plain ground, the name and the app's top line filling as the page gets ready, then the page
+/* the loading screen: plain ground, the name and the app's top line filling as the page gets ready, then the page
    comes in with its own entrance. The glint runs on transform only, so it stays smooth while the page is busy */
 .ld-scr{display:none}
 html.ld .ld-scr{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--t-bg);transition:opacity .38s cubic-bezier(.22,1,.36,1),visibility 0s .38s}
@@ -224,7 +224,7 @@ html.ldw .stage.ready .stage-still{opacity:0;transition:none}
 </script>
 <script>__ldGet('/pickroute/assets/guides/world.min.js',964648,function(){window.__gw&&window.__gw()},function(){document.documentElement.classList.add('no-gl')})</script>
 <script>
-/* proposal A's world, fitted to the free part of the page: right of the text on a PC, its own band on a phone */
+/* the 3D world, fitted to the free part of the page: right of the text on a PC, its own band on a phone */
 (function(){
   var d=document,nf=d.querySelector('.nf');
   window.__gw=function(){

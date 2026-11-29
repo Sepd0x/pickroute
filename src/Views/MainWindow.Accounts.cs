@@ -112,7 +112,7 @@ public partial class MainWindow
         var active = Steam.InUseSteamId();   // today's client leaves ActiveUser at 0: then loginusers.vdf says who
         var unknown = active != null && !_accounts.Any(a => a.SteamId == active) && !AccHiddenId(active);
         // While Refresh runs (it holds the list's items) the list is read again only after it, but who is logged in is still followed:
-        // a Refresh of 40 accounts takes over 40 s (Codex audit 29 Nov, A5: the old account stayed "In use" all that time)
+        // a Refresh of 40 accounts takes over 40 s (the old account stayed "In use" all that time)
         if (!_refreshingAcc && (written != _loginUsersAt || unknown || DateTime.Now - _loginUsersReadAt > TimeSpan.FromSeconds(30)))
         {
             List<LocalAccount> disk;
@@ -226,7 +226,7 @@ public partial class MainWindow
 
     void AccountsPanel_SizeChanged(object sender, SizeChangedEventArgs e) => FitAccountColumns();
 
-    /// <summary>Cards of at least 236 px with the 12 px gap after each (26 Nov, App v3): four at the usual width, three at 1020.</summary>
+    /// <summary>Cards of at least 236 px with the 12 px gap after each: four at the usual width, three at 1020.</summary>
     void FitAccountColumns()
     {
         if (_accGrid == null || AccountsPanel.ActualWidth <= 0) return;
@@ -269,11 +269,11 @@ public partial class MainWindow
         ApplyAccountView();
     }
 
-    /// <summary>"Ready first" (many accounts, 3 nov.): ready now, then in cooldown (the one ending first on top), then out of rotation, then banned.</summary>
+    /// <summary>"Ready first" (many accounts): ready now, then in cooldown (the one ending first on top), then out of rotation, then banned.</summary>
     public static int ReadyRank(AccountItem a) => a.HasVac || a.HasGameBan ? 3 : !a.InRotation ? 2 : a.InCooldown ? 1 : 0;
 
     /// <summary>
-    /// "No accounts yet" shows only when the list has nothing to show (27 nov., Codex C23: with the only account hidden and Show hidden
+    /// "No accounts yet" shows only when the list has nothing to show (with the only account hidden and Show hidden
     /// on, the account came back under the empty panel and its Add account button).
     /// </summary>
     public static bool AccEmptyShows(int accounts, bool showHidden, int hiddenShown) => accounts == 0 && !(showHidden && hiddenShown > 0);
@@ -305,7 +305,7 @@ public partial class MainWindow
         var byId = sorted.GroupBy(a => a.SteamId).ToDictionary(g => g.Key, g => g.First());
         var ids = StableOrder(_accShown.Select(a => a.SteamId).ToList(), sorted.Select(a => a.SteamId).ToList(), keep: PageAccounts.IsVisible && !_accResort);
         _accResort = false;
-        // 29 Nov (38 accounts: "it lags going to Accounts"): only what changed moves, so a visit no longer builds every card again
+        // With many accounts the page lagged on each visit: only what changed moves, so a visit no longer builds every card again
         SyncList(_accShown, ids.Select(id => byId[id]).ToList());
         var bans = _accounts.Count(a => a.HasVac || a.HasGameBan);
         var hid = HiddenCountText(_accHidden, _showHidden ? _accShown.Count(a => a.Meta.Hidden) : 0);
@@ -315,7 +315,7 @@ public partial class MainWindow
         AccCount.ToolTip = _accHidden > 0
             ? (core.Length > 0 ? core + "\n" : "") + Loc.F("{0} hidden.", _accHidden) + " " + HiddenBtnTip(_showHidden)
             : (core.Length > 0 ? core : null);
-        AccUnhideBtn.Visibility = ShowUnhide(_accHidden) ? Visibility.Visible : Visibility.Hidden;   // Q2: the place stays
+        AccUnhideBtn.Visibility = ShowUnhide(_accHidden) ? Visibility.Visible : Visibility.Hidden;   // the place stays
         AccUnhideShow.Visibility = _showHidden ? Visibility.Hidden : Visibility.Visible;
         AccUnhideHide.Visibility = _showHidden ? Visibility.Visible : Visibility.Hidden;
         System.Windows.Automation.AutomationProperties.SetName(AccUnhideBtn, HiddenBtnText(_showHidden));
@@ -349,7 +349,7 @@ public partial class MainWindow
         var pool = _accounts.Count(a => a.Usable);
         // Named for what it does: a new IP first, then the account (or only one of them, if Settings leaves out a step).
         var who = c.Account ? next?.Name ?? Loc.T("next account") : null;
-        // The rejoin is in the name too (6 nov.: "Log in to sepd" also opened CS2 and joined the server), when there is a server to rejoin
+        // The rejoin is in the name too ("Log in to atlas" also opened CS2 and joined the server), when there is a server to rejoin
         var rejoin = c.Rejoin && _s.LastServer != null && _servers.Any(x => x.Key == _s.LastServer);
         var (head, tail) = QuickName(c.Ip, who, rejoin);
         SideQuickLabel.Text = head.TrimEnd();
@@ -362,7 +362,7 @@ public partial class MainWindow
         // The whole name, for the top bar while it runs, the Log and the notification area's menu
         _quickName = head + (who ?? "") + tail;
         // With fewer than two accounts there is nothing to rotate to: the command isn't offered.
-        // Package F: with the phone off it shows only to switch an account (QuickShown)
+        // With the phone off it shows only to switch an account (QuickShown)
         var offered = (!c.Account || _accounts.Count >= 2) && QuickShown(_s.Parts, c);
         SideQuick.Visibility = QuickBtn.Visibility = offered ? Visibility.Visible : Visibility.Collapsed;
         // Always clickable: a click that can't run says why, instead of a grey button that doesn't answer.
@@ -432,7 +432,7 @@ public partial class MainWindow
     void AccToggleQuick_Click(object sender, RoutedEventArgs e)
     {
         if (Acc(sender) is not AccountItem a) return;
-        // Q1: a hidden account is out of the rotation by being hidden; its box and menu line are off, and a click that still gets
+        // A hidden account is out of the rotation by being hidden; its box and menu line are off, and a click that still gets
         // here (a keyboard, an old menu) changes nothing, so Show in list brings it back as it was
         if (!a.RotationEditable) { a.RefreshAll(); return; }
         a.Meta.ExcludeQuick = !a.Meta.ExcludeQuick;
@@ -624,7 +624,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The title's line while Refresh runs: " · Checking 2/4…" after "4 of 4" (26 nov., critics: on the Refresh button it
+    /// <summary>The title's line while Refresh runs: " · Checking 2/4…" after "4 of 4" (on the Refresh button it
     /// doubled the button's width and pushed the filters onto a second line).</summary>
     public static string CheckingText(int n, int of) => " · " + Loc.F("Checking {0}/{1}…", n, of);
 
@@ -739,7 +739,7 @@ public partial class MainWindow
     public static bool ShowUnhide(int hidden) => hidden > 0;
 
     /// <summary>
-    /// The hidden part of "3 of 3 · 1 hidden". QA 28 Nov (Q17): with Show hidden on, the hidden cards on the list are said to be
+    /// The hidden part of "3 of 3 · 1 hidden". With Show hidden on, the hidden cards on the list are said to be
     /// there ("1 hidden on the list"), so 4 cards under "3 of 3" add up; a filter that leaves some out says how many of them.
     /// </summary>
     public static string HiddenCountText(int hidden, int shownHidden) =>
@@ -767,7 +767,7 @@ public partial class MainWindow
         _s.SteamSilent = OptSilent.IsChecked == true;
         _s.SteamOffline = OptOffline.IsChecked == true;
         if (sender == OptStreamer) _s.StreamerMode = OptStreamer.IsChecked == true;   // the other options share this handler
-        ApplyHideLogins();   // the hidden accounts too (Codex audit 29 Nov, S4)
+        ApplyHideLogins();   // the hidden accounts too
         SaveSettings();
     }
 }

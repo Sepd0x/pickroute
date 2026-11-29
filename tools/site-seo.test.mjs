@@ -1,8 +1,8 @@
-// What search engines and AI answers read on the site (12 Nov. 2026): node --test tools/site-seo.test.mjs
+// What search engines and AI answers read on the site: node --test tools/site-seo.test.mjs
 // No browser needed. Fails when a guide is missing from the places a crawler finds it (the home's list, the footer, the
 // sitemap in every language, llms.txt), when a title or a description is too long to show whole in a result, when the
 // structured data of a page is not valid JSON or its FAQ differs from the page, when the questions people really search
-// (Search Console, Nov. 2026) lose their page, and when the IndexNow step of the Pages workflow and the key file disagree.
+// (Search Console) lose their page, and when the IndexNow step of the Pages workflow and the key file disagree.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -25,7 +25,7 @@ const nodes = (html) => jsonLd(html).flatMap((d) => d['@graph'] || [d]);
 test('SEO: every guide is in the home list, the footer, llms.txt and the sitemap in the four languages', () => {
   assert.ok(guides.length >= 10, `guides found: ${guides.length}`);
   const home = read('index.html'), llms = read('llms.txt'), map = read('sitemap.xml');
-  // since 28 Nov. 2026 the home's list is four groups, one list each (B6)
+  // the home's list is four groups, one list each
   const list = [...home.matchAll(/<ul class="guides"[^>]*>[\s\S]*?<\/ul>/g)].map((m) => m[0]).join('\n'), footer = home.match(/<footer>[\s\S]*?<\/footer>/)[0];
   const miss = [];
   for (const g of guides) {
@@ -80,12 +80,12 @@ test('SEO: the structured data of every page is valid, and each FAQ question in 
   assert.deepEqual(bad.slice(0, 12), [], `${bad.length} problems`);
 });
 
-// Search Console, 28 Oct. to 10 Nov. 2026: the searches that showed the site. Each keeps a page that answers it in its words.
+// Search Console: the searches that showed the site. Each keeps a page that answers it in its words.
 test('SEO: the questions people search have their answer on the right page', () => {
   const has = (page, ...words) => { const h = plain(read(`${page}/index.html`)); for (const w of words) assert.ok(h.includes(w), `${page}: "${w}"`); };
   has('cs2-region-picker', 'CS2 server picker', 'What is a CS2 server picker?', 'Is a CS2 server picker safe? Can it get you VAC banned?', 'How do I change my region in CS2?',
     'CS2 server pickers compared', 'href="../cs2-server-picker-comparison/"');
-  // 28 Nov. 2026 (B4): the comparison has its own page, with every picker people name ("server picker x vs", "steam route tool alternative")
+  // the comparison has its own page, with every picker people name ("server picker x vs", "steam route tool alternative")
   has('cs2-server-picker-comparison', 'What is the best CS2 server picker?', 'Server Picker X vs Pickroute: what is the difference?', 'Is there a Steam Route Tool alternative?',
     'github.com/FN-FAL113/server-picker-x', 'github.com/eyyMinda/SteamRouteTool', 'github.com/oqyh/cs2-Region-Picker', 'github.com/FN-FAL113/cs2-server-picker', 'github.com/Jyben/cs2-mm-server-picker');
   has('cs2-ip-ban', 'Does CS2 IP ban?', 'Can you get IP banned in CS2?', 'Is a VAC ban an IP ban?', 'How do I know if I am IP banned on a CS2 server?');
@@ -94,7 +94,7 @@ test('SEO: the questions people search have their answer on the right page', () 
   has('cs2-ping-test', 'How do I test my ping to CS2 servers?', 'What is a good ping in CS2?', 'Why is my CS2 ping high when my internet is fast?');
   has('cs2-config-file-location', 'Where do I find my CS2 cfg folder on Windows?', 'Where does autoexec.cfg go in CS2?', 'How do I find my Steam account ID?');
   has('cs2-mobile-data', 'Can you play CS2 on a mobile hotspot?', 'How much data does CS2 use per hour?', 'Is USB tethering better than a hotspot for gaming?');
-  // 26 Nov. 2026: the people a server picker failed, and the two other games of the Regions page
+  // the people a server picker failed, and the two other games of the Regions page
   has('cs2-server-picker-not-working', 'CS2 server picker not working?', 'Why does my CS2 server picker not block anything?', 'Why do I still get matches in a region I blocked?', 'Do I have to restart CS2 after changing regions?', 'Windows Firewall is on.', 'Max Acceptable Matchmaking Ping');
   has('dota-2-deadlock-region-picker', 'Dota 2 and Deadlock region picker', 'Is there a region picker for Dota 2?', 'Is there a server picker for Deadlock?', 'dota2.exe', 'deadlock.exe');
   assert.ok(read('cs2-region-picker/index.html').includes('href="../cs2-server-picker-not-working/"'), 'the region guide links to the page for a server picker that does not work');
@@ -116,13 +116,13 @@ test('SEO: the Pages workflow tells IndexNow with the key that is on the site, a
   assert.match(yml, /api\.indexnow\.org\/indexnow/);
   assert.match(yml, /continue-on-error: true/, 'a failed ping never fails the deploy');
   assert.match(read('robots.txt'), new RegExp(`Sitemap: ${BASE}sitemap\\.xml`));
-  // the plain-text sitemap (Search Console's "Couldn't fetch" on the XML, Nov. 2026) lists the same pages
+  // the plain-text sitemap (Search Console's "Couldn't fetch" on the XML) lists the same pages
   assert.match(read('robots.txt'), new RegExp(`Sitemap: ${BASE}sitemap\\.txt`));
   const xml = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).filter((u) => !u.includes('/img/'));
   assert.deepEqual(read('sitemap.txt').trim().split(/\r?\n/), xml, 'sitemap.txt has the addresses of sitemap.xml');
 });
 
-// 25 Nov. 2026: on a Windows checkout (Git's core.autocrlf, files with CRLF) tools/site-pages.mjs compared the page it made
+// On a Windows checkout (Git's core.autocrlf, files with CRLF) tools/site-pages.mjs once compared the page it made
 // (LF) with the file (CRLF), found every guide "changed" and gave all of them today's date, in dateModified and in the
 // sitemap's lastmod (56 files changed by a run that changed nothing). The same site is copied twice, once all LF and once
 // all CRLF, the builder runs on each copy (--root), and the dates and the text of every file must come out the same.

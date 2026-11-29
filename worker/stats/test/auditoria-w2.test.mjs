@@ -8,7 +8,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const req = (path, body) => new Request('https://stats.example.workers.dev' + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 const budgetOf = (DB, k) => DB.raw.prepare('SELECT rows FROM budget WHERE day = ?').get(k)?.rows ?? 0;
 
-test('Auditoria 26 nov. W2: /v1/env (no ID) cannot take the rows NEW_ROWS keeps for the installs already here', async () => {
+test('new installs share: /v1/env (no ID) cannot take the rows NEW_ROWS keeps for the installs already here', async () => {
   const DB = fakeD1();
   // an install that reported yesterday
   const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);

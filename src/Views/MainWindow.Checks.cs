@@ -4,7 +4,7 @@ using SRT.Core;
 
 namespace SRT;
 
-// beta.11 (simulated users): the Checks panel shows only what needs you, with Show all; and a VPN app that is on gets its own row
+// The Checks panel shows only what needs you, with Show all; and a VPN app that is on gets its own row
 public partial class MainWindow
 {
     CheckItem _cVpn;
@@ -36,7 +36,7 @@ public partial class MainWindow
             var all = _s?.ChecksShowAll == true;
             foreach (var c in _checks) c.Shown = ChecksView.Shows(c.Attention, all);
             ChecksSummary.Text = ChecksView.Summary(_checks.Count, _checks.Count(c => c.Ok == true && !c.Waiting), _checks.Count(c => c.Attention), _protOn || _s?.NoPhone == true);
-            // the mark before the line (26 Nov, App v3): the colour of the first row that needs you (red before amber), green when
+            // the mark before the line: the colour of the first row that needs you (red before amber), green when
             // nothing does, grey while protection is off
             var need = _checks.Where(c => c.Attention).Select(c => c.Brush).ToList();
             ChecksMark.Brush = need.FirstOrDefault(b => StatusMark.KindOf(b) == StatusMark.Kind.Bad) ?? need.FirstOrDefault()
@@ -72,7 +72,7 @@ public partial class MainWindow
             try { owned = _guard.Owned(); } catch { owned = (new(), -1); }
         }
         var adapters = _last?.Adapters ?? new();
-        // The rest of what stays on the PC (2nd round, Hugo: "no mention of the scheduled task or ProgramData")
+        // The rest of what stays on the PC (the scheduled task and ProgramData were not mentioned)
         var other = new List<string> { Loc.F("App folder: {0} (the phone tool and the app's unpacked files, only admins can change it).", Uninstall.Root) };
         if (!_demo && Autostart.Allowed(Environment.ProcessPath ?? "") && await Autostart.IsOn(Environment.ProcessPath) == true)
             other.Add(Loc.F("Start with Windows: the scheduled task \"{0}\".", Autostart.TaskName));

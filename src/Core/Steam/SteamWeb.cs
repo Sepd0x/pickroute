@@ -11,7 +11,7 @@ namespace SRT.Core;
 
 // ------------------------------------------------------------ Steam web: sign-in and profile editing (Profiles page)
 // Same calls as Steam's own login page and the profile edit page, the way node "steam-session" and "steamcommunity"
-// make them (notes in publish/perfis-pesquisa.md). Only Valve hosts, HTTPS only, normal certificate checks.
+// make them. Only Valve hosts, HTTPS only, normal certificate checks.
 
 /// <summary>A Steam answer the user can read. The message never holds a token, a cookie or a login.</summary>
 public sealed class SteamWebException : Exception

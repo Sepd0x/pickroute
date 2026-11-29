@@ -7,11 +7,11 @@ static class RegionGamesTests
 {
     public static void Run(Action<string, bool, string> check)
     {
-        // 19 nov.: the closed Game box of Regions showed "RegionGame { AppId = 730, ... }" (the theme's ComboBox shows the item's
+        // The closed Game box of Regions showed "RegionGame { AppId = 730, ... }" (the theme's ComboBox shows the item's
         // ToString, not DisplayMemberPath); the name a player reads is the game's name
         check("Jogos: a caixa Game mostra o nome do jogo, não o objeto",
             RegionGames.All.All(g => g.ToString() == g.Name), string.Join(" | ", RegionGames.All.Select(g => g.ToString())));
-        // 19 nov.: Valve's real answers for Dota 2 and Deadlock (the Codex folder had no network; the format was only guessed)
+        // Valve's real answers for Dota 2 and Deadlock (the first version was written without network; the format was only guessed)
         foreach (var (app, min) in new[] { (570, 20), (1422450, 20) })
         {
             var real = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "tests", "fixtures", $"sdr-{app}-valve-2026-11-19.json"));

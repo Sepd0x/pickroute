@@ -1,7 +1,7 @@
 namespace SRT.Core;
 
 /// <summary>
-/// 28 Nov 2026 (plan of 28 Nov, package F, "Only what you use"): the parts of the app that can be off. Regions is always on.
+/// "Only what you use": the parts of the app that can be off. Regions is always on.
 /// Phone is Connection and Servers: with it off, no adb, no iPhone search, no quality pings and no home IP questions (api.ipify.org,
 /// ipv4.icanhazip.com, checkip.amazonaws.com, ipwho.is). Accounts, Configs and Profiles share the Steam accounts watcher.
 /// </summary>

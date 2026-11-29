@@ -1,6 +1,6 @@
 // The site in a real browser: what a visitor sees, checked on the pixels. node --test tools/site.test.mjs
 // Needs Playwright with Chrome or its Chromium (found like tools/site-renders.mjs: PLAYWRIGHT=<folder>, the repo, the
-// global npm); without it the tests are skipped, never passed. Beta.13 (7 Nov. 2026, the owner's points 10, 11 and 13).
+// global npm); without it the tests are skipped, never passed.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -67,8 +67,8 @@ async function row(page, clip, y) {
   return out;
 }
 
-// Point 13: the footer name lit with the scroll had a straight, hard cut between its lit and its unlit part, and the glow
-// was cut along the same line (publish/feedback-2026-11-07/2.png). The light that lights it is measured on its own: a
+// The footer name lit with the scroll once had a straight, hard cut between its lit and its unlit part, and the glow
+// was cut along the same line. The light that lights it is measured on its own: a
 // white bar in the lit group, everything else hidden, the scroll position set by hand.
 test('Site: o nome do rodape acende com uma frente suave, sem corte a direito, e fica todo aceso no fim', async (t) => {
   if (!browser) return t.skip(why);
@@ -79,7 +79,7 @@ test('Site: o nome do rodape acende com uma frente suave, sem corte a direito, e
   await page.evaluate(() => {
     const wm = document.querySelector('.wordmark'), g = wm.querySelector('g[mask="url(#wm-lit)"]');
     const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-    // the bar spans the name itself (26 Nov.: the name is centred on its line, so the lit group moved and the bar with it)
+    // the bar spans the name itself (the name is centred on its line, so the lit group moved and the bar with it)
     const t = document.getElementById('wm-t').getBBox();
     r.setAttribute('x', String(t.x)); r.setAttribute('y', '60'); r.setAttribute('width', String(t.width)); r.setAttribute('height', '40'); r.setAttribute('fill', 'white');
     g.appendChild(r);
@@ -114,10 +114,10 @@ test('Site: o nome do rodape acende com uma frente suave, sem corte a direito, e
   await page.close();
 });
 
-// Point 10: with Windows set to fewer animations the home and the guides start still and offer Play motion (beta.12);
+// With Windows set to fewer animations the home and the guides start still and offer Play motion (beta.12);
 // the 404 had no Play motion, and ignored it when pressed on another page: its world stayed still and the button hidden.
-// 28 Nov. (the owner: the footer name's light "isn't where the mouse is, it's more to the right"): since the name was centred
-// (26 Nov., .wordmark svg>g moved 282 units) the spot was set in the svg's units but drawn in the moved group, so it sat 282 units
+// The footer name's light once sat to the right of the mouse: since the name was centred
+// (.wordmark svg>g moved 282 units) the spot was set in the svg's units but drawn in the moved group, so it sat 282 units
 // right of the pointer. The spot's place on screen is the svg's matrix, then the group's CSS move, then cx/cy.
 test('Site: a luz do nome do rodape fica debaixo do rato, em varias larguras', async (t) => {
   if (!browser) return t.skip(why);
@@ -168,7 +168,7 @@ test('Site: a 404 tambem oferece Play motion com menos animacoes no Windows, e l
   await ctx.close();
 });
 
-// Point 10/11: in "IP banned? Back in with one click" the log plays with the scroll. The line being read moved right by
+// In "IP banned? Back in with one click" the log plays with the scroll. The line being read once moved right by
 // padding, so on a phone (320 px) or a small PC window (1024 px) its text wrapped to another line and the log and the
 // caption under it jumped by a line at every step; and the note under the IP changed its number of lines with its text,
 // or (upright, 760 to 999 px) went up beside the shorter IPs. A text that is replaced (the chip's 4/6 to 5/6) is not a move.
@@ -196,7 +196,7 @@ test('Site: no "IP banned?" o registo toca sem empurrar as linhas de baixo', asy
   assert.deepEqual(bad, [], 'parts of the ban card that moved by themselves while the log played');
 });
 
-// Point 10/11: on a tablet held upright and on a phone in "Desktop site" (a 980 px page), the guides' footer jumped up
+// On a tablet held upright and on a phone in "Desktop site" (a 980 px page), the guides' footer once jumped up
 // as it came on screen: its height was guessed at 1250 px until laid out, and it is about 955 (760 to 899 px wide, two
 // columns) or 465 (900 to 999, four columns), and the last line was guessed at 120 px everywhere. Scrolled to the end a
 // screen at a time, nothing on screen may move by itself.
@@ -228,7 +228,7 @@ test('Site: nas guias nada salta ao chegar ao rodape, num tablet ao alto e num t
   assert.deepEqual(bad, [], 'layout shifts while scrolling a guide to its end');
 });
 
-// 15 Nov. 2026 (4b): the footer of a guide is laid out when it comes near the screen, and until then it counts as the height
+// The footer of a guide is laid out when it comes near the screen, and until then it counts as the height
 // declared in contain-intrinsic-size. The three newest guides added three rows to its list and the guess was 7 rem short, so the
 // wordmark below jumped by about 120 px at the end of a guide (it showed as a layout shift of 0.017 on one page by luck of
 // where the scroll steps landed). The guess must stay within 4% of the real height, at the widths where it changes.
@@ -251,9 +251,9 @@ test('Site: o rodape das guias conta com a altura que tem de verdade (contain-in
   assert.deepEqual(bad, [], 'the footer list changes height when a guide is added: update footer .fgrid in tools/site-pages.mjs');
 });
 
-// UI-005 (final audit, 13 Nov. 2026): at 2560 and 3840 px the title "One window," and the copy under it touched the app window
-// that the 3D screen docks on (#win-fig). Fixed 15 Nov.: the copy of that beat stops before the window at every wide size.
-test('Site: UI-005, o titulo "One window" nao toca na janela da app a 1600, 2560 e 3840 px', async (t) => {
+// At 2560 and 3840 px the title "One window," and the copy under it once touched the app window
+// that the 3D screen docks on (#win-fig). Now the copy of that beat stops before the window at every wide size.
+test('Site: o titulo "One window" nao toca na janela da app a 1600, 2560 e 3840 px', async (t) => {
   if (!browser) return t.skip(why);
   const bad = [];
   for (const [width, height] of [[1600, 900], [1920, 1080], [2560, 1440], [3840, 2160]]) {

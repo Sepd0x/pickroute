@@ -5,7 +5,7 @@ using System.Runtime.CompilerServices;
 using SRT;
 using SRT.Core;
 
-// 29 nov. (ideia 2 da pesquisa de concorrentes): com o CS2 aberto, o relógio de 1 s chamava o RefreshPhone de
+// O adb durante o jogo. Com o CS2 aberto, o relógio de 1 s chamava o RefreshPhone de
 // 2 em 2 s com ou sem telemóvel. Sem telemóvel, cada volta fazia "adb devices" e duas procuras por USB (a do iPhone e a do driver);
 // com telemóvel, "adb devices" e o shell com 5 getprop e o dumpsys battery. Agora a volta de 2 s só corre com um telemóvel visto pronto
 // e só lê o Wi-Fi (um shell leve); o resto vem da leitura completa de 10 s do tique. Os 10 minutos de jogo simulam-se com os

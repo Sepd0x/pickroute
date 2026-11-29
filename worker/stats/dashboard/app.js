@@ -1,4 +1,4 @@
-// Dashboard v3 (4 nov. 2026): as 6 páginas da maquete aprovada (Hoje, Funil, Utilizadores, Na app, Qualidade, Aquisição) sobre
+// Dashboard v3: as 6 páginas da maquete (Hoje, Funil, Utilizadores, Na app, Qualidade, Aquisição) sobre
 // os dados reais de /api/summary, /api/live e /api/github (real.js). Não gera números: o que a API não dá diz "ainda não
 // recolhido" e a fonte. O mapa de cliques usa o ui-map.js e as capturas da app (ui/*.png). A v2 fica em /v2.
 'use strict';
@@ -116,7 +116,7 @@
     <div class="legendrow"><span><i style="background:var(--acc)"></i>hoje</span><span><i style="border:1px solid #6a6a6a"></i>ontem</span></div>`;
   }
   const tally = (rows, names) => rows.map((x) => [names ? names[x.k] || x.k : x.k, x.n]);
-  // 4 nov.: peças das páginas que vieram da v2 (tudo o que a v2 mostrava está agora na v3)
+  // Peças das páginas que vieram da v2 (tudo o que a v2 mostrava está agora na v3)
   const sumN = (rows) => rows.reduce((s, x) => s + (x.n || 0), 0);
   /** Bandas { band, n } em barras com a % de cada uma (só com 10 ou mais). */
   const bandBl = (rows, none) => (sumN(rows) ? bl(rows.map((x) => [x.band, x.n]), { pct: true }) : empty(none || 'Nada no período.'));
@@ -185,7 +185,7 @@
   if ([1, 7, 30, 90].includes(+store.get('period'))) st.period = +store.get('period');
   if ([1, 7, 30, 90].includes(+q.get('p'))) st.period = +q.get('p');
   for (const k of Object.keys(st.f)) { const v = q.get(k); if (v && /^[A-Za-z0-9_.+-]{1,40}$/.test(v)) st.f[k] = v; }
-  // As fontes começam desligadas (4 nov.): ligam-se no interruptor, e ficam lembradas neste browser
+  // As fontes começam desligadas: ligam-se no interruptor, e ficam lembradas neste browser
   $('#srcs').checked = q.get('src') === '1' || store.get('srcs') === '1';
   $('#mine').checked = V3.DEV;
   let DATA = null;   // { R: resumo do período, H: resumo de 30 dias (Hoje e as barras por dia), L: ao vivo, G: GitHub }
@@ -196,7 +196,7 @@
     const my = ++seq;
     const page = pageNow();
     const need30 = page === 'hoje' || (page === 'utilizadores' && st.period < 14) || (['qualidade', 'ligacao', 'versoes'].includes(page) && st.period < 14);
-    // Revisão de desempenho (nov. 2026): o GitHub demora 0,3 a 0,5 s quando o Worker acabou de arrancar. Só Aquisição e Versões
+    // O GitHub demora 0,3 a 0,5 s quando o Worker acabou de arrancar. Só Aquisição e Versões
     // esperam por ele; as outras páginas desenham-se já (G undefined = ainda a ler) e voltam a desenhar-se quando ele chega
     const G0 = V3.githubNow();
     const ghP = G0 === undefined ? V3.github() : null;
@@ -277,7 +277,7 @@
   function alerts(D, Fr) {
     const H = D.H, out = [];
     if (Fr.pct >= 70) out.push({ tone: Fr.pct >= 90 ? 'bad' : 'warn', t: `Orçamento da D1 a ${Fr.pct}%`, d: `${N(Fr.budget.rows)} de ${N(Fr.budget.cap)} linhas hoje. No limite o Worker responde 429 aos relatórios até o dia mudar (UTC).`, src: ['e', 'fresh.budget'] });
-    // Revisão de segurança (4 nov.): o contador do site aceita uma Origin forjada fora do browser; uma enxurrada só se vê aqui
+    // O contador do site aceita uma Origin forjada fora do browser; uma enxurrada só se vê aqui
     const sc = Fr.budget.siteCap ? Fr.budget.site / Fr.budget.siteCap : 0;
     if (sc >= 0.5) out.push({ tone: sc >= 0.9 ? 'bad' : 'warn', t: `Contador do site a ${Math.round(100 * sc)}% do limite`, d: `${N(Fr.budget.site)} de ${N(Fr.budget.siteCap)} linhas hoje. Muito acima das visitas normais é alguém a mandar visitas falsas (a origem pode ser forjada fora do browser): os números do site de hoje não valem, e no limite deixam de contar até o dia mudar (UTC). Os relatórios da app não são afetados.`, src: ['e', 'fresh.budget.site'] });
     if (D.G !== undefined && !ghOk(D.G)) out.push({ tone: 'bad', t: 'GitHub sem acesso', d: `${D.G && D.G.problems && D.G.problems.length ? esc(D.G.problems.slice(0, 2).join(' · ')) : 'O /api/github não respondeu'}. Estrelas, downloads e visitas ficam sem dados; não são zeros.`, src: ['x', 'github.problems'] });
@@ -622,7 +622,7 @@
     <div class="g">${out.join('')}</div>`;
   }
 
-  // ------------------------------------------------ peças vindas da v2 (4 nov.)
+  // ------------------------------------------------ peças vindas da v2
   /** Sessões: quanto duram, como arrancam e quanto do tempo a janela está à vista. */
   function sessBox(R) {
     const S = R.sessions, st = S.auto + S.hand;

@@ -9,7 +9,7 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const RM = matchMedia('(prefers-reduced-motion: reduce)');
   const MIN = 5, LOW = 30;
-  // Nov. 2026 (audit D10): the real dashboard is private (behind Access, only its owner sees it), so it shows exact numbers with
+  // The real dashboard is private (behind Access, only the people who run the project see it), so it shows exact numbers with
   // their n from 1 up, and only greys the small ones. The mock-up keeps the public rules (5, "menos de 5"). The suggestions keep MIN.
   const REAL = !!window.realData;
   const SHOW_MIN = REAL ? 1 : MIN;
@@ -764,7 +764,7 @@
       ${othersHtml()}
     </div>`;
   };
-  /** D8: what the app sends and no other block shows (counters, clicks outside the map, list sizes, Windows), plain lists. */
+  /** What the app sends and no other block shows (counters, clicks outside the map, list sizes, Windows), plain lists. */
   function othersHtml() {
     const O = D.others;
     if (!O) return '';

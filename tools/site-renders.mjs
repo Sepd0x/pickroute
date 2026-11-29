@@ -43,7 +43,7 @@ const STILLS = {
   'world-iphone': { w: 1000, h: 1000, p: 1, cam: { i: 1, pos: [-3.9, 2.5, 7.8], tgt: [-0.62, 1.05, 2.78], fov: 21, keys: false }, extra: '&full&ios' },
   'world-android': { w: 1000, h: 1000, p: 1, cam: { i: 1, pos: [-3.9, 2.5, 7.8], tgt: [-0.62, 1.05, 2.78], fov: 21, keys: false }, extra: '&full' },
 };
-// world-iphone/android: camera and target 0.1 higher since 9 Nov., with the phone (LIFT in world.js), the same framing
+// world-iphone/android: camera and target 0.1 higher, with the phone (LIFT in world.js), the same framing
 const STILL_SCALE = 1.5, STILL_OUT = 1.25;   // shot at 1.5x, the WebP at 1.25x of the css size
 
 // Only the scene on the page's ground, with the site's own fonts and tokens (read from site/index.html when served)

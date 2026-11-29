@@ -1,6 +1,6 @@
-// CS2 IP Changer guides and 404: the home's own world (site/assets/src/world.js, proposal A's route with the studio models),
+// CS2 IP Changer guides and 404: the home's own world (site/assets/src/world.js, the route with the studio models),
 // one shot of it per page, with a short story and a few props that explain that page's subject.
-// Built by publish/site-guias-2026-11-05/build.mjs, which adds the guide hooks (opts.extend, the tick) to the home's file.
+// Built by tools/site-build.mjs, which checks that the home's file has the guide hooks (opts.extend, the tick).
 //
 // window.GuideWorld.mount(canvas, { scene, still, img, vt, frame }) -> { play(), pause(), resume(), resize(), destroy(), still } or null
 //   scene: phone | iphone | ban | hide | safe | accounts | configs | profiles | regions | lost
@@ -41,7 +41,7 @@ function routeLike(c, curve, extra) {
 }
 function only(LAB, keep) { for (const k in LAB) if (!keep.includes(k)) LAB[k].beats = []; }
 // shots near the PC see only the cable's end and the first part of the air leg, which are all one purple on the
-// home's route; there the visible stretch carries the whole line of three colours (6 Nov.: two guides had a purple line)
+// home's route; there the visible stretch carries the whole line of three colours (without it two guides had a purple line)
 function threeColours(c) { c.mCable.uniforms.uS.value = -0.6; c.mCable.uniforms.uE.value = 0.12; c.mAir.uniforms.uS.value = 0.12; c.mAir.uniforms.uE.value = 3.2; }
 
 // ---------------------------------------------------------------- the pages
@@ -120,7 +120,7 @@ const PAGES = {
       c.LAB.router.html = T('Home IP', '203.0.•••.•••', 'never sent to the server'); c.LAB.router.beats = [1]; c.LAB.router.dn = 1; c.LAB.router.r = 1;
       c.LAB.gate.html = T('Windows Firewall', 'CS2 and your servers', 'blocked at home'); c.LAB.gate.beats = [1];
       for (const k of ['mast', 'server']) c.LAB[k].beats = [1];
-      // the server's label to its right, where the shot keeps room: on its left the dashed leg from the phone goes up (6 Nov.)
+      // the server's label to its right, where the shot keeps room: on its left the dashed leg from the phone goes up
       c.LAB.server.r = 0; c.LAB.server.dn = 0;
       for (const k of ['router', 'gate', 'server']) c.LAB[k].tall = true;
     },
@@ -146,7 +146,7 @@ const PAGES = {
       // the source: a stack of pages
       const src = new Group(); src.position.set(-15.4, 0, 4.6); src.rotation.y = 0.3; c.scene.add(src);
       for (let i = 0; i < 6; i++) { const pg = c.rbox(1.5, 0.05, 1.05, 0.02, i === 5 ? edge(c.C.top1, 1.2) : c.M.metalDark); pg.position.y = 0.05 + i * 0.09; pg.rotation.y = (i % 2 ? 0.03 : -0.02); src.add(pg); }
-      c.fuse(src); // the five dark pages never move: one mesh (25 Nov.: each was a draw call in each of the frame's three passes)
+      c.fuse(src); // the five dark pages never move: one mesh (each was a draw call in each of the frame's three passes)
       // the build: a gate the code passes through, with the attestation as a ring (its seal)
       const build = new Group(); build.position.set(-12.6, 0, 5.2); build.rotation.y = 0.5; c.scene.add(build);
       for (const x of [-0.8, 0.8]) { const p = c.rbox(0.12, 1.9, 0.12, 0.03, c.M.metal); p.position.set(x, 0.95, 0); build.add(p); }
@@ -203,7 +203,7 @@ const PAGES = {
       const face = (lit) => new MeshStandardMaterial({ color: c.C.surface3, metalness: 0.2, roughness: 0.6, emissive: lit, emissiveIntensity: 0 });
       X.cards = [];
       // the story moves the first two cards (the banned one tilts, the next one rises); the other four stand still, so their
-      // cards and feet are one mesh each (25 Nov.)
+      // cards and feet are one mesh each
       const fixed = new Group(); c.scene.add(fixed);
       for (let i = 0; i < 6; i++) {
         const g = new Group(); g.position.set(-3.3 + i * 0.82, 0.05, 2.1 - i * 0.34); g.rotation.y = -0.45; (i < 2 ? c.scene : fixed).add(g);
@@ -281,7 +281,7 @@ const PAGES = {
       g.strokeStyle = grd; g.lineWidth = 7; g.beginPath(); g.arc(64, 50, 22, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(64, 128, 44, Math.PI, 0); g.stroke();
       const look = new CanvasTexture(av); look.colorSpace = SRGBColorSpace;
       X.plates = [];
-      // the six stands never move, only the plates on them turn: the legs and feet are one mesh, the plates' frames stay their own (25 Nov.)
+      // the six stands never move, only the plates on them turn: the legs and feet are one mesh, the plates' frames stay their own
       const stands = new Group(), frames = []; c.scene.add(stands);
       for (let i = 0; i < 6; i++) {
         const st = new Group(); st.position.set(-2.8 + i * 0.64, 0.05, 2.4 - i * 0.26); st.rotation.y = -0.15; stands.add(st);
@@ -318,7 +318,7 @@ const PAGES = {
       c.LAB.mast.beats = [0];
       const P = findParts(c); P.server.visible = false; P.arcMesh.visible = false; P.shadows.forEach(o => (o.visible = false)); c.leds.visible = false;
       X.sites = []; const ON = [2, 3, 5];
-      // the 8 servers are copies that never move again: one group, fused, so the same parts are drawn together (15 Nov., 4b: this page drew about twice the home's draw calls)
+      // the 8 servers are copies that never move again: one group, fused, so the same parts are drawn together (this page drew about twice the home's draw calls)
       const farm = new Group(); c.scene.add(farm);
       for (let i = 0; i < 8; i++) {
         const a = lerp(Math.PI * 1.06, Math.PI * 1.92, i / 7), x = 7 + 16.5 * Math.cos(a), z = -8 + 12.5 * Math.sin(a);
@@ -351,7 +351,7 @@ const PAGES = {
       wide: { pos: [-10, 4.5, 13.5], tgt: [8, 4.6, -8], fov: 40 },
       tall: { pos: [-11, 5, 30], tgt: [5, 4.2, -5], fov: 46 },
     },
-    // 10 Nov. (3D-007): on a wide page the picture has a short strip above the Guides card, and the room kept above the mast and
+    // on a wide page the picture has a short strip above the Guides card, and the room kept above the mast and
     // the route for two labels left the world a third of it, seen from far and above. There the camera comes down and nearer, and
     // the page's label goes to the right of the route's end, a little further along it (the strip has width to spare, not height)
     keys: (c, K, X, layout) => layout === 'wide'
@@ -451,7 +451,7 @@ function mount(canvas, opts = {}) {
   io.observe(canvas);
   const onVis = () => api.hide(!vis || document.hidden);
   document.addEventListener('visibilitychange', onVis);
-  // 28 Nov.: on a phone the band sits on its room (.groom), placed by the page on load and on a resize only; opening "On this
+  // on a phone the band sits on its room (.groom), placed by the page on load and on a resize only; opening "On this
   // page" moved the room down and left the scene behind the list. It follows the room whenever the hero changes height (where the
   // browser can anchor, guide-reading.css does this and these values are not used)
   const stg = canvas.closest('.gstage'), room = stg && stg.querySelector('.groom'), band = canvas.closest('.gw');

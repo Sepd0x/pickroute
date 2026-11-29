@@ -57,7 +57,7 @@ static class PhoneTests
             // Partilha a funcionar sem ADB: o resto do PC é visto primeiro, depois o passo do ADB (só a Change IP precisa dele)
             check("Setup: partilha sem ADB: o resto do PC primeiro", N(new PhoneSetupState { AdbTool = true, AdbState = "none", Tethered = true, PcOnPhone = true }) == PhoneStep.PcOnPhone);
             check("Setup: partilha sem ADB: depois a depuração USB (marca fora da tabela)", N(new PhoneSetupState { AdbTool = true, AdbState = "none", Tethered = true }) == PhoneStep.NoUsbDebugging);
-            check("Setup: o que a app faz e o que é dele", PhoneSetup.AppDoes(PhoneStep.TetherOff) && PhoneSetup.AppDoes(PhoneStep.WifiOn) && PhoneSetup.AppDoes(PhoneStep.PcOnPhone)
+            check("Setup: o que a app faz e o que é do utilizador", PhoneSetup.AppDoes(PhoneStep.TetherOff) && PhoneSetup.AppDoes(PhoneStep.WifiOn) && PhoneSetup.AppDoes(PhoneStep.PcOnPhone)
                 && !PhoneSetup.AppDoes(PhoneStep.NoUsb) && !PhoneSetup.AppDoes(PhoneStep.UsbDriverError) && !PhoneSetup.AppDoes(PhoneStep.Done));
 
             var drv = PhoneSetup.Advice(PhoneStep.UsbDriverError, 10);
@@ -102,7 +102,7 @@ static class PhoneTests
             check("Wi-Fi: desconhecido não liga, e uma leitura isolada também não", !e.WifiOn && !f.WifiOn);
             var g = Adb.SteadyWifi(P(false), f, ref reads);
             var h = Adb.SteadyWifi(P(true), g, ref reads);
-            check("Wi-Fi: ligado-desligado-ligado não bloqueia (o alarme falso do PC dele)", !g.WifiOn && !h.WifiOn);
+            check("Wi-Fi: ligado-desligado-ligado não bloqueia (um alarme falso visto num PC real)", !g.WifiOn && !h.WifiOn);
         }
 
         // ---------------- "Rest of the PC": a placa do telemóvel nunca é a rede de casa
@@ -131,7 +131,7 @@ static class PhoneTests
             check("Métrica: sem telemóvel não", !Guard.NeedsPcOffPhone("servers", true, 21, -1, true));
         }
 
-        // ---------------- O resto do PC fora do telemóvel: IgnoreDefaultRoutes (a métrica 900 sozinha não chegou no PC dele, 29 out.)
+        // ---------------- O resto do PC fora do telemóvel: IgnoreDefaultRoutes (a métrica 900 sozinha não chegou num PC real)
         {
             var phone = new Adapter { Index = 13, Name = "Ethernet 5", IsPhone = true, Up = true, LocalIp = "192.168.68.20", Gateway = "192.168.68.18" };
             var other = new Adapter { Index = 13, Name = "Ethernet", Up = true, LocalIp = "192.168.68.20", Gateway = "192.168.68.18" };
@@ -194,7 +194,7 @@ static class PhoneTests
             check("Modo: valor desconhecido fica Game only", Guard.ModeFor("xyz", false, false) == "servers");
             var s = new Settings { Mode = "home", GameMode = true };
             check("Modo: No phone não é Whole PC (a qualidade não mexe)", s.NoPhone && !s.WholePc);
-            // beta.10: uma instalação nova começa em Game only, sem o PC inteiro com o CS2 aberto (OBS, Discord e downloads ficam em casa)
+            // Uma instalação nova começa em Game only, sem o PC inteiro com o CS2 aberto (OBS, Discord e downloads ficam em casa)
             check("Modo: por defeito é Game only, sem Whole PC com o CS2", !new Settings().NoPhone && new Settings().Mode == "servers" && !new Settings().GameMode && !new Settings().WholePc);
             check("Modo: um settings guardado com o Whole PC com o CS2 mantém-no", System.Text.Json.JsonSerializer.Deserialize<Settings>("{\"GameMode\":true}").GameMode);
 

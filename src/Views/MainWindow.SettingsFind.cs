@@ -8,7 +8,7 @@ using SRT.Core;
 
 namespace SRT;
 
-// 27 nov. (the owner: "a user may not know there is a setting for what he wants"). Two ways in: Find a setting over the list of
+// Someone may not know there is a setting for what they want. Two ways in: Find a setting over the list of
 // groups (Ctrl+F on the page), which reads the page itself (names, what each one does, its tip) in the app's language plus a few
 // words people type for it; and a notification that names a group of Settings, or a setting in it, gets Open Settings, which
 // goes straight there. Nothing in the page moves or goes away.
@@ -227,7 +227,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// 27 nov. (the owner: "how does someone know the option exists when they want to do something?"): the Settings groups that
+    /// So that someone can find an option from the page they want to change: the Settings groups that
     /// change what each page does, by the page's Tag (the page title's Settings for this page link). In the order they show.
     /// </summary>
     public static readonly Dictionary<string, string[]> PageSettingsGroups = new()

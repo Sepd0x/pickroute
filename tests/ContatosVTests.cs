@@ -4,11 +4,11 @@ using System.Text.RegularExpressions;
 using SRT;
 using SRT.Core;
 
-// 28 nov., pacote V (publish/plano-28nov/V-pequenos.md): (1) o Closest 3 escolhe por um só tipo de medição feita na mesma ronda, nunca
+// (1) O Closest 3 escolhe por um só tipo de medição feita na mesma ronda, nunca
 // conta "no answer" como 0 e uma região fraca por perda não ganha pela média; (2) a linha da última medição diz a ligação e marca como
 // antigo, sem apagar, quando a ligação muda; (3) Regions > Copy diagnostics sem IP, contas, nomes de presets nem pastas do utilizador;
 // (4) Settings > Privacy > What the app contacts, com a lista conferida contra cada endereço do código (como o docs/TELEMETRY.md).
-// E o 3c: a partir da 1.1.0 a release só leva o Pickroute.exe, e a app monta os endereços com esse nome.
+// E a release: a partir da 1.1.0 só leva o Pickroute.exe, e a app monta os endereços com esse nome.
 static class ContatosVTests
 {
     static string Repo => SecurityTests.Repo();
@@ -29,32 +29,32 @@ static class ContatosVTests
             ("g", -1, Q(20, 0)),            // sem resposta: média 0, nunca conta como 0
         };
         var t = Regions.ClosestOfRound(rows!, testRound: true, 3);
-        check("V1: depois do teste, só as testadas, pela média, sem as fracas por perda nem as sem resposta", t.Ids.SequenceEqual(new[] { "a", "d", "e" }) && t.FromTest
+        check("Closest 3: depois do teste, só as testadas, pela média, sem as fracas por perda nem as sem resposta", t.Ids.SequenceEqual(new[] { "a", "d", "e" }) && t.FromTest
             && t.Measured == 6 && t.Valid == 3, string.Join(",", t.Ids));
         var r = Regions.ClosestOfRound(rows!, testRound: false, 3);
-        check("V1: depois de um Refresh, só o ping desse Refresh (o sem resposta fica de fora)", r.Ids.SequenceEqual(new[] { "f", "a", "b" }) && !r.FromTest && r.Valid == 6, string.Join(",", r.Ids));
+        check("Closest 3: depois de um Refresh, só o ping desse Refresh (o sem resposta fica de fora)", r.Ids.SequenceEqual(new[] { "f", "a", "b" }) && !r.FromTest && r.Valid == 6, string.Join(",", r.Ids));
         var poucas = Regions.ClosestOfRound(new (string, int, RegionQuality?)[] { ("a", 20, Q(0, 20)), ("b", 25, Q(10, 22)), ("c", 30, null) }!, true, 3);
-        check("V1: com menos de três válidas não escolhe e diz quantas mediu", poucas.Ids.Count == 1 && poucas.Measured == 2 && poucas.Valid == 1, string.Join(",", poucas.Ids));
+        check("Closest 3: com menos de três válidas não escolhe e diz quantas mediu", poucas.Ids.Count == 1 && poucas.Measured == 2 && poucas.Valid == 1, string.Join(",", poucas.Ids));
         var nunca = Regions.ClosestOfRound(new (string, int, RegionQuality?)[] { ("x", -2, null), ("y", -1, null), ("z", 40, null) }!, false, 3);
-        check("V1: não medida (-2) e sem resposta (-1) nunca entram", nunca.Ids.SequenceEqual(new[] { "z" }) && nunca.Measured == 2, "");
-        check("V1: o limite da perda é o mesmo do 'weak'", Quality.BadLossPct == 20 && Q(4, 15).Level == QualityLevel.Bad && Q(3, 15).Level != QualityLevel.Bad, "");
+        check("Closest 3: não medida (-2) e sem resposta (-1) nunca entram", nunca.Ids.SequenceEqual(new[] { "z" }) && nunca.Measured == 2, "");
+        check("Closest 3: o limite da perda é o mesmo do 'weak'", Quality.BadLossPct == 20 && Q(4, 15).Level == QualityLevel.Bad && Q(3, 15).Level != QualityLevel.Bad, "");
         var now = DateTime.Now;
-        check("V1: o teste é a ronda mais nova só se veio depois do Refresh e mediu alguma", MainWindow.TestIsNewest(now, now, 3) && !MainWindow.TestIsNewest(now, now.AddSeconds(1), 3)
+        check("Closest 3: o teste é a ronda mais nova só se veio depois do Refresh e mediu alguma", MainWindow.TestIsNewest(now, now, 3) && !MainWindow.TestIsNewest(now, now.AddSeconds(1), 3)
             && !MainWindow.TestIsNewest(default, default, 0) && !MainWindow.TestIsNewest(now, now, 0), "");
-        check("V1: a mensagem diz porquê e o que fazer", MainWindow.ClosestTestText(5, 2).Contains("5 regions") && MainWindow.ClosestTestText(5, 2).Contains("Refresh"), MainWindow.ClosestTestText(5, 2));
+        check("Closest 3: a mensagem diz porquê e o que fazer", MainWindow.ClosestTestText(5, 2).Contains("5 regions") && MainWindow.ClosestTestText(5, 2).Contains("Refresh"), MainWindow.ClosestTestText(5, 2));
         var reg = Read("src", "Views", "MainWindow.Regions.cs");
-        check("V1: o Closest 3 lê da ronda certa e recusa números de outra ligação", reg.Contains("Regions.ClosestOfRound(ClosestRows(state), TestIsNewest(state), 3)")
+        check("Closest 3: o Closest 3 lê da ronda certa e recusa números de outra ligação", reg.Contains("Regions.ClosestOfRound(ClosestRows(state), TestIsNewest(state), 3)")
             && reg.Contains("if (Stale()) { Toast(") && !reg.Contains("Regions.Closest(MeasuredPings(state), 3)"), "");
-        check("V1: o teste guarda que regiões mediu", Read("src", "Views", "MainWindow.RegionTest.cs").Contains("state.TestedIds = results.Keys.ToHashSet();"), "");
+        check("Closest 3: o teste guarda que regiões mediu", Read("src", "Views", "MainWindow.RegionTest.cs").Contains("state.TestedIds = results.Keys.ToHashSet();"), "");
 
         // ---------------- (2) a última medição: hora, ligação, antiga quando a ligação muda
         var at = DateTime.Now.AddMinutes(-2);
-        check("V2: o teste diz a ligação", MainWindow.TestSourceText(false, 0, 0, at, at, MainWindow.PathText(false, false)) is { } s1 && s1.Contains(" through the phone (ICMP, not the game's ping)")
+        check("Última medição: o teste diz a ligação", MainWindow.TestSourceText(false, 0, 0, at, at, MainWindow.PathText(false, false)) is { } s1 && s1.Contains(" through the phone (ICMP, not the game's ping)")
             && MainWindow.TestSourceText(false, 0, 0, at, at, MainWindow.PathText(true, false))!.Contains(" without the phone ("), "");
-        check("V2: as palavras da ligação são as da página", MainWindow.PathText(true, true) == " on the phone's connection (the PC has no other network)" && MainWindow.PathText(true, false) == " without the phone", "");
-        check("V2: antiga só quando a ligação mudou", MainWindow.StaleText(true) == " · old: the connection changed since" && MainWindow.StaleText(false) == ""
+        check("Última medição: as palavras da ligação são as da página", MainWindow.PathText(true, true) == " on the phone's connection (the PC has no other network)" && MainWindow.PathText(true, false) == " without the phone", "");
+        check("Última medição: antiga só quando a ligação mudou", MainWindow.StaleText(true) == " · old: the connection changed since" && MainWindow.StaleText(false) == ""
             && MainWindow.PingsStale(true, pingedHome: false, nowHome: true) && !MainWindow.PingsStale(true, true, true), "");
-        check("V2: os números já não se apagam quando a ligação muda; com a página aberta mede outra vez", !reg.Contains("r.PingMs = -2; r.Quality = null;")
+        check("Última medição: os números já não se apagam quando a ligação muda; com a página aberta mede outra vez", !reg.Contains("r.PingMs = -2; r.Quality = null;")
             && reg.Contains("if (PageRegions.IsVisible && PingVia?.LocalIp != null) _ = PingRegions(quiet: true);") && reg.Contains("+ path + old"), "");
 
         // ---------------- (3) Copy diagnostics: sem IP, contas, presets nem pastas do utilizador
@@ -63,20 +63,20 @@ static class ContatosVTests
             "test", DateTime.Now.AddMinutes(-1), false, false, true,
             $"Couldn't change the Firewall: access denied for 203.0.113.5 at {profile}\\AppData\\Local\\x and C:\\Users\\someone\\cs2.exe, account nightfall_main");
         var txt = MainWindow.RegionsDiagnostics(d, new[] { "nightfall_main" }, DateTime.Now);
-        check("V3: diz versão, jogo, Firewall, regra, regiões, idade da lista, medição e erro", txt.Contains("Pickroute 1.1.0") && txt.Contains("Game: Counter-Strike 2 (730)")
+        check("Copy diagnostics: diz versão, jogo, Firewall, regra, regiões, idade da lista, medição e erro", txt.Contains("Pickroute 1.1.0") && txt.Contains("Game: Counter-Strike 2 (730)")
             && txt.Contains("Windows Firewall: on") && txt.Contains("Region rule: in place, checks out") && txt.Contains("Allowed: 3 of 30 (fra, ams, vie)")
             && txt.Contains("Valve's list: revision 1234567, read 6 min ago") && txt.Contains("Last measurement: Test the connection (ICMP), 1 min ago, through the phone, old: the connection changed since")
             && txt.Contains("Last error on the page: Couldn't change the Firewall"), txt);
-        check("V3: sem IP, sem a conta, sem a pasta do utilizador", !txt.Contains("203.0.113.5") && !txt.Contains("nightfall_main") && !txt.Contains(profile, StringComparison.OrdinalIgnoreCase)
+        check("Copy diagnostics: sem IP, sem a conta, sem a pasta do utilizador", !txt.Contains("203.0.113.5") && !txt.Contains("nightfall_main") && !txt.Contains(profile, StringComparison.OrdinalIgnoreCase)
             && !txt.Contains("someone") && !txt.Contains(Environment.UserName, StringComparison.OrdinalIgnoreCase) && txt.Contains("%USERPROFILE%"), txt);
-        check("V3: os presets nem entram (o que se copia não tem onde os pôr)", typeof(MainWindow.RegionDiag).GetProperties().All(p => !p.Name.Contains("Preset")), "");
+        check("Copy diagnostics: os presets nem entram (o que se copia não tem onde os pôr)", typeof(MainWindow.RegionDiag).GetProperties().All(p => !p.Name.Contains("Preset")), "");
         var diag = Read("src", "Views", "MainWindow.RegionDiag.cs");
-        check("V3: a regra lê-se como no 30 s (Firewall.Verify) e o texto passa pelas máscaras do Save bug report", diag.Contains("Firewall.Verify(r)") && diag.Contains("Rec.Scrub(text, personal)")
+        check("Copy diagnostics: a regra lê-se como no 30 s (Firewall.Verify) e o texto passa pelas máscaras do Save bug report", diag.Contains("Firewall.Verify(r)") && diag.Contains("Rec.Scrub(text, personal)")
             && diag.Contains("PersonalWords().ToList()"), "");
         var xaml = Read("src", "MainWindow.xaml");
         // na dobra do aviso, com a linha da regra: abre-se sozinha quando a regra falha; na fila de cima, em russo, empurrava o Refresh para fora
         var fold = xaml[xaml.IndexOf("x:Name=\"RegionsWarningFold\"", StringComparison.Ordinal)..xaml.IndexOf("x:Name=\"RegionsTipFold\"", StringComparison.Ordinal)];
-        check("V3: o botão é uma palavra (LinkBtn) na Regions, junto da linha da regra", fold.Contains("x:Name=\"RegionsDiagBtn\" Style=\"{StaticResource LinkBtn}\"")
+        check("Copy diagnostics: o botão é uma palavra (LinkBtn) na Regions, junto da linha da regra", fold.Contains("x:Name=\"RegionsDiagBtn\" Style=\"{StaticResource LinkBtn}\"")
             && fold.IndexOf("x:Name=\"RegionsDiagBtn\"", StringComparison.Ordinal) > fold.IndexOf("x:Name=\"RegionsRule\"", StringComparison.Ordinal), "");
 
         // ---------------- (4) What the app contacts: cada endereço do código na lista, nenhum a mais
@@ -87,27 +87,27 @@ static class ContatosVTests
         var listed = Contacts.Hosts.ToList();
         var semLinha = inCode.Where(h => !listed.Contains(h, StringComparer.OrdinalIgnoreCase) && !Contacts.BrowserOnly.Contains(h)).ToList();
         var orfas = listed.Where(h => !inCode.Contains(h, StringComparer.OrdinalIgnoreCase)).ToList();
-        check("V4: cada endereço que o código contacta está na lista", inCode.Count > 10 && semLinha.Count == 0, string.Join(", ", semLinha));
-        check("V4: a lista não tem endereços que o código já não usa", orfas.Count == 0, string.Join(", ", orfas));
-        check("V4: o que só abre no browser não é contado como contactado", Contacts.BrowserOnly.All(h => !listed.Contains(h)) && inCode.Contains("leetify.com"), "");
+        check("What the app contacts: cada endereço que o código contacta está na lista", inCode.Count > 10 && semLinha.Count == 0, string.Join(", ", semLinha));
+        check("What the app contacts: a lista não tem endereços que o código já não usa", orfas.Count == 0, string.Join(", ", orfas));
+        check("What the app contacts: o que só abre no browser não é contado como contactado", Contacts.BrowserOnly.All(h => !listed.Contains(h)) && inCode.Contains("leetify.com"), "");
         var doc = Read("docs", "TELEMETRY.md");
         var sec = doc[doc.IndexOf("\n## What the app contacts", StringComparison.Ordinal)..];
-        check("V4: docs/TELEMETRY.md tem a mesma lista, cada endereço e cada linha", listed.All(h => sec.Contains($"`{h}`")) && Contacts.All.All(c => sec.Contains(c.What.TrimEnd('.')))
+        check("What the app contacts: docs/TELEMETRY.md tem a mesma lista, cada endereço e cada linha", listed.All(h => sec.Contains($"`{h}`")) && Contacts.All.All(c => sec.Contains(c.What.TrimEnd('.')))
             && Regex.Matches(sec, @"^\| (?!Service|---)", RegexOptions.Multiline).Count == Contacts.All.Length, "");
-        check("V4: a procura contada (/v1/latest) está lá", Contacts.All.Any(c => c.Hosts.Contains("stats.cs2ipchanger.workers.dev") && c.What.Contains("update check")), "");
+        check("What the app contacts: a procura contada (/v1/latest) está lá", Contacts.All.Any(c => c.Hosts.Contains("stats.cs2ipchanger.workers.dev") && c.What.Contains("update check")), "");
         var tudo = new Contacts.State(true, true, true, true, true, true);
         var nada = new Contacts.State(false, false, false, false, false, false);
         var on = MainWindow.ContactLines(tudo).ToList();
         var off = MainWindow.ContactLines(nada).ToList();
-        check("V4: diz ligado ou desligado com as definições de agora", on.Count == Contacts.All.Length && on.All(l => l.On == "On now")
+        check("What the app contacts: diz ligado ou desligado com as definições de agora", on.Count == Contacts.All.Length && on.All(l => l.On == "On now")
             && off.Count(l => l.On == "On now") == 2 && off.Where(l => l.On == "On now").All(l => l.Name is "Steam" or "Valve's relays"), string.Join("; ", off.Select(l => l.Name + "=" + l.On)));
-        check("V4: sem o telemóvel, os sites do IP, o ipwho.is e o Google ficam desligados", MainWindow.ContactLines(tudo with { Phone = false })
+        check("What the app contacts: sem o telemóvel, os sites do IP, o ipwho.is e o Google ficam desligados", MainWindow.ContactLines(tudo with { Phone = false })
             .Where(l => l.Hosts.Contains("ipify") || l.Hosts.Contains("ipwho.is") || l.Hosts.Contains("dl.google.com")).All(l => l.On == "Off now"), "");
         var privacy = xaml[xaml.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal)..xaml.IndexOf("Header=\"App\"", StringComparison.Ordinal)];
         // no painel do See what is sent (o que vai, e para onde): a Privacy fica com as 7 coisas para clicar que o DESIGN.md deixa
         var painel = privacy[privacy.IndexOf("x:Name=\"StatsPreview\"", StringComparison.Ordinal)..];
-        check("V4: Settings > Privacy > What the app contacts, só de leitura, por baixo do que é enviado", painel.Contains("<TextBlock Text=\"What the app contacts\"")
-            && painel.Contains("<TextBlock x:Name=\"ContactsText\"") && !privacy.Contains("<Expander") && Read("src", "Views", "MainWindow.Telemetry.cs").Contains("ShowContacts();   // plan V: What the app contacts, under what is sent"), "");
+        check("What the app contacts: Settings > Privacy > What the app contacts, só de leitura, por baixo do que é enviado", painel.Contains("<TextBlock Text=\"What the app contacts\"")
+            && painel.Contains("<TextBlock x:Name=\"ContactsText\"") && !privacy.Contains("<Expander") && Read("src", "Views", "MainWindow.Telemetry.cs").Contains("ShowContacts();   // What the app contacts, under what is sent"), "");
 
         // ---------------- textos nas 4 línguas
         var keys = new[] { "Copy diagnostics", "What the app contacts", "On now", "Off now", " · old: the connection changed since", " · tested {0}{1} (ICMP, not the game's ping)",
@@ -118,31 +118,31 @@ static class ContatosVTests
         {
             var tr = Loc.Load(lang);
             var falta = keys.Where(k => !tr.ContainsKey(k) || tr[k].Length == 0).ToList();
-            check($"V: {lang} tem os textos novos", falta.Count == 0 && tr[" · tested {0}{1} (ICMP, not the game's ping)"].Contains("{1}"), string.Join(" | ", falta));
+            check($"Textos: {lang} tem os textos novos", falta.Count == 0 && tr[" · tested {0}{1} (ICMP, not the game's ping)"].Contains("{1}"), string.Join(" | ", falta));
         }
 
-        // ---------------- 3c: a release só com o Pickroute.exe
+        // ---------------- A release só com o Pickroute.exe
         var redir = Updater.FromLatestRedirect(new Uri("https://github.com/Sepd0x/pickroute/releases/tag/v1.1.1"))!;
-        check("3c: o redirect monta o Pickroute.exe, o .sha256 e o .sig", redir.ExeUrl == "https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe"
+        check("Release: o redirect monta o Pickroute.exe, o .sha256 e o .sig", redir.ExeUrl == "https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe"
             && redir.ShaUrl == redir.ExeUrl + ".sha256" && redir.SigUrl == redir.ExeUrl + ".sha256.sig" && redir.Asset == "Pickroute.exe", redir.ExeUrl);
         var w = Updater.FromWorker("{\"stable\":\"v99.0.0\",\"test\":null}", false, "1.1.0")!;
-        check("3c: a procura pelo Worker também", w.ExeUrl.EndsWith("/v99.0.0/Pickroute.exe") && w.Asset == "Pickroute.exe", w.ExeUrl);
+        check("Release: a procura pelo Worker também", w.ExeUrl.EndsWith("/v99.0.0/Pickroute.exe") && w.Asset == "Pickroute.exe", w.ExeUrl);
         string Asset(string name) => $"{{\"name\":\"{name}\",\"browser_download_url\":\"https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/{name}\",\"size\":100}}";
         var api = Updater.PickLatest($"[{{\"tag_name\":\"v1.1.1\",\"html_url\":\"https://github.com/Sepd0x/pickroute/releases/tag/v1.1.1\",\"assets\":[{Asset("Pickroute.exe")},{Asset("Pickroute.exe.sha256")},{Asset("Pickroute.exe.sha256.sig")}]}}]")!;
-        check("3c: a API funciona com só o Pickroute.exe", api.Asset == "Pickroute.exe" && api.ExeUrl!.EndsWith("/Pickroute.exe") && api.SigUrl!.EndsWith("/Pickroute.exe.sha256.sig")
+        check("Release: a API funciona com só o Pickroute.exe", api.Asset == "Pickroute.exe" && api.ExeUrl!.EndsWith("/Pickroute.exe") && api.SigUrl!.EndsWith("/Pickroute.exe.sha256.sig")
             && MainWindow.NoInstallReason(api, true) == null, api.ExeUrl ?? "");
         var semExe = Updater.PickLatest("[{\"tag_name\":\"v1.1.1\",\"assets\":[]}]")!;
-        check("3c: sem exe, a mensagem nomeia o Pickroute.exe", MainWindow.NoInstallReason(semExe, true)!.Contains("Pickroute.exe"), MainWindow.NoInstallReason(semExe, true) ?? "");
-        check("3c: o .sha256 do Pickroute.exe é lido com esse nome", Updater.ParseSha256(new string('a', 64) + "  Pickroute.exe\n", "Pickroute.exe") == new string('a', 64)
+        check("Release: sem exe, a mensagem nomeia o Pickroute.exe", MainWindow.NoInstallReason(semExe, true)!.Contains("Pickroute.exe"), MainWindow.NoInstallReason(semExe, true) ?? "");
+        check("Release: o .sha256 do Pickroute.exe é lido com esse nome", Updater.ParseSha256(new string('a', 64) + "  Pickroute.exe\n", "Pickroute.exe") == new string('a', 64)
             && Updater.ParseSha256(new string('a', 64) + "  CS2IPChanger.exe\n", "Pickroute.exe") == null, "");
         var rel = Read(".github", "workflows", "release.yml");
-        check("3c: o workflow só põe o Pickroute.exe e o seu .sha256 na release", rel.Contains("$files = 'out/Pickroute.exe', 'out/Pickroute.exe.sha256'") && rel.Contains("Move-Item out/CS2IPChanger.exe out/Pickroute.exe")
+        check("Release: o workflow só põe o Pickroute.exe e o seu .sha256 na release", rel.Contains("$files = 'out/Pickroute.exe', 'out/Pickroute.exe.sha256'") && rel.Contains("Move-Item out/CS2IPChanger.exe out/Pickroute.exe")
             && rel.Contains("subject-path: out/Pickroute.exe") && !rel.Contains("'out/CS2IPChanger.exe'") && !rel.Contains("CS2IPChanger.exe.sha256"), "");
         var key = Read("tools", "release-key.mjs");
-        check("3c: o release-key assina um ficheiro só", key.Contains("const EXES = ['Pickroute.exe'];") && !key.Contains("'CS2IPChanger.exe'"), "");
-        check("3c: o VirusTotal lê o Pickroute.exe (e o nome antigo nas releases de antes)", Read(".github", "workflows", "virustotal.yml").Contains("-p Pickroute.exe || gh release download"), "");
-        check("3c: o Worker só dá tags de releases com o Pickroute.exe", Read("worker", "stats", "src", "latest.js").Contains("const EXE = 'Pickroute.exe';"), "");
-        check("3c: o nome instalado não muda", AppIds.ExeName == "CS2IPChanger.exe" && Updater.AssetNames.SequenceEqual(new[] { "Pickroute.exe", "CS2IPChanger.exe" }), "");
-        check("3c: o CHANGELOG diz às betas o que fazer", Read("CHANGELOG.md").Contains("The betas up to beta.14 can't update themselves to it") && Read("docs", "RELEASING.md").Contains("From 1.1.0 that is the only exe on a release"), "");
+        check("Release: o release-key assina um ficheiro só", key.Contains("const EXES = ['Pickroute.exe'];") && !key.Contains("'CS2IPChanger.exe'"), "");
+        check("Release: o VirusTotal lê o Pickroute.exe (e o nome antigo nas releases de antes)", Read(".github", "workflows", "virustotal.yml").Contains("-p Pickroute.exe || gh release download"), "");
+        check("Release: o Worker só dá tags de releases com o Pickroute.exe", Read("worker", "stats", "src", "latest.js").Contains("const EXE = 'Pickroute.exe';"), "");
+        check("Release: o nome instalado não muda", AppIds.ExeName == "CS2IPChanger.exe" && Updater.AssetNames.SequenceEqual(new[] { "Pickroute.exe", "CS2IPChanger.exe" }), "");
+        check("Release: o CHANGELOG diz às betas o que fazer", Read("CHANGELOG.md").Contains("The betas up to beta.14 can't update themselves to it") && Read("docs", "RELEASING.md").Contains("From 1.1.0 that is the only exe on a release"), "");
     }
 }

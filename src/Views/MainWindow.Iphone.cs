@@ -34,8 +34,8 @@ public partial class MainWindow
     static readonly TimeSpan IphoneWait = TimeSpan.FromSeconds(90);
 
     /// <summary>
-    /// How long it waits for the iPhone to come back once it dropped (9 nov.: on the owner's iPhone the hotspot over USB didn't come
-    /// back by itself after Airplane Mode, and 90 s gave up before he could open Personal Hotspot). Cancel stops it sooner.
+    /// How long it waits for the iPhone to come back once it dropped (on a real iPhone the hotspot over USB didn't come
+    /// back by itself after Airplane Mode, and 90 s gave up before there was time to open Personal Hotspot). Cancel stops it sooner.
     /// </summary>
     static readonly TimeSpan IphoneBackWait = TimeSpan.FromMinutes(5);
 
@@ -47,7 +47,7 @@ public partial class MainWindow
 
     /// <summary>
     /// The app reconnects the iPhone itself (a USB restart, the same as the cable out and in) when it hasn't come back this long after
-    /// it dropped, then again every <see cref="IphoneRestartEvery"/>, at most <see cref="IphoneRestartMax"/> times. 9 nov.: after
+    /// it dropped, then again every <see cref="IphoneRestartEvery"/>, at most <see cref="IphoneRestartMax"/> times. After
     /// Airplane Mode the iPhone's hotspot over USB only came back with the cable out and in, and the restart brought it back at once.
     /// Airplane Mode still on: a restart does nothing and the next one comes 20 s later.
     /// </summary>
@@ -70,7 +70,7 @@ public partial class MainWindow
 
     int _iphoneRestartFailed;
 
-    // The iPhone dropped while protected, with no Change IP running: the same reconnects, on their own (9 nov.)
+    // The iPhone dropped while protected, with no Change IP running: the same reconnects, on their own
     DateTime? _iphoneLostAt, _iphoneRestartAt;
     int _iphoneRestarts;
     bool _iphoneReconnecting;
@@ -120,7 +120,7 @@ public partial class MainWindow
         : IphoneChange.WaitingOff;
 
     /// <summary>
-    /// 10 nov. (dashboard audit, P2): the stats of a guided Change IP on an iPhone, as on Android: a new IP counts its method
+    /// The stats of a guided Change IP on an iPhone, as on Android: a new IP counts its method
     /// (Airplane Mode), time and one attempt (ip_changed comes from the history line), the same IP counts ip_same, and no
     /// connection back after the drop counts ip_no_network. Never seeing Airplane Mode isn't a network failure: nothing.
     /// </summary>
@@ -139,11 +139,11 @@ public partial class MainWindow
         if (PhoneLink.Exit(_last) is not { } exit) { Toast(Loc.T("Connect the iPhone first:") + " " + Loc.T(PhoneSetup.IphoneHotspot), false); return false; }
         var first = _egressPublic;
         var since = DateTime.Now.AddSeconds(-1);   // the history line the IP check adds on the way back belongs to this change
-        // Airplane Mode drops the iPhone on purpose: no alarm and no cable hint (9 nov.: the Log said "The phone connection dropped")
+        // Airplane Mode drops the iPhone on purpose: no alarm and no cable hint (the Log said "The phone connection dropped")
         _ipChangeQuiet = true;
         try
         {
-            // No question first (9 nov., the owner: a button to press before it waited was confusing): Change IP starts
+            // No question first (a button to press before it waited was confusing): Change IP starts
             // waiting at once, the bar says what to do on the iPhone and has Cancel, and the toast says it once in full
             Log.Info("iPhone: Change IP started. Airplane Mode on, then off, on the iPhone.");
             Toast(Loc.T("On the iPhone: Airplane Mode on, wait 3 seconds, then off.") + " " + (exit.IsWifi ? Loc.T("Keep Personal Hotspot on.") : Loc.T("Keep the cable plugged in.")) + " "

@@ -3,10 +3,10 @@
 // the app's reports to /v1. Access sits in front of all of it, and every request checks the Access token too (access.js).
 // GitHub numbers come from the API with a read-only token (secret GITHUB_TOKEN); without it, or when it fails, from GitHub's
 // public API (stars and downloads, never the traffic). No scripts and no outside files on the /classic page.
-// Nov. 2026, the cron (scheduled below, triggers in wrangler.dashboard.jsonc): every 10 minutes the live signal is counted into
+// The cron (scheduled below, triggers in wrangler.dashboard.jsonc): every 10 minutes the live signal is counted into
 // live_hourly; once a day a picture of GitHub's public numbers goes into gh_daily and rows with an install ID older than
-// RETAIN_DAYS are deleted (added-up counts with no ID stay). The cron is the only thing here that writes report data; since
-// 12 Nov. 2026 the pages also keep their added-up answers in the memo table (memo.js), to stay inside D1's free reads.
+// RETAIN_DAYS are deleted (added-up counts with no ID stay). The cron is the only thing here that writes report data; the
+// pages also keep their added-up answers in the memo table (memo.js), to stay inside D1's free reads.
 
 import { verifyAccess } from './access.js';
 import { RETAIN_DAYS } from './retain.js';
@@ -29,7 +29,7 @@ const BANDS = Object.values(BAND);
 // Counted once by the app on the day its usage stats notice is accepted (MainWindow): new users
 const FIRST = 'first_start';
 // Rows with an install ID (pings, clicks, counts, errors, live, iday) are kept this long, then the daily cron deletes them.
-// 28 Nov. 2026: 90 days (was 365), in retain.js so the summary's reads (api.js) stop at the same day
+// 90 days (was 365), in retain.js so the summary's reads (api.js) stop at the same day
 export { RETAIN_DAYS };
 export const DAILY_CRON = '7 3 * * *';
 const GH_TABLE = 'CREATE TABLE IF NOT EXISTS gh_daily (day TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, kind, name))';
@@ -59,20 +59,20 @@ export default {
       let failed = null;
       try { await prune(env.DB, now); } catch (e) { failed = e; }
       await pruneMemo(env.DB, now).catch(() => 0);
-      // 15 Nov. 2026 (audit F-01, roll.js): the days that have ended, written once for the summary to read (a few a run while the first ones are made)
+      // roll.js: the days that have ended, written once for the summary to read (a few a run while the first ones are made)
       await rollMissing(env.DB, now, 2);
       await snapshotGithub(env.DB, env, fetch, now).catch(() => false);
       // beta.13: Google's search impressions and clicks (only with GSC_KEY and GSC_SITE)
       await snapshotSearch(env.DB, env, fetch, now).catch(() => false);
-      // 12 Nov. 2026: the kept GitHub history (memo.js) is read again with today's picture
+      // The kept GitHub history (memo.js) is read again with today's picture
       await forgetMemo(env.DB, 'gh|').catch(() => {});
       if (failed) throw failed;
       return;
     }
     await sampleLive(env.DB, { now, exclude });
-    // 1.1.0 (package U, latest.js): the newest release tags for the stats Worker's /v1/latest, so a request there never asks GitHub
+    // 1.1.0 (latest.js): the newest release tags for the stats Worker's /v1/latest, so a request there never asks GitHub
     await refreshTags(env.DB, env, fetch, now, repoOf(env)).catch(() => false);
-    await rollMissing(env.DB, now, 1);   // F-01: one day a run until the days that have ended are written; after that one read
+    await rollMissing(env.DB, now, 1);   // one day a run until the days that have ended are written; after that one read
     // The daily picture failed (GitHub's public API has a small limit per address): tried again once an hour until there is one
     if (new Date(now).getUTCMinutes() < 10 && new Date(now).getUTCHours() >= 4) {
       let have = null;
@@ -94,14 +94,14 @@ export default {
     if (url.pathname === '/api/summary' || url.pathname === '/api/live') {
       const p = params(url);
       try {
-        // D2: the developer's own PCs (EXCLUDE_IDS) stay out of everyone's numbers here too, as on /classic; with ?dev=1 they are in
+        // The developer's own PCs (EXCLUDE_IDS) stay out of everyone's numbers here too, as on /classic; with ?dev=1 they are in
         const exclude = excludeIds(env.EXCLUDE_IDS);
         const data = url.pathname === '/api/live' ? await live(env.DB, { dev: p.dev, now: now0, exclude, peaks: cachedPeaks(now0) })
           : await cachedSummary(env.DB, { ...p, now: now0, exclude }, now0);
         return json(data);
       } catch (e) { return json({ error: String(e?.message || e) }, 500); }
     }
-    // v4 (Nov. 2026): the state in one call, for the owner's page and for the agent (spec dashboard-v4 7). An agent comes in with
+    // v4: the state in one call, for the dashboard page and for the agent. An agent comes in with
     // an Access service token (CF-Access-Client-Id and -Secret), which Access turns into the same JWT checked above.
     if (url.pathname === '/api/brief') {
       const q = url.searchParams;
@@ -111,23 +111,23 @@ export default {
         const b0 = await cachedBrief(env, { now: now0, dev: q.get('dev') === '1', date });
         // ?definitions=0: the same brief without the 6 KB of definitions (the agent keeps them from one full call)
         const b = q.get('definitions') === '0' ? { ...b0, definitions: {}, definitions_omitted: true } : b0;
-        // Nov. 2026 (security audit): signed-in data, so not kept by the browser either (SAFE says no-store, like the rest of the API)
+        // Signed-in data, so not kept by the browser either (SAFE says no-store, like the rest of the API)
         const head = { ...SAFE };
         if (fmt === 'md') return new Response(request.method === 'HEAD' ? null : renderMd(b), { headers: { 'content-type': 'text/markdown; charset=utf-8', ...head } });
         return new Response(request.method === 'HEAD' ? null : JSON.stringify(b), { headers: { 'content-type': 'application/json; charset=utf-8', ...head } });
       } catch (e) { return json({ error: String(e?.message || e) }, 500); }
     }
     if (url.pathname === '/api/github') {
-      // The daily pictures (gh_daily): downloads and stars per day. GitHub's answer is cached in the isolate; since 12 Nov. 2026
-      // the pictures are kept in the memo table for an hour (forgotten when the cron takes a new one).
-      // Nov. 2026 (performance review): the D1 read runs while GitHub answers, not after it
+      // The daily pictures (gh_daily): downloads and stars per day. GitHub's answer is cached in the isolate; the
+      // pictures are kept in the memo table for an hour (forgotten when the cron takes a new one).
+      // The D1 read runs while GitHub answers, not after it
       const [gh, history] = await Promise.all([github(env, fetch, now0), cachedGithubHistory(env.DB, now0, now0).catch((e) => ({ days: [], error: String(e?.message || e) }))]);
       // v4: the markers of the time series (videos, posts, incidents; the releases come with GitHub's answer)
       return json({ ...gh, history, annotations: annotations() });
     }
     // Only the packed files: a name like __proto__ or toString is not one of them (Object.hasOwn)
     const file = (name) => (Object.hasOwn(ASSETS, name) ? ASSETS[name] : null);
-    // 5 Nov. 2026 (v5): two pages. /dashboard is the owner's page (v5/: a few big numbers, one chart, plain sentences); /data (and
+    // v5: two pages. /dashboard is the main page (v5/: a few big numbers, one chart, plain sentences); /data (and
     // /dados) is the developer's page with every detail (the v4, its files under /d/v4/, now opening on the brief). The v3 (/v3),
     // the v2 (/v2) and /classic still answer by address, but no page links to them any more.
     const PAGES = { '/dashboard': 'v5/index.html', '/data': 'v4/index.html', '/dados': 'v4/index.html', '/v3': 'index.html', '/v2': 'v2/index.html' };
@@ -137,7 +137,7 @@ export default {
     if (url.pathname !== '/classic') return text('Not found', 404);
     const days = DAYS.includes(Number(url.searchParams.get('days'))) ? Number(url.searchParams.get('days')) : 30;
     const now = Date.now();
-    // F-09 (15 Nov. 2026): 11 reads over up to 90 days, so kept like the summary (an old tab or a bookmark must not cost them on every open)
+    // 11 reads over up to 90 days, so kept like the summary (an old tab or a bookmark must not cost them on every open)
     const ex = excludeIds(env.EXCLUDE_IDS);
     const [stats, gh] = await Promise.all([
       memo(env.DB, { key: ['classic', ymd(now), days, ex.length ? fnv(ex.join(',')) : ''].join('|'), now, maxAge: SUMMARY_MAX_AGE, compute: () => collect(env.DB, { days, now, exclude: ex }) })
@@ -161,7 +161,7 @@ const text = (body, status) => new Response(body, { status, headers: { 'content-
 const SAFE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY', 'cache-control': 'no-store' };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...SAFE } });
 
-// Nov. 2026 (performance review, publish/auditoria-2026-11-04/dashboard-v4/desempenho.md): the files went out with no-store, so
+// The files used to go out with no-store, so
 // every visit downloaded them again (the v3's scripts and styles, the v2's capture, 1 MB of captures on Na app), and each capture
 // was decoded from base64 on every request (about 8 ms of CPU each, with the free plan's limit at 10 ms). Now: one version for the
 // whole packed set (a hash of every file, worked out once per isolate); the two pages ask for their files with ?v=<version> and
@@ -219,7 +219,7 @@ function serveAsset(request, a, url) {
 const ALL = { version: 'all', country: 'all', mode: 'all', link: 'all' };
 /** The tables in the database (the brief's health check), or null when the list can't be read. */
 /**
- * 1.1.0 (package U): the update check's requests per UTC day and channel, the last 45 days (the brief's 30 and the 14 complete days
+ * 1.1.0: the update check's requests per UTC day and channel, the last 45 days (the brief's 30 and the 14 complete days
  * of the share before them). No ID in the table. Null before the stats Worker made it.
  */
 export async function updateChecks(db, now, until = null) {
@@ -232,7 +232,7 @@ export async function tableNames(db) {
 /**
  * Everything the brief needs, in one D1 round trip next to GitHub: summary(30), live, the GitHub pictures, the table list. With
  * date (a past UTC day, up to BRIEF_BACK_DAYS back) the brief is that day's, as at its end: live and GitHub are not historical.
- * 28 Nov. 2026 (package I, 90-day retention): was 89 days back. The brief of a day reads the 60 days to it (summary(30) and the
+ * 90-day retention: was 89 days back. The brief of a day reads the 60 days to it (summary(30) and the
  * 30 before), so a day further back than RETAIN_DAYS - 60 would be made from days already deleted.
  */
 export const BRIEF_BACK_DAYS = RETAIN_DAYS - 60;
@@ -250,15 +250,15 @@ export async function readBrief(env, { now, dev = false, date = null, fetchFn = 
   ]);
   return buildBrief({ S, L, G, GH, tables, now: at, dev, excluded: exclude.length, historical, requested: date, UC });
 }
-// 12 Nov. 2026 (D1 over its free reads, see memo.js): what a load reads, kept in the memo table. The summary is worked out again
+// To stay inside D1's free reads (see memo.js): what a load reads, kept in the memo table. The summary is worked out again
 // when it is SUMMARY_MAX_AGE old and something was written since (the day's budget rows, the live share left out: it changes every
 // 5 minutes while anyone has the app open); a quiet night keeps one answer. Each key has the UTC day, so a new day starts fresh.
-// Working the 30-day summary out from the report tables reads about 40,000 rows with the data of 12 Nov. (tools/rows-read.mjs), and
-// that grew with the days (100,000 at 60 days of the same use). Since 15 Nov. (audit F-01, roll.js) the days that have ended are read
+// Working the 30-day summary out from the report tables reads about 40,000 rows with the backup tools/rows-read.mjs measures, and
+// that grew with the days (100,000 at 60 days of the same use). With roll.js the days that have ended are read
 // from iday, one row per install-day: about 4,700 rows with those data, 7,900 at 120 days, and a day that has ended is not read
 // from the tables again. "Agora" stays live (/api/live).
 export const SUMMARY_MAX_AGE = 30 * 60_000;
-// F-10 (15 Nov. 2026): with nothing written since, the answer is kept, but not longer than this: it has the hour and the "now" it was worked out at
+// With nothing written since, the answer is kept, but not longer than this: it has the hour and the "now" it was worked out at
 export const SUMMARY_MAX_STALE = 3 * 3600_000;
 export const PEAKS_MAX_AGE = 5 * 60_000;
 export const GH_MAX_AGE = 60 * 60_000;
@@ -269,7 +269,7 @@ export function cachedSummary(db, opt, clock = opt.now) {
   const key = ['sum', today, opt.period, opt.dev ? 1 : 0, opt.until || '', f.version, f.country, f.mode, f.link, ex.length ? fnv(ex.join(',')) : ''].join('|');
   const stamp = opt.until ? null : db.prepare("SELECT GROUP_CONCAT(x, ',') AS s FROM (SELECT day || '=' || rows AS x FROM budget WHERE day >= ? AND day < ? AND day NOT LIKE '%:live' ORDER BY day)")
     .bind(today, ymd(clock + 864e5)).first().then((r) => r?.s ?? '', () => null);
-  // F-01: after working it out, a day that has ended and is not written yet is (one: the free plan allows 50 queries a request), so the next one reads less
+  // After working it out, a day that has ended and is not written yet is (one: the free plan allows 50 queries a request), so the next one reads less
   const compute = async () => {
     const rolledTo = opt.until ? null : await lastRolled(db).catch(() => null);
     const r = await summary(db, { ...opt, rolledTo, clock });
@@ -361,7 +361,7 @@ export async function sampleLive(db, { now, exclude = [] }) {
     const W = who(dev, exclude);
     let r = null;
     try {
-      // 10 nov. (P3): only real installs, as on Agora (liveReal), so a sandbox never makes an hour's peak
+      // Only real installs, as on Agora (liveReal), so a sandbox never makes an hour's peak
       const R = liveReal(now);
       r = await db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(cs2 = 1), 0) AS game, COALESCE(SUM(prot = 1), 0) AS prot FROM live WHERE ${W.sql} AND ts >= ? AND ${R.sql}`)
         .bind(...W.args, now - 6 * 60_000, ...R.args).first();
@@ -376,7 +376,7 @@ export async function sampleLive(db, { now, exclude = [] }) {
  * Once a day: rows with an install ID older than RETAIN_DAYS go (pings, clicks, counts, errors on the day index, live by its
  * time), in slices so one run never holds the database long. The added-up tables with no ID (heat, env, site, live_hourly,
  * gh_daily) stay; budget rows older than 30 days go too (they only guard their own day).
- * Nov. 2026 (security review): pings go last, so a run cut short (an error, a limit) never leaves clicks, counts or errors
+ * Pings go last, so a run cut short (an error, a limit) never leaves clicks, counts or errors
  * whose day Delete my stats can't find any more (it looks the days up in pings). And at most maxRows a run: deletes are writes
  * too (D1 free: 100,000 a day, index rows included), and the free plan stops a run at 50 queries. A day can write about 20,000
  * rows (DAILY_ROWS counts each with its index), so one run takes a whole day; a backlog goes over the next days.
@@ -395,7 +395,7 @@ export async function prune(db, now, { slice = 5000, maxRows = 20000 } = {}) {
       if (n < take) break;
     }
   }
-  // 15 Nov. 2026: the written days (roll.js) go with the rows they were made from
+  // The written days (roll.js) go with the rows they were made from
   for (const t of ['iday', 'iday_done']) { try { await db.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(cut).run(); } catch (e) { if (!noTable(e)) throw e; } }
   out.live = 0;
   try { out.live = Number((await db.prepare('DELETE FROM live WHERE ts < ?').bind(now - RETAIN_DAYS * 864e5).run())?.meta?.changes ?? 0); } catch (e) { if (!noTable(e)) throw e; }
@@ -418,7 +418,7 @@ export async function snapshotGithub(db, env, fetchFn, now) {
     if (r.draft) continue;
     for (const a of r.assets ?? []) rows.push(['asset', `${String(r.tag_name).slice(0, 60)}/${String(a.name).slice(0, 120)}`, num(a.download_count)]);
   }
-  // v4 (spec R4): GitHub keeps its traffic 14 days only, so the videos' peak would be gone two weeks later. With the token, the
+  // v4: GitHub keeps its traffic 14 days only, so the videos' peak would be gone two weeks later. With the token, the
   // views and clones of each day GitHub counted (keyed by that day, written over while GitHub still updates it) and the 14-day
   // referrers and popular pages as of today. About GitHub's own counts of the repo, never of a person.
   const traffic = await trafficRows(env, fetchFn, d, num);
@@ -429,7 +429,7 @@ export async function snapshotGithub(db, env, fetchFn, now) {
 }
 
 /**
- * Beta.13 (the owner, point 8: what says "n\u00E3o medido" should be measured): Google's search impressions and clicks of the site, per
+ * Beta.13 (so what said "n\u00E3o medido" is measured): Google's search impressions and clicks of the site, per
  * day, from the Search Console API, in the daily cron, kept in gh_daily as kind "search" (name impressions or clicks, day = the
  * day Google counted, written over while Google still updates it). Two secrets: GSC_KEY, the JSON key of a Google service account
  * that is a user (read only) of the site's Search Console property, and GSC_SITE, that property (https://sepd0x.github.io/pickroute/).
@@ -552,7 +552,7 @@ export async function github(env, fetchFn, now) {
   // A token pasted from the clipboard can bring a BOM, spaces or a line break with it: GitHub then says 401
   const token = String(env.GITHUB_TOKEN || '').replace(/^\uFEFF/, '').trim();
   let problems = [];
-  // 4 Nov.: the secret was there but empty (pasted blank), and the page said it was missing: say which one it is
+  // A secret that is there but empty (pasted blank) used to read as missing: say which one it is
   if (!token) problems.push((env.GITHUB_TOKEN === undefined ? 'No GITHUB_TOKEN secret' : 'The GITHUB_TOKEN secret is empty (paste the token again with wrangler secret put)') + ': stars and downloads come from the public API; the traffic (views, clones, referrers) needs the token.');
   const get = async (path, auth = true) => {
     try {

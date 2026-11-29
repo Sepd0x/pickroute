@@ -3,7 +3,7 @@ using System.Text.Json;
 using SRT;
 using SRT.Core;
 
-// 6 nov.: Settings > Use the app with protection off. Com a proteção desligada e esta opção ligada, Servers, Join e Log in com o CS2
+// Settings > Use the app with protection off. Com a proteção desligada e esta opção ligada, Servers, Join e Log in com o CS2
 // funcionam pela ligação de casa e nada é bloqueado; ligá-la mostra um aviso primeiro. Desligada (o normal), tudo como antes.
 static class SemProtecaoTests
 {
@@ -39,7 +39,7 @@ static class SemProtecaoTests
         var kick = Src("Views", "MainWindow.Kick.cs");
         check("Switch: o passo do IP decide-se antes de começar", kick.IndexOf("IpStep(_protOn, _s.UseWithProtectionOff, steps.Ban) is var step") is var i1 && i1 > 0 && i1 < kick.IndexOf("ChangeIp(confirm: false)"), "");
 
-        // Revisão de lógica de 6 nov.
+        // A lógica com a opção ligada
         check("Lógica: depois de um ban, com a opção, nunca volta do IP de casa (pede para ligar a proteção)", MainWindow.IpStep(false, true, afterBan: true) == MainWindow.IpWhenOff.AskTurnOn, "");
         check("Lógica: o rejoin depois de um ban marca-se como ban", kick.Contains("RunSwitch(new SwitchSteps(true, true, true, true, Ban: true), from)"), "");
         check("Lógica: a conta escolhe-se antes de ligar a proteção", kick.IndexOf("(next = PickQuick(s)) == null) return false;") < kick.IndexOf("is var step && step != IpWhenOff.Change"), "");

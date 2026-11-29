@@ -20,7 +20,7 @@ public partial class MainWindow
     async Task RefreshPhone(bool wifiOnly = false)
     {
         // One read at a time: a second one (the 2 s check while adb is slow, the tick on top of it) is skipped, never stacked
-        if (_demo || _phoneBusy || !_s.PartPhone) return;   // package F: phone part off, no adb and no USB search
+        if (_demo || _phoneBusy || !_s.PartPhone) return;   // phone part off, no adb and no USB search
         _phoneBusy = true;
         try { await RefreshPhoneCore(wifiOnly); }
         finally { _phoneBusy = false; }
@@ -34,7 +34,7 @@ public partial class MainWindow
 
     /// <summary>
     /// An iPhone is on the cable right now: Apple on USB or Apple's tethering adapter, seen in this session. The protection decision
-    /// (MobileUnconfirmedNow) uses this and not the saved kind (second Codex pass, A1, 27 nov.): an Android plugged in after an
+    /// (MobileUnconfirmedNow) uses this and not the saved kind: an Android plugged in after an
     /// iPhone, that the USB scan can't name, must not pass for the iPhone that was there before.
     /// </summary>
     bool _appleOnUsb;
@@ -75,7 +75,7 @@ public partial class MainWindow
             var usb = await Task.Run(PhoneUsb.Scan);
             NoteUsb(usb);
             if (usb.Problem is int code) SetPhone(Ui.Bad, Loc.T("Phone driver failed"), PhoneSetup.Advice(PhoneStep.UsbDriverError, code, usb.Vendor == "Samsung"));
-            // No jargon before there is a reason for it (4 nov., simulated users): Phone setup explains USB debugging when it's the step
+            // No jargon before there is a reason for it: Phone setup explains USB debugging when it's the step
             else SetPhone(Ui.Faint, Loc.T("Phone not found"), usb.Seen ? Loc.T("Phone plugged in. Press Phone setup to finish.") : Loc.T(Texts.PhoneBoxPlugIn));
         }
         else if (!info.Ready) SetPhone(Ui.Warn, Loc.T("Waiting for authorization"), info.Summary);
@@ -93,7 +93,7 @@ public partial class MainWindow
         WifiOffBtn.Visibility = info?.Ready == true && PhoneWifiOn ? Visibility.Visible : Visibility.Collapsed;
         UpdatePhoneCheck();
         // No phone adapter by its name: the phone says which addresses it shares on, and an adapter with one as its gateway is the phone
-        // (a driver name the app doesn't know, 9 nov.). Read again at most every 5 s, only while there is none.
+        // (a driver name the app doesn't know). Read again at most every 5 s, only while there is none.
         if (info?.Ready == true && _last?.Adapters != null && _last.Candidate == null && !_last.Adapters.Any(a => a.IsPhone && a.Up && a.LocalIp != null))
         {
             await ReadPhoneAddresses(info.Serial);
@@ -119,7 +119,7 @@ public partial class MainWindow
         }
         else { _tetherHinted = false; _tetherMissingSince = null; }
 
-        // Audit 26 nov. (V2): compared with the last change handled here, not with _phone before this read: Phone setup's own reads
+        // Compared with the last change handled here, not with _phone before this read: Phone setup's own reads
         // (ReadSetupState) also write _phone, and when they saw the Wi-Fi first this never blocked or dropped the trust
         if (PhoneWifiOn != _wifiHandled)
         {
@@ -131,7 +131,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The phone's Wi-Fi state the last refresh acted on (V2).</summary>
+    /// <summary>The phone's Wi-Fi state the last refresh acted on.</summary>
     bool _wifiHandled;
 
     /// <summary>What the Log says when the phone's Wi-Fi comes on. Only protection on blocks anything; in No phone mode the phone's Wi-Fi doesn't matter.</summary>
@@ -220,7 +220,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The Mobile data row with the phone on ADB. Protection off: grey, and it doesn't count as needing you (6 nov.: red and amber only
+    /// The Mobile data row with the phone on ADB. Protection off: grey, and it doesn't count as needing you (red and amber only
     /// while protection is on, like the Phone connection row). Wi-Fi on with the block confirmed: blocked and safe (amber); with
     /// protection on and no block, a real risk (red).
     /// </summary>
@@ -269,7 +269,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The phone's column on Connection's route (26 Nov, App v3): its model on top and the rest of the line under it
+    /// The phone's column on Connection's route: its model on top and the rest of the line under it
     /// ("Pixel 8" / "o2 · 5G · 82%"); with no phone ready, "iPhone" or "No phone" and the whole line.
     /// </summary>
     public static (string Name, string Detail) RoutePhone(string model, bool iphone, string detail)
@@ -298,10 +298,10 @@ public partial class MainWindow
         var first = !PhoneKnown && !_s.NoPhone;
         AdbInstallHost.Visibility = first ? Visibility.Collapsed : Visibility.Visible;
         // USB tethering can only be asked of a phone ADB sees: while it isn't found the button would only fail.
-        // beta.11 (2nd round, Hugo: "Ready to change IP" next to "Turn on USB tethering"): not while the phone's tethering already carries the connection
+        // Not while the phone's tethering already carries the connection (it showed "Turn on USB tethering" next to "Ready to change IP")
         TetherHost.Visibility = ShowTetherButton(first, _phone?.Ready == true, _last?.Egress?.IsPhone == true || _last?.Candidate?.IsPhone == true) ? Visibility.Visible : Visibility.Collapsed;
         // Protection on and the phone gone (seen before, Wi-Fi off): Phone setup is the fix, so it is the one blue button then too
-        // 26 nov. (audit A1): blocked because the mobile data can't be confirmed counts too: Phone setup opens on USB debugging
+        // Blocked because the mobile data can't be confirmed counts too: Phone setup opens on USB debugging
         var lost = _protOn && !_s.NoPhone && _last != null && (PhoneLink.Exit(_last) == null || _last.Distrust == Distrust.Unconfirmed);
         PhoneSetupBtn.Style = (Style)FindResource(SetupPrimary(first, lost, PhoneWifiOn) ? "Primary" : typeof(Button));
         WifiOffBtn.Style = (Style)FindResource(first ? typeof(Button) : "Primary");
@@ -315,7 +315,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The first start (4 nov.): what's missing of Steam and CS2, each with what to do. Empty when both are there. The phone has its
+    /// The first start: what's missing of Steam and CS2, each with what to do. Empty when both are there. The phone has its
     /// own first run (Phone setup goes first until a phone is seen), so it isn't asked here.
     /// </summary>
     public static List<string> StartProblems(bool steam, bool cs2)
@@ -339,8 +339,8 @@ public partial class MainWindow
         var p = StartProblems(steam, cs2);
         if (p.Count == 0) { Log.Ok("First start: Steam and CS2 found."); return; }
         Log.Warn("First start: " + string.Join(" ", p.Select(Loc.En)));
-        // 24 Nov: no "the phone comes next" any more: the two doors come next, and most people want Regions.
-        // 26 nov. (critics): a question with something to do, not just OK: with Steam there, its button opens CS2's install in Steam
+        // No "the phone comes next": the two doors come next, and most people want Regions.
+        // A question with something to do, not just OK: with Steam there, its button opens CS2's install in Steam
         var (ok, cancel) = StartProblemButtons(steam);
         if (await Ask(Loc.T("Before you start"), string.Join("\n\n", p), ok, cancel) && steam)
             try { Steam.OpenUrl(Cs2InstallUrl); }
@@ -396,13 +396,13 @@ public partial class MainWindow
         _ => ex.GetType().Name,
     };
 
-    /// <summary>Phone setup's own download of ADB: in the row, with the MB and a bar (10 Nov: one new user left Phone setup here twice).</summary>
+    /// <summary>Phone setup's own download of ADB: in the row, with the MB and a bar (with no progress, people left Phone setup here).</summary>
     async Task SetupInstallAdb(bool auto)
     {
         if (_setupBusy != null || _adb != null) return;
         _setupBusy = PhoneStep.NoAdbTool;
         _setupPercent = 0;
-        // The dashboard's "pressed Install" (Setup_ clicks): since 10 Nov also when Phone setup starts the download by itself
+        // The dashboard's "pressed Install" (Setup_ clicks): also when Phone setup starts the download by itself
         Telemetry.Click("Setup_" + PhoneSetup.Key(PhoneStep.NoAdbTool));
         if (auto) { Telemetry.Count("adb_auto"); Log.Info("Phone setup: downloading the phone tool (ADB) from Google."); }
         void Busy(string text) { if (text != null) _setupBusyText = text; if (_setupState != null && SetupPane.Visibility == Visibility.Visible) ShowSetup(_setupState); }
@@ -509,7 +509,7 @@ public partial class MainWindow
     async Task RunPhoneSetup()
     {
         var wasOpen = SetupPane.Visibility == Visibility.Visible;
-        PartWanted(AppPart.Phone, "Phone setup opened");   // package F: before the setup reads the phone
+        PartWanted(AppPart.Phone, "Phone setup opened");   // before the setup reads the phone
         SetupSteps.ItemsSource = _setupRows;
         SetupPane.Visibility = Visibility.Visible;
         if (_demo) { DemoPhoneSetup(); return; }
@@ -525,7 +525,7 @@ public partial class MainWindow
         }
         _setupTimer.IsEnabled = SetupPane.IsVisible;
         await ReadSetupNow();
-        // No phone tool: the download starts with the panel (10 Nov), unless the PC is on mobile data (then the row waits for Install)
+        // No phone tool: the download starts with the panel, unless the PC is on mobile data (then the row waits for Install)
         // or the last one failed (Try again). Opening Phone setup is the yes: it can't do anything without it.
         if (AutoInstallAdb(_adb != null, _adbFailed != null, MobileDataNote().Length > 0, _setupState?.Iphone == true)) await SetupInstallAdb(auto: true);
     }
@@ -556,12 +556,12 @@ public partial class MainWindow
         var samsung = st.Usb.Vendor == "Samsung" || _phone?.Model?.StartsWith("SM-", StringComparison.OrdinalIgnoreCase) == true;
         var steps = PhoneSetup.Steps(st, samsung, _phone?.Model, _s.EgressSsid);
         var now = PhoneSetup.Current(steps);
-        // The usage counts: where it stood when you opened it, and where it is now (counted when you close it, beta.11). 25 Nov:
-        // the hotspot's Connection row has its own name there (CountKey), not USB tethering's
+        // The usage counts: where it stood when you opened it, and where it is now (counted when you close it).
+        // The hotspot's Connection row has its own name there (CountKey), not USB tethering's
         _setupFirstTodo ??= PhoneSetup.CountKey(steps, st);
         _setupLeft = PhoneSetup.CountKey(steps, st);
         // How long the step to do now has been the one (the cable and Allow steps add what to try after a while), and USB debugging
-        // turning on is said out loud: the person is looking at the phone, not at the PC (10 Nov)
+        // turning on is said out loud: the person is looking at the phone, not at the PC
         var key = PhoneSetup.StepKey(steps);
         if (key != _setupStepKey)
         {
@@ -587,7 +587,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// How Phone setup ends (24 Nov): nothing left to do with protection off gives Close and Turn on protection (the step that was
+    /// How Phone setup ends: nothing left to do with protection off gives Close and Turn on protection (the step that was
     /// missing after Done); with protection on, or in No phone, Done as before; a step still to do, Close.
     /// </summary>
     public static (string Close, bool ClosePrimary, bool TurnOn) SetupEnd(bool ready, bool protOn, bool noPhone) =>
@@ -604,7 +604,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The line at the top of Phone setup: what is next, or that the phone is ready. 24 Nov: on the hotspot the ADB rows only wait for
+    /// The line at the top of Phone setup: what is next, or that the phone is ready. On the hotspot the ADB rows only wait for
     /// Change IP, so nothing left to do there is ready too (it said "3 of 6 done" for good before).
     /// </summary>
     public static string SetupSummaryText(IReadOnlyList<PhoneSetup.SetupItem> steps, PhoneSetup.SetupItem now, bool hotspot, bool protOn)
@@ -649,12 +649,12 @@ public partial class MainWindow
         if ((sender as FrameworkElement)?.DataContext is not SetupStepRow row) return;
         if (_demo) { Toast("Demo: " + row.Action + ".", true); return; }   // demo only: stays in English
         var step = row.Item.Step;
-        // Use the hotspot (24 Nov) needs nothing from the phone tool, so it works even while that downloads (its row is busy then)
+        // Use the hotspot needs nothing from the phone tool, so it works even while that downloads (its row is busy then)
         if (step == PhoneStep.NoUsb && row.Item.Quiet) { StartHotspot(); return; }
         if (_setupBusy != null) return;
         // Install (on mobile data) and Try again: the download in the row, no second question (pressing it is the yes)
         if (step == PhoneStep.NoAdbTool) { await SetupInstallAdb(auto: false); return; }
-        Telemetry.Click("Setup_" + PhoneSetup.CountKey(step, _setupState));   // 25 Nov: Wi-Fi list and It's the phone are Setup_hotspot, not Setup_tetheroff
+        Telemetry.Click("Setup_" + PhoneSetup.CountKey(step, _setupState));   // Wi-Fi list and It's the phone are Setup_hotspot, not Setup_tetheroff
         string Busy(string text) { _setupBusyText = text; if (_setupState != null) ShowSetup(_setupState); return text; }
         _setupBusy = step;
         string why = null;
@@ -663,9 +663,9 @@ public partial class MainWindow
             switch (step)
             {
                 case PhoneStep.UsbDriverError:
-                    // Only the iPhone's rows have this button: Apple Devices brings its network driver (9 nov.)
+                    // Only the iPhone's rows have this button: Apple Devices brings its network driver
                     Busy(Loc.T("Opening Apple Devices in the Microsoft Store…"));
-                    // 25 Nov: through Explorer, as the signed-in user (a link opened by this process is looked up with its admin rights)
+                    // Through Explorer, as the signed-in user (a link opened by this process is looked up with its admin rights)
                     if (ShellLaunch.OpenAsUser(PhoneSetup.AppleDevicesStoreUri, "", null) is string storeErr)
                     {
                         Log.Warn("Couldn't open the Microsoft Store: " + storeErr);
@@ -693,7 +693,7 @@ public partial class MainWindow
                     _hotspotAsked = false;
                     await Task.Delay(1500);
                     break;
-                // 25 Nov: a hotspot is picked and the PC isn't on it: the Wi-Fi list (the row turns green by itself once it is back)
+                // A hotspot is picked and the PC isn't on it: the Wi-Fi list (the row turns green by itself once it is back)
                 case PhoneStep.TetherOff when _setupState != null && PhoneSetup.HotspotAway(_setupState):
                     OpenWifiList();
                     break;
@@ -771,7 +771,7 @@ public partial class MainWindow
         };
     }
 
-    // ------------------------------------------------------------ 24 Nov: the phone's hotspot from Phone setup's cable step
+    // ------------------------------------------------------------ The phone's hotspot from Phone setup's cable step
 
     bool _hotspotAsked;
     string _hotspotFrom, _hotspotFromGateway;
@@ -825,7 +825,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Windows' Wi-Fi list. 25 Nov: through Explorer, as the signed-in user, like every other link the app opens: this process runs
+    /// Windows' Wi-Fi list. Through Explorer, as the signed-in user, like every other link the app opens: this process runs
     /// as admin, and a link it opens itself is looked up in the user's own registry (HKCU), which any program can write.
     /// </summary>
     void OpenWifiList()
@@ -881,7 +881,7 @@ public partial class MainWindow
     {
         if (_changingIp) return false;
         if (_demo) { Toast("Demo: IP changed.", true); return false; }   // demo only: stays in English
-        PartWanted(AppPart.Phone, "Change IP");   // package F: from the tray or a hotkey with the phone part off
+        PartWanted(AppPart.Phone, "Change IP");   // from the tray or a hotkey with the phone part off
         if (_s.NoPhone) { Toast(Loc.T("No phone mode: there is no IP to change. Pick another option under What goes through the phone."), false); return false; }
         // beta.11: an iPhone has no ADB: the change is guided (you toggle Airplane Mode, the app waits and measures)
         if (_iphone && _phone?.Ready != true) return await IphoneChangeIp();

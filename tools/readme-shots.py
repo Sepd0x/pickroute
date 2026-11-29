@@ -1,6 +1,6 @@
 """Framed screenshots and crops for the README and docs/FEATURES.md.
 
-Reads docs/screenshots/*.png (captures of the 1240x800 window, at 2x since 5 nov.: 2480x1600)
+Reads docs/screenshots/*.png (captures of the 1240x800 window, at 2x: 2480x1600)
 and writes to docs/assets/shots/, at the captures' scale:
   <name>.png / <name>.webp           every screenshot, framed
   crop-<group>.png / crop-<group>.webp  one panel per feature group, framed
@@ -30,8 +30,8 @@ SIZE = (1240, 800)
 # The README shows Protection | Change IP and Regions | Configs side by side (the two of a pair keep the same shape,
 # bar included, so they are as tall at the same width) and Servers and Accounts as wide strips.
 CROPS = {
-    # 26 nov. (the Dial design): the page sits right of the page list, under a 40 px top bar; 27 nov.: the list went from 168 to
-    # 104 px, so the crops moved 64 px left, and the Connection pair grew to 660 wide (its left column is wider now)
+    # the page sits right of the 104 px page list, under a 40 px top bar (the list was 168 px before, so the crops moved
+    # 64 px left), and the Connection pair is 660 wide (its left column is wider)
     "protection": ("connection", (117, 404, 777, 742)),  # What goes through the phone under Turn off protection; the capture ends above No phone   660x338, as change-ip
     "change-ip": ("connection", (117, 114, 777, 452)),  # Protected, IP servers see, the route PC > phone > servers, Change IP and Change IP and rejoin
     "servers": ("servers", (124, 198, 1206, 421)),  # an open server: all its players, Staff and Friend flags, the hint under them
@@ -50,10 +50,10 @@ NAMES = {"protection": "Protection", "change-ip": "Change IP", "servers": "Serve
 BAR, LINE = 30, 2  # 1x pixels
 FONT = Path("C:/Windows/Fonts/seguisb.ttf")
 
-# the social preview's piece (26 Nov: the dial of the Regions page, publish/plano-1-0-0/21-social-preview), in pixels of
+# the social preview's piece (the dial of the Regions page), in pixels of
 # the 1x capture: the dial with its labels, from the end of the region list to the window's right edge
-DIAL = (566, 162, 1238, 754)  # 27 nov.: the dial grew when the page list went to 104 px
-# before 26 Nov: the piece of the Connection page, in pixels of the 1x capture (its border and top line included;
+DIAL = (566, 162, 1238, 754)  # the dial grew when the page list went to 104 px
+# the older piece of the Connection page, in pixels of the 1x capture (its border and top line included;
 # from the page list's edge to just before the protection pill, so the status line loses its full stop)
 STATUS = (169, 0, 744, 296)
 STATUS_OUT = ROOT / "docs" / "assets" / "src" / "social-preview-status.png"

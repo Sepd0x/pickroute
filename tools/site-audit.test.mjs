@@ -1,7 +1,7 @@
-// Final audit before 1.0.0 (13 Nov. 2026, report G) and the SEO measurement of 15 Nov. 2026, as tests on the pages: node --test tools/site-audit.test.mjs
+// The site's facts and a few SEO requests, as tests on the pages: node --test tools/site-audit.test.mjs
 // No browser needed. What the pages say must be true (the old name, the license, what the app changes, the home IP and protection,
 // the notice about Valve on the 404), the MIT notices of the 3D libraries must travel with the scripts, and the small SEO requests
-// of the measurement (the copy-config page, the links between guides, the region guide's words and its Download button).
+// (the copy-config page, the links between guides, the region guide's words and its Download button).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -21,13 +21,13 @@ const noCode = (h) => h.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/scrip
 // the text of a guide: from the article to the FAQ (no header, no side card list, no footer)
 const article = (h) => h.slice(h.indexOf('<article class="gtext">'), h.indexOf('<section class="gfaq"'));
 
-test('Final audit: the old name of the app is nowhere on the site (the owner dropped "ServerRouteTool", 13 Nov.)', () => {
+test('Site facts: the old name ServerRouteTool is nowhere on the site', () => {
   const files = walk('').filter((f) => /\.(html|txt|xml|json|css|svg)$/.test(f) || (f.endsWith('.js') && !f.endsWith('.min.js')));
   assert.ok(files.length > 50);
   assert.deepEqual(files.filter((f) => /serverroutetool/i.test(readFileSync(join(SITE, f), 'utf8'))), []);
 });
 
-test('Final audit: the license answer says what LICENSE says', () => {
+test('Site facts: the license answer says what LICENSE says', () => {
   assert.match(readFileSync(join(ROOT, 'LICENSE'), 'utf8'), /may not copy, modify, merge, publish, redistribute/);
   const en = plain(read('is-it-safe/index.html'));
   assert.ok(!/read and build/i.test(en), 'it cannot say anyone may build it: LICENSE does not allow that');
@@ -35,22 +35,22 @@ test('Final audit: the license answer says what LICENSE says', () => {
   assert.ok(!/during the beta: you can use/i.test(en), 'the license is not "during the beta"');
 });
 
-test('Final audit: "Is it safe?" lists the launch options, the ADB download and the rest of the stats, in every language', () => {
+test('Site facts: "Is it safe?" lists the launch options, the ADB download and the rest of the stats, in every language', () => {
   for (const l of LANGS) assert.ok(plain(read(`${l}is-it-safe/index.html`)).includes('-condebug -conclearlog'), `${l}is-it-safe: the launch options CS2 gets are not listed`);
   const en = plain(read('is-it-safe/index.html'));
   for (const w of ['launch options', 'downloads Google', 'how far down each screen you scroll', 'whether the report came from a hosting network']) assert.ok(en.includes(w), `is-it-safe: "${w}"`);
   for (const l of LANGS.slice(1)) assert.ok(!plain(read(`${l}is-it-safe/index.html`)).includes('how far down each screen'), `${l}: the new list item is still in English`);
 });
 
-test('Final audit: the README says what the website keeps in the browser (language and motion choice, no ID)', () => {
+test('Site facts: the README says what the website keeps in the browser (language and motion choice, no ID)', () => {
   const r = readFileSync(join(ROOT, 'README.md'), 'utf8');
   assert.ok(!r.includes('Nothing is stored in your browser'), 'the site keeps cs2-lang, cs2-fx and cs2-motion in localStorage');
   assert.match(r, /cs2-lang/);
 });
 
-// Review of the stats switch (25 Nov. 2026, findings 3, 6 and 12): the site said the basis was accepting the notice while the
+// The stats switch: the site once said the basis was accepting the notice while the
 // README and the privacy page said legitimate interest, and three sentences still read as when the stats were required.
-// 28 Nov. 2026 (the owner's D1): the basis is consent, GDPR art. 6(1)(a), what the app does since 1.0.0 (it asks before it sends).
+// The basis is consent, GDPR art. 6(1)(a), what the app does since 1.0.0 (it asks before it sends).
 test('Stats review: "Is it safe?" gives the legal basis the README and the privacy page give, in every language', () => {
   const basis = 'your consent (GDPR art. 6(1)(a))';
   const sentence = `The legal basis is ${basis}: the app asks before it sends anything, you can change your answer any time in Settings > Send usage stats, and Delete my stats removes what was kept.`;
@@ -58,7 +58,7 @@ test('Stats review: "Is it safe?" gives the legal basis the README and the priva
   assert.ok(readme.includes(sentence), 'README > Telemetry');
   assert.ok(readFileSync(join(ROOT, 'docs', 'PRIVACY-AND-SECURITY.md'), 'utf8').includes(`**Legal basis:** ${basis}.`), 'docs/PRIVACY-AND-SECURITY.md');
   assert.ok(plain(read('is-it-safe/index.html')).includes(sentence), 'is-it-safe: the sentence of the README');
-  // package U: legitimate interest only for the update check's count, in its own part
+  // legitimate interest only for the update check's count, in its own part
   for (const f of ['README.md', 'docs/PRIVACY-AND-SECURITY.md']) assert.ok(!withoutUpdateCheck(readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n')).includes('legitimate interest'), `${f}: still says legitimate interest`);
   for (const l of LANGS) {
     const h = plain(withoutUpdateCheck(read(`${l}is-it-safe/index.html`)));
@@ -80,12 +80,12 @@ test('Stats review: no sentence is left from when the stats were required (READM
   assert.ok(llms.includes('Nothing is sent and no ID is made before you answer.'), 'llms.txt: as the README says it');
 });
 
-test('Final audit: "your home IP never reaches the server" only with protection on, in every language', () => {
+test('Site facts: "your home IP never reaches the server" only with protection on, in every language', () => {
   for (const l of LANGS) assert.ok(!/<li>[^<]{0,6}(Your home IP never reaches|Tu IP de casa nunca|Seu IP de casa nunca|Ваш домашний IP никогда)/i.test(read(`${l}cs2-ip-ban/index.html`)), `${l}cs2-ip-ban: the sentence has no condition`);
   assert.ok(plain(read('cs2-ip-ban/index.html')).includes('With protection on, your home IP never reaches the server'));
 });
 
-test('Final audit: the 404 page names Valve like every other page, in the four languages', () => {
+test('Site facts: the 404 page names Valve like every other page, in the four languages', () => {
   for (const l of LANGS) {
     const h = noCode(read(`${l}404.html`));
     assert.ok(h.includes('Valve'), `${l}404.html: no notice about Valve`);
@@ -93,7 +93,7 @@ test('Final audit: the 404 page names Valve like every other page, in the four l
   }
 });
 
-test('Final audit: the MIT notices of three.js and Lenis travel with the scripts the site serves', () => {
+test('Site facts: the MIT notices of three.js and Lenis travel with the scripts the site serves', () => {
   for (const f of ['assets/js/scenes.min.js', 'assets/guides/world.min.js', 'assets/js/lenis.min.js']) {
     const head = read(f).slice(0, 3000);
     assert.match(head, /^\/\*!/, `${f}: starts with a license comment`);
@@ -106,7 +106,7 @@ test('Final audit: the MIT notices of three.js and Lenis travel with the scripts
   assert.ok(existsSync(join(ROOT, 'tools', 'site-legal.mjs')), 'tools/site-legal.mjs puts the notices back after a build');
 });
 
-test('SEO measurement 15 Nov.: /copy-cs2-config/ answers "copy settings from one account to another"; it and the file location guide link each other', () => {
+test('SEO: /copy-cs2-config/ answers "copy settings from one account to another"; it and the file location guide link each other', () => {
   const h = read('copy-cs2-config/index.html');
   assert.equal(plain(h.match(/<title>([^<]*)<\/title>/)[1]), 'How to copy CS2 settings to another account (all of them)');
   const lead = plain(h.match(/<p class="lead">([\s\S]*?)<\/p>/)[1]);
@@ -119,7 +119,7 @@ test('SEO measurement 15 Nov.: /copy-cs2-config/ answers "copy settings from one
   assert.ok(article(read('cs2-config-file-location/index.html')).includes('<a href="../copy-cs2-config/">copy your config to another account</a>'));
 });
 
-test('SEO measurement 15 Nov.: the three newest guides are linked from the text of other guides and from the home, not only from the lists', () => {
+test('SEO: the three newest guides are linked from the text of other guides and from the home, not only from the lists', () => {
   for (const g of ['cs2-mobile-data', 'cs2-ping-test', 'cs2-config-file-location']) {
     const from = guides.filter((o) => o !== g && article(read(`${o}/index.html`)).includes(`href="../${g}/"`));
     assert.ok(from.length >= 3, `${g}: only ${from.length} guides link to it in their text (${from.join(', ')})`);
@@ -128,13 +128,13 @@ test('SEO measurement 15 Nov.: the three newest guides are linked from the text 
   for (const g of ['cs2-mobile-data', 'cs2-ping-test']) assert.ok(faq.includes(`href="${g}/"`), `home: no link to ${g} in its FAQ`);
 });
 
-test('SEO measurement 15 Nov.: the region guide names what people call a server picker and the tool most AIs list first, and has a Download button in its text', () => {
+test('SEO: the region guide names what people call a server picker and the tool AI answers list first, and has a Download button in its text', () => {
   const h = plain(read('cs2-region-picker/index.html'));
   for (const w of ['region changer', 'region selector', 'region blocker', 'region lock', 'Steam Route Tool']) assert.ok(h.includes(w), `cs2-region-picker: "${w}"`);
   assert.ok(/<a class="btn[^"]*"[^>]*href="https:\/\/github\.com\/Sepd0x\/pickroute\/releases\/latest\/download\/Pickroute\.exe"/.test(article(read('cs2-region-picker/index.html'))), 'no Download button in the text of the guide');
 });
 
-test('Final audit: the notices of the libraries are also served as a text file next to the scripts, the same as THIRD-PARTY-NOTICES', () => {
+test('Site facts: the notices of the libraries are also served as a text file next to the scripts, the same as THIRD-PARTY-NOTICES', () => {
   assert.equal(read('assets/THIRD-PARTY.txt').replace(/\r\n/g, '\n'), readFileSync(join(ROOT, 'THIRD-PARTY-NOTICES'), 'utf8').replace(/\r\n/g, '\n'));
 });
 

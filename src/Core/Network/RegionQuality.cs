@@ -1,7 +1,7 @@
 namespace SRT.Core;
 
 /// <summary>
-/// One region's connection test (Regions > Test the connection, 28 Nov): ICMP echoes to one of its relays, from the same local IP
+/// One region's connection test (Regions > Test the connection): ICMP echoes to one of its relays, from the same local IP
 /// as the page's ping. Average and jitter come from the answers only, jitter as games show it (the average change between two
 /// answers in a row, as <see cref="Quality.Measure"/>). Not the game's own ping: Valve's relays ping each other over their own UDP
 /// protocol, which isn't public.

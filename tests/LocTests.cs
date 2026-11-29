@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using SRT;
 using SRT.Core;
 
-// 11 nov.: a app em pt-BR, es, ru e tr (src/Loc.cs, src/Lang/*.json). O inglês é a chave.
+// A app em pt-BR, es, ru e tr (src/Loc.cs, src/Lang/*.json). O inglês é a chave.
 static class LocTests
 {
     public static void Run(Action<string, bool, string> check)

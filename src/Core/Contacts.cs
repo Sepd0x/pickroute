@@ -1,7 +1,7 @@
 namespace SRT.Core;
 
 /// <summary>
-/// Plan V (28 Nov.): every service the app itself talks to, what for and when, for Settings > Privacy > What the app contacts and
+/// Every service the app itself talks to, what for and when, for Settings > Privacy > What the app contacts and
 /// docs/TELEMETRY.md (the same list). A test (tests/ContatosVTests.cs) reads every address in the code and fails when one has no
 /// line here, or when a line names an address the code no longer has, as the docs/TELEMETRY.md test does with the fields.
 /// Links the app opens (GitHub issues, Leetify, csstats.gg, the release page) go through your browser, not the app: <see cref="BrowserOnly"/>.
@@ -10,14 +10,14 @@ public static class Contacts
 {
     /// <summary>
     /// The settings that decide whether a service is asked now. <paramref name="Following"/>: the phone features are on and a player is
-    /// followed on Servers, whose Steam profile is read every 2 minutes (second audit of 1.1.0, D15).
+    /// followed on Servers, whose Steam profile is read every 2 minutes.
     /// </summary>
     public sealed record State(bool CheckUpdates, bool CountUpdates, bool Stats, bool Phone, bool Accounts, bool Profiles, bool Following = false);
 
     /// <summary>
     /// One line: the addresses (none for Valve's relays and your servers, which come from lists), what for and when, and whether it is on
     /// now. <paramref name="Redirects"/>: where those addresses send the app on (a download, a picture's link), which the code never
-    /// writes out, so the test checks them against what the code accepts (second audit of 1.1.0, E10). "*." is any name under it.
+    /// writes out, so the test checks them against what the code accepts. "*." is any name under it.
     /// </summary>
     public sealed record Contact(string Name, string[] Hosts, string What, Func<State, bool> On, string[] Redirects = null)
     {

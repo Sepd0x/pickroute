@@ -97,7 +97,7 @@ public partial class MainWindow
         if (f == null)
         {
             f = NewFlag(p.Name);
-            f.Label = Loc.T("Followed");   // X6: the chip and Settings > Player flags show it as it is saved
+            f.Label = Loc.T("Followed");   // the chip and Settings > Player flags show it as it is saved
             f.Color = PlayerFlag.Colors[3];
         }
         SetFollow(f, !f.Follow);
@@ -135,7 +135,7 @@ public partial class MainWindow
         if (_followServer != null && f.SeenOn == _followServer.Key) HideFollowBar();
         SaveFlags();
         Toast(Loc.F("Flag removed from {0}.", f.Shown), true);
-        if (f.Follow) ShowContacts();   // audit 29 Nov. (S10): the last followed player gone, steamcommunity.com may be off now
+        if (f.Follow) ShowContacts();   // the last followed player gone, steamcommunity.com may be off now
     }
 
     /// <summary>Flag name, color and (optionally) the Steam profile. existing == null adds a new flag for that name.</summary>
@@ -245,7 +245,7 @@ public partial class MainWindow
     /// <summary>After each refresh: where each followed player is now (the profile's server first, then the name).</summary>
     async Task CheckFollowed()
     {
-        // Two refreshes at once saw the same player twice and started two joins (4 nov.): one check at a time.
+        // Two refreshes at once saw the same player twice and started two joins: one check at a time.
         if (_checkingFollowed) return;
         var followed = _flags.Where(f => f.Follow).ToList();
         if (followed.Count == 0) return;
@@ -287,7 +287,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Auto-join never starts on its own (4 nov.: "as soon as protection turned on it tried to join a server without me asking").
+    /// Auto-join never starts on its own ("as soon as protection turned on it tried to join a server without me asking").
     /// It only offers the join, and only when the player you follow moved while CS2 is open; otherwise the bar and a toast say it.
     /// </summary>
     public static bool FollowAutoJoins(bool autoJoinOn, bool moved, bool cs2Running) => autoJoinOn && moved && cs2Running;

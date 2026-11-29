@@ -1,4 +1,4 @@
-// Beta.12 (6 nov. 2026, publish/untangle-2026-11-06): without Chrome, tools/shots.mjs left the old social card and the manifest
+// Beta.12: without Chrome, tools/shots.mjs left the old social card and the manifest
 // said it was current. The manifest now records which Status piece the card was rendered from (tests/DesignSyncTests.cs checks it).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ test('shots: the social card shows the new Status only when it was just rendered
   assert.equal(socialFrom({}, false, 'bbb'), null, 'never recorded and not rendered: not known, never the new one');
 });
 
-// 26 nov.: the dashboard's Settings and Accounts came out cut at 1534 px (the screen's MaxWindowTrackSize, two monitors) and the
+// The dashboard's Settings and Accounts once came out cut at 1534 px (the screen's MaxWindowTrackSize, two monitors) and the
 // run said nothing. The demo's --mapa writes <page>.left.txt (pixels that still scroll); shots.mjs stops unless it is 0.
 test('shots: a dashboard capture that is not the whole page stops the run', () => {
   const dir = mkdtempSync(join(tmpdir(), 'shots-'));

@@ -1,6 +1,6 @@
-// 28 Nov. 2026 (plan G4 of publish/plano-28nov): the app (1.1.0) sends tr_<band> once per install, the minutes from its first start
+// The app (1.1.0) sends tr_<band> once per install, the minutes from its first start
 // to its first region rule, in bands like tp_ (the time to Protected). The Worker takes only the five bands, reads them per install
-// with the first days of each new install, adds them up on the Dados page and says them on the owner's page next to the day of the
+// with the first days of each new install, adds them up on the Dados page and says them on the dashboard page next to the day of the
 // first regions. An install from before sends none: nothing changes for it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -53,7 +53,7 @@ test('tr_: the Dados page adds the bands up, installs not sessions', async () =>
   assert.deepEqual(S.activation.regions_when, [3, 1, 0], 'the day of the first regions is as before (install 4 too)');
 });
 
-test('tr_: the brief and the owner page say it next to the day, only from the installs that send it', async () => {
+test('tr_: the brief and the dashboard page say it next to the day, only from the installs that send it', async () => {
   const B = await briefOf(world(), { now: NOW });
   const R = B.funnel.activation.regions;
   assert.equal(R.n, 4);

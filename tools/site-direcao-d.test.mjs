@@ -1,6 +1,6 @@
-// Direction D (26 Nov. 2026): the home keeps its story in scroll with the 3D, and on a phone the lists of equals after it
+// The home keeps its story in scroll with the 3D, and on a phone the lists of equals after it
 // swipe sideways, the VPN table reads one row at a time with both answers, the footer's lists open in place and "Send the link to
-// my PC" waits at the bottom from the app to the guides (after a designer's and a critic's review the same night). On a PC
+// my PC" waits at the bottom from the app to the guides. On a PC
 // nothing of this shows. node --test tools/site-direcao-d.test.mjs
 // Needs Playwright (PLAYWRIGHT=<folder>, the repo or the global npm); without it the browser tests are skipped, never passed.
 import { test, before, after } from 'node:test';
@@ -22,9 +22,9 @@ const PC = { viewport: { width: 1440, height: 900 } };
 
 let browser = null, server = null, origin = '', why = '';
 before(async () => {
-  const where = [process.env.PLAYWRIGHT, ROOT, 'C:/dev/puredeploy-site-v2'];
+  const where = [process.env.PLAYWRIGHT, ROOT];
   const g = spawnSync('npm root -g', { encoding: 'utf8', shell: true });
-  if (g.status === 0 && g.stdout.trim()) where.push(g.stdout.trim());
+  if (g.status === 0 && g.stdout.trim()) where.push(g.stdout.trim(), join(g.stdout.trim(), '@playwright', 'cli'));
   let chromium = null;
   for (const w of where.filter(Boolean)) {
     try { const m = await import(pathToFileURL(createRequire(join(resolve(w), 'x.js')).resolve('playwright')).href); chromium = m.chromium || m.default.chromium; break; } catch { /* not there */ }
@@ -96,7 +96,7 @@ test('D: on a phone the footer\'s lists open in place, and "Send the link to my 
   const mid = await page.evaluate(() => { const r = document.querySelector('.wordmark .wm-base').getBoundingClientRect(), w = document.querySelector('.wordmark svg').getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - (w.left + w.right) / 2); });
   assert.ok(mid < 4, `the footer's name is ${Math.round(mid)} px off the middle`);
   assert.equal(await fold.count(), 3, 'three footer lists with a button');
-  // the footer's own lists (since 28 Nov. 2026 the Guides list holds a list per group)
+  // the footer's own lists (the Guides list holds a list per group)
   assert.equal(await page.locator('footer nav.fold > ul:visible').count(), 0, 'a footer list is open before a tap');
   await fold.nth(1).click();
   assert.equal(await page.locator('footer nav.fold > ul:visible').count(), 1);
@@ -125,7 +125,7 @@ test('D: a guide\'s footer folds on a phone too, and not on a PC', async (t) => 
   assert.equal(await pc.locator('footer nav.fold').count(), 0);
 });
 
-// 27 Nov. 2026, the phone made clean (the owner on his S21: cards of different heights, text squeezed into small boxes, things
+// The phone made clean (on a real Android phone: cards of different heights, text squeezed into small boxes, things
 // cut or floating in the app tour, the 01s, the borders, the language notice, the guides). Measured on a 390 and a 360 px phone.
 for (const [w, h] of [[390, 844], [360, 800]]) {
   test(`Clean phone (${w} px): the cards of a shelf are one height, one corner, one border, and the next shows only its empty edge`, async (t) => {
@@ -168,7 +168,7 @@ test('Clean phone: the app tour shows only the marked part of the real window, w
         document.querySelector('.tour-next').click(); await wait();
       }
     }
-    // the captures since 27 Nov. at night have the sidebar to 8.4 % of the width (104 of 1240; 13.6 % before): a mark there points at the old app
+    // the captures of the new app have the sidebar to 8.4 % of the width (104 of 1240; 13.6 % before): a mark there points at the old app
     for (const mk of document.querySelectorAll('.marks .mk')) { const x = parseFloat(mk.style.getPropertyValue('--x')); if (x < 8.4) out.push(`${mk.dataset.pg} mark at x ${x}% is on the sidebar`); }
     return out;
   });
@@ -205,7 +205,7 @@ test('Clean phone: every guide has the picture of its 3D band, shown under the l
 });
 
 
-// 27 Nov. 2026, the 404 and the four other languages on a phone; the lists made one; the guides' and the 404's header with
+// The 404 and the four other languages on a phone; the lists made one; the guides' and the 404's header with
 // the home's menu; the page's address that broke in the middle of a name. Measured at 360 px (the narrowest phone).
 const NARROW = { ...PHONE, viewport: { width: 360, height: 800 } };
 for (const lang of ['', 'ru/', 'tr/']) {
@@ -308,7 +308,7 @@ test('Phone, every language: on the home, the 404 and two guides no text runs pa
   assert.deepEqual(bad, []);
 });
 
-// 27 Nov. 2026: Google's live test ("Something went wrong") failed for months on every page with the 3D world and worked on
+// Google's live test ("Something went wrong") failed for months on every page with the 3D world and worked on
 // the plain root page and on llms.txt. Crawlers now get the page without the world and without the loading screen: the same
 // words and the poster. A person's browser still loads the world.
 test('Crawlers: Googlebot and the AI crawlers get no 3D world and no loading screen, on the home, a guide and the 404; a person still gets the world', async (t) => {

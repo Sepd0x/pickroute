@@ -1,9 +1,9 @@
-# The automatic test run on a real PC (publish/plano-1-0-0/20-testes-automaticos.md, plan of 28 Nov., steps 3b and 3d): the code,
+# The automatic test run on a real PC: the code,
 # the exe, the admin tests and the real app driven by UI Automation. One UAC prompt. Everything goes to the output folder
 # (relatorio.md, relatorio.html, capturas/, logs/, the exe).
-#   powershell -ExecutionPolicy Bypass -File tools\teste-real.ps1             3b: phases 0 to 3 and what is new in 1.1.0
+#   powershell -ExecutionPolicy Bypass -File tools\teste-real.ps1             phases 0 to 3 and what is new in 1.1.0
 #   powershell -ExecutionPolicy Bypass -File tools\teste-real.ps1 -SoCodigo   phases 0 and 1 only, no UAC
-#   powershell -ExecutionPolicy Bypass -File teste-real.ps1 -Jogo             3d, on the PC that plays CS2: run from a folder with the
+#   powershell -ExecutionPolicy Bypass -File teste-real.ps1 -Jogo             on the PC that plays CS2: run from a folder with the
 #                                          final Pickroute.exe next to this file (no repo there); asks before each step done by hand and
 #                                          ends with a zip of the results next to this file
 # Output: publish/testes-auto/<date>/ in the repo, or resultados-<date>/ next to this file without the repo.
@@ -114,8 +114,8 @@ public static class W32 {
     }
     return r.ToArray();
   }
-  // The notification area menu is Windows' own popup menu (#32768): UI Automation finds the window but none of its lines (seen on
-  // 29 Nov, the reason the tray steps failed in both rounds), so the lines are read from the menu itself (MN_GETHMENU)
+  // The notification area menu is Windows' own popup menu (#32768): UI Automation finds the window but none of its lines (the
+  // reason the tray steps used to fail), so the lines are read from the menu itself (MN_GETHMENU)
   [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] static extern int GetMenuItemCount(IntPtr m);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetMenuString(IntPtr m, uint i, System.Text.StringBuilder s, int n, uint f);
@@ -221,7 +221,7 @@ function Shot-Screen([string]$name) {
   } catch { return '' }
 }
 
-# A step only a person can do (-Jogo): said in the console, with a beep, and what he answers written down
+# A step only a person can do (-Jogo): said in the console, with a beep, and the answer written down
 function Ask([string]$text, [switch]$YesNo) {
   $c = [W32]::GetConsoleWindow(); if ($c -ne [IntPtr]::Zero) { [W32]::keybd_event(0x87, 0, 0, [UIntPtr]::Zero); [W32]::keybd_event(0x87, 0, 2, [UIntPtr]::Zero); [void][W32]::SetForegroundWindow($c) }
   try { [console]::Beep(880, 250) } catch {}
@@ -334,7 +334,7 @@ function Edit-Settings([hashtable]$set) {
 }
 function Read-Settings { $f = Join-Path $DataDir 'settings.json'; if (Test-Path $f) { [IO.File]::ReadAllText($f, [Text.Encoding]::UTF8) | ConvertFrom-Json } }
 
-# --restore of the test copy (audit 26 Nov 2026, S2): it ends on a window that waits for a click, so the script waits for the rules
+# --restore of the test copy: it ends on a window that waits for a click, so the script waits for the rules
 # to go (up to 60 s) and then closes that copy itself; before, it waited 2 minutes and left the last one open as admin.
 function Restore-Test([int]$before) {
   $r = Start-Process -FilePath (Join-Path $AppDir 'CS2IPChanger.exe') -ArgumentList '--restore' -PassThru -WindowStyle Hidden
@@ -345,7 +345,7 @@ function Restore-Test([int]$before) {
   Rules
 }
 
-# Start with Windows of the real install (S4): --restore of the test copy takes the task "CS2 IP Changer" off whatever exe it
+# Start with Windows of the real install: --restore of the test copy takes the task "CS2 IP Changer" off whatever exe it
 # starts, so its XML is kept before phase 3 and put back after it (also when the test copy pointed it at itself)
 $TaskName = 'CS2 IP Changer'
 function Save-Task { $x = & schtasks /Query /TN $TaskName /XML 2>$null; if ($LASTEXITCODE -eq 0 -and $x) { $f = Join-Path $Out 'tarefa-arranque.xml'; [IO.File]::WriteAllText($f, ($x -join "`r`n"), [Text.Encoding]::Unicode); $f } }
@@ -407,7 +407,7 @@ function Test-Closest3([string]$via) {
   Note '3 App' "Closest 3 depois do teste $via" $estado "$st / $r / $(Cut $line 120)" (Shot $script:Win "closest3-$via")
 }
 
-# Leaving the page half way stops the test (audit 28 Nov. 6, StopRegionTests)
+# Leaving the page half way stops the test (StopRegionTests)
 function Test-LeaveMidway {
   $b = Wait-RegionsReady
   if (-not $b) { Note '3 App' 'Test the connection: sair da pagina a meio' 'FALHA' 'o botao nao ficou ativo'; return }
@@ -419,7 +419,7 @@ function Test-LeaveMidway {
   Note '3 App' 'Test the connection: sair da pagina a meio para o teste' (Ok ([bool]$running -and [bool]$line -and $after -eq 'Test the connection')) ((Cut $line) + " / botao ao voltar: $after")
 }
 
-# Regions > Copy diagnostics: on the clipboard with no IP and no Windows user name (plan V, D11)
+# Regions > Copy diagnostics: on the clipboard with no IP and no Windows user name
 function Test-Diagnostics {
   Page 'NavRegions'
   # the button is in the fold under the regions' warning line
@@ -455,7 +455,7 @@ function Test-Privacy {
   }
 }
 
-# ---------- the notification area menu (1.1.0, plan E): Windows' own popup menu on the hidden window "CS2IPChangerTray" ----------
+# ---------- the notification area menu (1.1.0): Windows' own popup menu on the hidden window "CS2IPChangerTray" ----------
 function Tray-Menu {
   $pids = @((Ours) | ForEach-Object { $_.Id })
   try { @($AE::RootElement.FindAll($TS::Children, (Cond $AE::ClassNameProperty '#32768'))) | Where-Object { $pids -contains $_.Current.ProcessId } | Select-Object -First 1 } catch { $null }
@@ -557,7 +557,7 @@ function Test-Tray {
   if (-not $wasOn -and $script:Win) { Page 'NavSettings'; [void](Press (ById $script:Win 'CloseToTrayBox')) }
 }
 
-# ---------- Pick my regions in a new data folder (1.1.0, plan F1) ----------
+# ---------- Pick my regions in a new data folder (1.1.0) ----------
 function Test-PickMyRegions {
   if ((Ours).Count -gt 0) { [void](Close-App 'Turn off and close') }
   New-DataFolder $null 'antes-pick'
@@ -588,7 +588,7 @@ function Test-PickMyRegions {
   Test-Pages
 }
 
-# Settings > Pages (plan F2): each part off and on again, at once, in the same process
+# Settings > Pages: each part off and on again, at once, in the same process
 function Test-Pages {
   Page 'NavSettings'
   $pid0 = @((Ours) | ForEach-Object { $_.Id }) -join ','
@@ -607,7 +607,7 @@ function Test-Pages {
   Note '3 App' 'Settings > Pages: a mesma janela do principio ao fim' (Ok ($pid0 -eq $pid1)) "processos $pid0 > $pid1"
 }
 
-# ---------- the update check (1.1.0, plan U): a local Worker (wrangler dev), then the Worker down: GitHub ----------
+# ---------- the update check (1.1.0): a local Worker (wrangler dev), then the Worker down: GitHub ----------
 # SRT_UPDATE_URL only counts in a dev build (Debug or PRIVADO, Updater.WorkerInUse), so this needs the exe of this checkout.
 $WorkerPort = 8799
 function Worker-Start {
@@ -668,13 +668,13 @@ function Test-Update {
   } else { Note '3 App' 'Atualizacoes: Worker em baixo' 'FALHA' 'a janela nao abriu' }
 }
 
-# ---------- the PC that plays CS2 (-Jogo, step 3d): his data, his two accounts, the ban, Change IP, the switch and the rejoin ----------
+# ---------- the PC that plays CS2 (-Jogo): its real data, two accounts, the ban, Change IP, the switch and the rejoin ----------
 function Phase-Jogo {
   $real = Join-Path $env:ProgramFiles 'CS2 IP Changer\SRT_Dados'
   if (-not (Test-Path (Join-Path $real 'settings.json'))) { Note '4 Jogo' 'Dados da instalacao real' 'FALHA' "nao ha $real\settings.json"; return }
   if ((Ours).Count -gt 0) { [void](Close-App 'Turn off and close') }
   New-DataFolder $real 'antes-jogo'
-  # a copy: Configs off (nothing copied between his accounts), names hidden in the captures, the X closes, no protection by itself
+  # a copy: Configs off (nothing copied between the accounts), names hidden in the captures, the X closes, no protection by itself
   try { Edit-Settings @{ PartConfigs = $false; StreamerMode = $true; CloseToTray = $false; ProtectOnStart = $false } }
   catch { Note '4 Jogo' 'Copia dos dados dele' 'FALHA' ('o settings.json nao se deixou mudar, o passo parou: ' + $_.Exception.Message); return }
   Note '4 Jogo' 'Copia dos dados dele' 'OK' "de $real, com Configs desligado e os nomes escondidos (so nesta copia)"
@@ -722,7 +722,7 @@ function Phase-App([string]$exe) {
   New-DataFolder $null 'anterior'
   Copy-Item $exe (Join-Path $AppDir 'CS2IPChanger.exe') -Force
   $mine = Join-Path $env:ProgramFiles 'CS2 IP Changer\SRT_Dados\servers.json'
-  if (Test-Path $mine) { New-Item -ItemType Directory -Force -Path $DataDir | Out-Null; Copy-Item $mine $DataDir }   # his server list, a copy
+  if (Test-Path $mine) { New-Item -ItemType Directory -Force -Path $DataDir | Out-Null; Copy-Item $mine $DataDir }   # the real server list, a copy
   $rulesBefore = Rules
   $taskFile = Save-Task
   $script:T0 = Get-Date
@@ -829,10 +829,10 @@ function Phase-App([string]$exe) {
     foreach ($p in (Ours)) { try { $p.Kill() } catch {} }
     Save-Log 'fim'
     $end = Restore-Test $rulesBefore
-    foreach ($p in (Ours)) { try { $p.Kill() } catch {} }   # S2: never a copy of the app left open
+    foreach ($p in (Ours)) { try { $p.Kill() } catch {} }   # never a copy of the app left open
     Note '3 App' 'Fim: --restore e Firewall sem regras da app' (Ok ($end -le $rulesBefore)) "regras da app: $end (antes do teste: $rulesBefore)"
     Put-Task $taskFile
-    # S4: the regions rule of the real install also went with --restore; the installed app puts it back when it opens
+    # the regions rule of the real install also went with --restore; the installed app puts it back when it opens
     Note '3 App' 'Fim: regioes da instalacao real' 'VER' 'abre a app instalada uma vez antes de jogar: ela repoe o bloqueio de regioes que o --restore do teste tirou'
   }
 }
@@ -873,7 +873,7 @@ function Report {
   Write-Host "`nRelatorio: $(Join-Path $Out 'relatorio.md')  ($sum)"
 }
 
-# The results in one zip to bring back (-Jogo, or without the repo): everything but the exe, which he already has
+# The results in one zip to bring back (-Jogo, or without the repo): everything but the exe, which is already there
 function Pack {
   $zip = "$Out.zip"
   $items = @(Get-ChildItem -LiteralPath $Out | Where-Object { $_.Name -ne 'exe' -and $_.Name -ne 'worker-local' } | ForEach-Object { $_.FullName })

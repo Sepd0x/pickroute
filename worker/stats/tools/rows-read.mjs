@@ -2,10 +2,10 @@
 // Cloudflare) loaded from a backup of the production database (npx wrangler d1 export cs2ipc-stats --remote --output ...).
 // Nothing leaves the PC. From worker/stats:
 //   node tools/rows-read.mjs <backup.sql> [--indexes] [--now=2026-11-12T22:00:00Z]
-// --indexes applies migrations/*.sql first (production has them since 12 Nov. 2026, 17:22 UTC).
+// --indexes applies migrations/*.sql first (production has them; the backup below is from before).
 // Miniflare comes from the global wrangler (npm i -g wrangler) or MINIFLARE=<path to miniflare's dist/src/index.js>.
 // test/rows-read.test.mjs uses the same functions to fail when a load reads too much again.
-// Since 15 Nov. 2026 it also writes the days that have ended (src/roll.js) and reads the loads again; --stretch=k copies the data
+// It also writes the days that have ended (src/roll.js) and reads the loads again; --stretch=k copies the data
 // k times further back first, to see how the reads grow with the days.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -15,7 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const HERE = fileURLToPath(new URL('..', import.meta.url));
 export const ALL = { version: 'all', country: 'all', mode: 'all', link: 'all' };
-// The backup of 12 Nov. 2026 (before the indexes), in publish/ of the main checkout (outside git: it has install IDs)
+// The backup measured (taken before the indexes), in publish/ of the main checkout (outside git: it has install IDs)
 export const BACKUP_NAME = 'backup-d1-2026-11-12-antes-indices.sql';
 
 /** The backup to measure with: D1_BACKUP, else publish/<BACKUP_NAME> of this checkout or of the main one (from a worktree). */
@@ -141,7 +141,7 @@ async function main() {
     await dash.sampleLive(d, { now: NOW });
     await d.prepare("SELECT 1 AS y FROM gh_daily WHERE day = ? AND kind = 'repo' LIMIT 1").bind(new Date(NOW).toISOString().slice(0, 10)).first();
   });
-  // 15 Nov. 2026 (audit F-01, src/roll.js): the same loads once the days that have ended are written (what the dashboard does after a
+  // src/roll.js: the same loads once the days that have ended are written (what the dashboard does after a
   // few runs of its cron), with the memo emptied. --stretch=k copies the data k times further back first (more days, same users a day).
   const sx = args.find((a) => a.startsWith('--stretch='));
   if (sx) console.log(`\nthe data copied ${sx.slice(10)} times further back: ${await stretch(db, Number(sx.slice(10)))} days`);

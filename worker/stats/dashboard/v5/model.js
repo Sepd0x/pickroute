@@ -1,8 +1,8 @@
-// Dashboard v5 (5 nov. 2026), a página do dono: o que se vê num relance, em frases simples. Este ficheiro só faz contas e
+// Dashboard v5, a página principal: o que se vê num relance, em frases simples. Este ficheiro só faz contas e
 // escreve frases a partir do /api/brief, do /api/github e do /api/live (os mesmos números que o agente lê); quem desenha é o
 // home.js. Sem jargão: nada de "instalação-dia", fusos, coortes ou regras. O detalhe exato fica em /data.
 // É um módulo ES: o browser carrega-o pelo home.js e os testes do Worker importam-no tal como está.
-// Críticos (publish/auditoria-2026-11-04/dashboard-v5/criticos/): no máximo 3 frases, o dia de hoje fora do gráfico (ainda a
+// Regras: no máximo 3 frases, o dia de hoje fora do gráfico (ainda a
 // meio, parecia uma queda), cada cartão com um só período, "sem dados" dito por extenso e nunca um 0 quando os dados pararam.
 
 const NF = new Intl.NumberFormat('pt-PT');
@@ -16,7 +16,7 @@ export const num = (v) => (v == null ? '—' : NF.format(Math.round(v)));
 /** "2026-10-31" -> "31 out." */
 export const dayPt = (d) => { const [, m, x] = String(d).split('-'); return `${+x} ${MES[+m - 1]}`; };
 const pct = (x) => `${Math.round(100 * x)}%`;
-/** "v0.1.0-beta.15" -> "beta.15", "v1.0.0" -> "1.0.0" (27 nov.: a 1.0.0 dizia "a v1.0.0"). */
+/** "v0.1.0-beta.15" -> "beta.15", "v1.0.0" -> "1.0.0" (sem isto a 1.0.0 dizia "a v1.0.0"). */
 export const relName = (t) => String(t).replace(/^v/, '').replace(/^0\.1\.0-/, '');
 const plural = (n, a, b) => `${num(n)} ${n === 1 ? a : b}`;
 /** Minutos em texto: "40 min", "16 horas", "3 dias". */
@@ -45,7 +45,7 @@ export function weeks(list) {
   return { d7: a.some((x) => x != null) ? sum(a) : null, prev7: b.length === 7 && b.some((x) => x != null) ? sum(b) : null };
 }
 
-// 27 Nov. 2026: "" (and the brief's "direct") is a visit with no referrer: someone who typed or pasted the address, an app that
+// "" (and the brief's "direct") is a visit with no referrer: someone who typed or pasted the address, an app that
 // sends none, and every move from one page of the site to another (the site sends its own host as "", index.js siteHit). So it
 // is not "direct": it says both. The search engines and networks the stats have seen get their names.
 export const NO_REF = 'Sem link de origem';
@@ -59,7 +59,7 @@ export const hostName = (h) => {
   return HOSTS[x] || (/^google\.[a-z.]+$/.test(x) ? 'Google' : /^ref:/.test(x) ? `Link marcado: ${x.slice(4)}` : x);
 };
 
-// 27 Nov. 2026: the site's pages by name (tools/site-pages.mjs; the same list as the stats Worker's SITE_PAGES) and their language
+// The site's pages by name (tools/site-pages.mjs; the same list as the stats Worker's SITE_PAGES) and their language
 const PAGE = { '/': 'Página inicial', '/cs2-region-picker/': 'Guia: escolher a região no CS2', '/cs2-server-picker-comparison/': 'Guia: server pickers comparados', '/cs2-server-picker-not-working/': 'Guia: server picker não funciona',
   '/dota-2-deadlock-region-picker/': 'Guia: regiões no Dota 2 e Deadlock', '/cs2-ip-ban/': 'Guia: ban de IP no CS2', '/change-ip-with-phone/': 'Guia: mudar o IP com o telemóvel',
   '/copy-cs2-config/': 'Guia: copiar a config do CS2', '/cs2-iphone-hotspot/': 'Guia: hotspot do iPhone', '/cs2-mobile-data/': 'Guia: CS2 com dados móveis',
@@ -77,12 +77,12 @@ try { REGION = new Intl.DisplayNames(['pt-PT'], { type: 'region' }); } catch { /
 /** "TR" -> "Turquia"; "?" -> "Desconhecido". */
 export const countryName = (c) => (!c || c === '?' ? 'Desconhecido' : (() => { try { return REGION ? REGION.of(c) : c; } catch { return c; } })());
 
-// Two doors (Nov. 2026): the phone (phone_seen, protected) and the Regions page (regions). "played" is people who played a match by
+// Two doors: the phone (phone_seen, protected) and the Regions page (regions). "played" is people who played a match by
 // either door; the card "Partidas jogadas" counts matches, so the two never share a name.
 const STEP = { first_start: 'Abriram a app', phone_seen: 'Ligaram o telemóvel', protected: 'Ligaram a proteção', regions: 'Escolheram regiões', played: 'Pessoas que jogaram uma partida', first_match: 'Pessoas que jogaram uma partida' };
 
 /**
- * Tudo o que a página do dono mostra, já em números e frases. B = /api/brief, G = /api/github (ou null), L = /api/live (ou null).
+ * Tudo o que a página principal mostra, já em números e frases. B = /api/brief, G = /api/github (ou null), L = /api/live (ou null).
  * Nunca inventa: o que não tem fonte fica null e a página diz "sem dados" ou esconde o bloco.
  */
 export function buildHome({ B, G = null, L = null }) {
@@ -154,7 +154,7 @@ export function buildHome({ B, G = null, L = null }) {
   if (errs.length) cand.push({ p: 0, tone: 'bad', link: '/data#qualidade', text: `${errs.length === 1 ? 'Apareceu um erro novo' : `Apareceram ${num(errs.length)} erros novos`} na app${errs.some((a) => /1\.º dia/.test(a.text_pt || '')) ? `, ${errs.length === 1 ? 'que afeta' : 'que afetam'} quem a abre pela primeira vez` : ''}.` });
   const cf = K.crash_free_sessions_7d;
   if (cf && cf.den >= 20 && cf.value < 0.95) cand.push({ p: 1, tone: 'bad', link: '/data#qualidade', text: `A app fechou sozinha em ${pct(1 - cf.value)} das vezes que foi usada esta semana.` });
-  // Só se o GitHub disser 0 nas duas fontes (a resposta pública e os retratos diários): a 4 nov. a pública dizia 0 e os retratos 2
+  // Só se o GitHub disser 0 nas duas fontes (a resposta pública e os retratos diários): já houve a pública a dizer 0 e os retratos 2
   const byRel = (G && G.history && G.history.byRelease) || {};
   const rel = AN.find((a) => /^release_no_downloads:/.test(a.id) && !(byRel[a.id.split(':')[1]] || []).some((x) => x && x.n > 0));
   if (rel) cand.push({ p: 2, tone: 'warn', text: `A ${relName(rel.id.split(':')[1])} ainda não tem downloads. Vê se o botão de download do site leva a esta versão.` });
@@ -191,11 +191,11 @@ export function buildHome({ B, G = null, L = null }) {
       journey = { base: st[0].n, steps: steps.map((x) => ({ id: x.id, label: STEP[x.id] || x.id, n: x.n, share: x.n / st[0].n })),
         // What the first start's question got (null until an install sends it)
         doors: dr && dr.measured && dr.shown > 0 ? `Na pergunta do primeiro arranque: ${plural(dr.shown, 'pessoa viu', 'pessoas viram')}; ${num(dr.regions)} escolheram as regiões, ${num(dr.phone)} o telemóvel, ${num(dr.tour)} a visita e ${num(dr.later)} ficaram para depois.` : null,
-        // Beta.13 (the owner: "os dados estão confusos"): the running week has today in it, so it is not the cards' "últimos 7 dias"
+        // Beta.13: the running week has today in it, so it is not the cards' "últimos 7 dias"
         // (the 7 complete days); its dates are said, so 1 new on the cards and 2 here don't read as a contradiction
         text: closed ? `${plural(st[0].n, 'pessoa instalou', 'pessoas instalaram')} a app entre ${dayPt(w[0])} e ${dayPt(w[1])} Na primeira semana de uso:`
           : `${plural(st[0].n, 'pessoa instalou', 'pessoas instalaram')} a app de ${dayPt(w[0])} até hoje, ainda a meio da primeira semana. Até agora:` };
-      // 27 Nov. 2026: the two doors side by side, each with its own steps (the same numbers as steps, grouped). Before, the phone's
+      // The two doors side by side, each with its own steps (the same numbers as steps, grouped). Before, the phone's
       // steps came first, so "0 de 19 ligaram o telemóvel" read as the app failing when 15 of 19 had picked regions.
       const stepN = (id) => { const x = st.find((s) => s.id === id); return x ? x.n : null; };
       const regMatch = act.regions ? (closed ? act.regions.match : act.regions.running_match) : null;
@@ -207,12 +207,12 @@ export function buildHome({ B, G = null, L = null }) {
         { id: 'phone', title: 'Pelo telemóvel', rows: [row('Ligaram o telemóvel', stepN('phone_seen')), row('Ligaram a proteção', stepN('protected')), row('e jogaram uma partida', stepN('first_match'))] },
       ];
       journey.end = [...(activated != null ? [row('Usaram uma das portas', activated)] : []), ...(played != null ? [row(STEP.played, played)] : [])];
-      // 28 Nov. 2026 (package I): when the people who picked regions did it, in days (the counters are kept by day, not by hour)
+      // When the people who picked regions did it, in days (the counters are kept by day, not by hour)
       const rw = act.regions ? (closed ? act.regions.when : act.regions.running_when) : null;
       if (Array.isArray(rw) && reg) journey.regionsWhen = reg === 1
         ? `Quem escolheu regiões fê-lo ${rw[0] ? 'no dia em que instalou' : rw[1] ? 'no dia seguinte' : 'entre o 2.º e o 6.º dia'} (contado em dias).`
         : `Das ${num(reg)} pessoas que escolheram regiões, ${num(rw[0])} fizeram-no no dia em que instalaram, ${num(rw[1])} no dia seguinte e ${num(rw[2])} entre o 2.º e o 6.º dia (contado em dias).`;
-      // 1.1.0 (plan G4): the same in minutes, from the installs that send it (tr_, once, from the first start to the first region rule)
+      // 1.1.0: the same in minutes, from the installs that send it (tr_, once, from the first start to the first region rule)
       const rm = act.regions ? (closed ? act.regions.minutes : act.regions.running_minutes) : null;
       const rmN = Array.isArray(rm) ? rm.reduce((s, x) => s + (x || 0), 0) : 0;
       if (rmN) {
@@ -233,7 +233,7 @@ export function buildHome({ B, G = null, L = null }) {
     }
   }
 
-  // ---------------- o caminho todo, do site a voltar (27 nov.: "mais utilizadores": onde se perde gente). Três blocos com bases
+  // ---------------- o caminho todo, do site a voltar (onde se perde gente). Três blocos com bases
   // diferentes, nunca somados nem divididos entre si: o site e o GitHub não sabem quem instala (sem ID, por escolha).
   const ret = (k) => { const r = K[k]; return r && r.den ? { n: r.num, of: r.den, share: r.value } : null; };
   const d1 = ret('retention_d1'), d7r = ret('retention_d7'), d30 = ret('retention_d30');
@@ -246,7 +246,7 @@ export function buildHome({ B, G = null, L = null }) {
   if (journey) path.after = { text: journey.text.replace(/ Na primeira semana de uso:| Até agora:/, ''), base: journey.base,
     steps: [journey.opened, ...journey.end].filter((x) => x && x.n != null) };
   if (d1 || d7r || d30) path.back = [...(d1 ? [{ label: 'Voltaram no dia seguinte', ...d1 }] : []), ...(d7r ? [{ label: 'Voltaram na segunda semana', ...d7r }] : []),
-    // 28 Nov. 2026 (package I): a month on (day 30 to 36), of the installs of 37 to 59 days ago: its own base, said under it
+    // A month on (day 30 to 36), of the installs of 37 to 59 days ago: its own base, said under it
     ...(d30 ? [{ label: 'Voltaram passado um mês', ...d30, note: 'dias 30 a 36; instalaram há 37 a 59 dias' }] : [])];
   // One plain sentence per block, only with enough people to mean something
   path.lines = [];
@@ -272,7 +272,7 @@ export function buildHome({ B, G = null, L = null }) {
   const countries = C7 && ctot ? C7.slice(0, 6).map((x) => ({ name: countryName(x.country), n: x.n, share: x.n / ctot })) : null;
 
   // ---------------- como chegam (contagens dos últimos 7 dias; o site não sabe quem instala, por isso não se ligam entre si)
-  // Beta.13 (the owner's 3.png: 33 visits, 0 clicks, 6 downloads): two groups, never one funnel. The downloads come from every
+  // Beta.13 (33 visits, 0 clicks and 6 downloads read as one funnel): two groups, never one funnel. The downloads come from every
   // origin (the README, GitHub itself, the app updating itself), so they can be more than the site's clicks
   const upd = dl.app_updates_d7 || 0;
   const arrive = [
@@ -306,7 +306,7 @@ export function buildHome({ B, G = null, L = null }) {
     .concat((G && Array.isArray(G.annotations) ? G.annotations : []).filter((a) => a.kind !== 'release').map((a) => ({ date: a.date, kind: a.kind, label: a.label })))
     .filter((m) => m.date && days.includes(m.date));
 
-  // ---------------- a app a funcionar (28 nov., pacote I): as sessões sem crash dos 7 dias completos, sempre à vista (antes só
+  // ---------------- a app a funcionar: as sessões sem crash dos 7 dias completos, sempre à vista (antes só
   // numa frase do topo, e só quando entrava nas 3)
   const quality = cf && cf.den ? { crashFree: { value: cf.value, sessions: cf.den, crashes: cf.den - cf.num },
     text: cf.den - cf.num ? `A app fechou sozinha ${plural(cf.den - cf.num, 'vez', 'vezes')} em ${plural(cf.den, 'sessão', 'sessões')}.` : `Nenhum crash em ${plural(cf.den, 'sessão', 'sessões')}.` } : null;
@@ -318,7 +318,7 @@ export function buildHome({ B, G = null, L = null }) {
 }
 
 /**
- * 28 nov. (pacote U): o contado e o estimado, separados. O contado: as procuras de atualizações por dia (só a 1.1.0 ou mais nova, sem ID),
+ * 1.1.0: o contado e o estimado, separados. O contado: as procuras de atualizações por dia (só a 1.1.0 ou mais nova, sem ID),
  * o ao vivo e as instalações com estatísticas, os downloads do GitHub por versão. O estimado, com a conta à vista: todos = com
  * estatísticas ÷ "parte que manda estatísticas" (a dos 14 dias completos antes de hoje). Null quando o servidor ainda não manda o bloco.
  */
@@ -330,7 +330,7 @@ export function counting(C, today, L = null) {
   const I = C.counted.installs_with_stats || {}, E = C.estimated, S = E.stats_share_14d || {};
   const liveNow = L && L.now != null ? L.now : C.counted.live_with_stats ? C.counted.live_with_stats.value : null;
   const share = S.value != null && S.value > 0 ? S.value : null;
-  const est = (n) => (share && n != null ? Math.max(n, Math.round(n / share)) : null);   // never fewer than counted (audit 28 nov., D14)
+  const est = (n) => (share && n != null ? Math.max(n, Math.round(n / share)) : null);   // never fewer than counted
   return {
     noTable: U.reason === 'table_missing',
     checks: { series, yesterday: U.yesterday ?? null, today: U.today ?? null, atCap: U.at_cap || [], any: series.some((p) => p.v) || !!U.today },

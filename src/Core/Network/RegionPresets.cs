@@ -47,7 +47,7 @@ public static class RegionPresets
     {
         if (regions is not { Count: > 0 }) return null;
         var known = regions.Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
-        // Third Codex audit, R1: a shortcut's preset ("Madrid only") whose regions all left Valve's list changes nothing. Its saved
+        // A shortcut's preset ("Madrid only") whose regions all left Valve's list changes nothing. Its saved
         // block list only knows the cities of that day, so the cities Valve added since would have been turned on.
         if (preset.Keep is { Count: > 0 })
             return Regions.KeepOnly(regions, preset.Keep) is { } shortcut ? (shortcut, preset.Keep) : null;
@@ -57,7 +57,7 @@ public static class RegionPresets
         return blocked.Count == known.Count ? null : (blocked, null);
     }
 
-    /// <summary>R1: the preset was a shortcut and none of the regions it kept on is in this list any more (Resolve is null for it).</summary>
+    /// <summary>The preset was a shortcut and none of the regions it kept on is in this list any more (Resolve is null for it).</summary>
     public static bool KeptGone(RegionPreset preset, IReadOnlyList<RegionInfo> regions) =>
         preset?.Keep is { Count: > 0 } && regions is { Count: > 0 } && Regions.KeepOnly(regions, preset.Keep) == null;
 }

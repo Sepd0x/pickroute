@@ -1,6 +1,6 @@
-// 1.1.1 (29 nov. 2026, the owner: "the heat map marks the wrong place because the app grows, with accounts and in Settings"): a page
-// cell is the click's height in the page, and the dashboard's capture is the demo's page, so with more accounts, a longer list in
-// Settings or a narrower window the dot went lower, onto something else. The app now sends a click on a button as that button
+// 1.1.1 (the heat map marked the wrong place once the page grew with accounts and in Settings): a page cell is the click's
+// height in the page, and the dashboard's capture is the demo's page, so with more accounts, a longer list in Settings or a
+// narrower window the dot went lower, onto something else. The app now sends a click on a button as that button
 // (b<handler>.<index>, @<dx>,<dy> beside a list row's first button) and the dashboard draws it on the button's box in the capture.
 // Each test fails on f9fbcda.
 //   node --test worker/stats/test/mapa-calor.test.mjs

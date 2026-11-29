@@ -3,7 +3,7 @@ using System.IO;
 using SRT;
 using SRT.Core;
 
-// 26 nov.: Configs e Profiles na versão simplificada (desenho App v4). A linha da Sync, o estado de cada conta, o painel do
+// Configs e Profiles na versão simplificada. A linha da Sync, o estado de cada conta, o painel do
 // Copy com os mesmos ticks que a Sync, e o passo 3 da Profiles (quem fica como está, quem é saltado, Apply to N accounts).
 static class GuiDialV4Tests
 {

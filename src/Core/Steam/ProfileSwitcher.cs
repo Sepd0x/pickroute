@@ -153,7 +153,7 @@ public static class Countries
     static Dictionary<string, Dictionary<string, string>> _names;
 
     /// <summary>
-    /// The list for Profiles > Country in the app's language, sorted the way that language sorts (audit 26 nov., X7: always English).
+    /// The list for Profiles > Country in the app's language, sorted the way that language sorts (it was always English).
     /// The names are in src/Lang/countries.json (node tools/countries.mjs, from ICU); a code it doesn't have stays in English.
     /// </summary>
     public static IReadOnlyList<(string Code, string Name)> InLanguage(string lang)
@@ -634,7 +634,7 @@ public sealed class SessionStore
 
     public SessionInfo Info(string steamId)
     {
-        // 29 Nov (many accounts): the Profiles page asks for every account on each visit, and each answer opened its file with DPAPI
+        // Many accounts: the Profiles page asks for every account on each visit, and each answer opened its file with DPAPI
         // (16 ms with 40 accounts, 90 ms with 150). The answer (dates only, never the token) is kept while the file is the same.
         var stamp = InfoStamp(steamId);
         lock (_infos)

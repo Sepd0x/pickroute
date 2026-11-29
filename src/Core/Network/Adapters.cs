@@ -37,7 +37,7 @@ public sealed class Adapter
 public static partial class Net
 {
     // Only what phones (and 4G dongles that act like one) show up as. A laptop dock's USB-Ethernet is the home network.
-    // "UsbNcm Host Device": Windows 11's own driver for phones that share over NCM instead of RNDIS (9 nov., tethering on and the app said Off).
+    // "UsbNcm Host Device": Windows 11's own driver for phones that share over NCM instead of RNDIS (without it, tethering was on and the app said Off).
     static readonly Regex PhonePattern = new(
         "Remote NDIS|RNDIS|Internet Sharing Device|Mobile USB|Android|Apple Mobile Device Ethernet|iPhone|UsbNcm",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
@@ -62,7 +62,7 @@ public static partial class Net
 
     /// <summary>
     /// An adapter with no gateway listed is looked up in the registry (Save mobile data hides the phone's): one named like a phone, a
-    /// Wi-Fi one, and (A-02, 15 nov.) any adapter while the phone's USB tethering addresses are known, because a phone taken only by its
+    /// Wi-Fi one, and any adapter while the phone's USB tethering addresses are known, because a phone taken only by its
     /// gateway would otherwise stop being the phone as soon as Save mobile data applies, and come back when it is undone, every minute.
     /// </summary>
     public static bool WantsSavedGateway(bool namedLikePhone, bool wifi, IReadOnlyCollection<string> phoneUsbIps) =>

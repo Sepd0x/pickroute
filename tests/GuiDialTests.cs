@@ -3,7 +3,7 @@ using System.IO;
 using SRT;
 using SRT.Core;
 
-// 26 nov.: o GUI novo "Dial". O rato num raio do mostrador acende a linha dessa região na lista, como o rato na
+// O mostrador da Regions ("Dial"). O rato num raio do mostrador acende a linha dessa região na lista, como o rato na
 // linha já acendia o raio.
 static class GuiDialTests
 {

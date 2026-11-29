@@ -10,10 +10,10 @@ public partial class MainWindow
 {
     Updater.Release _update;
     bool _checkingUpdate, _updating, _justUpdated;
-    bool _checkAgain;   // a forced check asked while another ran (a switch changed): it runs once that one ends (audit 29 Nov. U1)
+    bool _checkAgain;   // a forced check asked while another ran (a switch changed): it runs once that one ends
     DateTime _updateRetryAt;
 
-    /// <summary>What a check found (29 Nov., Settings > Maintenance > Check now says it): skipped (demo, off, not due, one already running),
+    /// <summary>What a check found (Settings > Maintenance > Check now says it): skipped (demo, off, not due, one already running),
     /// the latest version, a newer one, or failed with its reason.</summary>
     public enum UpdateOutcome { Skipped, Latest, Found, Failed }
     public sealed record UpdateCheckResult(UpdateOutcome Outcome, string Error = null);
@@ -23,7 +23,7 @@ public partial class MainWindow
     async Task<UpdateCheckResult> CheckForUpdates(bool force = false)
     {
         if (_demo || !_s.CheckUpdates) { ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
-        // Audit 29 Nov. (U1): a switch changed while a check ran (Get test versions): that one's answer is for the old channel, so this runs after it
+        // A switch changed while a check ran (Get test versions): that one's answer is for the old channel, so this runs after it
         if (_checkingUpdate) { _checkAgain |= force; ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
         if (!force && !AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)) { ShowUpdateNotice(); return new(UpdateOutcome.Skipped); }
         _checkingUpdate = true;
@@ -35,7 +35,7 @@ public partial class MainWindow
             var test = _s.TestVersions;   // the channel this check asks
             try
             {
-                using var cts = new CancellationTokenSource(50000);   // the Worker's 15 s, then GitHub's API and its redirect, 15 s each (audit 28 Nov. 1)
+                using var cts = new CancellationTokenSource(50000);   // the Worker's 15 s, then GitHub's API and its redirect, 15 s each
                 res = await RunCheck(_s, force, DateTime.Now, Updater.WorkerInUse, ct: cts.Token);
             }
             catch (Exception ex)
@@ -74,7 +74,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Takes a check's answer into the settings: when it was checked and the version it found. Audit 29 Nov. (U1): false, and nothing
+    /// Takes a check's answer into the settings: when it was checked and the version it found. False, and nothing
     /// changes, when the answer is for another channel than the one set now (<paramref name="askedTest"/>: Get test versions when the check
     /// started) or Check for updates was turned off meanwhile: a late answer of the test channel brought the beta back after turning it off.
     /// </summary>
@@ -92,8 +92,8 @@ public partial class MainWindow
         return true;
     }
 
-    // ------------------------------------------------------------ Settings > Maintenance > Check now (29 Nov.)
-    // The owner: "the only way to force an update was turning on Get test versions". Check for updates on asked once, by itself, and
+    // ------------------------------------------------------------ Settings > Maintenance > Check now
+    // The only way to force an update was turning on Get test versions. Check for updates on asked once, by itself, and
     // said nothing when there was nothing newer. Check now asks GitHub on the channel set in Settings > App and says what it found.
     // In Maintenance, right under App, because App already has the 7 things a group may have (DESIGN.md).
 
@@ -129,7 +129,7 @@ public partial class MainWindow
     static string Sentence(string s) => string.IsNullOrWhiteSpace(s) ? Loc.T("no answer.") : s.TrimEnd().EndsWith('.') ? s.TrimEnd() : s.TrimEnd() + ".";
 
     /// <summary>
-    /// One update check with these settings (package U). None with Check for updates off. By hand (<paramref name="manual"/>: the
+    /// One update check with these settings. None with Check for updates off. By hand (<paramref name="manual"/>: the
     /// switches) it asks GitHub; the automatic one asks <paramref name="worker"/> when the count is on and GitHub was asked in the last
     /// week (Updater.ViaWorker), else GitHub. A check that asked GitHub is noted, for the weekly one. Static, with the network passed
     /// in, so the tests see every request.
@@ -144,7 +144,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The automatic check is due: never checked, or the last check is 24 h old or more, or in the future (audit 28 Nov. 2: a clock put back
+    /// The automatic check is due: never checked, or the last check is 24 h old or more, or in the future (a clock put back
     /// held it until 24 h after that future date, while the tick that calls it already saw it as due, Fmt.Stale). Not within the hour after
     /// a failed check, unless that hour is more than an hour away (the clock was put back after the failure).
     /// </summary>
@@ -171,7 +171,7 @@ public partial class MainWindow
         var show = _s.CheckUpdates && Updater.IsNewer(v, AppInfo.Version);
         UpdateBtn.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (show) UpdateBtn.ToolTip = UpdateTip(v, _s.UpdateLatestTest);
-        FitSideNav();   // B6: the sidebar's rows make room for the button (or take it back)
+        FitSideNav();   // the sidebar's rows make room for the button (or take it back)
         ShowCheckNow();
     }
 
@@ -228,7 +228,7 @@ public partial class MainWindow
 
     /// <summary>Why Update opens the release page instead of installing (null: it installs). Each case its own reason.</summary>
     public static string NoInstallReason(Updater.Release r, bool canSelfUpdate) =>
-        r.ExeUrl == null ? Loc.F("This release has no {0}. Opened the release page.", Updater.ReleaseExe)   // plan V: the name releases carry since 1.1.0
+        r.ExeUrl == null ? Loc.F("This release has no {0}. Opened the release page.", Updater.ReleaseExe)   // the name releases carry since 1.1.0
         : r.ShaUrl == null ? Loc.T("This release has no .sha256 file, so the app won't install it. Opened the release page.")
         : r.SigUrl == null ? Loc.T("This release isn't signed with the project's key, so the app won't install it. Opened the release page.")
         : !canSelfUpdate ? Loc.T("This copy of the app can't replace itself (a development or recording build). Opened the release page.")
@@ -256,7 +256,7 @@ public partial class MainWindow
 
     /// <summary>
     /// Opens a web page in the browser as the signed-in user (a browser started by the app would have admin rights). Null when it opened;
-    /// otherwise what happened, for a click to say it (audit 29 Nov. S3: Get key did nothing on screen when Explorer couldn't open it).
+    /// otherwise what happened, for a click to say it (Get key did nothing on screen when Explorer couldn't open it).
     /// </summary>
     static string OpenUrl(string url)
     {
@@ -283,7 +283,7 @@ public partial class MainWindow
         else ShowUpdateNotice();
     }
 
-    /// <summary>Settings > App > Count my daily update check (package U). Takes effect at the next automatic check; nothing is sent now.</summary>
+    /// <summary>Settings > App > Count my daily update check. Takes effect at the next automatic check; nothing is sent now.</summary>
     void CountUpdates_Click(object sender, RoutedEventArgs e)
     {
         _s.CountUpdateCheck = CountUpdatesBox.IsChecked == true;

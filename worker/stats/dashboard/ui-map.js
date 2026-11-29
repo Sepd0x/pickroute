@@ -1,6 +1,6 @@
 // Mapa da UI da app: onde fica cada botão em cada ecrã, gerado das capturas do modo demo (--mapa: o handler do Click, o texto e a caixa de cada botão).
 // Fica no dashboard (não vem da API): a app só envia o nome do handler do Click (o id daqui, sem _Click) e a célula da grelha 24×16.
-// r = [x, y, largura, altura] em píxeis da captura. A grelha cobre a área à direita da barra lateral (x >= 104, a coluna de 104 da janela; 29 nov., F7: era 81).
+// r = [x, y, largura, altura] em píxeis da captura. A grelha cobre a área à direita da barra lateral (x >= 104, a coluna de 104 da janela; antes da 1.1.0 era 81).
 // Beta.13: a captura é a página inteira, com o que está para baixo do scroll (1240 de largura, a altura de cada página). Duas grelhas:
 // a nova (célula "s", linhas de ROWPX píxeis pela página abaixo, até PAGEROWS, contract.json page) e a antiga das versões até à
 // beta.12 (ROWS linhas da janela de H píxeis, sem o scroll, contract.json grid). Nunca no mesmo mapa.
@@ -176,7 +176,7 @@ const UI = {
         { id: 'SettingChanged', label: 'Opções (ligar/desligar)', r: [321,88,886,58], more: [[321,146,886,58],[321,294,886,58],[321,352,886,58],[321,469,886,58],[321,527,886,58],[321,774,886,58],[321,832,886,58],[321,969,886,59],[321,1028,886,59],[321,1087,886,75],[321,1163,886,59],[321,1379,886,58],[321,1984,886,58],[321,2160,886,58]] },
         { id: 'SetNav', label: 'Índice dos grupos (Protection … Remove the app)', r: [129,156,160,28], more: [[129,185,160,28],[129,214,160,28],[129,243,160,28],[129,272,160,28],[129,301,160,28],[129,330,160,28],[129,359,160,28],[129,388,160,28],[129,417,160,28],[129,446,160,28],[129,475,160,28],[129,504,160,28]], note: '26 nov.: salta para o grupo' },
         { id: 'UseOff', label: 'Use the app with protection off', r: [321,204,886,58] },
-        { id: 'PartSwitch', label: 'Pages: Connection and Servers, Accounts, Configs, Profiles', r: [321,2599,886,58], more: [[321,2657,886,58],[321,2715,886,58],[321,2773,886,58]], note: '1.1.0: pacote F, cada parte ligada ou desligada' },
+        { id: 'PartSwitch', label: 'Pages: Connection and Servers, Accounts, Configs, Profiles', r: [321,2599,886,58], more: [[321,2657,886,58],[321,2715,886,58],[321,2773,886,58]], note: '1.1.0: cada parte ligada ou desligada' },
         { id: 'StartWithWindows', label: 'Start with Windows', r: [321,2986,886,58] },
         { id: 'CloseToTray', label: 'Close to the notification area', r: [321,3044,886,58] },
         { id: 'FlagEdit', label: 'Editar flag', r: [1059,1769,10,28], more: [[1143,1769,28,28],[1059,1827,10,28],[1143,1827,28,28],[1059,1885,10,28],[1143,1885,28,28]] },
@@ -190,13 +190,13 @@ const UI = {
         { id: 'ApiKeyLink', label: 'Get key', r: [1136,2110,71,28] },
         { id: 'LaunchOpts', label: 'Add to CS2\'s launch options now', r: [321,2214,210,28] },
         { id: 'AccOpt', label: 'Hide usernames (Privacy)', r: [321,2311,886,58], note: 'beta.12: saiu da barra de Accounts' },
-        { id: 'CountUpdates', label: 'Count my daily update check (App)', r: [321,3160,886,58], note: '1.1.0: pacote U, a procura contada' },
+        { id: 'CountUpdates', label: 'Count my daily update check (App)', r: [321,3160,886,58], note: '1.1.0: a procura contada' },
         { id: 'TestVersions', label: 'Get test versions (App)', r: [321,3218,886,58], note: 'beta.12: canal de teste' },
         { id: 'TourAgain', label: 'Show the tour again (App)', r: [321,3287,140,28], note: 'beta.13: a visita guiada outra vez' },
         { id: 'StatsSwitch', label: 'Send usage stats (Privacy)', r: [321,2427,886,75], note: '1.0.0: interruptor das estatisticas' },
         { id: 'AutoStreamer', label: 'AutoStreamer', r: [321,2369,886,58] },
         { id: 'CheckUpdates', label: 'CheckUpdates', r: [321,3102,886,58] },
-        { id: 'StatsSee', label: 'See what is sent (Privacy)', r: [321,2502,117,28], note: '1.1.0: o próximo envio tal como sai (pacote G2)' },
+        { id: 'StatsSee', label: 'See what is sent (Privacy)', r: [321,2502,117,28], note: '1.1.0: o próximo envio tal como sai' },
         { id: 'DeleteStats', label: 'Delete my stats', r: [446,2502,114,28] },
         { id: 'CheckNow', label: 'Check now (Maintenance)', r: [1118,3399,89,28], note: '1.1.1: procurar uma atualização já' },
         { id: 'OpenData', label: 'OpenData', r: [321,3453,123,28] },

@@ -93,9 +93,9 @@ public static class Cs2Console
 
     // Steam lost its session with Valve (the "No Steam logon" family): Steam dropped, the VAC check or the ticket never came back,
     // the ticket was cancelled or used twice. Not the account and not an admin: a new IP won't help, joining again once Steam is
-    // back does. LOGGED_IN_ELSEWHERE is not one of them: another PC has the account (review F3).
+    // back does. LOGGED_IN_ELSEWHERE is not one of them: another PC has the account.
     const string SteamSession = @"NOSTEAMLOGIN|NOSTEAMTICKET|no steam logon|NETWORK_DISCONNECT_STEAM_(LOGON|DROPPED|VAC_CHECK_TIMEDOUT|AUTHCANCELLED|AUTHALREADYUSED|TICKET)\b";
-    // Every console line starts with the time ("11/06 21:43:13 "), so chat and typed commands come after it (review F1)
+    // Every console line starts with the time ("11/06 21:43:13 "), so chat and typed commands come after it
     const string Time = @"^\s*(\d{2}/\d{2}\s+\d{2}:\d{2}:\d{2}\s+)?";
 
     // Chat, other players leaving and commands typed in the console are never about you.
@@ -127,8 +127,8 @@ public static class Cs2Console
         @"\bdisconnect(ed|ing|ion)?\b|NETWORK_DISCONNECT_|closed by peer|\b(connection|connect)\s+(was\s+)?rejected|\brejected\b.{0,40}\bconnect|server rejected", O);
 
     // Enough on their own (engine reason codes). Ban codes: SimpleAdmin and CS2Fixes ban with KICKBANADDED, a banned player
-    // joining again gets REJECT_BANNED (SimpleAdmin) or KICKBANADDED (CS2Fixes); STEAM_BANNED is the server's ban list (seen on
-    // 1 Nov. 2026, in game). A message to you ("you have been banned") is only a hint for the code that follows (review F1).
+    // joining again gets REJECT_BANNED (SimpleAdmin) or KICKBANADDED (CS2Fixes); STEAM_BANNED is the server's ban list (seen
+    // in game). A message to you ("you have been banned") is only a hint for the code that follows.
     static readonly Regex BanCode = new(@"NETWORK_DISCONNECT_(KICK)?BANADDED\b|NETWORK_DISCONNECT_(REJECT_|STEAM_)?BANNED\b", O);
     static readonly Regex[] BanStrong = { BanCode };
     static readonly Regex[] KickStrong =
@@ -199,7 +199,7 @@ public static class Cs2Console
     public static bool IsValveServer(string line) => ValveConnect.IsMatch(line ?? "");
 
     /// <summary>
-    /// 10 nov. (dashboard audit, P1): CS2 joined a server, a community one (an address) or Valve's (a relay). The menu (loopback),
+    /// CS2 joined a server, a community one (an address) or Valve's (a relay). The menu (loopback),
     /// a local map and anything else CS2 "connects" to are not a join, so the stats' "join" isn't the same as "opened CS2".
     /// </summary>
     public static bool IsJoin(string line) => IsConnectLine(line) && !IsMenu(line) && (ConnectedServer(line) != null || IsValveServer(line));
@@ -217,7 +217,7 @@ public static class Cs2Console
     /// <summary>Steam ended the session because the account logged in somewhere else (another PC).</summary>
     public static bool LoggedInElsewhere(string line) => Elsewhere.IsMatch(line ?? "");
 
-    // Codes that already say why it was a game rule (a vote, AFK, team kills): a VPN notice said before doesn't change them (review F2)
+    // Codes that already say why it was a game rule (a vote, AFK, team kills): a VPN notice said before doesn't change them
     static readonly Regex GameReasonCode = new(@"NETWORK_DISCONNECT_KICKED_(VOTEDOFF|IDLE|TEAMKILLING|TK_START|TEAMHURTING|HOSTAGEKILLING|SUICIDE)\b", O);
 
     /// <summary>The kick's code says it was a game rule (a vote, AFK, team kills, hostages, suicides).</summary>
@@ -400,7 +400,7 @@ public sealed class DisconnectTracker
             _hint = null;   // used: a second disconnect doesn't take it again
         }
         // Kicked before getting into the game, with no reason given: a ban plugin refusing a banned player, but also a whitelist, Prime
-        // only or a minimum Steam level. Said as a refused join, never marked as a ban (the owner's call, review F9).
+        // only or a minimum Steam level. Said as a refused join, never marked as a ban.
         if (kind == KickKind.Kick && reason == null && _signOn is int st && st < 6) why = KickReason.RefusedJoin;
         // Full while already in the game: a reserved slots plugin made room
         if (kind == KickKind.Full && reason == null)
@@ -442,7 +442,7 @@ public sealed class NetReport
     public int Dropped { get; set; }
 
     /// <summary>
-    /// Late messages or late server ticks enough to feel in game (a guess from the 1 Nov. 4G matches, 58 to 64% late, until a
+    /// Late messages or late server ticks enough to feel in game (a guess from 4G matches, 58 to 64% late, until a
     /// wired match gives a baseline). A dropped packet now and then is not.
     /// </summary>
     public bool Laggy => UpLate >= 25 || UpMissedLate >= 2 || DownMissedLate >= 2;
@@ -450,7 +450,7 @@ public sealed class NetReport
     /// <summary>
     /// One short Log line, to compare matches by the phone's place, its IP and the time. CS2 writes the summary for each connection
     /// (a map change on a community server is a new one), so the time is that stretch only: "for the last 26 min", not "after 26 min",
-    /// which read as the whole time on the server (diagnostics of 7 nov.: 9, 22 and 26 min in one 57 min stay).
+    /// which read as the whole time on the server (9, 22 and 26 min in one 57 min stay).
     /// </summary>
     public string Line(string via, string server) =>
         $"CS2 network for the last {(Seconds >= 60 ? $"{Seconds / 60} min" : $"{Seconds} s")}" + (server != null ? $" on {server}" : "") + $" ({via}): "

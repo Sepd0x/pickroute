@@ -3,7 +3,7 @@
 // beta.9 the app keeps its random ID per install (pseudonymous), so installs, returns and cohorts are also counted exactly.
 //
 // Real or automated: online virus scanners run the exe in a sandbox, accept the notice by themselves and report (5 of 5 outside
-// installs up to 2 nov. 2026 were these: no Steam account, no click, 0 minutes). An install-day counts as real when it has a Steam
+// installs in the first weeks were these: no Steam account, no click, 0 minutes). An install-day counts as real when it has a Steam
 // account, a click or a minute; the rest is shown apart as "automated".
 
 import { DAILY_ROWS, LIVE_ROWS, SITE_ROWS, FORGET_ROWS, contract, btnCell } from './index.js';
@@ -11,21 +11,21 @@ import { rawFromDay, readRolled, readKept, readLatest, expand } from './roll.js'
 import { RETAIN_DAYS, keptFrom } from './retain.js';
 
 export const PERIODS = [1, 7, 30, 90];
-// v4 (Nov. 2026, performance review 4.7): the days of each install are read for this long, and its first day apart with one row
+// v4: the days of each install are read for this long, and its first day apart with one row
 // per install (MIN on the (id, ts) index), instead of every ping ever. Long enough for the weekly cohorts (7 weeks) and day 30.
-// 28 Nov. 2026 (package I): 84 days, 12 weeks (was 120), inside the 90 days the rows with an ID are kept (retain.js). Every read
+// 84 days, 12 weeks (was 120), inside the 90 days the rows with an ID are kept (retain.js). Every read
 // with an ID also starts no earlier than keptFrom(clock): see summary.
 export const INSTALL_DAYS = 84;
 // The lowest day of an install age band (Telemetry.AgeBand: UTC days since the stats were first on, sent once a day): on a day x
-// with band b the install was made on x - AGE_FROM[b] or before. 28 Nov. 2026: with 90 days kept, an install's first report left
+// with band b the install was made on x - AGE_FROM[b] or before. With 90 days kept, an install's first report left
 // may not be its first; the band says when it is older than what is left (summary, "old").
 export const AGE_FROM = { age_0: 0, age_1: 1, age_2_3: 2, age_4_6: 4, age_7_13: 7, age_14_29: 14, age_30p: 30 };
 // v4: an install's first days (activation, where it gets stuck) are its day 0 to day 6, "within 7 days"
 export const ACT_DAYS = 7;
-// v4: builds before beta.10 send at start, at a UTC day change and at close only (data audit D1): their share is a data caveat
+// v4: builds before beta.10 send at start, at a UTC day change and at close only: their share is a data caveat
 export const NEW_CADENCE = '0.1.0-beta.10';
-// 1.1.0 (package U): the first version whose daily update check is counted (GET /v1/latest, latest.js). usersCounted per day is the
-// installs on it or newer, the base of the owner's page's "part that sends stats"
+// 1.1.0: the first version whose daily update check is counted (GET /v1/latest, latest.js). usersCounted per day is the
+// installs on it or newer, the base of the dashboard's "part that sends stats"
 export const COUNTED_FROM = '1.1.0';
 
 /** Order of app versions: 0.1.0-beta.10 after 0.1.0-beta.9, a release after its betas. */
@@ -44,7 +44,7 @@ export function compareVersions(a, b) {
   }
   return 0;
 }
-// Rows read per query. Nov. 2026: newest days first, so a cut drops the oldest, and the answer says which queries were cut
+// Rows read per query. Newest days first, so a cut drops the oldest, and the answer says which queries were cut
 // (truncated) for the dashboard to show it; past this the queries need to add up in SQL instead of here.
 export const MAX_ROWS = 50000;
 // Sent as list sizes in bands (Telemetry.Band): one value a report, the same all day, so the day's highest is kept (never added up)
@@ -108,14 +108,14 @@ const BANDS = {
   drop: [['0', '0'], ['1', '1'], ['2', '2'], ['3p', '3+']],
   data: [['lt250m', '<250 MB'], ['250_500m', '250-500'], ['500m_1g', '0,5-1 GB'], ['1_2g', '1-2 GB'], ['gt2g', '>2 GB']],
   tp: [['lt10', '<10 s'], ['10_30', '10-30 s'], ['30_60', '30-60 s'], ['1_3m', '1-3 min'], ['gt3m', '>3 min']],
-  // 1.1.0 (plan G4): minutes from the first start to the first region rule, sent once per install (tr_)
+  // 1.1.0: minutes from the first start to the first region rule, sent once per install (tr_)
   tr: [['lt2', '<2 min'], ['2_10', '2-10 min'], ['10_30', '10-30 min'], ['30_120', '30 min-2 h'], ['gt120', '>2 h']],
 };
 // v4: the counters read per install-day (funnel, cohorts, real or automated, per day, per version, list sizes); every other one is
 // summed by D1 (summary's sums 'sql')
 const INSTALL_NAMES = ['first_start', 'accounts', 'net_dc', 'app_start', 'crash', 'ip_changed', 'ip_same', 'ip_no_network', 'ip_home_back', 'min_prot', 'm_valve', 'm_comm',
   'm_valve_lag', 'm_comm_lag', 'unclean_exit', 'leak_ok', 'leak_bad', 'log_error', 'upd_failed', 'rep_exit', 'cable_hint', 'cs2_start', 'upd_done', 'join', 'm_home', ...SIZES];
-// beta.13 (10 Nov, onboarding): the first-run tour (tour_shown, tour_skip_<stop>, tour_done, tour_setup), Phone setup's own ADB
+// beta.13 (onboarding): the first-run tour (tour_shown, tour_skip_<stop>, tour_done, tour_setup), Phone setup's own ADB
 // download (adb_auto, adb_ok, adb_fail) and the Regions note (pitch_shown), per install for the funnel
 const INSTALL_GLOBS = ['tp_*', 'tr_*', 'phone_*', 'chk_*', 'data_*', 'age_*', 'tour_*', 'adb_*', 'pitch_*'];
 // Phone setup steps (PhoneSetup.Key of PhoneStep, contract.setup), in the app's order, with the dashboard's label
@@ -200,12 +200,12 @@ function mergeSums(a, b) {
 /** Everything the dashboard draws for one period, added up. */
 export async function summary(db, { period, f, dev, now, exclude = [], sums = 'sql', until = null, rolledTo = null, clock = now }) {
   const since = day(now - (period - 1) * 864e5);
-  // v4: a brief for a past day (until) reads nothing after that day (critic, 4 Nov.: it counted later sessions). A checked date,
+  // v4: a brief for a past day (until) reads nothing after that day (it used to count later app starts). A checked date,
   // written into the SQL as text, never a value from the request.
   const U = until && /^\d{4}-\d{2}-\d{2}$/.test(until) ? until : null;
   const ud = (col = 'day') => (U ? ` AND ${col} <= '${U}'` : '');
   const ut = (col = 'ts') => (U ? ` AND ${col} <= ${Math.floor(now)}` : '');
-  // 28 Nov. 2026 (package I): rows with an ID are kept RETAIN_DAYS (retain.js). keep is the oldest day still whole by the real
+  // Rows with an ID are kept RETAIN_DAYS (retain.js). keep is the oldest day still whole by the real
   // clock (clock: a brief for a past day has now at that day); every read with an ID starts there or later (atLeast), so the
   // period before of the 90-day view, which would start 179 days back, is not read from days already deleted: prevCovered false,
   // and its numbers are null ("sem dados"), never a 0 that reads as a fall. The site's counts have no ID and keep the whole period before.
@@ -225,16 +225,16 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
   };
   // Tables made by the Worker the first time (heat, env, live): missing in an old database is a note, not an empty block with no word
   const soft = (name, p) => p.catch((e) => { warnings.push(`${name}: ${String(e?.message || e)}`); return []; });
-  // Audit 28 Nov. (7): from the kept days only (keep is a checked YYYY-MM-DD from keptFrom, written into the SQL as text)
+  // From the kept days only (keep is a checked YYYY-MM-DD from keptFrom, written into the SQL as text)
   const idsK = `SELECT DISTINCT id FROM counts WHERE name = 'id_install' AND ${W.sql} AND day >= '${keep}'`;
-  // v4 (performance review 4.7): with sums 'sql' the counters that only add up (bands, screens, scroll, settings, regions…) are
+  // v4: with sums 'sql' the counters that only add up (bands, screens, scroll, settings, regions…) are
   // summed by D1 over the real install-days of the view, and only the ones needed per install are read per install-day. At 50
   // install-days a day that is several times fewer rows for the Worker (its CPU, 10 ms on the free plan). 'js' is the old read,
   // kept so a test can show both give the same numbers.
   const SQL = sums !== 'js';
   const perInstall = SQL ? ` AND (name IN (${INSTALL_NAMES.map(() => '?').join(',')}) OR ${INSTALL_GLOBS.map(() => 'name GLOB ?').join(' OR ')})` : '';
   const perInstallArgs = SQL ? [...INSTALL_NAMES, ...INSTALL_GLOBS] : [];
-  // 15 Nov. 2026 (audit F-01, roll.js): the days that have ended are read from iday (one row per install-day, already added up)
+  // roll.js: the days that have ended are read from iday (one row per install-day, already added up)
   // and only the days from rawFrom on from the report tables. rawFrom is null when no day was written yet (or for a brief of a
   // past day, or sums 'js'): every read is then the one it always was.
   // rolledTo: the newest day written (roll.js lastRolled), passed by cachedSummary; without it the reads are the ones they always were
@@ -244,8 +244,8 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
   const FAILED = Symbol('rolled');
   const rolledP = rawFrom ? readRolledAll(db, W, { prevSince, installFrom, d90, rawFrom, keep }).catch(() => FAILED) : null;
   const [pingsR, countsR, clicksR, heat, errorsR, envRows, installDaysR, hoursR, lastR, lastAnyRR, budgetR, recentR, errFirstR, siteR, firstRR, sumsRR, rolled, rawKept] = await Promise.all([
-    // D7: the version and the mode of the day are the newest report's, not the highest text ("0.1.0-beta.10" < "0.1.0-beta.9" as
-    // text). D3: the link is the best the install-day had (USB, then hotspot), so a report from before the phone was up doesn't win.
+    // The version and the mode of the day are the newest report's, not the highest text ("0.1.0-beta.10" < "0.1.0-beta.9" as
+    // text). The link is the best the install-day had (USB, then hotspot), so a report from before the phone was up doesn't win.
     // v4: r = the reports of the install-day (data health: the share from builds before beta.10)
     capped('pings', `SELECT day, id, MIN(COALESCE(SUM(minutes), 0), 1440) AS m, SUBSTR(MAX(ts || '|' || app), 15) AS app, MAX(country) AS country,
          SUBSTR(MAX(ts || '|' || COALESCE(mode, '')), 15) AS mode, MAX(CASE link WHEN 'usb' THEN 3 WHEN 'hotspot' THEN 2 WHEN 'other' THEN 1 WHEN 'none' THEN 0 END) AS lk,
@@ -259,15 +259,15 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
     rawFrom ? capped('installDays', `SELECT DISTINCT day, id FROM pings WHERE ${W.sql} AND day >= ? ORDER BY day DESC`, ...W.args, lo(installFrom))
       : capped('installDays', `SELECT DISTINCT p.day, p.id FROM pings p JOIN (${idsK}) k ON k.id = p.id
          WHERE ${Wp.sql} AND p.day >= ?${ud('p.day')} ORDER BY p.day DESC`, ...W.args, ...Wp.args, installFrom),
-    // D9: when the app is open, from the reports' times (each install counts once an hour)
+    // When the app is open, from the reports' times (each install counts once an hour)
     capped('hours', `SELECT day, id, CAST(ts / 3600000 AS INTEGER) AS h FROM pings WHERE ${W.sql} AND day >= ?${ud()} GROUP BY day, id, h ORDER BY day DESC`, ...W.args, lo(since)),
     // The dashboard's freshness bar: the newest report in this view (last 90 days, on the day index)
     all(`SELECT MAX(ts) AS t FROM pings WHERE ${W.sql} AND day >= ?${ut()}`, ...W.args, lo(d90)),
-    // v3 (Nov. 2026), all small reads on the day index: the newest report from any PC (dev builds and EXCLUDE_IDS too), the day's
+    // v3, all small reads on the day index: the newest report from any PC (dev builds and EXCLUDE_IDS too), the day's
     // row budget (index.js), the reports of the last 3 days with their times (Por hora, yesterday at the same time) and, for each
     // error in the last 90 days, the first day and version it was seen in
-    // Nov. 2026: the website's visit counter (no ID: never filtered, same for ?dev=1) for this period and the one before
-    // Nov. 2026 (performance review): in the same Promise.all as the reads above, so the answer waits one D1 round trip, not two
+    // The website's visit counter (no ID: never filtered, same for ?dev=1) for this period and the one before
+    // In the same Promise.all as the reads above, so the answer waits one D1 round trip, not two
     all(`SELECT MAX(ts) AS t FROM pings WHERE day >= ?${ut()}`, lo(d90)),
     // v4: the last 14 days of every share (reports, live, site, forget) for Sistema e dados
     soft('budget', all(`SELECT day, rows FROM budget WHERE day >= ?${ud('substr(day, 1, 10)')}`, day(now - 13 * 864e5))),
@@ -278,12 +278,12 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
     // v4: one row per install, its first report (pings_id_ts index)
     // (GROUP BY id || '': so the planner reads the day index, not the whole (id, ts) index in order of id)
     rawFrom ? capped('firstSeen', `SELECT id, MIN(ts) AS t FROM pings WHERE ${W.sql} AND day >= ? GROUP BY id || ''`, ...W.args, rawFrom)
-      // 28 Nov. 2026 (package I): from keep on, with the install age bands of that first day (ages), as readKept gives them
+      // From keep on, with the install age bands of that first day (ages), as readKept gives them
       : capped('firstSeen', `SELECT f.id, f.t, (SELECT GROUP_CONCAT(c.name) FROM counts c WHERE c.day = f.d AND c.id = f.id AND c.name >= 'age_' AND c.name < 'age\`') AS ages
          FROM (SELECT p.id, MIN(p.ts) AS t, MIN(p.day) AS d FROM pings p JOIN (${idsK}) k ON k.id = p.id WHERE ${Wp.sql} AND p.day >= ?${ut('p.ts')} GROUP BY p.id) f`, ...W.args, ...Wp.args, keep),
     // v4: every counter of the period added up by D1, per name, version and link, over the install-days that are real (an account,
     // a click or a minute, as real() below) and pass the filters (as match() below). One row per name, version and link.
-    // 12 Nov. 2026 (D1 over its free 5 M rows a day, 58,000 rows read here per load): counts is read once, added up per
+    // D1's free plan reads 5 M rows a day (this read used to take 58,000 rows per load): counts is read once, added up per
     // install-day and name (c), and the accounts come from that; every part is materialized so the joins are on the small
     // added-up rows (an automatic index on day and id), never a walk of the day's counters for each install-day.
     SQL ? capped('sums', `WITH c AS MATERIALIZED (SELECT day, id, name, SUM(n) AS n, MAX(n) AS mx FROM counts WHERE ${W.sql} AND day >= ?${ud()} GROUP BY day, id, name),
@@ -307,7 +307,7 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
   // The written days and the days read from the tables, as one list of rows each (newest day first, as the queries return them)
   const X = rolled ? expand(rolled.recs, inPerInstall) : null;
   // A name that Object.prototype also has (toString, constructor, __proto__...) is never a counter or a button: dropped here, so a
-  // made-up report written before the check at the door can't break the sums below (audit 26 nov., W1)
+  // made-up report written before the check at the door can't break the sums below
   const own = (r) => typeof r.name === 'string' && !(r.name in Object.prototype);
   const pings = X ? [...pingsR, ...X.pings] : pingsR;
   const counts = (X ? [...countsR, ...X.counts] : countsR).filter(own), clicks = (X ? [...clicksR, ...X.clicks] : clicksR).filter(own);
@@ -367,7 +367,7 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
     x.ipNew += i.c.ip_changed || 0; x.ipSame += i.c.ip_same || 0; x.ipNone += i.c.ip_no_network || 0;
     x.sessions += i.c.app_start || 0; x.crashes += i.c.crash || 0;
     x.matches += (i.c.m_valve || 0) + (i.c.m_comm || 0); x.laggy += (i.c.m_valve_lag || 0) + (i.c.m_comm_lag || 0);
-    x.home += i.c.m_home || 0;   // 10 nov. (P8): of those matches, the ones on the home connection (no lag measured for them)
+    x.home += i.c.m_home || 0;   // of those matches, the ones on the home connection (no lag measured for them)
     x.reports += i.r; if (compareVersions(i.app, NEW_CADENCE) < 0) { x.oldReports += i.r; x.usersOld++; }
     if (compareVersions(i.app, COUNTED_FROM) >= 0) x.usersCounted++;
     if (i.link === 'none') x.none++;
@@ -382,14 +382,14 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
   const prevDays = [];
   for (let t = 2 * period - 1; t >= period; t--) prevDays.push(dayRow(day(now - t * 864e5)));
   { const pd = new Map(prevDays.map((x) => [x.date, x])); for (const [, i] of inPrev) { const x = pd.get(i.day); if (x) addDay(x, i); } }
-  // The period before, with the same numbers the KPIs compare (D9: before only users, new and minutes)
+  // The period before, with the same numbers the KPIs compare (it used to have only users, new and minutes)
   const sumPrev = (name) => inPrev.reduce((s, [, i]) => s + (i.c[name] || 0), 0);
   const prev = { users: inPrev.length, fresh: inPrev.filter(([, i]) => i.c.first_start).length, minutes: inPrev.reduce((s, [, i]) => s + i.m, 0),
     daysWithData: new Set(inPrev.map(([, i]) => i.day)).size, ipNew: sumPrev('ip_changed'), ipSame: sumPrev('ip_same'), ipNone: sumPrev('ip_no_network'),
     matches: sumPrev('m_valve') + sumPrev('m_comm'), laggy: sumPrev('m_valve_lag') + sumPrev('m_comm_lag'), sessions: sumPrev('app_start'), crashes: sumPrev('crash') };
 
-  // D9: the first day of a new install, each step inside the one before on the same install-day: the notice accepted
-  // (first_start), the phone on (a report with USB or hotspot) and a first Change IP with a new IP. v4 (spec R5): Phone setup
+  // The first day of a new install, each step inside the one before on the same install-day: the notice accepted
+  // (first_start), the phone on (a report with USB or hotspot) and a first Change IP with a new IP. v4: Phone setup
   // done no longer counts as the phone on, phone_setup_done only means the pane was opened when it was already done.
   const f1 = inWin.filter(([, i]) => i.c.first_start);
   const f2 = f1.filter(([, i]) => i.link === 'usb' || i.link === 'hotspot');
@@ -403,7 +403,7 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
   for (const [list, k] of [[f1, 'fs'], [f2, 'ph'], [f3, 'ip'], [f4, 'prot']]) for (const [, i] of list) if (fd.has(i.day)) fd.get(i.day)[k]++;
   const funnelDays = [...fd.values()];
 
-  // D9: when the app is open, weekday by hour in Lisbon: install-hours with a report, only the real install-days of the view
+  // When the app is open, weekday by hour in Lisbon: install-hours with a report, only the real install-days of the view
   const when = [...Array(7)].map(() => Array(24).fill(0));
   for (const r of hours) {
     if (!ok.has(key(r))) continue;
@@ -484,7 +484,7 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
   const sessions = {
     starts: C('app_start'), auto: C('start_auto'), hand: C('start_hand'), unclean: C('unclean_exit'), crashes: C('crash'),
     len: bandRows('sess', (b) => ({ n: C(`sess_${b}`) })), startup: bandRows('st', (b) => ({ n: C(`st_${b}`) })), toProtected: bandRows('tp', (b) => ({ n: C(`tp_${b}`) })),
-    // 1.1.0 (plan G4): minutes from the first start to the first region rule, once per install (tr_), installs not sessions
+    // 1.1.0: minutes from the first start to the first region rule, once per install (tr_), installs not app starts
     toRegions: bandRows('tr', (b) => ({ n: C(`tr_${b}`) })),
   };
   const updates = { seen: C('upd_seen'), accepted: C('upd_accepted'), done: C('upd_done'), declined: C('upd_declined'), failed: C('upd_failed') };
@@ -520,7 +520,7 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
   // v4: the first day of each install from its first report ever (the days above stop at INSTALL_DAYS)
   const firstDay = new Map(firstR.map((r) => [r.id, day(r.t)]));
   const bound = installFrom;
-  // 28 Nov. 2026 (package I, 90-day retention): after the cleanup an install's first report left is not always its first. Its
+  // 90-day retention: after the cleanup an install's first report left is not always its first. Its
   // install age bands say when it was made at the latest (madeBy: on a day x with band b, x - AGE_FROM[b]), from every install-day
   // read and from the first day left (firstR ages). Made more than a day (UTC days of the app against the day a report
   // arrives) before its first day left: an install from before the cleanup, never counted as new.
@@ -529,7 +529,7 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
   for (const i of inst.values()) for (const n of Object.keys(i.c)) by(i.id, i.day, n);
   for (const r of firstR) for (const n of typeof r.ages === 'string' ? r.ages.split(',') : r.ages || []) by(r.id, day(r.t), n);
   let beforeKept = 0;
-  // nextDay (D9): installs first seen in the period up to the day before yesterday (their next day is over), and how many of
+  // nextDay: installs first seen in the period up to the day before yesterday (their next day is over), and how many of
   // them were open again the day after
   const installs = { active: 0, fresh: 0, back: 0, prev: 0, perDay: {}, nextDay: { n: 0, back: 0 }, day7: { n: 0, back: 0 } };
   const exact = {};
@@ -572,7 +572,7 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
     const ages = new Set(ds.map((x) => Math.round((Date.parse(x + 'T00:00:00Z') - t0) / 864e5)));
     for (let q = 1; q < AT.length; q++) if ([...ages].some((a) => a >= AT[q] && (q === AT.length - 1 || a < AT[q + 1]))) c.back[q]++;
   }
-  // 28 Nov. 2026 (package I): the active installs older than the days kept (counted as back), and no period before when it is gone
+  // The active installs older than the days kept (counted as back), and no period before when it is gone
   installs.beforeKept = beforeKept;
   if (!prevCovered) installs.prev = null;
   const cohortsExact = Object.values(exact).sort((a, b) => (a.week < b.week ? -1 : 1)).slice(-7)
@@ -659,14 +659,14 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
 
   const versionsAll = [...new Set([...inst.values()].map((i) => i.app))];
   const countriesAll = [...new Set([...inst.values()].map((i) => i.country))].sort();
-  // D8: the list sizes (only in /classic before): install-days in each band
+  // The list sizes (only in /classic before): install-days in each band
   const sizes = SIZES.map((name) => {
     const m = {};
     for (const [, i] of inWin) if (i.c[name] !== undefined) { const b = SIZE_BAND[i.c[name]] ?? String(i.c[name]); m[b] = (m[b] || 0) + 1; }
     return { name, bands: Object.values(SIZE_BAND).filter((b) => m[b]).map((b) => ({ band: b, n: m[b] })) };
   });
 
-  // ---------------------------------------------------------------- v3 (Nov. 2026): the Hoje page and the freshness bar
+  // ---------------------------------------------------------------- v3: the Hoje page and the freshness bar
   // The real install-days of the view with the filters, in the period and the one before (today and yesterday are always in)
   const okAll = new Map([...inPrev, ...inWin]);
   const yday = day(now - 864e5);
@@ -681,7 +681,7 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
   const recentDays = [dayBlock(today), dayBlock(yday)];
   // Por hora: installs with a report in each Lisbon hour, today (null for the hours still to come) and yesterday. The live table
   // keeps one row per ID, so this is from the reports, not the live signal.
-  const lt = lisbonHour(now), ly = addD(lt.date, -1);   // W3: the calendar day before
+  const lt = lisbonHour(now), ly = addD(lt.date, -1);   // the calendar day before
   const hourSets = { [lt.date]: [...Array(24)].map(() => new Set()), [ly]: [...Array(24)].map(() => new Set()) };
   // Yesterday up to this time (UTC day before, reports sent before now less a day): installs, the new ones, minutes
   const cut = now - 864e5;
@@ -702,7 +702,7 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
   const used = new Map(budgetR.map((r) => [r.day, r.rows]));
   const fresh = { lastTs: last[0]?.t ?? null, lastAny: lastAnyR[0]?.t ?? null,
     budget: { day: today, rows: used.get(today) || 0, cap: DAILY_ROWS, live: used.get(`${today}:live`) || 0, liveCap: LIVE_ROWS,
-      // Security review (Nov. 2026): the website counter's share, so a flood of made-up visits shows on the dashboard
+      // The website counter's share, so a flood of made-up visits shows on the dashboard
       site: used.get(`${today}:site`) || 0, siteCap: SITE_ROWS,
       // v4: Delete my stats requests cost 60 rows each (index.js forget), so rows / 60 is the requests of the day
       forget: used.get(`${today}:forget`) || 0, forgetCap: FORGET_ROWS } };
@@ -713,7 +713,7 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
   const firstOf = new Map(errFirstR.map((r) => [`${r.type}|${r.at}`, { day: r.first, app: r.app }]));
   const errOut = Object.values(err).sort((a, b) => b.n - a.n).slice(0, 40).map((e) => ({ ...e, first: firstOf.get(`${e.type}|${e.at}`) || null }));
 
-  // The website (Nov. 2026): visits and Download clicks per day, page, referrer host and country. Counts only, with no ID
+  // The website: visits and Download clicks per day, page, referrer host and country. Counts only, with no ID
   const site = { views: 0, downloads: 0, prevViews: 0, prevDownloads: 0, days: days.map((x) => ({ date: x.date, views: 0, downloads: 0 })), pages: [], refs: [], countries: [], since: null };
   {
     const sd = new Map(site.days.map((x) => [x.date, x])), pg = {}, rf = {}, ct = {};
@@ -734,7 +734,7 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
     const r7 = {}, from7 = day(now - 6 * 864e5);
     for (const r of siteR) if (r.event === 'view' && r.day >= from7) r7[r.ref || ''] = (r7[r.ref || ''] || 0) + (r.n || 0);
     site.refs7 = list(r7).slice(0, 20);
-    // 27 Nov. 2026 (the owner's page, "more users"): which pages bring the visits and the Download clicks, and the visits' countries,
+    // For the dashboard: which pages bring the visits and the Download clicks, and the visits' countries,
     // over the brief's 7 complete days (to yesterday, today left out)
     const a7 = day(now - 7 * 864e5), b7 = day(now - 864e5), p7 = {}, c7 = {}, l7 = {};
     for (const r of siteR) {
@@ -761,30 +761,30 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
     counters, screens, paths, age: Object.values(AGE).filter((b) => age[b]).map((band) => ({ band, n: age[band] })),
     buttons: btn, heat: heatOut, heatPage, heatBtn,
     errors: errOut,
-    // v3 (Nov. 2026): added, nothing above changed
+    // v3: added, nothing above changed
     fresh, recentDays, hourly, sameTime, funnelProtected, funnelDays, cohortsDaily, site,
     cs2: { ...cs2, rejoin, regions, regionsDen: inWin.length, sessions: C('cs2_start'), hoursProtected: Math.round(C('min_prot') / 60), hoursCs2: Math.round(C('min_cs2') / 60) }, phone, firstScreen, sessions, updates, scroll, settings: Object.entries(settings).map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1)),
     active, setup, setupOpened: opened, cohorts: cohortList, cohortsExact, installs, env,
     checks, versionMetrics, adoption,
     crashPlaces: Object.values(crashPlaces).sort((a, b) => b.n - a.n).slice(0, 20),
-    // v4 (Nov. 2026): added, nothing above changed
+    // v4: added, nothing above changed
     prevDays, sameTimeWeek, budgetDays, ...v4,
-    // 28 Nov. 2026 (package I): how long rows with an ID are kept, the oldest day read, and whether the period before was all read
+    // How long rows with an ID are kept, the oldest day read, and whether the period before was all read
     kept: { days: RETAIN_DAYS, from: keep, prevCovered },
   };
 }
 
 /**
- * 10 nov. (dashboard audit, P3, with the real data): a live signal counts only from an install that is real by the same rule as
+ * A live signal counts only from an install that is real by the same rule as
  * the reports (an account, a click or a minute): 4 antivirus sandboxes (no Steam, no click, 0 minutes) showed up in Agora.
  * Its accounts and clicks from yesterday on (the day indexes), its minutes from any day (pings_id_ts). <t> is the live table's name.
- * 15 Nov. 2026 (audit F-06): the accounts and clicks are read once (an IN on a subquery that does not depend on the live row, with the two
+ * The accounts and clicks are read once (an IN on a subquery that does not depend on the live row, with the two
  * days as equalities so counts_day_name finds just the 'accounts' rows), not once per live row that has no minutes yet: that scanned
  * every counter and click of two days for each such row (new installs in their first half hour, antivirus sandboxes).
  */
 export function liveReal(now, t = 'live') {
   const since = day(now - 864e5), today = day(now);
-  // Audit 28 Nov. (7): a minute counts only from the kept days (keptFrom): an install whose only report is past them isn't real now
+  // A minute counts only from the kept days (keptFrom): an install whose only report is past them isn't real now
   return {
     sql: `(EXISTS (SELECT 1 FROM pings p WHERE p.id = ${t}.id AND p.minutes >= 1 AND p.day >= ?) OR ${t}.id IN (SELECT id FROM counts WHERE day IN (?, ?) AND name = 'accounts' AND n >= 1)`
       + ` OR ${t}.id IN (SELECT id FROM clicks WHERE day IN (?, ?)))`,
@@ -796,8 +796,8 @@ export function liveReal(now, t = 'live') {
 export async function live(db, { dev, now, exclude = [], peaks = livePeaks }) {
   const W = who(dev, exclude), R = liveReal(now);
   let rows = [], lastTs = null;
-  // Nov. 2026 (performance review): the three reads at once, one D1 round trip instead of three in a row
-  // 12 Nov. 2026: peaks can be the dashboard's kept copy (memo.js), so a poll every minute doesn't read 15 days of samples
+  // The three reads at once, one D1 round trip instead of three in a row
+  // Peaks can be the dashboard's kept copy (memo.js), so a poll every minute doesn't read 15 days of samples
   const peaksP = peaks(db, { dev, now });
   peaksP.catch(() => {});
   try {
@@ -823,7 +823,7 @@ export async function live(db, { dev, now, exclude = [], peaks = livePeaks }) {
 }
 
 /**
- * Nov. 2026: the live signal's history, from the cron's samples (live_hourly, the highest of each UTC hour). In Lisbon hours:
+ * The live signal's history, from the cron's samples (live_hourly, the highest of each UTC hour). In Lisbon hours:
  * today and yesterday hour by hour (null = no sample in that hour, not 0), yesterday's highest and its hour, and the highest of
  * each of the last 14 days. Counts only.
  */
@@ -831,7 +831,7 @@ export async function livePeaks(db, { dev, now }) {
   let rows = [];
   try { rows = (await db.prepare('SELECT hour, n, game, prot FROM live_hourly WHERE dev = ? AND hour >= ? ORDER BY hour').bind(dev ? 1 : 0, Math.floor(now / 3600_000) - 15 * 24).all()).results ?? []; }
   catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; }
-  // yesterday and the 14 days by the calendar, not 24 h back: a 23 or 25 hour day (summer time) gave the wrong day (audit 26 nov., W3)
+  // yesterday and the 14 days by the calendar, not 24 h back: a 23 or 25 hour day (summer time) gave the wrong day
   const t = lisbonHour(now), y = addD(t.date, -1);
   const today = Array(24).fill(null), yday = Array(24).fill(null), byDay = {};
   for (const r of rows) {
@@ -848,8 +848,8 @@ export async function livePeaks(db, { dev, now }) {
   return { today, yday, hour: t.hour, ydayMax, days: days14, first: rows[0] ? rows[0].hour * 3600_000 : null, last: rows.length ? rows.at(-1).hour * 3600_000 : null };
 }
 
-// ---------------------------------------------------------------- v4 (Nov. 2026): installs, not install-days
-// Spec dashboard-v4 6.2 and 6.4. An install's first day (day 0) is the day its first_start was counted (the stats notice
+// ---------------------------------------------------------------- v4: installs, not install-days
+// An install's first day (day 0) is the day its first_start was counted (the stats notice
 // accepted); its first days are day 0 to day 6. Each step may happen on any of those days, not only on day 0 (v3 counted only
 // day 0, so someone who installed at night and plugged the phone in the next morning counted as lost). Only counts leave here.
 const addD = (d, n) => day(Date.parse(d + 'T00:00:00Z') + n * 864e5);
@@ -885,22 +885,22 @@ function v4Blocks({ now, today, since, prevSince, okAll, inWin, seen, errors, er
     const names = (pre) => new Set(win.flatMap((i) => Object.keys(i.c).filter((n) => n.startsWith(pre)).map((n) => n.slice(pre.length))));
     const lk = Math.max(...win.map((i) => LINK_RANK.indexOf(i.link)));
     const prot = win.some((i) => TPN.some((n) => i.c[n]) || (i.c.min_prot || 0) > 0);
-    // Protected needs a working phone connection (the egress), even when the link is reported as another adapter (critic)
+    // Protected needs a working phone connection (the egress), even when the link is reported as another adapter
     const phone = lk >= 2 || prot;
     const match = sum('m_valve') + sum('m_comm') > 0;
-    // The second door (Nov. 2026): the Regions page. regions_blocked is the size of the blocked list (a band, the highest of the day),
+    // The second door: the Regions page. regions_blocked is the size of the blocked list (a band, the highest of the day),
     // so more than 0 on any of the first 7 days means the install picked regions. Most players only use this door.
     const region = win.some((i) => (i.c.regions_blocked || 0) > 0);
-    // 28 Nov. 2026: with the days read here too (the 90-day view reads days before INSTALL_DAYS: its first ones were missing)
+    // With the days read here too (the 90-day view reads days before INSTALL_DAYS: its first ones were missing)
     const ds = [...new Set([...(seen.get(id) || []), ...list.map((i) => i.day)])];
-    // 28 Nov. 2026 (package I, "tempo até à primeira região"): which of its first 7 days the install first had regions off on
+    // Time to the first region: which of its first 7 days the install first had regions off on
     // (0 = the day it was installed). Days, not hours: a counter row has its day, never its time.
     const regAt = win.find((i) => (i.c.regions_blocked || 0) > 0);
     const pressed = new Set(win.flatMap((i) => Object.keys(i.k).filter((n) => n.startsWith('Setup_')).map((n) => n.slice(6))));
     members.push({
       d0, phone, prot, match, region,
       regDay: regAt ? Math.round((Date.parse(regAt.day + 'T00:00:00Z') - Date.parse(d0 + 'T00:00:00Z')) / 864e5) : null,
-      // 1.1.0 (plan G4): the band of minutes from the first start to the first region rule (tr_), when the app sends it
+      // 1.1.0: the band of minutes from the first start to the first region rule (tr_), when the app sends it
       regMin: BANDS.tr.map(([b]) => b).find((b) => sum(`tr_${b}`) > 0) ?? null,
       // Reached the end by either door: the phone with Protected, or regions picked
       activated: (phone && prot) || region,
@@ -912,7 +912,7 @@ function v4Blocks({ now, today, since, prevSince, okAll, inWin, seen, errors, er
       // D7: open again on day 7 to 13 (a fixed window, so an older cohort gets no extra days to come back); only when day 13 is over
       d7: addD(d0, 13) < today ? ds.some((x) => x >= addD(d0, 7) && x <= addD(d0, 13)) : null,
       ret: RET_WIN.map(([a, b]) => (addD(d0, b) < today ? ds.some((x) => x >= addD(d0, a) && x <= addD(d0, b)) : null)),
-      // 28 Nov. 2026 (package I): open again a month on, on day 30 to 36 (a fixed week, like D7); only when day 36 is over
+      // Open again a month on, on day 30 to 36 (a fixed week, like D7); only when day 36 is over
       d30: addD(d0, 36) < today ? ds.some((x) => x >= addD(d0, 30) && x <= addD(d0, 36)) : null,
       seg: { link: d0i.link, country: d0i.country, version: d0i.app, mode: d0i.mode },
       open: names('phone_setup_'), left: names('phone_left_'), pressed,
@@ -921,7 +921,7 @@ function v4Blocks({ now, today, since, prevSince, okAll, inWin, seen, errors, er
       tour: sum('tour_shown') > 0, tourDone: sum('tour_done') > 0, tourSetup: sum('tour_setup') > 0, tourSkip: names('tour_skip_'),
       adbOk: sum('adb_ok') > 0, adbFail: sum('adb_fail') > 0 && !(sum('adb_ok') > 0), pitch: sum('pitch_shown') > 0, pitchSetup: win.some((i) => i.k.RegionsPitchSetup_Click),
       help: win.some((i) => i.k.PhoneHelp_Click), cs2: sum('cs2_start') > 0, joined: sum('join') > 0,   // beta.13: CS2 joined a server
-      // 10 nov. (P1): only beta.13 and later send join; before, "no join" is not known, never 0
+      // Only beta.13 and later send join; before, "no join" is not known, never 0
       joinKnown: win.some((i) => compareVersions(i.app, JOIN_FROM) >= 0),
       red: names('chk_'),
       day1: !!d0i.c.crash || errAt.has(`${id}|${d0}`),
@@ -943,9 +943,9 @@ function v4Blocks({ now, today, since, prevSince, okAll, inWin, seen, errors, er
       // The two doors side by side: the phone's own steps are above; this is the Regions door, the installs that played a match
       // by any door, and those that reached the end by either door (what the activation KPI counts)
       regions: { n: ms.filter((m) => m.region).length, match: ms.filter((m) => m.region && m.match).length },
-      // 28 Nov. 2026 (package I): of those, how many first had regions off on day 0, day 1 and day 2 to 6
+      // Of those, how many first had regions off on day 0, day 1 and day 2 to 6
       regions_when: [ms.filter((m) => m.regDay === 0).length, ms.filter((m) => m.regDay === 1).length, ms.filter((m) => m.regDay >= 2).length],
-      // 1.1.0 (plan G4): the same in minutes, one count per tr_ band (only installs of 1.1.0 or newer send it)
+      // 1.1.0: the same in minutes, one count per tr_ band (only installs of 1.1.0 or newer send it)
       regions_minutes: BANDS.tr.map(([b]) => ms.filter((m) => m.regMin === b).length),
       played: ms.filter((m) => m.match).length, activated: ms.filter((m) => m.activated).length,
       ip_changed: { n: ms.filter((m) => m.phone && m.ipNew).length, of: c[1], same_only: ms.filter((m) => m.phone && !m.ipNew && m.ipSame).length },

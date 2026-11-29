@@ -1,4 +1,4 @@
-// Beta.12 (6 nov. 2026, publish/untangle-2026-11-06): /api/live only reads "nobody" when the live table isn't there yet.
+// Beta.12: /api/live only reads "nobody" when the live table isn't there yet.
 // Any other error goes up, so the page says it couldn't read instead of showing 0 people now.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

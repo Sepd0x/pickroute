@@ -4,7 +4,7 @@ using System.Text;
 using SRT;
 using SRT.Core;
 
-// Auditoria do que a beta.8 não cobriu (relatório externo sobre a beta.7, 1 nov.): só o que foi confirmado no código.
+// Endurecimento: caminhos de processos, links e junções, loginusers.vdf, avatares, Firewall, IPs mal formados e o IP de casa.
 static class AuditTests
 {
     static bool Mklink(string args, string check)
@@ -28,8 +28,8 @@ static class AuditTests
         // cs2.exe: o caminho vem do processo com o acesso mínimo (nunca PROCESS_VM_READ, que o Process.MainModule pede)
         {
             var self = Steam.ImagePath(Environment.ProcessId);
-            check("Auditoria: caminho de um processo sem ler a memória dele", self != null && string.Equals(Path.GetFullPath(self), Path.GetFullPath(Environment.ProcessPath!), StringComparison.OrdinalIgnoreCase), self ?? "null");
-            check("Auditoria: processo que não existe dá null", Steam.ImagePath(-1) == null && Steam.ImagePath(int.MaxValue - 3) == null);
+            check("Endurecimento: caminho de um processo sem ler a memória dele", self != null && string.Equals(Path.GetFullPath(self), Path.GetFullPath(Environment.ProcessPath!), StringComparison.OrdinalIgnoreCase), self ?? "null");
+            check("Endurecimento: processo que não existe dá null", Steam.ImagePath(-1) == null && Steam.ImagePath(int.MaxValue - 3) == null);
         }
 
         // SafeFile: escrever e apagar pelo handle, no sítio certo, sem nunca seguir um link
@@ -89,8 +89,8 @@ static class AuditTests
         {
             var vdf = "\"users\"\n{\n \"76561198000000001\"\n {\n  \"AccountName\" \"bom\"\n }\n \"76561198000000002?xml=1&a=/../../../../Windows/x\"\n {\n  \"AccountName\" \"mau\"\n }\n \"123\"\n {\n  \"AccountName\" \"curto\"\n }\n}\n";
             var list = Steam.ParseAccounts(vdf);
-            check("Auditoria: loginusers.vdf só aceita SteamID64", list.Count == 1 && list[0].SteamId == "76561198000000001", string.Join(",", list.Select(a => a.SteamId)));
-            check("Auditoria: avatar só dos servidores de imagens do Steam",
+            check("Endurecimento: loginusers.vdf só aceita SteamID64", list.Count == 1 && list[0].SteamId == "76561198000000001", string.Join(",", list.Select(a => a.SteamId)));
+            check("Endurecimento: avatar só dos servidores de imagens do Steam",
                 Steam.AvatarUrl("https://avatars.fastly.steamstatic.com/abc_full.jpg") && Steam.AvatarUrl("https://avatars.steamstatic.com/a.jpg")
                 && !Steam.AvatarUrl("http://avatars.steamstatic.com/a.jpg") && !Steam.AvatarUrl("https://evilsteamstatic.com/a.jpg")
                 && !Steam.AvatarUrl("https://steamstatic.com.evil.net/a.jpg") && !Steam.AvatarUrl("https://user@avatars.steamstatic.com/a.jpg")
@@ -100,22 +100,22 @@ static class AuditTests
         // Open Windows Firewall: mmc.exe do System32 com o wf.msc, nunca "abrir .msc" pelo shell (o HKCU diz o que abre um .msc)
         {
             var psi = MainWindow.FirewallConsole();
-            check("Auditoria: Firewall abre pelo mmc.exe do System32, sem shell",
+            check("Endurecimento: Firewall abre pelo mmc.exe do System32, sem shell",
                 !psi.UseShellExecute && psi.FileName.Equals(Path.Combine(Environment.SystemDirectory, "mmc.exe"), StringComparison.OrdinalIgnoreCase)
                 && psi.ArgumentList.Count == 1 && psi.ArgumentList[0].Equals(Path.Combine(Environment.SystemDirectory, "wf.msc"), StringComparison.OrdinalIgnoreCase));
-            check("Auditoria: classes COM da Firewall pelo CLSID fixo", Type.GetTypeFromCLSID(Firewall.PolicyClsid) != null && Firewall.RuleClsid != Guid.Empty);
+            check("Endurecimento: classes COM da Firewall pelo CLSID fixo", Type.GetTypeFromCLSID(Firewall.PolicyClsid) != null && Firewall.RuleClsid != Guid.Empty);
         }
 
         // IPs dos servidores: só dígitos (um espaço partia o argumento do netsh), sem zeros à esquerda
         {
-            check("Auditoria: IP com espaço, sinal ou zero à esquerda é recusado",
+            check("Endurecimento: IP com espaço, sinal ou zero à esquerda é recusado",
                 MainWindow.ValidIp("203.0.113.7") && !MainWindow.ValidIp("203.0.113. 7") && !MainWindow.ValidIp("203.0.113.+7")
                 && !MainWindow.ValidIp("203.0.113.07") && !MainWindow.ValidIp("203.0.113.") && !MainWindow.ValidIp("203.0.113.7 ") && MainWindow.ValidIp("8.8.8.8"));
         }
 
         // ipwho.is: o IP de casa guardado (de outra rede, talvez) não é perguntado a partir daqui
         {
-            check("Auditoria: IP de casa guardado não vai ao ipwho.is", !MainWindow.LookUpHome("198.51.100.4", null, cached: true)
+            check("Endurecimento: IP de casa guardado não vai ao ipwho.is", !MainWindow.LookUpHome("198.51.100.4", null, cached: true)
                 && MainWindow.LookUpHome("198.51.100.4", null, cached: false) && !MainWindow.LookUpHome("198.51.100.4", "198.51.100.4", cached: false));
         }
     }
