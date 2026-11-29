@@ -253,6 +253,11 @@ there.
 - **Count my daily update check** (Settings > App, 28 Nov 2026, package U): a `Switch` right under Check for updates, with
   one `OptSub` line, the same as the switches around it. Greyed (`IsEnabled` false) while Check for updates is off: with no
   check there is nothing to count. No colour of its own.
+- **Check now** (Settings > Maintenance, 29 Nov 2026, after 1.1.0: the owner could only force a check by turning on Get test
+  versions): the first `SetRow` of Maintenance, right under App's update switches (App already has its 7 things), the same
+  shape as Language and Remove Pickroute: its name, one `OptSub` line under it that says what the last check found (not
+  checked yet, the latest version and when, a newer one, or why it failed), and a plain `Button` on the right. Greyed while
+  Check for updates is off or a check runs. No colour of its own.
 - **Settings > Pages** (28 Nov 2026, package F, the owner picked A): a group of its own between Privacy and App (so App keeps
   its 7 things), with its row in the list. Four `Switch` rows in the sidebar's order, Connection and Servers, Accounts,
   Configs, Profiles, each with one `OptSub` line, then a `SetRow` with one `OptSub` line: Regions is always on, and a page
@@ -413,7 +418,7 @@ programs) and the buttons are not named here.
 | Privacy | `OptStreamer`, `AutoStreamerBox`, `StatsBox`, `StatsPreviewText`, `ContactsText` |
 | Pages | `PartPhoneBox`, `PartAccountsBox`, `PartConfigsBox`, `PartProfilesBox` |
 | App | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox`, `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox` |
-| Maintenance | |
+| Maintenance | `CheckNowBtn` |
 | Remove the app | |
 
 To move or add an option: change it here and in `MainWindow.xaml` in the same step, and the texts that point to it

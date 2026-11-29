@@ -173,7 +173,13 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ Steam Web API key: hidden unless you ask (never while Hide logins is on)
 
-    void ApiKeyShow_Click(object sender, RoutedEventArgs e) => ShowApiKey(ApiKeyBox.Visibility != Visibility.Visible);
+    // 29 Nov. (the owner: "Show doesn't work"): while usernames are hidden the button was greyed out and a click did nothing, with the
+    // reason only in its tooltip. It stays clickable now and the click says why the key stays hidden.
+    void ApiKeyShow_Click(object sender, RoutedEventArgs e)
+    {
+        if (HideLogins) { Toast(ApiKeyShowTip(true, _s.StreamerMode || Rec.On, false), Tone.Info); return; }
+        ShowApiKey(ApiKeyBox.Visibility != Visibility.Visible);
+    }
 
     void ShowApiKey(bool show)
     {
@@ -183,7 +189,6 @@ public partial class MainWindow
         ApiKeyBox.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         ApiKeyPwd.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
         ApiKeyShowBtn.Content = show ? Loc.T("Hide") : Loc.T("Show");
-        ApiKeyShowBtn.IsEnabled = !HideLogins;
         ApiKeyShowBtn.ToolTip = ApiKeyShowTip(HideLogins, _s.StreamerMode || Rec.On, show);
     }
 

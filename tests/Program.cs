@@ -68,6 +68,8 @@ Paths.Ensure();
 if (args is ["--astra2"]) { Astra2Tests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--mapa-calor": só os testes do mapa de cliques por botão (MapaCalorTests.cs, 1.1.1)
 if (args is ["--mapa-calor"]) { MapaCalorTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--atualizacoes": só os de 29 nov. depois da 1.1.0 (AtualizacoesTests.cs)
+if (args is ["--atualizacoes"]) { AtualizacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
 
 // Durações dos cooldowns
 Check("21h", Fmt.ParseDuration("21h") == TimeSpan.FromHours(21));
@@ -761,6 +763,8 @@ JanelaGrandeTests.Run(Check);
 Astra2Tests.Run(Check);
 // 29 nov.: o mapa de cliques conta pelo botão, não pela altura na página (MapaCalorTests.cs, 1.1.1)
 MapaCalorTests.Run(Check);
+// 29 nov., depois da 1.1.0: o redirect com o nome novo do repo, o Check now, o Show da chave e a chave traduzida como tecla (AtualizacoesTests.cs)
+AtualizacoesTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

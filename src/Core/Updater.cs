@@ -191,15 +191,39 @@ public static partial class Updater
         {
             try
             {
-                using var h = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(15) };
-                h.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
-                using var resp = await h.GetAsync(LatestPage, HttpCompletionOption.ResponseHeadersRead, ct);
-                if (FromLatestRedirect(resp.Headers.Location) is { } r) return r;
+                if (await LatestByRedirect(null, ct) is { } r) return r;
             }
             catch (Exception) when (!ct.IsCancellationRequested) { }
             throw new HttpRequestException($"{api.Message} (and github.com/…/releases/latest didn't answer)", api);
         }
     }
+
+    /// <summary>
+    /// The release the redirect of github.com/.../releases/latest names, without the API (its fallback). 29 Nov.: since the repo became
+    /// Sepd0x/pickroute, GitHub first answers the old address with a 301 to the new repo's releases/latest and only then a 302 to the
+    /// tag, so the old code found no tag there and the fallback never worked. It now follows that one hop, only to another of
+    /// <see cref="Repos"/> on github.com, and at most twice. Null when no hop names a tag.
+    /// </summary>
+    public static async Task<Release> LatestByRedirect(HttpMessageHandler handler = null, CancellationToken ct = default)
+    {
+        using var h = new HttpClient(handler ?? new HttpClientHandler { AllowAutoRedirect = false }, handler == null) { Timeout = TimeSpan.FromSeconds(15) };
+        h.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
+        var url = new Uri(LatestPage);
+        for (var hop = 0; hop < 3; hop++)
+        {
+            using var resp = await h.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+            var to = resp.Headers.Location is { } l ? (l.IsAbsoluteUri ? l : new Uri(url, l)) : null;
+            if (FromLatestRedirect(to) is { } r) return r;
+            if (RenamedLatest(to) is not { } next) return null;
+            url = next;
+        }
+        return null;
+    }
+
+    /// <summary>A redirect to releases/latest of one of <see cref="Repos"/> (the repo was renamed): the next address to ask. Null otherwise.</summary>
+    public static Uri RenamedLatest(Uri location) =>
+        location is { IsAbsoluteUri: true } && location.Scheme == Uri.UriSchemeHttps && location.Host == "github.com" && string.IsNullOrEmpty(location.Query)
+        && Repos.Any(r => location.AbsolutePath.TrimEnd('/').Equals("/" + r + "/releases/latest", StringComparison.OrdinalIgnoreCase)) ? location : null;
 
     /// <summary>
     /// The release that "releases/latest" redirects to (".../releases/tag/v0.1.0-beta.11"). The tag must be a version, so nothing

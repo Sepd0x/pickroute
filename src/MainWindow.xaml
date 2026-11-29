@@ -4401,12 +4401,27 @@
                                 </HeaderedContentControl>
 
                                 <HeaderedContentControl Style="{StaticResource Group}" Header="Maintenance">
-                                    <Border Style="{StaticResource SetRow}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Button Click="OpenData_Click" Margin="0,0,8,0" Content="Open data folder" ToolTip="Opens the SRT_Dados folder, next to the .exe"/>
-                                            <Button Click="OpenFirewall_Click" Margin="0" Content="Open Windows Firewall" ToolTip="The app's rules are under Outbound Rules, named 'Pickroute'."/>
-                                        </StackPanel>
-                                    </Border>
+                                    <StackPanel>
+                                        <!-- 29 Nov (the owner: the only way to force an update was turning on Get test versions): a check by hand on
+                                             the channel set in App, right above, and what the last check found under it (MainWindow.Update.cs,
+                                             ShowCheckNow). Here and not in App, which already has its 7 things -->
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button x:Name="CheckNowBtn" DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Content="Check now" Click="CheckNow_Click"
+                                                        ToolTipService.ShowOnDisabled="True" ToolTip="Asks GitHub now for the newest version on the channel above. Nothing installs without your OK."/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Check for an update now"/>
+                                                    <TextBlock x:Name="CheckNowText" Text="Not checked yet." Style="{StaticResource OptSub}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button Click="OpenData_Click" Margin="0,0,8,0" Content="Open data folder" ToolTip="Opens the SRT_Dados folder, next to the .exe"/>
+                                                <Button Click="OpenFirewall_Click" Margin="0" Content="Open Windows Firewall" ToolTip="The app's rules are under Outbound Rules, named 'Pickroute'."/>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
                                 </HeaderedContentControl>
 
                                 <!-- in red: its name, the line above the row (Bad at 25 %) and the button's outline -->
