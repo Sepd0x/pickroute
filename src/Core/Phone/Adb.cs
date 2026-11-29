@@ -386,6 +386,10 @@ public static class Adb
     }
 
     static string _used;
+
+    /// <summary>Tests only: answers every adb call in place of adb.exe (it gets the arguments). Null in the app.</summary>
+    public static Func<string, Task<ProcResult>> TestRun { get; set; }
+
     /// <summary>What adb answers while the phone features are off (PhoneWork): nothing was started.</summary>
     public const string PhoneOff = "Phone features are off, so adb didn't run.";
 
@@ -394,6 +398,7 @@ public static class Adb
     {
         if (!always && !PhoneWork.May("adb")) return new ProcResult(-1, PhoneOff);
         if (always && PhoneWork.Probe?.Invoke("adb-cleanup " + args) == false) return new ProcResult(-1, PhoneOff);   // the tests count the cleanup too
+        if (TestRun is { } fake) return (await fake(args)) is { } f ? f with { Output = MaskSerial(f.Output, args) } : new ProcResult(-1, "");
         // The copy in %ProgramData%\CS2IPChanger\adb was checked when it was made; adb runs every few seconds, so the folder is checked
         // again each time (programs without admin rights must not have been able to swap a DLL since).
         if (Elevated && !AdminOnly(Path.GetDirectoryName(adb)!))
@@ -521,12 +526,32 @@ public static class Adb
         var state = parts[1].Trim();
         if (state != "device") return new PhoneInfo(serial, state, null, null, null, null);
 
-        // One shell for everything (it runs every 2 s during a match): model, carrier, network, brand, Android version, battery | Wi-Fi on,
+        // One shell for everything (every 10 s; in a match the 2 s check reads only the Wi-Fi, WifiOnly): model, carrier, network, brand, Android version, battery | Wi-Fi on,
     // Wi-Fi network. The battery is last: when its grep finds nothing, no line before it moves.
         var q = await Run(adb, $"-s {serial} shell \"getprop ro.product.model; getprop gsm.operator.alpha; getprop gsm.network.type; getprop ro.product.brand; getprop ro.build.version.release; dumpsys battery | grep -m1 level; " +
             "echo ---; settings get global wifi_on; cmd wifi status 2>/dev/null | grep -m1 -i 'connected'\"");
         return ParseStatus(serial, state, q.Output);
     }
+
+    /// <summary>
+    /// The Wi-Fi only, for the 2 s check in a match (29 nov.): one light shell to the phone already seen, without "adb devices" and
+    /// without the model, carrier, network and battery (those stay as the last full read had them; the 10 s tick reads them again).
+    /// Null when the answer isn't one (the cable came out, an adb error, a timeout): the caller then does the full <see cref="Status"/>.
+    /// </summary>
+    public static async Task<PhoneInfo> WifiOnly(string adb, PhoneInfo before)
+    {
+        if (before?.Ready != true) return null;
+        var q = await Run(adb, $"-s {before.Serial} shell \"echo ---; settings get global wifi_on; cmd wifi status 2>/dev/null | grep -m1 -i 'connected'\"", 6000);
+        var (on, ssid, connected) = ParseWifi(q.Output);
+        return on == null ? null : before with { WifiOn = on == true, WifiSsid = ssid, WifiConnected = on == true ? connected : false, WifiUnknown = false };
+    }
+
+    /// <summary>
+    /// The phone's read: the Wi-Fi only when asked and the phone was ready (<see cref="WifiOnly"/>), the full <see cref="Status"/>
+    /// otherwise or when the light one got no answer. Full says which one it was.
+    /// </summary>
+    public static async Task<(PhoneInfo Info, bool Full)> Read(string adb, PhoneInfo before, bool wifiOnly) =>
+        wifiOnly && await WifiOnly(adb, before) is { } light ? (light, false) : (await Status(adb), true);
 
     /// <summary>
     /// The status shell's answer. With no "---" it isn't the answer (an adb error, a timeout: the cable came out between "adb devices"

@@ -39,6 +39,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Configs: each visit no longer reads every account's CS2 files while the window waits. They are read in the background and the page fills when they are, so clicks and typing keep working (with 150 accounts that was 0.2 s per visit on our test PC).
 - Settings: opening it no longer reads every account's Steam launch options file while the window waits (with 150 accounts and files of a used account, 1.3 s on our test PC). The "3 of 4 accounts have it" line under Add to CS2's launch options is counted in the background, and it says how many files couldn't be read (one Steam has open, say) instead of counting them as without the options.
 - Accounts: while Refresh goes through your accounts (over a minute with many), logging in to another account in Steam now moves "In use" to it right away. Before, the old account stayed "In use" until Refresh ended.
+- With CS2 open, the app no longer asks adb for a phone every 2 seconds when there is none: it looks every 10 seconds, as it does outside a game (in a 10 minute game, 60 adb runs instead of 360, and 120 USB searches instead of 720). With a phone, the 2 second check during a game now reads only the phone's Wi-Fi, which is what it is there for. The model, carrier, network and battery are read every 10 seconds, as outside a game (in a 10 minute game, 420 adb runs instead of 720, and the full read 60 times instead of 360). A slow adb still never runs two checks at once.
 
 ## [1.1.0] - 2026-11-29
 

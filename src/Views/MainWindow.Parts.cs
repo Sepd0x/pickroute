@@ -24,9 +24,23 @@ public partial class MainWindow
         parts.Phone && !changingIp && second % 10 < 5,
         parts.Phone && !changingIp && ipRunning == 0 && secondsSinceIpCheck > (cs2Running ? 15 : 90));
 
-    /// <summary>In a match, the phone's Wi-Fi coming back on is checked every 2 s (the 1 s timer). Only with the phone part on.</summary>
-    public static bool PhoneInMatch(Parts parts, bool demo, bool changingIp, bool adbFound, int second, bool cs2Running) =>
-        parts.Phone && !demo && !changingIp && adbFound && second % 2 == 0 && cs2Running;
+    /// <summary>
+    /// In a match, the phone's Wi-Fi coming back on is checked every 2 s (the 1 s timer). Only with the phone part on, and (29 nov.)
+    /// only with a phone the last read saw ready on adb: with none, the 10 s tick looks for one as before, instead of "adb devices"
+    /// and two USB searches every 2 s for the whole match.
+    /// </summary>
+    public static bool PhoneInMatch(Parts parts, bool demo, bool changingIp, bool adbFound, int second, bool cs2Running, bool phoneReady) =>
+        parts.Phone && !demo && !changingIp && adbFound && second % 2 == 0 && cs2Running && phoneReady;
+
+    /// <summary>Longest wait for a full phone read in a match: the 10 s tick's read, plus room for one it skipped while the 2 s one ran.</summary>
+    public const double FullReadEvery = 15;
+
+    /// <summary>
+    /// The 2 s check reads only the phone's Wi-Fi (Adb.WifiOnly) while a full read (model, carrier, network, battery) came less than
+    /// <see cref="FullReadEvery"/> seconds ago; any other refresh reads everything.
+    /// </summary>
+    public static bool WifiOnlyRead(bool wifiOnly, bool phoneReady, double secondsSinceFull) =>
+        wifiOnly && phoneReady && secondsSinceFull < FullReadEvery;
 
     /// <summary>The part a page belongs to; null for the pages that are always on (Regions, Log, Settings).</summary>
     public static AppPart? PartOfPage(string page) => page switch

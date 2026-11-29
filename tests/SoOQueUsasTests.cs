@@ -97,8 +97,9 @@ static class SoOQueUsasTests
             foreach (var adb in new[] { false, true })
             {
                 matchCases++;
-                if (MainWindow.PhoneInMatch(Parts.All, demo, changing, adb, second, cs2) == (!demo && !changing && adb && second % 2 == 0 && cs2)) matchSame++;
-                if (!MainWindow.PhoneInMatch(phoneOff, demo, changing, adb, second, cs2)) matchOff++;
+                // 29 nov. (AdbPartidaTests): só com um telemóvel visto pronto; com ele, a regra de antes
+                if (MainWindow.PhoneInMatch(Parts.All, demo, changing, adb, second, cs2, true) == (!demo && !changing && adb && second % 2 == 0 && cs2)) matchSame++;
+                if (!MainWindow.PhoneInMatch(phoneOff, demo, changing, adb, second, cs2, true)) matchOff++;
             }
         }
         check("F1: com tudo ligado o tique faz exatamente o que fazia (telemóvel, IPs, qualidade, contas)", same == cases, $"{same}/{cases}");
@@ -166,11 +167,11 @@ static class SoOQueUsasTests
             && tick.Contains("if (jobs.Quality) _ = WatchQuality();") && tick.Contains("if (jobs.Phone) _ = RefreshPhone();") && tick.Contains("if (jobs.PublicIps) _ = RefreshPublicIps();")
             && tick.Contains("if (_s.Parts.SteamAccounts) WatchSteamAccounts();") && !tick.Contains("DateTime.Now.Second % 10 < 5"), "");
         check("F1: a leitura de 2 s num jogo passa pelo PhoneInMatch",
-            main.Contains("if (PhoneInMatch(_s.Parts, _demo, _changingIp, _adb != null, DateTime.Now.Second, Steam.Cs2Running)) _ = RefreshPhone();"), "");
+            main.Contains("if (PhoneInMatch(_s.Parts, _demo, _changingIp, _adb != null, DateTime.Now.Second, Steam.Cs2Running, _phone?.Ready == true)) _ = RefreshPhone(wifiOnly: true);"), "");
         check("F1: o porteiro segue a definição guardada logo a seguir a ler as definições",
             main.Contains("_s = _demo ? new Settings() : Store.Load(Paths.File(AppIds.Files.Settings), () => new Settings());\n        ApplyPartsAtStart();"), "");
         check("F1: as três entradas do telemóvel param com ele desligado (mudança de rede, volta do repouso e Change IP também passam por aqui)",
-            Body(Src("Views", "MainWindow.Phone.cs"), "async Task RefreshPhone()").Contains("if (_demo || _phoneBusy || !_s.PartPhone) return;")
+            Body(Src("Views", "MainWindow.Phone.cs"), "async Task RefreshPhone(").Contains("if (_demo || _phoneBusy || !_s.PartPhone) return;")
             && Body(Src("Views", "MainWindow.Protection.cs"), "async Task RefreshPublicIps()").Contains("if (!_s.PartPhone) return;")
             && Body(Src("Views", "MainWindow.Quality.cs"), "async Task WatchQuality()").Contains("!_s.PartPhone"), "");
 

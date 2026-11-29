@@ -31,6 +31,7 @@ Fixes after 1.1.0: CS2's max ping explained from both sides, a faster app with m
 - Servers: a default port outside 1 to 65535 is shown and saved as the port the app uses.
 - Connection: Cancel on the "Phone hotspot" question puts the adapter in use back in the list.
 - Spanish, Brazilian Portuguese and Russian: the Steam Web API key was called a keyboard key.
+- With CS2 open and no phone, the app looks for one every 10 s instead of every 2 s. With a phone, the 2 s check reads only its Wi-Fi.
 
 ### The download
 - This release has only `Pickroute.exe`, with its `.sha256` and signature. 1.0.0 and newer update themselves as before.
