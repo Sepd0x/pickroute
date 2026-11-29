@@ -1,4 +1,4 @@
-// Dados reais do dashboard v3 (4 nov. 2026): /api/summary, /api/live e /api/github, atrás do mesmo Access que a página.
+// Dados reais do dashboard v3: /api/summary, /api/live e /api/github, atrás do mesmo Access que a página.
 // Sem dados de exemplo: o que a API não dá fica com um estado vazio honesto ("ainda não recolhido") e a fonte ao lado.
 // ?dev=1 mostra só os teus PCs (builds de dev e os de EXCLUDE_IDS), como na v2.
 'use strict';
@@ -22,7 +22,7 @@
       return cache.get(k);
     },
     /**
-     * Ao vivo. Nov. 2026 (revisão de desempenho): mudar de página usa o que foi lido há menos de 30 s, em vez de esperar pela rede
+     * Ao vivo. Mudar de página usa o que foi lido há menos de 30 s, em vez de esperar pela rede
      * a cada clique; o relógio de 1 min pede sempre fresco (fresh).
      */
     async live(fresh) {

@@ -1,7 +1,7 @@
 using System.IO;
 using SRT.Core;
 
-// beta.9: o mapa de calor dos cliques (grelha 24×16 à direita da barra lateral, como o ui-map.js do dashboard), os cliques de raiva
+// Estatísticas: o mapa de calor dos cliques (grelha 24×16 à direita da barra lateral, como o ui-map.js do dashboard), os cliques de raiva
 // e a idade da instalação em bandas
 static class Beta9Tests
 {
@@ -25,7 +25,7 @@ static class Beta9Tests
 
         var bands = new[] { (0, "0"), (1, "1"), (2, "2-3"), (3, "2-3"), (4, "4-6"), (6, "4-6"), (7, "7-13"), (13, "7-13"), (14, "14-29"), (29, "14-29"), (30, "30+"), (400, "30+"), (-3, "0") };
         foreach (var (d, b) in bands) check($"Idade: {d} dias vai na banda {b}", Telemetry.AgeBand(d) == b, Telemetry.AgeBand(d));
-        // ---------------- fase 2: partidas, sessões, scroll, definições, dias ativos e ambiente sem ID
+        // ---------------- partidas, sessões, scroll, definições, dias ativos e ambiente sem ID
         var lag = new NetReport { PingP50 = 62, JitterUp = 23, JitterDown = 4, UpLate = 58.2, Dropped = 3 };
         var mc = Telemetry.MatchCounts(lag, valve: false);
         check("Partida: comunitária com lag e cada número na sua banda",
@@ -59,7 +59,7 @@ static class Beta9Tests
             && env.Contains("\"brand\":\"samsung\"") && env.Contains("\"android\":\"15\"") && env.Contains("\"net\":\"5g\"") && env.Contains("\"scale\":\"150\""), env);
         check("Ambiente: idioma estranho vai vazio", Telemetry.EnvBody("pt-PT!", 0, 0, 1, null, false).Contains("\"lang\":null"), "");
 
-        // ---------------- fase 2, 2.ª ronda: trocas, quedas, dados, Rejoin, versão de origem, raiva falsa, cabo, Servers
+        // ---------------- trocas, quedas, dados, Rejoin, versão de origem, raiva falsa, cabo, Servers
         var chg = Telemetry.ChangeCounts(airplane: true, TimeSpan.FromSeconds(14), 2, QualityLevel.Fair, 1);
         check("Troca: método, tempo, tentativas, qualidade e repetição por jitter em bandas", chg.SequenceEqual(new[] { "chg_air", "chgt_10_20", "chga_2", "chgq_fair", "chg_retry" }), string.Join(",", chg));
         check("Troca: sem medição não manda qualidade", Telemetry.ChangeCounts(false, TimeSpan.FromSeconds(3), 6, QualityLevel.Unknown, 0).SequenceEqual(new[] { "chg_data", "chgt_lt5", "chga_4p" }), "");
@@ -78,18 +78,18 @@ static class Beta9Tests
         check("Aviso: já não promete que nada liga um dia ao seguinte (a idade em bandas liga à semana da instalação)",
             !Telemetry.NoticeText.Contains("never links") && Telemetry.NoticeText.Contains("how long ago"), "");
 
-        // ---------------- 4 nov.: verificações a vermelho no relatório e o teste de fugas
+        // ---------------- verificações a vermelho no relatório e o teste de fugas
         var titles = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml.cs")),
             @"_checks\.Add\(\w+ = new CheckItem \{ Title = Loc\.T\(""([^""]+)""\)").Select(m => m.Groups[1].Value).ToList();
         check("Checks: cada linha do painel tem nome curto para o relatório", titles.Count >= 11 && titles.All(Telemetry.CheckKeys.ContainsKey),
             string.Join(", ", titles.Where(x => !Telemetry.CheckKeys.ContainsKey(x))));
-        // Beta.12: o contrato (worker/stats/contract.json) é a lista que o Worker lê
+        // O contrato (worker/stats/contract.json) é a lista que o Worker lê
         var workerChk = TelemetryTests.Contract().GetProperty("bands").GetProperty("chk").EnumerateArray().Select(x => x.GetString()).ToList();
         check("Checks: os nomes curtos são os mesmos no Worker (família chk fechada)", Telemetry.CheckKeys.Values.OrderBy(k => k).SequenceEqual(workerChk.OrderBy(k => k)), string.Join(",", workerChk));
         var red = Telemetry.RedChecks(new[] { "Windows Firewall", "Mobile data", "Windows Firewall", "texto inventado", null });
         check("Checks: só os nomes conhecidos, uma vez cada, nunca o texto", red.SequenceEqual(new[] { "chk_firewall", "chk_data" }), string.Join(",", red));
         check("Checks: sem linhas a vermelho não manda nada", Telemetry.RedChecks(null).Count == 0 && Telemetry.RedChecks(Array.Empty<string>()).Count == 0, "");
-        // ---------------- 4 nov.: Accounts em linhas (sugerido a partir de 12 contas até ele escolher)
+        // ---------------- Accounts em linhas (sugerido a partir de 12 contas até o utilizador escolher)
         check("Contas: linhas sugeridas a partir de 12 contas, só enquanto não escolheu",
             !SRT.MainWindow.SuggestRows(11, null) && SRT.MainWindow.SuggestRows(12, null) && !SRT.MainWindow.SuggestRows(40, "cards") && !SRT.MainWindow.SuggestRows(40, "rows"), "");
         var xaml = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml"));
@@ -98,20 +98,20 @@ static class Beta9Tests
             && xaml[xaml.IndexOf("x:Key=\"AccountRow\"")..xaml.IndexOf("x:Key=\"AccCardsPanel\"")] is var row
             && row.Contains("Click=\"AccSwitch_Click\"") && row.Contains("Click=\"AccFav_Click\"") && row.Contains("Click=\"AccToggleQuick_Click\""), "");
         check("Contas: a vista escolhida fica nas definições", new SRT.Settings().AccountsView == null && typeof(SRT.Settings).GetProperty("AccountsView") != null, "");
-        // ---------------- 4 nov.: servidor cheio na lista, mas com lugares de espectador
+        // ---------------- servidor cheio na lista, mas com lugares de espectador
         var full = SRT.MainWindow.FullText("EU Retakes", "10/10");
         check("Cheio: oferece Join anyway e diz que entra como espectador", full.Contains("Join anyway") && full.Contains("spectator") && full.Contains("10/10"), "");
         var srvSrc = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Servers.cs"));
         check("Cheio: Escape não entra; o 2.º botão entra na mesma",
             srvSrc.Contains("Loc.T(\"Wait for a slot\"), Loc.T(\"Join anyway\"))) { StartSlotWait(s); return true; }") && srvSrc.Contains("if (!_dialogCancelClicked) return false;"), "");
-        // ---------------- 4 nov. (o192): as caixas do Windows antes do WPF ficam só onde a janela da app não pode carregar
+        // ---------------- as caixas do Windows antes do WPF ficam só onde a janela da app não pode carregar
         var prog = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Program.cs"));
         var boxes = System.Text.RegularExpressions.Regex.Matches(prog, @"MessageBoxW\(IntPtr\.Zero").Count;
         // As 2 da mudança para a pasta nova (Relocate) também correm antes do WPF, sem janela da app
         check("Caixas do Windows: só as 7 de antes do WPF, e nenhuma MessageBox.Show na app",
             boxes == 7 && !Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src"), "*.cs", SearchOption.AllDirectories)
                 .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")).Any(f => File.ReadAllText(f).Contains("MessageBox.Show(")), boxes.ToString());
-        // ---------------- 4 nov.: Report a problem (issue pré-preenchido; só versões e modo no link)
+        // ---------------- Report a problem (issue pré-preenchido; só versões e modo no link)
         var issue = SRT.MainWindow.IssueUrl("0.1.0-beta.9", "10.0.26300.0", "servers");
         var issueBody = Uri.UnescapeDataString(issue);
         check("Report a problem: abre um issue novo do repo com as versões e o modo",
@@ -119,16 +119,16 @@ static class Beta9Tests
         var bad = Uri.UnescapeDataString(SRT.MainWindow.IssueUrl("1.0 192.168.1.20 & me", "x\nIP: 203.0.113.9", null));
         check("Report a problem: nada mais entra no link (espaços, quebras e & caem; sem modo diz ?)",
             !bad.Contains("192.168.1.20 ") && !bad.Contains("& me") && !bad.Contains("IP: 203") && bad.Contains("Mode: ?"), bad);
-        // ---------------- 4 nov.: verificação do 1.º arranque (Steam e CS2; o telemóvel tem o Phone setup)
+        // ---------------- verificação do 1.º arranque (Steam e CS2; o telemóvel tem o Phone setup)
         check("1.º arranque: com Steam e CS2 não pergunta nada", SRT.MainWindow.StartProblems(true, true).Count == 0, "");
         check("1.º arranque: sem Steam diz o que fazer (e não fala do CS2)", SRT.MainWindow.StartProblems(false, false) is [var ns] && ns.Contains("install Steam"), "");
         check("1.º arranque: sem CS2 diz para o instalar no Steam", SRT.MainWindow.StartProblems(true, false) is [var nc2] && nc2.Contains("Install it in Steam"), "");
-        // ---------------- 4 nov.: as listas que crescem sem limite continuam virtualizadas (Servers; o Log guarda 600 linhas)
+        // ---------------- as listas que crescem sem limite continuam virtualizadas (Servers; o Log guarda 600 linhas)
         var serverList = xaml[xaml.IndexOf("<ListBox x:Name=\"ServerList\"")..];
         var logList = xaml[xaml.IndexOf("<ListBox x:Name=\"LogList\"")..];
         check("Listas grandes: Servers e Log virtualizam",
             serverList[..serverList.IndexOf('>')].Contains("VirtualizingPanel.IsVirtualizing=\"True\"") && !logList[..logList.IndexOf('>')].Contains("IsVirtualizing=\"False\""), "");
-        // ---------------- 4 nov.: o mapa do dashboard usa os nomes reais dos handlers (antes, NewIpNext, Join, Apply… davam sempre 0)
+        // ---------------- o mapa do dashboard usa os nomes reais dos handlers (antes, NewIpNext, Join, Apply… davam sempre 0)
         var uiMap = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "worker", "stats", "dashboard", "ui-map.js"));
         var allXaml = xaml + string.Concat(Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src", "Views"), "*.cs").Select(File.ReadAllText));
         var ids = System.Text.RegularExpressions.Regex.Matches(uiMap, @"\{ id: '(\w+)', label:").Select(m => m.Groups[1].Value).Distinct().ToList();

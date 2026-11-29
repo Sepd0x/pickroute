@@ -1,5 +1,5 @@
-/* The menu in the header below 1000 px, the same on the home, the 14 guides and the 404 (27 Nov.: the guides and the 404 had
-   none, so on a phone there was no way to another part of the site or to another language from their header). The home's
+/* The menu in the header below 1000 px, the same on the home, the 14 guides and the 404 (the guides and the 404 had
+   none before, so on a phone there was no way to another part of the site or to another language from their header). The home's
    menu lists its own parts; the guides' and the 404's list the home's parts. The languages are added by tools/site-i18n.mjs.
    The variables have the 404's names as fallbacks (it has its own smaller style) */
 .site-menu{display:none}

@@ -4,7 +4,7 @@ using System.Text.Json;
 using SRT;
 using SRT.Core;
 
-// 26 nov.: o nome novo, Pickroute (publish/plano-1-0-0/11-nome.md, 6.2). Muda o que se vê; ficam o exe, as pastas, a tarefa, as chaves
+// O nome novo, Pickroute. Muda o que se vê; ficam o exe, as pastas, a tarefa, as chaves
 // de cifra, o endereço das estatísticas e o User-Agent. As regras "CS2 IP Changer - ..." (builds da 1.0.0 antes do nome, só em PCs de
 // teste) são lidas e tiradas como as "ServerRouteTool v9".
 static class PickrouteTests

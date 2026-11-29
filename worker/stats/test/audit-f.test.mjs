@@ -1,5 +1,5 @@
-// 15 Nov. 2026, the final audit's report F (publish/auditoria-final-2026-11-13/F-workers-dashboard.md): F-02, F-06, F-10 and the
-// comments of F-04. F-01 and F-03 are in roll.test.mjs, F-09 in worker.test.mjs.
+// The website counter's budget, the live filter's reads, how long a kept summary lasts, and what the Worker's comments say about
+// the IP. The written days and schema.sql are in roll.test.mjs, /classic's memo in worker.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -17,8 +17,8 @@ const siteReq = (body, ip) => {
   return r;
 };
 
-// ------------------------------------------------------------------ F-02
-test('F-02: the site counter takes 751 visits and more in a day (it stopped at 750), up to 5,000, then the cap', async () => {
+// ------------------------------------------------------------------ the website counter's budget
+test('site budget: the site counter takes 751 visits and more in a day (it stopped at 750), up to 5,000, then the cap', async () => {
   const DB = fakeD1();
   const status = async (i) => (await ingest.fetch(siteReq({ v: 1, p: i % 2 ? '/' : '/cs2-ip-ban/', r: i % 7 ? '' : 'www.google.com', e: i % 5 ? 'view' : 'download' }, `203.0.113.${i % 250}`), { DB })).status;
   for (let i = 0; i < 751; i++) assert.equal(await status(i), 204, `visit ${i + 1}`);
@@ -31,7 +31,7 @@ test('F-02: the site counter takes 751 visits and more in a day (it stopped at 7
   assert.equal(SITE_ROWS / 4, 5000);
 });
 
-test('F-02: the cap is the same in the Worker, schema.sql and the migration that changes it in a database made before', () => {
+test('site budget: the cap is the same in the Worker, schema.sql and the migration that changes it in a database made before', () => {
   const schema = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8');
   const mig = readFileSync(new URL('../migrations/0003-site-budget.sql', import.meta.url), 'utf8');
   for (const t of BUDGET_TRIGGERS.filter((x) => x.includes(':site'))) {
@@ -41,7 +41,7 @@ test('F-02: the cap is the same in the Worker, schema.sql and the migration that
   assert.ok(/DROP TRIGGER IF EXISTS budget_site_insert;/.test(mig) && /DROP TRIGGER IF EXISTS budget_site_update;/.test(mig), 'an old database keeps its triggers unless they are dropped');
 });
 
-test('F-02: the day budgets, at their real cost in writes, stay inside D1\'s free 100,000 a day', () => {
+test('site budget: the day budgets, at their real cost in writes, stay inside D1\'s free 100,000 a day', () => {
   // a visit: costs 4 of the budget, writes at most 3 (the site row and its index when the combination is new, the budget row)
   const site = (SITE_ROWS / 4) * 3;
   // a report: counts have 3 index writes (counts_day, counts_day_name, and counts_install for id_install) and the budget counts 2: up to 1.25 times
@@ -52,8 +52,8 @@ test('F-02: the day budgets, at their real cost in writes, stay inside D1\'s fre
   assert.ok(total < 100_000);
 });
 
-// ------------------------------------------------------------------ F-06
-test('F-06: the live signal counts the same installs as before and reads the accounts and clicks once, not for each live row', async () => {
+// ------------------------------------------------------------------ the live filter
+test('live filter: the live signal counts the same installs as before and reads the accounts and clicks once, not for each live row', async () => {
   const DB = fakeD1();
   const NOW = Date.UTC(2026, 10, 12, 22, 0), today = ymd(NOW), yday = ymd(NOW - 864e5), old = ymd(NOW - 5 * 864e5);
   const live = DB.raw.prepare('INSERT INTO live (id, ts, app, dev) VALUES (?, ?, ?, 0)');
@@ -81,8 +81,8 @@ test('F-06: the live signal counts the same installs as before and reads the acc
   assert.equal(L.now, 5);
 });
 
-// ------------------------------------------------------------------ F-10
-test('F-10: an answer kept because nothing was written is worked out again after SUMMARY_MAX_STALE (its hour and clock would be hours old)', async () => {
+// ------------------------------------------------------------------ how long a kept summary lasts
+test('kept summary: an answer kept because nothing was written is worked out again after SUMMARY_MAX_STALE (its hour and clock would be hours old)', async () => {
   const DB = fakeD1();
   const NOW = Date.UTC(2026, 10, 12, 22, 0), today = ymd(NOW);
   DB.raw.prepare("INSERT INTO pings (day, ts, id, app, os, mode, link, minutes, dev, country) VALUES (?, ?, ?, '0.1.0-beta.13', '10.0.26100', 'game', 'usb', 20, 0, 'PT')").run(today, NOW - 3600_000, ID(1));
@@ -103,8 +103,8 @@ test('F-10: an answer kept because nothing was written is worked out again after
   assert.ok(dash.SUMMARY_MAX_STALE >= 2 * 3600_000 && dash.SUMMARY_MAX_STALE <= 6 * 3600_000);
 });
 
-// ------------------------------------------------------------------ F-04 (the comments of this folder; README and docs are the text session's)
-test('F-04: nothing in the Worker\'s own text says it never reads the IP (ipAllowed does, for the rate limiter)', () => {
+// ------------------------------------------------------------------ the Worker's comments about the IP (README and docs are tested apart)
+test('IP: nothing in the Worker\'s own text says it never reads the IP (ipAllowed does, for the rate limiter)', () => {
   const src = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
   const schema = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8');
   assert.ok(src.includes("request.headers.get('cf-connecting-ip')"), 'the code reads it');

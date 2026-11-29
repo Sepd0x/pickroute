@@ -2,8 +2,8 @@ using System.IO;
 using SRT;
 using SRT.Core;
 
-// Beta.12 (6 nov.): o refactor do untangle-codebase (publish/untangle-2026-11-06/registo.md). Testes de comportamento: cada um
-// falhava antes da sua correção.
+// O código partilhado num só sítio (rotas, ligação do telemóvel, nomes da app, abrir e fechar o CS2, valores tipados, KeyValues,
+// SteamIds, configs, falhas ditas no Log). Testes de comportamento: cada um falhava antes da sua correção.
 static class Untangle12Tests
 {
     public static async Task Run(Action<string, bool, string> check)
@@ -204,10 +204,10 @@ static class Untangle12Tests
         finally { Log.Added -= OnLog; }
     }
 
-    // B8: o mapa categoria → ficheiro e a regra de "igual" escritos uma vez (a cópia e o Compare usavam regras diferentes)
+    // O mapa categoria → ficheiro e a regra de "igual" escritos uma vez (a cópia e o Compare usavam regras diferentes)
     static void OneSameRule(Action<string, bool, string> check)
     {
-        check("B8: cada categoria no seu ficheiro, uma vez", Cs2Config.Categories.SequenceEqual(new[] { "binds", "crosshair", "game", "video", "hud" })
+        check("Uma só regra: cada categoria no seu ficheiro, uma vez", Cs2Config.Categories.SequenceEqual(new[] { "binds", "crosshair", "game", "video", "hud" })
             && Cs2Config.Categories.Where(Cs2Config.WholeFile).SequenceEqual(new[] { "binds", "video", "hud" })
             && Cs2Config.CategoryOf(CfgPart.Keys, "MOUSE4") == "binds" && Cs2Config.CategoryOf(CfgPart.Convars, "cl_crosshairsize") == "crosshair"
             && Cs2Config.CategoryOf(CfgPart.Convars, "sensitivity") == "game" && Cs2Config.CategoryOf(CfgPart.Machine, "cl_hud_color") == "hud"
@@ -234,27 +234,27 @@ static class Untangle12Tests
             var diff = Cs2Config.Diff(store.Read(A), store.Read(B));
             var r = store.Push(new CfgJob { SourceId = A, Target = B, Categories = new() { "crosshair" }, Reason = CfgTrigger.Copy }, "s1");
             var r2 = store.Push(new CfgJob { SourceId = A, Target = B, Categories = new() { "crosshair", "game" }, Reason = CfgTrigger.Copy }, "s2");
-            check("B8: o que o Compare mostra igual a cópia não reescreve (antes copiava e dizia Copied)", diff.Count == 0 && r.Outcome == CfgOutcome.Same && r2.Outcome == CfgOutcome.Same
+            check("Uma só regra: o que o Compare mostra igual a cópia não reescreve (antes copiava e dizia Copied)", diff.Count == 0 && r.Outcome == CfgOutcome.Same && r2.Outcome == CfgOutcome.Same
                 && Get(B) == bText && store.Backups().Count == 0, $"{diff.Count} {r.Outcome} {r2.Outcome}");
             Put(A, Conv(("cl_crosshairsize", "3"), ("cl_crosshairgap", "-3"), ("sensitivity", "1.250000")));
             var r3 = store.Push(new CfgJob { SourceId = A, Target = B, Categories = new() { "crosshair" }, Reason = CfgTrigger.Copy }, "s3");
-            check("B8: o que muda continua a copiar-se", r3.Outcome == CfgOutcome.Copied && Cs2Config.Flatten(Get(B), CfgPart.Convars)["cl_crosshairsize"] == "3"
+            check("Uma só regra: o que muda continua a copiar-se", r3.Outcome == CfgOutcome.Copied && Cs2Config.Flatten(Get(B), CfgPart.Convars)["cl_crosshairsize"] == "3"
                 && Cs2Config.Diff(store.Read(A), store.Read(B)).Count == 0, r3.Outcome.ToString());
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
     }
 
-    // B8: um só SteamIds (o regex e a base escritos uma vez) e uma só verificação de junções no SafeFile
+    // Um só SteamIds (o regex e a base escritos uma vez) e uma só verificação de junções no SafeFile
     static void SteamIdsAndLinks(Action<string, bool, string> check)
     {
-        check("B8: SteamIds aceita só SteamID64 reais", SteamIds.IsId64("76561198000000001") && !SteamIds.IsId64(null) && !SteamIds.IsId64("")
+        check("Uma só regra: SteamIds aceita só SteamID64 reais", SteamIds.IsId64("76561198000000001") && !SteamIds.IsId64(null) && !SteamIds.IsId64("")
             && !SteamIds.IsId64("7656119800000000") && !SteamIds.IsId64("76561198000000001\n") && !SteamIds.IsId64(" 76561198000000001") && !SteamIds.IsId64("86561198000000001"), "");
-        check("B8: id32 e SteamID64 vão e voltam", SteamIds.Id32("76561198000000001") == "39734273" && SteamIds.FromId32(39734273) == "76561198000000001"
+        check("Uma só regra: id32 e SteamID64 vão e voltam", SteamIds.Id32("76561198000000001") == "39734273" && SteamIds.FromId32(39734273) == "76561198000000001"
             && Cs2Config.Id32("76561198000000001") == "39734273" && SteamIds.Id32("76561197960265728") == null && SteamIds.Id32("x") == null, SteamIds.Id32("76561198000000001"));
-        check("B8: as mesmas regras nos sítios que leem ids", PlayerMatch.ParseProfile("76561198000000001").SteamId == "76561198000000001"
+        check("Uma só regra: as mesmas regras nos sítios que leem ids", PlayerMatch.ParseProfile("76561198000000001").SteamId == "76561198000000001"
             && ProfileLink.Path("76561198000000001") == "/profiles/76561198000000001" && Steam.ShownName("76561198000000001") == null && Steam.ShownName("Ana") == "Ana"
             && Steam.Cs2FriendCode("1234") == null && Steam.Cs2FriendCode("76561198000000001") != null, "");
-        check("B8: o User-Agent da app vai no fim dos dois do Steam", SteamWeb.UserAgent.EndsWith(" Pickroute/0.1") && Steam.ProfileUserAgent == "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Pickroute/0.1", "");
+        check("Uma só regra: o User-Agent da app vai no fim dos dois do Steam", SteamWeb.UserAgent.EndsWith(" Pickroute/0.1") && Steam.ProfileUserAgent == "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Pickroute/0.1", "");
 
         var tmp = Path.Combine(Path.GetTempPath(), "srt-b8-" + Guid.NewGuid().ToString("N")[..8]);
         var real = Path.Combine(tmp, "real");
@@ -267,7 +267,7 @@ static class Untangle12Tests
                 { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true }))
                 p!.WaitForExit(10000);
             var made = Directory.Exists(link);
-            check("B8: SafeFile.Linked vê a junção e deixa passar pastas, ficheiros e caminhos que não existem",
+            check("Uma só regra: SafeFile.Linked vê a junção e deixa passar pastas, ficheiros e caminhos que não existem",
                 !made || (SafeFile.Linked(real, Path.Combine(real, "f.txt"), Path.Combine(tmp, "nada")) == false && SafeFile.Linked(real, link) && SafeFile.Linked(Path.Combine(link, "f.txt"), link)),
                 made ? "" : "sem junção");
         }
@@ -277,7 +277,7 @@ static class Untangle12Tests
         }
     }
 
-    // B8: um só leitor de KeyValues (Steam com escapes, CS2 sem). As impressões digitais são da saída de antes da junção (HEAD 12a3a2b),
+    // Um só leitor de KeyValues (Steam com escapes, CS2 sem). As impressões digitais são da saída de antes da junção (HEAD 12a3a2b),
     // tiradas com este mesmo código: o que o Steam e o CS2 leem e o que a app escreve (Write, RoundTrips, launch options,
     // loginusers com MarkForLogin, Flatten, MergeConvars, KeepDisplay) fica igual ao byte.
     static readonly string[] KvSamples =
@@ -351,7 +351,7 @@ static class Untangle12Tests
     static void KeyValuesSame(Action<string, bool, string> check)
     {
         var diff = Enumerable.Range(0, KvSamples.Length).Where(i => KvSha(KvOf(KvSamples[i])) != KvBefore[i]).ToList();
-        check("B8: um só leitor de KeyValues lê e escreve igual ao byte a antes (aspas, escapes, comentários, chaves sem valor, ordem, espaços, CRLF)",
+        check("Uma só regra: um só leitor de KeyValues lê e escreve igual ao byte a antes (aspas, escapes, comentários, chaves sem valor, ordem, espaços, CRLF)",
             diff.Count == 0, string.Join(",", diff));
         var pairs = new System.Text.StringBuilder();
         foreach (var a in KvSamples)
@@ -361,33 +361,33 @@ static class Untangle12Tests
                 pairs.Append(KvTry(() => Cs2Config.MergeConvars(a, b, false, true))).Append('\u0002');
                 pairs.Append(KvTry(() => Cs2Config.KeepDisplay(a, b))).Append('\u0003');
             }
-        check("B8: as fusões das configs do CS2 (mira, jogo, ecrã) ficam iguais ao byte", KvSha(pairs.ToString()) == KvPairsBefore, KvSha(pairs.ToString()));
-        check("B8: a mesma tecla \\ do CS2 e o mesmo \\\" do Steam",
+        check("Uma só regra: as fusões das configs do CS2 (mira, jogo, ecrã) ficam iguais ao byte", KvSha(pairs.ToString()) == KvPairsBefore, KvSha(pairs.ToString()));
+        check("Uma só regra: a mesma tecla \\ do CS2 e o mesmo \\\" do Steam",
             Vcfg.Parse(KvSamples[10]).At(new[] { "config", "bindings" })?.Get("\\") == "say hi" && VdfNode.Parse(KvSamples[0]).At(new[] { "users", "76561198000000001" })?.Get("PersonaName") == "a\"b\\c", "");
         var p = Cs2LaunchOptions.Patch(KvSamples[23]);
-        check("B8: as launch options leem-se do mesmo caminho em que são escritas", p.Changed && Cs2LaunchOptions.Of(VdfNode.Parse(p.Text)) == "-condebug -conclearlog"
+        check("Uma só regra: as launch options leem-se do mesmo caminho em que são escritas", p.Changed && Cs2LaunchOptions.Of(VdfNode.Parse(p.Text)) == "-condebug -conclearlog"
             && Cs2LaunchOptions.Of(VdfNode.Parse(KvSamples[22])) == "-novid  +fps_max 0 ", p.Why);
     }
 
-    // B7: o Core não escreve nas Settings, as contas novas têm uma regra, a lista de contas não perde um Refresh a meio
+    // O Core não escreve nas Settings, as contas novas têm uma regra, a lista de contas não perde um Refresh a meio
     static void ExplicitState(Action<string, bool, string> check)
     {
         var s = new Settings { Cs2Path = @"C:\Games\cs2.exe" };
-        check("B7: um sync sem nada de novo não mexe nas settings", !MainWindow.FromSync(s, new GuardReport()) && s.Cs2Path == @"C:\Games\cs2.exe" && !s.LegacyCleaned, "");
-        check("B7: o cs2.exe noutro sítio e as regras antigas limpas vêm no relatório e a janela guarda-os",
+        check("Estado: um sync sem nada de novo não mexe nas settings", !MainWindow.FromSync(s, new GuardReport()) && s.Cs2Path == @"C:\Games\cs2.exe" && !s.LegacyCleaned, "");
+        check("Estado: o cs2.exe noutro sítio e as regras antigas limpas vêm no relatório e a janela guarda-os",
             MainWindow.FromSync(s, new GuardReport { Cs2Found = @"D:\cs2.exe", LegacyCleaned = true }) && s.Cs2Path == @"D:\cs2.exe" && s.LegacyCleaned
             && !MainWindow.FromSync(s, new GuardReport { Cs2Found = @"D:\cs2.exe", LegacyCleaned = true }), s.Cs2Path);
-        check("B7: o mesmo cs2.exe não é novidade", !MainWindow.NoteCs2(s, @"D:\cs2.exe") && !MainWindow.NoteCs2(s, null), "");
+        check("Estado: o mesmo cs2.exe não é novidade", !MainWindow.NoteCs2(s, @"D:\cs2.exe") && !MainWindow.NoteCs2(s, null), "");
         var req = new SyncRequest(new[] { "1.2.3.4" }) { Force = true, Distrust = Distrust.SameIp };
-        check("B7: o pedido de sync tem nomes, e ligado por defeito", req.On && req.Force && req.Distrust == Distrust.SameIp && !req.Cs2Running && req.VerifiedKey == null, "");
+        check("Estado: o pedido de sync tem nomes, e ligado por defeito", req.On && req.Force && req.Distrust == Distrust.SameIp && !req.Cs2Running && req.VerifiedKey == null, "");
 
         List<string> known = null;
         var first = MainWindow.NewAccounts(ref known, new[] { "a", "b", "a" });
-        check("B7: na 1.ª vez as contas que há só ficam lembradas", first.Count == 0 && known.SequenceEqual(new[] { "a", "b" }), string.Join(",", known));
+        check("Estado: na 1.ª vez as contas que há só ficam lembradas", first.Count == 0 && known.SequenceEqual(new[] { "a", "b" }), string.Join(",", known));
         var later = MainWindow.NewAccounts(ref known, new[] { "a", "b", "c" });
-        check("B7: depois, uma conta que aparece é nova uma vez", later.SequenceEqual(new[] { "c" }) && known.Contains("c") && MainWindow.NewAccounts(ref known, new[] { "a", "b", "c" }).Count == 0, string.Join(",", later));
+        check("Estado: depois, uma conta que aparece é nova uma vez", later.SequenceEqual(new[] { "c" }) && known.Contains("c") && MainWindow.NewAccounts(ref known, new[] { "a", "b", "c" }).Count == 0, string.Join(",", later));
         var empty = new List<string>();
-        check("B7: uma lista vazia já não é a 1.ª vez (a primeira conta num PC sem contas é nova)", MainWindow.NewAccounts(ref empty, new[] { "a" }).SequenceEqual(new[] { "a" }), "");
+        check("Estado: uma lista vazia já não é a 1.ª vez (a primeira conta num PC sem contas é nova)", MainWindow.NewAccounts(ref empty, new[] { "a" }).SequenceEqual(new[] { "a" }), "");
 
         // O bug: LoadAccounts trocava os AccountMeta enquanto um Refresh ainda escrevia nos antigos, e o que ele escrevia perdia-se
         var meta = new Dictionary<string, AccountMeta>();
@@ -397,9 +397,9 @@ static class Untangle12Tests
         meta["76561198000000002"].Hidden = true;
         var again = MainWindow.AccountItems(locals, meta, "76561198000000001", false, out var hidden);   // a lista feita de novo a meio (um kick, uma conta nova)
         refreshing.Meta.Profile = new SteamProfile { VacBans = 1 };
-        check("B7: a lista feita de novo usa os mesmos dados de cada conta (o Refresh a meio não se perde)",
+        check("Estado: a lista feita de novo usa os mesmos dados de cada conta (o Refresh a meio não se perde)",
             ReferenceEquals(again[0].Meta, refreshing.Meta) && again[0].Meta.Profile?.VacBans == 1 && meta["76561198000000001"].Profile?.VacBans == 1, "");
-        check("B7: as escondidas contam-se e não se listam", again.Count == 1 && hidden == 1 && again[0].Active, "");
+        check("Estado: as escondidas contam-se e não se listam", again.Count == 1 && hidden == 1 && again[0].Active, "");
 
         var tmp = Path.Combine(Path.GetTempPath(), "srt-b7-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(tmp);
@@ -407,21 +407,21 @@ static class Untangle12Tests
         {
             var lower = Path.Combine(tmp, "lower.json");
             File.WriteAllText(lower, "{ \"statsaccepted\": true, \"statsnotice\": 3 }");
-            check("B7: o aviso lê o settings.json como a app o lê (sem olhar a maiúsculas)", App.StatsNoticeIn(lower) == 3 && Store.Load(lower, () => new Settings()).StatsAccepted, "");
+            check("Estado: o aviso lê o settings.json como a app o lê (sem olhar a maiúsculas)", App.StatsNoticeIn(lower) == 3 && Store.Load(lower, () => new Settings()).StatsAccepted, "");
             var broken = Path.Combine(tmp, "broken.json");
             File.WriteAllText(broken, "{ nao é json");
             File.WriteAllText(broken + ".prev", "{ \"StatsAccepted\": true }");
-            check("B7: estragado usa o .prev e não escreve nada (nem a cópia .broken)", App.StatsNoticeIn(broken) == 1 && Directory.GetFiles(tmp).Length == 3,
+            check("Estado: estragado usa o .prev e não escreve nada (nem a cópia .broken)", App.StatsNoticeIn(broken) == 1 && Directory.GetFiles(tmp).Length == 3,
                 string.Join(",", Directory.GetFiles(tmp).Select(Path.GetFileName)));
-            check("B7: sem ficheiro é \"ainda não\"", App.StatsNoticeIn(Path.Combine(tmp, "none.json")) == 0 && Store.Peek<Settings>(Path.Combine(tmp, "none.json")) == null, "");
+            check("Estado: sem ficheiro é \"ainda não\"", App.StatsNoticeIn(Path.Combine(tmp, "none.json")) == 0 && Store.Peek<Settings>(Path.Combine(tmp, "none.json")) == null, "");
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
 
-        check("B7: o 1.º arranque vem do aviso, passado à janela", new App.StatsConsent(true, JustAccepted: true).FirstStart
+        check("Estado: o 1.º arranque vem do aviso, passado à janela", new App.StatsConsent(true, JustAccepted: true).FirstStart
             && !new App.StatsConsent(true, JustAccepted: true, AskedAgain: true).FirstStart && !new App.StatsConsent(true).FirstStart, "");
     }
 
-    // B6: a app decide por valores tipados, não por cópias dos textos do ecrã; os textos ficam iguais
+    // A app decide por valores tipados, não por cópias dos textos do ecrã; os textos ficam iguais
     static void TypedValues(Action<string, bool, string> check)
     {
         var t = new DateTime(2026, 11, 6, 20, 0, 0);
@@ -435,25 +435,25 @@ static class Untangle12Tests
         }
         var slot = Take(On, "You were kicked to make room for a reserved slot", Code("KICKED"));
         var slotCode = Take(On, Code("REJECT_SERVERFULL", 6));
-        check("B6: slot reservado (dito pelo servidor ou pelo código já no jogo) tem o seu motivo, com o texto de sempre",
+        check("Valores tipados: slot reservado (dito pelo servidor ou pelo código já no jogo) tem o seu motivo, com o texto de sempre",
             slot?.Why == KickReason.ReservedSlot && slotCode?.Why == KickReason.ReservedSlot && slot.Reason == "kicked to make room for a reserved slot" && slotCode.Reason == slot.Reason, $"{slot} {slotCode}");
         var full = Take(On, Code("REJECT_SERVERFULL", 2));
-        check("B6: cheio a entrar não é slot reservado", full?.Why == KickReason.Other && full.Reason == "the server is full", $"{full}");
+        check("Valores tipados: cheio a entrar não é slot reservado", full?.Why == KickReason.Other && full.Reason == "the server is full", $"{full}");
         var never = Take(On, "[Client] Disconnected from server: NETWORK_DISCONNECT_CONNECT_REQUEST_TIMEDOUT");
         var lost = Take(On, "[Client] Disconnected from server: NETWORK_DISCONNECT_TIMEDOUT");
-        check("B6: nunca respondeu é um motivo, perder a ligação não", never?.Why == KickReason.NeverAnswered && never.Reason == "the server never answered" && lost?.Why == KickReason.Other, $"{never} {lost}");
+        check("Valores tipados: nunca respondeu é um motivo, perder a ligação não", never?.Why == KickReason.NeverAnswered && never.Reason == "the server never answered" && lost?.Why == KickReason.Other, $"{never} {lost}");
         var ban = Take(On, Code("KICKBANADDED"));
-        check("B6: ban só pelo código diz \"banned\" e não o repete entre parênteses", ban?.Why == KickReason.Banned && ban.Reason == "banned" && ban.ReasonInBrackets == "", $"{ban}");
+        check("Valores tipados: ban só pelo código diz \"banned\" e não o repete entre parênteses", ban?.Why == KickReason.Banned && ban.Reason == "banned" && ban.ReasonInBrackets == "", $"{ban}");
         var vote = Take(On, Code("KICKED_VOTEDOFF"));
-        check("B6: outro motivo vai entre parênteses", vote?.Why == KickReason.Other && vote.ReasonInBrackets == " (kicked by a vote)", $"{vote}");
-        check("B6: um motivo escrito à mão igual ao texto não engana a app", new Disconnect(KickKind.Full, "", null, "kicked to make room for a reserved slot").Why == KickReason.Other
+        check("Valores tipados: outro motivo vai entre parênteses", vote?.Why == KickReason.Other && vote.ReasonInBrackets == " (kicked by a vote)", $"{vote}");
+        check("Valores tipados: um motivo escrito à mão igual ao texto não engana a app", new Disconnect(KickKind.Full, "", null, "kicked to make room for a reserved slot").Why == KickReason.Other
             && new Disconnect(KickKind.Ban, "", null, Why: KickReason.Banned).Reason == "banned", "");
 
         var vdf = "\"UserLocalConfigStore\"\n{\n\t\"Software\"\n\t{\n\t\t\"Valve\"\n\t\t{\n\t\t\t\"Steam\"\n\t\t\t{\n\t\t\t\t\"apps\"\n\t\t\t\t{\n\t\t\t\t\t\"730\"\n\t\t\t\t\t{\n\t\t\t\t\t\t\"LaunchOptions\"\t\t\"-condebug -conclearlog\"\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n";
         var already = Cs2LaunchOptions.Patch(vdf);
         var broken = Cs2LaunchOptions.Patch("\"users\"\n{\n}\n");
-        check("B6: opções já lá é um resultado, não um texto", already.Already && !already.Changed && !broken.Already && !broken.Changed, already.Why);
-        check("B6: só as contas deixadas por um motivo contam como falha",
+        check("Valores tipados: opções já lá é um resultado, não um texto", already.Already && !already.Changed && !broken.Already && !broken.Changed, already.Why);
+        check("Valores tipados: só as contas deixadas por um motivo contam como falha",
             !new Cs2LaunchOptions.AccountResult("1", false, "x", "x", "already there", Already: true).Left && new Cs2LaunchOptions.AccountResult("2", false, null, null, "already there").Left
             && !new Cs2LaunchOptions.AccountResult("3", true, null, null, null).Left, "");
 
@@ -461,59 +461,59 @@ static class Untangle12Tests
         row.Session = "Sign-in expired";
         var byText = row.SessionLevelNow;
         row.Expired = true;
-        check("B6: o âmbar da sessão expirada vem do estado, não do texto", byText == "none" && row.SessionLevelNow == "warn", byText);
+        check("Valores tipados: o âmbar da sessão expirada vem do estado, não do texto", byText == "none" && row.SessionLevelNow == "warn", byText);
 
-        check("B6: os modos dos configs guardam-se com os mesmos valores", new Settings().ConfigMode == "off" && string.Join(",", CfgMode.All) == "off,main,previous,latest", "");
-        check("B6: o gatilho \"closed\" só copia em Latest change wins",
+        check("Valores tipados: os modos dos configs guardam-se com os mesmos valores", new Settings().ConfigMode == "off" && string.Join(",", CfgMode.All) == "off,main,previous,latest", "");
+        check("Valores tipados: o gatilho \"closed\" só copia em Latest change wins",
             Cs2Config.Plan(CfgMode.Main, "a", null, null, CfgTrigger.Closed, null, new[] { "a", "b" }, new HashSet<string>(), new[] { "binds" }).Count == 0
             && Cs2Config.Plan(CfgMode.Latest, null, null, "a", CfgTrigger.Closed, null, new[] { "a", "b" }, new HashSet<string>(), new[] { "binds" }).Count == 1, "");
 
-        check("B6: o motivo de desconfiança vem da janela como valor",
+        check("Valores tipados: o motivo de desconfiança vem da janela como valor",
             MainWindow.DistrustNow(true, true, true) == Distrust.SameIp && MainWindow.DistrustNow(false, true, true) == Distrust.PhoneWifi
             && MainWindow.DistrustNow(false, false, true) == Distrust.NoHome && MainWindow.DistrustNow(false, false, false) == Distrust.None, "");
         var wifi = new GuardReport { Distrust = Distrust.PhoneWifi };
-        check("B6: o relatório diz o motivo e o texto de sempre", wifi.Distrusted && wifi.DistrustReason == "The phone's Wi-Fi is on, so it may be sharing your home network instead of mobile data."
+        check("Valores tipados: o relatório diz o motivo e o texto de sempre", wifi.Distrusted && wifi.DistrustReason == "The phone's Wi-Fi is on, so it may be sharing your home network instead of mobile data."
             && !new GuardReport().Distrusted && new GuardReport().DistrustReason == null
             && DistrustText.Of(Distrust.Unchecked) == "The phone connection's public IP hasn't been checked yet.", wifi.DistrustReason);
 
-        check("B6: o tempo esgotado do sign-in tem nome", new SteamWebException("x", eresult: 9).SignInTimedOut && new SteamWebException("x", eresult: 27).SignInTimedOut
+        check("Valores tipados: o tempo esgotado do sign-in tem nome", new SteamWebException("x", eresult: 9).SignInTimedOut && new SteamWebException("x", eresult: 27).SignInTimedOut
             && !new SteamWebException("x", eresult: 5).SignInTimedOut, "");
 
         // O bug: um Firewall que não se lê virava um nome de regra falso e "não sobrou nada"
         var unread = new FirewallRules { Error = "Access is denied." };
-        check("B6: Firewall ilegível não é um nome de regra", unread.Count == 0 && unread.ErrorText == "(could not read the Firewall: Access is denied.)", "");
-        check("B6: Firewall ilegível nunca é \"não sobrou nada\" (o arranque mantém a proteção com o CS2 aberto)", Firewall.BlockLeft(unread), "");
-        check("B6: na janela de Install, ilegível não inventa um bloqueio", !Firewall.BlockLeft(unread, unreadableCounts: false), "");
-        check("B6: lido e vazio é mesmo nada", !Firewall.BlockLeft(new FirewallRules()) && Firewall.BlockLeft(new FirewallRules { Firewall.Cs2RuleName }), "");
+        check("Valores tipados: Firewall ilegível não é um nome de regra", unread.Count == 0 && unread.ErrorText == "(could not read the Firewall: Access is denied.)", "");
+        check("Valores tipados: Firewall ilegível nunca é \"não sobrou nada\" (o arranque mantém a proteção com o CS2 aberto)", Firewall.BlockLeft(unread), "");
+        check("Valores tipados: na janela de Install, ilegível não inventa um bloqueio", !Firewall.BlockLeft(unread, unreadableCounts: false), "");
+        check("Valores tipados: lido e vazio é mesmo nada", !Firewall.BlockLeft(new FirewallRules()) && Firewall.BlockLeft(new FirewallRules { Firewall.Cs2RuleName }), "");
     }
 
-    // B5: abrir e fechar o CS2 num só ajudante: os argumentos, o carimbo de "fechado pela app" com o motivo, o console.log
+    // Abrir e fechar o CS2 num só ajudante: os argumentos, o carimbo de "fechado pela app" com o motivo, o console.log
     static async Task Cs2OpenAndClose(Action<string, bool, string> check)
     {
-        check("B5: o Steam abre o CS2 com o console.log ligado", Cs2Launch.SteamArgs == "-applaunch 730 -condebug -conclearlog", Cs2Launch.SteamArgs);
-        check("B5: as opções que a app junta no Steam são as mesmas com que ela abre o CS2",
+        check("Abrir o CS2: o Steam abre o CS2 com o console.log ligado", Cs2Launch.SteamArgs == "-applaunch 730 -condebug -conclearlog", Cs2Launch.SteamArgs);
+        check("Abrir o CS2: as opções que a app junta no Steam são as mesmas com que ela abre o CS2",
             Cs2LaunchOptions.Has(Cs2Launch.SteamArgs) && Cs2LaunchOptions.Add("-novid") == "-novid " + string.Join(" ", Cs2Launch.ConsoleFlags), Cs2LaunchOptions.Add("-novid"));
-        check("B5: o Steam reaberto leva -silent à frente se for o caso",
+        check("Abrir o CS2: o Steam reaberto leva -silent à frente se for o caso",
             Cs2Launch.SteamRestartArgs(true) == "-silent -applaunch 730 -condebug -conclearlog" && Cs2Launch.SteamRestartArgs(false) == Cs2Launch.SteamArgs, "");
 
         var now = new DateTime(2026, 11, 6, 20, 0, 0);
         int kills = 0, polls = 0;
         var cs2 = new Cs2Launch(() => now, () => kills++, () => ++polls < 3);
-        check("B5: sem nada fechado pela app, uma saída do CS2 é dele", !cs2.ClosedByAppRecently && cs2.ClosedReason == null, "");
+        check("Abrir o CS2: sem nada fechado pela app, uma saída do CS2 é dele", !cs2.ClosedByAppRecently && cs2.ClosedReason == null, "");
         await cs2.Close("the Steam restart");
-        check("B5: fechar o CS2 carimba sempre, com o motivo", kills == 1 && cs2.ClosedByAppRecently && cs2.ClosedReason == "the Steam restart", cs2.ClosedReason);
-        check("B5: fechar espera que o CS2 saia", polls == 3, polls.ToString());
+        check("Abrir o CS2: fechar o CS2 carimba sempre, com o motivo", kills == 1 && cs2.ClosedByAppRecently && cs2.ClosedReason == "the Steam restart", cs2.ClosedReason);
+        check("Abrir o CS2: fechar espera que o CS2 saia", polls == 3, polls.ToString());
         now = now.AddSeconds(59);
-        check("B5: ainda dentro do minuto conta como da app", cs2.ClosedByAppRecently, "");
+        check("Abrir o CS2: ainda dentro do minuto conta como da app", cs2.ClosedByAppRecently, "");
         now = now.AddSeconds(2);
-        check("B5: passado o minuto uma saída volta a ser do CS2", !cs2.ClosedByAppRecently && cs2.ClosedReason == null, "");
+        check("Abrir o CS2: passado o minuto uma saída volta a ser do CS2", !cs2.ClosedByAppRecently && cs2.ClosedReason == null, "");
         cs2.Closing("the launch options change");
-        check("B5: o Steam a fechar leva o CS2: carimba sem matar nada", kills == 1 && cs2.ClosedReason == "the launch options change", "");
+        check("Abrir o CS2: o Steam a fechar leva o CS2: carimba sem matar nada", kills == 1 && cs2.ClosedReason == "the launch options change", "");
 
-        check("B5: o console.log fica em game\\csgo ao lado do cs2.exe guardado",
+        check("Abrir o CS2: o console.log fica em game\\csgo ao lado do cs2.exe guardado",
             Cs2Launch.ConsoleLog(@"D:\Steam\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe")
             == @"D:\Steam\steamapps\common\Counter-Strike Global Offensive\game\csgo\console.log", "");
-        check("B5: o menu do CS2 é o loopback, um servidor não",
+        check("Abrir o CS2: o menu do CS2 é o loopback, um servidor não",
             Cs2Console.IsMenu("CL:  Connected to 'loopback:0'") && !Cs2Console.IsMenu("CL:  Connected to '203.0.113.9:27015'") && !Cs2Console.IsMenu(null), "");
 
         var dir = Path.Combine(Path.GetTempPath(), "srt-b5-" + Guid.NewGuid().ToString("N")[..8]);
@@ -524,53 +524,53 @@ static class Untangle12Tests
             File.WriteAllText(log, "CL:  Connected to 'loopback:0'\nold line\n");
             var tail = new ConsoleTail();
             tail.StartAt(log);
-            check("B5: o que já estava no console.log antes de abrir o CS2 não conta", tail.ReadNew(log).Count == 0, "");
+            check("Abrir o CS2: o que já estava no console.log antes de abrir o CS2 não conta", tail.ReadNew(log).Count == 0, "");
             File.AppendAllText(log, "CL:  Connected to 'loopback:0'\n");
-            check("B5: o menu escrito depois de abrir o CS2 conta", tail.ReadNew(log).Any(Cs2Console.IsMenu), "");
+            check("Abrir o CS2: o menu escrito depois de abrir o CS2 conta", tail.ReadNew(log).Any(Cs2Console.IsMenu), "");
 
             File.WriteAllText(log, new string('x', 200) + "\n");
             tail.StartAt(log);
             File.WriteAllText(log, "CL:  Connected to 'loopback:0'\n");   // -conclearlog: CS2 starts the file again, shorter
-            check("B5: um console.log começado de novo lê-se do início", tail.ReadNew(log).Any(Cs2Console.IsMenu), "");
+            check("Abrir o CS2: um console.log começado de novo lê-se do início", tail.ReadNew(log).Any(Cs2Console.IsMenu), "");
 
             var later = Path.Combine(dir, "later.log");
             tail.StartAt(later);
             File.WriteAllText(later, "CL:  Connected to 'loopback:0'\n");
-            check("B5: sem console.log ao abrir, o que vier lê-se todo", tail.ReadNew(later).Any(Cs2Console.IsMenu), "");
+            check("Abrir o CS2: sem console.log ao abrir, o que vier lê-se todo", tail.ReadNew(later).Any(Cs2Console.IsMenu), "");
         }
         finally { try { Directory.Delete(dir, true); } catch { } }
     }
 
-    // B3: os nomes da app (exe, pastas, ficheiros, argumentos, regras, User-Agent) num só sítio, com os valores de sempre
+    // Os nomes da app (exe, pastas, ficheiros, argumentos, regras, User-Agent) num só sítio, com os valores de sempre
     static void AppNames(Action<string, bool, string> check)
     {
         var repo = SecurityTests.Repo();
         var csproj = File.ReadAllText(Path.Combine(repo, "src", "ServerRouteTool.csproj"));
         var names = System.Text.RegularExpressions.Regex.Matches(csproj, "<AssemblyName>([^<]+)</AssemblyName>").Select(m => m.Groups[1].Value).ToList();
-        check("B3: o exe publicado chama-se como o AssemblyName do csproj", names.Count > 0 && names[0] + ".exe" == AppIds.ExeName, string.Join(", ", names));
-        check("B3: o build Recording tem outro nome e não se atualiza sozinho", names.Skip(1).All(n => n != AppIds.Name) && names.Contains(AppIds.Name + "-Recording"), string.Join(", ", names));
-        check("B3: o update usa .new.exe e .old com o mesmo nome", AppIds.NewExeName == "Pickroute.new.exe" && AppIds.ExeName + AppIds.OldSuffix == "Pickroute.exe.old", "");
+        check("Nomes da app: o exe publicado chama-se como o AssemblyName do csproj", names.Count > 0 && names[0] + ".exe" == AppIds.ExeName, string.Join(", ", names));
+        check("Nomes da app: o build Recording tem outro nome e não se atualiza sozinho", names.Skip(1).All(n => n != AppIds.Name) && names.Contains(AppIds.Name + "-Recording"), string.Join(", ", names));
+        check("Nomes da app: o update usa .new.exe e .old com o mesmo nome", AppIds.NewExeName == "Pickroute.new.exe" && AppIds.ExeName + AppIds.OldSuffix == "Pickroute.exe.old", "");
 
         var cmd = File.ReadAllText(Path.Combine(repo, "tools", "restore.cmd"));
-        // 15 nov. (bloqueador 3): o prefixo novo e os de antes da 1.0.0, todos no restore.cmd
-        check("B3: o restore.cmd apaga as regras com o mesmo prefixo da app (o novo e os antigos)",
+        // O prefixo novo e os de antes da 1.0.0, todos no restore.cmd
+        check("Nomes da app: o restore.cmd apaga as regras com o mesmo prefixo da app (o novo e os antigos)",
             cmd.Contains($"-DisplayName '{AppIds.RulePrefix} - *'") && AppIds.LegacyRulePrefixes.All(p => cmd.Contains($"'{p}*'")), "");
-        check("B3: todas as regras da app começam pelo prefixo", new[] { Firewall.RuleName, Firewall.EchoRuleName, Firewall.Cs2RuleName, Firewall.DnsUdpRuleName,
+        check("Nomes da app: todas as regras da app começam pelo prefixo", new[] { Firewall.RuleName, Firewall.EchoRuleName, Firewall.Cs2RuleName, Firewall.DnsUdpRuleName,
             Firewall.DnsTcpRuleName, Firewall.Ipv6RuleName, Firewall.RegionsRuleName, Firewall.BannedIpRuleName }.All(n => n.StartsWith(AppIds.RulePrefix + " - "))
             && Firewall.RuleName == "Pickroute - kill switch", "");
 
-        check("B3: a cópia nova recebe o estado da proteção depois de --updated",
+        check("Nomes da app: a cópia nova recebe o estado da proteção depois de --updated",
             AppIds.Args.ForUpdate(AppIds.Args.UpdateState(true)) == "--updated --on" && AppIds.Args.ForUpdate(AppIds.Args.UpdateState(false)) == "--updated --off"
             && AppIds.Args.ForUpdate(AppIds.Args.Standby) == "--updated --standby", "");
-        check("B3: um estado que a cópia nova não conhece não passa", AppIds.Args.ForUpdate(null) == "--updated" && AppIds.Args.ForUpdate("--demo") == "--updated", "");
-        check("B3: --restore conta escrito à mão em qualquer caixa, os outros não",
+        check("Nomes da app: um estado que a cópia nova não conhece não passa", AppIds.Args.ForUpdate(null) == "--updated" && AppIds.Args.ForUpdate("--demo") == "--updated", "");
+        check("Nomes da app: --restore conta escrito à mão em qualquer caixa, os outros não",
             AppIds.Args.IsRestore(new[] { "--RESTORE" }) && !AppIds.Args.IsRestore(new[] { "--demo", "restore" }) && SRT.Program.DllSearchProblem(false, true, new[] { "--Restore" }) == null, "");
-        check("B3: o comando de desfazer é o exe com --restore", AppChanges.RestoreCommand(@"C:\x\" + AppIds.ExeName) == "\"C:\\x\\Pickroute.exe\" --restore", "");
-        check("B3: a pasta de instalação é a do Installer, em Program Files",
+        check("Nomes da app: o comando de desfazer é o exe com --restore", AppChanges.RestoreCommand(@"C:\x\" + AppIds.ExeName) == "\"C:\\x\\Pickroute.exe\" --restore", "");
+        check("Nomes da app: a pasta de instalação é a do Installer, em Program Files",
             Installer.Target == AppIds.InstallDir && AppIds.InstallDir.EndsWith(@"\Pickroute")
             && SRT.Program.FolderProblem(Path.GetTempPath(), Path.GetTempPath())?.Contains($"create the folder {AppIds.InstallDir}, copy Pickroute.exe into it") == true, "");
-        check("B3: a pasta do ProgramData é a mesma para o Uninstall e o Install", Uninstall.Root == AppIds.ProgramDataDir && Installer.StageDir == Path.Combine(AppIds.ProgramDataDir, "install"), "");
-        check("B3: os pedidos da app levam o User-Agent de sempre", AppIds.UserAgent == "Pickroute/0.1", "");
+        check("Nomes da app: a pasta do ProgramData é a mesma para o Uninstall e o Install", Uninstall.Root == AppIds.ProgramDataDir && Installer.StageDir == Path.Combine(AppIds.ProgramDataDir, "install"), "");
+        check("Nomes da app: os pedidos da app levam o User-Agent de sempre", AppIds.UserAgent == "Pickroute/0.1", "");
 
         // O Install deixa de fora o que o Store deixa ao lado de um ficheiro estragado ou a meio
         var dir = Path.Combine(Path.GetTempPath(), "srt-b3-" + Guid.NewGuid().ToString("N")[..8]);
@@ -581,56 +581,56 @@ static class Untangle12Tests
             File.WriteAllText(file, "{ cortado");
             Store.Load(file, () => new Settings());
             var left = Directory.GetFiles(dir).Select(Path.GetFileName).Where(n => n != AppIds.Files.Settings).ToList();
-            check("B3: o Install não copia o ficheiro estragado que o Store guardou", left.Count == 1 && left.All(Installer.Skip), string.Join(", ", left));
-            check("B3: o Install não copia o .tmp de um save, o owned.json nem o running.flag",
+            check("Nomes da app: o Install não copia o ficheiro estragado que o Store guardou", left.Count == 1 && left.All(Installer.Skip), string.Join(", ", left));
+            check("Nomes da app: o Install não copia o .tmp de um save, o owned.json nem o running.flag",
                 Installer.Skip(AppIds.Files.Servers + AppIds.Files.TmpSuffix) && Installer.Skip(AppIds.Files.Owned) && Installer.Skip(AppIds.Files.RunningFlag) && !Installer.Skip(AppIds.Files.Servers), "");
         }
         finally { try { Directory.Delete(dir, true); } catch { } }
     }
 
-    // B2: um só estado da ligação do telemóvel (hotspot, Wi-Fi do telemóvel, internet de casa, modo efetivo) para toda a app
+    // Um só estado da ligação do telemóvel (hotspot, Wi-Fi do telemóvel, internet de casa, modo efetivo) para toda a app
     static void PhoneLinkState(Action<string, bool, string> check)
     {
         var onHome = new PhoneInfo("S1", "device", "Pixel", "MEO", "5G", 80, WifiOn: true, WifiSsid: "Casa", WifiConnected: true);
-        check("B2: Wi-Fi do telemóvel numa rede, por cabo: não é de confiança", PhoneLink.WifiOn(onHome, null) && PhoneLink.WifiOn(onHome, false), "");
-        check("B2: no hotspot (a ligação é Wi-Fi) o Wi-Fi do telemóvel não conta", !PhoneLink.WifiOn(onHome, true), "");
-        check("B2: Wi-Fi ligado sem rede (a procurar) não conta", !PhoneLink.WifiOn(onHome with { WifiConnected = false }, null), "");
-        check("B2: Android antigo que não diz se está numa rede conta", PhoneLink.WifiOn(onHome with { WifiConnected = null }, null), "");
-        check("B2: telemóvel por autorizar ou sem telemóvel não conta", !PhoneLink.WifiOn(onHome with { State = "unauthorized" }, null) && !PhoneLink.WifiOn(null, null), "");
+        check("Ligação do telemóvel: Wi-Fi do telemóvel numa rede, por cabo: não é de confiança", PhoneLink.WifiOn(onHome, null) && PhoneLink.WifiOn(onHome, false), "");
+        check("Ligação do telemóvel: no hotspot (a ligação é Wi-Fi) o Wi-Fi do telemóvel não conta", !PhoneLink.WifiOn(onHome, true), "");
+        check("Ligação do telemóvel: Wi-Fi ligado sem rede (a procurar) não conta", !PhoneLink.WifiOn(onHome with { WifiConnected = false }, null), "");
+        check("Ligação do telemóvel: Android antigo que não diz se está numa rede conta", PhoneLink.WifiOn(onHome with { WifiConnected = null }, null), "");
+        check("Ligação do telemóvel: telemóvel por autorizar ou sem telemóvel não conta", !PhoneLink.WifiOn(onHome with { State = "unauthorized" }, null) && !PhoneLink.WifiOn(null, null), "");
 
         var phone = new Adapter { Index = 17, IsPhone = true, Up = true, LocalIp = "192.168.42.10", Gateway = "192.168.42.129" };
         var hotspot = new Adapter { Index = 12, IsWifi = true, Up = true, LocalIp = "172.20.10.2", Gateway = "172.20.10.1" };
         var home = new Adapter { Index = 5, Up = true, LocalIp = "192.168.1.40", Gateway = "192.168.1.1" };
-        check("B2: com a rede de casa ao lado há internet de casa", PhoneLink.HasHome(new[] { phone, home }, phone) && PhoneLink.HasHome(new[] { home }, null), "");
-        check("B2: o hotspot e outro telemóvel não são internet de casa", !PhoneLink.HasHome(new[] { hotspot, phone }, hotspot), "");
-        check("B2: um adaptador em baixo ou sem gateway não é internet de casa",
+        check("Ligação do telemóvel: com a rede de casa ao lado há internet de casa", PhoneLink.HasHome(new[] { phone, home }, phone) && PhoneLink.HasHome(new[] { home }, null), "");
+        check("Ligação do telemóvel: o hotspot e outro telemóvel não são internet de casa", !PhoneLink.HasHome(new[] { hotspot, phone }, hotspot), "");
+        check("Ligação do telemóvel: um adaptador em baixo ou sem gateway não é internet de casa",
             !PhoneLink.HasHome(new[] { phone, new Adapter { Index = 5, Up = false, Gateway = "192.168.1.1" }, new Adapter { Index = 6, Up = true } }, phone), "");
 
-        check("B2: proteção desligada é \"off\" em Game only e Whole PC", PhoneLink.EffectiveMode(false, "servers", true, true) == "off" && PhoneLink.EffectiveMode(false, "all", false, false) == "off", "");
-        check("B2: No phone continua \"home\" com a proteção desligada", PhoneLink.EffectiveMode(false, "home", false, false) == "home", "");
-        check("B2: ligada, o modo é o de sempre", PhoneLink.EffectiveMode(true, "servers", true, true) == "all" && PhoneLink.EffectiveMode(true, "servers", false, true) == "servers", "");
+        check("Ligação do telemóvel: proteção desligada é \"off\" em Game only e Whole PC", PhoneLink.EffectiveMode(false, "servers", true, true) == "off" && PhoneLink.EffectiveMode(false, "all", false, false) == "off", "");
+        check("Ligação do telemóvel: No phone continua \"home\" com a proteção desligada", PhoneLink.EffectiveMode(false, "home", false, false) == "home", "");
+        check("Ligação do telemóvel: ligada, o modo é o de sempre", PhoneLink.EffectiveMode(true, "servers", true, true) == "all" && PhoneLink.EffectiveMode(true, "servers", false, true) == "servers", "");
 
-        check("B2: a ligação do telemóvel num relatório é a protegida ou a que está a ser verificada",
+        check("Ligação do telemóvel: a ligação do telemóvel num relatório é a protegida ou a que está a ser verificada",
             PhoneLink.Exit(new GuardReport { Candidate = hotspot }) == hotspot && PhoneLink.Exit(new GuardReport { Egress = phone, Candidate = phone }) == phone && PhoneLink.Exit(null) == null, "");
     }
 
-    // B1: a chave das rotas da app num só tipo, no formato que o owned.json sempre teve
+    // A chave das rotas da app num só tipo, no formato que o owned.json sempre teve
     static void RouteKeys(Action<string, bool, string> check)
     {
         var key = RouteKey.Of(new Net.Route("203.0.113.9/32", 17, "192.0.2.1"));
-        check("B1: a chave de uma rota escreve-se como no owned.json", key.ToString() == "203.0.113.9/32|17|192.0.2.1", key.ToString());
-        check("B1: uma linha de um owned.json antigo volta à mesma chave", RouteKey.TryParse("203.0.113.9/32|17|192.0.2.1", out var back) && back == key, back.ToString());
-        check("B1: sem três partes ou com um índice que não é número, não é chave",
+        check("Rotas: a chave de uma rota escreve-se como no owned.json", key.ToString() == "203.0.113.9/32|17|192.0.2.1", key.ToString());
+        check("Rotas: uma linha de um owned.json antigo volta à mesma chave", RouteKey.TryParse("203.0.113.9/32|17|192.0.2.1", out var back) && back == key, back.ToString());
+        check("Rotas: sem três partes ou com um índice que não é número, não é chave",
             !RouteKey.TryParse("203.0.113.9/32|17", out _) && !RouteKey.TryParse("203.0.113.9/32|-3|192.0.2.1", out _) && !RouteKey.TryParse(null, out _), "");
         var usb = new Adapter { Index = 17, IsPhone = true, Up = true, LocalIp = "192.168.42.10", Gateway = "192.168.42.129" };
         var onLink = new Adapter { Index = 21, Up = true, LocalIp = "10.0.0.2" };
-        check("B1: a rota que a app junta tem o gateway do adaptador, ou 0.0.0.0 sem gateway",
+        check("Rotas: a rota que a app junta tem o gateway do adaptador, ou 0.0.0.0 sem gateway",
             RouteKey.Of("1.0.0.1/32", usb).ToString() == "1.0.0.1/32|17|192.168.42.129" && RouteKey.Of("1.0.0.1/32", onLink).Hop == "0.0.0.0", "");
-        check("B1: o owned.json continua a aceitar as mesmas linhas",
+        check("Rotas: o owned.json continua a aceitar as mesmas linhas",
             Guard.Trusted(new Guard.OwnedState { Routes = new() { key.ToString(), "0.0.0.0/1|17|192.0.2.1", "10.0.0.0/8|17|192.0.2.1" } }, out var dropped).Routes.Count == 2 && dropped == 1, "");
     }
 
-    // B1: "esta rota é da app" também no hotspot ou numa rede USB (a ligação do telemóvel), mas nunca uma rota de outro programa
+    // "Esta rota é da app" também no hotspot ou numa rede USB (a ligação do telemóvel), mas nunca uma rota de outro programa
     static void OursOnTheExit(Action<string, bool, string> check)
     {
         var none = new HashSet<string>();
@@ -640,28 +640,28 @@ static class Untangle12Tests
         var adapters = new List<Adapter> { wifi, usbPhone };
         Net.Route On(string prefix, int index) => new(prefix, index, "172.20.10.1");
 
-        check("B1: um servidor da lista no hotspot é da app quando o hotspot é a ligação do telemóvel",
+        check("Rotas: um servidor da lista no hotspot é da app quando o hotspot é a ligação do telemóvel",
             Guard.IsOurs(On("203.0.113.9/32", 12), none, adapters, 12, servers), "");
-        check("B1: sem ligação conhecida (--restore), o hotspot fica como hoje", !Guard.IsOurs(On("203.0.113.9/32", 12), none, adapters, -1, servers), "");
-        check("B1: as metades do PC e os blocos da Valve no hotspot também",
+        check("Rotas: sem ligação conhecida (--restore), o hotspot fica como hoje", !Guard.IsOurs(On("203.0.113.9/32", 12), none, adapters, -1, servers), "");
+        check("Rotas: as metades do PC e os blocos da Valve no hotspot também",
             Guard.IsOurs(On("0.0.0.0/1", 12), none, adapters, 12, none) && Guard.IsOurs(On(Net.ValvePrefixes[0], 12), none, adapters, 12, none), "");
-        check("B1: um /32 que não é da lista no hotspot nunca é da app (o servidor de uma VPN)",
+        check("Rotas: um /32 que não é da lista no hotspot nunca é da app (o servidor de uma VPN)",
             !Guard.IsOurs(On("198.51.100.7/32", 12), none, adapters, 12, servers, anyHostOnPhone: true), "");
-        check("B1: num adaptador de telemóvel, qualquer /32 conta quando a lista pode ter mudado",
+        check("Rotas: num adaptador de telemóvel, qualquer /32 conta quando a lista pode ter mudado",
             Guard.IsOurs(On("198.51.100.7/32", 17), none, adapters, 12, servers, anyHostOnPhone: true), "");
-        check("B1: outras rotas (a rota por defeito, uma rede) nunca são da app",
+        check("Rotas: outras rotas (a rota por defeito, uma rede) nunca são da app",
             !Guard.IsOurs(On("0.0.0.0/0", 12), none, adapters, 12, servers) && !Guard.IsOurs(On("10.0.0.0/8", 17), none, adapters, 12, servers), "");
-        check("B1: o que está no owned.json é da app em qualquer adaptador",
+        check("Rotas: o que está no owned.json é da app em qualquer adaptador",
             Guard.IsOurs(On("203.0.113.9/32", 5), new HashSet<string> { "203.0.113.9/32|5|172.20.10.1" }, adapters, -1, none), "");
 
-        check("B1: a ligação do telemóvel conta enquanto tem o mesmo IP local", Guard.ExitIndex(wifi, adapters) == 12, "");
+        check("Rotas: a ligação do telemóvel conta enquanto tem o mesmo IP local", Guard.ExitIndex(wifi, adapters) == 12, "");
         var moved = new Adapter { Index = 12, IsWifi = true, Up = true, LocalIp = "192.168.1.40", Gateway = "192.168.1.1" };
-        check("B1: o Wi-Fi que saltou para o router de casa já não conta", Guard.ExitIndex(wifi, new List<Adapter> { moved }) == -1, "");
+        check("Rotas: o Wi-Fi que saltou para o router de casa já não conta", Guard.ExitIndex(wifi, new List<Adapter> { moved }) == -1, "");
         var vpn = new Adapter { Index = 30, IsVpn = true, Up = true, LocalIp = "10.8.0.2" };
-        check("B1: o adaptador de uma VPN escolhido à mão nunca conta", Guard.ExitIndex(vpn, new List<Adapter> { vpn }) == -1, "");
+        check("Rotas: o adaptador de uma VPN escolhido à mão nunca conta", Guard.ExitIndex(vpn, new List<Adapter> { vpn }) == -1, "");
     }
 
-    // B1: uma rota que o Windows não apaga continua a ser da app (no owned.json também) e vai ao Log uma vez, não a cada sync
+    // Uma rota que o Windows não apaga continua a ser da app (no owned.json também) e vai ao Log uma vez, não a cada sync
     static async Task RouteNotDeleted(Action<string, bool, string> check)
     {
         const string key = "203.0.113.9/32|9999|192.0.2.1";
@@ -674,8 +674,8 @@ static class Untangle12Tests
         var refuse = true;
         var guard = new Guard(file, (a, ms) => Task.FromResult(new ProcResult(0, "")), new Guard.RouteTable(
             () => Task.FromResult(table.ToList()),
-            rt => { deletes++; if (refuse) return Task.FromResult(new ProcResult(1, "Access is denied." /* 9 nov.: "Element not found" is a route already gone */)); table.Remove(rt); return Task.FromResult(new ProcResult(0, "Ok.")); }));
-        check("B1: o Guard lê a rota do owned.json", guard.Owned().Routes.Contains(key), "");
+            rt => { deletes++; if (refuse) return Task.FromResult(new ProcResult(1, "Access is denied." /* "Element not found" is a route already gone */)); table.Remove(rt); return Task.FromResult(new ProcResult(0, "Ok.")); }));
+        check("Rotas: o Guard lê a rota do owned.json", guard.Owned().Routes.Contains(key), "");
 
         var warned = 0;
         void Seen(LogEntry e) { if (e.Text.StartsWith("Couldn't delete the route 203.0.113.9/32")) warned++; }
@@ -684,12 +684,12 @@ static class Untangle12Tests
         {
             await guard.RemoveIps(new[] { "203.0.113.9" }, new Settings());
             await guard.RemoveIps(new[] { "203.0.113.9" }, new Settings());
-            check("B1: a rota que o Windows recusa apagar continua da app", deletes == 2 && guard.Owned().Routes.Contains(key)
+            check("Rotas: a rota que o Windows recusa apagar continua da app", deletes == 2 && guard.Owned().Routes.Contains(key)
                 && Store.Load(file, () => new Guard.OwnedState()).Routes.Contains(key), $"{deletes} tentativas");
-            check("B1: e a falha vai ao Log uma vez, não a cada tentativa", warned == 1, $"{warned} linhas");
+            check("Rotas: e a falha vai ao Log uma vez, não a cada tentativa", warned == 1, $"{warned} linhas");
             refuse = false;
             await guard.RemoveIps(new[] { "203.0.113.9" }, new Settings());
-            check("B1: apagada, deixa de ser da app", table.Count == 0 && !guard.Owned().Routes.Contains(key)
+            check("Rotas: apagada, deixa de ser da app", table.Count == 0 && !guard.Owned().Routes.Contains(key)
                 && !Store.Load(file, () => new Guard.OwnedState()).Routes.Contains(key), "");
         }
         finally { Log.Added -= Seen; }
@@ -737,38 +737,38 @@ static class Untangle12Tests
         return file;
     }
 
-    // A7: devolver o adaptador do telemóvel ao fechar com o PowerShell a falhar não pode esquecer que a métrica 900 ficou lá
+    // Devolver o adaptador do telemóvel ao fechar com o PowerShell a falhar não pode esquecer que a métrica 900 ficou lá
     static async Task MetricBack(Action<string, bool, string> check)
     {
         var file = OwnedWithMetric(7);
         var failing = new Guard(file, (args, ms) => Task.FromResult(new ProcResult(1, "NetTCPIP\\Set-NetIPInterface : Access is denied.")));
-        check("A7: o Guard lê a métrica aplicada do owned.json", failing.PcOffPhoneApplied, "");
+        check("Métrica: o Guard lê a métrica aplicada do owned.json", failing.PcOffPhoneApplied, "");
         await failing.ReleasePcOffPhone();
-        check("A7: com o PowerShell a falhar a métrica continua marcada", failing.PcOffPhoneApplied && failing.Owned().MetricIf == 7, "");
-        check("A7: e o owned.json guarda-a para o próximo arranque ou o --restore",
+        check("Métrica: com o PowerShell a falhar a métrica continua marcada", failing.PcOffPhoneApplied && failing.Owned().MetricIf == 7, "");
+        check("Métrica: e o owned.json guarda-a para o próximo arranque ou o --restore",
             Store.Load(file, () => new Guard.OwnedState()).MetricIf == 7, "");
 
         string ran = null;
         var working = new Guard(file, (args, ms) => { ran = args; return Task.FromResult(new ProcResult(0, "")); });
         await working.ReleasePcOffPhone();
-        check("A7: com o PowerShell a funcionar a métrica sai", !working.PcOffPhoneApplied && Store.Load(file, () => new Guard.OwnedState()).MetricIf == -1, "");
-        check("A7: e o comando devolve a rota por defeito ao adaptador 7", ran?.Contains("-InterfaceIndex 7 ") == true && ran.Contains("-IgnoreDefaultRoutes Disabled"), ran ?? "");
+        check("Métrica: com o PowerShell a funcionar a métrica sai", !working.PcOffPhoneApplied && Store.Load(file, () => new Guard.OwnedState()).MetricIf == -1, "");
+        check("Métrica: e o comando devolve a rota por defeito ao adaptador 7", ran?.Contains("-InterfaceIndex 7 ") == true && ran.Contains("-IgnoreDefaultRoutes Disabled"), ran ?? "");
     }
 
-    // A8: um iPhone só por hotspot Wi-Fi, sem cabo, recebe os passos do iPhone e não os do Android
+    // Um iPhone só por hotspot Wi-Fi, sem cabo, recebe os passos do iPhone e não os do Android
     static void IphoneOnWifi(Action<string, bool, string> check)
     {
         var none = PhoneUsbState.None;
-        check("A8: um hotspot com nome de iPhone diz que é um iPhone", PhoneUsb.IphoneSeen(false, none, null, "Ana's iPhone") == true, "");
-        check("A8: um Android pronto no ADB diz que não é", PhoneUsb.IphoneSeen(true, none, null, "Ana's iPhone") == false, "");
-        check("A8: um hotspot Wi-Fi com outro nome e sem cabo não diz nada", PhoneUsb.IphoneSeen(false, none, null, "MEO-5G") == null, "");
-        check("A8: sem nada visto, o iPhone guardado vale enquanto há hotspot", PhoneUsb.IsIphoneNow(null, true, "MEO-5G"), "");
-        check("A8: sem hotspot, o iPhone guardado não vale (o cabo decide)", !PhoneUsb.IsIphoneNow(null, true, null), "");
-        check("A8: o que se vê ganha ao guardado", !PhoneUsb.IsIphoneNow(false, true, "MEO-5G") && PhoneUsb.IsIphoneNow(true, false, null), "");
+        check("iPhone por Wi-Fi: um hotspot com nome de iPhone diz que é um iPhone", PhoneUsb.IphoneSeen(false, none, null, "Ana's iPhone") == true, "");
+        check("iPhone por Wi-Fi: um Android pronto no ADB diz que não é", PhoneUsb.IphoneSeen(true, none, null, "Ana's iPhone") == false, "");
+        check("iPhone por Wi-Fi: um hotspot Wi-Fi com outro nome e sem cabo não diz nada", PhoneUsb.IphoneSeen(false, none, null, "MEO-5G") == null, "");
+        check("iPhone por Wi-Fi: sem nada visto, o iPhone guardado vale enquanto há hotspot", PhoneUsb.IsIphoneNow(null, true, "MEO-5G"), "");
+        check("iPhone por Wi-Fi: sem hotspot, o iPhone guardado não vale (o cabo decide)", !PhoneUsb.IsIphoneNow(null, true, null), "");
+        check("iPhone por Wi-Fi: o que se vê ganha ao guardado", !PhoneUsb.IsIphoneNow(false, true, "MEO-5G") && PhoneUsb.IsIphoneNow(true, false, null), "");
 
         var steps = PhoneSetup.Steps(new PhoneSetupState { Iphone = true, Hotspot = true, Usb = none }, ssid: "MEO-5G");
-        check("A8: o Phone setup de um iPhone só por Wi-Fi diz que o cabo é opcional",
+        check("iPhone por Wi-Fi: o Phone setup de um iPhone só por Wi-Fi diz que o cabo é opcional",
             steps.Any(s => s.Detail?.Contains("the cable is optional") == true) && !steps.Any(s => s.Detail?.Contains("USB debugging") == true), "");
-        check("A8: o iPhone fica guardado nas definições", typeof(Settings).GetProperty(nameof(Settings.PhoneIsIphone)) != null, "");
+        check("iPhone por Wi-Fi: o iPhone fica guardado nas definições", typeof(Settings).GetProperty(nameof(Settings.PhoneIsIphone)) != null, "");
     }
 }

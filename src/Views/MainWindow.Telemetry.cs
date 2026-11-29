@@ -42,7 +42,7 @@ public partial class MainWindow
 
     void TrackPhoneDrop(GuardReport rep)
     {
-        // Each guard report: the stats keep the best link seen since their last report (audit D3: the report 20 s after the start
+        // Each guard report: the stats keep the best link seen since their last report (the report 20 s after the start
         // came before the phone was seen and always said "none")
         Telemetry.SeenLink(TelemetryLink(rep.Egress));
         var up = rep.Egress != null;
@@ -85,15 +85,15 @@ public partial class MainWindow
             Toast(Loc.T("Couldn't save your usage stats choice. It holds while the app is open; check this switch after the next start."), Tone.Warn);
         }
         Log.Info(_s.StatsOff ? "Usage stats turned off. Nothing is counted or sent." : "Usage stats turned on.");
-        if (StatsPreview.Visibility == Visibility.Visible) ShowStatsPreview();   // G2: what is shown follows the switch
-        ShowContacts();   // plan V: What the app contacts says on or off with the switch
+        if (StatsPreview.Visibility == Visibility.Visible) ShowStatsPreview();   // what is shown follows the switch
+        ShowContacts();   // What the app contacts says on or off with the switch
     }
 
     /// <summary>
     /// The switch itself: the stats go off (or on) first and only then is the choice saved, so a settings.json that can't be written
     /// (held by an antivirus, a full disk) never leaves them sending behind a switch that says off. Off is saved twice, like the API
     /// key: settings.json.prev says off too, and a settings.json damaged before the next save can't turn them back on by itself.
-    /// Gives the save's error, or null. Audit 29 Nov. (S1): a settings.json that couldn't be read at start is never written over
+    /// Gives the save's error, or null. A settings.json that couldn't be read at start is never written over
     /// (Store.Save skips it), so that skip is an error here too: the switch's warning says the choice holds only while the app is open.
     /// </summary>
     public static Exception SwitchStats(bool off, Action save)
@@ -112,7 +112,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// G2 (28 Nov.): Settings > Privacy > See what is sent opens (or closes) the next sends as they would go out now, made by the
+    /// Settings > Privacy > See what is sent opens (or closes) the next sends as they would go out now, made by the
     /// same code that makes them (Telemetry.NextSends), and when the last report went. Off: it says nothing is sent and shows what
     /// would. Only shows: nothing is sent, saved or counted from here. Each opening reads them again.
     /// </summary>
@@ -121,7 +121,7 @@ public partial class MainWindow
         var open = StatsPreview.Visibility != Visibility.Visible;
         if (open) ShowStatsPreview();
         StatsPreview.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        ShowContacts();   // plan V: What the app contacts, under what is sent
+        ShowContacts();   // What the app contacts, under what is sent
         StatsSeeBtn.Content = Loc.T(open ? "Hide what is sent" : "See what is sent");
     }
 
@@ -167,7 +167,7 @@ public partial class MainWindow
         if (!await Ask(Loc.T("Delete my stats"), Loc.T("Delete everything the stats server keeps under this install's ID? The app then starts over with a new ID. The stats stay as they are, on or off."), Loc.T("Delete"))) return;
         if (await Telemetry.Forget())
         {
-            // Audit 29 Nov. (S8): the server deleted them, but the new ID isn't saved here yet: said, and nothing is sent until it is
+            // The server deleted them, but the new ID isn't saved here yet: said, and nothing is sent until it is
             if (Telemetry.IdUnsaved)
             {
                 Log.Warn("Usage stats deleted on the server, but the new stats ID couldn't be saved in telemetry.json. Nothing is sent until it is.");
@@ -190,7 +190,7 @@ public partial class MainWindow
         Telemetry.ChecksFrom(() => _checks.Where(c => c.Ok == false).Select(c => Loc.En(c.Title)).ToList());
         Telemetry.AtExit(CountSetupClosed);   // beta.11: the app closed with Phone setup open (its step there is where they stopped)
         Telemetry.WindowFrom(() => (ActualWidth, System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX));
-        // beta.13: the heat map counts only this window, and not the clicks on Phone setup or a question over the page (25 Nov: nor
+        // beta.13: the heat map counts only this window, and not the clicks on Phone setup or a question over the page (nor
         // on the first start's doors or the tour, which landed on the map of the page under them)
         Telemetry.HeatFrom(this, () => SetupPane.Visibility == Visibility.Visible || Dialog.Visibility == Visibility.Visible
             || StartPane.Visibility == Visibility.Visible || TourPane.Visibility == Visibility.Visible);

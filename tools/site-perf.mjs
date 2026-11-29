@@ -5,7 +5,7 @@
 // What it reads per run: first paint, largest paint, time until the 3D world says it is ready (worldready), long tasks (50 ms or
 // more) and the blocking time they add, JS and total bytes as gzip (what GitHub Pages sends), the frame time and the CPU time the
 // page spends in each requestAnimationFrame, the draw calls per frame, and the same again while scrolling.
-// It also reads the machine's CPU load before each run: with other work running (Codex, another build) the wall-clock numbers
+// It also reads the machine's CPU load before each run: with other work running (another build, another test run) the wall-clock numbers
 // are not comparable; the draw calls and the JS bytes are. Needs Playwright (PLAYWRIGHT=<folder>, the repo or the global npm).
 import { createServer } from 'node:http';
 import { gzipSync } from 'node:zlib';

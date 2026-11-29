@@ -93,7 +93,7 @@ public static partial class Updater
     /// <summary>
     /// The highest version in the /releases answer. Drafts never (a release taken back is a draft, docs/RELEASING.md). Pre-releases
     /// are the test channel: left out unless <paramref name="test"/> (Settings > App > Get test versions). Links outside this repo are dropped.
-    /// Audit 29 Nov. (U2): the highest one the app can install (an exe with its .sha256 and .sig), as the Worker picks (worker/stats/src/latest.js),
+    /// The highest one the app can install (an exe with its .sha256 and .sig), as the Worker picks (worker/stats/src/latest.js),
     /// so a newer release still without its files doesn't hide a signed one; only when none can be installed, the highest (Update opens its page).
     /// </summary>
     public static Release PickLatest(string json, bool test = false)
@@ -104,7 +104,7 @@ public static partial class Updater
         foreach (var r in doc.RootElement.EnumerateArray())
         {
             if (r.TryGetProperty("draft", out var d) && d.ValueKind == JsonValueKind.True) continue;
-            // Each new version goes out first as a pre-release, the test channel; it becomes stable (Latest) after the test rounds.
+            // Each new version goes out first as a pre-release, the test channel; it becomes stable (Latest) once it has been tested.
             var isTest = r.TryGetProperty("prerelease", out var pre) && pre.ValueKind == JsonValueKind.True;
             if (isTest && !test) continue;
             var tag = Str(r, "tag_name");
@@ -176,7 +176,7 @@ public static partial class Updater
 
     /// <summary>
     /// The newest release. The API first; when it refuses (60 requests an hour per IP without a token, and mobile data shares one IP
-    /// between many people, audit C6) or fails, the redirect of github.com/.../releases/latest, which has no such limit. The
+    /// between many people) or fails, the redirect of github.com/.../releases/latest, which has no such limit. The
     /// download is the same either way: only an exe with the project's signature is installed. <paramref name="test"/>: the test
     /// channel too (pre-releases). The redirect only knows the stable one, so without the API a test version waits for the next check.
     /// </summary>
@@ -200,7 +200,7 @@ public static partial class Updater
     }
 
     /// <summary>
-    /// The release the redirect of github.com/.../releases/latest names, without the API (its fallback). 29 Nov.: since the repo became
+    /// The release the redirect of github.com/.../releases/latest names, without the API (its fallback). Since the repo became
     /// Sepd0x/pickroute, GitHub first answers the old address with a 301 to the new repo's releases/latest and only then a 302 to the
     /// tag, so the old code found no tag there and the fallback never worked. It now follows that one hop, only to another of
     /// <see cref="Repos"/> on github.com, and at most twice. Null when no hop names a tag.
@@ -239,17 +239,17 @@ public static partial class Updater
         var prefix = "/" + repo + "/releases/tag/";
         var tag = Uri.UnescapeDataString(location.AbsolutePath[prefix.Length..]);
         if (!IsValid(tag) || tag.Contains('/') || tag.Contains('+')) return null;
-        // 1.1.0 (plan V, the owner: the old name confuses people downloading): a release carries only Pickroute.exe, with its .sha256
+        // From 1.1.0 (the old name confuses people downloading) a release carries only Pickroute.exe, with its .sha256
         // and .sig. 1.0.1 had both names; the latest release is never older than that now, so the links are Pickroute.exe's
         var dl = $"https://github.com/{repo}/releases/download/{tag}/{ReleaseExe}";
         return new Release(Clean(tag), tag, $"https://github.com/{repo}/releases/tag/{tag}", dl, dl + ".sha256", 0, dl + ".sha256.sig", Asset: ReleaseExe);
     }
 
-    // ------------------------------------------------------------ The daily check through the project's server (1.1.0, package U)
+    // ------------------------------------------------------------ The daily check through the project's server
 
     /// <summary>
     /// The project's own Cloudflare Worker (worker/stats, GET /v1/latest). Since 1.1.0 the automatic check asks it for the newest
-    /// tags: one Worker with the answer kept doesn't run into GitHub's 60 requests an hour per IP that mobile data shares (audit C6),
+    /// tags: one Worker with the answer kept doesn't run into GitHub's 60 requests an hour per IP that mobile data shares,
     /// and it counts those requests per UTC day and channel, nothing else (no ID, no IP, no version: README > Telemetry > Update check).
     /// </summary>
     public const string WorkerBase = "https://stats.cs2ipchanger.workers.dev";
@@ -316,7 +316,7 @@ public static partial class Updater
     /// </summary>
     public static async Task<Release> LatestFromWorker(string worker, bool test, string current, HttpMessageHandler handler = null, CancellationToken ct = default)
     {
-        // Audit 28 Nov. (1): one limit for the whole answer, headers and body. HttpClient.Timeout ends with the headers (ResponseHeadersRead),
+        // One limit for the whole answer, headers and body. HttpClient.Timeout ends with the headers (ResponseHeadersRead),
         // so a body that trickled in held the check until the caller's own limit ran out, and then GitHub wasn't asked at all. This limit is
         // the Worker's own: when it runs out, Check still has the caller's time to ask GitHub.
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -403,7 +403,7 @@ public static partial class Updater
 
     /// <summary>
     /// Copies <paramref name="src"/> into <paramref name="dst"/>, giving up (TimeoutException) after <paramref name="idle"/> without a byte.
-    /// Audit 26 nov. (A8): with ResponseHeadersRead the request's timeout ends when the headers arrive, so a server that sent them and
+    /// With ResponseHeadersRead the request's timeout ends when the headers arrive, so a server that sent them and
     /// then nothing left Update waiting for good. Throws past <paramref name="limit"/> bytes. Returns the bytes copied.
     /// </summary>
     public static async Task<long> CopyWithIdle(Stream src, Stream dst, TimeSpan idle, long limit, Action<long> progress, CancellationToken ct)
@@ -501,7 +501,7 @@ public static partial class Updater
 
     /// <summary>
     /// The two renames of an update: the running exe to .old (Windows lets a running exe be renamed, not overwritten), then the new
-    /// one to the usual name. Second Codex pass, A9 (27 nov.): a crash or a power cut between the two left no file at the usual name,
+    /// one to the usual name. A crash or a power cut between the two left no file at the usual name,
     /// and the shortcuts and the sign-in task pointed to nothing. So before the first rename Windows is asked to put .old back at the
     /// usual name on the next start of the PC (<paramref name="restoreAtReboot"/>). That rename never replaces a file: after an update
     /// that went through, the usual name is taken (the new exe) or .old is already gone, and it does nothing. Nothing about the new exe

@@ -126,7 +126,7 @@ public static partial class Net
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// The carrier as people say it (26 nov., critics: "MEO - SERVICOS DE COMUNICACOES E MULTIMEDIA S.A." took four lines on
+    /// The carrier as people say it ("MEO - SERVICOS DE COMUNICACOES E MULTIMEDIA S.A." took four lines on
     /// Connection): what comes before " - ", without the legal form at the end (S.A., AG, Ltd…), and an all-capitals name longer
     /// than an acronym with only its first letters up. "MEO - SERVICOS…" -> "MEO", "Deutsche Telekom AG" -> "Deutsche Telekom".
     /// </summary>

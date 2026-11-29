@@ -1,4 +1,4 @@
-/* Pickroute · stats v4 (4 nov. 2026). Por cima do style.css da v3 (os mesmos tokens, as mesmas caixas): só o que é novo.
+/* Pickroute · stats v4. Por cima do style.css da v3 (os mesmos tokens, as mesmas caixas): só o que é novo.
    Nenhuma cor copiada à mão: tudo por var(--…) do style.css. */
 
 /* Beta.13: o topo como o do Resumo: o logo da app, os separadores Resumo | Dados (o caminho de volta, do tamanho certo) e a página */
@@ -124,7 +124,7 @@ table.t td.wrap { white-space: normal; min-width: 200px; }
   body[data-page="hoje"] .g > .kpis4 { order: -2; }
 }
 
-/* v5 (5 nov. 2026): a página Brief da página de dados (/data) */
+/* v5: a página Brief da página de dados (/data) */
 .brief-wrap { overflow-x: auto; }
 table.brief-t td { white-space: normal; vertical-align: top; }
 table.brief-t td.mono { white-space: nowrap; }

@@ -4,7 +4,7 @@ using SRT.Core;
 
 namespace SRT;
 
-// The first start's two doors (24 Nov 2026, usability study, publish/plano-1-0-0/1-app-usabilidade.md): 46 of 57 real installs never
+// The first start's two doors: 46 of 57 real installs never
 // plugged in a phone and Regions is the most used page, while the tour and Phone setup pushed everyone to the phone. The doors open
 // where the tour opened by itself (StartTourWhenFree: once, before any phone, when nothing else is on top); the tour is still there
 // behind Show me around and in Settings > App.
@@ -29,7 +29,7 @@ public partial class MainWindow
     public static bool PitchWaitsForDoors(bool doorsOpen, bool doorsDue) => doorsOpen || doorsDue;
 
     /// <summary>
-    /// The page the window opens on, picked in the constructor, before the window is on screen (25 Nov: it was picked after the
+    /// The page the window opens on, picked in the constructor, before the window is on screen (it was picked after the
     /// first sync, 1 to 3 s after the window showed, so at every start without a phone Connection jumped to Regions, also from a page
     /// clicked meanwhile). Nothing changes the page by itself after this.
     /// </summary>
@@ -37,7 +37,7 @@ public partial class MainWindow
     {
         _doorsDue = DoorsDue(_s.TourSeen, _s.PhoneSeen, _demo, Rec.On);
         if (StartOnRegions(_s.PhoneSeen, _s.StartDoor, _demo)) NavRegions.IsChecked = true;
-        if (!NavShown(_s.Parts, "Connection")) NavRegions.IsChecked = true;   // package F: Connection is off and out of the sidebar
+        if (!NavShown(_s.Parts, "Connection")) NavRegions.IsChecked = true;   // Connection is off and out of the sidebar
         ApplyPartsUi();
     }
 
@@ -75,7 +75,7 @@ public partial class MainWindow
             _s.StartDoor = door == Texts.Door.Phone ? "phone" : "regions";
             try { SaveSettings(); } catch (Exception ex) { Log.Warn("Couldn't save the first start's choice: " + ex.Message); }
         }
-        // Package F: the parts after the doors (DoorParts, saved in SetPart). Pick my regions leaves the phone off until it is turned
+        // The parts after the doors (DoorParts, saved in SetPart). Pick my regions leaves the phone off until it is turned
         // on in Settings > Pages or Phone setup opens; the ticks under Choose what shows decide Accounts, Configs and Profiles
         var parts = DoorParts(DoorTicks(), _doorPhoneTouched, door, _protOn);
         foreach (var part in Enum.GetValues<AppPart>())

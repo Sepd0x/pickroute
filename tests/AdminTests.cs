@@ -10,7 +10,7 @@ static class AdminTests
     const string Kill = "CS2IPChanger TESTE kill";
     const string Prog = "CS2IPChanger TESTE programa";
     const string Fake = "ServerRouteTool v9 - TESTE restore.cmd";
-    // 15 nov. (bloqueador 3): uma regra com o nome novo também tem de sair
+    // Uma regra com o nome novo também tem de sair
     const string FakeNew = AppIds.RulePrefix + " - TESTE restore.cmd";
     static readonly string[] Ips = { "203.0.113.9", "203.0.113.10" };
     static int _fails;
@@ -121,7 +121,7 @@ static class AdminTests
             MetricIf = -1,
             Boot = DateTime.Now.AddMilliseconds(-Environment.TickCount64),
         };
-        // G2 (31 out.): um owned.json numa pasta que qualquer programa muda (a dos testes, em C:\dev) não manda apagar nada
+        // Um owned.json numa pasta que qualquer programa muda (a dos testes, em C:\dev) não manda apagar nada
         Store.Save(Paths.File("owned.json"), owned);
         await new Guard().RestoreAll(Array.Empty<string>(), keepRegions: false);
         Check("owned.json de pasta do utilizador ignorado: a rota fica", (await Net.ListRoutes()).Any(x => x.Prefix == "203.0.113.77/32"));
@@ -198,7 +198,7 @@ static class AdminTests
             Check("adb: a antiga ficou de lado", Directory.GetDirectories(Path.GetDirectoryName(root)!, "CS2IPChanger-TESTE.untrusted-*").Length == 1);
             Adb.SafeDir(root);
             Check("adb: a boa fica como está", Directory.GetDirectories(Path.GetDirectoryName(root)!, "CS2IPChanger-TESTE.untrusted-*").Length == 1);
-            // G3 (31 out.): a pasta nasce com as permissões na mesma chamada e nunca adota uma que outro programa criou entretanto
+            // A pasta nasce com as permissões na mesma chamada e nunca adota uma que outro programa criou entretanto
             var raced = root + "-corrida";
             Directory.CreateDirectory(raced);
             var adopted = false;

@@ -104,7 +104,7 @@ static class Part4Tests
         var again = Run(t, on, Join("REJECT_BANNED", 2));
         check("Kicks: banido a voltar (REJECT_BANNED a entrar) é ban", again?.Kind == KickKind.Ban && again.BanCode && again.Reason == "the server refused you: banned", $"{again}");
         var joining = Run(t, on, Join("KICKED", 2));
-        // Revisão F9 (decisão do dono): uma entrada recusada sem motivo não é marca de ban (whitelist, Prime only)
+        // Uma entrada recusada sem motivo não é marca de ban (whitelist, Prime only)
         check("Kicks: kick sem motivo ainda a entrar é uma entrada recusada, não ban", joining?.Kind == KickKind.Kick && joining.Why == KickReason.RefusedJoin && !joining.WantsSwitch, $"{joining}");
         var plainBan = Run(t, on, "You have been banned from this server.", "[Client] Disconnected from server: NETWORK_DISCONNECT_KICKED");
         check("Kicks: plugin que bane com kick simples, mas diz que é ban", plainBan?.Kind == KickKind.Ban, $"{plainBan}");
@@ -136,7 +136,7 @@ static class Part4Tests
         check("Kicks: uma frase do servidor sozinha não é desconexão", Run(t, on, "VPN/Proxy detected! Disconnecting...") == null);
         check("Kicks: gag de chat não é ban", Cs2Console.Classify("You have been banned from chat for 10 minutes") == KickKind.None);
 
-        // Revisão: gag de chat antes de um kick, frases sobre outro jogador, "perma" no motivo, frase de outro servidor
+        // Gag de chat antes de um kick, frases sobre outro jogador, "perma" no motivo, frase de outro servidor
         var gag = Run(t, on, "You have been banned from chat for 10 minutes", "[Client] Disconnected from server: NETWORK_DISCONNECT_KICKED");
         check("Kicks: um gag de chat antes de um kick não o torna ban", gag?.Kind == KickKind.Kick && gag.Minutes == null && Cs2Console.HintOf("You have been banned from chat for 10 minutes") == null, $"{gag}");
         var otherVpn = Run(t, on, "[AntiVPN] Foo kicked: VPN detected", Join("KICKED"));

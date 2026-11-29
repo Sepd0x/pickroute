@@ -4,7 +4,7 @@
 //   docs/assets/shots/<page>.png|webp     the framed copies for README.md and docs/FEATURES.md (python tools/readme-shots.py)
 //   worker/stats/dashboard/ui/<page>.png  at 1x, 1240 wide and as tall as the whole page (beta.13: --mapa makes the demo's window
 //                                         tall enough that nothing on the page scrolls, because the app counts a click at its height
-//                                         in the page, scroll included; Accounts with 21 accounts, like a real list; 26 nov.: taller
+//                                         in the page, scroll included; Accounts with 21 accounts, like a real list; taller
 //                                         than the screen too, and the run stops when a page still scrolls, cutShot): the
 //                                         dashboard's click map. 1x on purpose: the Worker carries them inside src/assets.js. The
 //                                         button map of each (.json, --mapa) goes to publish/ui-mapa/, to bring
@@ -32,7 +32,7 @@ const EXE = join(ROOT, 'src/bin/Debug/net8.0-windows/win-x64/Pickroute.exe');
 export const PAGES = { connection: 'net', servers: 'servers', regions: 'regions', accounts: 'accounts', configs: 'configs', profiles: 'profiles', log: 'log', settings: 'settings' };
 export const SITE = ['connection', 'servers', 'regions', 'accounts', 'configs', 'profiles'];
 export const SIZE = [1240, 800], SCALE = 2;
-// beta.13: the dashboard's whole-page capture of a page with a list long enough to scroll, as people have it (the owner has 21 accounts)
+// beta.13: the dashboard's whole-page capture of a page with a list long enough to scroll, as people have it (21 accounts)
 export const MAP_EXTRA = { accounts: ['--contas', '21'] };
 
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
@@ -45,9 +45,12 @@ export function uiFiles() {
   return list.sort();
 }
 
-/** SHA-256 over "<path>\n<text with LF>\n" of each XAML file in order: changes when anything in the app's UI changes. */
+/** A XAML file's text without its <!-- comments -->: a comment never changes what a capture shows. */
+export const uiText = (text) => text.replace(/<!--[\s\S]*?-->/g, '');
+
+/** SHA-256 over "<path>\n<text with LF, no comments>\n" of each XAML file in order: changes when anything in the app's UI changes. */
 export function uiFingerprint() {
-  return sha(uiFiles().map((f) => `${f}\n${lf(join(ROOT, f))}\n`).join(''));
+  return sha(uiFiles().map((f) => `${f}\n${uiText(lf(join(ROOT, f)))}\n`).join(''));
 }
 
 export function appVersion() {
@@ -96,7 +99,7 @@ export function manifest(stampRenders = false, socialRendered = false) {
 }
 
 /**
- * 26 nov.: a dashboard capture that is not the whole page. The demo's --mapa writes <page>.left.txt next to the capture: the pixels
+ * A dashboard capture that is not the whole page. The demo's --mapa writes <page>.left.txt next to the capture: the pixels
  * of the page that still scroll after it made the window as tall as the page (0: whole). Until then a window taller than the
  * screen's MaxWindowTrackSize (1534 px with two monitors) stopped there and Settings and Accounts came out cut, without a word.
  * Returns why the capture is not whole, or null.

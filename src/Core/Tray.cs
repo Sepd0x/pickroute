@@ -116,7 +116,7 @@ public sealed class Tray : IDisposable
 
     /// <summary>
     /// The text as Windows draws it: a "&amp;" marks the next letter as the line's key, so a preset named "EU &amp; Dubai" showed
-    /// "EU _Dubai" (28 Nov, the presets in the menu). Doubled, it is drawn as itself. Null stays null (a separator).
+    /// "EU _Dubai" (the presets in the menu). Doubled, it is drawn as itself. Null stays null (a separator).
     /// </summary>
     public static string MenuText(string text) => text?.Replace("&", "&&", StringComparison.Ordinal);
 

@@ -101,7 +101,7 @@ public static class Firewall
 
     /// <summary>
     /// The banned-IP rules from "IP:port" endpoints: one per port, with the hosts banned on that port, so only the exact servers are
-    /// blocked (audit 26 nov., A4: one rule with every host and every port also blocked a server that didn't ban this IP, on the host
+    /// blocked (one rule with every host and every port also blocked a server that didn't ban this IP, on the host
     /// of one ban and the port of another). The lowest port's rule has <see cref="BannedIpRuleName"/>, the others
     /// <see cref="BannedIpPortName"/>. Empty when there is nothing to block.
     /// </summary>
@@ -456,7 +456,7 @@ public static class Firewall
             RemoveAllNamed(rules, name);
             RemoveTemps(rules, name);
             foreach (var l in LegacyNames(name)) { RemoveAllNamed(rules, l); RemoveTemps(rules, l); }
-            if (name == BannedIpRuleName) RemoveBannedPorts(rules, keep: null);   // and every port's rule (A4)
+            if (name == BannedIpRuleName) RemoveBannedPorts(rules, keep: null);   // and every port's rule
         }
         catch (Exception ex) { Log.Warn($"Remove {name}: " + (ex.InnerException ?? ex).Message); }
     }
@@ -496,11 +496,11 @@ public static class Firewall
         : (remaining ?? Enumerable.Empty<string>()).Select(n => BaseName(Current(n))).Any(n => n != EchoRuleName && ProtectionRules.Contains(n));
 
     /// <summary>The rule <paramref name="name"/> is among <paramref name="remaining"/>, under its name now or from before 1.0.0, also as
-    /// the "(updating ...)" copy an interrupted <see cref="Apply"/> left (it blocks like the rule; audit 26 nov., A3).</summary>
+    /// the "(updating ...)" copy an interrupted <see cref="Apply"/> left (it blocks like the rule).</summary>
     public static bool Has(IEnumerable<string> remaining, string name) => (remaining ?? Enumerable.Empty<string>()).Any(n => BaseName(Current(n)) == name);
 
     /// <summary>
-    /// A rule's name without the " (updating ...)" tail of an interrupted <see cref="Apply"/>. Audit 26 nov. (A3): Apply adds the
+    /// A rule's name without the " (updating ...)" tail of an interrupted <see cref="Apply"/>. Apply adds the
     /// temporary copy, removes the old rule and only then renames the copy; stopped in between, the copy is the only block left, and
     /// <see cref="BlockLeft"/> didn't see it, so a start with CS2 open chose "off" and took it out.
     /// </summary>

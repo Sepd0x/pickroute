@@ -23,7 +23,7 @@ public static class DistrustText
 /// <summary>
 /// The Log line each time the reason servers are blocked changes ("... Servers blocked."), said again when protection comes back on.
 /// Same IP as home: when the IP check has just written it as an error, with the IP (<see cref="SameIpWritten"/>), the line here would
-/// repeat it (diagnostics of 7 nov., two lines at 00:06:04); in every other way of getting there (protection turned on with the phone
+/// repeat it (two lines in the same second); in every other way of getting there (protection turned on with the phone
 /// still on the home Wi-Fi, a New IP that came back as the home IP) this is the only line, so it stays.
 /// </summary>
 public sealed class ProblemLog
@@ -43,7 +43,7 @@ public sealed class ProblemLog
         _last = problem;
         if (problem == null || distrust == Distrust.SameIp && _sameIpWritten) return null;
         // "hasn't been checked yet" comes back every time the connection drops and returns: an iPhone coming back after Airplane
-        // Mode did it three times in 12 s (9 nov.). Once a minute is enough; any other problem is still said at once.
+        // Mode did it three times in 12 s. Once a minute is enough; any other problem is still said at once.
         if (distrust == Distrust.Unchecked)
         {
             var t = now ?? DateTime.Now;
@@ -127,7 +127,7 @@ public sealed record SyncRequest(IReadOnlyCollection<string> Ips)
     public bool On { get; init; } = true;
     /// <summary>
     /// The phone features are on (Settings.PartPhone). Off, protection off and No phone add nothing on the phone (no IP check rule, no
-    /// route to 1.0.0.1, no Save mobile data): only what the app put there before is taken off (second audit of 1.1.0, E1).
+    /// route to 1.0.0.1, no Save mobile data): only what the app put there before is taken off.
     /// </summary>
     public bool Phone { get; init; } = true;
 }
@@ -326,7 +326,7 @@ public sealed class Guard
             var r = await _routes.Delete(rt);
             if (!r.Ok && RouteAlreadyGone(r.Output))
             {
-                // The route went with its adapter (9 nov.: the iPhone in Airplane Mode left three "Couldn't delete the route ...:
+                // The route went with its adapter (an iPhone in Airplane Mode left three "Couldn't delete the route ...:
                 // Element not found" in the Log). Nothing is left to delete, so it is no longer the app's and nothing is said.
                 _warned.Remove("route " + key);
                 Disown(key);
@@ -347,7 +347,7 @@ public sealed class Guard
     static readonly IReadOnlySet<string> NoServers = new HashSet<string>();
 
     /// <summary>
-    /// The phone protection off and No phone work with: none while the phone features are off (second audit of 1.1.0, E1). With a
+    /// The phone protection off and No phone work with: none while the phone features are off. With a
     /// phone on the cable and the part off, the sync wrote the IP check rule, the route to 1.0.0.1 and Save mobile data's change to
     /// the phone's adapter. With none, HomeMode only takes off what the app put there before (its routes, its rules, the metric).
     /// Protection on never gets here: it turns the part on first, and the part can't go off while it is on.
@@ -452,8 +452,7 @@ public sealed class Guard
 
     /// <summary>
     /// The kill switch line after the rules are written, or null when it would say again what the last one said: each forced sync
-    /// (every change of trust) rewrote the rules and wrote the same line, three times in 3 s at 00:06:01-00:06:04 in the diagnostics
-    /// of 7 nov. Rules that were found missing or wrong (<paramref name="repaired"/>) are always said.
+    /// (every change of trust) rewrote the rules and wrote the same line, three times in 3 s. Rules that were found missing or wrong (<paramref name="repaired"/>) are always said.
     /// </summary>
     /// <summary>Windows answered that the route isn't there (English or Portuguese Windows, or the error code): it already went.</summary>
     public static bool RouteAlreadyGone(string output) =>
@@ -463,7 +462,7 @@ public sealed class Guard
 
     /// <summary>
     /// The kill switch line, once. While everything stays blocked, the reason going back and forth ("no connection", "the phone isn't
-    /// trusted yet") as an iPhone comes back is no news (9 nov.: six lines in 16 s): one blocked line until it opens again.
+    /// trusted yet") as an iPhone comes back is no news (it made six lines in 16 s): one blocked line until it opens again.
     /// </summary>
     public static string KillLine(string text, ref string last, bool repaired)
     {
@@ -564,7 +563,7 @@ public sealed class Guard
             {
                 routeOk[ip] = Net.BestInterface(ip) == egress.Index;
                 // Only while the connection is still there: in the second it goes (Airplane Mode) Windows picks another adapter and
-                // there is no VPN (9 nov., the iPhone)
+                // there is no VPN (seen with an iPhone)
                 if (!routeOk[ip] && StillUp(egress) && _warned.Add(ip)) Log.Warn($"Windows does not pick the protected connection for {ip}. Another VPN may be overriding it.");
                 if (routeOk[ip]) _warned.Remove(ip);
             }
@@ -595,7 +594,7 @@ public sealed class Guard
                 }
                 repaired = true;
             }
-            // Audit 26 nov. (A2): both halves read back after the writes (only 0/1 was, so a 128/1 that failed or lost to another
+            // Both halves read back after the writes (only 0/1 was, so a 128/1 that failed or lost to another
             // adapter still showed the whole PC as protected), and the Log says so only then
             fullOk = BothHalvesOn(Net.BestInterface(Net.PcProbeIp), Net.BestInterface(Net.PcProbeIpHigh), egress.Index);
             if (repaired && fullOk) Log.Info(s.Mode == "all" ? "The whole PC goes through the phone." : "CS2 is open: the whole PC goes through the phone.");
@@ -734,7 +733,7 @@ public sealed class Guard
     });
 
     /// <summary>
-    /// The app is going down on an error it can't handle (audit blocker 2, 13 nov.): the Whole PC rules go, as with Keep, so the PC
+    /// The app is going down on an error it can't handle: the Whole PC rules go, as with Keep, so the PC
     /// still resolves names once the phone is gone. The kill switch and the CS2 lock stay. Never waits more than <paramref name="limit"/>
     /// (the process ends right after). True when every rule was removed in time. <paramref name="remove"/>: Firewall.Remove (tests pass their own).
     /// </summary>
@@ -793,7 +792,7 @@ public sealed class Guard
     /// No phone mode ("home") and protection off ("off"): the kill switch, the CS2 lock and the routes go, the Regions block stays.
     /// Off still measures the phone's IP (the app's own test route and rule through it), so Status shows it, Change IP works and the
     /// phone is already checked when you turn protection on. Save mobile data keeps the rest of the PC on the home network in both,
-    /// whatever mode is picked: so the home IP gets measured on a first start in Whole PC always too (review finding 7).
+    /// whatever mode is picked: so the home IP gets measured on a first start in Whole PC always too.
     /// </summary>
     async Task<GuardReport> HomeMode(Settings s, List<string> ips, List<Adapter> adapters, Adapter phone, string fwProblem, bool force, string mode, Distrust distrust)
     {
@@ -804,11 +803,11 @@ public sealed class Guard
         {
             var was = _fwSignature;
             if (fwProblem == null) Firewall.RemoveProtection();
-            // Second audit of 1.1.0, F1: only the routes owned.json says are the app's. A /32 through the phone's gateway may be
+            // Only the routes owned.json says are the app's. A /32 through the phone's gateway may be
             // another program's; --restore still finds the app's routes by their shape when owned.json was lost.
             var routes = await _routes.List();
             await DeleteOurs(routes, adapters, rt => _ownedRoutes.Contains(RouteKey.Of(rt).ToString()), NoServers);
-            // F2: a table that couldn't be read or a route Windows didn't delete is not "the routes are off": tried again
+            // A table that couldn't be read or a route Windows didn't delete is not "the routes are off": tried again
             var routeLeft = OwnedRouteLeft(routes, _ownedRoutes);
             if (routes == null) { if (_warned.Add("home-routes")) Log.Warn("The route table couldn't be read, so a route of the app may still send traffic through the phone. The app tries again every minute."); }
             else _warned.Remove("home-routes");
@@ -868,7 +867,7 @@ public sealed class Guard
 
     /// <summary>
     /// After No phone or protection off deleted the app's routes: the table couldn't be read (null), or a route owned.json still
-    /// lists is in it (Windows refused to delete it). Then the cleanup isn't done and HomeMode tries again (F2).
+    /// lists is in it (Windows refused to delete it). Then the cleanup isn't done and HomeMode tries again.
     /// </summary>
     public static bool OwnedRouteLeft(List<Net.Route> routes, IReadOnlySet<string> owned) =>
         routes == null || routes.Any(rt => owned.Contains(RouteKey.Of(rt).ToString()));
@@ -927,7 +926,7 @@ public sealed class Guard
             var r = await Net.AddRoute(p, via);
             if (r.Ok) { Own(RouteKey.Of(p, via)); added++; _warned.Remove("add " + p); }
             else if (RouteAlreadyThere(r.Output)) Own(RouteKey.Of(p, via));   // the same route is there already: it is the app's
-            // An adapter on its way out (Airplane Mode, the cable) refuses routes: no news, the drop says it (9 nov., 5 lines)
+            // An adapter on its way out (Airplane Mode, the cable) refuses routes: no news, the drop says it
             else if (!RouteAlreadyGone(r.Output) && StillUp(via) && _warned.Add("add " + p)) Log.Warn($"Route {(p.EndsWith("/32", StringComparison.Ordinal) ? p[..^3] : p)}: {r.Output}");
         }
         return added;
@@ -1037,7 +1036,7 @@ public sealed class Guard
             await RestoreMetric();
             var phones = adapters.Where(a => a.IsPhone).Select(a => a.Index).ToList();
             var left = new List<string>();
-            // Second Codex pass, B5 (27 nov.): with owned.json lost, this is the only thing that gives the phone back its default route.
+            // With owned.json lost, this is the only thing that gives the phone back its default route.
             // When it fails the restore isn't done: without another network the PC still has no internet through the phone, so it
             // is said instead of "Network restored".
             if (!keepRegions && phones.Count > 0 && await _powershell(ResetPhonesArgs(phones), 20000) is { Ok: false } reset)

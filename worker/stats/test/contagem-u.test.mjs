@@ -1,7 +1,7 @@
-// 28 Nov. 2026 (1.1.0, package U, src/latest.js): the app's daily update check, GET /v1/latest?ch=stable|test. The Worker answers
+// 1.1.0 (src/latest.js): the app's daily update check, GET /v1/latest?ch=stable|test. The Worker answers
 // with the newest tags only, counts the request in one row per UTC day and channel (nothing else: no IP, no country, no version),
 // doesn't count above the per-IP limit, refuses anything but ?ch=stable or ?ch=test, and never asks GitHub during a request (the
-// dashboard Worker's cron writes the tags). The owner's page gets the counted and the estimated apart.
+// dashboard Worker's cron writes the tags). The dashboard gets the counted and the estimated apart.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -29,7 +29,7 @@ const limiter = (ok) => ({ limit: async () => ({ success: ok }) });
 const req = (q, init = {}) => new Request(`https://stats.example/v1/latest${q}`, { headers: { 'cf-connecting-ip': '203.0.113.9', 'user-agent': 'CS2IPChanger/0.1' }, ...init });
 const rows = (DB) => DB.raw.prepare('SELECT day, ch, n FROM update_checks ORDER BY ch').all().map((r) => ({ ...r }));
 
-test('U: GET /v1/latest?ch=stable answers with the two tags only, as JSON, not kept by anyone in between', async () => {
+test('update check: GET /v1/latest?ch=stable answers with the two tags only, as JSON, not kept by anyone in between', async () => {
   const DB = db();
   const r = await worker.fetch(req('?ch=stable'), { DB, RL_LATEST: limiter(true) });
   assert.equal(r.status, 200);
@@ -38,7 +38,7 @@ test('U: GET /v1/latest?ch=stable answers with the two tags only, as JSON, not k
   assert.deepEqual(await r.json(), { stable: 'v1.1.0', test: 'v1.2.0-beta.1' });
 });
 
-test('U: the Worker writes only (UTC day, channel, n), adding 1 in one statement, each channel apart', async () => {
+test('update check: the Worker writes only (UTC day, channel, n), adding 1 in one statement, each channel apart', async () => {
   const DB = db();
   for (const q of ['?ch=stable', '?ch=stable', '?ch=test']) assert.equal((await worker.fetch(req(q), { DB, RL_LATEST: limiter(true) })).status, 200);
   assert.deepEqual(rows(DB), [{ day: today(), ch: 'stable', n: 2 }, { day: today(), ch: 'test', n: 1 }]);
@@ -50,7 +50,7 @@ test('U: the Worker writes only (UTC day, channel, n), adding 1 in one statement
   assert.ok(fn.includes('(url, env,') && !/request|headers\.get|cf-connecting-ip|user-agent/i.test(fn.replace(/^\s*\/\/.*$/gm, '')), 'latest() is given the URL only, never the request');
 });
 
-test('U: over the per-IP limit the answer is the same but nothing is added', async () => {
+test('update check: over the per-IP limit the answer is the same but nothing is added', async () => {
   const DB = db();
   const r = await worker.fetch(req('?ch=stable'), { DB, RL_LATEST: limiter(false) });
   assert.equal(r.status, 200);
@@ -61,7 +61,7 @@ test('U: over the per-IP limit the answer is the same but nothing is added', asy
   assert.match(cfg, /"observability": \{ "enabled": false, "logs": \{ "enabled": false, "invocation_logs": false \} \}/, 'the logs stay off');
 });
 
-test('U: ch other than stable or test, a missing ch or anything more in the query is refused and not counted; only GET', async () => {
+test('update check: ch other than stable or test, a missing ch or anything more in the query is refused and not counted; only GET', async () => {
   const DB = db();
   for (const q of ['', '?ch=', '?ch=beta', '?ch=STABLE', '?ch=stable&v=1.0.1', '?ch=stable&ch=test', '?v=1.0.1', '?ch=stable&id=abc'])
     assert.equal((await worker.fetch(req(q), { DB, RL_LATEST: limiter(true) })).status, 400, q);
@@ -69,7 +69,7 @@ test('U: ch other than stable or test, a missing ch or anything more in the quer
   assert.deepEqual(rows(DB), []);
 });
 
-test('U: never a request to GitHub per request; with no tags, or tags older than 2 days, 503 and nothing counted (the app asks GitHub)', async () => {
+test('update check: never a request to GitHub per request; with no tags, or tags older than 2 days, 503 and nothing counted (the app asks GitHub)', async () => {
   const DB = db();
   for (let i = 0; i < 25; i++) await worker.fetch(req('?ch=stable'), { DB, RL_LATEST: limiter(true) });
   assert.equal(ghCalls, 0);
@@ -86,14 +86,14 @@ test('U: never a request to GitHub per request; with no tags, or tags older than
   assert.equal(ghCalls, 0);
 });
 
-test('U: a day and channel stop at the cap, so the writes stay bounded whatever is sent', async () => {
+test('update check: a day and channel stop at the cap, so the writes stay bounded whatever is sent', async () => {
   const DB = db();
   DB.raw.prepare('INSERT INTO update_checks (day, ch, n) VALUES (?, ?, ?)').run(today(), 'stable', LATEST_CAP);
   assert.equal((await worker.fetch(req('?ch=stable'), { DB, RL_LATEST: limiter(true) })).status, 200);
   assert.equal(rows(DB)[0].n, LATEST_CAP);
 });
 
-test('U: a database without the table yet gets it on the first request', async () => {
+test('update check: a database without the table yet gets it on the first request', async () => {
   const DB = db();
   DB.raw.exec('DROP TABLE update_checks');
   assert.equal((await worker.fetch(req('?ch=stable'), { DB, RL_LATEST: limiter(true) })).status, 200);
@@ -103,16 +103,16 @@ test('U: a database without the table yet gets it on the first request', async (
 const rel = (tag, { draft = false, pre = false, files = ['Pickroute.exe', 'Pickroute.exe.sha256', 'Pickroute.exe.sha256.sig'] } = {}) =>
   ({ tag_name: tag, draft, prerelease: pre, assets: files.map((name) => ({ name })) });
 
-test('U: the tags are picked as the app picks them: no drafts, pre-releases are the test channel, only an installable release', () => {
+test('update check: the tags are picked as the app picks them: no drafts, pre-releases are the test channel, only an installable release', () => {
   const t = pickTags([rel('v1.0.1'), rel('v1.1.0'), rel('v1.2.0', { draft: true }), rel('v1.1.1', { files: ['Pickroute.exe', 'Pickroute.exe.sha256'] }),
-    // package V (3c): only Pickroute.exe from 1.1.0, so a release with the old name alone is not one the app can update to now
+    // Only Pickroute.exe from 1.1.0, so a release with the old name alone is not one the app can update to now
     rel('v1.1.2', { files: ['CS2IPChanger.exe', 'CS2IPChanger.exe.sha256', 'CS2IPChanger.exe.sha256.sig'] }),
     rel('v1.2.0-beta.9', { pre: true }), rel('v1.2.0-beta.10', { pre: true }), rel('latest'), rel('v9.9.9/../x')]);
   assert.deepEqual(t, { stable: 'v1.1.0', test: 'v1.2.0-beta.10' });
   assert.deepEqual(pickTags(null), { stable: null, test: null });
 });
 
-test('U: the dashboard cron writes the tags every 10 minutes from GitHub (with the token when there is one)', async () => {
+test('update check: the dashboard cron writes the tags every 10 minutes from GitHub (with the token when there is one)', async () => {
   const DB = fakeD1();
   const seen = [];
   globalThis.fetch = async (url, init) => {
@@ -129,7 +129,7 @@ test('U: the dashboard cron writes the tags every 10 minutes from GitHub (with t
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM release_tags').get().n, 2);
 });
 
-test('U: the owner\'s numbers: counted and estimated apart, the share from the 14 complete days before today, null without checks', () => {
+test('update check: the dashboard\'s numbers: counted and estimated apart, the share from the 14 complete days before today, null without checks', () => {
   const day = (n) => new Date(Date.UTC(2026, 11, 20) - n * 864e5).toISOString().slice(0, 10);
   const D = []; for (let n = 29; n >= 0; n--) D.push({ date: day(n), users: 10, usersCounted: 6 });
   const UC = []; for (let n = 20; n >= 0; n--) UC.push({ day: day(n), ch: 'stable', n: 9 }, { day: day(n), ch: 'test', n: 1 });
@@ -159,7 +159,7 @@ test('U: the owner\'s numbers: counted and estimated apart, the share from the 1
   assert.deepEqual(capped.counted.update_checks.at_cap, [day(3)]);
 });
 
-test('U: the owner\'s page shows the counted and the estimated apart, the formula, and the share by its name, never "consent"', () => {
+test('update check: the dashboard page shows the counted and the estimated apart, the formula, and the share by its name, never "consent"', () => {
   const home = readFileSync(new URL('../dashboard/v5/home.js', import.meta.url), 'utf8');
   const model = readFileSync(new URL('../dashboard/v5/model.js', import.meta.url), 'utf8');
   for (const s of ['>Contado<', '>Estimado<', 'Parte que manda estatísticas', 'A conta:', 'procuras ÷ instalações 1.1.0']) assert.ok(home.includes(s), s);

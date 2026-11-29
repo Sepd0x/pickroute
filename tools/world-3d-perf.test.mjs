@@ -1,17 +1,17 @@
-// The 3D world's work per frame (15 Nov. 2026, session 4b): three.js worked out the program of a material again and again, on
+// The 3D world's work per frame: three.js once worked out the program of a material again and again, on
 // a phone that was most of what a frame cost. node --test tools/world-3d-perf.test.mjs
 // Measured on the home (CPU 4x, Chrome, an unminified build counting why setProgram looked a program up again): every second,
 // 1464 times because the wet floor's reflection is drawn from inside the main render (a nested render has its own light state),
 // 1342 times because an InstancedMesh and a plain Mesh shared one material, and 1098 times because three.js draws a see-through
 // two-sided material twice and sets needsUpdate each time. After the fixes: none of the three. tools/site-perf.mjs measures the rest;
 // the pictures are the same (tools/site-compare.mjs: 8 pixels in a million, none of them over 40 of 255).
-// 25 Nov. 2026 (1.0.0): a frame draws the scene three times (the picture, the second render the bloom is taken from, the floor's
+// A frame draws the scene three times (the picture, the second render the bloom is taken from, the floor's
 // mirror), so every object left on its own costs up to three draw calls. The small instanced parts of each object, what the
 // tower, the monitor and the keyboard share, the phone's stand, the plugs and the still props of three guides were joined: 286 to
 // 221 calls a frame on the home on a PC, 275 to 212 on a phone, 402 to 257 on the region guide. The last test here counts the calls
 // of a frame in a real Chrome, pass by pass, so they do not creep back. The pictures are the same but for a few lone pixels
 // (thin edges that fall on the other side of a sample, a last digit of shading): measured picture by picture on the home, the
-// 12 guides and the 404, with and without bloom (the session's notes, publish/plano-1-0-0/8-3d-juntar-malhas.md, are outside the repo).
+// 12 guides and the 404, with and without bloom.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -57,7 +57,7 @@ test('the region guide\'s 8 servers, copies that never move, are one fused group
   assert.ok(!g.includes('g.rotation.y = 0; c.scene.add(g);'), 'a copy is no longer added to the scene alone');
 });
 
-test('Clouds (19 Nov.): drawn by the sky\'s own shader from one map made once, so no new object, draw call or pass', () => {
+test('Clouds: drawn by the sky\'s own shader from one map made once, so no new object, draw call or pass', () => {
   const skyAt = src.indexOf('const sky = new Mesh(');
   assert.ok(skyAt > 0, 'the sky mesh');
   const sky = src.slice(skyAt, src.indexOf('scene.add(noMirror(sky))', skyAt));
@@ -68,7 +68,7 @@ test('Clouds (19 Nov.): drawn by the sky\'s own shader from one map made once, s
   for (const [name, b] of Object.entries(bundles)) assert.ok(b.includes('uCloud'), `${name} is built from this world.js (tools/site-build.mjs)`);
 });
 
-test('Joined (25 Nov.): the small instanced parts, the desk, the phone and the plugs are fused, and the bloom\'s last quad is not drawn', () => {
+test('Joined: the small instanced parts, the desk, the phone and the plugs are fused, and the bloom\'s last quad is not drawn', () => {
   assert.ok(src.includes('function fuse(group, keep = [], also = [], into = group)'));
   assert.ok(src.includes('if (!o.isMesh || o.instanceColor || keep.includes(o)'), 'an instanced part is fused like any other (not one coloured per copy)');
   assert.ok(src.includes('rel.multiplyMatrices(base, im.fromArray(o.instanceMatrix.array, t * 16))'), 'each copy is written out where its own matrix puts it');
@@ -96,12 +96,12 @@ test('Joined (25 Nov.): the small instanced parts, the desk, the phone and the p
 // A frame is: the bloom's own render of the scene (first), the bloom's quads, the floor's mirror (the run right before the
 // picture, on a target nothing else draws to), the picture (the big run at the canvas's own size), two more quads.
 // With prefers-reduced-motion the world draws only when something changes, so the last frame it drew is the one counted.
-// The ceilings are what 25 Nov. measured. A new object costs a call in up to three passes: when one is added on purpose, raise
+// The ceilings are what was measured after the join. A new object costs a call in up to three passes: when one is added on purpose, raise
 // the ceiling by what it costs and say so in the commit; when a count rises with nothing added, something stopped being joined.
 const CEILINGS = [
   { name: 'the home\'s cover on a PC (1440x900)', path: '', view: { width: 1440, height: 900 }, scale: 1, picture: 86, bloom: 82, mirror: 39, total: 220 },
-  // 28 Nov.: the phone's cover was framed again on 26 Nov. (b912ae2: the whole desk, the router and the mast above the card), so
-  // more objects are in its picture: 3 + 3 + 4 calls more than on 25 Nov. The totals are one less: the grade is in the output pass
+  // the phone's cover was framed again (b912ae2: the whole desk, the router and the mast above the card), so
+  // more objects are in its picture: 3 + 3 + 4 calls more than before. The totals are one less: the grade is in the output pass
   { name: 'the home\'s cover on a phone (412x839 at 2x)', path: '', view: { width: 412, height: 839 }, scale: 2, phone: true, picture: 86, bloom: 82, mirror: 40, total: 221 },
   { name: 'the region guide on a PC, the page with the most objects', path: 'cs2-region-picker/', view: { width: 1440, height: 900 }, scale: 1, picture: 98, bloom: 94, mirror: 51, total: 256 },
 ];
@@ -155,7 +155,7 @@ async function chrome() {
   return { pw, origin: `http://127.0.0.1:${dcServer.address().port}${BASE}/` };
 }
 
-test('Draw calls (25 Nov.): a frame stays under its ceiling in each pass, on the home (PC and phone) and on the region guide', async (t) => {
+test('Draw calls: a frame stays under its ceiling in each pass, on the home (PC and phone) and on the region guide', async (t) => {
   const { pw, origin, why } = await chrome();
   if (!pw) return t.skip(why);
   for (const c of CEILINGS) {
@@ -178,6 +178,6 @@ test('Draw calls (25 Nov.): a frame stays under its ceiling in each pass, on the
     assert.ok(got && got.picture > 0, `${c.name}: a frame was drawn and its passes were told apart`);
     t.diagnostic(`${c.name}: picture ${got.picture}, bloom's render ${got.bloom}, mirror ${got.mirror}, total ${got.total}`);
     for (const k of ['picture', 'bloom', 'mirror', 'total']) assert.ok(got[k] <= c[k], `${c.name}: ${k} draws ${got[k]} calls a frame, the ceiling is ${c[k]} (the frame: ${got.runs.join(', ')})`);
-    assert.ok(got.total - got.picture - got.bloom - got.mirror <= 13, `${c.name}: the bloom and the last pass are 13 quads (28 Nov.: the grade is in the output pass), not ${got.total - got.picture - got.bloom - got.mirror}`);
+    assert.ok(got.total - got.picture - got.bloom - got.mirror <= 13, `${c.name}: the bloom and the last pass are 13 quads (the grade is in the output pass), not ${got.total - got.picture - got.bloom - got.mirror}`);
   }
 });

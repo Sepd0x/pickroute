@@ -1,4 +1,4 @@
-// Tests of the stats dashboard v4 (Nov. 2026, publish/auditoria-2026-11-04/dashboard-v4/spec.md). Run with the rest:
+// Tests of the stats dashboard v4. Run with the rest:
 //   node --test test/worker.test.mjs   (it imports this file)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,23 +25,23 @@ export function seed(rows, { now = NOW, clicks = [], errors = [] } = {}) {
 }
 const sum7 = async (DB, period = 7, now = NOW) => JSON.parse(JSON.stringify(await summary(DB, { period, f: F0, dev: false, now })));
 
-// ------------------------------------------------------------------ step 1: fixes without design
+// ------------------------------------------------------------------ fixes without design
 
-test('v4 step 1: install age bands come out in their order, not in the order they were first seen', async () => {
+test('v4: install age bands come out in their order, not in the order they were first seen', async () => {
   const DB = seed([[0, 1, 'usb', { age_7_13: 1 }], [0, 2, 'usb', { age_0: 1 }], [0, 3, 'usb', { age_2_3: 1 }], [0, 4, 'usb', { age_30p: 1 }], [0, 5, 'usb', { age_1: 1 }]]);
   const s = await sum7(DB);
   assert.deepEqual(s.age.map((a) => a.band), ['0', '1', '2-3', '7-13', '30+']);
 });
 
-test('v4 step 1: "Telemóvel ligado" in the v3 funnel no longer counts phone_setup_done (it only means the pane opened already done)', async () => {
+test('v4: "Telemóvel ligado" in the v3 funnel no longer counts phone_setup_done (it only means the pane opened already done)', async () => {
   const DB = seed([[0, 1, 'none', { first_start: 1, phone_setup_done: 1 }], [0, 2, 'usb', { first_start: 1 }]]);
   const s = await sum7(DB);
   assert.deepEqual(s.funnel.map((x) => x.n), [2, 1, 0]);
 });
 
-// ------------------------------------------------------------------ step 5: activation per install, within 7 days
+// ------------------------------------------------------------------ activation per install, within 7 days
 
-test('v4 step 5: an install with first_start on day 0, USB on day 1 and Protected on day 2 reaches 3 steps (v3 counted 1)', async () => {
+test('v4: an install with first_start on day 0, USB on day 1 and Protected on day 2 reaches 3 steps (v3 counted 1)', async () => {
   const DB = seed([[4, 1, 'none', { first_start: 1, accounts: 1 }], [3, 1, 'usb', { accounts: 1 }], [2, 1, 'usb', { tp_10_30: 1, ip_changed: 1 }]]);
   const s = await sum7(DB);
   assert.deepEqual(ACT_STEPS, ['first_start', 'phone_seen', 'protected', 'first_match']);
@@ -51,7 +51,7 @@ test('v4 step 5: an install with first_start on day 0, USB on day 1 and Protecte
   assert.equal(s.activation.immature, 1, 'its 7 days are not over yet');
 });
 
-test('v4 step 5: a step on day 7 is outside the first 7 days; D1 and D7 only count installs whose day is over', async () => {
+test('v4: a step on day 7 is outside the first 7 days; D1 and D7 only count installs whose day is over', async () => {
   const DB = seed([[9, 1, 'none', { first_start: 1, accounts: 1 }], [2, 1, 'usb', { tp_lt10: 1 }], [8, 1, 'none', { accounts: 1 }],
     [1, 2, 'usb', { first_start: 1, accounts: 1 }]]);
   const s = await sum7(DB, 30);
@@ -63,7 +63,7 @@ test('v4 step 5: a step on day 7 is outside the first 7 days; D1 and D7 only cou
   assert.equal(s.activation.cohorts.find((x) => x.day === ago(1)).d1, null);
 });
 
-test('v4 step 5: the steps are nested; Protected counts as the phone seen (an adapter reported as other still needs the phone), a match without Protected stays beside', async () => {
+test('v4: the steps are nested; Protected counts as the phone seen (an adapter reported as other still needs the phone), a match without Protected stays beside', async () => {
   const DB = seed([[1, 1, 'other', { first_start: 1, accounts: 1, tp_lt10: 1, m_valve: 2 }], [1, 2, 'hotspot', { first_start: 1, accounts: 1, m_comm: 1 }], [1, 3, 'none', { first_start: 1, accounts: 1 }]]);
   const s = await sum7(DB);
   assert.deepEqual(s.activation.steps.map((x) => x.n), [3, 2, 1, 1]);
@@ -72,7 +72,7 @@ test('v4 step 5: the steps are nested; Protected counts as the phone seen (an ad
   assert.deepEqual(s.stuck.buckets.map((b) => b.n), [1, 1, 0, 1], 'the Protected install on another adapter is not "never saw the phone"');
 });
 
-test('v4 step 5: segments use the first day\'s country, version, mode and link (as the spec asks)', async () => {
+test('v4: segments use the first day\'s country, version, mode and link', async () => {
   const DB = seed([[3, 1, 'none', { first_start: 1, accounts: 1 }, '0.1.0-beta.9', 'BR', 'always'], [2, 1, 'usb', { tp_lt10: 1 }, '0.1.0-beta.10', 'BR', 'game'],
     [1, 2, 'none', { first_start: 1, accounts: 1 }, '0.1.0-beta.10', 'PT', 'game']]);
   const s = await sum7(DB);
@@ -82,7 +82,7 @@ test('v4 step 5: segments use the first day\'s country, version, mode and link (
   assert.ok(s.activation.segments.mode.some((x) => x.k === 'always'));
 });
 
-test('v4 step 5: the period before is the same cohort maths, for the comparison', async () => {
+test('v4: the period before is the same cohort maths, for the comparison', async () => {
   const DB = seed([[10, 1, 'usb', { first_start: 1, accounts: 1 }], [9, 2, 'none', { first_start: 1, accounts: 1 }], [1, 3, 'usb', { first_start: 1, accounts: 1 }]]);
   const s = await sum7(DB);
   assert.equal(s.activation.n, 1);
@@ -90,9 +90,9 @@ test('v4 step 5: the period before is the same cohort maths, for the comparison'
   assert.deepEqual(s.activation.prev.steps.map((x) => x.n), [2, 1, 0, 0]);
 });
 
-// ------------------------------------------------------------------ step 7: where they get stuck
+// ------------------------------------------------------------------ where they get stuck
 
-test('v4 step 7: one install per bucket gives 1 each, and the buckets add up to the new installs', async () => {
+test('v4: one install per bucket gives 1 each, and the buckets add up to the new installs', async () => {
   const DB = seed([
     [2, 1, 'none', { first_start: 1, accounts: 1, phone_setup_nousbdebugging: 1 }],
     [2, 2, 'usb', { first_start: 1, accounts: 1, ip_same: 1 }],
@@ -111,7 +111,7 @@ test('v4 step 7: one install per bucket gives 1 each, and the buckets add up to 
   assert.deepEqual(s.stuck.phone_not_protected, { n: 1, ip_new: 0, ip_same_only: 1, red: [] });
 });
 
-test('v4 step 7: phone_left_<step> fills "at close"; a crash or an error on day 1 is a signal; never opened Phone setup', async () => {
+test('v4: phone_left_<step> fills "at close"; a crash or an error on day 1 is a signal; never opened Phone setup', async () => {
   const DB = seed([
     [1, 1, 'none', { first_start: 1, accounts: 1, phone_setup_nousb: 1, phone_left_nousbdebugging: 1 }],
     [1, 2, 'none', { first_start: 1, accounts: 1, crash: 1, cable_hint: 2 }],
@@ -131,7 +131,7 @@ test('v4 step 7: phone_left_<step> fills "at close"; a crash or an error on day 
 
 // ------------------------------------------------------------------ growth: installs, windows and stickiness
 
-test('v4 step 9: distinct installs in fixed windows are not install-days; WAU per day; the median minutes of an install', async () => {
+test('v4: distinct installs in fixed windows are not install-days; WAU per day; the median minutes of an install', async () => {
   const DB = seed([[0, 1, 'usb', { accounts: 1 }], [1, 1, 'usb', { accounts: 1 }], [2, 1, 'usb', { accounts: 1 }], [0, 2, 'usb', { accounts: 1, first_start: 1 }], [8, 3, 'usb', { accounts: 1 }]]);
   const s = await sum7(DB);
   assert.equal(s.days.reduce((a, d) => a + d.users, 0), 4, 'four install-days');

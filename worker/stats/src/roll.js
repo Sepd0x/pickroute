@@ -1,4 +1,4 @@
-// 15 Nov. 2026 (audit F-01): a day that has ended is read once, not on every dashboard computation. The summary used to read the
+// A day that has ended is read once, not on every dashboard computation. The summary used to read the
 // reports, counters, clicks and errors of the last 60 days row by row each time it was worked out (about 6 reads for each row
 // kept: 39,000 rows per daily user in the 60-day window), so D1's free 5 M reads a day ran out at about 25 daily users. Now the
 // day after it ends the cron (or the first summary that finds it missing) writes one row per install-day into iday, with what
@@ -63,7 +63,7 @@ export async function rollDay(db, d) {
   for (const r of ck) { const x = rec(r); if (x) x.k[r.name] = r.n; }
   for (const r of er) { const x = rec(r); if (x) x.e.push([r.type, r.at, r.app, r.n]); }
   for (const r of hr) { const x = rec(r); if (x) x.h.push(r.h); }
-  // 27 Nov. 2026 (second Codex pass, B1): a Delete my stats that lands between the reads above and the writes below must win.
+  // A Delete my stats that lands between the reads above and the writes below must win.
   // Each row is written only while the day's reports of that install are still there, checked in the same statement: after the
   // delete there is nothing to write, and a delete after the write takes the row with it (src/index.js forget).
   const ins = 'INSERT OR REPLACE INTO iday (day, id, dev, ms, ta, tm, country, lk, os, r, kept, j) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? '
@@ -93,7 +93,7 @@ export async function rollMissing(db, now, max = 2) {
       let d;
       if (last) d = nextDay(last);
       else d = (await db.prepare('SELECT MIN(day) AS d FROM pings').first())?.d;
-      // Audit 28 Nov. (7): never a day the 90-day cleanup is taking or took (keptFrom): its rows with an ID may be half gone
+      // Never a day the 90-day cleanup is taking or took (keptFrom): its rows with an ID may be half gone
       const keep = keptFrom(now);
       if (d && d < keep) d = keep;
       if (!d || d >= closedBefore) break;
@@ -146,7 +146,7 @@ export function expand(recs, perInstall) {
 
 /**
  * All the install IDs kept (id_install) with their first day, from the days written before `to`, and the (day, id) pairs from `from` on.
- * 28 Nov. 2026 (package I, 90-day retention): the first day is looked for from `keep` on (keptFrom: a day older may be half
+ * 90-day retention: the first day is looked for from `keep` on (keptFrom: a day older may be half
  * deleted), and each comes with the install age bands its first day had (ages: names like 'age_30p'), so the summary can tell a
  * first day left after the cleanup from a real first day (one primary-key read per ID).
  */

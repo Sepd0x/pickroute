@@ -31,10 +31,10 @@ public static class A2S
         var sw = Stopwatch.StartNew();
         var data = await Exchange(udp, ep, req, timeoutMs, 0x41, 0x49);
         // Challenge: repeat the request with the 4 bytes received. A server can answer that with a challenge again (a new one, or the
-        // first arriving twice): the diagnostics of 7 nov. had "Invalid A2S response" from it. Up to 3 rounds, each with the latest.
+        // first arriving twice), which read as "Invalid A2S response". Up to 3 rounds, each with the latest.
         for (var round = 0; round < 3 && data.Length >= 9 && data[4] == 0x41; round++)
         {
-            sw.Restart();   // the ping is one round trip: the challenge's own one doesn't count (review C3, it came out about double)
+            sw.Restart();   // the ping is one round trip: the challenge's own one doesn't count (with it, the ping came out about double)
             data = await Exchange(udp, ep, req.Concat(data.Skip(5).Take(4)).ToArray(), timeoutMs, 0x41, 0x49);
         }
         sw.Stop();

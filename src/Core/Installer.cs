@@ -8,7 +8,7 @@ using Microsoft.Win32.SafeHandles;
 namespace SRT.Core;
 
 /// <summary>
-/// Install (o192): run as admin from a folder other programs can change (Downloads, the Desktop), the app offers to copy itself to
+/// Install: run as admin from a folder other programs can change (Downloads, the Desktop), the app offers to copy itself to
 /// C:\Program Files\Pickroute and start from there. In two steps, so nothing of the app's window ever loads next to that exe:
 /// 1. The copy in Downloads only checks it is the file that is running, holds it, copies it to an admin-only folder in ProgramData
 ///    (<see cref="StageDir"/>) and starts that copy with <see cref="AppIds.Args.InstallFrom"/>. No window, no log, nothing written next to it.
@@ -280,7 +280,7 @@ public static class Installer
     public static bool Skip(string name) =>
         name.Equals(AppIds.Files.Owned, StringComparison.OrdinalIgnoreCase) || name.Equals(AppIds.Files.RunningFlag, StringComparison.OrdinalIgnoreCase)
         || name.EndsWith(AppIds.Files.TmpSuffix, StringComparison.OrdinalIgnoreCase) || name.Contains(AppIds.Files.BrokenMark, StringComparison.OrdinalIgnoreCase)
-        // beta.11 (audit P6): no program from the old folder goes into Program Files. The app downloads ADB again, checked
+        // No program from the old folder goes into Program Files. The app downloads ADB again, checked
         || name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
         || name.EndsWith(".sys", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)
         || name.EndsWith(".bat", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase);
@@ -288,7 +288,7 @@ public static class Installer
     /// <summary>Folders never copied: platform-tools (an old copy of ADB, programs only; the app gets its own from Google, checked).</summary>
     public static bool SkipDir(string name) => name.Equals("platform-tools", StringComparison.OrdinalIgnoreCase);
 
-    // ------------------------------------------------------------ After Install: the old copy (audit P4)
+    // ------------------------------------------------------------ After Install: the old copy
 
     /// <summary>
     /// What Install leaves in the old folder that is worth sending to the Recycle Bin: SRT_Dados (saved Steam sign-ins, settings,

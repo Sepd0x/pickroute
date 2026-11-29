@@ -56,7 +56,7 @@ public partial class App : Application
             Installer.CleanStage();
             var entry = Installer.KeepRegistered(Environment.ProcessPath, Updater.Clean(AppInfo.Version));
             if (entry != null) Log.Warn("The entry in Windows Settings > Installed apps couldn't be written: " + entry);
-            // 27 nov.: in the Start menu (and Windows search), also for copies installed before Install made the link
+            // In the Start menu (and Windows search), also for copies installed before Install made the link
             if (Shortcuts.KeepStartMenu(Environment.ProcessPath) is string link) Log.Warn("The Start menu shortcut couldn't be made: " + link);
             // A copy that moved from the older install folder: what still points there follows it (Core/Relocate.cs)
             if (Adb.Elevated)

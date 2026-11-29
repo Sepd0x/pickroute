@@ -64,27 +64,27 @@ void Env(string name, bool ok, string detail = "")
 }
 
 Paths.Ensure();
-// "--astra2": só os testes da segunda auditoria do Codex (Astra2Tests.cs), para os correr antes e depois de uma correção
-if (args is ["--astra2"]) { Astra2Tests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--rotas-regioes": só os testes das rotas do Guard e da regra das regiões (RotasRegioesTests.cs), para os correr antes e depois de uma correção
+if (args is ["--rotas-regioes"]) { RotasRegioesTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--mapa-calor": só os testes do mapa de cliques por botão (MapaCalorTests.cs, 1.1.1)
 if (args is ["--mapa-calor"]) { MapaCalorTests.Run(Check); return fails == 0 ? 0 : 1; }
-// "--atualizacoes": só os de 29 nov. depois da 1.1.0 (AtualizacoesTests.cs)
+// "--atualizacoes": só os das atualizações e da chave da API (AtualizacoesTests.cs)
 if (args is ["--atualizacoes"]) { AtualizacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--ping-maximo": só os testes do ping máximo do CS2 na Regions (RegioesPingMaximoTests.cs)
 if (args is ["--ping-maximo"]) { RegioesPingMaximoTests.Run(Check); return fails == 0 ? 0 : 1; }
-// "--astra3-settings": só os testes da terceira auditoria do Codex, Settings e atualizações (Astra3SettingsTests.cs)
-if (args is ["--astra3-settings"]) { Astra3SettingsTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--settings-atualizacoes": só os testes de Settings e atualizações (SettingsAtualizacoesTests.cs)
+if (args is ["--settings-atualizacoes"]) { SettingsAtualizacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
 if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return fails == 0 ? 0 : 1; }
-// "--astra3-privacidade": só os da 3.ª auditoria do Astra à privacidade (S1, S5, S8, C4, C1, S10; Astra3PrivacidadeTests.cs)
-if (args is ["--astra3-privacidade"]) { Astra3PrivacidadeTests.Run(Check); return fails == 0 ? 0 : 1; }
-// "--astra3-regioes": só os da terceira auditoria do Astra na Regions, R1 a R3, C3 e S2 (Astra3RegioesTests.cs)
-if (args is ["--astra3-regioes"]) { Astra3RegioesTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--privacidade": só os da privacidade (PrivacidadeTests.cs)
+if (args is ["--privacidade"]) { PrivacidadeTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--regioes-atalhos": só os dos presets, da leitura de hora a hora, da bandeja e do aviso de dados na Regions (RegioesAtalhosTests.cs)
+if (args is ["--regioes-atalhos"]) { RegioesAtalhosTests.Run(Check); return fails == 0 ? 0 : 1; }
 ContasDesempenhoTests.Run(Check);
-Astra3PrivacidadeTests.Run(Check);
-// "--astra3-contas": só os da 3.ª auditoria do Astra na área das contas (Astra3ContasTests.cs: S4, S7, S9, A2, A5)
-if (args is ["--astra3-contas"]) { Astra3ContasTests.Run(Check); return fails == 0 ? 0 : 1; }
-Astra3ContasTests.Run(Check);
+PrivacidadeTests.Run(Check);
+// "--contas-configs": só os de Accounts, Configs e Settings > Steam (ContasConfigsTests.cs)
+if (args is ["--contas-configs"]) { ContasConfigsTests.Run(Check); return fails == 0 ? 0 : 1; }
+ContasConfigsTests.Run(Check);
 // "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)
 if (args is ["--adb-partida"]) { AdbPartidaTests.Run(Check); return fails == 0 ? 0 : 1; }
 AdbPartidaTests.Run(Check);
@@ -99,7 +99,7 @@ Check("181d", Fmt.ParseDuration("181d") == TimeSpan.FromDays(181));
 Check("90m", Fmt.ParseDuration("90m") == TimeSpan.FromMinutes(90));
 Check("36 (horas)", Fmt.ParseDuration("36") == TimeSpan.FromHours(36));
 Check("lixo", Fmt.ParseDuration("abc") == null);
-Check("Fmt.Left 181d (26 nov.: sem a unidade a zero)", Fmt.Left(TimeSpan.FromDays(181)) == "181 d", Fmt.Left(TimeSpan.FromDays(181)));
+Check("Fmt.Left 181d (sem a unidade a zero)", Fmt.Left(TimeSpan.FromDays(181)) == "181 d", Fmt.Left(TimeSpan.FromDays(181)));
 
 // VDF: ida e volta numa cópia do loginusers.vdf
 var dir = Steam.InstallDir();
@@ -246,7 +246,7 @@ Store.Save(owned, new Guard.OwnedState { Routes = new() { "203.0.113.9/32|99|10.
 var g = new Guard();
 var gRoutes = (HashSet<string>)typeof(Guard).GetField("_ownedRoutes", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(g);
 var gMetric = (int)typeof(Guard).GetField("_metricAppliedTo", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(g);
-// Como admin (o runner do GitHub) a pasta dos testes é do utilizador, e o owned.json de lá não conta (G2, 31 out.)
+// Como admin (o runner do GitHub) a pasta dos testes é do utilizador, e o owned.json de lá não conta
 var ownedIgnored = new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator)
     && Adb.UsersCanWrite(Paths.Data);
 if (ownedIgnored) Check("Rotas da app: owned.json de pasta do utilizador ignorado como admin", gRoutes.Count == 0 && gMetric == -1);
@@ -254,7 +254,7 @@ else Check("Rotas da app lidas do disco", gRoutes.Contains("203.0.113.9/32|99|10
 Store.Save(owned, new Guard.OwnedState { Routes = new() { "203.0.113.9/32|99|10.0.0.1" }, MetricIf = 42, Boot = DateTime.Now.AddDays(-1) });
 var g2 = (HashSet<string>)typeof(Guard).GetField("_ownedRoutes", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(new Guard());
 Check("Rotas de antes de reiniciar o PC ignoradas", g2.Count == 0);
-// beta.5: rotas que o Windows já apagou com a placa (partilha desligada) deixam de ser da app; antes o Log repetia-se a cada 5 s
+// Rotas que o Windows já apagou com a placa (partilha desligada) deixam de ser da app; antes o Log repetia-se a cada 5 s
 Store.Save(owned, new Guard.OwnedState { Routes = new() { "155.133.224.0/19|9999|192.0.2.1", "0.0.0.0/1|9999|192.0.2.1" }, Boot = DateTime.Now.AddMilliseconds(-Environment.TickCount64) });
 var g3 = new Guard();
 var g3Routes = (HashSet<string>)typeof(Guard).GetField("_ownedRoutes", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(g3);
@@ -292,7 +292,7 @@ foreach (var l in new[] {
     "Disconnect: Server shutting down",
     "Disconnect: NETWORK_DISCONNECT_CHANGELEVEL",
     "Disconnect: NETWORK_DISCONNECT_KICKED_NOSTEAMLOGIN",
-    // Revisão F1: uma frase sozinha, sem código nem desconexão, é só pista (o chat de outro jogador também a diz)
+    // Uma frase sozinha, sem código nem desconexão, é só pista (o chat de outro jogador também a diz)
     "You have been permanently banned from this server",
     "[ALL] Player1: kick him, he got banned yesterday lol",
     "[ALL] someone: disconnect and get banned",
@@ -355,7 +355,7 @@ Check(".sha256 de uma release antiga, com o nome antigo do exe", Updater.ParseSh
 Check(".sha256 em maiúsculas e com *", Updater.ParseSha256(H.ToUpperInvariant() + " *Pickroute.exe\r\n") == H);
 Check(".sha256 só com o hash", Updater.ParseSha256(H) == H);
 Check(".sha256 de outro ficheiro", Updater.ParseSha256(H + "  outro.exe") == null);
-// Segunda linha com outro hash: o release-key.mjs verificava a 1.ª e a app usava a do exe (achado H1 da beta.8)
+// Segunda linha com outro hash: o release-key.mjs verificava a 1.ª e a app usava a do exe
 Check(".sha256 com várias linhas é recusado", Updater.ParseSha256(new string('a', 64) + "  outro.zip\n" + H + "  Pickroute.exe\n") == null);
 Check(".sha256 com o exe duas vezes é recusado", Updater.ParseSha256(H + "  Pickroute.exe\n" + new string('b', 64) + "  Pickroute.exe\n") == null);
 Check(".sha256 com BOM e linhas em branco", Updater.ParseSha256("﻿\n" + H + "  Pickroute.exe\r\n\r\n") == H);
@@ -381,10 +381,10 @@ Check("Link de fora do repo ignorado", rel?.ShaUrl == null);
 Check("Página da release", rel?.PageUrl == "https://github.com/Sepd0x/cs2-ip-changer/releases/tag/v0.1.0-alpha.10");
 Check("Lista vazia", Updater.PickLatest("[]") == null);
 
-// Linhas reais da consola do CS2 (teste de 27 out.)
+// Linhas reais da consola do CS2
 Check("Real: ban KICKBANADDED (Netchan)", Cs2Console.Classify("10/27 22:49:25 [Networking] Netchan 'server' closed unexpectedly: NETWORK_DISCONNECT_KICKBANADDED") == KickKind.Ban);
 Check("Real: ban KICKBANADDED (fase de ligação)", Cs2Console.Classify("10/27 22:49:25 [Client] Disconnection during connection phase. Sign-on state: 5 (SIGNONSTATE_SPAWN). Disconnect reason: NETWORK_DISCONNECT_KICKBANADDED.") == KickKind.Ban);
-// beta.3: o timeout deixou de ser "nada": é "sem resposta" (oferece novo IP), nunca kick nem ban
+// O timeout deixou de ser "nada": é "sem resposta" (oferece novo IP), nunca kick nem ban
 Check("Real: timeout é sem resposta, não kick", Cs2Console.Classify("10/27 22:22:28 [Client] Disconnected from server: NETWORK_DISCONNECT_TIMEDOUT") == KickKind.NoAnswer);
 Check("Real: sair à mão não é kick", Cs2Console.Classify("10/27 22:46:58 [Client] Disconnected from server: NETWORK_DISCONNECT_DISCONNECT_BY_USER") == KickKind.Quit);
 Check("Real: mapa local a fechar não é kick", Cs2Console.Classify("10/27 22:18:20 [Server] Disconnect client 'Acc1' from server: NETWORK_DISCONNECT_SHUTDOWN (Server shutdown)") == KickKind.Quit && Cs2Console.Classify("10/27 22:18:20 [Client] Disconnecting from server: NETWORK_DISCONNECT_LOOPDEACTIVATE") == KickKind.MapChange);
@@ -418,7 +418,7 @@ Check("Mesma rede pelo IP (nomes ainda desconhecidos)", ServerNetwork.Same("203.
 Check("Mesma rede pelo nome", ServerNetwork.Same("203.0.113.37:27005", "[EU] EXAMPLE.GG • Competitive #5", null, "203.0.113.44:60004", "[EU] EXAMPLE.GG • Retakes #1", null));
 Check("Redes diferentes", !ServerNetwork.Same("203.0.113.37:27005", "[EU] EXAMPLE.GG • Competitive #5", null, "203.0.113.10:27015", "OTHER CLAN | Retakes", null));
 
-// beta.1: redes de servidores sem falsos positivos (ponto 8)
+// Redes de servidores sem falsos positivos
 Check("Etiqueta genérica 'Mirage 24/7 | FastDL' dá null", ServerNetwork.Tag("Mirage 24/7 | FastDL") == null, ServerNetwork.Tag("Mirage 24/7 | FastDL") ?? "null");
 Check("Etiquetas genéricas: Retakes, AWP DM", ServerNetwork.Tag("Retakes #3") == null && ServerNetwork.Tag("AWP DM | 128 tick") == null);
 Check("Etiqueta com 24/7 no fim", ServerNetwork.Tag("OTHER CLAN 24/7 | Mirage") == "OTHER CLAN", ServerNetwork.Tag("OTHER CLAN 24/7 | Mirage") ?? "null");
@@ -428,7 +428,7 @@ Check("IP igual com nomes conhecidos e etiquetas diferentes não conta", !Server
 Check("IP igual com nomes genéricos conhecidos não conta", !ServerNetwork.Same("203.0.113.10:27015", "Retakes #1", null, "203.0.113.10:27016", "Retakes #2", null));
 Check("Rede à mão contra etiqueta do nome", ServerNetwork.Same("203.0.113.10:27015", "Retakes #1", "example.gg", "198.51.100.7:27015", "[EU] EXAMPLE.GG • Competitive #5", null));
 
-// beta.1: hotkeys sem Ctrl+Alt (AltGr) e configuráveis (ponto 2)
+// Hotkeys sem Ctrl+Alt (AltGr) e configuráveis
 Check("Hotkey Ctrl+Shift+F9 lida", Hotkey.TryParse("Ctrl+Shift+F9", out var hm, out var hv) && hm == (Hotkey.MOD_CONTROL | Hotkey.MOD_SHIFT) && hv == 0x78, $"mods {hm} vk 0x{hv:X}");
 Check("Hotkey Ctrl+Alt+Q recusada (AltGr)", !Hotkey.TryParse("Ctrl+Alt+Q", out _, out _));
 Check("Hotkey F9 sozinha recusada", !Hotkey.TryParse("F9", out _, out _));
@@ -438,19 +438,19 @@ var hf = Hotkey.Format(System.Windows.Input.ModifierKeys.Control | System.Window
 Check("Hotkey: Format e TryParse dão a volta", hf == "Ctrl+Shift+F10" && Hotkey.TryParse(hf, out _, out _), hf);
 Check("Hotkeys por defeito válidas", Hotkey.TryParse(SRT.Settings.DefaultHotkeySwitch, out _, out _) && Hotkey.TryParse(SRT.Settings.DefaultHotkeyRejoin, out _, out _));
 
-// beta.1: VAC e Steam não são kick (ponto 10)
+// VAC e Steam não são kick
 Check("VAC: KICKED_VACNETABNORMALBEHAVIOR", Cs2Console.Classify("10/29 21:03:11 [Client] Disconnected from server: NETWORK_DISCONNECT_KICKED_VACNETABNORMALBEHAVIOR") == KickKind.Steam,
     Cs2Console.Classify("10/29 21:03:11 [Client] Disconnected from server: NETWORK_DISCONNECT_KICKED_VACNETABNORMALBEHAVIOR").ToString());
 Check("VAC: VACBANNED", Cs2Console.Classify("[Networking] Netchan 'server' closed unexpectedly: NETWORK_DISCONNECT_KICKED_VACBANNED") == KickKind.Steam
     && Cs2Console.Classify("Disconnect: NETWORK_DISCONNECT_VACBANNED") == KickKind.Steam);
-// beta.3: STEAM_BANNED é a lista de bans do servidor (caso real de 28 out., 203.0.113.37, depois de um KICKBANADDED na mesma comunidade)
+// STEAM_BANNED é a lista de bans do servidor (caso real, 203.0.113.37, depois de um KICKBANADDED na mesma comunidade)
 Check("Servidor: STEAM_BANNED é ban do servidor", Cs2Console.Classify("10/28 15:53:27 [Client] Disconnected from server: NETWORK_DISCONNECT_STEAM_BANNED") == KickKind.Ban);
 Check("Steam: STEAM_LOGON continua a ser do Steam", Cs2Console.Classify("Disconnect reason: NETWORK_DISCONNECT_STEAM_AUTHINVALID") == KickKind.Steam);
 Check("No Steam logon continua ignorado", Cs2Console.Classify("Disconnect: NETWORK_DISCONNECT_KICKED_NOSTEAMLOGIN") == KickKind.None
     && Cs2Console.Classify("Disconnect: NETWORK_DISCONNECT_STEAM_LOGON") == KickKind.None);
 Check("Ban do servidor continua ban", Cs2Console.Classify("Disconnect: NETWORK_DISCONNECT_KICKBANADDED") == KickKind.Ban);
 
-// beta.1: loginusers.vdf só é reescrito se der a volta igual (ponto 17)
+// loginusers.vdf só é reescrito se der a volta igual
 if (lu != null && File.Exists(lu)) Check("VDF RoundTrips no loginusers real", VdfNode.RoundTrips(File.ReadAllText(lu)));
 Check("VDF RoundTrips num texto normal", VdfNode.RoundTrips("\"users\"\n{\n\t\"765\"\n\t{\n\t\t\"AccountName\"\t\t\"a\\\"b\"\n\t}\n}\n"));
 Check("VDF RoundTrips falso com #include", !VdfNode.RoundTrips("#include \"outro.vdf\"\n\"users\"\n{\n}\n"));
@@ -458,7 +458,7 @@ Check("VDF RoundTrips falso com condição [$WIN32]", !VdfNode.RoundTrips("\"use
 Check("VDF RoundTrips falso com chaveta a mais", !VdfNode.RoundTrips("\"users\"\n{\n}\n}\n\"outro\"\t\"1\"\n"));
 Check("VDF RoundTrips falso com escape que se perderia", !VdfNode.RoundTrips("\"users\"\n{\n\t\"PersonaName\"\t\"a\\nb\"\n}\n"));
 
-// beta.1: docks USB não passam por telemóvel (ponto 12)
+// Docks USB não passam por telemóvel
 Check("Dock ASIX não é telemóvel", !Net.LooksLikePhone("ASIX USB 3.0 to Gigabit Ethernet Adapter") && Net.LooksLikeUsbNet("ASIX USB 3.0 to Gigabit Ethernet Adapter"));
 Check("Realtek USB GbE é rede USB", !Net.LooksLikePhone("Realtek USB GbE Family Controller") && Net.LooksLikeUsbNet("Realtek USB GbE Family Controller"));
 Check("RNDIS do Android é telemóvel", Net.LooksLikePhone("Remote NDIS based Internet Sharing Device") && !Net.LooksLikeUsbNet("Remote NDIS based Internet Sharing Device"));
@@ -468,19 +468,19 @@ var dock = new Adapter { Index = 7, Name = "Ethernet 3", Description = "ASIX USB
 Check("Automático não escolhe o dock", Net.PickEgress(new List<Adapter> { dock }, null, null) == null && dock.Kind == "USB network");
 Check("Dock escolhido à mão conta", Net.PickEgress(new List<Adapter> { dock }, "{dock}", null) == dock);
 
-// beta.1: regra de IPv6 do modo Whole PC (ponto 3), só leitura
+// Regra de IPv6 do modo Whole PC, só leitura
 Check("IPv6 todo coberto (intervalo)", Firewall.CoversAllIpv6(V6) && Firewall.CoversAllIpv6("10.0.0.1," + V6));
 Check("IPv6 todo coberto (::/0)", Firewall.CoversAllIpv6("::/0"));
 Check("IPv6 parcial não cobre", !Firewall.CoversAllIpv6("fe80::-fe80::ffff") && !Firewall.CoversAllIpv6("*") && !Firewall.CoversAllIpv6(null));
 
-// beta.1: tamanho do exe na release (ponto 7)
+// Tamanho do exe na release
 var relSized = Updater.PickLatest("""
 [{"tag_name":"v0.1.0-beta.1","draft":false,"html_url":"https://github.com/Sepd0x/cs2-ip-changer/releases/tag/v0.1.0-beta.1",
   "assets":[{"name":"CS2IPChanger.exe","size":69206016,"browser_download_url":"https://github.com/Sepd0x/cs2-ip-changer/releases/download/v0.1.0-beta.1/CS2IPChanger.exe"}]}]
 """);
 Check("Tamanho do exe lido da release", relSized?.Size == 69206016, relSized?.Size.ToString());
 
-// beta.1: Export diagnostics da build pública, sem chave nem IP de casa (ponto 19)
+// Export diagnostics da build pública, sem chave nem IP de casa
 var rDir = Path.Combine(Path.GetTempPath(), "srt-teste-report");
 Directory.CreateDirectory(rDir);
 var rZip = Report.Export("agora: casa 198.51.100.77 e outro 198.51.100.770", "{\"x\":1}", Steam.InstallDir(), null, new[] { "198.51.100.77" }, rDir);
@@ -494,7 +494,7 @@ using (var z = System.IO.Compression.ZipFile.OpenRead(rZip))
     if (conn != null) Check("Report: IP externo do Steam tapado", !System.Text.RegularExpressions.Regex.IsMatch(new StreamReader(conn.Open()).ReadToEnd(), @"external address = '[0-9a-f:.]+'"));
 }
 
-// beta.1: o ipwho.is responde por HTTPS (precisa de rede)
+// O ipwho.is responde por HTTPS (precisa de rede)
 try
 {
     var info = await Net.Lookup("1.1.1.1", Net.BestInterface("1.1.1.1"));   // pela ligação que o Windows usa (G5)
@@ -524,7 +524,7 @@ foreach (var k in Enum.GetValues<Tones.Kind>())
 // "--sons": toca os 5 sons (só à mão)
 if (args.Contains("--sons")) foreach (var k in Enum.GetValues<Tones.Kind>()) { Tones.Play(k); Thread.Sleep(900); }
 
-// beta.2: A2S com servidor falso no loopback: desafio, uma resposta repetida que chega atrasada à pergunta seguinte, lista partida em 2 pacotes
+// A2S com servidor falso no loopback: desafio, uma resposta repetida que chega atrasada à pergunta seguinte, lista partida em 2 pacotes
 {
     using var srv = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
     var port = ((System.Net.IPEndPoint)srv.Client.LocalEndPoint!).Port;
@@ -562,7 +562,7 @@ if (args.Contains("--sons")) foreach (var k in Enum.GetValues<Tones.Kind>()) { T
         A2S.Split(Pkt(new byte[] { 0xFE, 0xFF, 0xFF, 0xFF }, BitConverter.GetBytes(unchecked((int)0x80000007)), new byte[] { 2, 0, 0, 0, 1 })) == null);
 }
 
-// beta.3: qualidade da ligação do telemóvel (níveis e a regra das duas medições)
+// Qualidade da ligação do telemóvel (níveis e a regra das duas medições)
 {
     LinkQuality Q(int avg, int jit, int lost = 0, string net = "4G") => new(8, lost, avg, jit, net);
     Check("Qualidade: boa", Q(45, 6).Level == QualityLevel.Good);
@@ -579,7 +579,7 @@ if (args.Contains("--sons")) foreach (var k in Enum.GetValues<Tones.Kind>()) { T
     Check("Regra: 1.ª medição má não decide", Quality.Settled(new[] { Q(200, 60) }, QualityLevel.Unknown) == QualityLevel.Unknown);
 }
 
-// beta.3: kicks e bans que ficavam por marcar, e o servidor que não responde
+// Kicks e bans que ficavam por marcar, e o servidor que não responde
 Check("Timeout: TIMEDOUT é sem resposta", Cs2Console.Classify("10/28 17:02:11 [Client] Disconnected from server: NETWORK_DISCONNECT_TIMEDOUT") == KickKind.NoAnswer);
 Check("Timeout: pedido de ligação sem resposta", Cs2Console.Classify("Disconnect reason: NETWORK_DISCONNECT_CONNECT_REQUEST_TIMEDOUT") == KickKind.NoAnswer);
 Check("Timeout: 'Connection failed after 4 retries'", Cs2Console.Classify("Connection failed after 4 retries.") == KickKind.NoAnswer);
@@ -590,7 +590,7 @@ Check("Sign-on lido da linha real", Cs2Console.SignOnState("10/28 14:56:43 [Clie
 Check("O mais forte: ban ganha a kick", Cs2Console.Stronger(KickKind.Kick, KickKind.Ban) == KickKind.Ban && Cs2Console.Stronger(KickKind.Ban, KickKind.Kick) == KickKind.Ban);
 Check("O mais forte: kick ganha a timeout", Cs2Console.Stronger(KickKind.NoAnswer, KickKind.Kick) == KickKind.Kick);
 
-// beta.3 (revisão): o servidor atual muda também para o menu e relays; "No Steam logon" é dito; queda e login no mesmo segundo
+// O servidor atual muda também para o menu e relays; "No Steam logon" é dito; queda e login no mesmo segundo
 Check("Ligação ao menu é linha de ligação", Cs2Console.IsConnectLine("10/28 16:26:59 [Client] CL:  Connected to 'loopback:1'") && Cs2Console.ConnectedServer("[Client] CL:  Connected to 'loopback:1'") == null);
 Check("Ligação a relay da Valve é linha de ligação", Cs2Console.IsConnectLine("[Client] CL:  Connected to '=[A:1:123456:7890]:0'"));
 Check("Ligação a servidor dá o IP", Cs2Console.ConnectedServer("10/28 15:54:33 [Client] CL:  Connected to '203.0.113.37:27010'") == "203.0.113.37:27010");
@@ -647,59 +647,59 @@ Check("No Steam logon no chat não conta", !Cs2Console.IsNoSteamLogon("[ALL] Bob
     Check("Chave pública das atualizações no código", Updater.PublicKey.Length > 0);
 }
 
-// Regions (beta.5): ver RegionTests.cs
+// Regions: ver RegionTests.cs
 RegionTests.Run(Check, Env);
 // Configs do CS2 entre contas (pastas temporárias, nunca o Steam deste PC)
 ConfigTests.Run((n, ok, d) => Check(n, ok, d), (n, ok, d) => Env(n, ok, d));
 // Página Profiles (ProfileTests.cs): sem rede, Steam falso
 await ProfileTests.Run(Check, Env);
-// Correções da auditoria do núcleo (CoreTests.cs)
+// O núcleo (CoreTests.cs)
 CoreTests.Run(Check);
-// Análise de segurança da beta.6, G1 a G5 (SecurityTests.cs)
+// Segurança: DLLs, chave da API, instalador, links e junções, ADB (SecurityTests.cs)
 SecurityTests.Run(Check);
 // Phone setup e modo sem telemóvel (PhoneTests.cs), e o "<continente> only" das Regiões
 PhoneTests.Run(Check);
 RegionTests.Continent(Check);
-// Auditoria do que a beta.8 não cobriu e "viver em segundo plano" (AuditTests.cs)
+// Endurecimento (AuditTests.cs) e viver em segundo plano (BackgroundTests.cs)
 AuditTests.Run(Check);
 BackgroundTests.Run(Check);
-// beta.8 parte 4: kicks e bans por tipo, só em comunitários; estatísticas ao fechar (Part4Tests.cs)
+// Kicks e bans por tipo, só em comunitários; estatísticas ao fechar (Part4Tests.cs)
 Part4Tests.Run(Check);
-// beta.8 parte 5: remover sem passos à mão, as duas escolhas, Aplicações instaladas (Part5Tests.cs)
+// Remover sem passos à mão, as duas escolhas, Aplicações instaladas (Part5Tests.cs)
 Part5Tests.Run(Check);
-// beta.9: mapa de calor, cliques de raiva, idade em bandas (Beta9Tests.cs)
+// Mapa de calor, cliques de raiva, idade em bandas (Beta9Tests.cs)
 Beta9Tests.Run(Check);
-// beta.10: contas novas, nomes do Steam, proteção ligada só quando a ligas (Beta10Tests.cs)
+// Contas novas, nomes do Steam, proteção ligada só quando a ligas (Beta10Tests.cs)
 Beta10Tests.Run(Check);
-// beta.11: o teste de 4 nov. (Turn on, auto-join, perguntas com saída, o IP) e as opções de arranque do CS2 (Beta11Tests.cs)
+// Turn on, auto-join, perguntas com saída, o IP e as opções de arranque do CS2 (Beta11Tests.cs)
 Beta11Tests.Run(Check);
-// beta.11 qualidade: Phone setup passo a passo, menus por marca, contador phone_left_, Checks, VPN, What the app changed, updates sem
+// Phone setup passo a passo, menus por marca, contador phone_left_, Checks, VPN, What the app changed, updates sem
 // o limite da API, Install sem programas do SRT_Dados antigo (Beta11QualidadeTests.cs)
 Beta11QualidadeTests.Run(Check);
-// auditoria de 4 nov.: quando a telemetria envia, a ligação, as regiões, os limites e o corpo do teste do Worker (TelemetryTests.cs)
+// Quando a telemetria envia, a ligação, as regiões, os limites e o corpo do teste do Worker (TelemetryTests.cs)
 TelemetryTests.Run(Check);
-// 6 nov.: Settings > Use the app with protection off, com aviso ao ligar (SemProtecaoTests.cs)
+// Settings > Use the app with protection off, com aviso ao ligar (SemProtecaoTests.cs)
 SemProtecaoTests.Run(Check);
-// auditoria de segurança de 6 nov.: nada do dono nos ficheiros do git, a tarefa de Start with Windows (Seguranca1106Tests.cs)
+// Nenhum nome de utilizador do Windows nos ficheiros do git, a tarefa de Start with Windows (Seguranca1106Tests.cs)
 Seguranca1106Tests.Run(Check);
-// 6 nov.: a análise do untangle-codebase, o que podia partir já na beta.11 (Untangle1106Tests.cs)
+// O que podia partir com a separação do código (Untangle1106Tests.cs)
 Untangle1106Tests.Run(Check);
-// beta.12 (6 nov.): o refactor do untangle-codebase, testes de comportamento (Untangle12Tests.cs)
+// A separação do código, testes de comportamento (Untangle12Tests.cs)
 await Untangle12Tests.Run(Check);
-// 6 nov.: numeração das versões (csproj, CHANGELOG, notas da release) (VersaoTests.cs)
+// Numeração das versões (csproj, CHANGELOG, notas da release) (VersaoTests.cs)
 VersaoTests.Run(Check);
-// beta.11 (6 nov.): o aviso das estatísticas curto, com quem guarda e por quanto tempo, e a lista inteira em See the full list (AvisoTests.cs)
+// O aviso das estatísticas curto, com quem guarda e por quanto tempo, e a lista inteira em See the full list (AvisoTests.cs)
 AvisoTests.Run(Check);
-// sistema de design (5 nov.): as cores da app no site, na dashboard e no README, e as capturas da versão de agora (DesignSyncTests.cs)
+// Sistema de design: as cores da app no site, na dashboard e no README, e as capturas da versão de agora (DesignSyncTests.cs)
 DesignSyncTests.Run(Check);
-// beta.12 (6 nov.): a organização da app segue docs/DESIGN.md > App layout (OrganizacaoTests.cs)
+// A organização da app segue docs/DESIGN.md > App layout (OrganizacaoTests.cs)
 OrganizacaoTests.Run(Check);
-// 6 nov.: o logo é o mesmo no ícone da app, no favicon, no README, no site, no canto da janela e no cartão (LogoTests.cs)
+// O logo é o mesmo no ícone da app, no favicon, no README, no site, no canto da janela e no cartão (LogoTests.cs)
 LogoTests.Run(Check);
-// 6 nov. (ronda 2 no PC do dono): aviso vermelho com a opção sem proteção, nome do botão com o rejoin, Show/Hide hidden,
+// Aviso vermelho com a opção sem proteção, nome do botão com o rejoin, Show/Hide hidden,
 // nomes do Steam sem invisíveis, Log certo com a proteção desligada (Ronda2Tests.cs)
 Ronda2Tests.Run(Check);
-// 6 nov.: a revisão completa da app, uma área por ficheiro (RevisaoA a RevisaoDTests.cs)
+// A app inteira, uma área por ficheiro (RevisaoA a RevisaoHTests.cs)
 RevisaoATests.Run(Check);
 RevisaoBTests.Run(Check);
 RevisaoCTests.Run(Check);
@@ -709,91 +709,93 @@ RevisaoFTests.Run(Check);
 await RevisaoGTests.Run(Check);
 RevisaoHTests.Run(Check);
 CanaisTests.Run(Check);
-// 7 nov.: o que o dono trouxe da beta.12 (app; telemetria, dashboard e mapa de calor)
+// App e telemetria: jogadores, miras, zip de diagnóstico, dashboard e mapa de calor
 Beta13AppTests.Run(Check);
 Beta13TelemetriaTests.Run(Check);
 Estatisticas1_0Tests.Run(Check);
-// 9 nov.: o teste com o iPhone do dono por cabo: driver da Apple, Change IP que espera, Log sem ruído (IphoneNov9Tests.cs)
+// O iPhone por cabo: driver da Apple, Change IP que espera, Log sem ruído (IphoneNov9Tests.cs)
 await IphoneNov9Tests.Run(Check);
-// 9 nov.: o feedback de um utilizador da beta.12: login, tethering que a app não via, IP já banido, cooldown (Feedback9NovTests.cs)
+// Login, tethering que a app não via, IP já banido, cooldown (Feedback9NovTests.cs)
 Feedback9NovTests.Run(Check);
-// 10 nov.: a contagem da dashboard com os dados reais: join só num servidor, o iPhone conta como o Android, partidas em casa,
-// minutos do sinal ao vivo e o PC do dono (Dashboard10NovTests.cs)
+// A contagem da dashboard com os dados reais: join só num servidor, o iPhone conta como o Android, partidas em casa,
+// minutos do sinal ao vivo e os PCs de desenvolvimento (Dashboard10NovTests.cs)
 Dashboard10NovTests.Run(Check);
-// 10 nov. (onboarding): ADB pelo Phone setup, cabo, depuração por marca, visita guiada, nota em Regions (OnboardingTests.cs)
+// Onboarding: ADB pelo Phone setup, cabo, depuração por marca, visita guiada, nota em Regions (OnboardingTests.cs)
 OnboardingTests.Run(Check);
-// 11 nov.: idiomas da app (LocTests.cs)
+// Idiomas da app (LocTests.cs)
 LocTests.Run(Check);
-// 24 nov.: a app em turco (TurcoTests.cs)
+// A app em turco (TurcoTests.cs)
 TurcoTests.Run(Check);
-// 15 nov.: auditoria final, rede e proteção: "Protected" com o IP de casa, crash em Whole PC, nome das regras com migração (Rede15NovTests.cs)
+// Rede e proteção: "Protected" com o IP de casa, crash em Whole PC, nome das regras com migração (Rede15NovTests.cs)
 await Rede15NovTests.Run(Check);
-// 15 nov.: auditoria final, textos, idiomas e repo: palavras sem tradução, nome do dono fora do repo, docs que não batem, SMOKE, .gitattributes, avisos de terceiros (Textos15NovTests.cs)
+// Textos, idiomas e repo: palavras sem tradução, nomes privados fora do repo, docs que não batem, SMOKE, .gitattributes, avisos de terceiros (Textos15NovTests.cs)
 Textos15NovTests.Run(Check);
-// 24 nov.: estudo de usabilidade, as duas portas, o hotspot no passo do cabo, o botão do topo sem telemóvel, o fim do Phone setup, as
+// Repo público: nada do dono, de AIs, de pacotes do plano, de caminhos deste PC nem IPv4 públicos fora da lista (RepoPublicoTests.cs)
+RepoPublicoTests.Run(Check);
+// Usabilidade: as duas portas, o hotspot no passo do cabo, o botão do topo sem telemóvel, o fim do Phone setup, as
 // regras de regiões com a app fechada e o tour noutras línguas (Usabilidade24NovTests.cs)
 Usabilidade24NovTests.Run(Check);
-// 25 nov.: o formato regional do Windows (turco, finlandês, tailandês) não muda o que a app lê e escreve como dados (CulturaTests.cs)
+// O formato regional do Windows (turco, finlandês, tailandês) não muda o que a app lê e escreve como dados (CulturaTests.cs)
 CulturaTests.Run(Check);
-// 25 nov.: a revisão independente do primeiro arranque e do Phone setup: a página de arranque antes de a janela aparecer, o hotspot
+// O primeiro arranque e o Phone setup: a página de arranque antes de a janela aparecer, o hotspot
 // guardado com o PC fora dele, a lista de Wi-Fi sem direitos de administrador, os contadores com nome próprio (Correcao25NovTests.cs)
 Correcao25NovTests.Run(Check);
-// 26 nov.: o GUI novo "Dial": o rato num raio do mostrador acende a linha da região (GuiDialTests.cs)
+// O mostrador da Regions: o rato num raio acende a linha da região (GuiDialTests.cs)
 GuiDialTests.Run(Check);
-// 26 nov.: Configs e Profiles na versão simplificada App v4 (GuiDialV4Tests.cs)
+// Configs e Profiles na versão simplificada (GuiDialV4Tests.cs)
 GuiDialV4Tests.Run(Check);
-// 26 nov.: o nome novo, Pickroute; as regras CS2 IP Changer passam a antigas (PickrouteTests.cs)
+// O nome novo, Pickroute; as regras CS2 IP Changer passam a antigas (PickrouteTests.cs)
 PickrouteTests.Run(Check);
-// 26 nov.: a versão de testes automática no PC que joga (TesteRealTests.cs)
+// A versão de testes automática no PC que joga (TesteRealTests.cs)
 TesteRealTests.Run(Check);
-// 26 nov.: a triagem dos críticos antes da 1.0.0 (Criticos26NovTests.cs)
+// Servers, traduções, diálogos, contas e regiões, Connection, Configs (Criticos26NovTests.cs)
 Criticos26NovTests.Run(Check);
-// 26 nov.: os achados confirmados da auditoria do Codex (CodexAuditTests.cs)
-CodexAuditTests.Run(Check);
-// 26 nov.: a continuação da auditoria, áreas 7 a 11 (Auditoria26NovTests.cs)
+// Proteção, Firewall, Log, atualizações e estatísticas (ProtecaoFirewallTests.cs)
+ProtecaoFirewallTests.Run(Check);
+// Mais áreas da app: XAML, textos, envio e bandeja (Auditoria26NovTests.cs)
 Auditoria26NovTests.Run(Check);
-// 27 nov.: o que o dono viu ao usar a 1.0.0 no PC dele (Uso27NovTests.cs)
+// Abrir o CS2, anel de foco, Settings, Find a setting, atalhos e tamanhos (Uso27NovTests.cs)
 Uso27NovTests.Run(Check);
-// 27 nov.: a segunda passagem da auditoria do Codex, A1, A9, A14 e B2 a B7 (SegundaPassagem27Tests.cs; B1 no Worker)
+// Confiança, atualização, relatório, Join, atalhos, durações, restore e barra lateral (SegundaPassagem27Tests.cs)
 SegundaPassagem27Tests.Run(Check);
-// 27 nov., à noite: pequenos defeitos do GUI nas cinco línguas e em ecrãs pequenos, a barra lateral e os metadados do exe (Correcoes27NoiteTests.cs)
+// Pequenos defeitos do GUI nas cinco línguas e em ecrãs pequenos, a barra lateral e os metadados do exe (Correcoes27NoiteTests.cs)
 Correcoes27NoiteTests.Run(Check);
-// 27 nov.: fase 1 do rename, a 1.0.1 sai como Pickroute.exe com CS2IPChanger.exe ao lado (Rename1Tests.cs)
+// O rename: a release sai como Pickroute.exe (Rename1Tests.cs)
 Rename1Tests.Run(Check);
-// 28 nov.: pacotes A e C do plano de 28 nov., as provas à vista e o restore completo (Provas28NovTests.cs; a regra exata em RegionTests.cs)
+// As provas à vista e o restore completo (Provas28NovTests.cs; a regra exata em RegionTests.cs)
 Provas28NovTests.Run(Check);
-// 28 nov.: pacote E, o menu do ícone muda as regiões do CS2 (BandejaRegioesTests.cs)
+// O menu do ícone muda as regiões do CS2 (BandejaRegioesTests.cs)
 BandejaRegioesTests.Run(Check);
-// 28 nov.: pacote D, Regions > Test the connection, jitter e perda por região (QualidadeRegioesTests.cs)
+// Regions > Test the connection, jitter e perda por região (QualidadeRegioesTests.cs)
 QualidadeRegioesTests.Run(Check);
-// 28 nov.: pacote F1, "Só o que usas": um interruptor por parte, o telemóvel desligado não pergunta nada (SoOQueUsasTests.cs)
+// Um interruptor por parte da app, o telemóvel desligado não pergunta nada (SoOQueUsasTests.cs)
 await SoOQueUsasTests.Run(Check);
-// 28 nov.: pacote G, as estatísticas: o aviso com Send stats e Don't send do mesmo peso, See what is sent, a lista campo a campo e o tr_ (EstatisticasGTests.cs)
+// As estatísticas: o aviso com Send stats e Don't send do mesmo peso, See what is sent, a lista campo a campo e o tr_ (EstatisticasGTests.cs)
 EstatisticasGTests.Run(Check);
-// 28 nov.: pacote U, a procura de atualizações pelo Worker, contada por dia e canal, sem ID nem IP (ContagemUTests.cs)
+// A procura de atualizações pelo Worker, contada por dia e canal, sem ID nem IP (ContagemUTests.cs)
 ContagemUTests.Run(Check);
-// 28 nov.: pacote V, Closest 3 de uma ronda, a ligação da última medição, Copy diagnostics, What the app contacts, e a release só com o Pickroute.exe (ContatosVTests.cs)
+// Closest 3 de uma ronda, a ligação da última medição, Copy diagnostics, What the app contacts, e a release só com o Pickroute.exe (ContatosVTests.cs)
 ContatosVTests.Run(Check);
-// 28 nov.: os achados da auditoria do Astra à 1.1.0 confirmados pelo coordenador (AuditoriaAstraTests.cs)
-AuditoriaAstraTests.Run(Check);
-// 28 nov.: a segunda auditoria da 1.1.0, E1 a E6, E10, D5 e D15 (Auditoria2Tests.cs)
+// Atualizações e páginas (AtualizacaoPaginasTests.cs)
+AtualizacaoPaginasTests.Run(Check);
+// Partes desligadas, Closest 3, contactos e lista da Valve (Auditoria2Tests.cs)
 Auditoria2Tests.Run(Check);
-// 28 nov.: o QA à mão da 1.1.0, Q1 a Q24 corrigidos (QaManualTests.cs)
+// Accounts, textos, Connection, mostrador, presets, Servers e rodapé (QaManualTests.cs)
 QaManualTests.Run(Check);
-// 28 nov. à noite: a janela maximizada, o zoom por degraus, a lista da Regions e os tetos de Configs e Profiles (JanelaGrandeTests.cs)
+// A janela maximizada, o zoom por degraus, a lista da Regions e os tetos de Configs e Profiles (JanelaGrandeTests.cs)
 JanelaGrandeTests.Run(Check);
-// 29 nov.: a segunda auditoria do Codex à 1.1.0, F1 a F7 (Astra2Tests.cs)
-Astra2Tests.Run(Check);
-// 29 nov.: o mapa de cliques conta pelo botão, não pela altura na página (MapaCalorTests.cs, 1.1.1)
+// Rotas do Guard, regra das regiões, bandeja e Ping under (RotasRegioesTests.cs)
+RotasRegioesTests.Run(Check);
+// O mapa de cliques conta pelo botão, não pela altura na página (MapaCalorTests.cs)
 MapaCalorTests.Run(Check);
-// 29 nov., depois da 1.1.0: o redirect com o nome novo do repo, o Check now, o Show da chave e a chave traduzida como tecla (AtualizacoesTests.cs)
+// O redirect com o nome novo do repo, o Check now, o Show da chave e a chave traduzida como tecla (AtualizacoesTests.cs)
 AtualizacoesTests.Run(Check);
-// 29 nov.: o ping máximo do CS2 entre a permitida mais lenta e a bloqueada mais perto (RegioesPingMaximoTests.cs)
+// O ping máximo do CS2 entre a permitida mais lenta e a bloqueada mais perto (RegioesPingMaximoTests.cs)
 RegioesPingMaximoTests.Run(Check);
-// 29 nov.: terceira auditoria do Astra na Regions: presets, leitura de hora a hora, bandeja e o aviso de dados (Astra3RegioesTests.cs)
-Astra3RegioesTests.Run(Check);
-// 29 nov.: a terceira auditoria do Codex à 1.1.0, Settings e atualizações: U1, U2, S3, S6 e C2 (Astra3SettingsTests.cs)
-Astra3SettingsTests.Run(Check);
+// Regions: presets, leitura de hora a hora, bandeja e o aviso de dados (RegioesAtalhosTests.cs)
+RegioesAtalhosTests.Run(Check);
+// Settings e atualizações (SettingsAtualizacoesTests.cs)
+SettingsAtualizacoesTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

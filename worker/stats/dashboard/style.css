@@ -1,4 +1,4 @@
-/* Pickroute · stats v3 (4 nov. 2026, a maquete aprovada ligada aos dados reais). A mesma família da app: cinzento muito
+/* Pickroute · stats v3 (a maquete ligada aos dados reais). A mesma família da app: cinzento muito
    escuro, linha em gradiente no topo, caixas de grupo com o título na linha, botões planos de 1 px. Uma paleta só, a da app
    (src/Theme.xaml). A v2 fica em /v2 (v2/style.css). */
 :root {
@@ -91,7 +91,7 @@ body.nosrc .srcs, body.nosrc .src-inline { display: none !important; }
 .newtag { display: inline-block; font-size: 10px; font-weight: 600; color: var(--bad); border: 1px solid #6b2a25; padding: 0 4px; margin-left: 6px; line-height: 14px; }
 .mineTag { display: inline-block; font-size: 10px; color: var(--ink2); border: 1px solid var(--line2); padding: 0 4px; line-height: 14px; }
 
-/* faixa de frescura: uma frase grande e três detalhes (crítica: o vermelho dizia-se três vezes) */
+/* faixa de frescura: uma frase grande e três detalhes (o vermelho uma vez só, não três) */
 .freshband { display: grid; grid-template-columns: minmax(0, 2.2fr) repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); background: var(--panel); }
 .freshband > div { padding: 10px 14px; border-left: 1px solid var(--line); min-width: 0; }
 .freshband > div:first-child { border-left: 0; }
@@ -129,7 +129,7 @@ body[data-page="hoje"] #period { display: none; }
 .mini i.z { background: var(--line2); height: 1px !important; }
 .mini i.last { background: var(--acc); }
 
-/* poucos casos: o número de cada dia ou hora, ponto = 0 (revisão: uma linha de 0 a 1 parecia um pico) */
+/* poucos casos: o número de cada dia ou hora, ponto = 0 (uma linha de 0 a 1 parecia um pico) */
 .nums { display: grid; grid-template-columns: repeat(var(--n, 14), minmax(0, 1fr)); font-size: 11px; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; min-width: calc(var(--n, 14) * 10px); column-gap: 1px; }
 .nums b { color: var(--ink); font-weight: 600; } .nums i { color: #4a4a4a; font-style: normal; }
 .hstrip { display: grid; grid-template-columns: 40px repeat(24, minmax(0, 1fr)); row-gap: 4px; align-items: center; text-align: center; font-variant-numeric: tabular-nums; font-size: 12.5px; }
@@ -320,7 +320,7 @@ nav.side .links a:hover { color: var(--ink); background: none; }
   .gb > .srcs { max-width: 45%; }
 }
 
-/* 4 nov.: o que veio da v2 */
+/* O que veio da v2 */
 .envg.w4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .envg.w4 > div:nth-child(n+3) h3 { margin-top: 0; } .envg.w4 > div:nth-child(n+5) h3 { margin-top: 12px; }
 .wmap { display: grid; grid-template-columns: 34px repeat(24, minmax(14px, 1fr)); gap: 2px; align-items: center; font-size: 10.5px; font-variant-numeric: tabular-nums; min-width: 420px; }

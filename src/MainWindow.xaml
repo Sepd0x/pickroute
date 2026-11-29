@@ -52,7 +52,7 @@
                 <MenuItem Header="{Binding HideMenuText}" Tag="&#xED1A;" Click="AccHide_Click"/>
             </ContextMenu>
 
-        <!-- 26 Nov (App v3 design "Accounts"): the star in Text when it is a favorite, RouteOff when not -->
+        <!-- The star in Text when it is a favorite, RouteOff when not -->
         <Style x:Key="AccStar" TargetType="Button" BasedOn="{StaticResource IconBtn}">
             <Setter Property="Width" Value="24"/>
             <Setter Property="Height" Value="24"/>
@@ -71,7 +71,7 @@
             <Setter Property="Height" Value="28"/>
             <Setter Property="Padding" Value="13,0"/>
             <Setter Property="Margin" Value="0"/>
-            <!-- the text from the account (audit 26 nov., X2): a Setter's text is translated once into a local value, which then hid
+            <!-- the text from the account: a Setter's text is translated once into a local value, which then hid
                  the trigger's "In use" in every language but English -->
             <Setter Property="Content" Value="{Binding LoginText}"/>
             <Setter Property="ToolTip" Value="Closes Steam and reopens it on this account. Only works for accounts with 'Remember me' ticked on this PC."/>
@@ -143,7 +143,7 @@
             <Setter Property="Foreground" Value="{StaticResource Bad}"/>
         </Style>
 
-        <!-- 26 Nov (App v3): 14 px in, rounded 10, at least 224 px. The letter in a 34 px box (the Steam picture over it), the name
+        <!-- 14 px in, rounded 10, at least 224 px. The letter in a 34 px box (the Steam picture over it), the name
              14 px SemiBold with "in use", the username in mono; under it the Steam state, the level and hours, the tags, the last
              server and the note; at the bottom In rotation and Log in -->
         <DataTemplate x:Key="AccountCard">
@@ -233,7 +233,7 @@
             </Border>
         </DataTemplate>
 
-        <!-- Accounts as rows (4 nov.): picked in Accounts, offered from 12 accounts. The same menu, star, rotation and Log in as the card, on one line. -->
+        <!-- Accounts as rows: picked in Accounts, offered from 12 accounts. The same menu, star, rotation and Log in as the card, on one line. -->
         <DataTemplate x:Key="AccountRow">
             <Border Margin="0,0,12,4" Padding="10,4" CornerRadius="8" Style="{StaticResource AccBox}" ContextMenu="{StaticResource AccMenu}" Opacity="{Binding ListOpacity}"
                     ToolTip="{Binding Tip}" ToolTipService.InitialShowDelay="700" ToolTipService.ShowDuration="30000">
@@ -276,7 +276,7 @@
                         <TextBlock Style="{StaticResource Tag}" Text="not in rotation" Visibility="{Binding Excluded, Converter={StaticResource Vis}}"/>
                         <TextBlock Style="{StaticResource Tag}" Text="limited" Visibility="{Binding Limited, Converter={StaticResource Vis}}"
                                    ToolTip="Limited Steam account: it has not spent 5 USD on Steam yet, so Steam blocks friend invites and some community features. It can still play."/>
-                        <!-- QA 28 Nov (Q18): the rows say "private" too, as the cards do -->
+                        <!-- The rows say "private" too, as the cards do -->
                         <TextBlock Style="{StaticResource Tag}" Text="private" Visibility="{Binding Private, Converter={StaticResource Vis}}"/>
                         <TextBlock Style="{StaticResource Tag}" Text="{Binding HoursText}" Visibility="{Binding HasHours, Converter={StaticResource Vis}}"/>
                         <Border BorderBrush="{StaticResource LineStrong}" BorderThickness="1" Padding="5,0,5,1" Margin="0,0,10,3"
@@ -298,7 +298,7 @@
             <StackPanel Loaded="AccGrid_Loaded"/>
         </ItemsPanelTemplate>
 
-        <!-- Server list row (26 Nov, App v3 "Servers"): no box around it, a hairline under each row; the row under the pointer or
+        <!-- Server list row: no box around it, a hairline under each row; the row under the pointer or
              picked gets Lift, rounded 8 (in ServerRow), and its Join fills with the accent -->
         <Style x:Key="ServerRowItem" TargetType="ListBoxItem" BasedOn="{StaticResource RowItem}">
             <Setter Property="Template">
@@ -369,7 +369,7 @@
             </Style.Triggers>
         </Style>
 
-        <!-- One player under an open server row (26 Nov, App v3): a 24 px line, no box; the flag in a small rounded tag, the name,
+        <!-- One player under an open server row: a 24 px line, no box; the flag in a small rounded tag, the name,
              the score in mono Muted and the time in mono Faint on the right; 22 px to the next column -->
         <DataTemplate x:Key="PlayerChip">
             <Border Margin="0,0,22,0" Height="24" Background="Transparent" ToolTip="{Binding Tip}" TextElement.FontSize="12">
@@ -400,7 +400,7 @@
             </Border>
         </DataTemplate>
 
-        <!-- 26 Nov (App v3): star 20 | Server | Map 104 | Players 128 | Ping 66 | Route 100 | Join 56, 12 px between them. The
+        <!-- Star 20 | Server | Map 104 | Players 128 | Ping 66 | Route 100 | Join 56, 12 px between them. The
              name 13 px SemiBold over the IP:port in mono; the player count with a 36 px bar and the arrow that opens the players;
              the ping in mono, coloured against Regions > Ping under; Protected with its mark; Join a pill -->
         <DataTemplate x:Key="ServerRow">
@@ -423,7 +423,7 @@
                         <MenuItem Header="Remove" Tag="&#xE74D;" Click="RemoveServers_Click"/>
                     </ContextMenu>
                 </Grid.ContextMenu>
-                <!-- QA 28 Nov (Q23): the name up to 560 px, then Map, Players, Ping and Route next to it; what is left of a wide
+                <!-- The name up to 560 px, then Map, Players, Ping and Route next to it; what is left of a wide
                      window goes before Join (the tiny "0.0001*" after Route: it only gets room once the name has its 560), so maximised the numbers aren't 1400 px from their server -->
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="32"/>
@@ -433,7 +433,7 @@
                     <ColumnDefinition Width="78"/>
                     <ColumnDefinition Width="112"/>
                     <ColumnDefinition Width="0.0001*"/>
-                    <!-- 80, not 56 (26 nov., critics): "Conectar", "Unirse" and "Войти" were cut to "Conecta", "Unirs" -->
+                    <!-- 80, not 56: "Conectar", "Unirse" and "Войти" were cut to "Conecta", "Unirs" -->
                     <ColumnDefinition Width="80"/>
                 </Grid.ColumnDefinitions>
                 <Button Style="{StaticResource SrvStar}" Content="{Binding StarGlyph}" Click="SrvFav_Click" HorizontalAlignment="Left"/>
@@ -450,7 +450,7 @@
                                    Visibility="{Binding IsLast, Converter={StaticResource Vis}}" ToolTip="{Binding LastText}"/>
                     </DockPanel>
                 </StackPanel>
-                <!-- QA 28 Nov (Q23): with no map yet its "—" is drawn in the mono face, like the players' and the ping's (one dash, not two) -->
+                <!-- With no map yet its "—" is drawn in the mono face, like the players' and the ping's (one dash, not two) -->
                 <TextBlock Grid.Column="2" Text="{Binding Map}" FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" Margin="0,0,12,0">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
@@ -500,7 +500,7 @@
                         </MultiBinding>
                     </TextBlock.Foreground>
                 </TextBlock>
-                <!-- 26 nov. (critics): a DockPanel, not a StackPanel, so a long state trims before the Join pill instead of running under it -->
+                <!-- A DockPanel, not a StackPanel, so a long state trims before the Join pill instead of running under it -->
                 <DockPanel Grid.Column="5" VerticalAlignment="Center" Margin="0,0,8,0" LastChildFill="True"
                             ToolTip="Protected = Windows sends this server through the phone and blocks it on the home network.">
                     <local:StatusMark DockPanel.Dock="Left" Brush="{Binding RouteBrush}" VerticalAlignment="Center"/>
@@ -540,9 +540,9 @@
     </Window.Resources>
 
     <Border x:Name="RootBorder" Background="{StaticResource Bg}" BorderBrush="{StaticResource Edge}" BorderThickness="1">
-        <!-- 28 Nov: on a big window everything in it grows in steps, up to 125 % (ZoomFor, the Zoom resource in Theme.xaml) -->
+        <!-- On a big window everything in it grows in steps, up to 125 % (ZoomFor, the Zoom resource in Theme.xaml) -->
         <Grid LayoutTransform="{DynamicResource Zoom}">
-            <!-- 26 Nov (App v3 design): the 2 px line on top lies over the frame (drawn after it, below), in full -->
+            <!-- The 2 px line on top lies over the frame (drawn after it, below), in full -->
             <Grid.RowDefinitions>
                 <RowDefinition Height="0"/>
                 <RowDefinition Height="*"/>
@@ -554,8 +554,7 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- ============================================================ Pages (26 Nov: 168 px; that night, the owner: the logo
-                     was weak in its corner, the pages all stuck under it and an empty black below them; he asked for the logo and the
+                <!-- ============================================================ Pages (168 px: the logo and the
                      version centred, the icon over the name, the pages under the logo with a clean gap, and Log and Settings at the
                      foot). The logo 40 px centred on top, 24 px of air, the six pages you use in 66 px rows; at the foot Log and
                      Settings, then the version centred. At the 660 px minimum height everything still fits -->
@@ -566,7 +565,7 @@
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        <!-- the logo (publish/logo-2026-11-06, its 24 px drawing on a 32 grid), centred on top -->
+                        <!-- the logo (its 24 px drawing on a 32 grid), centred on top -->
                         <Image x:Name="SideLogo" Width="40" Height="40" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,6,0,0"
                                IsHitTestVisible="False" Focusable="False" AutomationProperties.Name="Pickroute">
                             <Image.Source>
@@ -625,7 +624,7 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <!-- top bar: app / page, the state chip, the quick switch, the window (26 Nov, App v3) -->
+                    <!-- top bar: app / page, the state chip, the quick switch, the window -->
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -656,7 +655,7 @@
                         <ProgressBar x:Name="ActivityLine" VerticalAlignment="Bottom" Height="2" IsIndeterminate="True" Background="Transparent" Visibility="Collapsed"/>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <!-- the state chip: 24 px, rounded, a 10 % wash of the state's colour behind the mark, the state and the IP -->
-                            <!-- package F (28 Nov): the phone's, so it leaves with the phone part off (MainWindow.Parts.cs, ApplyPartsUi) -->
+                            <!-- the phone's, so it leaves with the phone part off (MainWindow.Parts.cs, ApplyPartsUi) -->
                             <Grid x:Name="SideStatusChip" VerticalAlignment="Center" Height="24" Cursor="Hand" Background="Transparent"
                                   MouseLeftButtonUp="SideStatus_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Click to go to Connection.">
                                 <Border CornerRadius="12" Background="{Binding Fill, ElementName=SideDot}" Opacity="0.1"/>
@@ -671,7 +670,7 @@
                                     ToolTip="New IP + next account (its hotkey works in game too): new IP, next account, back to the last server.">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock x:Name="SideQuickLabel" Text="New IP + next account"/>
-                                    <!-- 26 nov. (critics: "atlas" read as a word, not an account): the account with a person mark, in the accent -->
+                                    <!-- "atlas" alone read as a word, not an account: the account with a person mark, in the accent -->
                                     <TextBlock x:Name="SideQuickIcon" Text="&#xE77B;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource Accent}"
                                                Margin="5,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
                                     <TextBlock x:Name="SideQuickNext" Text="" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Margin="3,0,0,0" TextTrimming="CharacterEllipsis" MaxWidth="120"/>
@@ -687,7 +686,7 @@
                     </Grid>
 
                     <!-- ======================================== Page: Connection -->
-                    <!-- 26 Nov (App v3 design): the title and its line, then two columns. Left (600 of 1024 at 1240 px): the state,
+                    <!-- The title and its line, then two columns. Left (600 of 1024 at 1240 px): the state,
                          the IP servers see, the route This PC > phone > servers, the buttons, what goes through the phone. Right: Checks,
                          Phone, Previous IPs, How it works, each under a hairline. Look.Round draws the buttons the code picks as pills -->
                     <ScrollViewer x:Name="PageNet" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,16,24,18" local:Look.Round="True">
@@ -941,8 +940,8 @@
                                                        ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                                         </StackPanel>
 
-                                        <!-- the route: one flat accent line while protected (RouteOn; a blue to magenta gradient until 26 Nov at
-                                             night), grey rings and dashes otherwise (RouteOff) -->
+                                        <!-- the route: one flat accent line while protected (RouteOn; it was a blue to magenta
+                                             gradient), grey rings and dashes otherwise (RouteOff) -->
                                         <Grid Height="14" Margin="0,26,0,0">
                                             <Grid x:Name="RouteOn" Visibility="Collapsed">
                                                 <Rectangle Height="2" Margin="6,6,6,0" VerticalAlignment="Top" Fill="{StaticResource Accent}"/>
@@ -978,7 +977,7 @@
                                                             ToolTip="Show or hide"/>
                                                 </StackPanel>
                                                 <TextBlock x:Name="HomeIsp" Text="—" Visibility="Collapsed"/>
-                                                <!-- two lines at most (26 nov., critics: a long carrier name took four and pushed the buttons down) -->
+                                                <!-- two lines at most (a long carrier name took four and pushed the buttons down) -->
                                                 <TextBlock x:Name="HomeLine" Text="—" Foreground="{StaticResource Faint}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="33.6" Margin="0,2,0,0"/>
                                             </StackPanel>
                                             <!-- the phone: its name, carrier and battery, and its state (PhoneDot, PhoneState); the full line in the tooltip -->
@@ -1177,7 +1176,7 @@
                     </ScrollViewer>
 
                     <!-- ======================================== Page: Servers -->
-                    <!-- 26 Nov (App v3 design "Servers"): no group boxes. The title and "12 servers on 2 IPs · all protected"; the
+                    <!-- Servers: no group boxes. The title and "12 servers on 2 IPs · all protected"; the
                          paste field with Default port, Add, Paste and Import on one line; search, Refresh every 30 s, Refresh all, Copy IPs and
                          Remove on the next; then the table, with no box around it -->
                     <Grid x:Name="PageServers" Grid.Row="1" Margin="24,16,24,18" Visibility="Collapsed" local:Look.Round="True" TextElement.FontSize="13">
@@ -1215,7 +1214,7 @@
                                 <Button Click="AddServers_Click" Content="Add" Margin="0,0,8,0" ToolTip="Adds those servers to the list (Ctrl+Enter). With protection on, they only go out through the phone."/>
                                 <Button Style="{StaticResource LinkBtn}" Click="PasteServers_Click" Content="Paste" Margin="0,0,8,0" ToolTip="Adds whatever is on the clipboard"/>
                                 <Button Style="{StaticResource LinkBtn}" Click="ImportServers_Click" Content="Import" ToolTip="Reads every IP:port from a .txt, .csv, .cfg or .log file"/>
-                                <!-- 26 nov. (critics): the field asks for IPs without saying where they come from -->
+                                <!-- The field asks for IPs without saying where they come from -->
                                 <Button x:Name="WhereIpsBtn" Style="{StaticResource LinkBtn}" Click="WhereIps_Click" Content="Where to find IPs?" Margin="0,0,-8,0"/>
                             </StackPanel>
                         </Grid>
@@ -1306,7 +1305,7 @@
                                 <StackPanel x:Name="ServersEmpty" Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
                                     <TextBlock Text="No servers yet" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                                     <TextBlock Text="Paste the IP:port of the servers you play on, or import a .txt, .csv, .cfg or .log file." Foreground="{StaticResource Muted}" Margin="0,4,0,0" HorizontalAlignment="Center"/>
-                                    <!-- beta.11, 2nd round of simulated users: they know the server's name, not its IP, and a banned player can't join it to type status -->
+                                    <!-- People know the server's name, not its IP, and a banned player can't join it to type status -->
                                     <TextBlock x:Name="ServersEmptyHelp" Foreground="{StaticResource Faint}" FontSize="11" Margin="0,4,0,12" HorizontalAlignment="Center" TextAlignment="Center"
                                                Text="Only know its name? Join it once in CS2 with protection off (that join uses your home IP): the app offers to add it.&#x0a;Banned there? Ask on its Discord or website for the IP (it often reads connect 1.2.3.4:27015)."/>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -1318,7 +1317,7 @@
                     </Grid>
 
                     <!-- ======================================== Page: Regions -->
-                    <!-- 26 Nov (App v3 design "Regions"): no group boxes. On top the title and the state, the game's tabs,
+                    <!-- Regions: no group boxes. On top the title and the state, the game's tabs,
                          Preset and the shortcuts on one row; under it on the left Ping under and the list by continent, on the right the
                          dial, which draws the same list (spoke = ping, ring = Ping under, the lit arc = where CS2 may play) -->
                     <Grid x:Name="PageRegions" Grid.Row="1" Margin="24,16,24,0" Visibility="Collapsed" Loaded="PageRegions_Loaded" IsVisibleChanged="PageRegions_VisibleChanged"
@@ -1404,7 +1403,7 @@
                                                             </ControlTemplate.Triggers>
                                                         </ControlTemplate>
                                                     </ToggleButton.Template>
-                                                    <!-- QA 28 Nov (Q12): the name in a 96 px slot ("..." past it, the whole name in its tip), so
+                                                    <!-- The name in a 96 px slot ("..." past it, the whole name in its tip), so
                                                          Closest 3, Europe only and Allow all don't move when the preset changes -->
                                                     <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=Expander}}" FontWeight="SemiBold"
                                                                Width="96" TextTrimming="CharacterEllipsis" local:Look.TrimTip="True"/>
@@ -1591,9 +1590,9 @@
                                 <TextBlock x:Name="RegionsStatus" Text="Loading regions…" FontSize="12.5" Margin="0,3,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="16,0,0,0">
-                                <!-- plan V: 620 (was 560), room for the connection of the last measurement in Russian -->
+                                <!-- 620 (was 560), room for the connection of the last measurement in Russian -->
                                 <TextBlock x:Name="RegionsSource" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="620" Visibility="Collapsed"/>
-                                <!-- 28 Nov: 20 ICMP echoes to each allowed region; the result goes on the rows and the dial, the same word stops it -->
+                                <!-- 20 ICMP echoes to each allowed region; the result goes on the rows and the dial, the same word stops it -->
                                 <Button x:Name="RegionsTestBtn" Style="{StaticResource LinkBtn}" Margin="10,0,0,0" Click="RegionsTest_Click" Content="Test the connection" IsEnabled="False"
                                         ToolTip="Sends 20 ICMP echoes to each region you allow, 8 at a time, on the connection the game uses now, and shows the jitter and the loss. ICMP, not the game's own ping."/>
                                 <Button x:Name="RegionsRefreshBtn" Style="{StaticResource LinkBtn}" Margin="10,0,-8,0" Click="RegionsRefresh_Click" Content="Refresh"
@@ -1737,7 +1736,7 @@
                                                         <Border Width="1" Height="10" HorizontalAlignment="Left" Background="{StaticResource Text}" Opacity="0.7"
                                                                 Margin="{Binding Value, ElementName=RegionsMaxPing, Converter={StaticResource RegionBarLength}}"/>
                                                     </Grid>
-                                                    <!-- 28 Nov: after Test the connection, the word (good, fair, weak, no answer), the jitter and the loss in place of the bar -->
+                                                    <!-- After Test the connection, the word (good, fair, weak, no answer), the jitter and the loss in place of the bar -->
                                                     <TextBlock Grid.Column="5" VerticalAlignment="Center" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding QualityTip}">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
@@ -1793,7 +1792,7 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <!-- 10 Nov: once, what the phone adds (every new user used Regions, none plugged in a phone) -->
+                                <!-- Once, what the phone adds (most new users use Regions and never plug in a phone) -->
                                 <Border x:Name="RegionsPitch" Margin="0,10,0,0" Padding="12,8" Background="{StaticResource Surface2}" BorderBrush="{StaticResource Accent}" BorderThickness="2,0,0,0" CornerRadius="0,6,6,0" Visibility="Collapsed">
                                     <StackPanel>
                                         <TextBlock TextWrapping="Wrap" Text="{x:Static local:Texts.RegionsPitch}"/>
@@ -1810,7 +1809,7 @@
                                         <Expander x:Name="RegionsWarningFold" Style="{StaticResource FoldLine}">
                                             <Expander.Header>
                                                 <DockPanel>
-                                                    <!-- 27 Nov: drawn, not a 10 px "!" (it sat low, its dot ran into the stem) -->
+                                                    <!-- Drawn, not a 10 px "!" (it sat low, its dot ran into the stem) -->
                                                     <Grid x:Name="RegionsWarningMark" Width="16" Height="16" VerticalAlignment="Top" Margin="0,0,10,0">
                                                         <Ellipse Stroke="{StaticResource Warn}" StrokeThickness="1.5"/>
                                                         <Path Data="M8,4.5 L8,8.75" Stroke="{StaticResource Warn}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
@@ -1822,9 +1821,9 @@
                                             <StackPanel TextElement.FontSize="12">
                                                 <TextBlock x:Name="RegionsWarningMore" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
                                                            Text="Never change them during a match. Allowing too few regions means long queues or no match."/>
-                                                <!-- What the rule does now, and that it stays after the app closes (24 Nov); open by itself when it failed -->
+                                                <!-- What the rule does now, and that it stays after the app closes; open by itself when it failed -->
                                                 <TextBlock x:Name="RegionsRule" Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
-                                                <!-- Plan V (28 Nov): the page's state as text for a bug report, never an IP, account, preset name or user path.
+                                                <!-- The page's state as text for a bug report, never an IP, account, preset name or user path.
                                                      Here, with the rule's line: this fold opens by itself when the rule failed, when it is needed -->
                                                 <Button x:Name="RegionsDiagBtn" Style="{StaticResource LinkBtn}" Margin="-8,4,0,0" HorizontalAlignment="Left" Click="RegionsDiag_Click" Content="Copy diagnostics"
                                                         ToolTip="Copies this page's state as text, for a bug report: the app version, the game, Windows Firewall, whether the rule checks out, the regions allowed, the age of Valve's list, the last measurement and the last error. No IPs, accounts, preset names or paths with your Windows user name."/>
@@ -1848,14 +1847,14 @@
                             </StackPanel>
                         </ScrollViewer>
 
-                        <!-- Right: the dial, as big as the room, 576 px in the 1240 x 800 window. QA 28 Nov (Q13): a wider window (maximised)
+                        <!-- Right: the dial, as big as the room, 576 px in the 1240 x 800 window. A wider window (maximised)
                              puts it in the middle of the room left (DialLeft), not by the list with the rest empty -->
                         <local:RegionDial x:Name="RegionDialView" Grid.Row="2" Grid.Column="2" Margin="0,16,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                                           Limit="{Binding Value, ElementName=RegionsMaxPing}"/>
                     </Grid>
 
                     <!-- ======================================== Page: Accounts -->
-                    <!-- 26 Nov (App v3 design "Accounts"): no group boxes. The title and "8 of 8 · 2 banned · nightfall in use"; on
+                    <!-- Accounts: no group boxes. The title and "8 of 8 · 2 banned · nightfall in use"; on
                          the right On login with its three boxes and Add, whose arrow holds the rest (what New IP + next account does, and the
                          button itself, which is also in the top bar); then search, the filters in a capsule, cards or rows, the order and
                          Refresh; then the cards, four to a row -->
@@ -1954,7 +1953,7 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,3,0,0" TextElement.FontSize="12.5" TextElement.Foreground="{StaticResource Muted}">
                                     <TextBlock x:Name="AccCount"/>
                                     <TextBlock x:Name="AccInUse"/>
-                                    <!-- 26 nov. (critics): Refresh's "Checking 1/4…" goes here, so Refresh keeps its width and the filters stay on one line -->
+                                    <!-- Refresh's "Checking 1/4…" goes here, so Refresh keeps its width and the filters stay on one line -->
                                     <TextBlock x:Name="AccChecking"/>
                                 </StackPanel>
                             </StackPanel>
@@ -2038,7 +2037,7 @@
                                         ToolTip="Visits each account's public profile to fetch avatar, name, bans, level and hours. One per second so Steam does not block you.">
                                     <TextBlock x:Name="AccRefreshText" Text="Refresh"/>
                                 </Button>
-                                <!-- QA 28 Nov (Q2): its place is kept (Hidden, not Collapsed) and as wide as the longer of its two words, so hiding
+                                <!-- Its place is kept (Hidden, not Collapsed) and as wide as the longer of its two words, so hiding
                                      an account or switching Show/Hide hidden moves nothing on this line and no click lands on the next button -->
                                 <Button x:Name="AccUnhideBtn" Click="ShowHidden_Click" Style="{StaticResource LinkBtn}" Margin="2,0,0,0" Visibility="Hidden"
                                         ToolTip="Shows the hidden accounts on the list, dimmed. They stay out of the rotation. Right-click one > Show in list to keep it.">
@@ -2067,7 +2066,7 @@
                             <Grid Grid.Row="2" Margin="0,16,0,0">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                                     <StackPanel>
-                                        <!-- From 12 accounts, while no view was picked: rows show more at once (4 nov.) -->
+                                        <!-- From 12 accounts, while no view was picked: rows show more at once -->
                                         <Border x:Name="AccRowsHint" Padding="12,8" Margin="0,0,0,12" CornerRadius="8" Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="1" Visibility="Collapsed">
                                             <DockPanel>
                                                 <Button DockPanel.Dock="Right" Click="AccView_Click" Tag="cards" Content="Keep cards" Margin="8,0,0,0"/>
@@ -2089,12 +2088,12 @@
                     </Grid>
 
                     <!-- ======================================== Page: Configs (MainWindow.Configs.cs) -->
-                    <!-- 26 Nov (App v4, p5): the account list is the page (crosshair, summary, last change, sync status and Gets sync per
+                    <!-- Configs: the account list is the page (crosshair, summary, last change, sync status and Gets sync per
                          account). Sync is one line under the title; a click on it opens its menu (the four modes, When, What it copies, Sync
                          now, Undo last sync). Copy config… and Compare open side panels; Backups and snapshots fold under the list -->
                     <Grid x:Name="PageConfigs" Grid.Row="1" Visibility="Collapsed" local:Look.Round="True">
                         <Grid.Resources>
-                            <!-- The colours of App v4 that the theme has no brush for: the "·" between parts, the crosshair's box, the Sync
+                            <!-- The page's colours that the theme has no brush for: the "·" between parts, the crosshair's box, the Sync
                                  menu, the side panels and the dim over the page behind them -->
                             <SolidColorBrush x:Key="CfgSep" Color="#58585D"/>
                             <SolidColorBrush x:Key="CfgXhBg" Color="#0A0A0B"/>
@@ -2214,7 +2213,7 @@
                                                         <ControlTemplate TargetType="ToggleButton">
                                                             <Border x:Name="row" Background="Transparent" CornerRadius="6" Padding="8,0">
                                                                 <Grid>
-                                                                    <!-- 26 nov. (critics): the chevron on the right of the title's line, down when
+                                                                    <!-- The chevron on the right of the title's line, down when
                                                                          folded and up when open, like How it works on Connection (NetFold) -->
                                                                     <Grid.ColumnDefinitions>
                                                                         <ColumnDefinition Width="*"/>
@@ -2323,7 +2322,7 @@
                                                 <Trigger Property="IsEnabled" Value="False">
                                                     <Setter Property="Opacity" Value="0.45"/>
                                                 </Trigger>
-                                                <!-- Tag paused (Sync off for the page, 26 nov.): the off look whatever it holds -->
+                                                <!-- Tag paused (Sync off for the page): the off look whatever it holds -->
                                                 <Trigger Property="Tag" Value="paused">
                                                     <Setter TargetName="track" Property="Background" Value="Transparent"/>
                                                     <Setter TargetName="track" Property="BorderBrush" Value="{StaticResource RouteOff}"/>
@@ -2399,7 +2398,7 @@
                                     <Button Style="{StaticResource PageSettingsLink}" Tag="configs" Content="Settings for this page" Click="PageSettingsLink_Click"
                                             ToolTip="CS2's launch options and the programs that open with CS2"/>
                                 </StackPanel>
-                                <!-- App v3's line under the title ("8 accounts · sync from main account nightfall"): the Sync line and the count
+                                <!-- The old line under the title ("8 accounts · sync from main account nightfall"): the Sync line and the count
                                      above the list say both now, so it stays filled in but out of view -->
                                 <TextBlock x:Name="CfgSummary" Visibility="Collapsed"/>
 
@@ -2518,7 +2517,7 @@
                                 <TextBlock x:Name="CfgAccountsEmpty" Text="No Steam accounts on this PC yet." Style="{StaticResource CfgNote}" Margin="0,14,0,0" Visibility="Collapsed"/>
                                 <!-- The columns: 22 | crosshair 40 | account | last change 220 | sync status 230 | gets sync 70 | more 28, 12 apart;
                                      the three wide ones shrink together in a narrow window -->
-                                <!-- QA 28 Nov (Q15): Last change and Sync status stop at 180 and 200 px (were 220 and 230), the same in the three grids,
+                                <!-- Last change and Sync status stop at 180 and 200 px (were 220 and 230), the same in the three grids,
                                      so from the usual 1240 up the account (name, crosshair) gets the rest: the crosshair in Portuguese fits
                                      whole. The smallest window splits as before; a longer line ends in "..." with the whole of it in its tip -->
                                 <Border Height="26" Margin="0,14,0,0" Padding="8,0">
@@ -2651,7 +2650,7 @@
                                                         <CheckBox IsChecked="{Binding Sync}" Click="CfgOptOut_Click" HorizontalAlignment="Left" AutomationProperties.Name="Gets sync">
                                                             <CheckBox.Style>
                                                                 <Style TargetType="CheckBox" BasedOn="{StaticResource CfgSwitch}">
-                                                                    <!-- from the row (audit 26 nov., X1): a Setter's text is translated once into a local value, which hid the paused one -->
+                                                                    <!-- from the row: a Setter's text is translated once into a local value, which hid the paused one -->
                                                                     <Setter Property="ToolTip" Value="{Binding SyncTip}"/>
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding IsMain}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
@@ -2940,7 +2939,7 @@
                     </Grid>
 
                     <!-- ======================================== Page: Profiles (MainWindow.Profiles.cs) -->
-                    <!-- 26 Nov (App v4, p6): three numbered steps read top to bottom. 1 The look (the template: fields, picture, privacy;
+                    <!-- Profiles: three numbered steps read top to bottom. 1 The look (the template: fields, picture, privacy;
                          Copy the look of an account… fills it), 2 Accounts (who gets it, the web sign-in on each row), 3 Review and apply
                          (the fields, Now → After for the picked accounts only, Apply; Restore originals, Sign out of all and Clear name
                          history in a quiet row below) -->
@@ -2983,7 +2982,7 @@
                             <Style x:Key="TplLabel" TargetType="TextBlock">
                                 <Setter Property="FontSize" Value="12"/>
                                 <Setter Property="Foreground" Value="{StaticResource Muted}"/>
-                                <!-- 112, not 96 (26 nov., critics): "URL personalizada" ran up to its field -->
+                                <!-- 112, not 96: "URL personalizada" ran up to its field -->
                                 <Setter Property="Width" Value="112"/>
                                 <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
                                 <Setter Property="local:Look.TrimTip" Value="True"/>
@@ -3063,7 +3062,7 @@
                                             ToolTip="The Steam API key and hiding usernames"/>
                                 </StackPanel>
                                 <TextBlock Margin="0,3,0,0" FontSize="12.5" Foreground="{StaticResource Muted}" Text="Give your accounts one Steam look in three steps."/>
-                                <!-- App v3's line under the title ("Template Team look · 6 of 8 accounts picked"): the steps show both now -->
+                                <!-- The old line under the title ("Template Team look · 6 of 8 accounts picked"): the steps show both now -->
                                 <TextBlock x:Name="ProfSummary" Visibility="Collapsed"/>
 
                                 <!-- ============ 1 The look -->
@@ -3111,7 +3110,7 @@
                                                         <TextBox x:Name="TplName" Style="{StaticResource FieldBox}" Tag="E.g. {name} or nightfall {n}" TextChanged="TplField_Changed"
                                                                  ToolTip="{}{name} = the account's current Steam name. {n} = 1, 2, 3… in the list. Up to 32 characters. To show { or }, type {{ or }}. There is no {login} tag: showing a username on a public profile makes the account easier to steal."/>
                                                     </DockPanel>
-                                                    <!-- QA 28 Nov (Q16): from the field's left edge (the label's 112 + 10), not 16 px before it; two lines rather than cut -->
+                                                    <!-- From the field's left edge (the label's 112 + 10), not 16 px before it; two lines rather than cut -->
                                                     <TextBlock Text="{}{name} = current name, {n} = 1, 2, 3…" FontSize="12" Foreground="{StaticResource Faint}" Margin="122,-2,0,6" TextWrapping="Wrap"/>
                                                     <DockPanel Style="{StaticResource TplRow}">
                                                         <TextBlock Text="Real name" Style="{StaticResource TplLabel}"/>
@@ -3134,7 +3133,7 @@
                                                 </StackPanel>
 
                                                 <StackPanel Grid.Column="2">
-                                                    <!-- 26 nov. (critics): Picture and Privacy in one style, 13 px Muted -->
+                                                    <!-- Picture and Privacy in one style, 13 px Muted -->
                                                     <TextBlock Text="Picture" FontSize="13" Foreground="{StaticResource Muted}" MinHeight="20" Margin="0,0,0,6"/>
                                                     <Grid Width="96" Height="96" Margin="0,2,0,0" HorizontalAlignment="Left">
                                                         <Border Background="{StaticResource Lift}" CornerRadius="10">
@@ -3291,7 +3290,7 @@
                                                                     <Style TargetType="TextBlock">
                                                                         <Setter Property="Foreground" Value="{Binding SessionBrush}"/>
                                                                         <Style.Triggers>
-                                                                            <!-- App v4: a picked account without a sign-in is something to do (amber, like Sign in first in step 3) -->
+                                                                            <!-- A picked account without a sign-in is something to do (amber, like Sign in first in step 3) -->
                                                                             <MultiDataTrigger>
                                                                                 <MultiDataTrigger.Conditions>
                                                                                     <Condition Binding="{Binding SignedIn}" Value="False"/>
@@ -3503,7 +3502,7 @@
                                                 <TextBlock x:Name="ProfApplyNote" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextAlignment="Right" TextWrapping="Wrap" Margin="16,0,12,0"/>
                                             </DockPanel>
                                         </Border>
-                                        <!-- The quiet row: Restore originals, Sign out of all, Make the others look like (App v3's second way to apply);
+                                        <!-- The quiet row: Restore originals, Sign out of all, Make the others look like (a second way to apply);
                                              the one option that can't be undone on the right, and it unticks itself after every Apply -->
                                         <DockPanel Margin="0,10,0,0">
                                             <CheckBox x:Name="ProfClearNames" DockPanel.Dock="Right" Style="{StaticResource Check}" Content="Also clear name history (can't undo)" Foreground="{StaticResource Warn}" Click="ProfField_Click"
@@ -3529,7 +3528,7 @@
                     </Grid>
 
                     <!-- ======================================== Page: Log -->
-                    <!-- Log (26 Nov, App v3 design, p7): the title and "3 entries · no warnings or errors" on the left, the search and
+                    <!-- Log: the title and "3 entries · no warnings or errors" on the left, the search and
                          the filters in a capsule on the right; the entries as rows of time | mark | text with a thin line under each; the
                          five actions under a line at the bottom, Save bug report the filled one, Clear screen a plain word on the right -->
                     <Grid x:Name="PageLog" Grid.Row="1" Margin="24,16,24,18" Visibility="Collapsed" local:Look.Round="True" TextElement.FontSize="13"
@@ -3680,7 +3679,7 @@
                     </Grid>
 
                     <!-- ======================================== Page: Settings -->
-                    <!-- Settings (26 Nov, App v3 design, p8; groups and options as in docs/DESIGN.md > App layout): the twelve groups
+                    <!-- Settings (groups and options as in docs/DESIGN.md > App layout): the twelve groups
                          listed on the left (a click scrolls to the group, the list follows the scroll), the groups one under the other on the
                          right, at most 900 px wide; on a wide window the list and the groups sit together in the middle (SettingsPad). Each option is a row under a thin line: the name and its line in Faint on the left, the
                          switch (32 x 18) or the field on the right. The page's styles below keep the keys the code and the tests use
@@ -3846,7 +3845,7 @@
                                     </Setter.Value>
                                 </Setter>
                             </Style>
-                            <!-- 27 Nov, Find a setting: a result is the setting's name (12.5 px Text) over its group (11.5 px Muted), 10 px in,
+                            <!-- Find a setting: a result is the setting's name (12.5 px Text) over its group (11.5 px Muted), 10 px in,
                                  rounded 6, Surface under the pointer, like the list of groups it takes the place of -->
                             <Style x:Key="SetFoundItem" TargetType="Button">
                                 <Setter Property="Foreground" Value="{StaticResource Text}"/>
@@ -3880,14 +3879,14 @@
                                 <Setter Property="Margin" Value="0,0,0,1"/>
                                 <Setter Property="Cursor" Value="Hand"/>
                                 <Setter Property="GroupName" Value="setnav"/>
-                                <!-- QA 28 Nov (Q15): a name cut to "..." (Russian's "Новый IP + следующий аккаунт") shows whole in its tip -->
+                                <!-- A name cut to "..." (Russian's "Новый IP + следующий аккаунт") shows whole in its tip -->
                                 <Setter Property="local:Look.TrimTip" Value="True"/>
                                 <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="RadioButton">
                                             <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="10,0,6,0">
-                                                <!-- 27 Nov: a long name ends in "..." (Russian's "Горячие клавиши и звук" was cut through a letter) -->
+                                                <!-- A long name ends in "..." (Russian's "Горячие клавиши и звук" was cut through a letter) -->
                                                 <ContentPresenter VerticalAlignment="Center">
                                                     <ContentPresenter.Resources>
                                                         <Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
@@ -3914,13 +3913,13 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
-                        <!-- the title, "12 groups" and the list of groups; Remove the app in red. 27 Nov: it scrolls when the window is
+                        <!-- the title, "12 groups" and the list of groups; Remove the app in red. It scrolls when the window is
                              short (1080p at 200 % leaves 516 px, and Remove the app went under the status bar) -->
                         <ScrollViewer x:Name="SetSide" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Margin="24,16,12,16">
                             <TextBlock Text="Settings" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
                             <TextBlock x:Name="SetCount" FontSize="12.5" LineHeight="17.5" Foreground="{StaticResource Muted}" Margin="0,3,0,0"/>
-                            <!-- 27 Nov: Find a setting (Ctrl+F on this page). While it has text, the results take the list's place -->
+                            <!-- Find a setting (Ctrl+F on this page). While it has text, the results take the list's place -->
                             <TextBox x:Name="SetFind" Style="{StaticResource FieldBox}" Tag="Find a setting" Margin="0,14,0,0" AutomationProperties.Name="Find a setting"
                                      TextChanged="SetFind_Changed" PreviewKeyDown="SetFind_Key" ToolTip="Words from a setting's name or what it does: sound, startup, tray, update, language…"/>
                             <StackPanel x:Name="SetFound" Margin="0,10,0,0" Visibility="Collapsed"/>
@@ -4279,7 +4278,7 @@
                                             </StackPanel>
                                         </CheckBox>
                                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                            <!-- G2 (28 Nov.): the next report as it would go out, read only, from the same code that makes it (Telemetry.NextSends) -->
+                                            <!-- The next report as it would go out, read only, from the same code that makes it (Telemetry.NextSends) -->
                                             <Button x:Name="StatsSeeBtn" Click="StatsSee_Click" Margin="0,0,8,0" HorizontalAlignment="Left" Content="See what is sent"
                                                     ToolTip="Shows the next report, the 5-minute signal and the setup report exactly as they would go out now, and when the last report went. Only shows: nothing is sent from here. Under them, every service the app contacts."/>
                                             <Button Click="DeleteStats_Click" Margin="0,0,8,0" HorizontalAlignment="Left" Content="Delete my stats"
@@ -4295,7 +4294,7 @@
                                                      Background="{StaticResource Field}" Foreground="{StaticResource Text}" BorderBrush="{StaticResource Line}" BorderThickness="1"
                                                      Padding="10,8" Height="320" TextWrapping="NoWrap" AcceptsReturn="True"
                                                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="What is sent"/>
-                                            <!-- Plan V (28 Nov): under what is sent, where: every service the app itself talks to, what for, and on or off with
+                                            <!-- Under what is sent, where: every service the app itself talks to, what for, and on or off with
                                                  the settings now (Core/Contacts.cs). In this panel so the group keeps its 7 things to click (DESIGN.md) -->
                                             <TextBlock Text="What the app contacts" FontWeight="SemiBold" Margin="0,16,0,2"/>
                                             <TextBlock Style="{StaticResource OptSub}" TextWrapping="Wrap" Margin="0,0,0,8"
@@ -4305,7 +4304,7 @@
                                     </StackPanel>
                                 </HeaderedContentControl>
 
-                                <!-- Package F (28 Nov, the owner picked A): a part of the app on or off. Off, its pages leave the sidebar and nothing
+                                <!-- A part of the app on or off. Off, its pages leave the sidebar and nothing
                                      of it runs in the background (MainWindow.Parts.cs). Regions has no switch -->
                                 <HeaderedContentControl Style="{StaticResource Group}" Header="Pages">
                                     <StackPanel>
@@ -4375,7 +4374,7 @@
                                                 <TextBlock Text="Once a day at most. Nothing installs without your OK and a matching SHA-256." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
-                                        <!-- 1.1.0 (package U): the daily check asks our server, which counts it per day and channel. Off: GitHub, uncounted -->
+                                        <!-- The daily check asks our server, which counts it per day and channel. Off: GitHub, uncounted -->
                                         <CheckBox x:Name="CountUpdatesBox" Style="{StaticResource Switch}" Click="CountUpdates_Click" ToolTipService.ShowOnDisabled="True"
                                                   ToolTip="The update check asks our server for the latest version once a day, at most. We count those requests per day and channel, keep no IP and no ID, and you can turn the count off here or the whole check off. Off: the check asks GitHub. Once a week, and when you check by hand, it asks GitHub anyway.">
                                             <StackPanel>
@@ -4390,11 +4389,11 @@
                                                 <TextBlock Text="New versions before they are fully tested. Off: only stable versions." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
-                                        <!-- 10 Nov: the first-run tour, again -->
+                                        <!-- the first-run tour, again -->
                                         <Border Style="{StaticResource SetRow}">
                                             <Button Click="TourAgain_Click" Margin="0" HorizontalAlignment="Left" Content="{x:Static local:Texts.TourAgain}" ToolTip="{x:Static local:Texts.TourAgainTip}"/>
                                         </Border>
-                                        <!-- 27 Nov (the owner): no "Formerly CS2 IP Changer" line any more. The old name stays only where
+                                        <!-- No "Formerly CS2 IP Changer" line. The old name stays only where
                                              people don't read it (the site's JSON-LD alternateName and llms.txt, for search and AIs) and
                                              where it is really the name on the PC (the exe, the folder, the task) -->
                                     </StackPanel>
@@ -4402,7 +4401,7 @@
 
                                 <HeaderedContentControl Style="{StaticResource Group}" Header="Maintenance">
                                     <StackPanel>
-                                        <!-- 29 Nov (the owner: the only way to force an update was turning on Get test versions): a check by hand on
+                                        <!-- A check by hand (before, the only way to force an update was turning on Get test versions) on
                                              the channel set in App, right above, and what the last check found under it (MainWindow.Update.cs,
                                              ShowCheckNow). Here and not in App, which already has its 7 things -->
                                         <Border Style="{StaticResource SetRow}">
@@ -4440,8 +4439,8 @@
                         </ScrollViewer>
                     </Grid>
 
-                    <!-- Status line (26 Nov, App v3): the phone as Connection shows it, the mobile data, and the quick switch's hotkey.
-                         Only bindings to what the app already shows (Connection > Phone, Settings > Hotkeys and sounds). Package F: all of it
+                    <!-- Status line: the phone as Connection shows it, the mobile data, and the quick switch's hotkey.
+                         Only bindings to what the app already shows (Connection > Phone, Settings > Hotkeys and sounds). All of it
                          is the phone's, so the line leaves with the phone part off -->
                     <Border x:Name="StatusLine" Grid.Row="2" Height="28" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="24,0">
                         <DockPanel VerticalAlignment="Center" LastChildFill="True">
@@ -4451,9 +4450,9 @@
                                     <TextBlock Text="{Binding Text, ElementName=HotkeySwitchBox}" FontFamily="{StaticResource Mono}" FontSize="11.5" Foreground="{StaticResource Muted}"/>
                                 </Border>
                             </StackPanel>
-                            <!-- 27 Nov: a DockPanel, not a horizontal StackPanel (that gave the text endless room, so a narrow window cut
+                            <!-- A DockPanel, not a horizontal StackPanel (that gave the text endless room, so a narrow window cut
                                  the mobile data line in the middle of a word instead of ending it in "...") -->
-                            <!-- QA 28 Nov (Q14): the phone's line takes all the room there is (it was held to 440 px, so it was cut the same at
+                            <!-- The phone's line takes all the room there is (it was held to 440 px, so it was cut the same at
                                  2560 px): the panel is as wide as its content, the mobile data docked after the line, and only the line ends in "..." -->
                             <DockPanel x:Name="StatusLeft" LastChildFill="True" ClipToBounds="True" HorizontalAlignment="Left">
                                 <local:StatusMark DockPanel.Dock="Left" Brush="{Binding Fill, ElementName=PhoneDot}"/>
@@ -4489,8 +4488,8 @@
                 </Grid>
             </Grid>
 
-            <!-- the 2 px line at the top of the window, over the sidebar and the top bar, in its full colours (at 42 % until 26 Nov at
-                 night: the owner saw it half faded; with every other gradient gone it is the brand's one mark) -->
+            <!-- the 2 px line at the top of the window, over the sidebar and the top bar, in its full colours (at 42 % it looked
+                 half faded; with every other gradient gone it is the brand's one mark) -->
             <Border Grid.RowSpan="2" Height="2" VerticalAlignment="Top" Background="{StaticResource TopLine}" IsHitTestVisible="False"/>
 
             <!-- Dialog -->
@@ -4500,7 +4499,7 @@
                     <HeaderedContentControl.Header>
                         <TextBlock Text="Phone setup" Style="{StaticResource DialogTitle}"/>
                     </HeaderedContentControl.Header>
-                    <!-- 27 Nov (Codex C18): Close stays at the bottom and the steps and the drawn guide scroll, so at 1080p and 200 % the
+                    <!-- Close stays at the bottom and the steps and the drawn guide scroll, so at 1080p and 200 % the
                          panel never runs past the window -->
                     <DockPanel LastChildFill="True">
                         <TextBlock x:Name="SetupSummary" DockPanel.Dock="Top" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
@@ -4511,7 +4510,7 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="SetupFoot" Style="{StaticResource OptSub}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                            <!-- 24 Nov: ready with protection off ends on Turn on protection, with Close next to it (SetupEnd) -->
+                            <!-- Ready with protection off ends on Turn on protection, with Close next to it (SetupEnd) -->
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                                 <Button x:Name="SetupCloseBtn" Content="Close" Click="SetupClose_Click" Margin="0"/>
                                 <Button x:Name="SetupTurnOnBtn" Style="{StaticResource Primary}" Content="Turn on protection" Click="SetupTurnOn_Click" Margin="6,0,0,0" Visibility="Collapsed"/>
@@ -4537,12 +4536,12 @@
                                             <StackPanel Grid.Column="2" Margin="0,0,10,0" VerticalAlignment="Top">
                                                 <TextBlock Text="{Binding Detail}" Foreground="{Binding DetailBrush}" FontSize="12" TextWrapping="Wrap"
                                                            Visibility="{Binding DetailVisibility}"/>
-                                                <!-- 10 Nov: the phone tool's download, in the row -->
+                                                <!-- the phone tool's download, in the row -->
                                                 <ProgressBar Margin="0,6,0,0" Height="2" Maximum="100" Value="{Binding PercentValue, Mode=OneWay}" Visibility="{Binding PercentVisibility}"/>
                                             </StackPanel>
                                             <Button Grid.Column="3" Style="{StaticResource Primary}" Content="{Binding Action}" Click="SetupAction_Click" Margin="0" MinWidth="86" VerticalAlignment="Top"
                                                     Visibility="{Binding HasMainAction, Converter={StaticResource Vis}}" IsEnabled="{Binding Idle}"/>
-                                            <!-- 24 Nov: a second way (Use the hotspot on the cable row) is a grey button, so the cable stays the one to follow -->
+                                            <!-- A second way (Use the hotspot on the cable row) is a grey button, so the cable stays the one to follow -->
                                             <Button Grid.Column="3" Content="{Binding Action}" Click="SetupAction_Click" Margin="0" MinWidth="86" VerticalAlignment="Top"
                                                     Visibility="{Binding HasQuietAction, Converter={StaticResource Vis}}"/>
                                         </Grid>
@@ -4550,14 +4549,14 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <!-- 10 Nov: USB debugging drawn step by step for the phone's brand (Texts.Guides, built in PhoneGuide.cs) -->
+                        <!-- USB debugging drawn step by step for the phone's brand (Texts.Guides, built in PhoneGuide.cs) -->
                         <ContentControl x:Name="SetupGuide" Margin="0,12,0,0" Focusable="False" Visibility="Collapsed"/>
                         </StackPanel>
                         </ScrollViewer>
                     </DockPanel>
                 </HeaderedContentControl>
             </Grid>
-            <!-- 24 Nov: the first start's two doors (MainWindow.Start.cs). 46 of 57 never plugged a phone in and Regions is the most used
+            <!-- The first start's two doors (MainWindow.Start.cs). 46 of 57 never plugged a phone in and Regions is the most used
                  page, so the start asks before pushing anyone to the phone. Each door draws the page it opens; the tour is behind Show me around -->
             <Grid x:Name="StartPane" Grid.Row="1" Margin="0,40,0,0" Background="#B0000000" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle" local:Look.Round="True">
                 <HeaderedContentControl Style="{StaticResource DialogGroup}" Width="640" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="18,12,18,16">
@@ -4648,7 +4647,7 @@
                                 </Grid>
                             </Button>
                         </Grid>
-                        <!-- QA 28 Nov (Q24): the buttons' row first and the ticks under it, so Choose what shows opens downwards, below
+                        <!-- The buttons' row first and the ticks under it, so Choose what shows opens downwards, below
                              itself, instead of above its own button -->
                         <DockPanel Margin="0,16,0,0" LastChildFill="False">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -4660,7 +4659,7 @@
                                 <TextBlock><Run Text="Choose what shows"/><Run x:Name="DoorChooseChev" Text="  &#xE70D;" FontFamily="{StaticResource Icons}" FontSize="10"/></TextBlock>
                             </Button>
                         </DockPanel>
-                        <!-- Package F (28 Nov, the owner picked A): Choose what shows opens the pages' ticks under the doors. The door still
+                        <!-- Choose what shows opens the pages' ticks under the doors. The door still
                              decides the phone; the ticks decide Accounts, Configs and Profiles (MainWindow.Parts.cs, DoorParts) -->
                         <Border x:Name="DoorTicksPane" Margin="0,16,0,0" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,12,0,0" Visibility="Collapsed">
                             <StackPanel>
@@ -4678,7 +4677,7 @@
                     </StackPanel>
                 </HeaderedContentControl>
             </Grid>
-            <!-- Below the top bar (4 nov.): its Cancel stops the command that asked, so the question never hides the way out -->
+            <!-- Below the top bar: its Cancel stops the command that asked, so the question never hides the way out -->
             <Grid x:Name="Dialog" Grid.Row="1" Margin="0,40,0,0" Background="#B0000000" Visibility="Collapsed" local:Look.Round="True" MouseLeftButtonDown="DialogBackdrop_MouseDown">
                 <Grid Width="480" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <HeaderedContentControl Style="{StaticResource DialogGroup}" Padding="18,12,18,16">
@@ -4705,13 +4704,13 @@
                         Margin="0,10,8,0" Click="DialogClose_Click" ToolTip="Close without choosing (Esc)" AutomationProperties.Name="Close"/>
                 </Grid>
             </Grid>
-            <!-- 10 Nov: the first-run tour (MainWindow.Tour.cs, texts in Texts.Tour). The shade has a hole over the real control it points at -->
+            <!-- The first-run tour (MainWindow.Tour.cs, texts in Texts.Tour). The shade has a hole over the real control it points at -->
             <Grid x:Name="TourPane" Grid.Row="1" Visibility="Collapsed" Background="Transparent" local:Look.Round="True">
                 <Path x:Name="TourShade" Fill="#B0000000"/>
                 <Rectangle x:Name="TourRing" Stroke="{StaticResource Accent}" StrokeThickness="1" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"/>
                 <Canvas>
                     <HeaderedContentControl x:Name="TourBox" Style="{StaticResource DialogGroup}" Width="360" Padding="16,12,16,14">
-                        <!-- 24 Nov: "5 of 5" sits in the title, and the buttons go to a second line when a language doesn't fit them in 360 px
+                        <!-- "5 of 5" sits in the title, and the buttons go to a second line when a language doesn't fit them in 360 px
                              (ru, es and pt-BR pushed the count out and cut the last button) -->
                         <HeaderedContentControl.Header>
                             <TextBlock Style="{StaticResource DialogTitle}"><Run x:Name="TourTitle"/><Run Text="   "/><Run x:Name="TourCount" Foreground="{StaticResource Faint}" FontFamily="{StaticResource Mono}"/></TextBlock>

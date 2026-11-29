@@ -1,4 +1,4 @@
-// 26 nov. 2026: os testes da auditoria do site (S1, S5, S7). Correm sobre cópias em pastas temporárias.
+// Testes do site: versão estável traduzida, quadrados do VirusTotal, menu do telemóvel. Correm sobre cópias em pastas temporárias.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, cpSync, mkdtempSync, readdirSync, existsSync } from 'node:fs';
@@ -18,7 +18,7 @@ function copySite() {
   return dir;
 }
 
-test('S1: uma versão estável (v1.0.0) não deixa textos por traduzir', () => {
+test('Estável: uma versão estável (v1.0.0) não deixa textos por traduzir', () => {
   const dir = copySite();
   const rel = JSON.parse(readFileSync(join(dir, 'site/release.json'), 'utf8'));
   Object.assign(rel, { tag: 'v1.0.0', version: '1.0.0', published: '2026-11-27' });
@@ -30,7 +30,7 @@ test('S1: uma versão estável (v1.0.0) não deixa textos por traduzir', () => {
   assert.deepEqual(keys, [], 'por traduzir depois de --release v1.0.0:\n' + keys.join('\n'));
 });
 
-test('S5: os quadrados do VirusTotal leem o número em todas as línguas', () => {
+test('VirusTotal: os quadrados do VirusTotal leem o número em todas as línguas', () => {
   const src = readFileSync(join(SITE, 'assets/js/readout.js'), 'utf8');
   assert.match(src, /vn\.textContent\.match\(\/\\d\+\/g\)/, 'readout.js lê os dois números do texto, em qualquer ordem');
   const { virustotal: vt } = JSON.parse(readFileSync(join(SITE, 'release.json'), 'utf8'));
@@ -44,9 +44,9 @@ test('S5: os quadrados do VirusTotal leem o número em todas as línguas', () =>
   }
 });
 
-// S6 (the site says beta next to a stable version) is left for the release: whether 1.0.0 leaves the beta is the owner's call.
+// A stable version that the site still calls beta is checked in tools/site-estavel.test.mjs.
 
-test('S7: o menu do telemóvel só procura na página as ligações #id (as das línguas não são seletores)', () => {
+test('Menu: o menu do telemóvel só procura na página as ligações #id (as das línguas não são seletores)', () => {
   const src = readFileSync(join(SITE, 'assets/js/site-navigation.js'), 'utf8');
   assert.doesNotMatch(src, /document\.querySelector\(link\.getAttribute\('href'\)\)/);
   assert.match(src, /href\.charAt\(0\) === '#' \? document\.getElementById\(href\.slice\(1\)\) : null/);

@@ -18,7 +18,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// What Delete log files says (audit 29 Nov., S5): a file still there is named, never "deleted", and clicking again tries again.
+    /// What Delete log files says: a file still there is named, never "deleted", and clicking again tries again.
     /// </summary>
     public static (string Text, bool Ok) DeleteLogsResult(int deleted, IReadOnlyCollection<string> left) =>
         left.Count > 0 ? (Loc.F("Couldn't delete {0}. Close any program that has it open, then click Delete log files again.", string.Join(", ", left)), false)
@@ -39,7 +39,7 @@ public partial class MainWindow
             var json = JsonSerializer.Serialize(copy, new JsonSerializerOptions { WriteIndented = true });
             var steamDir = Steam.InstallDir();
             var console = Cs2ConsoleLog();
-            var hide = HomeIpsToHide();   // C4: also a home IP from before a change this session (the Log's lines have it)
+            var hide = HomeIpsToHide();   // also a home IP from before a change this session (the Log's lines have it)
             var personal = PersonalWords().Where(w => w != _homeInfo?.Country && w != _egressInfo?.Country).ToList();   // the country helps a bug report
             var path = await Task.Run(() => Report.Export(now, json, steamDir, console, hide, personal: personal));
             Log.Ok("Bug report saved: " + path);
@@ -51,7 +51,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Log > Report a problem (4 nov.): a new GitHub issue in the browser, with the app and Windows versions and the mode filled in.
+    /// Log > Report a problem: a new GitHub issue in the browser, with the app and Windows versions and the mode filled in.
     /// Nothing else goes in the link (no IPs, names, servers or log), and nothing is sent until you press Submit on GitHub.
     /// </summary>
     public static string IssueUrl(string app, string windows, string mode)

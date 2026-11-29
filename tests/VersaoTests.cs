@@ -2,7 +2,7 @@ using System.IO;
 using System.Text.RegularExpressions;
 using SRT.Core;
 
-// 6 nov.: a numeração das versões. O csproj nunca fica atrás do CHANGELOG, a versão que o CHANGELOG já dá como lançada tem as suas
+// A numeração das versões. O csproj nunca fica atrás do CHANGELOG, a versão que o CHANGELOG já dá como lançada tem as suas
 // notas (docs/release-<versão>.md, que o Release workflow publica), e as notas não existem para versões que o CHANGELOG não tem.
 static class VersaoTests
 {

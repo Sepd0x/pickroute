@@ -1,4 +1,4 @@
-// Dados reais do dashboard v4 (4 nov. 2026): /api/summary, /api/live, /api/github e /api/brief, atrás do mesmo Access que a
+// Dados reais do dashboard v4: /api/summary, /api/live, /api/github e /api/brief, atrás do mesmo Access que a
 // página. Sem dados de exemplo. ?dev=1 mostra só os teus PCs. O brief (a saúde dos dados, os KPIs do Hoje e as regras) é o mesmo
 // JSON que o agente lê: a página mostra o que ele diz, não faz contas à parte.
 'use strict';

@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.1.1",
- "ui": "21440d8222ebe8850af5ef432fd1b6190f07252d053d70d43c6e669f422ab6ac",
+ "ui": "703bc30917fa98258aa430ff842f13451506383eac44406494d9c7242f9a4052",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",

@@ -1,4 +1,4 @@
-// Security audit of 6 Nov. 2026 (publish/seguranca-2026-11-06/RELATORIO.md, W1, W2, W3, W5): per-IP limits, the share of the day for
+// Security: per-IP limits, the share of the day for
 // installs new today, and the caps on what one report may add. No network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,7 +22,7 @@ function fakeLimiter(max) {
   return { keys, async limit({ key }) { keys.push(key); const n = (seen.get(key) || 0) + 1; seen.set(key, n); return { success: n <= max }; } };
 }
 
-test('W1: past the per-IP limit the app routes answer 429, and other IPs still get through', async () => {
+test('per-IP limit: past the per-IP limit the app routes answer 429, and other IPs still get through', async () => {
   const DB = fakeD1();
   const RL_APP = fakeLimiter(2);
   const env = { DB, RL_APP };
@@ -36,7 +36,7 @@ test('W1: past the per-IP limit the app routes answer 429, and other IPs still g
   assert.equal((await ingest.fetch(req('/v1', report({ id: ID(5) }), { ip: '198.51.100.7' }), env)).status, 204);
 });
 
-test('W1: the IP never reaches the limiter, the database or the response; only a hash of it is the key', async () => {
+test('per-IP limit: the IP never reaches the limiter, the database or the response; only a hash of it is the key', async () => {
   const DB = fakeD1();
   const RL_APP = fakeLimiter(100);
   await ingest.fetch(req('/v1', report(), { ip: '203.0.113.77' }), { DB, RL_APP });
@@ -47,7 +47,7 @@ test('W1: the IP never reaches the limiter, the database or the response; only a
   assert.ok(!dump.includes('203.0.113.77') && !dump.includes(RL_APP.keys[0]));
 });
 
-test('W1: without the binding, or when it fails, nothing is refused (fail open)', async () => {
+test('per-IP limit: without the binding, or when it fails, nothing is refused (fail open)', async () => {
   const r = req('/v1', report());
   assert.equal(await ipAllowed(r, undefined), true);
   assert.equal(await ipAllowed(r, { limit: async () => { throw new Error('down'); } }), true);
@@ -55,7 +55,7 @@ test('W1: without the binding, or when it fails, nothing is refused (fail open)'
   assert.equal(await ipAllowed(r, fakeLimiter(0)), false);
 });
 
-test('W3: the website counter has its own per-IP limit, with the site CORS headers on the 429', async () => {
+test('per-IP limit: the website counter has its own per-IP limit, with the site CORS headers on the 429', async () => {
   const DB = fakeD1();
   const RL_SITE = fakeLimiter(1);
   const hit = () => {
@@ -69,7 +69,7 @@ test('W3: the website counter has its own per-IP limit, with the site CORS heade
   assert.equal(second.headers.get('access-control-allow-origin'), SITE_ORIGIN);
 });
 
-test('W1: installs new today stop at NEW_ROWS; an install seen before today still reports', async () => {
+test('new installs share: installs new today stop at NEW_ROWS; an install seen before today still reports', async () => {
   const DB = fakeD1();
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   DB.raw.prepare("INSERT INTO pings (day, ts, id, app, minutes, dev) VALUES (?, ?, ?, '0.1.0-beta.10', 5, 0)").run(yesterday, Date.now() - 86400000, ID(9));
@@ -83,14 +83,14 @@ test('W1: installs new today stop at NEW_ROWS; an install seen before today stil
   assert.ok(NEW_ROWS < DAILY_ROWS, 'returning installs always keep a part of the day');
 });
 
-test('W1: the database trigger holds NEW_ROWS too (two requests reading the same number)', async () => {
+test('new installs share: the database trigger holds NEW_ROWS too (two requests reading the same number)', async () => {
   const DB = fakeD1();
   await ingest.fetch(req('/v1', report({ id: ID(1) })), { DB });
   assert.equal(DB.raw.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'budget_new_%'").get().n, 2);
   assert.throws(() => DB.raw.prepare('UPDATE budget SET rows = ? WHERE day = ?').run(NEW_ROWS + 1, `${today()}:new`), /over budget/);
 });
 
-test('W2: one report adds at most MAX_COUNT to a counter, button or error, and MAX_HEAT to a heat cell', async () => {
+test('counter cap: one report adds at most MAX_COUNT to a counter, button or error, and MAX_HEAT to a heat cell', async () => {
   const DB = fakeD1();
   const body = report({ clicks: { ChangeIp_Click: 99999 }, counts: { ip_changed: 999999, servers: 4 }, errors: [{ type: 'IOException', at: 'Adb.Run', n: 99999 }],
     heat: [['servers', 'c', '3,4', 9999]] });

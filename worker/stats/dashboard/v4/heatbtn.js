@@ -1,4 +1,4 @@
-// 1.1.1 (29 nov. 2026, the owner: "the heat map marks the wrong place because the app grows, with accounts and in Settings"): where
+// 1.1.1 (a page grows with more accounts and in Settings, so a click kept as a height on the page landed on the wrong place): where
 // a button cell of the click map goes on the page capture. Only numbers and names, no HTML: app.js draws them; the Worker's tests
 // load this file as it is (worker/stats/test/mapa-calor.test.mjs).
 // - A button cell (heatBtn: [name, index, dx, dy, n]) is the app's click on the button with that Click handler, the index-th of them

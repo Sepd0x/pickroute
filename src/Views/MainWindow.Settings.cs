@@ -25,7 +25,7 @@ public partial class MainWindow
             ModeGame.IsChecked = _s.Mode != "all" && !_s.NoPhone && _s.GameMode;
             ModeAll.IsChecked = _s.Mode == "all";
             ModeHome.IsChecked = _s.NoPhone;
-            DefaultPortBox.Text = DefaultPortOf(_s.DefaultPort.ToString()).ToString();   // audit 29 Nov. (C2): a 70000 kept by 1.1.0 shows as the 27015 used
+            DefaultPortBox.Text = DefaultPortOf(_s.DefaultPort.ToString()).ToString();   // a 70000 kept by 1.1.0 shows as the 27015 used
             AutoQueryBox.IsChecked = _s.AutoQuery;
             MethodCombo.SelectedIndex = _s.ChangeMethod == "airplane" ? 1 : 0;
             OffSecondsBox.Text = _s.OffSeconds.ToString();
@@ -43,7 +43,7 @@ public partial class MainWindow
             CheckUpdatesBox.IsChecked = _s.CheckUpdates;
             CountUpdatesBox.IsChecked = _s.CountUpdateCheck == true;
             CountUpdatesBox.IsEnabled = _s.CheckUpdates;   // with no check there is nothing to count
-            ShowContacts();   // plan V: Settings > Privacy > What the app contacts, when it is open
+            ShowContacts();   // Settings > Privacy > What the app contacts, when it is open
             TestVersionsBox.IsChecked = _s.TestVersions;
             KeepOffBox.IsChecked = _s.KeepPcOffPhone;
             LockCs2Box.IsChecked = _s.LockCs2;
@@ -78,7 +78,7 @@ public partial class MainWindow
 
     /// <summary>
     /// Settings > Mobile data > Warn me after, when Settings fill in: the saved GB read as if typed (DataWarnGbOf), which the warning uses
-    /// from then on, and the box's text for exactly that value. Audit 29 Nov. (S2): a 0.04 kept by 1.1.0 showed "0" while the warning was on.
+    /// from then on, and the box's text for exactly that value. A 0.04 kept by 1.1.0 showed "0" while the warning was on.
     /// </summary>
     public static (double Gb, string Text) DataWarnOnOpen(double saved)
     {
@@ -184,7 +184,7 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ Steam Web API key: hidden unless you ask (never while Hide logins is on)
 
-    // 29 Nov. (the owner: "Show doesn't work"): while usernames are hidden the button was greyed out and a click did nothing, with the
+    // Show looked broken: while usernames are hidden the button was greyed out and a click did nothing, with the
     // reason only in its tooltip. It stays clickable now and the click says why the key stays hidden.
     void ApiKeyShow_Click(object sender, RoutedEventArgs e)
     {
@@ -195,7 +195,7 @@ public partial class MainWindow
     void ShowApiKey(bool show)
     {
         show &= !HideLogins;
-        // The two boxes always hold the same key; only one is on screen, and it has the key as last typed. Audit 29 Nov. (S6): hiding
+        // The two boxes always hold the same key; only one is on screen, and it has the key as last typed. Hiding
         // the box already hidden (Hide usernames turned on) copied the old key of the other box over the one just typed.
         var key = ApiKeyPwd.Visibility == Visibility.Visible ? ApiKeyPwd.Password : ApiKeyBox.Text;
         if (ApiKeyBox.Text != key) ApiKeyBox.Text = key;
@@ -217,7 +217,7 @@ public partial class MainWindow
         Dispatcher.BeginInvoke(() => SettingsGo(SetGroups.Children.IndexOf(SwitchGroup)), DispatcherPriority.Loaded);
     }
 
-    // ------------------------------------------------------------ Settings' list of groups (26 Nov, App v3): a click scrolls to the group,
+    // ------------------------------------------------------------ Settings' list of groups: a click scrolls to the group,
     // the scroll picks the group in the list. The list and the groups are in the same order (SetNav, SetGroups).
 
     double? _setNavTarget;
@@ -228,8 +228,8 @@ public partial class MainWindow
     void SetNav_Click(object sender, RoutedEventArgs e) => SettingsGo(SetNav.Children.IndexOf((UIElement)sender));
 
     /// <summary>
-    /// The space on each side of Settings' list and groups on a wide window (27 nov., the owner: "at some sizes things sit on the
-    /// left and the right stays empty"): the list (196) and the groups (900 + 52 of margins) sit together in the middle; the
+    /// The space on each side of Settings' list and groups on a wide window (at some sizes things sat on the
+    /// left and the right stayed empty): the list (196) and the groups (900 + 52 of margins) sit together in the middle; the
     /// scroll bar stays at the window's edge. 0 while they fill the page.
     /// </summary>
     public static double SettingsPad(double pageWidth) => Math.Max(0, Math.Floor((pageWidth - 196 - 952) / 2));
@@ -268,7 +268,7 @@ public partial class MainWindow
 
     /// <summary>
     /// The group picked on the left for a scroll at <paramref name="at"/>: the last one whose title is above a reading line 40 px
-    /// from the top. 27 nov. (the owner: "scroll to the end and the left stays the same"): the last groups never reach the top, so
+    /// from the top. Scrolled to the end, the left stayed the same: the last groups never reach the top, so
     /// Privacy stayed picked with App, Maintenance and Remove on screen. In the last screen of scroll the line slides down to the
     /// bottom of the view, so each of them gets its turn and the end picks the last one.
     /// </summary>
@@ -357,7 +357,7 @@ public partial class MainWindow
         return psi;
     }
 
-    // Audit 29 Nov. (S3): both clicks say when nothing opened, instead of looking dead
+    // Both clicks say when nothing opened, instead of looking dead
     void OpenData_Click(object sender, RoutedEventArgs e)
     {
         if (ShellLaunch.OpenAsUser(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"\"{Paths.Data}\"", null) is string why)   // not as admin

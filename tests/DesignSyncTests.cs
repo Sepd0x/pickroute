@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-// Sistema de design (5 nov.): a app, o site, a dashboard e o README contam a mesma história. Falha quando:
+// Sistema de design: a app, o site, a dashboard e o README contam a mesma história. Falha quando:
 // 1. as cores (tokens --t-…) de um ficheiro web não são as do src/Theme.xaml, um nome partilhado deixa de apontar para o seu
 //    token, ou uma cor partilhada aparece escrita à mão (node tools/design-tokens.mjs);
 // 2. as capturas da app no site, no README e na dashboard são de outra versão ou de outro XAML, ou foram trocadas sem o
@@ -117,7 +117,9 @@ static class DesignSyncTests
         var uiFiles = new[] { "src", "src/Views" }.SelectMany(d => Directory.GetFiles(Path_(d), "*.xaml").Select(p => d + "/" + Path.GetFileName(p)))
             .OrderBy(x => x, StringComparer.Ordinal).ToList();
         check("Capturas: o manifesto conta os mesmos XAML", man.GetProperty("uiFiles").EnumerateArray().Select(e => e.GetString()).SequenceEqual(uiFiles), string.Join(", ", uiFiles));
-        var fp = Sha(Encoding.UTF8.GetBytes(string.Concat(uiFiles.Select(f => $"{f}\n{Txt(f)}\n"))));
+        // Sem os <!-- comentários -->, como o uiFingerprint do tools/shots.mjs: um comentário não muda o que a captura mostra
+        var fp = Sha(Encoding.UTF8.GetBytes(string.Concat(uiFiles.Select(f => $"{f}\n{Regex.Replace(Txt(f), @"<!--[\s\S]*?-->", "")}\n"))));
+        check("Capturas: a impressão da UI ignora os comentários do XAML, como o shots.mjs", shotsMjs.Contains("text.replace(/<!--[\\s\\S]*?-->/g, '')"), "");
         check("Capturas: a UI da app não mudou depois das capturas", man.GetProperty("ui").GetString() == fp, man.GetProperty("ui").GetString() == fp ? "" : "um XAML mudou: refaz as capturas" + redo);
 
         var scale = man.GetProperty("scale").GetInt32();
@@ -150,11 +152,11 @@ static class DesignSyncTests
             foreach (Match m in Regex.Matches(Txt(md), @"(?:docs/)?assets/shots/([a-z0-9-]+\.(?:png|webp))")) shown.Add("docs/assets/shots/" + m.Groups[1].Value);
         var outside = shown.Distinct().Where(f => !listed.ContainsKey(f)).ToList();
         check("Capturas: as do site, do README e da dashboard estão todas no manifesto", outside.Count == 0, string.Join(", ", outside) + (outside.Count > 0 ? redo : ""));
-        // 27 nov.: a home mostra-as pelos nomes que dizem o que são (tools/shot-names.mjs), para a pesquisa de imagens e as AIs
+        // a home mostra-as pelos nomes que dizem o que são (tools/shot-names.mjs), para a pesquisa de imagens e as respostas de AI
         check("Capturas: o site mostra as de 2x no tamanho de 1x", Regex.Matches(Txt("site/index.html"), @"<img src=""img/pickroute-(cs2-mobile-data-hide-ip|cs2-community-servers|steam-account-switcher|cs2-server-picker-regions|copy-cs2-config|steam-profile-editor)\.png""[^>]*width=""1240"" height=""800""").Count == 6, "");
 
         // o cartão social (og:image) mostra o Status de agora: sem Chrome o shots.mjs deixava o antigo e o manifesto dava-o como atual.
-        // Um manifesto de antes deste registo (6 nov.) ainda não o tem: passa até à próxima corrida do shots.mjs.
+        // Um manifesto de antes deste registo ainda não o tem: passa até à próxima corrida do shots.mjs.
         var social = man.TryGetProperty("social", out var so) && so.TryGetProperty("from", out var sf) ? sf.GetString() : "sem registo";
         var sOk = social == "sem registo" || social == listed.GetValueOrDefault("docs/assets/src/social-preview-status.png");
         check("Capturas: o cartão social mostra o Status de agora", sOk, sOk ? (social == "sem registo" ? social : "") : "corre docs/assets/src/render.cmd e depois node tools/shots.mjs --social");
@@ -166,17 +168,17 @@ static class DesignSyncTests
         check("Capturas: os posters 3D mostram a Connection de agora", rOk, rOk ? "" : "refaz os posters e os stills com node tools/site-renders.mjs (docs/DESIGN.md)");
         var rNames = Regex.Matches(Regex.Match(shotsMjs, @"export const RENDERS = \[([^\]]*)\]").Groups[1].Value, "'([a-z0-9-]+)'").Select(m => m.Groups[1].Value).ToList();
         var rList = rNames.Select(n => $"site/img/{n}.webp").ToList();
-        // um só comando refaz os renders, sem caminhos de outras sessões (publish/, pastas temporárias)
+        // um só comando refaz os renders, sem caminhos deste PC nem pastas temporárias
         var renderMjs = File.Exists(Path_("tools/site-renders.mjs")) ? Txt("tools/site-renders.mjs") : "";
         var rNoDef = rNames.Where(n => !renderMjs.Contains($"'{n}': ")).ToList();
         check("Capturas: tools/site-renders.mjs sabe fazer cada render", renderMjs.Length > 0 && rNoDef.Count == 0, string.Join(", ", rNoDef));
         var rPaths = Regex.Matches(renderMjs, @"(?<![A-Za-z])[A-Za-z]:[\\/]|AppData|scratchpad|publish/|localhost:\d+").Select(m => m.Value).Distinct().ToList();
-        check("Capturas: tools/site-renders.mjs não depende de pastas de outras sessões", rPaths.Count == 0, string.Join(", ", rPaths));
+        check("Capturas: tools/site-renders.mjs não depende de pastas deste PC nem temporárias", rPaths.Count == 0, string.Join(", ", rPaths));
         var rBad = renders.GetProperty("files").EnumerateArray().Where(e => !File.Exists(Path_(e.GetProperty("file").GetString())) || Sha(File.ReadAllBytes(Path_(e.GetProperty("file").GetString()))) != e.GetProperty("sha256").GetString())
             .Select(e => e.GetProperty("file").GetString()).ToList();
         check("Capturas: cada poster 3D é o que foi registado", rList.Count >= 6 && rList.SequenceEqual(renders.GetProperty("files").EnumerateArray().Select(e => e.GetProperty("file").GetString())) && rBad.Count == 0, string.Join(", ", rBad));
 
-        // ---------------- 3. os passos da história (6 nov.): o chip do telemóvel e o endereço seguem o rail; o passo marca-se
+        // ---------------- 3. os passos da história: o chip do telemóvel e o endereço seguem o rail; o passo marca-se
         // quando o scroll assenta, não em cada frame (antes eram ~200 escritas de aria-current numa passagem pela história)
         var homeHtml = Txt("site/index.html"); var homeJs = Txt("site/assets/js/home.js");
         List<string> Steps(string id) => Regex.Matches(Regex.Match(homeHtml, $"id=\"{id}\"[\\s\\S]*?</ol>").Value, "<a href=\"(#[a-z-]+)\">([^<]+)</a>").Select(m => m.Groups[1].Value + "=" + m.Groups[2].Value).ToList();
@@ -187,7 +189,7 @@ static class DesignSyncTests
         var updateBody = Regex.Match(homeJs, @"function update\(\) \{[\s\S]*?\n  \}\n").Value;
         check("Site: aria-current e o rail só quando o passo assenta", updateBody.Length > 0 && !updateBody.Contains("aria-current") && homeJs.Contains("'scrollend'") && homeJs.Contains("history.replaceState"), "");
 
-        // ---------------- 4. auditoria de SEO (6 nov.): títulos e descrições nos limites, o cartão social completo em cada guia,
+        // ---------------- 4. SEO: títulos e descrições nos limites, o cartão social completo em cada guia,
         // a linha do SmartScreen debaixo de cada Download, o ?ref= no contador, e no telemóvel o ecrã de carregamento não espera pelo 3D
         string Un(string x) => System.Net.WebUtility.HtmlDecode(x);
         var pagesHtml = new[] { "site/index.html" }.Concat(guides).ToDictionary(f => f, Txt);
@@ -208,12 +210,12 @@ static class DesignSyncTests
         var workerSrc = Txt("worker/stats/src/index.js");
         check("SEO: o ?ref= chega ao Worker no formato que ele guarda (ref:<nome>)",
             workerSrc.Contains("const REF_TAG = /^ref:[a-z0-9-]{1,20}$/;") && workerSrc.Contains("!REF_TAG.test(ref)"), "");
-        // 9 nov. (o dono viu o ecrã sair antes do 3D) e 10 nov. (LD-001, decidido que fica): o ecrã espera pelo primeiro frame
+        // O ecrã de carregamento saía antes do 3D: agora espera pelo primeiro frame
         // do mundo também no telemóvel, sem temporizador fixo; desiste ao fim de 45 s. Os testes no browser: tools/site-loading.test.mjs
         var slowLd = new[] { "site/index.html", "site/404.html" }.Concat(guides).Where(f => Txt(f) is var s && (!s.Contains("addEventListener('worldready',end,true)") || !s.Contains("45e3") || s.Contains("setTimeout(end,matchMedia('(pointer:coarse)')"))).ToList();
         check("Site: o ecrã de carregamento sai com o primeiro frame do mundo (telemóvel e PC), sem temporizador fixo, e desiste aos 45 s", slowLd.Count == 0 && homeHtml.Contains("\nhtml.ld .b-cover .copy>*{animation-play-state:paused}"), string.Join(", ", slowLd));
 
-        // ---------------- 5. o telemóvel com componentes próprios (6 nov.): as seis páginas lado a lado com recortes a tamanho
+        // ---------------- 5. o telemóvel com componentes próprios: as seis páginas lado a lado com recortes a tamanho
         // real, a história mais curta ao alto, o chip e a pausa fora do texto, o rodapé em duas colunas, o ?ref= na is-it-safe
         const string carQ = "(max-width:759px) and (orientation:portrait)";
         check("Site: as seis páginas da janela lado a lado no telemóvel ao alto, com o CSS e o home.js na mesma medida",
@@ -221,12 +223,12 @@ static class DesignSyncTests
         // cada recorte é a captura a 1240x800 (o tamanho da janela da app), com o anel no sítio das marcas do PC
         check("Site: os recortes das páginas são a captura a tamanho real, centrados nas marcas da janela",
             homeHtml.Contains(".cut-in{position:absolute;width:1240px;height:800px;") && homeJs.Contains("'.marks .mk[data-pg=\"' + pg + '\"]'") && homeJs.Contains("* 12.4).toFixed(1) + 'px'") && homeJs.Contains("* 8).toFixed(1) + 'px'"), "");
-        // a janela inteira fica presa por cima das páginas (o dono preferia ver a app toda), com os números 01 a 06 dentro dela,
+        // a janela inteira fica presa por cima das páginas (para se ver a app toda), com os números 01 a 06 dentro dela,
         // e o encaixe pousa as páginas logo por baixo, no ponto onde a história acaba (antes ficavam 8 px antes, com o 3D por cima)
         check("Site: no telemóvel a janela inteira e os números 01 a 06 ficam presos por cima das páginas",
             homeJs.Contains("fig.appendChild(nav);") && homeHtml.Contains(".js .pages{scroll-snap-align:start;scroll-margin-top:var(--pg-top,0px);") && homeJs.Contains("storyEnd = Math.floor("), "");
         // por toque a captura abre à largura do ecrã e faz zoom com dois dedos ou toque duplo (antes abria a 1240 px, um terço à vista)
-        // os limites da sessão principal (6 nov.): a parte presa fica perto de 35% do ecrã (35,2% a 390x844, 35,4% a 375x667),
+        // os limites: a parte presa fica perto de 35% do ecrã (35,2% a 390x844, 35,4% a 375x667),
         // e o visor fecha com Voltar e a deslizar para baixo, prende o foco, devolve-o e não deixa a página por trás mexer
         check("Site: no telemóvel a janela presa e os números ocupam ~35% do ecrã (a janela encolhe num ecrã baixo)",
             homeHtml.Contains(".js .app-body .win{width:min(100%,calc((35svh - 72px) * 1.55));") && homeHtml.Contains(".js .app-body .win-fig figcaption{display:none}") && homeJs.Contains("pc.className = 'pg-cap'"), "");
@@ -245,7 +247,7 @@ static class DesignSyncTests
         var footer2 = guides.Where(f => !Txt(f).Contains(".fgrid nav[aria-labelledby=f2] ul{grid-template-columns:repeat(2,minmax(0,1fr));")).ToList();
         check("Site: o rodapé em duas colunas no telemóvel, na home e em cada guia, com 44 px por link",
             homeHtml.Contains("footer nav li a{display:flex;align-items:center;min-height:44px;") && footer2.Count == 0, string.Join(", ", footer2));
-        // Android ou iPhone no telemóvel (pedido do dono, 6 nov.): separadores com teclado, iPhone primeiro para quem
+        // Android ou iPhone no telemóvel: separadores com teclado, iPhone primeiro para quem
         // vem de iOS, os dois cartões na mesma célula (sem salto ao trocar), e sem JS ou no PC os dois à vista
         check("Site: Android | iPhone no telemóvel é um tablist com setas, Home e End, e abre no iPhone para quem vem de iOS",
             homeJs.Contains("list.setAttribute('role', 'tablist')") && homeJs.Contains("b.setAttribute('role', 'tab')") && homeJs.Contains("'ArrowLeft'") && homeJs.Contains("'Home'") && homeJs.Contains("'End'")
@@ -256,7 +258,7 @@ static class DesignSyncTests
         check("Site: a is-it-safe diz que o contador conta o ?ref= de um link",
             Txt("site/is-it-safe/index.html").Contains("or the short name in the link when there is none (like <code>?ref=tiktok</code>)"), "");
 
-        // ---------------- 4. os emblemas do README (6 nov.): uma linha só, no máximo 6, todos do shields.io no azul fundo da app;
+        // ---------------- 4. os emblemas do README: uma linha só, no máximo 6, todos do shields.io no azul fundo da app;
         // a versão e os downloads lidos do GitHub ao vivo, o do VirusTotal preenchido pelo site-pages.mjs como as outras marcas rel:
         var readme = Txt("README.md");
         var badgeRow = Regex.Match(readme, @"</h1>\s*<p align=""center"">([\s\S]*?)</p>").Groups[1].Value;

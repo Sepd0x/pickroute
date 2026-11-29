@@ -1,5 +1,5 @@
 // Used by tools/docs-facts.test.mjs and tools/site-audit.test.mjs.
-// 28 Nov. 2026 (package U, publish/plano-28nov/U-contagem.md): the daily update check's count has its own basis, legitimate interest
+// The daily update check's count has its own basis, legitimate interest
 // (GDPR art. 6(1)(f)), said only where the update check is explained; the usage stats keep consent. This takes those parts out.
 export const withoutUpdateCheck = (s) => s
   .replace(/### Update check\n[\s\S]*?(?=<details>)/, '')

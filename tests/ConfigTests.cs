@@ -80,7 +80,7 @@ static class ConfigTests
 
     static string Listing(string dir) => string.Join("|", Directory.GetFiles(dir, "*", SearchOption.AllDirectories).OrderBy(f => f).Select(f => Path.GetFileName(f) + "=" + File.ReadAllText(f)));
 
-    // Casos da auditoria: links e junções, backups adulterados, nomes de snapshots, a mira nova, a fila, só de leitura
+    // Casos difíceis: links e junções, backups adulterados, nomes de snapshots, a mira nova, a fila, só de leitura
     static void Run2(Action<string, bool, string> check, string root, List<string> links)
     {
         const string D = "76561198000000004", E = "76561198000000005", F = "76561198000000006";
@@ -207,7 +207,7 @@ static class ConfigTests
         if (Junction(bLink, prot, links))
         {
             var jb = new CfgBackup { SteamId = E, At = DateTime.Now, Files = new() { kL }, Dir = bLink };
-            // 27 nov. (segunda passagem do Codex, B7): o ficheiro do outro lado não conta como do backup, e o restauro diz que não repôs
+            // O ficheiro do outro lado não conta como do backup, e o restauro diz que não repôs
             var refused = false;
             try { store.Restore(jb, "j8b"); } catch (IOException) { refused = true; }
             check("Configs: backup em junção não é lido (e o restauro diz que não repôs)", refused && Get(ud, E, kL) == eKeys, Get(ud, E, kL) ?? "null");
@@ -301,7 +301,7 @@ static class ConfigTests
             string.Join(" ", fresh.Keys));
         check("Configs: vídeo que só difere no ecrã não é reescrito", Cs2Config.SameSettings(CfgPart.Video, Cs2Config.KeepDisplay(Vid("1280", "60", "0"), Vid("1280", "144", "1")), Vid("1280", "144", "1")), "");
         check("Configs: vídeo que o leitor não guarda exato vai como está", Cs2Config.KeepDisplay("lixo { sem aspas", Vid("1", "2", "3")) == "lixo { sem aspas", "");
-        check("Configs: nome com espaços e enchimento do Steam não deixa espaço duplo", SRT.CfgAccountRow.ShownName(" \u3164sepd ") == "sepd" && SRT.CfgAccountRow.ShownName("  ") == "this account", "");
+        check("Configs: nome com espaços e enchimento do Steam não deixa espaço duplo", SRT.CfgAccountRow.ShownName(" \u3164atlas ") == "atlas" && SRT.CfgAccountRow.ShownName("  ") == "this account", "");
 
         // Só a mira (ou só o jogo) numa conta sem ficheiro: vai só esse lado
         var solo = Cs2Config.MergeConvars(Convars("5", "9", "9"), null, true, false);
@@ -552,7 +552,7 @@ static class ConfigTests
             var bkps = store.Backups().Where(b => b.SteamId == B).ToList();
             var kept = bkps.Where(b => !b.Original).Select(b => b.SyncId).OrderBy(s => s, StringComparer.Ordinal).ToList();
             check("Configs: limite de backups", outs.All(o => o == CfgOutcome.Copied) && kept.SequenceEqual(new[] { "k2", "k3" }), string.Join(",", outs) + " | " + string.Join(",", kept));
-            // H4 (31 out.): o backup mais antigo da conta (a config de antes da app) nunca sai
+            // O backup mais antigo da conta (a config de antes da app) nunca sai
             var orig = bkps.Where(b => b.Original).ToList();
             check("Configs: o original da conta fica para sempre", orig.Count == 1 && bkps.All(x => string.CompareOrdinal(orig[0].Dir, x.Dir) <= 0) && !new[] { "k2", "k3" }.Contains(orig[0].SyncId), string.Join(",", bkps.Select(x => x.SyncId + (x.Original ? "*" : ""))));
 

@@ -5,12 +5,12 @@ using System.Text.Json;
 using SRT;
 using SRT.Core;
 
-// 28 nov., pacote G do plano de 28 nov. (as estatísticas). G1: o aviso com dois botões do mesmo peso, "Send stats" e "Don't send",
+// As estatísticas. O aviso com dois botões do mesmo peso, "Send stats" e "Don't send",
 // nenhum azul, nenhum com o Enter; o Esc e fechar continuam a ser não enviar. Os outros avisos ficam com o botão azul. O que é enviado
 // não muda com os botões, por isso o NoticeVersion fica no 5 e quem já respondeu não volta a ver o aviso.
-// G2: Settings > Privacy > See what is sent, o próximo envio tal como sai, do mesmo código. G3: docs/TELEMETRY.md, campo a campo,
+// Settings > Privacy > See what is sent, o próximo envio tal como sai, do mesmo código. O docs/TELEMETRY.md, campo a campo,
 // verificado contra o código (cada campo e contador tem a sua linha, nenhuma linha órfã).
-// G4: o tr_, o tempo do 1.º arranque à 1.ª regra das regiões, em faixas como o tp_, uma vez por instalação. Também não volta a
+// O tr_, o tempo do 1.º arranque à 1.ª regra das regiões, em faixas como o tp_, uma vez por instalação. Também não volta a
 // perguntar: os contadores novos do mesmo tipo de um item já nomeado (o tp_ na beta.9, o join, o tour_door_) entraram sempre sem
 // aviso novo, e o aviso já diz "how long ... the start takes" e "a few counters ... in rough bands".
 static class EstatisticasGTests
@@ -48,10 +48,10 @@ static class EstatisticasGTests
     static DateTime? FirstRunIn(string file) =>
         JsonDocument.Parse(File.ReadAllText(file)).RootElement.TryGetProperty("FirstRun", out var v) && v.ValueKind == JsonValueKind.String ? v.GetDateTime().ToUniversalTime() : null;
 
-    // G4: tr_<faixa>, uma vez, só numa instalação cujo 1.º arranque foi com as estatísticas ligadas
+    // tr_<faixa>, uma vez, só numa instalação cujo 1.º arranque foi com as estatísticas ligadas
     static void Regiao(Action<string, bool, string> check, string tmp)
     {
-        check("G4: as faixas do tr_ (0-2, 2-10, 10-30, 30-120 min, mais)",
+        check("tr_: as faixas do tr_ (0-2, 2-10, 10-30, 30-120 min, mais)",
             new[] { 0, 1.9, 2, 9.9, 10, 29.9, 30, 119.9, 120, 6000 }.Select(m => Telemetry.RegionBand(TimeSpan.FromMinutes(m))).SequenceEqual(
                 new[] { "lt2", "lt2", "2_10", "2_10", "10_30", "10_30", "30_120", "30_120", "gt120", "gt120" }), "");
 
@@ -64,28 +64,28 @@ static class EstatisticasGTests
         Telemetry.Start(false, Now, true, nova);
         Telemetry.FirstRunNow();
         var first = FirstRunIn(nova);
-        check("G4: o 1.º arranque com as estatísticas ligadas guarda a hora no telemetry.json", first != null, File.ReadAllText(nova).Length.ToString());
+        check("tr_: o 1.º arranque com as estatísticas ligadas guarda a hora no telemetry.json", first != null, File.ReadAllText(nova).Length.ToString());
         var band = first is DateTime f ? Telemetry.RegionRule(f.AddMinutes(5)) : null;
         var again = first is DateTime g ? Telemetry.RegionRule(g.AddMinutes(50)) : "x";
-        check("G4: a 1.ª regra das regiões conta tr_ com os minutos desde o 1.º arranque, e só uma vez", band == "2_10" && again == null, $"{band} {again}");
+        check("tr_: a 1.ª regra das regiões conta tr_ com os minutos desde o 1.º arranque, e só uma vez", band == "2_10" && again == null, $"{band} {again}");
         Telemetry.FirstRunNow();
-        check("G4: um arranque seguinte não mexe na hora do 1.º", FirstRunIn(nova) == first, "");
+        check("tr_: um arranque seguinte não mexe na hora do 1.º", FirstRunIn(nova) == first, "");
         Call("Send");
         string one; lock (sent) one = string.Join("\n", sent);
-        check("G4: o tr_ sai no relatório, como os outros contadores", one.Contains("\"tr_2_10\":1"), one.Length > 300 ? one[..300] : one);
+        check("tr_: o tr_ sai no relatório, como os outros contadores", one.Contains("\"tr_2_10\":1"), one.Length > 300 ? one[..300] : one);
         lock (sent) sent.Clear();
         Telemetry.Count("probe_g4");
         Set("LastSent", DateTime.MinValue);
         Call("Send");
         string two; lock (sent) two = string.Join("\n", sent);
-        check("G4: e não volta a sair (fica marcado no telemetry.json)", two.Contains("probe_g4") && !two.Contains("tr_") && File.ReadAllText(nova).Contains("\"RegionTimed\": true"), two.Length > 300 ? two[..300] : two);
+        check("tr_: e não volta a sair (fica marcado no telemetry.json)", two.Contains("probe_g4") && !two.Contains("tr_") && File.ReadAllText(nova).Contains("\"RegionTimed\": true"), two.Length > 300 ? two[..300] : two);
         Telemetry.SetOff(true);
 
         // uma instalação de antes da 1.1.0 (sem a hora do 1.º arranque): nunca manda tr_
         var antiga = Path.Combine(tmp, "antiga.json");
         File.WriteAllText(antiga, "{ \"Id\": \"0123456789abcdef0123456789abcdef\", \"Install\": true, \"FirstDay\": \"2026-11-01\" }");
         Telemetry.Start(false, Now, true, antiga);
-        check("G4: uma instalação de antes da 1.1.0 não manda tr_", Telemetry.RegionRule(DateTime.UtcNow) == null && FirstRunIn(antiga) == null, "");
+        check("tr_: uma instalação de antes da 1.1.0 não manda tr_", Telemetry.RegionRule(DateTime.UtcNow) == null && FirstRunIn(antiga) == null, "");
         Telemetry.SetOff(true);
 
         // desligadas antes da 1ª regra: o tempo já não se sabe, por isso nunca sai
@@ -94,28 +94,28 @@ static class EstatisticasGTests
         Telemetry.FirstRunNow();
         Telemetry.SetOff(true);
         Telemetry.SetOff(false);
-        check("G4: desligadas antes da 1.ª regra, o tr_ nunca sai", Telemetry.RegionRule(DateTime.UtcNow) == null, "");
+        check("tr_: desligadas antes da 1.ª regra, o tr_ nunca sai", Telemetry.RegionRule(DateTime.UtcNow) == null, "");
         Telemetry.SetOff(true);
 
         // Don't send no 1.º arranque: nada guardado, nada contado
         var nunca = Path.Combine(tmp, "nunca.json");
         Telemetry.Start(false, Now, true, nunca, off: true);
         Telemetry.FirstRunNow();
-        check("G4: com Don't send no 1.º arranque nada é guardado nem contado", Telemetry.RegionRule(DateTime.UtcNow) == null && !File.Exists(nunca), "");
+        check("tr_: com Don't send no 1.º arranque nada é guardado nem contado", Telemetry.RegionRule(DateTime.UtcNow) == null && !File.Exists(nunca), "");
 
         // a janela: a hora com o first_start, a regra depois de escrita e verificada (qualquer jogo, nunca no demo)
         var win = Read("src", "MainWindow.xaml.cs");
         var reg = Read("src", "Views", "MainWindow.Regions.cs");
-        check("G4: a janela marca o 1.º arranque onde conta o first_start", win.Contains("if (stats.FirstStart && !_demo) { Telemetry.Count(\"first_start\"); Telemetry.FirstRunNow(); }"), "");
+        check("tr_: a janela marca o 1.º arranque onde conta o first_start", win.Contains("if (stats.FirstStart && !_demo) { Telemetry.Count(\"first_start\"); Telemetry.FirstRunNow(); }"), "");
         var at = reg.IndexOf("if (rule != null && !_demo) Telemetry.RegionRule();", StringComparison.Ordinal);
-        check("G4: a regra conta depois de escrita e lida de volta sem erro", at > reg.IndexOf("if (err == null)\n            {", StringComparison.Ordinal) && at > reg.IndexOf("Firewall.Verify(rule)", StringComparison.Ordinal) && at > 0, "");
+        check("tr_: a regra conta depois de escrita e lida de volta sem erro", at > reg.IndexOf("if (err == null)\n            {", StringComparison.Ordinal) && at > reg.IndexOf("Firewall.Verify(rule)", StringComparison.Ordinal) && at > 0, "");
 
         // o contrato do Worker tem as mesmas faixas
         var c = JsonDocument.Parse(Read("worker", "stats", "contract.json")).RootElement.GetProperty("bands").GetProperty("tr").EnumerateArray().Select(x => x.GetString()).ToList();
-        check("G4: o contrato do Worker tem as cinco faixas do tr_", c.SequenceEqual(new[] { "lt2", "2_10", "10_30", "30_120", "gt120" }), string.Join(",", c));
+        check("tr_: o contrato do Worker tem as cinco faixas do tr_", c.SequenceEqual(new[] { "lt2", "2_10", "10_30", "30_120", "gt120" }), string.Join(",", c));
     }
 
-    // G2: Settings > Privacy > See what is sent: o próximo envio tal como vai sair, do mesmo código, e nada muda por o ver
+    // Settings > Privacy > See what is sent: o próximo envio tal como vai sair, do mesmo código, e nada muda por o ver
     static void Ver(Action<string, bool, string> check, string tmp)
     {
         var sent = new List<(string Url, string Body)>();
@@ -125,7 +125,7 @@ static class EstatisticasGTests
         Telemetry.RegionsFrom(() => new[] { "fra", "mad" });
         Telemetry.LiveFrom(() => ("settings", false, true, false));
 
-        check("G2: antes de responder ao aviso não há nada para mostrar", Run0(() => { Telemetry.Start(false, Now, false, Path.Combine(tmp, "sem.json")); return Telemetry.NextSends() == null; }), "");
+        check("See what is sent: antes de responder ao aviso não há nada para mostrar", Run0(() => { Telemetry.Start(false, Now, false, Path.Combine(tmp, "sem.json")); return Telemetry.NextSends() == null; }), "");
 
         var file = Path.Combine(tmp, "ver.json");
         Telemetry.Start(false, Now, true, file);
@@ -138,56 +138,56 @@ static class EstatisticasGTests
         var before = File.ReadAllText(file);
         lock (sent) sent.Clear();
         var p = Telemetry.NextSends();
-        check("G2: ver não envia, não grava e não conta nada", p != null && sent.Count == 0 && File.ReadAllText(file) == before, "");
-        check("G2: ligado, diz que está ligado e a hora do último envio", p!.On && p.LastSent == new DateTime(2026, 11, 28, 13, 5, 0, DateTimeKind.Utc)
+        check("See what is sent: ver não envia, não grava e não conta nada", p != null && sent.Count == 0 && File.ReadAllText(file) == before, "");
+        check("See what is sent: ligado, diz que está ligado e a hora do último envio", p!.On && p.LastSent == new DateTime(2026, 11, 28, 13, 5, 0, DateTimeKind.Utc)
             && MainWindow.StatsPreviewHeadText(p, DateTime.UtcNow).StartsWith("Usage stats are on.") && MainWindow.StatsPreviewHeadText(p, DateTime.UtcNow).Contains("Last report sent: "), "");
         Call("Send");
         string report; lock (sent) report = sent.Where(x => x.Url.EndsWith("/v1", StringComparison.Ordinal)).Select(x => x.Body).FirstOrDefault() ?? "";
-        check("G2: o relatório mostrado é o que sai a seguir, byte a byte", report != "" && report == p.Report && p.Report.Contains("probe_ver2"), report.Length > 200 ? report[..200] : report);
+        check("See what is sent: o relatório mostrado é o que sai a seguir, byte a byte", report != "" && report == p.Report && p.Report.Contains("probe_ver2"), report.Length > 200 ? report[..200] : report);
         lock (sent) sent.Clear();
         Call("SendLive");
         string live; lock (sent) live = sent.Where(x => x.Url.EndsWith("/live", StringComparison.Ordinal)).Select(x => x.Body).FirstOrDefault() ?? "";
-        check("G2: o sinal de 5 minutos mostrado é o que sai", live != "" && live == Telemetry.NextSends()!.Live, live);
+        check("See what is sent: o sinal de 5 minutos mostrado é o que sai", live != "" && live == Telemetry.NextSends()!.Live, live);
         var env = Telemetry.NextSends()!.Env;
-        check("G2: o relatório de configuração mostrado não tem ID nem país", env.Contains("\"v\":1") && !env.Contains("\"id\"") && !env.Contains("country"), env);
+        check("See what is sent: o relatório de configuração mostrado não tem ID nem país", env.Contains("\"v\":1") && !env.Contains("\"id\"") && !env.Contains("country"), env);
 
         // desligadas: diz que nada sai e mostra o que sairia, sem enviar
         Telemetry.SetOff(true);
         lock (sent) sent.Clear();
         var off = Telemetry.NextSends();
-        check("G2: desligadas, diz que nada sai e mostra o que sairia", off != null && !off.On && sent.Count == 0 && off.Report.Contains("\"id\":")
+        check("See what is sent: desligadas, diz que nada sai e mostra o que sairia", off != null && !off.On && sent.Count == 0 && off.Report.Contains("\"id\":")
             && MainWindow.StatsPreviewHeadText(off, DateTime.UtcNow).StartsWith("Usage stats are off: nothing is sent. This is what would go out if you turned them on."), "");
-        check("G2: sem nenhum envio ainda, diz isso", MainWindow.StatsPreviewHeadText(off with { LastSent = null }, DateTime.UtcNow).EndsWith("No report sent yet."), "");
+        check("See what is sent: sem nenhum envio ainda, diz isso", MainWindow.StatsPreviewHeadText(off with { LastSent = null }, DateTime.UtcNow).EndsWith("No report sent yet."), "");
 
         // o texto da caixa: os três corpos com o seu nome, indentados mas com os mesmos campos e valores
         var body = MainWindow.StatsPreviewBody(p);
         var blocks = body.Split("\n\n");
         bool Same(string a, string b) => System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(a), System.Text.Json.Nodes.JsonNode.Parse(b));
-        check("G2: a caixa tem os três envios com o seu nome, e cada JSON é o que sai",
+        check("See what is sent: a caixa tem os três envios com o seu nome, e cada JSON é o que sai",
             blocks.Length == 3 && blocks[0].StartsWith("Report (") && blocks[1].StartsWith("5-minute signal") && blocks[2].StartsWith("Setup report")
             && Same(blocks[0][(blocks[0].IndexOf('\n') + 1)..], p.Report) && Same(blocks[1][(blocks[1].IndexOf('\n') + 1)..], p.Live) && Same(blocks[2][(blocks[2].IndexOf('\n') + 1)..], p.Env), "");
 
         // o mesmo código: o relatório, o sinal e o apagar passam pelas funções que a pré-visualização usa
         var t = Read("src", "Core", "Telemetry.cs");
-        check("G2: o envio e a pré-visualização usam o mesmo Compose, LiveBody e EnvBody",
+        check("See what is sent: o envio e a pré-visualização usam o mesmo Compose, LiveBody e EnvBody",
             t.Contains("return Compose(_st, input, exit, _st.Minutes, _st.Screens, DateTime.UtcNow);") && t.Contains("var report = Compose(st, input, false, minutes, screens, now, ActiveWith(st.Active, now)).Body;")
             && t.Contains("await Post(LiveBody(id, mode, link, screen, cs2, prot, tray, Dev || _st.Mine)") && t.Contains("var liveBody = LiveBody(")
             && t.Contains("if (!await Post(ForgetBody(id),") && t.Contains("var body = EnvBody(") && t.Contains("var env = EnvBody("), "");
         var x = Read("src", "MainWindow.xaml");
         var privacy = x[x.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal)..x.IndexOf("Header=\"App\"", StringComparison.Ordinal)];
-        check("G2: Settings > Privacy tem See what is sent e a caixa só de leitura",
+        check("See what is sent: Settings > Privacy tem See what is sent e a caixa só de leitura",
             privacy.Contains("x:Name=\"StatsSeeBtn\" Click=\"StatsSee_Click\"") && privacy.Contains("Content=\"See what is sent\"")
             && privacy.Contains("x:Name=\"StatsPreviewText\" IsReadOnly=\"True\"") && privacy.Contains("x:Name=\"StatsPreview\" Margin=\"0,0,0,12\" Visibility=\"Collapsed\""), "");
         var w = Read("src", "Views", "MainWindow.Telemetry.cs");
-        check("G2: o interruptor atualiza o que está aberto, e o demo mostra um exemplo pelo mesmo código",
+        check("See what is sent: o interruptor atualiza o que está aberto, e o demo mostra um exemplo pelo mesmo código",
             w.Contains("if (StatsPreview.Visibility == Visibility.Visible) ShowStatsPreview();") && w.Contains("var p = _demo ? Telemetry.DemoSends(TelemetryNow) : Telemetry.NextSends();"), "");
         var demo = Telemetry.DemoSends(Now);
-        check("G2: o exemplo do demo tem um ID de exemplo e o que a janela do demo diz", demo.Report.Contains("\"id\":\"0123456789abcdef0123456789abcdef\"") && demo.Report.Contains("\"mode\":\"cs2open\""), "");
+        check("See what is sent: o exemplo do demo tem um ID de exemplo e o que a janela do demo diz", demo.Report.Contains("\"id\":\"0123456789abcdef0123456789abcdef\"") && demo.Report.Contains("\"mode\":\"cs2open\""), "");
     }
 
     static bool Run0(Func<bool> f) { try { return f(); } catch { return false; } }
 
-    // G3: docs/TELEMETRY.md, a lista pública campo a campo, como o DesignSyncTests faz com os tokens: cada campo que a app envia tem
+    // docs/TELEMETRY.md, a lista pública campo a campo, como o DesignSyncTests faz com os tokens: cada campo que a app envia tem
     // a sua linha na secção do seu pedido, cada contador do código tem a sua, e nenhuma linha fala de um que já não existe.
     static void Lista(Action<string, bool, string> check)
     {
@@ -217,8 +217,8 @@ static class EstatisticasGTests
             var rows = secs.TryGetValue(section, out var sec) ? Rows(sec) : new();
             var missing = sent.Except(rows).ToList();
             var gone = rows.Except(sent).ToList();
-            check($"G3: {section}: cada campo enviado tem a sua linha no docs/TELEMETRY.md", rows.Count > 0 && missing.Count == 0, string.Join(", ", missing));
-            check($"G3: {section}: nenhuma linha fala de um campo que já não é enviado", gone.Count == 0, string.Join(", ", gone));
+            check($"TELEMETRY.md: {section}: cada campo enviado tem a sua linha no docs/TELEMETRY.md", rows.Count > 0 && missing.Count == 0, string.Join(", ", missing));
+            check($"TELEMETRY.md: {section}: nenhuma linha fala de um campo que já não é enviado", gone.Count == 0, string.Join(", ", gone));
         }
 
         // os contadores: os nomes que o código conta (as chamadas a Count, as listas que lhes dão os nomes e os tamanhos das listas)
@@ -231,16 +231,16 @@ static class EstatisticasGTests
         var bases = tokens.Select(t => System.Text.RegularExpressions.Regex.Replace(t, @"<[^>]*>.*$", "")).ToList();
         bool Listed(string name) => name.EndsWith('_') ? bases.Any(b => b.StartsWith(name, StringComparison.Ordinal)) : bases.Any(b => b == name || (b.EndsWith('_') && name.StartsWith(b, StringComparison.Ordinal)));
         var semLinha = counted.Concat(families).Distinct().Where(n => !Listed(n)).OrderBy(n => n).ToList();
-        check("G3: os contadores do código estão todos no docs/TELEMETRY.md", counted.Count > 60 && semLinha.Count == 0, string.Join(", ", semLinha));
+        check("TELEMETRY.md: os contadores do código estão todos no docs/TELEMETRY.md", counted.Count > 60 && semLinha.Count == 0, string.Join(", ", semLinha));
         var orfas = bases.Where(b => !counted.Contains(b) && !families.Contains(b) && !counted.Any(n => n.EndsWith('_') && b.StartsWith(n, StringComparison.Ordinal))).ToList();
-        check("G3: nenhuma linha dos contadores fala de um que o código já não conta", tokens.Count > 60 && orfas.Count == 0, string.Join(", ", orfas));
-        check("G3: o tr_ novo está na lista, com as suas faixas", table.Contains("| `tr_<band>` |") && table.Contains("`lt2`, `2_10`, `10_30`, `30_120`, `gt120`"), "");
+        check("TELEMETRY.md: nenhuma linha dos contadores fala de um que o código já não conta", tokens.Count > 60 && orfas.Count == 0, string.Join(", ", orfas));
+        check("TELEMETRY.md: o tr_ novo está na lista, com as suas faixas", table.Contains("| `tr_<band>` |") && table.Contains("`lt2`, `2_10`, `10_30`, `30_120`, `gt120`"), "");
 
         // ligada do README, da guia is-it-safe (5 línguas) e da Settings > Privacy
-        check("G3: o README liga a lista", Read("README.md").Contains("[docs/TELEMETRY.md](docs/TELEMETRY.md)"), "");
+        check("TELEMETRY.md: o README liga a lista", Read("README.md").Contains("[docs/TELEMETRY.md](docs/TELEMETRY.md)"), "");
         foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/" })
-            check($"G3: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} liga a lista", Read(("site/" + l + "is-it-safe/index.html").Split('/')).Contains("/blob/main/docs/TELEMETRY.md\">What the usage stats send</a>"), "");
-        check("G3: a Settings > Privacy diz onde está a lista", Read("src", "MainWindow.xaml").Contains("docs/TELEMETRY.md lists every field."), "");
+            check($"TELEMETRY.md: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} liga a lista", Read(("site/" + l + "is-it-safe/index.html").Split('/')).Contains("/blob/main/docs/TELEMETRY.md\">What the usage stats send</a>"), "");
+        check("TELEMETRY.md: a Settings > Privacy diz onde está a lista", Read("src", "MainWindow.xaml").Contains("docs/TELEMETRY.md lists every field."), "");
     }
 
     /// <summary>
@@ -289,32 +289,32 @@ static class EstatisticasGTests
 
     static void Aviso(Action<string, bool, string> check)
     {
-        check("G1: dois botões iguais são o Btn cinzento e nenhum é do Enter", NoticeWindow.OkLook(danger: false, even: true) == ("Btn", false), "");
-        check("G1: os outros avisos ficam com o azul (Primary do XAML) e o Enter", NoticeWindow.OkLook(false, false) == (null, true), "");
-        check("G1: apagar continua vermelho, com o Enter", NoticeWindow.OkLook(true, false) == ("DangerStrong", true), "");
+        check("Aviso das estatísticas: dois botões iguais são o Btn cinzento e nenhum é do Enter", NoticeWindow.OkLook(danger: false, even: true) == ("Btn", false), "");
+        check("Aviso das estatísticas: os outros avisos ficam com o azul (Primary do XAML) e o Enter", NoticeWindow.OkLook(false, false) == (null, true), "");
+        check("Aviso das estatísticas: apagar continua vermelho, com o Enter", NoticeWindow.OkLook(true, false) == ("DangerStrong", true), "");
 
         var app = Read("src", "App.xaml.cs");
-        check("G1: o aviso das estatísticas diz Send stats e Don't send, com os dois iguais",
+        check("Aviso das estatísticas: o aviso das estatísticas diz Send stats e Don't send, com os dois iguais",
             app.Contains("Loc.T(\"Send stats\"), Loc.T(\"Don't send\"), more: Telemetry.NoticeList, even: true)") && !app.Contains("Loc.T(\"Accept\")"), "");
         var srcs = Directory.GetFiles(Path.Combine(Repo, "src"), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "Privado" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
             .Where(f => File.ReadAllText(f).Contains("even: true")).Select(Path.GetFileName).ToList();
-        check("G1: só o aviso das estatísticas tem os dois botões iguais", srcs.SequenceEqual(new[] { "App.xaml.cs" }), string.Join(", ", srcs));
+        check("Aviso das estatísticas: só o aviso das estatísticas tem os dois botões iguais", srcs.SequenceEqual(new[] { "App.xaml.cs" }), string.Join(", ", srcs));
 
         var cs = Read("src", "Views", "NoticeWindow.xaml.cs");
         var xaml = Read("src", "Views", "NoticeWindow.xaml");
-        check("G1: a janela aplica o OkLook ao botão principal (estilo e Enter)",
+        check("Aviso das estatísticas: a janela aplica o OkLook ao botão principal (estilo e Enter)",
             cs.Contains("var (style, isDefault) = OkLook(danger, Even);") && cs.Contains("OkBtn.IsDefault = isDefault;") && cs.Contains("Even = even && other != null;"), "");
-        check("G1: Esc e fechar continuam a ser Don't send (o outro botão é o Cancel, e só o principal diz que sim)",
+        check("Aviso das estatísticas: Esc e fechar continuam a ser Don't send (o outro botão é o Cancel, e só o principal diz que sim)",
             xaml.Contains("x:Name=\"OtherBtn\" Content=\"Close\" Click=\"Other_Click\" IsCancel=\"True\"")
             && cs.Contains("void Other_Click(object sender, RoutedEventArgs e) { Accepted = false; Close(); }")
             && cs.Contains("Accepted = true;") && cs.IndexOf("Accepted = true;", StringComparison.Ordinal) > cs.IndexOf("async void Ok_Click", StringComparison.Ordinal), "");
-        check("G1: o Esc conta como não enviar no portão", App.StatsGate(Array.Empty<string>(), () => false, Path.Combine(Path.GetTempPath(), "pickroute-g1-" + Guid.NewGuid().ToString("N") + ".json"))
+        check("Aviso das estatísticas: o Esc conta como não enviar no portão", App.StatsGate(Array.Empty<string>(), () => false, Path.Combine(Path.GetTempPath(), "pickroute-g1-" + Guid.NewGuid().ToString("N") + ".json"))
             is { Go: true, JustAccepted: true, Off: true }, "");
 
         // os botões não mudam o que é enviado: quem respondeu ao aviso 5 não volta a ver
-        check("G1: o NoticeVersion fica no 5 (os botões não mudam o que é enviado)", Telemetry.NoticeVersion == 5, Telemetry.NoticeVersion.ToString());
-        check("G1: as frases do aviso citam o botão novo", Telemetry.NoticeShort.Contains(Telemetry.NoticeDontSend)
+        check("Aviso das estatísticas: o NoticeVersion fica no 5 (os botões não mudam o que é enviado)", Telemetry.NoticeVersion == 5, Telemetry.NoticeVersion.ToString());
+        check("Aviso das estatísticas: as frases do aviso citam o botão novo", Telemetry.NoticeShort.Contains(Telemetry.NoticeDontSend)
             && Telemetry.NoticeChangedFor(4).Contains("(Don't send)") && Telemetry.NoticeChangedFor(1).Contains("(Don't send)")
             && !Telemetry.NoticeShort.Contains("Turn off") && !Telemetry.NoticeChangedFor(1).Contains("Turn off"), "");
 
@@ -322,10 +322,10 @@ static class EstatisticasGTests
         foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
         {
             var t = JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", lang + ".json"))!;
-            check($"G1: {lang} tem Send stats e Don't send, diferentes do Turn off e um do outro",
+            check($"Aviso das estatísticas: {lang} tem Send stats e Don't send, diferentes do Turn off e um do outro",
                 t.TryGetValue("Send stats", out var s) && t.TryGetValue("Don't send", out var d) && s != "" && d != "" && s != d && d != t["Turn off"]
                 && !t.ContainsKey("Turn off sends nothing, and the app works the same.") && !t.ContainsKey("Accept"), lang);
-            check($"G1: {lang} cita o Don't send nas frases do aviso",
+            check($"Aviso das estatísticas: {lang} cita o Don't send nas frases do aviso",
                 t.TryGetValue(Telemetry.NoticeDontSend, out var m) && m.Contains(t["Don't send"].Trim('"'))
                 && t.TryGetValue("Changed since you last accepted: the stats are no longer required. Turn them off here (Don't send) or any time in Settings > Send usage stats.", out var c)
                 && c.Contains(t["Don't send"]), lang);
@@ -336,8 +336,8 @@ static class EstatisticasGTests
         var textos = new[] { "README.md", "site/llms.txt", "site/index.html", "site/is-it-safe/index.html", "docs/PRIVACY-AND-SECURITY.md", "docs/SMOKE.md", "tools/site-pages.mjs" }
             .Concat(new[] { "es", "pt-br", "ru", "tr" }.SelectMany(l => new[] { $"tools/i18n/{l}.json", $"site/{l}/index.html", $"site/{l}/is-it-safe/index.html" }));
         var ficaram = textos.Where(f => velhos.Any(Read(f.Split('/')).Contains)).ToList();
-        check("G1: nenhum texto cita Accept e Turn off nas estatísticas", ficaram.Count == 0, string.Join(", ", ficaram));
-        check("G1: o README, o llms.txt e a guia is-it-safe dizem os botões novos",
+        check("Aviso das estatísticas: nenhum texto cita Accept e Turn off nas estatísticas", ficaram.Count == 0, string.Join(", ", ficaram));
+        check("Aviso das estatísticas: o README, o llms.txt e a guia is-it-safe dizem os botões novos",
             new[] { "README.md", "site/llms.txt", "site/is-it-safe/index.html" }.All(f => Read(f.Split('/')).Contains("with Send stats and Don't send, before anything is sent")), "");
     }
 }

@@ -1,4 +1,4 @@
-// The server picker comparison and the guides in four groups (28 Nov. 2026, plan B4 to B6): node --test tools/site-comparacao.test.mjs
+// The server picker comparison and the guides in four groups: node --test tools/site-comparacao.test.mjs
 // No browser needed. Fails when the guides stop being in the same groups and order everywhere (the home's list, the footer,
 // README.md, site/llms.txt, each guide's related guides), when a group's heading is missing or left in English in another
 // language, and when the comparison page loses what makes it checkable: who wrote it, a permanent link to the code for each
@@ -91,7 +91,7 @@ test('Comparison: every claim about another picker links to its code at a fixed 
   assert.match(table, /server-picker-x\/blob\/29709bfb4defd8b399762ef40ded939bf41884b6\/ServerPickerX\/Services\/SystemFirewalls\/WindowsFirewallService\.cs#L44-L54">Every program/);
   assert.match(table, /SteamRouteTool\/blob\/5f918d71dab99e39f507c349541fee830d5991b3\/SteamRouteTool\/Services\/FirewallService\.cs#L213-L231">Every program/);
   assert.match(table, /cs2-Region-Picker\/blob\/b4d5230bca376a514b43a8abea5beefe613dff61\/Firewall\.cs#L60-L74">Every program/);
-  // the cells B-concorrentes.md left open: the signature of CS2 Region Picker's exe, and when its check runs
+  // the cells left open: the signature of CS2 Region Picker's exe, and when its check runs
   assert.ok((plain(table).match(/Not checked|not checked/g) || []).length >= 3, 'what was not checked says so');
   // our own weak spot of 1.0.1 stays said
   assert.match(plain(article), /in 1\.0\.1 the 30-second check lets extra IPs in the rule pass/);

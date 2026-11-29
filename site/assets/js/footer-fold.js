@@ -1,4 +1,4 @@
-/* 26 Nov. 2026, direction D: on a phone the footer's lists (Product, Guides, Project) open in place under their heading, so the
+/* on a phone the footer's lists (Product, Guides, Project) open in place under their heading, so the
    guides' list is not a second long list at the end of the page. The heading's own text becomes its button; wider than 759 px,
    or without JS, the lists are as before */
 (function () {

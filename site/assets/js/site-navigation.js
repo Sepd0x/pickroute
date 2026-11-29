@@ -14,7 +14,7 @@
     var link = event.target.closest('a');
     if (!link) return;
     menu.open = false;
-    // only a link to a part of this page ("#how"): the language links ("pt-br/", "./") are not selectors (audit 26 Nov 2026, S7)
+    // only a link to a part of this page ("#how"): the language links ("pt-br/", "./") are not selectors
     var href = link.getAttribute('href') || '';
     var target = href.charAt(0) === '#' ? document.getElementById(href.slice(1)) : null;
     if (target) {

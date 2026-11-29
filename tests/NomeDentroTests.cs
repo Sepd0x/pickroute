@@ -74,21 +74,14 @@ static class NomeDentroTests
         check("Processos: a cópia nova encontra uma aberta com o nome antigo", AppIds.ProcessNames("Pickroute").SequenceEqual(new[] { "Pickroute", "CS2IPChanger" }));
     }
 
-    // O nome antigo só vive em AppIds.cs: nenhum texto entre aspas no resto de src, nem nas traduções nem no XAML (fora de comentários)
+    // O nome antigo não se vê: nem nas traduções, nem no XAML (fora de comentários), nem nos docs e no site. O código (só o
+    // AppIds.cs, e a lista do que fica de propósito) é visto pela guarda tests/RepoPublicoTests.cs.
     static void NomeAntigoSoNoAppIds(Chk check)
     {
         var root = Root();
         if (root == null) { check("Nome antigo: repo encontrado", false, ""); return; }
         var src = Path.Combine(root, "src");
         var old = new Regex("CS2IPChanger|CS2 IP Changer");
-        var literal = new Regex("\"[^\"\\r\\n]*(CS2IPChanger|CS2 IP Changer)[^\"\\r\\n]*\"");
-        var hits = Directory.GetFiles(src, "*.cs", SearchOption.AllDirectories)
-            .Where(f => !f.Contains(Path.DirectorySeparatorChar + "Privado" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar)
-                && Path.GetFileName(f) != "AppIds.cs")
-            .SelectMany(f => File.ReadLines(f).Select((l, i) => (f, i, l)))
-            .Where(x => !x.l.TrimStart().StartsWith("//") && literal.IsMatch(x.l))
-            .Select(x => Path.GetFileName(x.f) + ":" + (x.i + 1)).ToList();
-        check("Nome antigo: nenhum texto entre aspas em src fora do AppIds.cs", hits.Count == 0, string.Join(", ", hits));
         var lang = Directory.GetFiles(Path.Combine(src, "Lang"), "*.json").Where(f => old.IsMatch(File.ReadAllText(f))).Select(Path.GetFileName).ToList();
         check("Nome antigo: nenhuma tradução o mostra", lang.Count == 0, string.Join(", ", lang));
         var xaml = Directory.GetFiles(src, "*.xaml").Where(f => old.IsMatch(Regex.Replace(File.ReadAllText(f), "<!--.*?-->", "", RegexOptions.Singleline))).Select(Path.GetFileName).ToList();

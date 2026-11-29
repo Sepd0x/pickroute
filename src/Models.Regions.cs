@@ -28,7 +28,7 @@ public sealed class RegionItem : Observable
     public RegionInfo Info { get; init; }
     public string Id => Info.Id;
     public string City => Info.City;
-    /// <summary>The country in the app's language; a US state only in the tooltip (26 nov., critics: "United States · Virg…" was cut).</summary>
+    /// <summary>The country in the app's language; a US state only in the tooltip ("United States · Virg…" was cut).</summary>
     public string Country => Regions.CountryName(Info.Country);
     public string Continent => Info.Continent;
     public int ContinentRank => Regions.ContinentRank(Info.Continent);
@@ -49,7 +49,7 @@ public sealed class RegionItem : Observable
     }
     RegionQuality _quality;
     /// <summary>
-    /// 28 Nov: the last Test the connection of this region (null: not tested). Kept in memory only, never saved or sent. The row shows
+    /// The last Test the connection of this region (null: not tested). Kept in memory only, never saved or sent. The row shows
     /// its word, jitter and loss in place of the ping's bar, and the dial a dot by the ping.
     /// </summary>
     public RegionQuality Quality

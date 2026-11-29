@@ -44,7 +44,7 @@ public sealed class DataMeter
     public static long Bytes(double gb) => (long)(gb * 1_000_000_000);
 
     /// <summary>"85 MB", "1.24 GB" (decimal, like carriers and phones count), with the app language's decimal sign ("1,24 GB" in pt-BR;
-    /// 27 nov., Codex C14: it was a point in every language). Never the culture of Windows.</summary>
+    /// it was a point in every language). Never the culture of Windows.</summary>
     public static string Text(long bytes) =>
         bytes < 1_000_000_000
             ? (bytes / 1_000_000.0).ToString(bytes < 10_000_000 ? "0.0" : "0", Loc.Culture) + " MB"

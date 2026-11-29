@@ -1,4 +1,4 @@
-// 12 Nov. 2026: D1 went over its free 5 million rows read a day (9 M in 24 h) and refused the app's reports until midnight UTC.
+// D1 once went over its free 5 million rows read a day (9 M in 24 h) and refused the app's reports until midnight UTC.
 // Each dashboard load read about 66,000 rows (the summary of 30 days). Now the dashboard Worker keeps what it worked out in a
 // small table (memo, one row per question), so a load reads that row and only works it out again when it is old. Only added-up
 // numbers go in here, never an install ID (the summary and the history never have one), so Delete my stats has nothing to find.
@@ -18,7 +18,7 @@ export function fnv(s) {
 
 /**
  * The answer kept under key: used while it is younger than maxAge, or older but with the same stamp (nothing was written since) and
- * younger than maxStale (F-10: the hour and the clock inside it would otherwise stay as they were all night), else worked out again by compute() and kept. stamp is a promise of a short text (or null for none). Never fails a request on
+ * younger than maxStale (the hour and the clock inside it would otherwise stay as they were all night), else worked out again by compute() and kept. stamp is a promise of a short text (or null for none). Never fails a request on
  * its own: a memo that can't be read or written is the old way (compute every time). A hit waits one D1 round trip (the memo
  * row and the stamp together); a miss three (that, the reads themselves, the write).
  */

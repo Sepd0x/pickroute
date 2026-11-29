@@ -9,7 +9,7 @@ using SRT.Core;
 namespace SRT;
 
 // Profiles: templates (name, picture, details, privacy) applied to the accounts you pick, with a preview, undo copies and
-// saved sign-ins. The Steam side is in Core/Steam/SteamWeb.cs and ProfileSwitcher.cs; research notes in publish/perfis-pesquisa.md.
+// saved sign-ins. The Steam side is in Core/Steam/SteamWeb.cs and ProfileSwitcher.cs.
 public partial class MainWindow
 {
     readonly ObservableCollection<ProfileRow> _profRows = new();
@@ -66,7 +66,7 @@ public partial class MainWindow
     {
         if (!_profReady) return;
         if (_demo && !_profDemo) ProfilesDemo();
-        var ids = _accounts.Select(a => a.SteamId).ToHashSet();   // a set: one look per row (29 Nov, Codex A3: a list made it 11 325 looks with 150)
+        var ids = _accounts.Select(a => a.SteamId).ToHashSet();   // a set: one look per row (a list made it 11 325 looks with 150)
         var rebuild = _profRows.Count != ids.Count || _profRows.Any(r => !ids.Contains(r.SteamId));
         if (rebuild) RebuildProfileRows();
         else foreach (var r in _profRows) { r.RefreshAccount(); RefreshSession(r); }
@@ -90,7 +90,7 @@ public partial class MainWindow
         ProfHeader.Visibility = _profRows.Count == 0 ? Visibility.Hidden : Visibility.Visible;
     }
 
-    // App v3 moved "Make the others look like" under the picks in a narrow window. App v4 (26 Nov): the picks sit on step 2's title
+    // "Make the others look like" once moved under the picks in a narrow window. Now the picks sit on step 2's title
     // line and Make the others look like in step 3's quiet row, a WrapPanel that wraps on its own, so there is nothing left to move.
     void ProfBar_SizeChanged(object sender, SizeChangedEventArgs e) { }
 
@@ -246,7 +246,7 @@ public partial class MainWindow
 
     void TplCopyFrom_Click(object sender, RoutedEventArgs e)
     {
-        // a menu made here belongs to no element, so the window's zoom is given to it (28 Nov, ZoomFor)
+        // a menu made here belongs to no element, so the window's zoom is given to it (ZoomFor)
         var menu = new ContextMenu { PlacementTarget = TplCopyBtn, LayoutTransform = ZoomTransform(_zoom) };
         foreach (var r in _profRows)
         {
@@ -398,7 +398,7 @@ public partial class MainWindow
             r.AfterDetail = Describe(j);
             r.Problem = j.Problem ?? (r.SignedIn ? null : Loc.T("Sign in first (step 2)"));
         }
-        // App v4, step 3: who stays as is, who is skipped for want of a sign-in, and Apply says how many it changes
+        // Step 3: who stays as is, who is skipped for want of a sign-in, and Apply says how many it changes
         var left = _profRows.Where(r => !r.Selected).Select(r => r.Name).ToList();
         ProfNotPicked.Text = NotPickedText(left);
         ProfNotPicked.Visibility = left.Count > 0 && picked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -406,7 +406,7 @@ public partial class MainWindow
         if (!_profBusy) ProfApplyBtn.Content = ApplyText();
     }
 
-    /// <summary>Apply's text (App v4): "Apply to 5 accounts", the picked ones it can change now.</summary>
+    /// <summary>Apply's text: "Apply to 5 accounts", the picked ones it can change now.</summary>
     string ApplyText()
     {
         var ready = CurTemplate is ProfileTemplate t ? Plan(t, _profRows.Where(r => r.Selected)).Count(j => j.Problem == null && SignedIn(j.SteamId)) : 0;
@@ -426,7 +426,7 @@ public partial class MainWindow
         _ => Loc.F("{0} are skipped until they are signed in.", names.Count <= 3 ? string.Join(", ", names) : Fmt.Count(names.Count, "account")),
     };
 
-    /// <summary>The line under the page title (App v3): "Template Team look · 6 of 8 accounts picked".</summary>
+    /// <summary>The line under the page title: "Template Team look · 6 of 8 accounts picked".</summary>
     public static string ProfSummaryText(string template, int picked, int accounts)
     {
         var parts = new List<string>();
@@ -724,8 +724,8 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// After a Copy look that read Steam (up to 60 s): the fields show the template only if it is still the one picked. Audit 26 nov.,
-    /// V4: picking another template during the read left the old one on screen, and the next edit or Apply went into the new one.
+    /// After a Copy look that read Steam (up to 60 s): the fields show the template only if it is still the one picked.
+    /// Picking another template during the read left the old one on screen, and the next edit or Apply went into the new one.
     /// </summary>
     void ShowAfterCopy(ProfileTemplate t) { if (CopyStillShown(CurTemplate, t)) ShowTemplate(t); }
 
@@ -833,7 +833,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Second audit of 1.1.0 (E3), as Configs in the first one: with Profiles off, a new account gets no question and no profile job
+    /// As with Configs: with Profiles off, a new account gets no question and no profile job
     /// (they changed the profile on Steam with the page hidden). It is only remembered, so turning Profiles on later doesn't offer the
     /// look to it as new. True when Profiles is off and the tick stops here.
     /// </summary>
@@ -898,7 +898,7 @@ public partial class MainWindow
         var dv = new DrawingVisual();
         using (var dc = dv.RenderOpen())
         {
-            var bg = new SolidColorBrush(Color.FromRgb(0x2B, 0x74, 0xC2));   // flat (a 45° gradient until 26 Nov at night)
+            var bg = new SolidColorBrush(Color.FromRgb(0x2B, 0x74, 0xC2));   // flat (it was a 45° gradient)
             dc.DrawRectangle(bg, null, new Rect(0, 0, 256, 256));
             var pen = new Pen(Brushes.White, 10);
             dc.DrawEllipse(null, pen, new Point(128, 128), 70, 70);
