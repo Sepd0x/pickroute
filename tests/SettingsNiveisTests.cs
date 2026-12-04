@@ -54,7 +54,7 @@ static class SettingsNiveisTests
 
         // the page level: the panel on the page
         check("Page settings: a Connection tem o que passa pelo telemóvel, a proteção e o Change IP; Servers as Player flags; Accounts a vista",
-            MainWindow.PageSettingsGroups["net"].SequenceEqual(new[] { "Mobile data", "Protection", "Change IP" })
+            MainWindow.PageSettingsGroups["net"].SequenceEqual(new[] { "Protection", "Mobile data", "Change IP" })
             && MainWindow.PageSettingsGroups["servers"].SequenceEqual(new[] { "Player flags" }) && MainWindow.PageSettingsGroups["accounts"].SequenceEqual(new[] { "View" })
             && MainWindow.PageOfGroup("Protection") == "net" && MainWindow.PageOfGroup("General") == null, "");
         check("Page settings: as definições da app que mexem na página ficam como links no painel (Configs e Profiles abrem o Settings)",
@@ -68,6 +68,12 @@ static class SettingsNiveisTests
         check("Page settings: o painel abre na página, fechado por defeito, com X, os grupos e os links para o Settings",
             panel.Contains("Visibility=\"Collapsed\"") && panel.Contains("x:Name=\"PagePanelGroups\"") && panel.Contains("Click=\"PagePanelClose_Click\"")
             && panel.Contains("x:Name=\"PagePanelLinks\""), "");
+        check("Page settings: a página por trás escurece enquanto o painel está aberto, e um clique nela fecha-o",
+            xaml.Contains("<Border x:Name=\"PagePanelShade\" Grid.Row=\"1\" Background=\"#80000000\" Visibility=\"{Binding Visibility, ElementName=PagePanel}\"")
+            && xaml.Contains("MouseLeftButtonDown=\"PagePanelShade_Down\"") && xaml.IndexOf("x:Name=\"PagePanelShade\"") < xaml.IndexOf("x:Name=\"PagePanel\" ")
+            && Src("Views", "MainWindow.PagePanel.cs").Contains("void PagePanelShade_Down(object sender, System.Windows.Input.MouseButtonEventArgs e) { ClosePagePanel(); e.Handled = true; }"), "");
+        check("About: os links têm contorno de botão e o Remove Pickroute… é vermelho, como no Maintenance",
+            !Group(xaml, "About").Contains("StaticResource LinkBtn") && Group(xaml, "About").Contains("Style=\"{StaticResource Danger}\" Margin=\"24,0,0,0\" VerticalAlignment=\"Center\" Tag=\"Maintenance\""), "");
         check("Page settings: Esc fecha o painel (não com um diálogo por cima), e mudar de página fecha-o",
             MainWindow.PagePanelEsc(true, false, System.Windows.Input.Key.Escape) && !MainWindow.PagePanelEsc(true, true, System.Windows.Input.Key.Escape)
             && !MainWindow.PagePanelEsc(false, false, System.Windows.Input.Key.Escape) && MainWindow.PanelStays("net", "Connection")

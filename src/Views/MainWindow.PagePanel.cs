@@ -16,7 +16,7 @@ public partial class MainWindow
     /// </summary>
     public static readonly Dictionary<string, string[]> PageSettingsGroups = new()
     {
-        ["net"] = ["Mobile data", "Protection", "Change IP"],
+        ["net"] = ["Protection", "Mobile data", "Change IP"],
         ["servers"] = ["Player flags"],
         ["accounts"] = ["View"],
     };
@@ -109,6 +109,9 @@ public partial class MainWindow
     }
 
     void PagePanelClose_Click(object sender, RoutedEventArgs e) => ClosePagePanel();
+
+    /// <summary>A click on the dimmed page, outside the panel, closes it.</summary>
+    void PagePanelShade_Down(object sender, System.Windows.Input.MouseButtonEventArgs e) { ClosePagePanel(); e.Handled = true; }
 
     /// <summary>The panel closes when another page opens: it belongs to the page it was opened on.</summary>
     public static bool PanelStays(string panelPage, string pageId) => panelPage != null && PageTitles.GetValueOrDefault(panelPage) == pageId;

@@ -12,6 +12,9 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         Loc.Init(Store.Peek<Settings>(Paths.File(AppIds.Files.Settings))?.Language);   // before any window
+#if DEBUG
+        UiSmoke.Start();   // tools/ui-smoke.ps1: cut text and failed bindings, only with SRT_UI_SMOKE set
+#endif
         var args = e.Args.Where(a => a != AppIds.Args.NetMoved).ToArray();   // Program.Main's own marker, not an option
         // Before the single-instance lock: it's the way out when a stuck copy holds the lock and its window won't open.
         if (AppIds.Args.IsRestore(args)) { Paths.Ensure(); RestoreAndExit(); return; }

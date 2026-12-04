@@ -168,3 +168,27 @@ test('update check: the dashboard page shows the counted and the estimated apart
   // nothing left the page: every section it had is still there, the new one joins them
   for (const id of ['hero', 'changes', 'welcome', 'board', 'path', 'arrive', 'journey', 'pages', 'quality', 'counting']) assert.ok(html.includes(`id="${id}"`), id);
 });
+
+test('update check: the part that sends stats never passes 100 % (14 installs with stats in 12 checks), and the page says where the difference comes from', async () => {
+  const { counting } = await import('../dashboard/v5/model.js');
+  const day = (n) => new Date(Date.UTC(2026, 11, 20) - n * 864e5).toISOString().slice(0, 10);
+  // 14 install-days with stats and 12 checks in the 14 complete days before today
+  const D = [{ date: day(3), users: 7, usersCounted: 7 }, { date: day(2), users: 7, usersCounted: 7 }, { date: day(0), users: 1, usersCounted: 1 }];
+  const UC = [{ day: day(3), ch: 'stable', n: 6 }, { day: day(2), ch: 'stable', n: 6 }];
+  const c = countingBlock({ UC, D, T: D.at(-1), Y: null, S: { windows: { c7: { active: 14 }, d30: { active: 14 } } }, L: { now: 3 }, G: null,
+    today: day(0), yesterday: day(1), days: D.map((x) => x.date), historical: false });
+  const s = c.estimated.stats_share_14d;
+  assert.deepEqual([s.value, s.num, s.den, s.over_reason], [1, 14, 12, 'installs_without_checks']);
+  // everyone is never fewer than those counted, and never more from a part above 1
+  assert.deepEqual([c.estimated.live_all, c.estimated.d7_all, c.estimated.d30_all], [3, 14, 14]);
+  const m = counting(c, day(0), { now: 3 });
+  assert.equal(m.pct, '100%');
+  assert.equal(m.share.over, true);
+  // under 100 % nothing more is said
+  const D2 = [{ date: day(2), users: 3, usersCounted: 3 }];   // 3 with stats, 6 checks that day
+  const under = countingBlock({ UC, D: D2, T: D2[0], Y: null, S: {}, L: null, G: null, today: day(0), yesterday: day(1), days: [day(2)], historical: false });
+  assert.equal(under.estimated.stats_share_14d.over_reason, undefined);
+  assert.ok(under.estimated.stats_share_14d.value < 1);
+  const home = readFileSync(new URL('../dashboard/v5/home.js', import.meta.url), 'utf8');
+  assert.match(home, /s\.over \? .*Há mais instalações com estatísticas do que procuras, por isso fica em 100 %/);
+});

@@ -476,11 +476,11 @@ To move or add an option: change it here and in `MainWindow.xaml` in the same st
 **Three levels.** Settings shows the app's own settings, one section at a time (`SettingsSections`): General, Appearance,
 Quick actions and keys (Next account and Hotkeys and sounds), Steam and CS2 (Steam and Open with CS2), Privacy, Updates,
 Maintenance (with Remove Pickroute, red, last) and About. Under them, PAGE AND MODULE SETTINGS lists Connection, Servers, Accounts
-and Modules (the Pages group). A page's own groups (`PageSettingsGroups`: Connection has Mobile data, Protection and Change IP;
+and Modules (the Pages group). A page's own groups (`PageSettingsGroups`: Connection has Protection, Mobile data and Change IP;
 Servers has Player flags; Accounts has View) are written in Settings' XAML but move at start to `PagePanel`, a 420 px panel
 on the right of the page (`Surface`, 1 px `LineStrong` on its left), opened by the page's Page settings: title "{page} settings"
 in Display 18, one line in `Muted`, the groups, then ALSO FOR THIS PAGE, IN SETTINGS with `LinkBtn` links to the app sections
-that touch the page (`PageSettingsAlso`). X, Esc or another page closes it. Each setting lives in one place; Find a setting and
+that touch the page (`PageSettingsAlso`). Behind it the page dims (`#80000000`, `PagePanelShade`). X, Esc, a click on the dimmed page or another page closes it. Each setting lives in one place; Find a setting and
 Ctrl+K find both levels and open the setting where it lives. A section keeps 7 things to click at most, like every group.
 
 ### First run, notes and drawn phone screens

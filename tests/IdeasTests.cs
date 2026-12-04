@@ -89,6 +89,19 @@ static class IdeasTests
         local = Ideas.Load();
         check("Ideias: uma ideia repetida conta como voto e não como sua", s2.Dup && s2.N == 2 && local.Voted.Contains(2) && !local.Mine.Contains(2), "");
 
+        // O servidor segura as ideias novas até o programador as mostrar (HOLD_NEW): o painel diz que fica à espera, sem dizer que já está na lista
+        answers.Enqueue((201, """{"n":8,"dup":false,"k":1,"s":"new","held":true}"""));
+        var s3 = await Ideas.Send("Show the carrier name on Connection");
+        answers.Enqueue((200, """{"n":8,"dup":true,"k":2,"s":"new","held":true}"""));
+        var s4 = await Ideas.Send("show the carrier name on connection!");
+        var texts = new[] { MainWindow.SentText(s3), MainWindow.SentText(s4), MainWindow.SentText(s1), MainWindow.SentText(s2) };
+        check("Ideias: uma ideia à espera de revisão diz que aparece depois de vista, nova ou repetida", s3.Held && !s3.Dup && s4.Held && s4.Dup && !s1.Held && !s2.Held
+            && texts[0].Contains("once it's checked") && texts[1].Contains("once it's checked") && texts[1].Contains("vote") && !texts[2].Contains("checked") && texts.Distinct().Count() == 4
+            && Read("worker", "stats", "src", "ideas.js").Contains("export const HOLD_NEW = true;"), string.Join(" | ", texts));
+        var langs = new[] { "pt-BR", "es", "ru", "tr" }.Select(code => JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", code + ".json"))).ToList();
+        check("Ideias: as duas frases da espera estão traduzidas", langs.All(l => l.ContainsKey("Thanks. Your idea will be on the list once it's checked.")
+            && l.ContainsKey("Someone sent this idea already: your vote went to it. It will be on the list once it's checked.")), "");
+
         // Os erros do servidor, por palavras
         foreach (var (status, answer, want) in new[] { (429, """{"error":"limit"}""", "limit"), (429, """{"error":"full"}""", "full"), (409, """{"error":"closed"}""", "closed"), (429, "later", "busy"), (500, "", "server"), (400, """{"error":"<b>x</b>"}""", "server") })
         {

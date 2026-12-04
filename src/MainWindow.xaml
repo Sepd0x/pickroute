@@ -4691,7 +4691,7 @@
                                                    Text="Each line can be checked outside this window: you don't have to take the app's word for it."/>
                                         <Border Style="{StaticResource SetRow}">
                                             <DockPanel>
-                                                <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutLink_Click"
+                                                <Button DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutLink_Click"
                                                         Tag="https://github.com/Sepd0x/pickroute/blob/main/docs/PRIVACY-AND-SECURITY.md" Content="Privacy and security"/>
                                                 <StackPanel>
                                                     <TextBlock Text="What it does as admin"/>
@@ -4710,7 +4710,7 @@
                                         </Border>
                                         <Border Style="{StaticResource SetRow}">
                                             <DockPanel>
-                                                <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutLink_Click"
+                                                <Button DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutLink_Click"
                                                         Tag="https://github.com/Sepd0x/pickroute" Content="GitHub"/>
                                                 <StackPanel>
                                                     <TextBlock Text="Source code"/>
@@ -4720,7 +4720,7 @@
                                         </Border>
                                         <Border Style="{StaticResource SetRow}">
                                             <DockPanel>
-                                                <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutLink_Click"
+                                                <Button DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutLink_Click"
                                                         Tag="https://github.com/Sepd0x/pickroute/attestations" Content="Attestation"/>
                                                 <StackPanel>
                                                     <TextBlock Text="Build attestation"/>
@@ -4730,7 +4730,7 @@
                                         </Border>
                                         <Border Style="{StaticResource SetRow}">
                                             <DockPanel>
-                                                <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutVirusTotal_Click" Content="VirusTotal"/>
+                                                <Button DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutVirusTotal_Click" Content="VirusTotal"/>
                                                 <StackPanel>
                                                     <TextBlock Text="VirusTotal"/>
                                                     <TextBlock Style="{StaticResource OptSub}" Text="The scan of this exact file, found by its SHA-256. If nobody sent it yet, VirusTotal says so."/>
@@ -4739,7 +4739,7 @@
                                         </Border>
                                         <Border Style="{StaticResource SetRow}">
                                             <DockPanel>
-                                                <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutLink_Click"
+                                                <Button DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutLink_Click"
                                                         Tag="https://github.com/Sepd0x/pickroute/blob/main/LICENSE" Content="License"/>
                                                 <StackPanel>
                                                     <TextBlock Text="License"/>
@@ -4749,7 +4749,7 @@
                                         </Border>
                                         <Border Style="{StaticResource SetRow}">
                                             <DockPanel>
-                                                <Button DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Tag="Maintenance" Click="SetSectionLink_Click" Content="Remove Pickroute…"/>
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource Danger}" Margin="24,0,0,0" VerticalAlignment="Center" Tag="Maintenance" Click="SetSectionLink_Click" Content="Remove Pickroute…"/>
                                                 <StackPanel>
                                                     <TextBlock Text="How to uninstall"/>
                                                     <TextBlock Style="{StaticResource OptSub}" Text="Remove Pickroute, at the end of Maintenance, takes the rules, routes and task away first, then the app. You choose if your settings stay. Also in Windows Settings > Apps."/>
@@ -4818,6 +4818,9 @@
                     <!-- Page settings: a page's own settings open on the page, in this panel on the right (the page stays behind it).
                          The groups come from Settings at start (MovePageGroups) and live here; it shows the page's (PageSettingsGroups),
                          then the app settings that also touch the page, as links. X, Esc or another page closes it -->
+                    <!-- behind the panel the page dims (the dialogs' shade, lighter); a click on it closes the panel -->
+                    <Border x:Name="PagePanelShade" Grid.Row="1" Background="#80000000" Visibility="{Binding Visibility, ElementName=PagePanel}"
+                            MouseLeftButtonDown="PagePanelShade_Down"/>
                     <Border x:Name="PagePanel" Grid.Row="1" HorizontalAlignment="Right" Width="420" Visibility="Collapsed"
                             Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1,0,0,0">
                         <DockPanel>

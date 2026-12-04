@@ -200,6 +200,19 @@ static class RedeExtraTests
         var up = new Fake(req => { Interlocked.Add(ref got, req.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult().Length); return Text(HttpStatusCode.OK, ""); });
         var sent = SpeedLoad.Upload(new HttpClient(up), 2)(300_000, CancellationToken.None).GetAwaiter().GetResult();
         check("Bufferbloat: o envio manda zeros e conta-os", sent == 300_000 && got == 300_000 && up.Asked.All(u => u.AbsolutePath == "/v1/load/up"), $"{sent} {got}");
+        // O servidor só dá carga a quem manda o cabeçalho próprio (LOAD_HEADER no load.js), e o envio vai como application/octet-stream
+        var marked = new List<string>();
+        var both = new Fake(req =>
+        {
+            lock (marked) marked.Add($"{req.Method} {(req.Headers.TryGetValues(SpeedLoad.Header, out var v) ? string.Join(",", v) : "-")} {req.Content?.Headers.ContentType?.MediaType ?? "-"}");
+            return req.Method == HttpMethod.Get ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[10]) } : Text(HttpStatusCode.OK, "");
+        });
+        SpeedLoad.Download(new HttpClient(both), 2)(20, CancellationToken.None).GetAwaiter().GetResult();
+        SpeedLoad.Upload(new HttpClient(both), 2)(20, CancellationToken.None).GetAwaiter().GetResult();
+        var js = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "worker", "stats", "src", "load.js"));
+        check("Bufferbloat: a descarga e o envio levam o cabeçalho que o servidor exige, o envio como octet-stream",
+            marked.Count == 4 && marked.Count(m => m == "GET 1 -") == 2 && marked.Count(m => m == "POST 1 application/octet-stream") == 2
+            && js.Contains($"export const LOAD_HEADER = '{SpeedLoad.Header}';"), string.Join(" | ", marked));
         var tooMany = new Fake(_ =>
         {
             var m = new HttpResponseMessage(HttpStatusCode.TooManyRequests);

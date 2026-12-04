@@ -197,6 +197,18 @@ public static class SpeedLoad
     public const long MaxPerRequest = 4_000_000;
     public static string DownUrl(long bytes) => $"{Base}/down?bytes={bytes}";
     public static readonly string UpUrl = Base + "/up";
+    /// <summary>
+    /// Sent with every load request; the server refuses the load without it (LOAD_HEADER in worker/stats/src/load.js). A web page can't
+    /// send a header of its own to another site without asking first, so other sites can't use the load through their visitors.
+    /// </summary>
+    public const string Header = "x-pickroute-load";
+
+    static HttpRequestMessage Request(HttpMethod method, string url, HttpContent body = null)
+    {
+        var m = new HttpRequestMessage(method, url) { Content = body };
+        m.Headers.TryAddWithoutValidation(Header, "1");
+        return m;
+    }
 
     /// <summary>
     /// Each connection's share of <paramref name="budget"/> (the last one may get a little less), with more connections when a share
@@ -226,7 +238,8 @@ public static class SpeedLoad
         {
             try
             {
-                using var r = await http.GetAsync(DownUrl(share), HttpCompletionOption.ResponseHeadersRead, stop);
+                using var ask = Request(HttpMethod.Get, DownUrl(share));
+                using var r = await http.SendAsync(ask, HttpCompletionOption.ResponseHeadersRead, stop);
                 ThrowIfLimited(r);
                 if (!r.IsSuccessStatusCode) return;
                 await using var s = await r.Content.ReadAsStreamAsync(stop);
@@ -248,8 +261,8 @@ public static class SpeedLoad
         {
             try
             {
-                using var body = new ZerosContent(share, n => Interlocked.Add(ref moved, n));
-                using var r = await http.PostAsync(UpUrl, body, stop);
+                using var ask = Request(HttpMethod.Post, UpUrl, new ZerosContent(share, n => Interlocked.Add(ref moved, n)));
+                using var r = await http.SendAsync(ask, stop);
                 ThrowIfLimited(r);
             }
             catch (BloatLimitedException) { throw; }

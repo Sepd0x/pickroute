@@ -361,7 +361,7 @@ Once a day it also sends a separate report about your setup, with **no ID and no
 
 While the app is open, every 5 minutes it also sends a short signal: this install's ID, the app version, the mode, how the phone is connected, the screen open (or that it's in the tray), whether CS2 is open and whether protection is on. The server keeps one line per ID, written over each time, and the stats page only counts them ("3 using it now").
 
-The server is a Cloudflare Worker whose code is in this repo ([`worker/stats`](worker/stats)). Cloudflare has to see your IP to deliver the request, like with any website, and gives the Worker only the country. The Worker reads the IP for one thing, a rate limit that slows down floods of requests: it turns the IP into a SHA-256 hash for Cloudflare's rate limiter and never writes or logs it, and the Worker's request logs are off. The stats are stored per day in a database with no IP column ([`schema.sql`](worker/stats/schema.sql)). The recording build sends nothing.
+The server is a Cloudflare Worker whose code is in this repo ([`worker/stats`](worker/stats)). Cloudflare has to see your IP to deliver the request, like with any website, and gives the Worker only the country. The Worker reads the IP for one thing, a rate limit that slows down floods of requests: it turns the IP (for IPv6, its first half, the part one connection gets) into a SHA-256 hash for Cloudflare's rate limiter and never writes or logs it, and the Worker's request logs are off. The stats are stored per day in a database with no IP column ([`schema.sql`](worker/stats/schema.sql)). The recording build sends nothing.
 </details>
 
 ### Feature ideas
@@ -372,7 +372,7 @@ Log > Feature ideas lists what people would like the app to do next. You can vot
 - **Sending an idea or a vote:** `POST /v1/ideas` or `/v1/ideas/vote`, only when you press Send idea or Vote: the app version, your text (or the idea's number) and a random ID made only for ideas, the first time you send or vote (`SRT_Dados/ideas.json`). It is not the usage stats ID, so the two can't be joined. Before it goes, links, e-mails, IPs and long numbers in the text are replaced by `[link]`, `[e-mail]`, `[IP]` and `[number]`, by the app and again by the server.
 - **What is kept:** the idea's text, its state, the app version it came from and when. For each vote, a hash of the ideas ID (so a PC votes once), never the ID itself. No IP, country, name or account. Each PC can send 3 ideas a day; ideas have their own daily limit on the server.
 - **Delete my votes** in the same panel takes back every vote from your PC and removes it as the sender of its ideas (the text stays on the list), then the app forgets the ideas ID.
-- **Moderation:** the developer can hide an idea, merge two that are the same (their votes add up, one per PC), fix its text, and mark it Planned, Done or Won't do. Code: [`worker/stats/src/ideas.js`](worker/stats/src/ideas.js).
+- **Moderation:** a new idea is listed once the developer has checked it (until then the panel says it will be on the list once it's checked), so spam and scam links never reach the list. The developer can hide an idea, merge two that are the same (their votes add up, one per PC), fix its text, and mark it Planned, Done or Won't do. Code: [`worker/stats/src/ideas.js`](worker/stats/src/ideas.js).
 
 ## Guides
 

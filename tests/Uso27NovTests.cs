@@ -135,7 +135,7 @@ static class Uso27NovTests
         var unknown = MainWindow.PageSettingsGroups.SelectMany(kv => kv.Value.Where(g => !headers.Contains(g)).Select(g => $"{kv.Key}: {g}")).ToList();
         check("Settings for this page: cada grupo de um painel existe no XAML das Settings", unknown.Count == 0 && headers.Count == 17, string.Join(" | ", unknown) + " / " + headers.Count);
         check("Settings for this page: Connection tem o que passa pelo telemóvel, a proteção e o Change IP; as teclas e o Next account ficam como links",
-            MainWindow.PageSettingsGroups["net"].SequenceEqual(new[] { "Mobile data", "Protection", "Change IP" })
+            MainWindow.PageSettingsGroups["net"].SequenceEqual(new[] { "Protection", "Mobile data", "Change IP" })
             && MainWindow.PageSettingsAlso["net"].Contains("Quick actions and keys") && MainWindow.PageSettingsAlso["accounts"][0] == "Quick actions and keys", "");
         var finder = Src("Views", "MainWindow.SettingsFind.cs");
         check("Settings for this page: voltar ao Settings mostra a secção que estava, e uma procura escrita fica",
