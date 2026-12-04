@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeD1 } from './d1.mjs';
-import ingest, { ipAllowed, DAILY_ROWS, NEW_ROWS, MAX_COUNT, MAX_HEAT, SITE_ORIGIN } from '../src/index.js';
+import ingest, { ipAllowed, ipKey, DAILY_ROWS, NEW_ROWS, MAX_COUNT, MAX_HEAT, SITE_ORIGIN } from '../src/index.js';
 
 const ID = (n) => n.toString(16).padStart(32, '0');
 const today = () => new Date().toISOString().slice(0, 10);
@@ -45,6 +45,28 @@ test('per-IP limit: the IP never reaches the limiter, the database or the respon
   assert.ok(!RL_APP.keys[0].includes('203') && !RL_APP.keys[0].includes('113'));
   const dump = JSON.stringify(['pings', 'clicks', 'counts', 'budget'].map((t) => DB.raw.prepare(`SELECT * FROM ${t}`).all()));
   assert.ok(!dump.includes('203.0.113.77') && !dump.includes(RL_APP.keys[0]));
+});
+
+test('per-IP limit: two addresses of one IPv6 /64 share one key; two /64 do not; IPv4 is kept whole', async () => {
+  assert.equal(ipKey('2001:db8:1:2:aaaa::1'), '2001:db8:1:2::/64');
+  assert.equal(ipKey('2001:0DB8:0001:0002:ffff:eeee:dddd:cccc'), '2001:db8:1:2::/64');
+  assert.equal(ipKey('2001:db8::5'), '2001:db8:0:0::/64');
+  assert.equal(ipKey('2001:db8:0:0:1::'), '2001:db8:0:0::/64');
+  assert.equal(ipKey('fe80::1%eth0'), 'fe80:0:0:0::/64');
+  assert.equal(ipKey('::ffff:203.0.113.5'), '203.0.113.5');
+  assert.equal(ipKey('203.0.113.5'), '203.0.113.5');
+  const DB = fakeD1();
+  const RL_APP = fakeLimiter(1);
+  const env = { DB, RL_APP };
+  assert.equal((await ingest.fetch(req('/v1', report({ id: ID(1) }), { ip: '2001:db8:1:2::a' }), env)).status, 204);
+  assert.equal((await ingest.fetch(req('/v1', report({ id: ID(2) }), { ip: '2001:db8:1:2:dead:beef:0:7' }), env)).status, 429, 'same /64');
+  assert.equal((await ingest.fetch(req('/v1', report({ id: ID(3) }), { ip: '2001:db8:1:3::a' }), env)).status, 204, 'another /64');
+  assert.equal(RL_APP.keys[0], RL_APP.keys[1]);
+  assert.notEqual(RL_APP.keys[0], RL_APP.keys[2]);
+  assert.equal(new Set(RL_APP.keys).size, 2);
+  const v4 = fakeLimiter(1);
+  assert.equal(await ipAllowed(req('/v1', report(), { ip: '203.0.113.5' }), v4), true);
+  assert.equal(await ipAllowed(req('/v1', report(), { ip: '203.0.113.6' }), v4), true, 'IPv4 neighbours are not one sender');
 });
 
 test('per-IP limit: without the binding, or when it fails, nothing is refused (fail open)', async () => {

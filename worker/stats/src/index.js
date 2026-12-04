@@ -64,16 +64,34 @@ export const BUDGET_TRIGGERS = [...['INSERT', 'UPDATE'].map((op) => `CREATE TRIG
   + `WHEN NEW.day LIKE '%:new' AND NEW.rows > ${NEW_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`)];
 
 /**
+ * The part of an IP one sender holds: an IPv4 address as it is, an IPv6 one cut to its /64. A home line or a server gets a whole
+ * /64 (2^64 addresses) and can send each request from a new one, so keying on the full IPv6 address limited nothing.
+ * An IPv4 written inside an IPv6 (::ffff:203.0.113.5) is that IPv4.
+ */
+export function ipKey(ip) {
+  const s = String(ip).trim().toLowerCase().replace(/%.*$/, '');
+  if (!s.includes(':')) return s;
+  const v4 = /(\d{1,3}(?:\.\d{1,3}){3})$/.exec(s);
+  if (v4) return v4[1];
+  const [left, right] = s.split('::');
+  const l = left ? left.split(':') : [];
+  const r = right === undefined ? [] : right ? right.split(':') : [];
+  const groups = right === undefined ? l : [...l, ...Array(Math.max(0, 8 - l.length - r.length)).fill('0'), ...r];
+  return groups.slice(0, 4).map((g) => (g || '0').replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+
+/**
  * Requests per sender IP, through Cloudflare's Rate Limiting bindings (RL_APP for the app's routes,
- * RL_SITE for the website's, both in wrangler.jsonc). The key is a SHA-256 of the IP: the IP itself never leaves this request, is
- * never written and never logged. Without the binding (tests, an older deploy) or when it fails, the request goes on as before.
+ * RL_SITE for the website's, both in wrangler.jsonc). The key is a SHA-256 of the IP (an IPv6 one cut to its /64, see ipKey): the IP
+ * itself never leaves this request, is never written and never logged. Without the binding (tests, an older deploy) or when it
+ * fails, the request goes on as before.
  */
 export async function ipAllowed(request, limiter) {
   if (!limiter || typeof limiter.limit !== 'function') return true;
   const ip = request.headers.get('cf-connecting-ip');
   if (!ip) return true;
   try {
-    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cs2ipc-rl|' + ip)));
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cs2ipc-rl|' + ipKey(ip))));
     const key = Array.from(hash.slice(0, 16), (x) => x.toString(16).padStart(2, '0')).join('');
     const { success } = await limiter.limit({ key });
     return success !== false;
