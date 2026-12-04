@@ -29,8 +29,11 @@ export const IDEAS_PER_DAY = 60;     // new ideas a day from everyone, so the li
 export const IDEAS_LIST = 200;       // the most the app is sent
 export const IDEAS_FORGET_MAX = 500; // votes one forget deletes (an install with more asks again)
 export const STATES = ['new', 'planned', 'done', 'wont'];
-// New ideas are listed at once. True keeps them hidden until the dashboard shows them (moderation before, not after).
-export const HOLD_NEW = false;
+// True: a new idea waits, out of the list, until the dashboard shows it (moderation before, not after). IDs are made up by the sender,
+// so anyone could fill the day's ideas with spam or scam links that every app would list at once. False lists them at once.
+export const HOLD_NEW = true;
+// ideas.hidden: 0 listed, 1 hidden on the dashboard, HELD waiting for the dashboard (a new idea with HOLD_NEW). Only 0 is listed.
+export const HELD = 2;
 
 export const IDEAS_DDL = [
   'CREATE TABLE IF NOT EXISTS ideas (n INTEGER PRIMARY KEY, ts INTEGER NOT NULL, t TEXT NOT NULL, norm TEXT NOT NULL, s TEXT NOT NULL DEFAULT \'new\', hidden INTEGER NOT NULL DEFAULT 0, merged INTEGER, k INTEGER NOT NULL DEFAULT 0, author TEXT, app TEXT)',
@@ -195,7 +198,8 @@ async function submit(request, env, now) {
   if (same) {
     // The same idea again is a vote for it (or for the one it was merged into)
     const to = await target(db, same.n);
-    if (!to || to.hidden) return json({ error: 'closed' }, 409);
+    // One waiting for the dashboard takes the vote too, and says so; one hidden there is closed
+    if (!to || (to.hidden && to.hidden !== HELD)) return json({ error: 'closed' }, 409);
     const had = await db.prepare('SELECT 1 AS y FROM idea_votes WHERE n = ? AND voter = ?').bind(to.n, voter).first();
     if (!had && ['new', 'planned'].includes(to.s)) {
       if (!await voteRoom(db, to.n, now)) return json({ error: 'later' }, 429);
@@ -203,7 +207,7 @@ async function submit(request, env, now) {
       if (refused) return refused;
     }
     const k = (await db.prepare('SELECT k FROM ideas WHERE n = ?').bind(to.n).first())?.k ?? 0;
-    return json({ n: to.n, dup: true, k, s: to.s });
+    return json({ n: to.n, dup: true, k, s: to.s, ...(to.hidden === HELD ? { held: true } : {}) });
   }
   const start = Date.parse(day(now));
   const mine = await db.prepare('SELECT COUNT(*) AS c FROM ideas WHERE author = ? AND ts >= ?').bind(voter, start).first();
@@ -211,7 +215,7 @@ async function submit(request, env, now) {
   const all = await db.prepare('SELECT COUNT(*) AS c FROM ideas WHERE ts >= ?').bind(start).first();
   if ((all?.c || 0) >= IDEAS_PER_DAY) return json({ error: 'full' }, 429);
   const app = b.app.split('-')[0];
-  const ins = db.prepare('INSERT INTO ideas (ts, t, norm, s, hidden, k, author, app) VALUES (?, ?, ?, \'new\', ?, 1, ?, ?)').bind(now, c.t, norm, HOLD_NEW ? 1 : 0, voter, app);
+  const ins = db.prepare('INSERT INTO ideas (ts, t, norm, s, hidden, k, author, app) VALUES (?, ?, ?, \'new\', ?, 1, ?, ?)').bind(now, c.t, norm, HOLD_NEW ? HELD : 0, voter, app);
   const vote = db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) SELECT n, ?, ? FROM ideas WHERE norm = ?').bind(voter, now, norm);
   let refused;
   try { refused = await spend(db, now, [ins, vote], 9); } catch (e) {
@@ -290,18 +294,25 @@ export async function allIdeas(db, now = Date.now()) {
     + 'FROM ideas i ORDER BY i.k DESC, i.n ASC LIMIT 2000').bind(week).all()).results ?? [];
   const used = (await db.prepare('SELECT rows FROM budget WHERE day = ?').bind(`${day(now)}:ideas`).first())?.rows || 0;
   return {
-    ideas: rows.map((r) => ({ n: r.n, ts: r.ts, t: r.t, s: r.s, hidden: !!r.hidden, merged: r.merged, k: r.k, k7: r.k7, app: r.app })),
-    today: { added: rows.filter((r) => r.ts >= start).length, budget: used, cap: IDEAS_ROWS, perDay: IDEAS_PER_DAY },
+    ideas: rows.map((r) => ({ n: r.n, ts: r.ts, t: r.t, s: r.s, hidden: !!r.hidden, held: r.hidden === HELD, merged: r.merged, k: r.k, k7: r.k7, app: r.app })),
+    today: { added: rows.filter((r) => r.ts >= start).length, held: rows.filter((r) => r.hidden === HELD).length, budget: used, cap: IDEAS_ROWS, perDay: IDEAS_PER_DAY },
     states: STATES, hold: HOLD_NEW,
   };
 }
 
 /**
- * One moderation step: { op: 'state', n, s } | { op: 'hide', n, on } | { op: 'merge', n, into } | { op: 'edit', n, t }.
- * Merging moves the votes to the other idea (one per voter) and hides this one; it can't be undone. Returns null or { error, status }.
+ * One moderation step: { op: 'state', n, s } | { op: 'hide', n, on } | { op: 'merge', n, into } | { op: 'edit', n, t } | { op: 'hide-today' }.
+ * Merging moves the votes to the other idea (one per voter) and hides this one; it can't be undone. Hide with on false lists an idea
+ * (one waiting too). hide-today hides every idea sent today (UTC) at once, listed or waiting: the answer to a flood of spam.
+ * Returns null or { error, status }.
  */
 export async function moderate(db, b, now = Date.now()) {
   await ensureIdeas(db);
+  if (b && typeof b === 'object' && b.op === 'hide-today') {
+    await db.prepare('UPDATE ideas SET hidden = 1 WHERE ts >= ? AND hidden <> 1').bind(Date.parse(day(now))).run();
+    forgetIdeasMemo();
+    return null;
+  }
   if (!b || typeof b !== 'object' || !Number.isInteger(b.n)) return { error: 'bad', status: 400 };
   const row = await db.prepare('SELECT n, merged FROM ideas WHERE n = ?').bind(b.n).first();
   if (!row) return { error: 'no such idea', status: 404 };

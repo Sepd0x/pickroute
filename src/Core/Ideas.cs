@@ -159,8 +159,12 @@ public static class Ideas
         return list;
     }
 
-    /// <summary>A send's outcome: the idea's number and votes, Dup when it was already on the list (the send became a vote), or an error word.</summary>
-    public sealed record Sent(int N, int K, bool Dup, string Error, string Text = null);
+    /// <summary>
+    /// A send's outcome: the idea's number and votes, Dup when it was already on the list (the send became a vote), or an error word.
+    /// Held: the idea waits for the developer before it is listed (new ideas are checked first on the server, HOLD_NEW in
+    /// worker/stats/src/ideas.js).
+    /// </summary>
+    public sealed record Sent(int N, int K, bool Dup, string Error, string Text = null, bool Held = false);
 
     public static async Task<Sent> Send(string text)
     {
@@ -182,7 +186,8 @@ public static class Ideas
                     if (!dup && !l.Mine.Contains(num)) l.Mine.Add(num);
                     Save(l);
                 }
-                return new Sent(num, Int(root, "k") ?? 1, dup, null, c.Text);
+                var held = Has(root, "held", out var h) && h.ValueKind == JsonValueKind.True;
+                return new Sent(num, Int(root, "k") ?? 1, dup, null, c.Text, held);
             }
             var err = Str(root, "error");
             return new Sent(0, 0, false, err is "short" or "long" or "limit" or "full" or "closed" ? err : status == 429 ? "busy" : "server");

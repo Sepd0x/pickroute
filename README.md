@@ -372,7 +372,7 @@ Log > Feature ideas lists what people would like the app to do next. You can vot
 - **Sending an idea or a vote:** `POST /v1/ideas` or `/v1/ideas/vote`, only when you press Send idea or Vote: the app version, your text (or the idea's number) and a random ID made only for ideas, the first time you send or vote (`SRT_Dados/ideas.json`). It is not the usage stats ID, so the two can't be joined. Before it goes, links, e-mails, IPs and long numbers in the text are replaced by `[link]`, `[e-mail]`, `[IP]` and `[number]`, by the app and again by the server.
 - **What is kept:** the idea's text, its state, the app version it came from and when. For each vote, a hash of the ideas ID (so a PC votes once), never the ID itself. No IP, country, name or account. Each PC can send 3 ideas a day; ideas have their own daily limit on the server.
 - **Delete my votes** in the same panel takes back every vote from your PC and removes it as the sender of its ideas (the text stays on the list), then the app forgets the ideas ID.
-- **Moderation:** the developer can hide an idea, merge two that are the same (their votes add up, one per PC), fix its text, and mark it Planned, Done or Won't do. Code: [`worker/stats/src/ideas.js`](worker/stats/src/ideas.js).
+- **Moderation:** a new idea is listed once the developer has checked it (until then the panel says it will be on the list once it's checked), so spam and scam links never reach the list. The developer can hide an idea, merge two that are the same (their votes add up, one per PC), fix its text, and mark it Planned, Done or Won't do. Code: [`worker/stats/src/ideas.js`](worker/stats/src/ideas.js).
 
 ## Guides
 

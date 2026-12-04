@@ -8,7 +8,7 @@ import { fakeD1 } from './d1.mjs';
 import worker, { DAILY_ROWS, FORGET_ROWS, SITE_ROWS } from '../src/index.js';
 import { ideasApi } from '../src/ideas-admin.js';
 import {
-  cleanIdea, normIdea, voterOf, forgetIdeasMemo, ideasRoute, IDEAS_VOTE_ROWS, VOTES_PER_IDEA_DAY, IDEAS_ROWS, IDEAS_PER_ID, IDEAS_PER_DAY, IDEA_MAX, IDEAS_DDL, IDEAS_TRIGGERS, HOLD_NEW,
+  cleanIdea, normIdea, voterOf, forgetIdeasMemo, ideasRoute, IDEAS_VOTE_ROWS, VOTES_PER_IDEA_DAY, IDEAS_ROWS, IDEAS_PER_ID, IDEAS_PER_DAY, IDEA_MAX, IDEAS_DDL, IDEAS_TRIGGERS, HOLD_NEW, HELD,
 } from '../src/ideas.js';
 import { LATEST_CAP } from '../src/latest.js';
 
@@ -21,7 +21,15 @@ const post = (E, path, body, headers = {}) => worker.fetch(new Request(`https://
   method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.9', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body),
 }), E);
 const list = async (E) => (await (await worker.fetch(new Request('https://stats.example/v1/ideas'), E)).json()).ideas;
-const send = (E, i, t) => post(E, '/v1/ideas', { v: 1, id: ID(i), app: '1.2.0', t });
+// HOLD_NEW: a new idea waits for the dashboard. send() is an idea the dashboard then showed (most tests are about listed ones);
+// sendHeld() leaves it waiting.
+const sendHeld = (E, i, t) => post(E, '/v1/ideas', { v: 1, id: ID(i), app: '1.2.0', t });
+const send = async (E, i, t) => {
+  const r = await sendHeld(E, i, t);
+  E.DB.raw.prepare('UPDATE ideas SET hidden = 0 WHERE hidden = ?').run(HELD);
+  forgetIdeasMemo();
+  return r;
+};
 const vote = (E, i, n, on = true) => post(E, '/v1/ideas/vote', { v: 1, id: ID(i), app: '1.2.0', n, on });
 
 test('ideas: the cleaning gives what the shared cases say (the app checks the same file)', () => {
@@ -45,7 +53,6 @@ test('ideas: a new idea is listed with its sender\'s vote, cleaned; the list car
   const b = await r.json();
   assert.equal(b.k, 1);
   assert.equal(b.removed, true);
-  assert.equal(HOLD_NEW, false);
   await send(E, 2, 'Dark mode for the dashboard pages');
   await vote(E, 3, 2);
   const l = await list(E);
@@ -201,11 +208,47 @@ test('dashboard: every idea with its state, votes of the week and whether it is 
   const d = await r.json();
   assert.equal(r.headers.get('cache-control'), 'no-store');
   assert.equal(d.ideas.length, 2);
-  assert.deepEqual(Object.keys(d.ideas[0]).sort(), ['app', 'hidden', 'k', 'k7', 'merged', 'n', 's', 't', 'ts']);
+  assert.deepEqual(Object.keys(d.ideas[0]).sort(), ['app', 'held', 'hidden', 'k', 'k7', 'merged', 'n', 's', 't', 'ts']);
   assert.equal(d.ideas[0].k7, 1);
   assert.equal(d.ideas[0].app, '1.2.0');
   assert.equal(d.today.added, 2);
   assert.ok(!JSON.stringify(d).includes(await voterOf(ID(1))));
+});
+
+test(`ideas: a new idea is held until the dashboard shows it; the same text again is a vote for it; "hide today's" hides the day at once`, async () => {
+  assert.equal(HOLD_NEW, true);
+  const E = env();
+  await send(E, 1, 'An idea from yesterday that was shown');
+  E.DB.raw.prepare('UPDATE ideas SET ts = ts - ?').run(864e5);
+  const r = await sendHeld(E, 2, 'Free skins at a site that is surely fine');
+  assert.equal(r.status, 201);
+  const b = await r.json();
+  assert.equal(b.held, true);
+  assert.deepEqual((await list(E)).map((x) => x.n), [1], 'not listed while it waits');
+  assert.equal((await vote(E, 3, b.n)).status, 404, 'no votes by number while it waits');
+  // the same text from someone else: a vote for the waiting idea, and the answer says it waits
+  const again = await sendHeld(E, 4, 'free skins at a site, that is surely fine!');
+  assert.equal(again.status, 200);
+  assert.deepEqual(await again.json(), { n: b.n, dup: true, k: 2, s: 'new', held: true });
+  // the dashboard sees it waiting and lists it with Show
+  let d = await (await ideasApi(new Request(`${ORIGIN}/api/ideas`), E, new URL(`${ORIGIN}/api/ideas`))).json();
+  assert.equal(d.hold, true);
+  assert.equal(d.today.held, 1);
+  assert.deepEqual(d.ideas.filter((x) => x.held).map((x) => [x.n, x.hidden]), [[b.n, true]]);
+  await sendHeld(E, 5, 'A second idea that waits today');
+  assert.equal((await admin(E, { op: 'hide', n: 3, on: false })).status, 200);
+  assert.deepEqual((await list(E)).map((x) => x.n).sort(), [1, 3]);
+  // hide today's: every idea sent today, listed or waiting, hidden in one step; yesterday's stay
+  const res = await admin(E, { op: 'hide-today' });
+  assert.equal(res.status, 200);
+  d = await res.json();
+  assert.deepEqual(d.ideas.map((x) => [x.n, x.hidden, x.held]).sort(), [[1, false, false], [2, true, false], [3, true, false]]);
+  assert.deepEqual((await list(E)).map((x) => x.n), [1]);
+  // a hidden idea's text again is closed, not a vote
+  assert.equal((await sendHeld(E, 6, 'Free skins at a site that is surely fine')).status, 409);
+  // only from the dashboard's own page, as every moderation step
+  const elsewhere = await ideasApi(new Request(`${ORIGIN}/api/ideas`, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://elsewhere.example' }, body: JSON.stringify({ op: 'hide-today' }) }), E, new URL(`${ORIGIN}/api/ideas`));
+  assert.equal(elsewhere.status, 403);
 });
 
 test('dashboard: state, hide and show, edit; the app sees the change at once and can\'t vote on Done or Won\'t do', async () => {

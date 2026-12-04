@@ -26,14 +26,15 @@
     <p class="lead">O que as pessoas pedem em Log &gt; Feature ideas, ordenado por votos. Um voto por instalação. Links, e-mails, IPs e números longos já chegam trocados por [link], [e-mail], [IP] e [number].</p>
     <div class="s-bar">
       <div class="seg" id="filter" role="group" aria-label="Mostrar">
-        <button data-f="open" aria-pressed="true">Abertas</button><button data-f="new">Novas</button><button data-f="planned">Planeadas</button><button data-f="done">Feitas</button><button data-f="wont">Não vai</button><button data-f="hidden">Escondidas</button><button data-f="all">Todas</button>
+        <button data-f="open" aria-pressed="true">Abertas</button><button data-f="new">Novas</button><button data-f="planned">Planeadas</button><button data-f="done">Feitas</button><button data-f="wont">Não vai</button><button data-f="held">À espera</button><button data-f="hidden">Escondidas</button><button data-f="all">Todas</button>
       </div>
       <input id="q" type="search" placeholder="Procurar" aria-label="Procurar nas sugestões">
+      <button class="b" id="hide-today" type="button">Esconder as de hoje</button>
     </div>
     <p class="s-today" id="today"></p>
   </section>
   <section class="card s-list"><ol id="list" class="ideas"><li class="none">A ler as sugestões…</li></ol></section>
-  <footer class="foot">Esconder tira a sugestão da app e volta a mostrar-se com Mostrar. Juntar passa os votos para a outra (um por instalação) e não se desfaz.</footer>
+  <footer class="foot">As novas ficam à espera: só aparecem na app depois de Mostrar. Esconder as de hoje tira de uma vez todas as de hoje (para uma enxurrada de spam). Esconder tira a sugestão da app e volta a mostrar-se com Mostrar. Juntar passa os votos para a outra (um por instalação) e não se desfaz.</footer>
 </main>
 </body>
 </html>
