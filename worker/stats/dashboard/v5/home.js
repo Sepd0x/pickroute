@@ -236,7 +236,7 @@ function renderCounting() {
         <p class="ct-h">Procuras de atualizações por dia <span class="ct-d">(versão 1.1.0 ou mais nova, sem ID)</span></p>
         ${c.noTable ? '<p class="none">Ainda não chegou nenhuma procura: aparecem quando houver quem use a 1.1.0.</p>' : `<div class="plotbox ct-plot"></div>
         <p class="ct-y">Ontem: <b>${num(c.checks.yesterday)}</b>${c.checks.today != null ? ` · hoje, até agora: <b>${num(c.checks.today)}</b>` : ''}</p>`}
-        ${c.checks.atCap.length ? `<p class="note warn">Em ${c.checks.atCap.length === 1 ? '1 dia' : `${c.checks.atCap.length} dias`} a contagem chegou ao limite de 10 000: o número real é maior.</p>` : ''}
+        ${c.checks.atCap.length ? `<p class="note warn">Em ${c.checks.atCap.length === 1 ? '1 dia' : `${c.checks.atCap.length} dias`} a contagem chegou ao limite${c.checks.cap ? ` de ${num(c.checks.cap)}` : ''}: o número real é maior.</p>` : ''}
         <div class="pr ct-r">${cell(c.live, 'Ao vivo, com estatísticas')}${cell(c.installs.yesterday, 'Ontem, com estatísticas')}${cell(c.installs.d7, 'Últimos 7 dias, com estatísticas')}${cell(c.installs.d30, 'Últimos 30 dias, com estatísticas')}</div>
         <p class="ct-h ct-h2">Downloads do GitHub por versão <span class="ct-d">(o total de cada uma)</span></p>${dl}
       </div>
@@ -271,7 +271,7 @@ function renderOpen() {
   el.innerHTML = `<h2>Apps abertas agora <span class="op-ap">(≈)</span></h2>
     <p class="lead">Cada app aberta manda um sinal a cada 30 minutos, sem ID nem IP: uma app = um sinal por meia hora.</p>
     ${head}
-    ${o.atCap.length ? `<p class="note warn">Em ${o.atCap.length === 1 ? '1 meia hora' : `${o.atCap.length} meias horas`} a contagem chegou ao limite de 100: o número real é maior.</p>` : ''}
+    ${o.atCap.length ? `<p class="note warn">Em ${o.atCap.length === 1 ? '1 meia hora' : `${o.atCap.length} meias horas`} a contagem chegou ao limite${o.cap ? ` de ${num(o.cap)}` : ''}: o número real é maior.</p>` : ''}
     <h3 class="op-h">Dos downloads às apps abertas, dia a dia</h3>
     <div class="op-tw"><table class="op-t"><thead><tr><th scope="col">Dia</th><th scope="col">Downloads<span>GitHub, o .exe</span></th><th scope="col">Novas<span>com estatísticas</span></th><th scope="col">Procuras<span>de atualizações</span></th><th scope="col">Pico<span>apps abertas</span></th></tr></thead>
       <tbody>${rows}</tbody></table></div>

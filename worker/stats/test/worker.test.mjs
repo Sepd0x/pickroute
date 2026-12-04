@@ -638,6 +638,8 @@ test('budget: schema.sql has the same budget triggers as the Worker, and an old 
 test('budget: the live signal has its share of the day, and the reports keep the rest', async () => {
   const DB = fakeD1();
   DB.raw.prepare('INSERT INTO budget (day, rows) VALUES (?, ?), (?, ?)').run(today0(), LIVE_ROWS - 2, `${today0()}:live`, LIVE_ROWS - 2);
+  // an install with a report before today spends LIVE_ROWS (one new today has its own share, test/orcamentos.test.mjs)
+  DB.raw.prepare("INSERT INTO pings (day, ts, id, app, minutes, dev) VALUES (?, ?, ?, '1.1.2', 5, 0)").run(new Date(Date.now() - 864e5).toISOString().slice(0, 10), Date.now() - 864e5, ID(1));
   assert.equal((await ingest.fetch(liveReq(1), { DB })).status, 429, 'live is out of its share');
   assert.equal((await ingest.fetch(post(report()), { DB })).status, 204, 'a report still goes in');
   assert.ok(budgetOf(DB, `${today0()}:live`) <= LIVE_ROWS);
@@ -1221,7 +1223,7 @@ test('security: a cleanup cut short never leaves rows Delete my stats can no lon
   for (let i = 0; i < 3; i++) DB.raw.prepare('INSERT INTO clicks (day, id, name, n) VALUES (?, ?, ?, 1)').run(old, ID(0xabc), `B${i}`);
   DB.raw.prepare('INSERT INTO counts (day, id, name, n) VALUES (?, ?, ?, 1)').run(old, ID(0xabc), 'ip_changed');
   // A run that stops after 2 rows (the same as an error or a limit half way)
-  const out = await prune(DB, now, { slice: 1, maxRows: 2 });
+  const out = await prune(DB, now, { slice: 1, maxWrites: 4 });
   assert.deepEqual(out, { clicks: 2, counts: 0, errors: 0, pings: 0, live: 0 });
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM pings').get().n, 1, 'the ping that finds the day is still there');
   assert.equal((await ingest.fetch(forgetReq(ID(0xabc)), { DB })).status, 204);
@@ -1237,10 +1239,10 @@ test('security: one cleanup run stays inside the free plan (rows deleted and que
   const ins = DB.raw.prepare('INSERT INTO counts (day, id, name, n) VALUES (?, ?, ?, 1)');
   DB.raw.exec('BEGIN'); for (let i = 0; i < 30000; i++) ins.run(old, ID(i % 500), 'x'); DB.raw.exec('COMMIT');
   const first = await prune(counted, now);
-  assert.equal(first.counts, 20000, 'at most 20,000 rows a run');
+  assert.equal(first.counts, 5000, 'at most 15,000 writes a run: 5,000 counts with their two indexes');
   assert.ok(q <= 15, `${q} queries`);
-  const second = await prune(DB, now + 864e5);
-  assert.equal(second.counts, 10000, 'the rest the next day');
+  for (let d = 1; d <= 5; d++) await prune(DB, now + d * 864e5);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM counts').get().n, 0, 'the rest over the next days');
 });
 
 test('security: the daily cron takes the GitHub picture even when the cleanup fails, and still ends as failed', async () => {

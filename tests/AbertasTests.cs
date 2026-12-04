@@ -18,9 +18,11 @@ static class AbertasTests
     {
         public readonly List<(string Method, string Url, string[] Headers, bool Body, string Ua)> Seen = new();
         public Func<HttpResponseMessage> Answer = () => new HttpResponseMessage(HttpStatusCode.NoContent);
+        public string? OpenValue;
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct)
         {
             Seen.Add((r.Method.Method, r.RequestUri!.AbsoluteUri, r.Headers.Select(h => h.Key).ToArray(), r.Content != null, r.Headers.UserAgent.ToString()));
+            OpenValue = r.Headers.TryGetValues(Updater.OpenHeader, out var v) ? string.Join(",", v) : null;
             return Task.FromResult(Answer());
         }
     }
@@ -36,8 +38,11 @@ static class AbertasTests
         var ok = Updater.SignalOpen(W, false, w).Result;
         var (method, url, heads, body, ua) = w.Seen.Single();
         check("Apps abertas: um GET ao URL exato, a query só com ch", ok && method == "GET" && url == Updater.OpenUrl(W, false) && new Uri(url).Query == "?ch=stable", url);
-        check("Apps abertas: sem corpo e sem cabeçalhos além do User-Agent constante (sem versão)", !body && heads.SequenceEqual(new[] { "User-Agent" }) && ua == AppIds.UserAgent
+        check("Apps abertas: sem corpo e sem cabeçalhos além do User-Agent constante (sem versão) e do x-pickroute-open: 1", !body
+            && heads.SequenceEqual(new[] { "User-Agent", Updater.OpenHeader }) && ua == AppIds.UserAgent && w.OpenValue == "1"
             && !ua.Contains(AppInfo.Version), string.Join(",", heads) + " " + ua);
+        check("Apps abertas: o cabeçalho é o mesmo que o Worker pede", Updater.OpenHeader == "x-pickroute-open"
+            && Read("worker", "stats", "src", "latest.js").Contains("export const OPEN_HEADER = 'x-pickroute-open';"), "");
         check("Apps abertas: o URL nunca leva a versão da app nem um ID", !url.Contains(AppInfo.Version) && !url.Contains("id=") && !url.Contains("version"), url);
         var upd = Read("src", "Core", "Updater.cs");
         var ou = upd[upd.IndexOf("public static string OpenUrl(", StringComparison.Ordinal)..];

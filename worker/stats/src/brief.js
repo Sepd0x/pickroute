@@ -11,7 +11,7 @@
 
 import { compareVersions, NEW_CADENCE, ACT_STEPS, STUCK } from './api.js';
 import { annotations as checkedAnnotations } from './annotations.js';
-import { OPEN_WINDOW_MS, OPEN_CAP, windowOf } from './latest.js';
+import { OPEN_WINDOW_MS, OPEN_CAP, LATEST_CAP, windowOf } from './latest.js';
 
 export const BRIEF_SCHEMA = 'brief.v1';
 export const TZ = 'Europe/Lisbon';
@@ -402,7 +402,7 @@ export function openBlock(OW, now, { historical = false, today = null } = {}) {
     current_window: { at: historical ? null : iso(cur), n: historical ? null : n(cur) },
     peak_today: { at: peak ? iso(peak.at) : null, n: peak ? peak.n : null },
     series: { from: iso(from), n: C ? series : [] },
-    at_cap: C ? [...by].filter(([at, x]) => at >= from && (x.stable >= OPEN_CAP || x.test >= OPEN_CAP)).map(([at]) => iso(at)).sort() : [],
+    at_cap: C ? [...by].filter(([at, x]) => at >= from && (x.stable >= OPEN_CAP || x.test >= OPEN_CAP)).map(([at]) => iso(at)).sort() : [], cap: OPEN_CAP,
     counted_from: '1.2.0',
     ...(C ? {} : { reason: 'table_missing' }),
   };
@@ -410,7 +410,7 @@ export function openBlock(OW, now, { historical = false, today = null } = {}) {
 
 // The update check counts from this version on (api.js COUNTED_FROM), and stops at LATEST_CAP a day and channel (latest.js)
 export const SHARE_DAYS = 14;
-const LATEST_CAP_DAY = 10000;
+const LATEST_CAP_DAY = LATEST_CAP;
 
 /**
  * 1.1.0: what is counted and what is estimated, never mixed. UC = the update_checks rows [{ day, ch, n }] (null: the
@@ -440,7 +440,7 @@ export function countingBlock({ UC, OW = null, now = null, D, T, Y, S, L, G, tod
   return {
     counted: {
       update_checks: { days, stable: days.map((d) => of(d, 'stable')), test: days.map((d) => of(d, 'test')), total: days.map(total),
-        today: total(today), yesterday: total(yesterday), at_cap: C ? [...by].filter(([, x]) => x.stable >= LATEST_CAP_DAY || x.test >= LATEST_CAP_DAY).map(([d]) => d).sort() : [],
+        today: total(today), yesterday: total(yesterday), at_cap: C ? [...by].filter(([, x]) => x.stable >= LATEST_CAP_DAY || x.test >= LATEST_CAP_DAY).map(([d]) => d).sort() : [], cap: LATEST_CAP_DAY,
         counted_from: '1.1.0', ...(C ? {} : { reason: 'table_missing' }) },
       live_with_stats: { value: liveN, ...(liveN == null ? { reason: historical ? 'not_historical' : 'no_answer' } : {}) },
       installs_with_stats: { today: T.users, yesterday: Y ? Y.users : null, d7, d30 },

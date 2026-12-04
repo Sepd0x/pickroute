@@ -33,6 +33,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Hide usernames now also hides your local IP and the hotspot's name in Connection's Checks and in the Network test's Show all, and they come back as soon as you turn it off. Copy result never had them.
 
 ### Fixed
+- Settings > Delete my stats works again on a copy that has sent stats for a while. Our server refused it once more than a few hours of reports were kept, so nothing was deleted; now it deletes everything at once, however much there is.
+- Our stats server can't be pushed over its daily database limit by a flood of made-up crash reports, so the app's reports, Feature ideas and the open-app count keep working all day. Only the app's own open-app signal is counted, so a web page can't add its visitors.
 - When an Android phone drops off USB in the middle of Change IP (a phone call, or the phone switching its USB mode), the app no longer says "The phone refused the command: adb.exe: unknown command cmd". It sends nothing to a phone it can't see and says the phone isn't connected any more.
 - When the phone drops off ADB but is still on the cable (it shows as offline, or Windows still sees it on USB), the app restarts ADB once by itself, which often brings the phone back without touching it.
 - Phone setup no longer asks you to plug in a data cable when the phone was connected a moment ago and dropped with the cable still in. It lists what brings it back, in order: unplug and plug in the cable, pick USB tethering in the phone's USB notification, turn USB debugging off and on, and last, restart the phone.

@@ -26,9 +26,9 @@ function compareVersions(a, b) {
 
 export const CHANNELS = ['stable', 'test'];
 // The most one day and channel can count: the database's writes stay bounded whatever is sent (one write a request below it, none
-// above). 10,000 a channel a day, so 20,000 writes at most next to the reports' 40,000, the live 12,000 and the site's 20,000
-// (under D1's free 100,000). The dashboard says when a day reached it.
-export const LATEST_CAP = 10000;
+// above). 3,000 a channel a day (each install asks once a day), so 6,000 writes at most, inside the sum of every day cap that keeps
+// D1 under its free 100,000 (index.js ALL_ROWS). The dashboard says when a day reached it: then raise it with that sum done again.
+export const LATEST_CAP = 3000;
 // Tags older than this are not given out (the cron stopped): the app then asks GitHub itself, uncounted
 export const TAGS_MAX_AGE = 2 * 864e5;
 export const UPDATE_CHECKS_DDL = 'CREATE TABLE IF NOT EXISTS update_checks (day TEXT NOT NULL, ch TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, ch)) WITHOUT ROWID';
@@ -125,9 +125,18 @@ export async function readChecks(db, from, until = null) {
 // no country, no version, no ID). As every open app sends one a window on average, a whole window's number is about the apps that were
 // open in it. Answered with 204 and nothing in it; above the per-IP limit (RL_LATEST, the same as /v1/latest) it answers the same, uncounted.
 export const OPEN_WINDOW_MS = 30 * 60_000;
-// The most one window and channel can count: 100 × 48 windows × 2 channels = 9,600 writes a day at most (one a request below it, none
-// above), next to the update check's 20,000 and the reports'. The dashboard says when a window reached it: then it is time to raise it.
-export const OPEN_CAP = 100;
+// The most one window and channel can count: 50 × 48 windows × 2 channels = 4,800 writes a day at most (one a request below it, none
+// above), inside the sum of every day cap (index.js ALL_ROWS). The dashboard says when a window reached it: then it is time to raise it,
+// with that sum done again.
+export const OPEN_CAP = 50;
+// The header the app sends with each signal (Updater.OpenHeader). A web page can't add it to a request to another site without a
+// preflight this Worker never allows, and a browser sends Origin or Sec-Fetch-* anyway: so no page can make its visitors count.
+export const OPEN_HEADER = 'x-pickroute-open';
+/** The signal came from the app: its header, and nothing a browser adds. Anything else is answered the same and not counted. */
+export const openFromApp = (request) => {
+  const h = request.headers;
+  return h.get(OPEN_HEADER) === '1' && !h.has('origin') && ![...h.keys()].some((k) => k.startsWith('sec-fetch-'));
+};
 // Windows older than this are deleted by the dashboard Worker's daily cron (dashboard.js prune)
 export const OPEN_KEEP_DAYS = 90;
 export const OPEN_WINDOWS_DDL = 'CREATE TABLE IF NOT EXISTS open_windows (at INTEGER NOT NULL, ch TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (at, ch)) WITHOUT ROWID';

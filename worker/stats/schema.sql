@@ -19,8 +19,8 @@ CREATE INDEX IF NOT EXISTS errors_day ON errors (day);
 -- under its cap inside the write itself, so requests at the same moment can't pass it together. Same text as src/index.js
 -- BUDGET_TRIGGERS; the Worker also makes them when they are missing.
 CREATE TABLE IF NOT EXISTS budget (day TEXT PRIMARY KEY, rows INTEGER NOT NULL);
-CREATE TRIGGER IF NOT EXISTS budget_cap_insert BEFORE INSERT ON budget WHEN NEW.rows > CASE WHEN NEW.day LIKE '%:live' THEN 12000 WHEN NEW.day LIKE '%:forget' THEN 2000 ELSE 40000 END BEGIN SELECT RAISE(ABORT, 'over budget'); END;
-CREATE TRIGGER IF NOT EXISTS budget_cap_update BEFORE UPDATE ON budget WHEN NEW.rows > CASE WHEN NEW.day LIKE '%:live' THEN 12000 WHEN NEW.day LIKE '%:forget' THEN 2000 ELSE 40000 END BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS budget_cap_insert BEFORE INSERT ON budget WHEN NEW.rows > CASE WHEN NEW.day LIKE '%:live' THEN 12000 WHEN NEW.day LIKE '%:forget' THEN 2000 WHEN NEW.day LIKE '%:all' THEN 45000 ELSE 40000 END BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS budget_cap_update BEFORE UPDATE ON budget WHEN NEW.rows > CASE WHEN NEW.day LIKE '%:live' THEN 12000 WHEN NEW.day LIKE '%:forget' THEN 2000 WHEN NEW.day LIKE '%:all' THEN 45000 ELSE 40000 END BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 -- beta.9. Clicks on the app's screens: a 24x16 grid cell, kind c (click), d (dead: nothing there to click) or r (rage: 3+ in 1 s).
 -- Added up per day and version, with no install ID, so the map can never be split per install. Made by the Worker if missing.
 CREATE TABLE IF NOT EXISTS heat (day TEXT NOT NULL, app TEXT NOT NULL, screen TEXT NOT NULL, kind TEXT NOT NULL, cell TEXT NOT NULL, n INTEGER NOT NULL, dev INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, app, screen, kind, cell, dev));
@@ -44,6 +44,9 @@ CREATE TRIGGER IF NOT EXISTS budget_new_update BEFORE UPDATE ON budget WHEN NEW.
 -- Delete my stats from IDs with nothing before today: at most FORGET_NEW_ROWS of FORGET_ROWS (src/index.js); the Worker makes it if missing
 CREATE TRIGGER IF NOT EXISTS budget_forgetnew_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:forget-new' AND NEW.rows > 500 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS budget_forgetnew_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:forget-new' AND NEW.rows > 500 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+-- 1.2.0: the live signal of an install with no report before today has its own share (day:live-new, LIVE_NEW_ROWS), apart from day:live.
+CREATE TRIGGER IF NOT EXISTS budget_livenew_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:live-new' AND NEW.rows > 6000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS budget_livenew_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:live-new' AND NEW.rows > 6000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 -- Written by the dashboard Worker's cron (src/dashboard.js scheduled), no ID in either. gh_daily: once a day a picture of
 -- GitHub's public numbers (kind repo: stars, forks, watchers, issues; kind asset: tag/file and its download count), so downloads
 -- and stars per day are the difference between two days. live_hourly: every 10 minutes the live signal is counted and the
@@ -79,6 +82,11 @@ CREATE TABLE IF NOT EXISTS crash_day (day TEXT PRIMARY KEY, n INTEGER NOT NULL) 
 CREATE TRIGGER IF NOT EXISTS crash_cap_insert BEFORE INSERT ON crash_day WHEN NEW.n > 100 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS crash_cap_update BEFORE UPDATE ON crash_day WHEN NEW.n > 100 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TABLE IF NOT EXISTS crash_seen (day TEXT NOT NULL, app TEXT NOT NULL, kind TEXT NOT NULL, summary TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, app, kind, summary)) WITHOUT ROWID;
+-- 1.2.0: the route's requests a UTC day (<day>:crash, CRASH_REQUESTS) and the different summaries a day (<day>:crashseen, kept by
+-- the trigger so a request reads one row, not the day's crash_seen), in the budget table. Same text as src/crash.js.
+CREATE TRIGGER IF NOT EXISTS budget_crash_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:crash' AND NEW.rows > 1000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS budget_crash_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:crash' AND NEW.rows > 1000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS crash_seen_count AFTER INSERT ON crash_seen BEGIN INSERT INTO budget (day, rows) VALUES (NEW.day || ':crashseen', 1) ON CONFLICT (day) DO UPDATE SET rows = rows + 1; END;
 -- Feature ideas (src/ideas.js, migrations/0006-ideas.sql): the ideas sent from the app, one vote per install (a hash of a random ideas ID,
 -- not the usage stats ID), and the budget row <day>:ideas capped at IDEAS_ROWS (votes' share <day>:ivotes at IDEAS_VOTE_ROWS). Same text as src/ideas.js; made by the Stats Worker if missing.
 CREATE TABLE IF NOT EXISTS ideas (n INTEGER PRIMARY KEY, ts INTEGER NOT NULL, t TEXT NOT NULL, norm TEXT NOT NULL, s TEXT NOT NULL DEFAULT 'new', hidden INTEGER NOT NULL DEFAULT 0, merged INTEGER, k INTEGER NOT NULL DEFAULT 0, author TEXT, app TEXT);

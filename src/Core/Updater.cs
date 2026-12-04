@@ -353,6 +353,10 @@ public static partial class Updater
     /// </summary>
     public static string OpenUrl(string worker, bool test) => worker.TrimEnd('/') + "/v1/open?ch=" + (test ? "test" : "stable");
 
+    /// <summary>Sent as "1" with each signal. A web page can't add it to a request to another site without asking first (and the
+    /// Worker never allows that), so no page can make its visitors' browsers count as open apps; without it the Worker doesn't count.</summary>
+    public const string OpenHeader = "x-pickroute-open";
+
     /// <summary>One signal a window on average: every 30 minutes, give or take <see cref="OpenJitter"/>, so apps opened at the same
     /// moment don't all ask together.</summary>
     public static readonly TimeSpan OpenEvery = TimeSpan.FromMinutes(30);
@@ -386,6 +390,7 @@ public static partial class Updater
             using var http = new HttpClient(handler ?? new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }, handler == null) { Timeout = Timeout.InfiniteTimeSpan };
             using var req = new HttpRequestMessage(HttpMethod.Get, OpenUrl(worker, test));
             req.Headers.UserAgent.ParseAdd(AppIds.UserAgent);
+            req.Headers.Add(OpenHeader, "1");
             using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, limit.Token);
             return resp.StatusCode == System.Net.HttpStatusCode.NoContent;
         }

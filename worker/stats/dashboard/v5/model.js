@@ -334,7 +334,7 @@ export function counting(C, today, L = null) {
   const est = (n) => (share && n != null ? Math.max(n, Math.round(n / share)) : null);   // never fewer than counted
   return {
     noTable: U.reason === 'table_missing',
-    checks: { series, yesterday: U.yesterday ?? null, today: U.today ?? null, atCap: U.at_cap || [], any: series.some((p) => p.v) || !!U.today },
+    checks: { series, yesterday: U.yesterday ?? null, today: U.today ?? null, atCap: U.at_cap || [], cap: U.cap ?? null, any: series.some((p) => p.v) || !!U.today },
     live: liveNow,
     installs: { today: I.today ?? null, yesterday: I.yesterday ?? null, d7: I.d7 ?? null, d30: I.d30 ?? null },
     downloads: (C.counted.github_downloads_by_version || []).map((r) => ({ name: relName(r.version), date: r.date, n: r.exe || 0 })),
@@ -387,7 +387,7 @@ export function openNow(O, U, series, today) {
     now: missing ? null : O.last_window.n, at: O.last_window.at,
     running: O.current_window ? O.current_window.n : null,
     peak: O.peak_today.n, peakAt: O.peak_today.at,
-    series: pts, atCap: O.at_cap || [], days,
+    series: pts, atCap: O.at_cap || [], cap: O.cap ?? null, days,
     // o funil dos 7 dias completos: downloads, novas com estatísticas e o pico mais alto de apps abertas
     week: { downloads: days.filter((x) => !x.today && x.downloads != null).reduce((s, x) => s + x.downloads, 0),
       fresh: days.filter((x) => !x.today).reduce((s, x) => s + (x.fresh || 0), 0),

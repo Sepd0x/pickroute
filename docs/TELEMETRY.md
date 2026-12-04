@@ -183,8 +183,9 @@ From 1.2.0, while the app is open it also tells our server every 30 minutes, so 
 goes only with Settings > App > Check for updates and Count my daily update check both on, and never from the demo. The real update
 check stays once a day.
 
-Only the query below, with the same constant User-Agent: no body, no cookies, no ID, no version. The server answers 204 with
-nothing in it.
+Only the query below, with the same constant User-Agent and a header `x-pickroute-open: 1` (a web page can't add it to a
+request to our server, so no page can make its visitors count as open apps): no body, no cookies, no ID, no version. The server
+answers 204 with nothing in it, counted or not.
 
 | Field | What it is | Example |
 |---|---|---|
@@ -193,7 +194,8 @@ nothing in it.
 The server keeps one number per 30-minute UTC window and channel, adding 1 for each signal, and nothing else: no IP, no country,
 no version, nothing per request. Windows older than 90 days are deleted. Each open app sends one signal a half hour on average,
 so a window's number is about how many apps were open in it. There is no ID, so an app closed and opened again in the same half
-hour counts twice. A sender over its per-IP limit gets the same answer and isn't counted.
+hour counts twice. A sender over its per-IP limit, a request from a browser or one without the header gets the same answer and
+isn't counted.
 
 ## Crash report
 

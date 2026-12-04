@@ -420,21 +420,23 @@ export async function sampleLive(db, { now, exclude = [] }) {
  * time), in slices so one run never holds the database long. The added-up tables with no ID (heat, env, site, live_hourly,
  * gh_daily) stay; budget rows older than 30 days go too (they only guard their own day).
  * Pings go last, so a run cut short (an error, a limit) never leaves clicks, counts or errors
- * whose day Delete my stats can't find any more (it looks the days up in pings). And at most maxRows a run: deletes are writes
- * too (D1 free: 100,000 a day, index rows included), and the free plan stops a run at 50 queries. A day can write about 20,000
- * rows (DAILY_ROWS counts each with its index), so one run takes a whole day; a backlog goes over the next days.
+ * whose day Delete my stats can't find any more (it looks the days up in pings). And at most maxWrites a run: deletes are writes
+ * too, each row with its indexes (PRUNE_WRITES: pings and counts 3, clicks and errors 2; D1 free: 100,000 a day), and the free plan
+ * stops a run at 50 queries. maxWrites is part of the sum of the day budgets (all.js, test/orcamentos.test.mjs); a full day of
+ * reports goes over two or three runs, and a backlog over the next days.
  */
-export async function prune(db, now, { slice = 5000, maxRows = 20000 } = {}) {
+export const PRUNE_WRITES = { clicks: 2, counts: 3, errors: 2, pings: 3 };
+export async function prune(db, now, { slice = 5000, maxWrites = 15000 } = {}) {
   const cut = ymd(now - RETAIN_DAYS * 864e5);
   const out = {};
-  let left = maxRows;
+  let left = maxWrites;
   for (const t of ['clicks', 'counts', 'errors', 'pings']) {
     out[t] = 0;
-    while (left > 0) {
-      const take = Math.min(slice, left);
+    while (left >= PRUNE_WRITES[t]) {
+      const take = Math.min(slice, Math.floor(left / PRUNE_WRITES[t]));
       const r = await db.prepare(`DELETE FROM ${t} WHERE rowid IN (SELECT rowid FROM ${t} WHERE day < ? LIMIT ${take})`).bind(cut).run();
       const n = Number(r?.meta?.changes ?? 0);
-      out[t] += n; left -= n;
+      out[t] += n; left -= n * PRUNE_WRITES[t];
       if (n < take) break;
     }
   }

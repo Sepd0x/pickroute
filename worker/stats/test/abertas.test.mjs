@@ -14,13 +14,13 @@ import { openBlock, DEFINITIONS } from '../src/brief.js';
 import { ASSETS } from '../src/assets.js';
 
 const limiter = (ok) => ({ limit: async () => ({ success: ok }) });
-const req = (q, init = {}) => new Request(`https://stats.example/v1/open${q}`, { headers: { 'cf-connecting-ip': '203.0.113.9', 'user-agent': 'Pickroute' }, ...init });
+const req = (q, init = {}) => new Request(`https://stats.example/v1/open${q}`, { headers: { 'cf-connecting-ip': '203.0.113.9', 'user-agent': 'Pickroute', 'x-pickroute-open': '1' }, ...init });
 const rows = (DB) => DB.raw.prepare('SELECT at, ch, n FROM open_windows ORDER BY at, ch').all().map((r) => ({ ...r }));
 const H = OPEN_WINDOW_MS;
 
 test('open apps: GET /v1/open?ch=stable answers 204 with nothing in it, not kept by anyone in between, and adds 1 to its window', async () => {
   const DB = fakeD1();
-  const r = await worker.fetch(req('?ch=stable'), { DB, RL_LATEST: limiter(true) });
+  const r = await worker.fetch(req('?ch=stable'), { DB, RL_OPEN: limiter(true) });
   assert.equal(r.status, 204);
   assert.equal(await r.text(), '');
   assert.equal(r.headers.get('cache-control'), 'no-store');
@@ -45,20 +45,55 @@ test('open apps: the Worker writes only (window, channel, n), adding 1 in one st
   assert.ok(fn.includes('(url, env,') && !/request|headers\.get|cf-connecting-ip|user-agent|country/i.test(fn.replace(/^\s*\/\/.*$/gm, '')), 'open() is given the URL only, never the request');
 });
 
-test('open apps: over the per-IP limit the answer is the same 204 but nothing is added; the same limit as the update check', async () => {
+test('open apps: over the per-IP limit the answer is the same 204 but nothing is added; its own limit, shared with no other route', async () => {
   const DB = fakeD1();
-  const r = await worker.fetch(req('?ch=stable'), { DB, RL_LATEST: limiter(false) });
+  const r = await worker.fetch(req('?ch=stable'), { DB, RL_OPEN: limiter(false) });
   assert.equal(r.status, 204);
   assert.deepEqual(rows(DB), []);
   const idx = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
-  assert.match(idx, /url\.pathname === '\/v1\/open'[\s\S]{0,300}open\(url, env, \{ counted: await ipAllowed\(request, env\.RL_LATEST\) \}\)/);
+  assert.match(idx, /url\.pathname === '\/v1\/open'[\s\S]{0,600}open\(url, env, \{ counted: openFromApp\(request\) && await ipAllowed\(request, env\.RL_OPEN\) \}\)/);
+  assert.equal(idx.match(/env\.RL_OPEN/g).length, 1, 'no other route uses RL_OPEN');
+  const wr = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  assert.match(wr, /"name": "RL_OPEN", "namespace_id": "1110", "simple": \{ "limit": 6, "period": 60 \}/);
+});
+
+test('open apps: only the app\'s signal counts: Origin, Sec-Fetch-* or no x-pickroute-open header get the same 204 and add nothing', async () => {
+  const DB = fakeD1();
+  let asked = 0;
+  const RL_OPEN = { limit: async () => { asked++; return { success: true }; } };
+  for (const h of [{ 'x-pickroute-open': '' }, { 'x-pickroute-open': '0' }, { origin: 'https://example.com' }, { 'sec-fetch-site': 'cross-site' }, { 'sec-fetch-mode': 'no-cors' }]) {
+    const headers = { 'cf-connecting-ip': '203.0.113.9', 'x-pickroute-open': '1', ...h };
+    if (h['x-pickroute-open'] === '') delete headers['x-pickroute-open'];
+    const r = await worker.fetch(new Request('https://stats.example/v1/open?ch=stable', { headers }), { DB, RL_OPEN });
+    assert.equal(r.status, 204, JSON.stringify(h));
+  }
+  assert.deepEqual(rows(DB), []);
+  assert.equal(asked, 0, 'a browser\'s request never uses up the per-IP limit of the apps behind the same IP');
+});
+
+test('open apps: 1,000 signals from one IP answer 204 every time and count at most the per-IP limit', async () => {
+  const DB = fakeD1();
+  const seen = new Map();
+  const RL_OPEN = { limit: async ({ key }) => { const n = (seen.get(key) || 0) + 1; seen.set(key, n); return { success: n <= 6 }; } };
+  for (let i = 0; i < 1000; i++) assert.equal((await worker.fetch(req('?ch=stable'), { DB, RL_OPEN })).status, 204);
+  assert.equal(rows(DB).reduce((s, r) => s + r.n, 0), 6);
+});
+
+test('open apps: 100 signals at the same moment on a slow database don\'t pass OPEN_CAP (one statement, no read before)', async () => {
+  const d = fakeD1();
+  d.raw.prepare('INSERT INTO open_windows (at, ch, n) VALUES (?, ?, ?)').run(windowOf(Date.now()), 'stable', OPEN_CAP - 3);
+  const later = () => new Promise((r) => setTimeout(r, 3));
+  const wrap = (s) => ({ ...s, bind: (...a) => wrap(s.bind(...a)), first: async () => { await later(); return s.first(); }, all: async () => { await later(); return s.all(); }, run: async () => { await later(); return s.run(); } });
+  const DB = { raw: d.raw, prepare: (sql) => wrap(d.prepare(sql)), batch: async (l) => { await later(); return d.batch(l); } };
+  await Promise.all(Array.from({ length: 100 }, () => worker.fetch(req('?ch=stable'), { DB, RL_OPEN: limiter(true) })));
+  assert.equal(rows(d)[0].n, OPEN_CAP);
 });
 
 test('open apps: ch other than stable or test, a missing ch or anything more in the query is refused and not counted; only GET', async () => {
   const DB = fakeD1();
   for (const q of ['', '?ch=', '?ch=beta', '?ch=STABLE', '?ch=stable&v=1.2.0', '?ch=stable&ch=test', '?id=abc', '?ch=stable&id=abc', '?ch=stable&open=1'])
-    assert.equal((await worker.fetch(req(q), { DB, RL_LATEST: limiter(true) })).status, 400, q);
-  assert.equal((await worker.fetch(req('?ch=stable', { method: 'POST', body: '{}' }), { DB, RL_LATEST: limiter(true) })).status, 405);
+    assert.equal((await worker.fetch(req(q), { DB, RL_OPEN: limiter(true) })).status, 400, q);
+  assert.equal((await worker.fetch(req('?ch=stable', { method: 'POST', body: '{}' }), { DB, RL_OPEN: limiter(true) })).status, 405);
   assert.deepEqual(rows(DB), []);
 });
 
@@ -76,7 +111,7 @@ test('open apps: a database without the table gets it on the first signal (the s
   const DB = fakeD1();
   DB.raw.exec('DROP TABLE open_windows');
   assert.equal(await readOpen(DB, 0), null, 'the dashboard says the table is missing, not "0 apps"');
-  assert.equal((await worker.fetch(req('?ch=test'), { DB, RL_LATEST: limiter(true) })).status, 204);
+  assert.equal((await worker.fetch(req('?ch=test'), { DB, RL_OPEN: limiter(true) })).status, 204);
   assert.equal(rows(DB).length, 1);
   const flat = (s) => s.replace(/\r\n/g, '\n');
   assert.ok(flat(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8')).includes(OPEN_WINDOWS_DDL + ';'), 'schema.sql');

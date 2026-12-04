@@ -135,7 +135,7 @@ test('ideas: their own budget row stops writes at IDEAS_ROWS, a refused write le
   // the trigger holds even when the read said yes (two requests at the same moment)
   assert.throws(() => E.DB.raw.prepare("UPDATE budget SET rows = ? WHERE day LIKE '%:ideas'").run(IDEAS_ROWS + 1), /over budget/);
   // the day's report budget is a different row
-  assert.equal(E.DB.raw.prepare("SELECT COUNT(*) AS c FROM budget WHERE day NOT LIKE '%:ideas'").get().c, 0);
+  assert.equal(E.DB.raw.prepare("SELECT COUNT(*) AS c FROM budget WHERE day NOT LIKE '%:ideas' AND day NOT LIKE '%:all'").get().c, 0);
 });
 
 test('ideas: votes from many new IDs on one idea stop at the per-idea daily cap, and new ideas can still be sent after the vote share is used', async () => {
