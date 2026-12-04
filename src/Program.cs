@@ -137,6 +137,12 @@ public static class Program
                     return 1;
                 }
             }
+            // Started by an update: the copy it replaced may still save its settings and Log as it closes, so nothing moves under it
+            if (args.Contains(AppIds.Args.Updated) && !Relocate.WaitOlderClosed(p.OldDir, Environment.ProcessId, Relocate.AppProcesses, TimeSpan.FromSeconds(15)))
+            {
+                Log.Warn($"The copy before the update was still closing, so the app stays in {p.OldDir} this time and moves to {p.NewDir} at the next start.");
+                return null;
+            }
             Relocate.Moved m = null;
             try
             {
@@ -403,13 +409,15 @@ public static class Program
 
     /// <summary>
     /// The folders the host unpacked to (NATIVE_DLL_SEARCH_DIRECTORIES, apart from the exe's own folder) sit under <paramref name="safeBase"/>
-    /// and nobody but admins can change them or any folder in between.
+    /// and nobody but admins can change them or any folder in between. Only asked of the single-file exe, which always unpacks WPF's
+    /// native DLLs: a list without such a folder doesn't say where they came from, so it doesn't count as safe.
     /// </summary>
     public static bool NativeDirSafe(string safeBase, string searchDirs = null, string appDir = null)
     {
         searchDirs ??= AppContext.GetData("NATIVE_DLL_SEARCH_DIRECTORIES") as string ?? "";
         appDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(appDir ?? AppContext.BaseDirectory));
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(safeBase));
+        var unpacked = false;
         foreach (var entry in searchDirs.Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             string dir;
@@ -419,8 +427,9 @@ public static class Program
             // Up to %ProgramData%\Pickroute: a folder above that others can change would let them rename the one below
             for (var d = dir; d != null && d.Length >= Path.GetDirectoryName(root)!.Length; d = Path.GetDirectoryName(d))
                 if (!Adb.AdminOnly(d)) return false;
+            unpacked = true;
         }
-        return true;
+        return unpacked;
     }
 
     /// <summary>

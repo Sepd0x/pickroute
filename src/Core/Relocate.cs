@@ -95,6 +95,41 @@ public static class Relocate
         return new Moved(exe, copy, moved, lines);
     }
 
+    /// <summary>
+    /// After an update, before step 1: the copy it replaced frees the single-instance lock before it starts this one, then closes its
+    /// window, which saves the settings and writes the Log, and would make a new SRT_Dados in the older folder after the move. So step
+    /// 1 waits until no other copy runs from the older folder (<paramref name="running"/>: process id and exe path of each copy of
+    /// the app; the replaced one runs from its .old). False = one still runs after <paramref name="wait"/>: nothing moves this time.
+    /// </summary>
+    public static bool WaitOlderClosed(string oldDir, int self, Func<IEnumerable<(int Pid, string Exe)>> running, TimeSpan wait, Action<TimeSpan> sleep = null)
+    {
+        sleep ??= Thread.Sleep;
+        var until = DateTime.UtcNow + wait;
+        while (true)
+        {
+            // A copy whose path can't be read may be the one closing: it counts too
+            var left = running().Any(r => r.Pid != self && (r.Exe == null || Installer.SameDir(Path.GetDirectoryName(Path.GetFullPath(r.Exe))!, oldDir)));
+            if (!left) return true;
+            if (DateTime.UtcNow >= until) return false;
+            sleep(TimeSpan.FromMilliseconds(250));
+        }
+    }
+
+    /// <summary>Every running copy of the app (any of its process names), with its exe path when it can be read.</summary>
+    public static IEnumerable<(int Pid, string Exe)> AppProcesses()
+    {
+        var list = new List<(int, string)>();
+        foreach (var name in AppIds.ProcessNames(null))
+            foreach (var p in System.Diagnostics.Process.GetProcessesByName(name))
+                using (p)
+                {
+                    string exe = null;
+                    try { exe = p.MainModule?.FileName; } catch { }
+                    list.Add((p.Id, exe));
+                }
+        return list;
+    }
+
     /// <summary>Puts back what <see cref="Move"/> did when the new copy couldn't be started: SRT_Dados to the older folder, and the
     /// exe it copied goes.</summary>
     public static void Undo(Moved m, Places p)
@@ -206,7 +241,40 @@ public static class Relocate
         public TimeSpan? Settle { get; init; }
         public TimeSpan? FileWait { get; init; }
         public Action<string> Log { get; init; }
+        /// <summary>The Windows user signed in to this session is the one this process runs as (<see cref="SignedInUserIsMe"/>).</summary>
+        public Func<bool> SameUser { get; init; }
     }
+
+    /// <summary>
+    /// The user signed in to this Windows session is the one this process runs as. Not so when someone without admin rights typed
+    /// an admin's password in the UAC prompt: the app then runs as that admin and sees the admin's desktop and Start menu, not the
+    /// signed-in user's shortcuts. False also when it can't be told.
+    /// </summary>
+    public static bool SignedInUserIsMe()
+    {
+        try
+        {
+            var session = System.Diagnostics.Process.GetCurrentProcess().SessionId;
+            string user = SessionInfo(session, 5), domain = SessionInfo(session, 7);   // WTSUserName, WTSDomainName
+            if (string.IsNullOrEmpty(user)) return false;
+            var signedIn = new NTAccount(string.IsNullOrEmpty(domain) ? user : domain + "\\" + user).Translate(typeof(SecurityIdentifier)).Value;
+            return signedIn == CurrentSid();
+        }
+        catch { return false; }
+    }
+
+    static string SessionInfo(int session, int what)
+    {
+        if (!WTSQuerySessionInformationW(IntPtr.Zero, session, what, out var buf, out _)) return null;
+        try { return System.Runtime.InteropServices.Marshal.PtrToStringUni(buf); }
+        finally { WTSFreeMemory(buf); }
+    }
+
+    [System.Runtime.InteropServices.DllImport("wtsapi32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    static extern bool WTSQuerySessionInformationW(IntPtr server, int session, int infoClass, out IntPtr buffer, out int bytes);
+
+    [System.Runtime.InteropServices.DllImport("wtsapi32.dll")]
+    static extern void WTSFreeMemory(IntPtr memory);
 
     /// <summary>What <see cref="Finish"/> did: each part true when nothing of the older copy is left there.</summary>
     public sealed record Finished(bool Ran, bool Key, bool Task, bool Links, bool ProgramData, bool OldDir);
@@ -231,9 +299,13 @@ public static class Relocate
         var key = !legacyKey || (entryWritten && DropLegacyKey(p, h.Root, log));
         var task = await MoveTask(p, h, log);
         var links = MoveLinks(LegacyExe(p), exe, h.LinkFolders ?? LinkFolders(), log);
+        // Elevated with another account: the signed-in user's shortcuts weren't seen, so the older exe stays to open this copy
+        var sameUser = (h.SameUser ?? SignedInUserIsMe)();
+        if (!sameUser && Directory.Exists(p.OldDir))
+            log("Admin rights came from another Windows account than the one signed in, so that user's shortcuts couldn't be changed. The older folder stays, and its app opens this one.");
         var pd = RemoveOldProgramData(p, h, log);
         await System.Threading.Tasks.Task.Delay(h.Settle ?? Settle);
-        var old = key && task && links && await RemoveOldDir(p, h.Unsafe ?? Unsafe, h.FileWait ?? TimeSpan.FromSeconds(15), log);
+        var old = key && task && links && sameUser && await RemoveOldDir(p, h.Unsafe ?? Unsafe, h.FileWait ?? TimeSpan.FromSeconds(15), log);
         return new(true, key, task, links, pd, old);
     }
 

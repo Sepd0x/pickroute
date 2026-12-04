@@ -495,7 +495,7 @@ static class NomeDentroTests
         public Relocate.Hooks Hooks(Scheduler s, Action<string> stopAdb = null, Action<string> log = null) => new()
         {
             Root = Reg, Schtasks = s.Run, MakeTask = s.Make, LinkFolders = [Links], Unsafe = LinkOnly, StopAdb = stopAdb ?? (_ => { }),
-            Settle = TimeSpan.Zero, FileWait = TimeSpan.FromSeconds(1), Log = log ?? (_ => { }),
+            Settle = TimeSpan.Zero, FileWait = TimeSpan.FromSeconds(1), Log = log ?? (_ => { }), SameUser = () => true,
         };
 
         public void Dispose()

@@ -2,6 +2,7 @@
 using System.IO;
 using System.Text.RegularExpressions;
 using SRT;
+using SRT.Core;
 
 // A app, os testes e os três workflows no .NET 10 LTS (o .NET 8 deixou de ter suporte a 10 nov. 2026). O resto fica igual:
 // single-file, self-contained, compressão, nativos extraídos, StartupHookSupport desligado, o exe Pickroute.exe e a atestação no
@@ -45,8 +46,17 @@ static class Dotnet10Tests
         // pasta fora da base continua a contar contra
         var safe = Path.Combine(Path.GetTempPath(), "srt-net10-base");
         var appDir = Path.Combine(Path.GetTempPath(), "srt-net10-app");
-        check(".NET 10: NativeDirSafe sem a pasta do exe na lista (como o 10 a dá) e sem nada fora da base", SRT.Program.NativeDirSafe(safe, "", appDir), "");
-        check(".NET 10: NativeDirSafe com a pasta do exe na lista (como o 8 a dava) continua a ignorá-la", SRT.Program.NativeDirSafe(safe, appDir, appDir), "");
+        // Uma lista sem pasta extraída não diz de onde vieram as DLLs: não conta como segura (relança para a base)
+        check(".NET 10: NativeDirSafe recusa uma lista vazia", !SRT.Program.NativeDirSafe(safe, "", appDir), "");
+        check(".NET 10: NativeDirSafe recusa uma lista só com a pasta do exe (como o 8 a dava, sem a extraída)", !SRT.Program.NativeDirSafe(safe, appDir, appDir), "");
+        // Uma pasta extraída dentro de uma base só de admins passa, com ou sem a pasta do exe na lista; como o .NET 10 a dá:
+        // "<base>\<app>\<id>\;". Precisa de uma base real feita pela app como admin (a de agora ou a das cópias antigas).
+        var bases = new[] { AppIds.ProgramDataDir, AppIds.LegacyProgramDataDir }.Select(d => Path.Combine(d, "net"));
+        var real = bases.SelectMany(b => Directory.Exists(b) ? Directory.GetDirectories(b).SelectMany(Directory.GetDirectories).Select(x => (b, x)) : [])
+            .FirstOrDefault(p => Adb.AdminOnly(p.b));
+        if (real.x == null) Console.WriteLine("SALTO .NET 10: NativeDirSafe com uma pasta extraída real (nenhuma base em ProgramData neste PC)");
+        else check(".NET 10: NativeDirSafe aceita a pasta extraída dentro da base só de admins", SRT.Program.NativeDirSafe(real.b, real.x + "\\;", appDir)
+            && SRT.Program.NativeDirSafe(real.b, appDir + ";" + real.x + "\\;", appDir), real.x);
         check(".NET 10: NativeDirSafe recusa uma pasta de nativos fora da base", !SRT.Program.NativeDirSafe(safe, Path.Combine(Path.GetTempPath(), "outra", "x"), appDir), "");
     }
 }

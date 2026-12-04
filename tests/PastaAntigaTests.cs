@@ -45,10 +45,86 @@ static class PastaAntigaTests
         check("adb antigo: corre da pasta antiga, é parado", Relocate.AdbRunsFrom(oldAdb, new[] { newAdb, oldAdb.ToUpperInvariant() }), "");
         check("adb antigo: só corre o da pasta nova, não se toca", !Relocate.AdbRunsFrom(oldAdb, new[] { newAdb }) && !Relocate.AdbRunsFrom(oldAdb, Array.Empty<string>()), "");
 
+        await CopiaAnteriorAFechar(check);
+        await OutraConta(check);
+
         // O teste --admin procura o adb na pasta da ProgramData com o nome de agora
         var admin = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "tests", "AdminTests.cs"));
         check("Testes --admin: o adb corre de AppIds.ProgramDataDir, sem a pasta antiga escrita à mão",
             admin.Contains("Path.Combine(AppIds.ProgramDataDir, \"adb\")") && !admin.Contains("\"CS2IPChanger\", \"adb\""), "");
+    }
+
+    // Depois de uma atualização, a cópia anterior solta o cadeado antes de arrancar a nova e só depois fecha a janela, que grava as
+    // settings: a mudança espera que nenhuma outra cópia corra da pasta antiga, para o SRT_Dados antigo não voltar a nascer
+    static Task CopiaAnteriorAFechar(Action<string, bool, string> check)
+    {
+        using var t = new Pasta();
+        var data = Path.Combine(t.P.OldDir, AppIds.DataFolder);
+        Directory.CreateDirectory(data);
+        File.WriteAllText(Path.Combine(data, "settings.json"), "{\"DataMonthBytes\":1}");
+        var oldRunning = Path.Combine(t.P.OldDir, AppIds.LegacyExeName + AppIds.OldSuffix);
+        var newCopy = Path.Combine(t.P.NewDir, AppIds.ExeName);
+        int calls = 0, sleeps = 0;
+        IEnumerable<(int, string)> Running()
+        {
+            calls++;
+            if (calls < 4) return new[] { (1, t.OldExe), (2, oldRunning), (3, newCopy) };
+            // a fechar: grava as settings no SRT_Dados antigo e sai
+            if (calls == 4) File.WriteAllText(Path.Combine(data, "settings.json"), "{\"DataMonthBytes\":2}");
+            return new[] { (1, t.OldExe), (3, newCopy) };
+        }
+        Directory.CreateDirectory(t.P.NewDir);   // feita pelo passo 1 antes de mover os dados
+        var closed = Relocate.WaitOlderClosed(t.P.OldDir, 1, Running, TimeSpan.FromSeconds(30), _ => sleeps++);
+        var moved = closed && Relocate.MoveData(t.P, LinkOnly, TimeSpan.FromSeconds(1), new List<string>());
+        check("Mudança depois de uma atualização: espera que a cópia anterior feche (ela própria e uma cópia noutra pasta não contam)", closed && sleeps == 3, $"{sleeps} esperas");
+        check("Mudança depois de uma atualização: a última gravação da cópia anterior vai para a pasta nova e a antiga fica sem SRT_Dados",
+            moved && !Directory.Exists(data) && File.ReadAllText(Path.Combine(t.P.NewDir, AppIds.DataFolder, "settings.json")).Contains("\"DataMonthBytes\":2"), "");
+
+        sleeps = 0;
+        var still = Relocate.WaitOlderClosed(t.P.OldDir, 1, () => new[] { (2, oldRunning) }, TimeSpan.FromMilliseconds(300), _ => { sleeps++; Thread.Sleep(50); });
+        check("Mudança depois de uma atualização: se a cópia anterior não fecha, não se muda desta vez", !still && sleeps > 0, "");
+        check("Mudança depois de uma atualização: uma cópia com o caminho ilegível conta como a anterior",
+            !Relocate.WaitOlderClosed(t.P.OldDir, 1, () => new (int, string)[] { (2, null!) }, TimeSpan.Zero, _ => { }), "");
+
+        var program = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Program.cs"));
+        int wait = program.IndexOf("Relocate.WaitOlderClosed(p.OldDir", StringComparison.Ordinal), move = program.IndexOf("Relocate.Move(self", StringComparison.Ordinal);
+        check("Mudança depois de uma atualização: o Program.Main espera antes de mover, só com --updated",
+            wait > 0 && move > wait && program.LastIndexOf("args.Contains(AppIds.Args.Updated) && !Relocate.WaitOlderClosed", move, StringComparison.Ordinal) > 0, "");
+        return Task.CompletedTask;
+    }
+
+    // Quem não é admin e escreve a password de um admin no UAC: a app corre como esse admin e não vê os atalhos do utilizador da
+    // sessão, por isso a pasta antiga fica (o exe dela abre a cópia nova)
+    static async Task OutraConta(Action<string, bool, string> check)
+    {
+        foreach (var same in new[] { false, true })
+        {
+            using var t = new Pasta();
+            var reg = @"Software\SRT-Test-" + Guid.NewGuid().ToString("N")[..8];
+            using var root = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(reg, true);
+            try
+            {
+                var lines = new List<string>();
+                var h = new Relocate.Hooks
+                {
+                    Root = root, Schtasks = (_, _) => Task.FromResult(new ProcResult(1, "")), MakeTask = (_, _) => Task.FromResult<string>(null!),
+                    LinkFolders = Array.Empty<string>(), Unsafe = LinkOnly, StopAdb = _ => { }, Settle = TimeSpan.Zero, FileWait = TimeSpan.FromSeconds(1),
+                    Log = lines.Add, SameUser = () => same,
+                };
+                Directory.CreateDirectory(t.P.NewDir);
+                var f = await Relocate.Finish(t.P, Path.Combine(t.P.NewDir, AppIds.ExeName), true, h);
+                if (!same)
+                    check("Outra conta no UAC: a pasta antiga fica, com o exe que abre a cópia nova, e o Log diz porquê",
+                        f.Ran && !f.OldDir && File.Exists(t.OldExe) && lines.Any(l => l.Contains("another Windows account")), string.Join(" | ", lines));
+                else
+                    check("A mesma conta: a pasta antiga sai", f.Ran && f.OldDir && !Directory.Exists(t.P.OldDir), string.Join(" | ", lines));
+            }
+            finally { try { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(reg, false); } catch { } }
+        }
+        // Numa sessão com alguém à frente (este PC), quem corre os testes é quem está na sessão; no runner do CI não há ninguém
+        var session = System.Diagnostics.Process.GetCurrentProcess().SessionId;
+        if (session == 0 || Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true") Console.WriteLine("SALTO Outra conta no UAC: sem utilizador na sessão");
+        else check("Outra conta no UAC: quem corre os testes é o utilizador da sessão", Relocate.SignedInUserIsMe(), "");
     }
 
     static bool LinkOnly(string dir) => Paths.IsLink(dir);
