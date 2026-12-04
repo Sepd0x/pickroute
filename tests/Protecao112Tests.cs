@@ -35,6 +35,25 @@ static class Protecao112Tests
         R2(check);
         S1(check);
         U4(check);
+        P6(check);
+    }
+
+    // P6: o --restore não corre o FolderProblem; com o SRT_Dados movido (não copiado) para Program Files, outros programas podiam mudá-lo
+    // e a app admin escrevia lá o registo.
+    static void P6(CheckFn check)
+    {
+        var asked = 0;
+        bool Unsafe() { asked++; return true; }
+        check("P6: --restore como admin com um SRT_Dados que outros mudam não escreve nada", SRT.Program.RestoreDataUnsafe(true, true, true, Unsafe));
+        check("P6: com o SRT_Dados só de admins escreve como antes", !SRT.Program.RestoreDataUnsafe(true, true, true, () => false));
+        asked = 0;
+        check("P6: sem --restore, sem admin ou sem SRT_Dados nem se pergunta (o FolderProblem trata do arranque normal)",
+            !SRT.Program.RestoreDataUnsafe(true, false, true, Unsafe) && !SRT.Program.RestoreDataUnsafe(false, true, true, Unsafe) && !SRT.Program.RestoreDataUnsafe(true, true, false, Unsafe) && asked == 0);
+        var main = Src("Program.cs");
+        var block = main[main.IndexOf("#if !DEBUG", StringComparison.Ordinal)..];
+        block = block[..block.IndexOf("#endif", StringComparison.Ordinal)];
+        check("P6: o arranque usa-o (com o link também) e põe o ReadOnly", block.Contains("dataUnsafe = RestoreDataUnsafe(Adb.Elevated, AppIds.Args.IsRestore(args), Directory.Exists(Paths.Data),")
+            && block.Contains("Paths.IsLink(Paths.Data) || Adb.UsersCanWrite(Paths.Data)") && main.Contains("if (folderWhy != null || staged || appDirUnsafe || dataUnsafe) Paths.ReadOnly = true;"));
     }
 
     /// <summary>Um corpo sem fim (e sem Content-Length): só pára quem o lê.</summary>
