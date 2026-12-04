@@ -23,6 +23,8 @@ static class QuickActionsTests
         check("Quick actions: os nomes do menu são os fixos", xaml.Contains("Text=\"Next account\"") && xaml.Contains("Text=\"Change IP &amp; rejoin\"") && xaml.Contains("x:Name=\"QaChangeName\" Style=\"{StaticResource QuickName}\" Text=\"Change IP\""), "");
         check("Quick actions: no fim, os passos e as teclas", xaml.Contains("Content=\"Steps of Next account…\"") && xaml.Contains("Content=\"Keys: Settings > Hotkeys and sounds\""), "");
 
+        check("Quick actions: \"no key\" mais apagado do que uma tecla posta", qa.Contains("k.Foreground = k.Text == Loc.T(\"no key\") ? Ui.Faint : Ui.Text;"), "");
+
         // Nunca "Log in to" no botão (ponto dos utilizadores simulados: parecia entrar na Steam)
         check("Quick actions: o nome nunca é Log in to", !acc.Contains("\"Log in to \"") && !qa.Contains("\"Log in to") && !acc.Contains("QuickName("), "");
         check("Quick actions: o nome do comando é sempre Next account", acc.Contains("_quickName = Loc.T(\"Next account\");"), "");

@@ -115,6 +115,8 @@ public partial class MainWindow
         QaNextKey.Text = string.IsNullOrEmpty(_s.HotkeySwitch) ? Loc.T("no key") : _s.HotkeySwitch;
         QaRejoinKey.Text = string.IsNullOrEmpty(_s.HotkeyRejoin) ? Loc.T("no key") : _s.HotkeyRejoin;
         QuickMenuHead.Text = Loc.T("Quick actions").ToUpper(Loc.Culture);
+        // a key that is set in Text, "no key" quieter in Faint, so the real keys stand out
+        foreach (var k in new[] { QaNextKey, QaRejoinKey, QaChangeKey }) k.Foreground = k.Text == Loc.T("no key") ? Ui.Faint : Ui.Text;
 
         static void Fill(TextBlock name, TextBlock steps, QuickLine line)
         {
