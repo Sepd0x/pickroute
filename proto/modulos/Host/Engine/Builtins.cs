@@ -23,7 +23,7 @@ static class Builtins
     public static readonly ModuleManifest Regions = M("pickroute.regions", "Regions", ["network.service"],
         [new("Regions", "", "Network")], service: true);
     public static readonly ModuleManifest Phone = M("pickroute.phone", "Connection and Servers", ["network.service", "cs2.state", "notify"],
-        [new("Connection", "", "Network"), new("Servers", "", "CS2")], service: true);
+        [new("Connection", "", "Network"), new("Servers", "", "Network")], service: true);
     public static readonly ModuleManifest Accounts = M("pickroute.accounts", "Accounts", ["steam.accounts", "notify"],
         [new("Accounts", "", "Steam")]);
     public static readonly ModuleManifest Configs = M("pickroute.configs", "Configs", ["steam.accounts", "steam.folder"],

@@ -49,7 +49,8 @@ public sealed record ModuleManifest
     /// <summary>Builtin only: the part needs the network service (firewall, routes). An Isolated module never does.</summary>
     public bool NeedsService { get; init; }
 
-    public static readonly string[] Categories = ["Network", "Steam", "CS2", "Automations", "Modules", "System"];
+    /// <summary>The sidebar groups a module page may go in (the app's NavGroup without Bottom, which holds Modules, Log and Settings).</summary>
+    public static readonly string[] Categories = ["Network", "Steam", "CS2", "Automation"];
 
     static readonly Regex IdRx = new(@"^[a-z0-9]+(\.[a-z0-9][a-z0-9-]*)+$", RegexOptions.CultureInvariant);
     static readonly Regex VersionRx = new(@"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$", RegexOptions.CultureInvariant);
