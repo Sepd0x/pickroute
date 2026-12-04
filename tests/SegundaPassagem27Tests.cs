@@ -99,7 +99,7 @@ static class SegundaPassagem27Tests
         Case("Barra lateral: a 574 de altura as oito opções e o botão Update cabem na barra", () =>
         {
             var (row, gap) = MainWindow.NavFit(574, 24 + 8);
-            return 74 + gap + 8 * row + 25 + 24 + 8 <= 574 && row >= 48 && MainWindow.NavFit(658) == (66, 24)
+            return MainWindow.SideEnds + gap + 8 * row + 25 + 24 + 8 <= 574 && row >= 48 && MainWindow.NavFit(658) == (66, 24)
                 && Src("Views", "MainWindow.Update.cs").Contains("FitSideNav();") && Src("Views", "MainWindow.Window.cs").Contains("NavFit(SideBar.ActualHeight, UpdateBtnRoom() + rule, tiles.Count + others)");
         });
 

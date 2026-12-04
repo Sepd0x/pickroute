@@ -149,8 +149,8 @@ paper.js 0.12.18, see the top of the script; `--out <folder>` is a trial):
 | `docs/assets/icon.png` (256) | the README header; the site's `img/icon.png` (header, loading screen, guide window bars) |
 | `docs/assets/favicon.svg`, `favicon.ico`, `apple-touch-icon.png` | the site's `<head>` (the Pages workflow copies them to `img/`) |
 
-The window draws the logo at the top of the sidebar, above Connection (`SideLogo` in `src/MainWindow.xaml`, 26 px, the
-paths of `logo-24.svg` with the theme's brushes): change both together. The README card (`docs/assets/src/social-preview.html`)
+The window draws the logo at the top of the sidebar, above Pinned (`SideLogo` in `src/MainWindow.xaml`, 24 px in the list
+and 32 px in the tiles, the paths of `logo-24.svg` with the theme's brushes): change both together. The README card (`docs/assets/src/social-preview.html`)
 signs with `logo.svg` in its lower left corner, and so does `banner.png` (`docs/assets/src/banner.html`, `render.cmd`). The
 README's animated demo (`demo.gif`, `demo-mobile.gif` and their `.png` stills) draws `logo-24.svg` (desktop) and `logo.svg`
 (phone) in its header; it is made outside git, so record it again when the logo
@@ -176,8 +176,10 @@ there.
 - A 2 px line across the very top, over the sidebar and the top bar: `TopLine` in full, no glow.
 - The sidebar, 104 px (168 px was too wide to the left and right of the icons), `Side` with a 1 px `Line` on its right (a logo
   in a corner read weak, with the pages stuck under it and an empty black below; so the logo and the version centred, the icon
-  over the name, the pages under the logo with a clean gap, and Log and Settings at the foot): the logo centred on top, 40 px; 24 px of air; the six
-  pages you use (Connection to Profiles); at the foot Log and Settings, then Update and the version, centred. Everything fits
+  over the name, the pages under the logo with a clean gap, and Log and Settings at the foot): the logo centred on top, 32 px,
+  14 px down; 24 px of air; the six
+  pages you use (Connection to Profiles); at the foot Log and Settings, then Update and the version (11 px `Faint`, the app's
+  font, not mono), centred, 20 px over the bottom (`SideEnds`, 66, is the logo with its margins and those 20). Everything fits
   at the 660 px minimum height. A page: a 66 px row with a 58 px tile 8 px in from each side (`NavTile`), rounded 10, holding the icon
   (`Tag`, Segoe Fluent 22 px) over the name (12 px, 6 px under), `Muted`; under the pointer the tile in `Surface` and the name
   in `Text`; the page picked has the tile in `Surface2`, the icon in `Accent`, the name white SemiBold and a 3 x 32 px
@@ -193,22 +195,27 @@ there.
   its own. A pinned page shows in Pinned and in its group, lit in both.
 - From 1336 px of window (in DIP, at the window's zoom: the page is never narrower than at 1240 with the tiles) the sidebar
   is a 200 px list, and stays one down to 1312 so dragging the edge doesn't make it jump (`PageRegistry.ShowList`). A page:
-  a 30 px row 8 px in from each side, rounded 8, its 16 px icon and its 13 px name 12 px after it, `Muted`; under the pointer
+  a 30 px row 8 px in from each side, rounded 8, its 16 px icon 24 px in and its 13 px name 52 px in, `Muted`; under the pointer
   `Surface` and `Text`; the page picked `Surface2`, the icon in `Accent`, the name white SemiBold, a 3 x 16 px `NavMark` on
-  the left edge (`NavRow`). A group's title: 28 px, 11 px SemiBold capitals in `Faint`, a chevron on the right that folds
+  the left edge (`NavRow`). A group's title: 34 px, 11 px SemiBold capitals in `Faint` 24 px in, 4 px over its first page's
+  row (so about 16 px of air over it and the title reads with its own pages), a chevron 24 px from the right edge that folds
   it; folded, the title in `Muted` with how many pages it holds in 10 px mono (`NavHead`; kept). A star on the right of a
-  row pins or unpins it (`NavStar`, 12 px, `Faint`, `Accent` when pinned): it shows under the pointer, and on the page on
-  screen while it is pinned. The logo stays where it was, centred on the first 104 px.
+  row pins or unpins it (`NavStar`, 12 px, `Faint`, `Accent` when pinned, in the chevrons' column): it shows under the pointer,
+  and on the page on screen while it is pinned. One grid (`SideInset` 24, `SideNameAt` 52): the logo, 24 px, starts 24 px in
+  and sits on the top bar's line (its centre 20 px down), "Pickroute" (15 px Display SemiBold, `Text`) 52 px in beside it, so
+  the top bar says only the page while the list shows; the version 24 px in. A centred logo over a list that starts on the
+  left read as two axes, and the 40 px logo pushed the pages down (`SideLook` in `MainWindow.Nav.cs`).
 - Under 1336 px the sidebar keeps its 104 px of tiles, 54 px tall (`NavTileRow`): a small star and PINNED (10 px SemiBold
   capitals, `Faint`, 22 px), the pinned pages, a line under them (1 px `Line`, 48 px wide, 8 px over and under it; its room comes off the height, it is not a row), then one tile per group (its icon over its name, how many pages in 10 px mono
-  top right, a chevron on the right; `NavGroupTile`): a click opens it in place, its pages under it, the tile in `Surface`; it stays open or closed between starts (`NavTilesOpen`).
+  and a 7 px chevron side by side in the top right corner, 7 px down and 14 in, so at 200 % they no longer run into each other; `NavGroupTile`): a click opens it in place, its pages under it, the tile in `Surface`; it stays open or closed between starts (`NavTilesOpen`).
   A group of one page is that page's tile. The page on screen inside a closed group that Pinned doesn't show puts the
   `NavMark` on the group's tile and lights it as the page picked is (`Surface2`, the icon in `Accent`, the name white SemiBold). Settings > Pages > Sidebar: Automatic (by default), Expanded (always the list), Compact
   (always the tiles). When the pages don't fit the height, they scroll; Log and Settings stay at the foot.
 - The keyboard focus ring (`FocusRing`, 1 px `Accent`, 2 px out) shows only after Tab or an arrow key, and goes at the next
   click or when the window is activated again (otherwise a blue rectangle stayed on the sidebar after Alt+Tab; WPF
   draws it whenever the last input was a key, Alt included). `FocusRingShown` in `Theme.xaml` holds it for every ring.
-- The top bar, 40 px: "Pickroute / Page" in 13 px (`Muted`, the "/" in `Faint`, the page in `Text`), 24 px after it the
+- The top bar, 40 px: "Pickroute / Page" in 13 px (`Muted`, the "/" in `Faint`, the page in `Text`; only the page while the
+  sidebar is the list, which has the name beside it), 24 px after it the
   search (a 250 x 26 field in `Field` with a 1 px `Line`, rounded 6: a 12 px magnifier, "Search pages and actions" in
   12.5 px `Faint` and Ctrl+K in a 10.5 px mono key box; a click or Ctrl+K opens it under the field, 420 wide like the
   Quick actions menu: a box to type in, then up to eight results, each its icon, its name and, on the right in `Faint`,
