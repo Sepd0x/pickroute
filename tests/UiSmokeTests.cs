@@ -1,0 +1,70 @@
+#nullable enable
+using System.Diagnostics;
+using System.IO;
+using System.Text.RegularExpressions;
+
+// O smoke test da UI (tools/ui-smoke.ps1, docs/SMOKE.md): abre a build Debug sem admin, visita as páginas e falha numa página partida.
+// Aqui fica o que se vê sem abrir a app: a sonda dentro da app só existe na build Debug, o teste não fala com a rede nem leva o
+// src/Privado, não deixa processos, e a lista do que já se sabe não esconde erros nem o nome antigo.
+// "--ui-smoke" corre o próprio smoke test (abre a app, cerca de um minuto; sem UAC).
+static class UiSmokeTests
+{
+    public delegate void CheckFn(string name, bool ok, string detail = "");
+
+    static string Read(params string[] rel) => File.ReadAllText(Path.Combine([SecurityTests.Repo(), .. rel])).Replace("\r\n", "\n");
+
+    public static void Run(CheckFn check)
+    {
+        var probe = Read("src", "Views", "UiSmoke.cs").Trim();
+        check("UiSmoke: a sonda só existe na build Debug (o .cs inteiro dentro de #if DEBUG)",
+            probe.StartsWith("#if DEBUG\n") && probe.EndsWith("\n#endif") && Regex.Matches(probe, @"^#if\b", RegexOptions.Multiline).Count == 1);
+        var app = Read("src", "App.xaml.cs");
+        check("UiSmoke: o App só a chama dentro de #if DEBUG",
+            Regex.IsMatch(app, @"#if DEBUG\n\s*UiSmoke\.Start\(\);[^\n]*\n#endif") && Regex.Matches(app, @"UiSmoke\.").Count == 1);
+        check("UiSmoke: só faz alguma coisa com SRT_UI_SMOKE, e a página partida só com SRT_UI_SMOKE_BREAK=1",
+            probe.Contains("GetEnvironmentVariable(\"SRT_UI_SMOKE\")") && probe.Contains("if (string.IsNullOrEmpty(_file)) return;")
+            && probe.Contains("GetEnvironmentVariable(\"SRT_UI_SMOKE_BREAK\") == \"1\""));
+        check("UiSmoke: um texto cortado com dica própria (Look.TrimTip) não conta, e o arredondamento do layout (1 px) também não",
+            probe.Contains("if (Look.GetTrimTip(d)) return false;") && probe.Contains("!Overflows(tb)")
+            && probe.Contains("> tb.ActualWidth + 1") && probe.Contains("ft.MaxTextWidth = tb.ActualWidth + 1"));
+
+        var csproj = Read("src", "ServerRouteTool.csproj");
+        check("csproj: -p:NoPrivado=true deixa o src/Privado de fora (nem PRIVADO nem os ficheiros)",
+            csproj.Contains("Exists('$(MSBuildProjectDirectory)\\Privado') And '$(NoPrivado)'!='true'")
+            && Regex.IsMatch(csproj, @"<ItemGroup Condition=""'\$\(NoPrivado\)'=='true'"">\s*<Compile Remove=""Privado\\\*\*"" />"));
+
+        var ps = Read("tools", "ui-smoke.ps1");
+        check("ui-smoke.ps1: a build é Debug (asInvoker, sem UAC) e sem o src/Privado",
+            ps.Contains("'-c', 'Debug'") && ps.Contains("'-p:NoPrivado=true'") && !Regex.IsMatch(ps, @"RunAs|-Verb|Release'", RegexOptions.IgnoreCase));
+        check("ui-smoke.ps1: atualizações, estatísticas e ideias vão para 127.0.0.1:9",
+            new[] { "SRT_UPDATE_URL", "SRT_TELEMETRY_URL", "SRT_IDEAS_URL" }.All(v => ps.Contains($"$env:{v} = 'http://127.0.0.1:9/'")));
+        check("ui-smoke.ps1: a app corre num job do Windows que acaba com tudo no fim (KILL_ON_JOB_CLOSE)",
+            ps.Contains("i.Basic.Flags = 0x2000") && ps.Contains("[SmokeJob]::Add($job, $proc.Handle)") && ps.Contains("[SmokeJob]::End($job)"));
+        check("ui-smoke.ps1: só carrega em botões que fecham avisos (Don't send, Later), nunca num botão qualquer",
+            Regex.Matches(ps, @"\.Invoke\(\)").Count == 1 && ps.Contains("'OtherBtn', 'DialogCancel', 'DoorLaterBtn'"));
+        check("ui-smoke.ps1: as páginas saem da barra lateral (Nav...), não de uma lista fixa",
+            ps.Contains("$_.Current.AutomationId -like 'Nav*'") && !Regex.IsMatch(ps, @"'NavNet'|'NavServers'|'NavSettings'\s*,"));
+        check("ui-smoke.ps1: nunca apaga nada (pasta nova em %TEMP% por corrida)",
+            !Regex.IsMatch(ps, @"Remove-Item|\brm\b|\bdel\b|\.Delete\(", RegexOptions.IgnoreCase));
+
+        // A lista do que já se sabe: chave<TAB>quantos, sem crashes nem o nome antigo (esses falham sempre)
+        var known = File.ReadAllLines(Path.Combine(SecurityTests.Repo(), "tools", "ui-smoke-known.txt")).Where(l => l.Trim().Length > 0 && !l.StartsWith('#')).ToList();
+        var bad = known.Where(l => !Regex.IsMatch(l, @"^(name|cut|binding)\|[^\t]+\t\d+$")).ToList();
+        check("ui-smoke-known.txt: só name, cut e binding, cada linha chave<TAB>quantos", bad.Count == 0, string.Join(" | ", bad.Take(3)));
+        check("ui-smoke-known.txt: sem chaves repetidas", known.Select(l => l.Split('\t')[0]).Distinct().Count() == known.Count);
+
+        var doc = Read("docs", "SMOKE.md");
+        check("SMOKE.md: explica o smoke test da UI, a prova e a lista do que já se sabe",
+            doc.Contains("tools/ui-smoke.ps1") && doc.Contains("-Proof") && doc.Contains("tools/ui-smoke-known.txt") && doc.Contains("-Update"));
+    }
+
+    /// <summary>"--ui-smoke": corre tools/ui-smoke.ps1 (e com "--ui-smoke --proof", a prova). Devolve o código de saída dele.</summary>
+    public static int Smoke(bool proof)
+    {
+        var psi = new ProcessStartInfo("powershell", $"-NoProfile -ExecutionPolicy Bypass -File \"{Path.Combine(SecurityTests.Repo(), "tools", "ui-smoke.ps1")}\"{(proof ? " -Proof" : "")}")
+        { UseShellExecute = false };
+        using var p = Process.Start(psi)!;
+        p.WaitForExit();
+        return p.ExitCode;
+    }
+}

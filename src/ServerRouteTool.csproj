@@ -31,11 +31,15 @@
     <StartupObject>SRT.Program</StartupObject>
   </PropertyGroup>
 
-  <!-- Dev build: only when the Privado/ folder exists (it stays out of git) -->
-  <PropertyGroup Condition="Exists('$(MSBuildProjectDirectory)\Privado')">
+  <!-- Dev build: only when the Privado/ folder exists (it stays out of git). -p:NoPrivado=true builds what a user gets without it
+       (tools/ui-smoke.ps1) -->
+  <PropertyGroup Condition="Exists('$(MSBuildProjectDirectory)\Privado') And '$(NoPrivado)'!='true'">
     <DefineConstants>$(DefineConstants);PRIVADO</DefineConstants>
     <InformationalVersion>$(Version)+dev</InformationalVersion>
   </PropertyGroup>
+  <ItemGroup Condition="'$(NoPrivado)'=='true'">
+    <Compile Remove="Privado\**" />
+  </ItemGroup>
 
   <!-- Recording build (dotnet publish -c Release -p:Recording=true): personal data never reaches the screen, see Core/Recording.cs -->
   <PropertyGroup Condition="'$(Recording)'=='true'">
