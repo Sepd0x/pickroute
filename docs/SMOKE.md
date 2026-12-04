@@ -19,13 +19,16 @@ powershell -ExecutionPolicy Bypass -File tools\ui-smoke.ps1
 (or `dotnet run --project tests -- --ui-smoke`). What it does:
 
 - Builds the Debug app (`asInvoker`, so no admin) without `src/Privado` (`-p:NoPrivado=true`: what a user gets) into a new folder
-  under `%TEMP%\pickroute-ui-smoke`, so it starts with no `SRT_Dados`: the first start, as a new user.
+  under `%TEMP%\pickroute-ui-smoke`, with a new `SRT_Dados` that holds only two settings: Hide usernames on (no login, no home
+  IP on screen, also the real ones of this PC's Steam and network) and the sidebar as a list (`SideMode` Expanded: every group
+  open, so every page is in reach at any window size). Otherwise it is the first start of a new user.
 - Starts it with the update check, the stats and the ideas sent to `127.0.0.1:9` (`SRT_UPDATE_URL`, `SRT_TELEMETRY_URL`,
-  `SRT_IDEAS_URL`), inside a Windows job that ends everything the app started when the test ends.
+  `SRT_IDEAS_URL`), inside a Windows job that ends everything the app started when the test ends, also when the test fails. Each
+  window of the app goes under the other windows of the PC as soon as it shows (without taking the focus): the test doesn't cover
+  what you are doing. It takes no screenshots.
 - Answers the first-start notices with their second button (Don't send, Later) and presses nothing else: no switch, no Change IP,
   no Log in. Pages that read Steam on open (Accounts, Profiles) read it, as they do for a user.
-- Looks at the first start in the window's own size, then maximizes the window (the sidebar is a list there, its groups open) and
-  visits each page of the sidebar: the RadioButtons named `Nav<Page>` (`Nav_<id>` for a newer page) in the main window, as the app
+- Visits each page of the sidebar: the RadioButtons named `Nav<Page>` (`Nav_<id>` for a newer page) in the main window, as the app
   shows them, also inside a folded group (`NavGroup_<group>`, toggled and put back). A new page in the sidebar is visited with no
   change here; fewer than 3 pages fails. On each page it also visits the groups inside it (RadioButtons with
   no name of their own, like the Settings groups), opens and closes each drop-down and each fold.
@@ -38,6 +41,7 @@ It fails on:
 | `crash` | an error on the UI thread, a window that couldn't be made, the app closing by itself | `SRT_Dados\crash.txt`, the process |
 | `name` | a button, switch, choice, drop-down, menu item or list item with no accessible name (or named after its class) | UI Automation |
 | `a11y` | a group of the sidebar that UI Automation toggles without its pages changing (a screen reader can't open it either) | UI Automation |
+| `ip` | a public IPv4 on screen (Hide usernames is on: this PC's home IP must never show); only where, never the address | UI Automation |
 | `oldname` | the app's old name (`AppIds.LegacyDisplayName`, `AppIds.LegacyName`) or the project's folder name anywhere on screen | UI Automation |
 | `cut` | a text that doesn't fit: ends in "...", wraps past its height, or is clipped by the panel around it; still cut 400 ms later (not a toast sliding in), with no tip showing the rest (`Look.TrimTip`) | inside the app |
 | `binding` | a data binding that failed | inside the app |
@@ -46,18 +50,23 @@ UI Automation can't see a cut text (a cut TextBlock still reports its whole text
 `src/Views/UiSmoke.cs`, only in Debug builds and only with `SRT_UI_SMOKE` set, writes what it finds to `probe.tsv`.
 
 **Known problems.** What the app already had when the test came is in `tools/ui-smoke-known.txt` (a key and how many), and only
-new ones fail: a new nameless button, one more on the same page, a new cut text. A crash or the old name never goes on the list.
+new ones fail: a new nameless button, one more on the same page, a new cut text. A crash, the old name or a public IP never goes on the list.
 When a change fixes one, the test says "gone": take its line off (or run with `-Update`). When a change adds one on purpose,
 fix it; `-Update` writes what the run saw as the new list, to be read line by line in the diff before the commit. The list is for
 English (`-Lang ru` and the others show cut text in other languages, to read, not to compare). A line that depends on this PC
 says so in a comment (the ping column's "no answer" shows only when a region doesn't answer): "gone" for it is not a fix.
 
 **The proof.** `tools\ui-smoke.ps1 -Proof` runs the same test with a page broken on purpose (`SRT_UI_SMOKE_BREAK=1`: next to the
-page title, a button with no name, a cut text with the old name, and an error on the UI thread). It passes only when the smoke
-test catches all four. Run it after changing the smoke test itself.
+page title, a button with no name, a cut text with the old name and an example public IP, and an error on the UI thread). It
+passes only when the smoke test catches all five. Run it after changing the smoke test itself.
 
-**Exit code** 0 passed, 1 failed, 2 couldn't run (the build failed, or another copy of the app stayed open for a minute: the
-app runs one copy at a time, also a test copy from another folder). The run's folder has `result.txt`, `probe.tsv`, `build.log`
+**One copy at a time.** The app runs one copy at a time on the PC (a named lock, `AppIds.InstanceLock`), the same for every folder it
+runs from: a test build of another checkout holds it too, and this test would only bring that copy's window up. So the test waits up
+to a minute for the lock to go and then stops with "COULDN'T RUN: another copy of Pickroute is open (process ...) and holds the
+app's one-copy lock". Close that copy (also from the notification area) and run again; the test never closes what it didn't open.
+A copy started with `--demo` doesn't take the lock and doesn't make it wait.
+
+**Exit code** 0 passed, 1 failed, 2 couldn't run (the build failed, or the lock above stayed held for a minute). The run's folder has `result.txt`, `probe.tsv`, `build.log`
 and the app's `SRT_Dados` to look at.
 
 ## The app

@@ -45,6 +45,14 @@ static class UiSmokeTests
             Regex.Matches(ps, @"\.Invoke\(\)").Count == 1 && ps.Contains("'OtherBtn', 'DialogCancel', 'DoorLaterBtn'"));
         check("ui-smoke.ps1: as páginas saem da barra lateral (Nav...), não de uma lista fixa",
             ps.Contains("$_.Current.AutomationId -like 'Nav*'") && !Regex.IsMatch(ps, @"'NavNet'|'NavServers'|'NavSettings'\s*,"));
+        check("ui-smoke.ps1: espera pelo trinco da instância única (o de AppIds), não pelos nomes dos processos (uma cópia --demo não conta)",
+            ps.Contains($"$Lock = '{SRT.Core.AppIds.InstanceLock}'") && ps.Contains("[System.Threading.Mutex]::TryOpenExisting($Lock, [ref]$m)) { $m.Dispose()")
+            && !ps.Contains("Get-Process -Name"));
+        check("ui-smoke.ps1: a pasta de dados nova começa com Hide usernames ligado e a barra em lista, e não tira capturas",
+            ps.Contains("'{ \"StreamerMode\": true, \"SideMode\": 1 }'") && (int)SRT.Core.SideMode.Expanded == 1
+            && !Regex.IsMatch(ps, @"PrintWindow|CopyFromScreen|\.Save\(", RegexOptions.IgnoreCase));
+        check("ui-smoke.ps1: cada janela da app vai para baixo das outras sem tirar o foco, e a janela não é maximizada",
+            ps.Contains("SetWindowPos(h, new IntPtr(1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10)") && ps.Contains("[SmokeJob]::Back([IntPtr]$h)") && !ps.Contains("Maximized"));
         check("ui-smoke.ps1: nunca apaga nada (pasta nova em %TEMP% por corrida)",
             !Regex.IsMatch(ps, @"Remove-Item|\brm\b|\bdel\b|\.Delete\(", RegexOptions.IgnoreCase));
 

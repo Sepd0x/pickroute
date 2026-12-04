@@ -54,6 +54,9 @@ public static class SmokeJob {
   public static bool Add(IntPtr j, IntPtr p) { return AssignProcessToJobObject(j, p); }
   public static uint Active(IntPtr j) { ACCT a; return QueryInformationJobObject(j, 1, out a, Marshal.SizeOf(typeof(ACCT)), IntPtr.Zero) ? a.Active : 0; }
   public static void End(IntPtr j) { TerminateJobObject(j, 1); CloseHandle(j); }
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+  // Under every other window, without taking the focus (HWND_BOTTOM; SWP_NOSIZE, NOMOVE, NOACTIVATE): UI Automation reads it there
+  public static void Back(IntPtr h) { SetWindowPos(h, new IntPtr(1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10); }
 }
 '@
 $AE = [System.Windows.Automation.AutomationElement]
@@ -69,13 +72,23 @@ function Say([string]$s) { Write-Host $s; Add-Content -Path (Join-Path $Out 'res
 function Quit([int]$code, [string]$why) { Say $why; exit $code }
 
 # ------------------------------------------------------------------ build and start
-$names = 'Pickroute', 'Pickroute-Recording', 'CS2IPChanger'
-# Another copy (a test of another checkout too) holds the lock: this one would only bring that window up. Up to a minute for it to close
-for ($i = 0; $i -lt 60 -and ($running = Get-Process -Name $names -ErrorAction SilentlyContinue); $i++) {
-  if ($i -eq 0) { Write-Host "waiting for the open copy of Pickroute to close ($(($running | ForEach-Object { $_.Id }) -join ', '))..." }
+# The app runs one copy at a time, for every folder it runs from (a named lock, AppIds.InstanceLock): with another copy open, a
+# test of another checkout too, this one would only bring that window up. A copy with --demo doesn't take the lock and doesn't count.
+# Up to a minute for the lock to go, never closing anything
+$Lock = 'Global\CS2IPChanger.Instance'
+function Lock-Held {
+  $m = $null
+  try { if ([System.Threading.Mutex]::TryOpenExisting($Lock, [ref]$m)) { $m.Dispose(); return $true } } catch [System.UnauthorizedAccessException] { return $true }
+  $false
+}
+for ($i = 0; $i -lt 60 -and (Lock-Held); $i++) {
+  if ($i -eq 0) { Write-Host "waiting up to a minute for the open copy of Pickroute to close (the app runs one copy at a time)..." }
   Start-Sleep -Seconds 1
 }
-if ($running) { Quit 2 "COULDN'T RUN: Pickroute is open ($(($running | ForEach-Object { $_.Id }) -join ', ')). It holds the one-copy lock: close it (also from the notification area) and run again." }
+if (Lock-Held) {
+  $open = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(Pickroute|Pickroute-Recording|CS2IPChanger)\.exe$' -and $_.CommandLine -notmatch '--demo' } | ForEach-Object { $_.ProcessId })
+  Quit 2 "COULDN'T RUN: another copy of Pickroute is open$(if ($open) { " (process $($open -join ', '))" }) and holds the app's one-copy lock, which is the same for every folder, also for a test build of another checkout. Close it (also from the notification area) and run again; this test closes nothing it didn't open."
+}
 if (-not $NoBuild -or -not (Test-Path (Join-Path $App 'Pickroute.exe'))) {
   $bargs = @('build', (Join-Path $Repo 'src\ServerRouteTool.csproj'), '-c', 'Debug', '-o', $App, '-p:NoPrivado=true', '-nologo', '-v:q')
   $blog = & dotnet @bargs 2>&1
@@ -83,6 +96,10 @@ if (-not $NoBuild -or -not (Test-Path (Join-Path $App 'Pickroute.exe'))) {
   if ($LASTEXITCODE -ne 0) { Quit 2 "COULDN'T RUN: the Debug build failed (build.log in $Out)" }
 }
 if (Test-Path (Join-Path $App 'SRT_Dados')) { Quit 2 "COULDN'T RUN: $App already has a data folder; run without -Out or with a new one" }
+# The new data folder starts with two settings: Hide usernames on (no login, no home IP on screen, real ones from this PC's Steam
+# and network included) and the sidebar as a list (every group open, so every page is in reach at any window size)
+New-Item -ItemType Directory -Force -Path (Join-Path $App 'SRT_Dados') | Out-Null
+[System.IO.File]::WriteAllText((Join-Path $App 'SRT_Dados\settings.json'), '{ "StreamerMode": true, "SideMode": 1 }', (New-Object System.Text.UTF8Encoding $false))
 Say "ui-smoke $(Get-Date -Format 'yyyy-MM-dd HH:mm') in $Out$(if ($Proof) { ' (proof: a page broken on purpose)' })"
 
 $env:SRT_UPDATE_URL = 'http://127.0.0.1:9/'
@@ -103,6 +120,19 @@ $Pressable = @('Button', 'CheckBox', 'RadioButton', 'ComboBox', 'MenuItem', 'Hyp
 # Parts of a scroll bar or slider: named by their control, not by themselves
 $TemplateParts = @('DecreaseLarge', 'IncreaseLarge', 'LineUp', 'LineDown', 'LineLeft', 'LineRight', 'PageUp', 'PageDown', 'PageLeft', 'PageRight')
 $OldName = '(?i)CS2 ?IP ?Changer|ServerRouteTool'
+# A public IPv4: not private, loopback, link-local, carrier NAT, documentation (RFC 5737) or an example
+function Public-Ip([string]$t) {
+  foreach ($m in [regex]::Matches($t, '(?<![\w.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\w.])')) {
+    $a = [int]$m.Groups[1].Value; $b = [int]$m.Groups[2].Value; $c3 = [int]$m.Groups[3].Value
+    if ($a -gt 255 -or $b -gt 255 -or $c3 -gt 255 -or [int]$m.Groups[4].Value -gt 255) { continue }
+    if ($m.Value -eq '1.2.3.4') { continue }   # the made-up address of an example (Servers: how to write an IP)
+    if ($a -in 0, 10, 127 -or $a -ge 224 -or ($a -eq 172 -and $b -ge 16 -and $b -le 31) -or ($a -eq 192 -and $b -eq 168) -or ($a -eq 169 -and $b -eq 254) -or
+      ($a -eq 100 -and $b -ge 64 -and $b -le 127) -or ($a -eq 192 -and $b -eq 0 -and $c3 -eq 2) -or ($a -eq 198 -and $b -eq 51 -and $c3 -eq 100) -or
+      ($a -eq 203 -and $b -eq 0 -and $c3 -eq 113)) { continue }
+    return $true
+  }
+  $false
+}
 
 $cache = New-Object System.Windows.Automation.CacheRequest
 foreach ($p in $AE::NameProperty, $AE::AutomationIdProperty, $AE::ControlTypeProperty, $AE::IsOffscreenProperty, $AE::HelpTextProperty,
@@ -115,9 +145,16 @@ function Add-Finding([string]$key, [string]$detail, [int]$count = 1) {
 }
 function Short([string]$s, [int]$n = 60) { $s = ($s -replace '\s+', ' ').Trim(); if ($s.Length -gt $n) { $s.Substring(0, $n) } else { $s } }
 
+# The app's windows, each sent under the others the first time it is seen: the test doesn't cover what the PC's user is doing
+$SentBack = @{}
 function Windows-Of-App {
   $c = New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $proc.Id)
-  @($AE::RootElement.FindAll($TS::Children, $c))
+  $ws = @($AE::RootElement.FindAll($TS::Children, $c))
+  foreach ($w in $ws) {
+    $h = $w.Current.NativeWindowHandle
+    if ($h -and -not $SentBack.ContainsKey($h)) { $SentBack[$h] = 1; [SmokeJob]::Back([IntPtr]$h) }
+  }
+  $ws
 }
 function Main-Window {
   foreach ($w in Windows-Of-App) {
@@ -153,6 +190,8 @@ function Check-Tree($root, [string]$where, [string]$window = 'main', [switch]$Co
     if ($value -isnot [string]) { $value = '' }
     foreach ($text in $c.Name, $c.HelpText, $value) {
       if ($text -and $text -match $OldName) { Add-Finding "oldname|$where|$(Short $text)" "$type '$(Short $text 100)'" }
+      # With Hide usernames on, no public IPv4 shows (this PC's home IP above all). Never written to the output: only where it was
+      if ($text -and (Public-Ip $text)) { Add-Finding "ip|$where|$type|$($c.AutomationId)" "a public IP on screen with Hide usernames on" }
     }
     if ($Pressable -notcontains $type) { continue }
     if ($TemplateParts -contains $c.AutomationId -or $c.AutomationId -like 'PART_*') { continue }
@@ -307,9 +346,6 @@ try {
   }
   Say "  main window after $([int]((Get-Date) - $tRun).TotalSeconds) s"
 
-  # The first start was looked at in the window's own size (the sidebar's tiles under 1336 px). The pages are visited in the whole
-  # screen: there the sidebar is a list with its groups open, so every page shows
-  try { $main.GetCurrentPattern($Win).SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized); Start-Sleep -Milliseconds 800 } catch { }
   # The sidebar: every RadioButton named Nav<Page> (Nav_<id> for a newer page) in the main window, as the app shows it now, with
   # the ones inside its folded groups (ToggleButtons named NavGroup_<group>): each group is toggled, read and put back. A group
   # whose pages don't change when it is toggled can't be opened by a screen reader either
@@ -377,8 +413,8 @@ if (Test-Path $Known) {
 $new = @(); $seenKnown = 0
 foreach ($k in ($Found.Keys | Sort-Object)) {
   $n = $Found[$k].Count
-  # A crash or the old name never goes on the known list
-  $listable = $k -notlike 'crash|*' -and $k -notlike 'oldname|*'
+  # A crash, the old name or a public IP never goes on the known list
+  $listable = $k -notlike 'crash|*' -and $k -notlike 'oldname|*' -and $k -notlike 'ip|*'
   if ($listable -and $knownMap.ContainsKey($k) -and $n -le $knownMap[$k]) { $seenKnown++; continue }
   $was = if ($knownMap.ContainsKey($k)) { " (known: $($knownMap[$k]))" } else { '' }
   $new += "  NEW  $k  x$n$was  $($Found[$k].Detail)"
@@ -387,7 +423,7 @@ $gone = @($knownMap.Keys | Where-Object { -not $Found.ContainsKey($_) } | Sort-O
 
 if ($Update) {
   $head = @(Get-Content -Path $Known -Encoding UTF8 -ErrorAction SilentlyContinue | Where-Object { $_.StartsWith('#') })
-  $body = @($Found.Keys | Where-Object { $_ -notlike 'crash|*' -and $_ -notlike 'oldname|*' } | Sort-Object | ForEach-Object { "$_`t$($Found[$_].Count)" })
+  $body = @($Found.Keys | Where-Object { $_ -notlike 'crash|*' -and $_ -notlike 'oldname|*' -and $_ -notlike 'ip|*' } | Sort-Object | ForEach-Object { "$_`t$($Found[$_].Count)" })
   [System.IO.File]::WriteAllLines($Known, [string[]]($head + $body), (New-Object System.Text.UTF8Encoding $false))
   Quit 0 "Known list written in $([int]((Get-Date) - $t0).TotalSeconds) s: $($body.Count) lines ($Known). Read its diff before the commit."
 }
@@ -395,11 +431,11 @@ if ($Update) {
 $secs = "$([int]((Get-Date) - $t0).TotalSeconds) s ($([int]((Get-Date) - $tRun).TotalSeconds) s with the app open)"
 if ($Proof) {
   # The proof passes when each planted problem was caught as new
-  $want = @{ 'a button with no name' = 'NEW  name|*|Button|SmokeBrokenButton *'; 'the cut text' = 'NEW  cut|*SmokeCutText*'; 'the old name' = 'NEW  oldname|*CS2 IP Changer*'; 'the error' = 'NEW  crash|*planted by -Proof*' }
+  $want = @{ 'a button with no name' = 'NEW  name|*|Button|SmokeBrokenButton *'; 'the cut text' = 'NEW  cut|*SmokeCutText*'; 'the old name' = 'NEW  oldname|*CS2 IP Changer*'; 'the error' = 'NEW  crash|*planted by -Proof*'; 'the public IP' = 'NEW  ip|*' }
   $missed = @($want.Keys | Where-Object { $p = $want[$_]; -not ($new | Where-Object { $_.Trim() -like $p }) })
   $new | ForEach-Object { Say $_ }
   if ($missed) { Quit 1 "PROOF FAILED in ${secs}: the smoke test didn't catch $($missed -join ', ')" }
-  Quit 0 "PROOF OK in ${secs}: the broken page failed the smoke test ($($new.Count) new problems, the 4 planted ones among them)"
+  Quit 0 "PROOF OK in ${secs}: the broken page failed the smoke test ($($new.Count) new problems, the 5 planted ones among them)"
 }
 foreach ($g in $gone) { Say "  gone from the screen (take it off tools/ui-smoke-known.txt): $g" }
 if ($new) {

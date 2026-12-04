@@ -61,7 +61,8 @@ static class UiSmoke
 
     /// <summary>
     /// The proof (ui-smoke.ps1 -Proof, SRT_UI_SMOKE_BREAK=1): a page broken on purpose, next to the page title, so the smoke test must
-    /// fail. A button with no text and no name, a text too long for its room that says the old name, and an error on the UI thread.
+    /// fail. A button with no text and no name, a text too long for its room that says the old name and a public IP (an example one,
+    /// 5.6.7.8), and an error on the UI thread.
     /// </summary>
     static bool Plant(MainWindow mw)
     {
@@ -71,7 +72,7 @@ static class UiSmoke
         panel.Children.Insert(i + 1, new Border
         {
             Width = 40, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Name = "SmokeCutText", MaxWidth = 40, TextWrapping = TextWrapping.NoWrap, Text = SRT.Core.AppIds.LegacyDisplayName + ": a text far too long for the room it has" },
+            Child = new TextBlock { Name = "SmokeCutText", MaxWidth = 40, TextWrapping = TextWrapping.NoWrap, Text = SRT.Core.AppIds.LegacyDisplayName + " at 5.6.7.8: a text far too long for the room it has" },
         });
         mw.Dispatcher.BeginInvoke(new Action(() => throw new InvalidOperationException("ui-smoke: the error planted by -Proof")));
         return true;
