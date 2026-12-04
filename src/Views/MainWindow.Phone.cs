@@ -625,13 +625,28 @@ public partial class MainWindow
         ? Loc.T("The phone is ready. The app checks its IP, then servers see it instead of your home IP.")
         : Loc.T("The phone is ready. Turn on protection so servers see its IP instead of your home IP.");
 
+    /// <summary>A Phone setup step in the Log's words ("the USB cable step"), not its internal key ("nousb") alone.</summary>
+    public static string SetupStepName(PhoneStep step) => step switch
+    {
+        PhoneStep.NoAdbTool or PhoneStep.AdbFailed => "phone tool (ADB)",
+        PhoneStep.NoUsb => "USB cable",
+        PhoneStep.UsbDriverError => "USB driver",
+        PhoneStep.NoUsbDebugging => "USB debugging",
+        PhoneStep.Unauthorized => "allow this PC",
+        PhoneStep.Offline => "phone not answering",
+        PhoneStep.TetherOff => "USB tethering",
+        PhoneStep.WifiOn => "phone Wi-Fi",
+        PhoneStep.PcOnPhone => "PC on the phone",
+        _ => "last",
+    };
+
     void SetupClose_Click(object sender, RoutedEventArgs e)
     {
         SetupPane.Visibility = Visibility.Collapsed;
         _setupTimer?.Stop();
         if (_demo || _setupFirstTodo == null) return;
         CountSetupClosed();
-        Log.Info("Phone setup closed" + (PhoneSetup.Current(PhoneSetup.Steps(_setupState ?? new PhoneSetupState())) is { } left ? " at " + PhoneSetup.Key(left.Step) + "." : ": the phone is ready."));
+        Log.Info("Phone setup closed" + (PhoneSetup.Current(PhoneSetup.Steps(_setupState ?? new PhoneSetupState())) is { } left ? " at the " + SetupStepName(left.Step) + " step (" + PhoneSetup.Key(left.Step) + ")." : ": the phone is ready."));
         _ = RefreshPhone();
     }
 
@@ -907,7 +922,7 @@ public partial class MainWindow
 
     /// <summary>The carrier kept the same IP. Airplane mode is suggested only where it would be new: not already the method, never on the hotspot.</summary>
     public static string SameIpToast(bool airplane, bool hotspot) =>
-        Loc.T("The carrier kept giving the same IP.") + " " + (airplane || hotspot ? Loc.T("Wait a few minutes and try again.") : Loc.T("Try Airplane mode in Settings > Change IP > Method, or wait a few minutes."));
+        Loc.T("The carrier kept giving the same IP.") + " " + (airplane || hotspot ? Loc.T("Wait a few minutes and try again.") : Loc.T("Try Airplane mode in Connection > Page settings > Change IP > Method, or wait a few minutes."));
 
     /// <summary>Cycles the phone's data until the carrier gives a new IP. True if the IP really changed (and isn't the home IP).</summary>
     async Task<bool> ChangeIp(bool confirm)

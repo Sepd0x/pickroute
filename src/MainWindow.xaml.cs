@@ -64,6 +64,7 @@ public partial class MainWindow : Window
     public MainWindow(string[] args, App.StatsConsent stats)
     {
         InitializeComponent();
+        MovePageGroups();
         BuildNav();   // the sidebar from PageRegistry (the parts are applied once the settings are read: ApplyPartsUi)
         PageRegistry.Changed += () => { BuildNav(); if (!_navs.ContainsKey(_page) || PageOf(_page)?.Visibility != Visibility.Visible) ShowPage(_page); };
         Loc.Apply(this);
@@ -134,7 +135,8 @@ public partial class MainWindow : Window
         History.ItemsSource = _history;
         AccountsPanel.ItemsSource = _accShown;
         Checks.ItemsSource = _checks;
-        foreach (var h in _s.IpHistory.OrderByDescending(h => h.Time).Take(30)) _history.Add(h);
+        _s.IpHistory = IpHistoryEntry.Recent(_s.IpHistory);
+        foreach (var h in _s.IpHistory) _history.Add(h);
 
         // The three rows that decide whether you are protected come first.
         _checks.Add(_cEgress = new CheckItem { Title = Loc.T("Phone connection"), Help = Loc.T("The phone over a USB cable, which is how the servers are reached.") });
@@ -144,7 +146,7 @@ public partial class MainWindow : Window
         _checks.Add(_cFirewall = new CheckItem { Title = Loc.T("Windows Firewall"), Help = Loc.T("Must be on: it enforces the block.") });
         _checks.Add(_cDiff = new CheckItem { Title = Loc.T("Phone IP is not your home IP"), Help = Loc.T("If the phone is sharing your home Wi-Fi instead of mobile data, the IP would be the same.") });
         _checks.Add(_cPhoneData = new CheckItem { Title = Loc.T("Mobile data"), Help = Loc.T("With the phone's Wi-Fi on, tethering may carry your home network instead of mobile data. Read through ADB; without ADB, check it yourself.") });
-        _checks.Add(_cQuality = new CheckItem { Title = Loc.T("Connection quality"), Help = Loc.T("Ping, jitter and loss through the phone, measured every 30 s. Weak means lag in game: the app warns, and can drop Whole PC to Game only while it lasts (Settings > Mobile data).") });
+        _checks.Add(_cQuality = new CheckItem { Title = Loc.T("Connection quality"), Help = Loc.T("Ping, jitter and loss through the phone, measured every 30 s. Weak means lag in game: the app warns, and can drop Whole PC to Game only while it lasts (Page settings > Mobile data).") });
         _checks.Add(_cSteam = new CheckItem { Title = Loc.T("Steam through the phone"), Help = Loc.T("steam.exe talks to Valve through the phone, like CS2. If Steam is on another network or reconnects mid-game, the server kicks you with \"No Steam logon\".") });
         _checks.Add(_cPc = new CheckItem { Title = Loc.T("Other apps"), Help = Loc.T("Where the rest of the PC's traffic goes out (browser, Discord, downloads).") });
         _checks.Add(_cRegions = new CheckItem { Title = Loc.T("Matchmaking regions"), Chosen = true, Help = Loc.T("Regions you turned off on the Regions page stay blocked for CS2 matchmaking until you allow them again (Regions > Allow all). Turning protection off, closing the app and No phone mode don't change them.") });
@@ -181,6 +183,7 @@ public partial class MainWindow : Window
         // On a big window the content grows in steps (ZoomFor)
         SizeChanged += (_, e) => { ApplyZoom(ZoomFor(e.NewSize.Width, e.NewSize.Height)); FitSideMode(); };
         Closing += OnClosing;
+        Cs2Console.Joined += OnCs2Joined;   // a server Game only blocked (MainWindow.Blocked.cs); let go in OnClosed
         if (!_startHidden) ContentRendered += async (_, _) => await Startup();   // hidden (--tray): Startup runs when it's loaded
     }
 
@@ -215,7 +218,7 @@ public partial class MainWindow : Window
             if (_s.NoPhone) { }   // No phone mode says so itself (Guard.HomeMode)
             else if (!_protOn) Log.Info("Protection is off. Turn it on in Connection (or the tray icon) when you want to play through the phone.");
             else Log.Info(_justUpdated ? "Protection stays on after the update." : leftOn ? "CS2 is open with the block from the last run still on: protection stays on, so the match isn't moved to your home IP."
-                : "Protection turns on by itself (Settings > Protection > Turn on protection when the app starts).");
+                : "Protection turns on by itself (Connection > Page settings > Protection > Turn on protection when the app starts).");
             StartupDev();
             ImportStartupFile();
             WatchStreaming();   // OBS already open: usernames hidden before the list shows them
@@ -293,18 +296,27 @@ public partial class MainWindow : Window
 
     void OnSecond()
     {
+        var ended = new List<string>();
         foreach (var a in _accounts.Where(a => a.Meta.CooldownUntil != null))
         {
-            var was = a.InCooldown;
             a.TickCooldown();
             if (a.Meta.CooldownUntil <= AppClock.Now)
             {
                 a.Meta.CooldownUntil = null;
                 a.RefreshAll();
-                SaveAccounts();
-                Toast(Loc.F("The cooldown for {0} has ended.", a.Name), true);
-                UpdateQuickInfo();   // it is back in the rotation: Next account may name it now
+                ended.Add(a.Name);
             }
         }
+        if (ended.Count == 0) return;
+        // Cooldowns that end in the same second (set together with Next account, or the PC back from sleep): one save and one
+        // notification, not one of each per account
+        SaveAccounts();
+        Toast(CooldownsEndedText(ended), true);
+        UpdateQuickInfo();   // they are back in the rotation: Next account may name one now
     }
+
+    /// <summary>What the notification says when cooldowns end: the account, or how many with the first names.</summary>
+    public static string CooldownsEndedText(IReadOnlyList<string> names) =>
+        names.Count == 1 ? Loc.F("The cooldown for {0} has ended.", names[0])
+        : Loc.F("{0} accounts are out of cooldown: {1}.", names.Count, string.Join(", ", names.Take(3)) + (names.Count > 3 ? ", …" : ""));
 }

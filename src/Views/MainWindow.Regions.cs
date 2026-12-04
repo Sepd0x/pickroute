@@ -835,7 +835,7 @@ public partial class MainWindow
         RegionsSummaryCount.Text = Loc.F("{0} allowed", on);
         RegionsSummaryCount.Foreground = RegionsStatus.Foreground;
         RegionsSummaryRest.Text = (best >= 0 ? Loc.F(" · best {0} ms", best) : "")
-            + (off == 0 ? Loc.T(" · block off") : state.RuleOn && state.Error == null ? Loc.T(" · block on") : Loc.T(" · block not on"));
+            + (off > 0 && state.RuleOn && state.Error == null ? Loc.T(" · region blocking on") : Loc.T(" · region blocking off"));
         RegionsSummary.ToolTip = RegionsStatus.Text + "\n" + RegionsRule.Text;
 
         var src = Loc.F("Region list updated {0}", Fmt.Ago(_sdr.FetchedAt));

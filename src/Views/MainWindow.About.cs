@@ -1,0 +1,156 @@
+using System.IO;
+using System.Windows;
+using SRT.Core;
+
+namespace SRT;
+
+// Settings > About: "is it safe?" in one place. Each line opens something outside the app that says the same (the privacy and
+// security page, the source, the attestation, the file's scan), so nobody has to take the app's word for it.
+public partial class MainWindow
+{
+    /// <summary>The version and its channel, as the About line shows them: "Pickroute 1.1.2 · stable".</summary>
+    public static string AboutVersionText(string version, bool test) =>
+        $"{AppIds.ExeName.Replace(".exe", "")} {Updater.Clean(version.Split('+')[0])} · {(test ? Loc.T("test version") : Loc.T("stable"))}";
+
+    /// <summary>A test version has a pre-release part in its number (1.2.0-beta.1); a stable one doesn't.</summary>
+    public static bool IsTestBuild(string version) => Updater.Clean((version ?? "").Split('+')[0]).Contains('-');
+
+    /// <summary>Where this copy runs from: the installed folder, or the folder it was started from.</summary>
+    public static string AboutPlaceText(string exe, bool installed) =>
+        string.IsNullOrEmpty(exe) ? "" : Loc.F(installed ? "Installed in {0}" : "Running from {0} (not installed)", Path.GetDirectoryName(exe));
+
+    public const string DemoExe = @"C:\Program Files\Pickroute\Pickroute.exe";
+
+    void ShowAbout()
+    {
+        // the demo (captures, the site) shows the usual install folder, never the folder of the PC it was made on
+        var exe = _demo ? DemoExe : Environment.ProcessPath ?? "";
+        AboutVersion.Text = AboutVersionText(AppInfo.Version, IsTestBuild(AppInfo.Version));
+        AboutPlace.Text = AboutPlaceText(exe, _demo || Installer.IsInstalled(exe));
+    }
+
+    /// <summary>An About link: only the project's pages and VirusTotal, never a link that came from outside.</summary>
+    public static bool AboutUrlOk(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps
+        && (u.Host == "github.com" && u.AbsolutePath.StartsWith("/" + Updater.Repo, StringComparison.OrdinalIgnoreCase) || u.Host == "www.virustotal.com");
+
+    void AboutLink_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not string url || !AboutUrlOk(url)) return;
+        if (OpenUrl(url) is string why) Toast(why, Tone.Warn);
+    }
+
+    /// <summary>VirusTotal's page for this exact file: its SHA-256, worked out now.</summary>
+    public static string VirusTotalUrl(string sha256) => "https://www.virustotal.com/gui/file/" + sha256.ToLowerInvariant();
+
+    // ------------------------------------------------------------ Check this file
+
+    bool _fileChecking;
+
+    /// <summary>The colour of a result: Good for the official file, Bad for a different one, Muted when nothing could be compared.</summary>
+    public static string FileCheckBrush(FileCheckResult r) => r switch
+    {
+        FileCheckResult.Official => "Good",
+        FileCheckResult.Different => "Bad",
+        _ => "Muted",
+    };
+
+    /// <summary>
+    /// Check this file: this exe's SHA-256 against the signed hash of the release with the same version on GitHub (FileCheck). The
+    /// line under the button says what came out; nothing is sent but the two small downloads from github.com.
+    /// </summary>
+    async void AboutCheckFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (_fileChecking) return;
+        _fileChecking = true;
+        AboutCheckFileBtn.IsEnabled = false;
+        ShowFileCheck(Loc.T("Checking…"), "Muted");
+        try
+        {
+            FileCheckResult r;
+            if (_demo) r = FileCheckResult.Official;   // the demo (captures, the site) shows the answer of a real release
+            else
+            {
+                var exe = Environment.ProcessPath;
+                if (string.IsNullOrEmpty(exe)) return;
+                string sha;
+                try { sha = await Task.Run(() => Updater.Sha256Of(exe)); }
+                catch (Exception ex) { ShowFileCheck(Loc.F("Couldn't read this file: {0}", ex.Message), "Bad"); return; }
+                r = await FileCheck.Run(sha, AppInfo.Version);
+            }
+            ShowFileCheck(FileCheck.Text(r, AppInfo.Version), FileCheckBrush(r));
+            Log.Info("Check this file: " + r + " (" + Updater.Clean(AppInfo.Version) + ").");
+        }
+        finally { _fileChecking = false; AboutCheckFileBtn.IsEnabled = true; }
+    }
+
+    void ShowFileCheck(string text, string brush)
+    {
+        AboutFileResult.Text = text;
+        AboutFileResult.Foreground = (System.Windows.Media.Brush)FindResource(brush);
+        AboutFileResult.Visibility = Visibility.Visible;
+    }
+
+    // ------------------------------------------------------------ Undo system changes
+
+    /// <summary>The question of Undo system changes: what goes, what protection does (with it on), what stays.</summary>
+    public static string UndoSystemText(bool protOn) =>
+        Loc.T("Goes: the app's firewall rules (the regions you blocked too), its routes, the phone adapter's priority and the Start with Windows task.")
+        + (protOn ? "\n\n" + Loc.T("Protection turns off now: CS2 and your servers use your home connection, so servers can see your home IP.") : "")
+        + "\n\n" + Loc.T("Stays: your accounts, servers, settings and logs. The app stays open and puts nothing back by itself, also at the next start. Turn on protection brings it back.");
+
+    bool _undoing;
+
+    /// <summary>
+    /// Undo system changes: --restore without closing the app. After the question on the page: protection off as Connection does it,
+    /// every region allowed again, then every rule and route the app owns goes (the regions' too), the startup task goes and Turn on
+    /// protection when the app starts is off. Nothing comes back by itself (Settings.SystemUndone) until protection is turned on.
+    /// </summary>
+    async void UndoSystem_Click(object sender, RoutedEventArgs e)
+    {
+        if (_undoing) return;
+        if (!await Ask(Loc.T("Undo system changes?"), UndoSystemText(_protOn), Loc.T("Undo system changes"), danger: true)) return;
+        if (_demo) { Toast(Loc.T("Demo: system changes undone."), true); return; }
+        _undoing = true;
+        try
+        {
+            _s.SystemUndone = true;
+            _s.ProtectOnStart = false;
+            ProtectOnStartBox.IsChecked = false;
+            // the regions are allowed in the settings first, so nothing puts their rule back (the hourly check, the next start)
+            foreach (var state in _regionGames.Where(g => g.Settings.BlockedRegions.Count > 0))
+            {
+                state.Picks++;
+                state.Settings.BlockedRegions = new();
+                state.Settings.RegionsKeep = null;
+                state.RuleOn = false;
+            }
+            SaveSettings();
+            await TurnProtectionOff(ask: false);
+            _bannedIpSig = "?";
+            string left;
+            await _regionGate.WaitAsync();
+            try { left = await _guard.RestoreAll(_servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: false); }
+            finally { _regionGate.Release(); }
+            string task;
+            try { task = await Autostart.TurnOff(); } catch (Exception ex) { task = ex.Message; }
+            await ShowAutostart();
+            ShowRegionsStatus();
+            Log.Warn("Undo system changes: the app's rules, routes and startup task are gone" + (left == null ? "" : " except: " + left)
+                + (task == null ? "." : "; the startup task: " + task) + " Nothing comes back until protection is turned on.");
+            if (left == null && task == null) Toast(Loc.T("System changes undone. Turn on protection brings the app's rules back."), true);
+            else Toast(Loc.F("Couldn't remove: {0}. Restart the PC to clear the routes, or run the app with --restore.", left ?? task), Tone.Error);
+        }
+        finally { _undoing = false; }
+    }
+
+    async void AboutVirusTotal_Click(object sender, RoutedEventArgs e)
+    {
+        var exe = Environment.ProcessPath;
+        if (string.IsNullOrEmpty(exe)) return;
+        string sha;
+        try { sha = await Task.Run(() => Updater.Sha256Of(exe)); }
+        catch (Exception ex) { Toast(Loc.F("Couldn't read this file: {0}", ex.Message), Tone.Error); return; }
+        if (OpenUrl(VirusTotalUrl(sha)) is string why) Toast(why, Tone.Warn);
+    }
+}

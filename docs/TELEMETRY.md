@@ -154,9 +154,9 @@ it is saved, so a restart can't go back to the old ID.
 
 ## Update check
 
-`GET /v1/latest?ch=stable` (or `ch=test` with Settings > App > Get test versions), to the same server, since 1.1.0. Not part of
+`GET /v1/latest?ch=stable` (or `ch=test` with Settings > Updates > Get test versions), to the same server, since 1.1.0. Not part of
 the usage stats: it is how the app finds a new version, so it goes with Don't send too, as long as
-Settings > App > Count my daily update check is on (on for a new install, and for an install from before 1.1.0 whose stats were on; off for one that had said
+Settings > Updates > Count my daily update check is on (on for a new install, and for an install from before 1.1.0 whose stats were on; off for one that had said
 Don't send). The update check asks our server for the latest version once a day, at most. We count those requests per day and
 channel, keep no IP and no ID, and you can turn the count off (Settings > Count my daily update check) or the whole check off.
 
@@ -227,6 +227,7 @@ code, so the test checks them against what the code accepts. `*.` is any name un
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | The test under load on the Network test page, only when you press Test under load: up to 16 MB down and up through each connection, nothing kept |
 | GitHub | `api.github.com`, `github.com`, `*.githubusercontent.com` | The update check when the count is off, once a week, by hand or when our server doesn't answer, and the download of an update you accept |
+| GitHub | `raw.githubusercontent.com` | The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer) |
 | Steam | `api.steampowered.com` | Valve's list of regions (no key) at the start and every hour while regions are off; bans and profiles with your Steam Web API key; Steam's state and CS2 matchmaking when you run the Network test |
 | Steam | `steamcommunity.com`, `avatars.steamstatic.com`, `avatars.akamai.steamstatic.com`, `avatars.cloudflare.steamstatic.com`, `avatars.fastly.steamstatic.com`, `*.steamstatic.com`, `steamcdn-a.akamaihd.net` | Profiles, pictures and bans of your Steam accounts, and the Steam profile of a player you flag or follow on Servers |
 | Steam | `cdn.steamstatic.com` | The pictures of a game's achievements, when you open that game on the Achievements page |

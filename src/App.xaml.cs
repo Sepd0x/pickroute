@@ -341,7 +341,7 @@ public partial class App : Application
             (left == null
                 ? Loc.T("The Firewall rules and routes from Pickroute are gone.")
                 : Loc.F("Couldn't remove: {0}.", left) + "\n\n" + Loc.F("Restart the PC to clear routes. Rules can be removed in Windows Firewall > Outbound Rules (names start with {0}).", AppIds.RulePrefix))
-            + (task != null ? "\n\n" + Loc.F("The Start with Windows task wasn't removed: {0}. Open the app and turn off Settings > App > Start with Windows, or delete the task \"Pickroute\" in Task Scheduler.", task.TrimEnd().TrimEnd('.')) : "")
+            + (task != null ? "\n\n" + Loc.F("The Start with Windows task wasn't removed: {0}. Open the app and turn off Settings > General > Start with Windows, or delete the task \"Pickroute\" in Task Scheduler.", task.TrimEnd().TrimEnd('.')) : "")
             + (running ? "\n\n" + Loc.T("Another copy of the app is still running: close it, or it puts the rules back.") : ""));
 
     static void OnUiError(object sender, DispatcherUnhandledExceptionEventArgs e)

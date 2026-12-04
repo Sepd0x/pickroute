@@ -378,7 +378,7 @@ public partial class MainWindow
     async Task IdleStart(List<uint> apps, bool refundOk)
     {
         if (apps.Count == 0 || _idleStarting || ProjectSays(ProjectSwitch.Idle)) { ShowIdle(); return; }
-        if (Games is not SteamGames g) { if (!_demo) Toast(Loc.T("Idle and Achievements are off in Settings > Pages."), false); ShowIdle(); return; }
+        if (Games is not SteamGames g) { if (!_demo) Toast(Loc.T("Idle and Achievements are off in Settings > Modules."), false); ShowIdle(); return; }
         _idleStarting = true;
         ShowIdle();
         var cs2 = Steam.Cs2Running;

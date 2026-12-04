@@ -45,8 +45,13 @@ public sealed class RegionItem : Observable
     public int PingMs
     {
         get => _pingMs;
-        set { if (Set(ref _pingMs, value)) { Raise(nameof(PingText)); Raise(nameof(PingBrush)); Raise(nameof(SortPing)); } }
+        set { if (Set(ref _pingMs, value)) { Raise(nameof(PingText)); Raise(nameof(PingBrush)); Raise(nameof(SortPing)); Raise(nameof(NoPing)); } }
     }
+    /// <summary>
+    /// Nothing answered the ping: "no answer" takes the bar's room too (in the 56 px of the ping it was cut, and longer in the other
+    /// languages), and the bar, empty anyway, goes.
+    /// </summary>
+    public bool NoPing => PingMs == -1;
     RegionQuality _quality;
     /// <summary>
     /// The last Test the connection of this region (null: not tested). Kept in memory only, never saved or sent. The row shows

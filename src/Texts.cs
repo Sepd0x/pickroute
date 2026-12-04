@@ -181,7 +181,7 @@ public static class Texts
     public enum Door { Regions, Phone, Tour, Later }
     public static string DoorCount(Door d) => "tour_door_" + d.ToString().ToLowerInvariant();
 
-    // ------------------------------------------------------------ First-run tour (Settings > App > Show the tour again)
+    // ------------------------------------------------------------ First-run tour (Settings > General > Show the tour again)
 
     public const string TourSkip = "Skip tour";
     public const string TourBack = "Back";
@@ -191,7 +191,7 @@ public static class Texts
     public const string TourOpenSetup = "Open Phone setup";
     public const string TourAgain = "Show the tour again";
     public const string TourAgainTip = "The short tour of the app from the first start: Status, Change IP, Regions, Accounts and Phone setup.";
-    public const string TourAgainHint = "Again in Settings > App > Show the tour again.";
+    public const string TourAgainHint = "Again in Settings > General > Show the tour again.";
 
     public static string TourCount(int step, int of) => Loc.F("{0} of {1}", step, of);
 

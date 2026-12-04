@@ -164,6 +164,7 @@ public partial class MainWindow
             return false;
         PartWanted(AppPart.Phone, "protection turned on");   // protection uses the phone (the tray's Turn on, too)
         _protOn = true;
+        if (_s.SystemUndone) { _s.SystemUndone = false; SaveSettings(); }   // turned on by you: the app's rules come back
         Log.Ok("Protection turned on.");
         if (_demo) { DemoProtection(true); return true; }
         await SyncNow(force: true);
@@ -292,6 +293,14 @@ public partial class MainWindow
     /// </summary>
     bool _ipChangeQuiet;
 
+    /// <summary>The drops of the last 10 minutes: from the third, one notification with a counter instead of an alarm each (DropSeries).</summary>
+    readonly DropSeries _dropSeries = new();
+    string _dropCounterShown;
+
+    /// <summary>The one notification of a series of drops, with how many there were.</summary>
+    public static string DropCounterText(int drops, bool cs2Locked) =>
+        Loc.F("The phone connection keeps dropping: {0} times in 10 minutes.", drops) + " " + Loc.F("{0} stay blocked while it's away.", BlockedText(cs2Locked));
+
     /// <summary>The phone's protection went away: the alarm (toast, and the sound with CS2 open). Never for an IP change.</summary>
     public static bool DropAlarm(bool wasProtected, bool protectedNow, bool changingIp) => wasProtected && !protectedNow && !changingIp;
 
@@ -331,11 +340,25 @@ public partial class MainWindow
         else if (quiet) { }
         else if (DropAlarm(_wasProtected, protectedNow, quiet))
         {
-            if (Steam.Cs2Running) System.Media.SystemSounds.Hand.Play();
             var safe = rep.KillSwitchOk && rep.FirewallProblem == null;
-            Toast(DropToast(rep.EgressProblem, safe, Cs2Locked(rep)), safe ? Tone.Warn : Tone.Error);
+            var n = _dropSeries.Drop(DateTime.Now);
+            switch (DropSeries.NoticeFor(n, safe))
+            {
+                case DropNotice.Full:
+                    if (Steam.Cs2Running) System.Media.SystemSounds.Hand.Play();
+                    Toast(DropToast(rep.EgressProblem, safe, Cs2Locked(rep)), safe ? Tone.Warn : Tone.Error);
+                    break;
+                case DropNotice.Counter:
+                    Toast(DropCounterText(n, Cs2Locked(rep)), Tone.Warn);
+                    _dropCounterShown = ToastText.Text;
+                    break;
+                default:
+                    // the counter still on screen takes the new count; nothing new pops up
+                    if (ToastBox.Visibility == Visibility.Visible && _dropCounterShown == ToastText.Text) ToastText.Text = _dropCounterShown = DropCounterText(n, Cs2Locked(rep));
+                    break;
+            }
         }
-        else if (!_wasProtected && protectedNow && _lastEgressKey != null && _everProtected)
+        else if (!_wasProtected && protectedNow && _lastEgressKey != null && _everProtected && DropSeries.TellBack(_dropSeries.InSeries(DateTime.Now)))
             Toast(Loc.T("Protection is back."), true);
         if (protectedNow) _everProtected = true;
         if (!quiet) _wasProtected = protectedNow;
@@ -378,6 +401,8 @@ public partial class MainWindow
 
     void UpdateStatusUi()
     {
+        UpdateLeakCard();
+        RefreshBlocked();   // the blocked server's "how long ago"
         var rep = _last;
         if (rep == null) return;
         TrackPhoneDrop(rep);
@@ -442,9 +467,10 @@ public partial class MainWindow
         // A specific adapter problem, and the note that explains why a hotspot lock blocks other networks.
         var egressNote = rep.Egress == null && rep.Candidate == null ? rep.EgressProblem : null;
         var wifiLock = !string.IsNullOrEmpty(_s.EgressSsid)
-            ? (egressNote == null ? Loc.F("Only valid on the hotspot \"{0}\"", _s.EgressSsid) : Loc.F("only valid on the hotspot \"{0}\"", _s.EgressSsid))
+            ? (egressNote == null ? Loc.F("Only valid on the hotspot \"{0}\"", NetShown(_s.EgressSsid)) : Loc.F("only valid on the hotspot \"{0}\"", NetShown(_s.EgressSsid)))
             : null;
-        var egressLine = string.Join(" · ", new[] { egressNote, wifiLock }.Where(s => !string.IsNullOrEmpty(s)));
+        // Hide usernames: the network names (and an IP) in the adapter's problem too, as in Checks
+        var egressLine = ChecksView.Hidden(string.Join(" · ", new[] { egressNote, wifiLock }.Where(s => !string.IsNullOrEmpty(s))), HideLogins, NetworkNames());
         EgressDetail.Text = egressLine;
         EgressDetail.Visibility = egressLine.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         PcRouteText.Text = rep.EffectiveMode == "all"
@@ -794,7 +820,7 @@ public partial class MainWindow
     void FillEgressCombo(List<Adapter> adapters)
     {
         var usable = adapters.Where(a => a.Up && a.LocalIp != null).ToList();
-        var sig = string.Join(";", usable.Select(a => a.Id + a.LocalIp + a.Ssid)) + "|" + _s.EgressAdapterId + _s.EgressSsid;
+        var sig = string.Join(";", usable.Select(a => a.Id + a.LocalIp + a.Ssid)) + "|" + _s.EgressAdapterId + _s.EgressSsid + "|" + HideLogins;
         if ((string)EgressCombo.Tag == sig) return;
         _uiLock = true;
         try
@@ -805,18 +831,18 @@ public partial class MainWindow
             foreach (var a in usable.OrderByDescending(a => a.IsPhone).ThenByDescending(a => a.IsWifi))
             {
                 var label = a.IsWifi
-                    ? Loc.F("Wi-Fi hotspot · {0}", a.Id == _s.EgressAdapterId && _s.EgressSsid != null ? _s.EgressSsid : a.Ssid ?? a.Name)
+                    ? Loc.F("Wi-Fi hotspot · {0}", a.Id == _s.EgressAdapterId && _s.EgressSsid != null ? NetShown(_s.EgressSsid) : a.Ssid != null ? NetShown(a.Ssid) : a.Name)
                     : $"{a.Kind} · {a.Name}";
                 EgressCombo.Items.Add(new ComboBoxItem
                 {
                     Content = label, Tag = a.Id,
                     ToolTip = a.IsWifi
-                        ? Loc.F("{0}\nConnected now to: {1}.\nWhen you pick it, the app remembers this network: if the PC jumps to another one (e.g. the home router), your servers and CS2 are blocked while protection is on.", a.Description, a.Ssid ?? Loc.T("no network"))
+                        ? Loc.F("{0}\nConnected now to: {1}.\nWhen you pick it, the app remembers this network: if the PC jumps to another one (e.g. the home router), your servers and CS2 are blocked while protection is on.", a.Description, a.Ssid != null ? NetShown(a.Ssid) : Loc.T("no network"))
                         : a.Description,
                 });
             }
             if (_s.EgressAdapterId != null && !usable.Any(a => a.Id == _s.EgressAdapterId))
-                EgressCombo.Items.Add(new ComboBoxItem { Content = _s.EgressSsid != null ? Loc.F("Hotspot · {0} (disconnected)", _s.EgressSsid) : Loc.T("Chosen adapter (disconnected)"), Tag = _s.EgressAdapterId });
+                EgressCombo.Items.Add(new ComboBoxItem { Content = _s.EgressSsid != null ? Loc.F("Hotspot · {0} (disconnected)", NetShown(_s.EgressSsid)) : Loc.T("Chosen adapter (disconnected)"), Tag = _s.EgressAdapterId });
             EgressCombo.SelectedItem = EgressCombo.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == _s.EgressAdapterId) ?? EgressCombo.Items[0];
         }
         finally { _uiLock = false; }
@@ -1341,7 +1367,7 @@ public partial class MainWindow
         if (reason == "trocado") { Telemetry.Count("ip_changed"); FlashNewIp(); }
         var h = new IpHistoryEntry { Time = DateTime.Now, Ip = ip, Isp = info?.Short, Reason = reason };
         _history.Insert(0, h);
-        while (_history.Count > 30) _history.RemoveAt(_history.Count - 1);
+        while (_history.Count > IpHistoryEntry.Max) _history.RemoveAt(_history.Count - 1);
         _s.IpHistory = _history.ToList();
         SaveSettings();
         UpdateHistoryEmpty();

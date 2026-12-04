@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { problems, signBlock, readBlock, message, example, SWITCHES, KINDS, MAX_BYTES, MAX_HEADER, MAX_OFF, MAX_NOTICES, MAX_REASON, MAX_TEXT, MAX_LIFE_DAYS, DOMAIN } from './config-key.mjs';
+import { REPO_FILE, problems, signBlock, readBlock, message, example, SWITCHES, KINDS, MAX_BYTES, MAX_HEADER, MAX_OFF, MAX_NOTICES, MAX_REASON, MAX_TEXT, MAX_LIFE_DAYS, DOMAIN } from './config-key.mjs';
 
 const cs = readFileSync(new URL('../src/Core/RemoteConfig.cs', import.meta.url), 'utf8');
 const now = new Date('2026-12-04T12:00:00Z');
@@ -27,6 +27,9 @@ test('config-key: the same limits, names and signed message as the app', () => {
   assert.match(cs, new RegExp(`MaxLife = TimeSpan\\.FromDays\\(${MAX_LIFE_DAYS}\\)`));
   assert.match(cs, /const string Domain = "Pickroute config\\n";/);
   assert.equal(DOMAIN, 'Pickroute config\n');
+  // the file in the repo that the copies with the count off read from GitHub
+  assert.match(cs, /public const string RepoFile = "config\/pickroute-config\.sig";/);
+  assert.ok(REPO_FILE.replace(/\\/g, '/').endsWith('/config/pickroute-config.sig'));
   assert.deepEqual([...cs.matchAll(/\["([a-z-]+)"\] = ProjectSwitch\./g)].map((m) => m[1]).sort(), [...SWITCHES].sort());
   assert.deepEqual(KINDS, ['security', 'news']);
   assert.deepEqual(message('{}'), Buffer.from('Pickroute config\n{}'));

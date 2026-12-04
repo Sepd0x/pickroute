@@ -13,7 +13,7 @@ namespace SRT;
 /// The app's languages (beta.13): English (the source and the fallback), pt-BR, es (neutral, Latin America), ru and tr.
 /// One mechanism: the English text is the key. src/Lang/*.json map each English text to its translation, and a text with no
 /// entry shows in English. XAML needs no change: <see cref="Apply"/> swaps the text of a window's elements once, when the window
-/// opens (changing the language in Settings > App restarts the window). Texts the code makes go through <see cref="T"/> and
+/// opens (changing the language in Settings > General restarts the window). Texts the code makes go through <see cref="T"/> and
 /// <see cref="F"/>. The Log, the telemetry and the internal names stay in English: <see cref="En"/> gives back the English of a
 /// text this class translated. tests/LocTests.cs fails when a key is missing in a language or a visible literal skips this class.
 /// </summary>

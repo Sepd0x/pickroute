@@ -271,7 +271,7 @@ public partial class MainWindow
         try
         {
             if (!Steam.IsRunning) why = "Steam isn't open.";
-            else if (Games is not SteamGames g) why = "Idle and Achievements are off in Settings > Pages.";
+            else if (Games is not SteamGames g) why = "Idle and Achievements are off in Settings > Modules.";
             else items = await g.Achievements(app, Steam.Cs2Running);
         }
         catch (Exception ex) { why = SteamGames.OneLine(ex.Message) ?? "Steam didn't give the achievements."; }

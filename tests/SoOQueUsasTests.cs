@@ -196,7 +196,7 @@ static class SoOQueUsasTests
             Body(parts, "void SetPart(AppPart part, bool on, string why)").Contains("if (_s == null || _s.Parts.Has(part) == on) return;"), "");
         check("Partes desligadas: a linha do Log diz o que fica parado e como voltar",
             // O porquê logo a seguir a "are off", para não se ler como o sítio do Phone setup
-            MainWindow.PartLogText(AppPart.Phone, false, "Pick my regions") == "Phone features (Connection, Servers) are off (Pick my regions): no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Pages or open Phone setup."
+            MainWindow.PartLogText(AppPart.Phone, false, "Pick my regions") == "Phone features (Connection, Servers) are off (Pick my regions): no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Modules or open Phone setup."
             && MainWindow.PartLogText(AppPart.Phone, true, "Connection opened") == "Phone features (Connection, Servers) are on (Connection opened)."
             && MainWindow.PartLogText(AppPart.Accounts, false, null) == "Accounts is off.", MainWindow.PartLogText(AppPart.Accounts, false, null));
     }
@@ -255,10 +255,11 @@ static class SoOQueUsasTests
         // O XAML
         var xaml = Src("MainWindow.xaml");
         var pages = xaml.IndexOf("Header=\"Pages\"", StringComparison.Ordinal);
-        var app = xaml.IndexOf("Header=\"App\"", StringComparison.Ordinal);
+        // desde os três níveis o grupo Pages é o Modules da lista de baixo (PAGE AND MODULE SETTINGS)
+        var app = xaml.IndexOf("Header=\"Appearance\"", StringComparison.Ordinal);
         var privacy = xaml.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal);
-        check("Partes na janela: Settings tem o grupo Pages entre Privacy e App, e a sua linha na lista da esquerda antes de App",
-            privacy > 0 && pages > privacy && app > pages && xaml.Contains("Click=\"SetNav_Click\" Content=\"Pages\"/>\n                                <RadioButton Style=\"{StaticResource SetNavItem}\" Click=\"SetNav_Click\" Content=\"App\"/>"), "");
+        check("Partes na janela: Settings tem o grupo Pages, e Modules leva a ele na lista de baixo",
+            privacy > 0 && pages > privacy && app > pages && xaml.Contains("Tag=\"modules\" Click=\"SetPageNav_Click\"") && MainWindow.SectionGroups("Modules").SequenceEqual(new[] { "Pages" }), "");
         var group = pages < 0 ? "" : xaml[pages..app];
         var tags = System.Text.RegularExpressions.Regex.Matches(group, "Click=\"PartSwitch_Click\" Tag=\"(\\w+)\"").Select(m => m.Groups[1].Value).ToList();
         // Show Idle and Achievements (Tag="SteamGames") a seguir ao de Profiles

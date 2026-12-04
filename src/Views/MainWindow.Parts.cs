@@ -76,7 +76,7 @@ public partial class MainWindow
         // What turned it off goes right after "are off", so "(Settings > Pages)" no longer reads as where Phone setup is
         if (part == AppPart.Phone && !on)
             return "Phone features (Connection, Servers) are off" + by
-                + ": no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Pages or open Phone setup.";
+                + ": no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Modules or open Phone setup.";
         if (part == AppPart.SteamGames) return "Idle and Achievements are " + (on ? "on" : "off") + by + ".";
         return (part != AppPart.Phone ? part + (on ? " is on" : " is off") : "Phone features (Connection, Servers) are on") + by + ".";
     }
@@ -156,7 +156,7 @@ public partial class MainWindow
         // The sidebar is drawn again from the registry with the parts that are on (PageOn); a page on screen that went off
         // goes to Regions, which is always there
         var before = _page;
-        if (ActualWidth > 0) _listNow = PageRegistry.ShowList(_s.SideMode, ActualWidth / _zoom, _listNow);   // Settings > Pages > Sidebar, now read
+        if (ActualWidth > 0) _listNow = PageRegistry.ShowList(_s.SideMode, ActualWidth / _zoom, _listNow);   // Settings > Appearance > Sidebar, now read
         BuildNav();
         if (_page != before) ShowPage(_page);
         SideStatusChip.Visibility = StatusLine.Visibility = Shown(PhoneBarsShown(p));
@@ -179,7 +179,7 @@ public partial class MainWindow
             Toast(Loc.T("Turn protection off first: it uses the phone."), false);
             return;
         }
-        SetPart(part, on, "Settings > Pages");
+        SetPart(part, on, "Settings > Modules");
     }
 
     // The doors' Choose what shows: the ticks start as the parts are; the phone's tick counts only if it was changed

@@ -7,7 +7,7 @@ namespace SRT;
 // The first start's two doors: 46 of 57 real installs never
 // plugged in a phone and Regions is the most used page, while the tour and Phone setup pushed everyone to the phone. The doors open
 // where the tour opened by itself (StartTourWhenFree: once, before any phone, when nothing else is on top); the tour is still there
-// behind Show me around and in Settings > App.
+// behind Show me around and in Settings > General.
 public partial class MainWindow
 {
     /// <summary>

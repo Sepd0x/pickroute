@@ -65,6 +65,9 @@ public partial class MainWindow
     /// </summary>
     void WatchProject()
     {
+        if (_project != null && !_projectFetching && DateTime.Now >= _projectRetryAt && RemoteConfig.GithubInUse is string url
+            && RemoteConfig.GithubDue(_s.CheckUpdates, _s.CountUpdateCheck, _s.LastProjectConfigFetch, DateTime.Now))
+            _ = FetchProjectConfig(url);
         if (_project?.Current is not { } c) return;
         if (c.Expired(DateTime.UtcNow) && !_projectExpiredSaid)
         {
@@ -72,6 +75,32 @@ public partial class MainWindow
             Log.Info($"Project config {c.Serial} has expired: everything is as it came.");
         }
         ShowProjectBand();
+    }
+
+    bool _projectFetching;
+    DateTime _projectRetryAt;
+
+    /// <summary>
+    /// With the update check's count off (so the check never asks our server): the same signed block, once a day, from the file in
+    /// the repo on GitHub. Nothing is sent but the request for the file. A failure tries again in an hour.
+    /// </summary>
+    async Task FetchProjectConfig(string url)
+    {
+        _projectFetching = true;
+        try
+        {
+            using var cts = new CancellationTokenSource(30000);
+            var raw = await RemoteConfig.FromGithub(url, ct: cts.Token);
+            _s.LastProjectConfigFetch = DateTime.Now;
+            try { SaveSettings(); } catch (Exception ex) { Log.Warn("Couldn't save the settings after reading the project config: " + ex.Message); }
+            if (raw != null) TakeProjectConfig(raw);
+        }
+        catch (Exception ex)
+        {
+            _projectRetryAt = DateTime.Now.AddHours(1);
+            Log.Info("Project config: GitHub didn't answer (" + ex.Message + "). Trying again later.");
+        }
+        finally { _projectFetching = false; }
     }
 
     /// <summary>
@@ -102,7 +131,7 @@ public partial class MainWindow
         var security = n.Kind == ProjectNoticeKind.Security;
         _bandNotice = n;
         _projectBandText.Text = RemoteConfig.TextFor(n.Text, Loc.Lang);
-        _projectBandStrip.Background = (Brush)FindResource(security ? "Warn" : "Accent");
+        _projectBandStrip.Background = (Brush)FindResource(security ? "Warn" : "Info");
         _projectBandUpdate.Visibility = n.Update && UpdateBtn.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
         AutomationProperties.SetName(_projectBand, security ? Loc.T("Security notice") : Loc.T("Project notice"));
         _projectBand.Visibility = Visibility.Visible;
@@ -122,6 +151,15 @@ public partial class MainWindow
         ShowProjectBand();
     }
 
+    /// <summary>Settings > Updates > Project news. Off: news notices no longer show (a security notice still does).</summary>
+    void ProjectNews_Click(object sender, RoutedEventArgs e)
+    {
+        _s.ProjectNews = ProjectNewsBox.IsChecked == true;
+        SaveSettings();
+        Log.Info(_s.ProjectNews ? "Project news on: the project's news notices show, one a week at most." : "Project news off: only the project's security notices show.");
+        ShowProjectBand();
+    }
+
     void SaveProjectNotices()
     {
         if (Paths.ReadOnly) return;
@@ -131,7 +169,7 @@ public partial class MainWindow
 
     /// <summary>
     /// The band, made the first time a notice shows (until then the window is exactly as before): a row of its own over the pages, so it
-    /// never covers a page. A strip on the left (amber for security, the accent for news), the text, Update when the notice asks for it
+    /// never covers a page. A strip on the left (amber for security, the info grey for news), the text, Update when the notice asks for it
     /// and a newer version is known, and Got it.
     /// </summary>
     bool BuildProjectBand()

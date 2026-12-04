@@ -263,6 +263,49 @@ public sealed partial class RemoteConfig
         return lines;
     }
 
+    // ------------------------------------------------------------ From GitHub, for the copies that don't count their check
+
+    /// <summary>The same block, as a file in the repo: the copies whose update check doesn't ask our server read it from GitHub.</summary>
+    public const string RepoFile = "config/pickroute-config.sig";
+    public const string GithubUrl = "https://raw.githubusercontent.com/" + Updater.Repo + "/main/" + RepoFile;
+    /// <summary>Once a day at most.</summary>
+    public static readonly TimeSpan GithubEvery = TimeSpan.FromHours(24);
+
+    /// <summary>The file this build reads: GitHub's in a release build; a development build only a local one (SRT_CONFIG_URL), or none.</summary>
+    public static string GithubInUse =>
+#if DEBUG || PRIVADO
+        Environment.GetEnvironmentVariable("SRT_CONFIG_URL") is { Length: > 0 } local ? local : null;
+#else
+        GithubUrl;
+#endif
+
+    /// <summary>
+    /// The file is read now: only with Check for updates on and its count off (with the count on, the block comes with the check's
+    /// own answer), and not in the last <see cref="GithubEvery"/> (a date in the future, a clock put back, counts as due).
+    /// </summary>
+    public static bool GithubDue(bool checkUpdates, bool? countUpdateCheck, DateTime? last, DateTime now) =>
+        checkUpdates && countUpdateCheck != true && (last is not DateTime t || now - t >= GithubEvery || now < t);
+
+    /// <summary>
+    /// GET <paramref name="url"/>, with only the app's constant User-Agent: no cookies, no body, no redirect, nothing about this copy.
+    /// The block's text, or null when the file isn't there (no config published). Throws on anything else, or past <see cref="MaxHeader"/>.
+    /// </summary>
+    public static async Task<string> FromGithub(string url, HttpMessageHandler handler = null, CancellationToken ct = default)
+    {
+        using var http = new HttpClient(handler ?? new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }, handler == null) { Timeout = TimeSpan.FromSeconds(20) };
+        using var req = new HttpRequestMessage(HttpMethod.Get, url);
+        req.Headers.UserAgent.ParseAdd(AppIds.UserAgent);
+        using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+        if (resp.StatusCode != System.Net.HttpStatusCode.OK) throw new HttpRequestException($"GitHub said {(int)resp.StatusCode}");
+        if (resp.Content.Headers.ContentLength > MaxHeader + 16) throw new InvalidDataException("too big");
+        using var src = await resp.Content.ReadAsStreamAsync(ct);
+        using var ms = new MemoryStream();
+        await Updater.CopyWithIdle(src, ms, TimeSpan.FromSeconds(20), MaxHeader + 16, null, ct);
+        var text = Encoding.ASCII.GetString(ms.ToArray()).Trim();
+        return text.Length == 0 ? null : text;
+    }
+
     // ------------------------------------------------------------ From the update check
 
     /// <summary>A block came with the update check's answer (raised on the thread of the check). The window takes it from here.</summary>

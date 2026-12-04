@@ -18,12 +18,12 @@ public sealed partial class Settings
     /// <summary>A phone connection was checked at least once. Until then cs2.exe isn't locked, so trying the app without a phone
     /// (and closing it) never leaves CS2 unable to connect at home.</summary>
     public bool PhoneSeen { get; set; }
-    /// <summary>The first-run tour was shown. It opens by itself once, only before a phone is seen; Settings > App opens it again.</summary>
+    /// <summary>The first-run tour was shown. It opens by itself once, only before a phone is seen; Settings > General opens it again.</summary>
     public bool TourSeen { get; set; }
     /// <summary>The first start's door: "regions", "phone", or null (none picked). With no phone yet the app opens on
     /// Regions, unless "phone" was picked (MainWindow.StartOnRegions).</summary>
     public string StartDoor { get; set; }
-    /// <summary>App language: null or "auto" follows Windows, else en, pt-BR, es, ru or tr (Settings > App, Loc.cs).</summary>
+    /// <summary>App language: null or "auto" follows Windows, else en, pt-BR, es, ru or tr (Settings > General, Loc.cs).</summary>
     public string Language { get; set; }
     /// <summary>The sidebar's Pinned pages by id, in order; null = PageRegistry.DefaultPinned. An id whose page is gone stays (it comes back pinned).</summary>
     public List<string> PinnedPages { get; set; }
@@ -73,7 +73,7 @@ public sealed partial class Settings
     public bool StatsOff { get; set; }
     public DateTime? LastUpdateCheck { get; set; }
     /// <summary>
-    /// Settings > App > Count my daily update check. On, the automatic check asks the project's server, which
+    /// Settings > Updates > Count my daily update check. On, the automatic check asks the project's server, which
     /// counts the requests per day and channel (no ID, no IP kept); off, it asks GitHub. Null in a settings file from before 1.1.0:
     /// decided once at the start (<see cref="CountDefault"/>), so nobody who said Don't send gets it turned on.
     /// </summary>
@@ -89,7 +89,7 @@ public sealed partial class Settings
     public string UpdateLatest { get; set; }              // highest version seen on GitHub at the last check
     /// <summary>That version is a test version (a pre-release on GitHub).</summary>
     public bool UpdateLatestTest { get; set; }
-    /// <summary>Settings > App > Get test versions: the update also offers the pre-releases, the test channel. Off (also in an older
+    /// <summary>Settings > Updates > Get test versions: the update also offers the pre-releases, the test channel. Off (also in an older
     /// settings file): only the stable versions, the one GitHub marks Latest.</summary>
     public bool TestVersions { get; set; }
     /// <summary>The Steam Web API key, in memory only. settings.json keeps it encrypted for this Windows user (SteamApiKeySealed).</summary>
@@ -209,6 +209,14 @@ public sealed class OpenWithItem : Observable
 
 public sealed class IpHistoryEntry
 {
+    /// <summary>Previous IPs keeps this many, the newest.</summary>
+    public const int Max = 30;
+
+    /// <summary>The newest <see cref="Max"/>, newest first: a settings.json from another version or written by hand kept every one it had
+    /// (and wrote them all back at each save of the settings) until the next new IP.</summary>
+    public static List<IpHistoryEntry> Recent(IEnumerable<IpHistoryEntry> history) =>
+        (history ?? []).Where(h => h != null).OrderByDescending(h => h.Time).Take(Max).ToList();
+
     public DateTime Time { get; set; }
     public string Ip { get; set; }
     public string Isp { get; set; }
@@ -414,6 +422,11 @@ public sealed class PlayerFlag : Observable
     bool _follow;
     public const string StaffColor = "#F05A4F";
     public static readonly string[] Colors = { StaffColor, "#E3BF4B", "#7CC95A", "#5BA8F0", "#B98AF0", "#9B9B9B" };
+
+    /// <summary>The most flags the app keeps (as many as a backup restores): past it, a new flag is refused with <see cref="FullText"/>.</summary>
+    public const int Max = 50_000;
+    public static bool Full(int count) => count >= Max;
+    public static string FullText() => Loc.F("You have {0} player flags, the most the app keeps. Remove some in Servers > Page settings > Player flags to add more.", Max.ToString("N0", System.Globalization.CultureInfo.CurrentCulture));
 
     public string Name { get; set; }                     // the name seen on the server, or the profile name when added by link
     public string SteamId { get; set; }

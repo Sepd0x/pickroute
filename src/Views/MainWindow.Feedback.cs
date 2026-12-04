@@ -20,6 +20,9 @@ public partial class MainWindow
 
     void Toast(string text, bool ok) => Toast(text, ok ? Tone.Ok : Tone.Warn);
 
+    /// <summary>The Windows notifications shown while the window is hidden (BalloonGate).</summary>
+    readonly BalloonGate _balloons = new();
+
     void Toast(string text, Tone tone)
     {
         text = Loc.T(text);   // a text the caller already translated stays as it is
@@ -27,7 +30,8 @@ public partial class MainWindow
         Log.Notice(tone switch { Tone.Ok => LogLevel.Ok, Tone.Error => LogLevel.Error, Tone.Info => LogLevel.Info, _ => LogLevel.Warn }, Loc.En(text));
         NoteNotice(text, tone.ToString());   // the notice center (MainWindow.Extras.cs), only with the extras on
         // The window is in the notification area: what a tray command or the tick has to say comes as a Windows notification.
-        if (!IsVisible && tone != Tone.Info) _tray?.Balloon(tone == Tone.Error ? Loc.T("Pickroute: problem") : "Pickroute", text);
+        // At most a few an hour, never the same text twice in 10 minutes (BalloonGate): the Log and the window keep the rest
+        if (!IsVisible && tone != Tone.Info && _tray != null && _balloons.Allow(text, DateTime.Now)) _tray.Balloon(tone == Tone.Error ? Loc.T("Pickroute: problem") : "Pickroute", text);
         ToastText.Text = text;
         _toastAction = null;
         ToastActionBtn.Visibility = Visibility.Collapsed;
@@ -261,6 +265,7 @@ public partial class MainWindow
         }
         if (Dialog.Visibility != Visibility.Visible && RegionsInfoEsc(RegionsInfo.Visibility == Visibility.Visible, _page == "Regions", e.Key))
         { RegionsInfo.Visibility = Visibility.Collapsed; e.Handled = true; }
+        else if (PagePanelEsc(PagePanel.Visibility == Visibility.Visible, Dialog.Visibility == Visibility.Visible, e.Key)) { ClosePagePanel(); e.Handled = true; }
         else if (Dialog.Visibility != Visibility.Visible && (DoorsKey(e.Key) || TourKey(e.Key))) e.Handled = true;
         else if (Dialog.Visibility == Visibility.Visible && e.Key == Key.Escape) { DialogCancel_Click(this, null); e.Handled = true; }
         else if (Dialog.Visibility == Visibility.Visible && e.Key == Key.Enter && EnterConfirms(Keyboard.FocusedElement, DialogCancel, DialogClose)) { DialogOk_Click(this, null); e.Handled = true; }

@@ -27,6 +27,7 @@ public partial class MainWindow
     {
         if (PageRegistry.Find(id) is not PageEntry entry) return;
         _page = id;
+        if (!PanelStays(_panelPage, id)) ClosePagePanel();
         MarkNav();
         foreach (var p in PageRegistry.All)
             if (PageOf(p.Id) is FrameworkElement el) el.Visibility = p.Id == id ? Visibility.Visible : Visibility.Collapsed;
@@ -45,7 +46,7 @@ public partial class MainWindow
         if (id == "Idle") ShowIdlePage();
         if (id == "NetworkTest") ShowNetworkTest();
         if (id == "Achievements") ShowAchievementsPage();
-        if (id == "Settings") ShowLaunchOptions();
+        if (id == "Settings") { ShowLaunchOptions(); ShowAbout(); }
         if (id == "Regions") ShowRegionsPitch();
     }
 
@@ -126,9 +127,32 @@ public partial class MainWindow
         var text = e.Text ?? "";
         foreach (var ip in _homeIpsSeen)
             text = Regex.Replace(text, @"(?<![\d.])" + Regex.Escape(ip) + @"(?![\d])", "•••");
-        foreach (var login in _accounts.Select(a => a.Login).Where(l => !string.IsNullOrWhiteSpace(l)).Distinct(StringComparer.OrdinalIgnoreCase))
-            text = Regex.Replace(text, @"(?<![\w])" + Regex.Escape(login) + @"(?![\w])", "•••", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (LoginMask() is Regex logins) text = logins.Replace(text, "•••");
         e.Shown = text == e.Text ? null : text;
+    }
+
+    Regex _loginMask;
+    string _loginMaskKey;
+
+    /// <summary>The accounts' logins as one pattern, made again only when the logins change (MaskLog runs on every Log line and on all
+    /// 600 at each account list read: one pattern per login per line froze the window with hundreds of accounts).</summary>
+    Regex LoginMask()
+    {
+        var logins = _accounts.Select(a => a.Login).Where(l => !string.IsNullOrWhiteSpace(l)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var key = string.Join("\n", logins);
+        if (key != _loginMaskKey) { _loginMaskKey = key; _loginMask = LoginsPattern(logins); }
+        return _loginMask;
+    }
+
+    /// <summary>
+    /// Every login as a whole word, case ignored; null with none. The longest first, so one login never stops at the start of a longer one
+    /// (a match is a whole run of letters, digits and _, the same one each login on its own would have found).
+    /// </summary>
+    public static Regex LoginsPattern(IEnumerable<string> logins)
+    {
+        var list = (logins ?? []).Where(l => !string.IsNullOrWhiteSpace(l)).Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(l => l.Length).Select(Regex.Escape).ToList();
+        return list.Count == 0 ? null : new Regex(@"(?<![\w])(?:" + string.Join("|", list) + @")(?![\w])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     }
 
     /// <summary>After Hide logins changes, or a new home IP or account list is known.</summary>
@@ -234,9 +258,9 @@ public partial class MainWindow
     /// <param name="cs2Open">R2 (1.1.2): CS2 is open, so its way through the phone stays open after the app closes (<see cref="Cs2KeepWarning"/>).</param>
     public static string CloseKeepText(string blocked, bool protectOnStart, bool cs2Open = false) =>
         Loc.F("{0} stay blocked after you close the app, through the phone too, because nothing watches the phone's connection while the app is closed. They can connect again when you open the app {1}", blocked,
-            protectOnStart ? Loc.T("(it starts with protection on: Settings > Protection).") : Loc.T("(it starts with protection off, unless CS2 is still open)."))
+            protectOnStart ? Loc.T("(it starts with protection on: Connection > Page settings > Protection).") : Loc.T("(it starts with protection off, unless CS2 is still open)."))
         + (cs2Open ? "\n\n" + Cs2KeepWarning : "")
-        + "\n\n" + Loc.T("The app remembers your answer. To change it: Settings > Protection > Turn off protection when closing the app.");
+        + "\n\n" + Loc.T("The app remembers your answer. To change it: Connection > Page settings > Protection > Turn off protection when closing the app.");
 
     /// <summary>
     /// R2 (1.1.2): closing with protection kept while CS2 is open leaves CS2's way through the phone open (a match must not be cut), and
@@ -256,6 +280,7 @@ public partial class MainWindow
         StopSteamGames();
         StopDiscord();
         Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;   // a static event: it would hold the window
+        Cs2Console.Joined -= OnCs2Joined;
         _tray?.Dispose();
         _tray = null;
         // The data counted since the last save. Closing goes on if it can't be written, but the Log says why.
@@ -426,7 +451,7 @@ public partial class MainWindow
     async void OnClosing(object sender, CancelEventArgs e)
     {
         if (CloseWaits(_closeBusy, _sessionEnding)) { e.Cancel = true; return; }
-        // Settings > App > Close to the notification area: the X only hides the window; Quit in the icon's menu closes the app.
+        // Settings > General > Close to the notification area: the X only hides the window; Quit in the icon's menu closes the app.
         // Only with the icon really there: a tray Windows refused (no notification area) would leave the app hidden with no way back
         if (GoesToTray(_s?.CloseToTray == true, _tray?.Shown == true, _quitting, _sessionEnding, _closingDone, _demo))
         {

@@ -17,7 +17,7 @@ In the repository's settings on GitHub, under Rules, Rulesets, make a new tag ru
 ## Two channels
 
 - **Stable**: the release GitHub marks **Latest**. The Download links of the site and the README (`releases/latest/download`) give it, and the app's update offers it by default.
-- **Test**: a release marked **pre-release**. The app only offers it to people who turned on Settings > App > Get test versions (from beta.12 on). Off, as it comes and in an older settings file, the app only sees the stable releases.
+- **Test**: a release marked **pre-release**. The app only offers it to people who turned on Settings > Updates > Get test versions (from beta.12 on). Off, as it comes and in an older settings file, the app only sees the stable releases.
 
 The rule: a version of fixes and small updates goes straight out as stable, once the test suite and the audit pass. Only a version that brings something new to try goes out first as a pre-release (test), and becomes stable after the test rounds on a real PC with a phone.
 
@@ -74,7 +74,8 @@ When a part on the fixed list breaks (Idle, Achievements, Discord, Feature ideas
 1. Once: `node tools/config-key.mjs new` (its own key, not the release key; keep the `.pem` outside the repo and a copy offline), then commit `src/Core/ConfigKey.cs`. Only the releases that carry that public key take a config.
 2. `node tools/config-key.mjs example 1 > publish/config.json`, change it (each new one needs a higher `serial` than the last), then `node tools/config-key.mjs sign publish/config.json`. It checks the config with the app's rules and signs it on this PC (30 days, or `--days`, 60 at most).
 3. From `worker/stats`: `Get-Content ..\..\publish\config.block.txt | npx wrangler secret put PROJECT_CONFIG`. The Worker never signs anything; it hands the block over in a header of `/v1/latest`. An empty value takes it away, and a block stops counting by itself when it expires.
-4. The copies take it at their next daily check and say it in their Log ("Project config 12: Idle turned off").
+4. `sign` also wrote the same block to `config/pickroute-config.sig`: commit it and push it to main, for the copies with Count my daily update check off, which read it from GitHub once a day. To take a config away there, delete the file in a commit.
+5. The copies take it at their next daily check and say it in their Log ("Project config 12: Idle turned off").
 
 ## The recording build
 

@@ -133,7 +133,10 @@ if (args is ["--privacidade"]) { PrivacidadeTests.Run(Check); return fails == 0 
 if (args is ["--regioes-atalhos"]) { RegioesAtalhosTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--rede-extra": só os do estado da Steam, do bufferbloat e do diagnóstico (RedeExtraTests.cs)
 if (args is ["--rede-extra"]) { RedeExtraTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--escala": só os da escala (EscalaTests.cs): milhares de marcados, centenas de contas, tetos dos ficheiros, Log rápido
+if (args is ["--escala"]) { EscalaTests.Run(Check); return fails == 0 ? 0 : 1; }
 ContasDesempenhoTests.Run(Check);
+EscalaTests.Run(Check);
 PrivacidadeTests.Run(Check);
 // "--contas-configs": só os de Accounts, Configs e Settings > Steam (ContasConfigsTests.cs)
 if (args is ["--contas-configs"]) { ContasConfigsTests.Run(Check); return fails == 0 ? 0 : 1; }
@@ -905,6 +908,10 @@ PaginasModulosTests.Run(Check);
 BarraCorrecoesTests.Run(Check);
 // Reorganizar sem tirar: Steam through the phone junto dos modos, a vista das Accounts sozinha (ReorganizarTests.cs)
 ReorganizarTests.Run(Check);
+// Settings em três níveis: a app numa secção de cada vez, a página no seu painel, os módulos à parte (SettingsNiveisTests.cs)
+SettingsNiveisTests.Run(Check);
+// Connection: o modo de ligação à parte da proteção, e o servidor que o Game only bloqueou (ConnectionModoTests.cs)
+ConnectionModoTests.Run(Check);
 // O resto da revisão crítica para a 1.2 (CriticoRestoTests.cs)
 await CriticoRestoTests.Run(Check);
 // Kicks e bans vistos também em contas novas: localconfig.vdf mudado numa linha, a Steam a fechar, o CS2 pela linha de comandos (ConsolaBansTests.cs)

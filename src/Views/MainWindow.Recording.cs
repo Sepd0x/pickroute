@@ -41,6 +41,8 @@ public partial class MainWindow
         if (_s != null && HomeIp != null) ShowIps();
         // Checks' Show all and the Network test's Show all: the local IP and the hotspot's name
         MaskChecks();
+        // and the hotspot's name in How the PC connects to the phone, the page's subtitle and the line under it
+        RemaskEgress();
         if (PageNetworkTest?.IsVisible == true) DrawNetworkTest();
         // The module pages show an account's name too ("Steam: name", Apply to accounts): drawn again when open
         if (PageAchievements?.IsVisible == true) ShowAchievements(list: false);

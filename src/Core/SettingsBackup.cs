@@ -48,8 +48,11 @@ public static class SettingsBackup
     public const int Format = 1;
     public const string Manifest = "pickroute-backup.json";
     public const string AsideFolder = "before-restore-";
-    const long MaxEntry = 4 * 1024 * 1024, MaxTotal = 48 * 1024 * 1024, MaxAvatar = 1024 * 1024, MaxCfg = 1024 * 1024;
-    const int MaxEntries = 1000, MaxSnapshots = 200, MaxTemplates = 200, MaxRows = 5000, MaxAccounts = 1000;
+    // MaxEntry, MaxRows and MaxAccounts: as much as a heavy user's files hold. A backup made with 20 000 player flags (3.7 MB), 6 000
+    // servers or 1 500 accounts was made fine and then refused whole on restore ("too big"), or lost that part ("damaged").
+    const long MaxEntry = 16 * 1024 * 1024, MaxTotal = 48 * 1024 * 1024, MaxAvatar = 1024 * 1024, MaxCfg = 1024 * 1024;
+    public const int MaxRows = 50_000, MaxAccounts = 5_000;
+    const int MaxEntries = 1000, MaxSnapshots = 200, MaxTemplates = 200;
 
     /// <summary>
     /// Settings that never go in a backup, and that a restore keeps as they are on this PC: the key (secret), and what is this PC's or
