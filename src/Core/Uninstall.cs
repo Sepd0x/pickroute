@@ -146,6 +146,7 @@ public static class Uninstall
                     WorkingDirectory = sys,   // not one of the folders it deletes (a process holds its working folder)
                 };
                 foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-Command", script }) psi.ArgumentList.Add(a);
+                Proc.SafePowerShell(psi);
                 using var p = Process.Start(psi);
                 if (p != null) return true;
             }
@@ -166,17 +167,19 @@ public static class Uninstall
         if (left.Files.Concat(left.Dirs).Any(p => !Path.IsPathFullyQualified(p) || p.Any(char.IsControl) || p.StartsWith(@"\\", StringComparison.Ordinal)
             || p.IndexOfAny(['‘', '’', '‚', '‛']) >= 0)) return null;
         static string List(IEnumerable<string> paths) => "@(" + string.Join(",", paths.Select(p => "'" + p.Replace("'", "''") + "'")) + ")";
+        // Only .NET and the language itself, never a command PowerShell would load a module for: it runs as admin, and a module of the
+        // same name in your Documents would be found first (Proc.SafePowerShell also leaves only Windows' own modules to it)
         return "$ErrorActionPreference='SilentlyContinue'; " +
-            $"Wait-Process -Id {pid} -Timeout 600; " +
+            $"try {{ [void][Diagnostics.Process]::GetProcessById({pid}).WaitForExit(600000) }} catch {{ }}; " +
             $"$f={List(left.Files)}; $d={List(left.Dirs)}; " +
             "for($i=0; $i -lt 40; $i++){ foreach($p in $f){ if([IO.File]::Exists($p)){ [IO.File]::Delete($p) } }; " +
-            "if(-not ($f | Where-Object { [IO.File]::Exists($_) })){ break }; Start-Sleep -Milliseconds 500 }; " +
+            "if(-not @($f).Where({ [IO.File]::Exists($_) })){ break }; [Threading.Thread]::Sleep(500) }; " +
             "foreach($p in $d){ [IO.Directory]::Delete($p, $false) }; " +
-            "$left=@($f | Where-Object { [IO.File]::Exists($_) }) + @($d | Where-Object { [IO.Directory]::Exists($_) }); " +
-            "if($left.Count -gt 0){ $k='HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager'; " +
-            "$v=@((Get-ItemProperty -LiteralPath $k -Name PendingFileRenameOperations).PendingFileRenameOperations | Where-Object { $_ -ne $null }); " +
+            "$left=@(@($f).Where({ [IO.File]::Exists($_) })) + @(@($d).Where({ [IO.Directory]::Exists($_) })); " +
+            "if($left.Count -gt 0){ $k=[Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SYSTEM\\CurrentControlSet\\Control\\Session Manager', $true); " +
+            "$v=@(@($k.GetValue('PendingFileRenameOperations')).Where({ $_ -ne $null })); " +
             "foreach($p in $left){ $v += ('\\??\\' + $p); $v += '' }; " +
-            "Set-ItemProperty -LiteralPath $k -Name PendingFileRenameOperations -Value ([string[]]$v) -Type MultiString }";
+            "$k.SetValue('PendingFileRenameOperations', [string[]]$v, [Microsoft.Win32.RegistryValueKind]::MultiString); $k.Close() }";
     }
 
     /// <summary>The last resort: Windows deletes them at the next restart (files first, then the folders, deepest first).</summary>

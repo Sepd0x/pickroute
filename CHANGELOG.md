@@ -22,6 +22,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - A settings file with an empty list written by hand (or by another version) no longer leaves the app running with no window, saying it is already open at every start. If the window can't be made, the app says why and closes.
 - ADB only runs when its two DLLs are next to it, from its own folder and without your PATH, so no file in a folder you can change is loaded with admin rights.
 - ADB no longer takes its settings or its temporary folder from your Windows user's environment: it keeps its temporary files in its own folder, which only admins can change.
+- PowerShell started by the app (Save mobile data, and the last step of Remove) only loads Windows' own modules, never one from your Documents folder.
 - Windows shutting down while the app was checking its rules could leave the Whole PC rules (DNS and IPv6) in place after the restart.
 - Copy config to with the other account's CS2 files in use no longer leaves only the copied part (losing its sensitivity and the rest). It now says it couldn't read them and changes nothing.
 - --demo no longer does anything in the released app (it skipped the checks that stop two copies from running).

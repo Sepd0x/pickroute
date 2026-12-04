@@ -30,6 +30,48 @@ static class Protecao112Tests
     public static void Run(CheckFn check)
     {
         P4(check);
+        P2(check);
+    }
+
+    // P2: o passo do Remove depois de a app fechar corria PowerShell como admin com Wait-Process, Start-Sleep, Get-ItemProperty e
+    // Set-ItemProperty. O PowerShell carrega o módulo desses comandos do PSModulePath, que começa nos Documentos do utilizador.
+    static void P2(CheckFn check)
+    {
+        var l = new Uninstall.Leftovers();
+        l.Files.Add(@"C:\Program Files\Pickroute\Pickroute.exe");
+        l.Dirs.Add(@"C:\Program Files\Pickroute");
+        var s = Uninstall.Script(1234, l) ?? "";
+        var cmdlets = System.Text.RegularExpressions.Regex.Matches(s, @"\b[A-Za-z]+-[A-Z][A-Za-z]+\b").Select(m => m.Value).ToList();
+        check("P2: o passo depois de fechar só usa .NET (nenhum comando Verbo-Nome)", s.Length > 0 && cmdlets.Count == 0, string.Join(", ", cmdlets));
+        check("P2: espera pela app, dorme e escreve no registo pelo .NET", s.Contains("[Diagnostics.Process]::GetProcessById(1234).WaitForExit(600000)")
+            && s.Contains("[Threading.Thread]::Sleep(500)") && s.Contains("[Microsoft.Win32.Registry]::LocalMachine.OpenSubKey(") && s.Contains("RegistryValueKind]::MultiString"));
+
+        var psi = new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"));
+        psi.Environment["PSModulePath"] = @"C:\Users\Public\Documents\WindowsPowerShell\Modules";
+        psi.Environment["PSExecutionPolicyPreference"] = "Bypass";
+        Proc.SafePowerShell(psi);
+        check("P2: o PowerShell admin só vê os módulos do Windows", psi.Environment["PSModulePath"] == Proc.WindowsModules && !psi.Environment.ContainsKey("PSExecutionPolicyPreference"));
+        check("P2: o Proc.Run aplica-o a todo o PowerShell (Guard incluído)", Body(Src("Core/Util.cs"), "public static async Task<ProcResult> Run(").Contains("if (IsPowerShell(psi.FileName)) SafePowerShell(psi);")
+            && Proc.IsPowerShell(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "POWERSHELL.EXE")) && !Proc.IsPowerShell(@"C:\x\netsh.exe"));
+        check("P2: e o passo do Remove também", Body(Src("Core/Uninstall.cs"), "public static bool AfterExit(").Contains("Proc.SafePowerShell(psi);"));
+
+        // A sério: um PowerShell arrancado assim não tem a pasta dos módulos do utilizador no caminho
+        var mods = Tmp("modulos");
+        Directory.CreateDirectory(mods);
+        try
+        {
+            var run = new System.Diagnostics.ProcessStartInfo(psi.FileName) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, WorkingDirectory = Environment.SystemDirectory };
+            foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-Command", "$env:PSModulePath" }) run.ArgumentList.Add(a);
+            run.Environment["PSModulePath"] = mods;
+            Proc.SafePowerShell(run);
+            using var p = System.Diagnostics.Process.Start(run)!;
+            var output = p.StandardOutput.ReadToEnd();
+            p.WaitForExit(30000);
+            var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            check("P2: no PowerShell a sério, nem a pasta de fora nem os Documentos", output.Contains(Proc.WindowsModules, StringComparison.OrdinalIgnoreCase)
+                && !output.Contains(mods, StringComparison.OrdinalIgnoreCase) && (docs.Length == 0 || !output.Contains(docs, StringComparison.OrdinalIgnoreCase)), output.Trim());
+        }
+        finally { try { Directory.Delete(mods, true); } catch { } }
     }
 
     // P4: o adb (e o servidor que fica a correr) corria como admin com as variáveis do utilizador (HKCU\Environment, que qualquer programa
