@@ -27,6 +27,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Install now keeps your saved Steam sign-ins (Profiles) in a folder only admins can open, as they were before the copy. A copy installed with an earlier version is locked again at the next start, not only when you open Profiles.
 - Update refuses a release whose hash or signature file is much bigger than it should be, before reading all of it.
 - --restore no longer writes in an SRT_Dados folder that programs without admin rights can change (one moved instead of copied). It still removes the rules and routes.
+- tools/restore.cmd now also gives the default route back to phones Windows lists as "UsbNcm Host Device", like the app does.
 - Windows shutting down while the app was checking its rules could leave the Whole PC rules (DNS and IPv6) in place after the restart.
 - Copy config to with the other account's CS2 files in use no longer leaves only the copied part (losing its sensitivity and the rest). It now says it couldn't read them and changes nothing.
 - --demo no longer does anything in the released app (it skipped the checks that stop two copies from running).

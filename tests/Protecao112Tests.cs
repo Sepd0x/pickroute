@@ -36,6 +36,20 @@ static class Protecao112Tests
         S1(check);
         U4(check);
         P6(check);
+        R8(check);
+    }
+
+    // R8: o tools\restore.cmd não conhecia o "UsbNcm Host Device" que a app trata como telemóvel: num telemóvel NCM com Save mobile data
+    // aplicado, o script não devolvia a rota por defeito e o PC ficava sem internet pelo telemóvel até reiniciar.
+    static void R8(CheckFn check)
+    {
+        var adapters = Src("Core/Network/Adapters.cs");
+        var m = System.Text.RegularExpressions.Regex.Match(adapters, @"PhonePattern = new\(\s*""([^""]+)""");
+        var cmd = File.ReadAllLines(Path.Combine(Repo, "tools", "restore.cmd")).FirstOrDefault(l => l.Contains("IgnoreDefaultRoutes")) ?? "";
+        var terms = m.Success ? m.Groups[1].Value.Split('|') : [];
+        var missing = terms.Where(t => !cmd.Contains(t, StringComparison.Ordinal)).ToList();
+        check("R8: o restore.cmd conhece os mesmos telemóveis que a app (UsbNcm incluído)", terms.Length > 5 && terms.Contains("UsbNcm") && missing.Count == 0, string.Join(", ", missing));
+        check("R8: com a mesma expressão, por inteiro", m.Success && cmd.Contains("-match '" + m.Groups[1].Value + "'"));
     }
 
     // P6: o --restore não corre o FolderProblem; com o SRT_Dados movido (não copiado) para Program Files, outros programas podiam mudá-lo
