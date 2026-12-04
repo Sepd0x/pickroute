@@ -5,6 +5,7 @@ Fixes after 1.1.1: a crash report you can read and choose to send, a home IP tha
 ### When the app closes by itself
 - **The next start says so and shows the report**, with Send and Don't send. It says what happened: an error in the app (and where), a crash in a DLL that Windows recorded (which file and the error code), or a window that stopped responding (which page and what it was doing). It also has the app and Windows versions, the page that was open, how long the app had been open, and whether CS2 was open and protection was on.
 - Your Windows user, accounts, Steam names, IPs and IDs are taken out before you see it, and nothing is sent unless you press Send. Either answer removes it; a copy stays in crash.txt for Log > Save bug report.
+- A report you sent that couldn't get there is kept and tried again at the next start, up to 3 times within 7 days. [docs/PRIVACY-AND-SECURITY.md](https://github.com/Sepd0x/pickroute/blob/main/docs/PRIVACY-AND-SECURITY.md#crash-reports) explains what it holds and how long it is kept.
 - The app notices when its window stops responding for more than 5 seconds and writes down where, in the Log. It never closes anything.
 - After a session that didn't close normally, the Log says what Windows recorded: a power cut, a restart or shutdown, a blue screen, or nothing (the app was ended from outside, like Task Manager).
 
