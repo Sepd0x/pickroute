@@ -209,6 +209,14 @@ public sealed class OpenWithItem : Observable
 
 public sealed class IpHistoryEntry
 {
+    /// <summary>Previous IPs keeps this many, the newest.</summary>
+    public const int Max = 30;
+
+    /// <summary>The newest <see cref="Max"/>, newest first: a settings.json from another version or written by hand kept every one it had
+    /// (and wrote them all back at each save of the settings) until the next new IP.</summary>
+    public static List<IpHistoryEntry> Recent(IEnumerable<IpHistoryEntry> history) =>
+        (history ?? []).Where(h => h != null).OrderByDescending(h => h.Time).Take(Max).ToList();
+
     public DateTime Time { get; set; }
     public string Ip { get; set; }
     public string Isp { get; set; }

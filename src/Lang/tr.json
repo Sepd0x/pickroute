@@ -1915,6 +1915,7 @@
  "The closest allowed region is {0} ms away.": "İzin verilen en yakın bölge {0} ms uzakta.",
  "The connection is weak: see Checks.": "Bağlantı zayıf: Kontroller'e bak.",
  "The cooldown for {0} has ended.": "{0} için cooldown bitti.",
+ "{0} accounts are out of cooldown: {1}.": "{0} hesabın cooldown süresi bitti: {1}.",
  "The custom URL would show a username from this PC.": "Özel URL bu PC'deki bir kullanıcı adını gösterirdi.",
  "The daily update check, counted per day and channel with no ID and no IP kept (Settings > Count my daily update check).": "Günlük güncelleme denetimi, gün ve kanal başına sayılır, kimlik yok ve IP saklanmaz (Ayarlar > Günlük güncelleme denetimimi say).",
  "The details are in crash.txt, in the SRT_Dados folder next to the app. The next start offers to send them.": "Ayrıntılar uygulamanın yanındaki SRT_Dados klasöründe, crash.txt dosyasında. Bir sonraki açılışta gönderilmeleri önerilir.",

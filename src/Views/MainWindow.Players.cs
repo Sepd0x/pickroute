@@ -33,6 +33,7 @@ public partial class MainWindow
     void SaveFlags()
     {
         if (!_demo) Store.Save(Paths.File("flags.json"), _flags.ToList());
+        _flagIndex = null;   // a name may have changed (a new Steam name, a profile set or cleared)
         UpdateFlagsEmpty();
         ApplyFlags();
     }
@@ -42,7 +43,19 @@ public partial class MainWindow
     List<PlayerRow> ToRows(ServerItem s, List<A2SPlayer> list) =>
         list?.Select(p => new PlayerRow { Name = p.Name, Score = p.Score, Time = p.Time, Server = s, Flag = FlagFor(p.Name) }).ToList();
 
-    PlayerFlag FlagFor(string name) => _flags.FirstOrDefault(f => f.Matches(name));
+    /// <summary>
+    /// The flags by name (PlayerMatch.Index), made again after the list or a flag's names change: a flag added or removed (the list's
+    /// CollectionChanged) and every save (a new Steam name comes in with SaveFlags).
+    /// </summary>
+    Dictionary<string, PlayerFlag> _flagIndex;
+    bool _flagIndexHooked;
+
+    PlayerFlag FlagFor(string name)
+    {
+        if (!_flagIndexHooked) { _flagIndexHooked = true; _flags.CollectionChanged += (_, _) => _flagIndex = null; }
+        _flagIndex ??= PlayerMatch.Index(_flags, f => new[] { f.Name, f.Persona });
+        return PlayerMatch.Find(_flagIndex, name);
+    }
 
     /// <summary>Matches every player on every server to the flags again (after a flag changes or a name comes from a profile).</summary>
     void ApplyFlags()

@@ -1915,6 +1915,7 @@
  "The closest allowed region is {0} ms away.": "A região permitida mais perto está a {0} ms.",
  "The connection is weak: see Checks.": "A conexão está fraca: veja Verificações.",
  "The cooldown for {0} has ended.": "O cooldown de {0} acabou.",
+ "{0} accounts are out of cooldown: {1}.": "{0} contas saíram do cooldown: {1}.",
  "The custom URL would show a username from this PC.": "A URL personalizada mostraria um nome de usuário deste PC.",
  "The daily update check, counted per day and channel with no ID and no IP kept (Settings > Count my daily update check).": "A busca diária de atualizações, contada por dia e canal, sem ID e sem guardar o IP (Configurações > Contar minha busca diária de atualizações).",
  "The details are in crash.txt, in the SRT_Dados folder next to the app. The next start offers to send them.": "Os detalhes estão no crash.txt, na pasta SRT_Dados ao lado do app. O próximo início oferece enviá-los.",

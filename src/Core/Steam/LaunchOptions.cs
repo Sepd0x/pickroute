@@ -109,7 +109,35 @@ public static class Cs2LaunchOptions
             }
             catch (Exception ex) { results.Add(new(id, false, null, null, Cs2ConfigStore.Why(ex))); }
         }
+        if (results.Any(r => r.Changed)) PruneBackups(backupDir);
         return results;
+    }
+
+    /// <summary>The copies of one account's localconfig.vdf kept in the backup folder: its first one (as it was before the app) and the newest.</summary>
+    public const int KeepNewest = 2;
+
+    /// <summary>
+    /// Each write keeps a whole copy of the account's localconfig.vdf (it can be a few MB), and the options go in again at each Steam close
+    /// the app makes when Steam took them out: with hundreds of accounts the folder only grew. Per account, the oldest copy and the
+    /// <see cref="KeepNewest"/> newest stay; the rest go (never through a link).
+    /// </summary>
+    public static int PruneBackups(string backupDir)
+    {
+        var removed = 0;
+        try
+        {
+            if (backupDir == null || !Directory.Exists(backupDir) || Paths.IsLink(backupDir)) return 0;
+            var byAccount = Directory.GetFiles(backupDir, "*-localconfig-*.vdf")
+                .GroupBy(f => Path.GetFileName(f)[..Path.GetFileName(f).IndexOf("-localconfig-", StringComparison.Ordinal)], StringComparer.OrdinalIgnoreCase);
+            foreach (var g in byAccount)
+            {
+                var files = g.OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal).ToList();
+                foreach (var f in files.Skip(1).SkipLast(KeepNewest))
+                    try { File.Delete(Paths.NoLink(f, backupDir)); removed++; } catch { }
+            }
+        }
+        catch { }
+        return removed;
     }
 
     /// <summary>Accounts whose launch options already have both (read only, Steam may be open). Null when it can't be read.</summary>

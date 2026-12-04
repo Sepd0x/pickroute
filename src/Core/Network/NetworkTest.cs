@@ -90,6 +90,8 @@ public sealed class NetworkHistory
     public static NetworkHistory Load(string path)
     {
         var h = Store.FillLists(Store.Load(path, () => new NetworkHistory()) ?? new NetworkHistory());
+        // More than Max in a file from another version or written by hand: the first Max stay (newest first, as Add keeps them)
+        if (h.Runs.Count > Max) h.Runs.RemoveRange(Max, h.Runs.Count - Max);
         foreach (var r in h.Runs) Store.FillLists(r);
         return h;
     }

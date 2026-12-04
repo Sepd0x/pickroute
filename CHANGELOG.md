@@ -38,6 +38,14 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Switching Steam accounts no longer closes the Steam and CS2 of another Windows user signed in on the same PC (fast user switching). The app only sees, waits for and closes the ones in your own Windows session.
 - Turn protection off removes the app's routes again after Windows set its clock in the same session (a PC that also runs Linux, or a weak clock battery). The app forgot which routes were its own when the clock moved more than 2 minutes, and the PC kept going through the phone until a restart.
 - Delete my stats waits for a report or signal that is already on its way before asking the server to delete, so nothing arrives under the old ID after the delete. If one is still on its way after 10 seconds, nothing is deleted and you can try again.
+- With thousands of player flags, matching the players on your servers to them no longer freezes the window. With 20 000 flags and 500 servers it took close to a minute after each refresh and each flag added or removed; now it takes a moment.
+- Each line the app writes to its log no longer makes your antivirus read the whole log file again. A busy minute (the phone dropping, a kick) wrote lines at about 10 ms each, and the window waited for them.
+- With Hide usernames on and hundreds of accounts, a new Log line and reading Steam's account list no longer slow the window down.
+- When several account cooldowns end at the same moment, you get one notification that names them, not one per account.
+- The app no longer keeps a copy of an account's Steam settings file every time it adds CS2's launch options: per account it keeps the first copy and the two newest. With hundreds of accounts the folder only grew.
+- A settings file that is damaged at every start no longer leaves one more copy each time: the five newest stay.
+- Previous IPs, the Network test's runs and the achievements' History keep their limits (30, 20 and 500) also when a settings file from another version holds more.
+- A backup made with many player flags, servers or accounts (over 5 000 flags or servers, over 1 000 accounts, or a flags file over 4 MB) could be made but not restored. Backups now restore up to 50 000 flags or servers and 5 000 accounts.
 - The move to the new folder never runs anything from the old `C:\ProgramData\CS2IPChanger` folder. An old ADB still running from there is closed directly, and only when that folder can't be changed by programs without admin rights; otherwise the folder is left as it is.
 - Files the app changes in Steam's folders (CS2 configs, launch options) keep their owner and permissions. They were left owned by Administrators, so on a Steam install where your user can't write to them by default, CS2 could no longer save its config.
 

@@ -1341,7 +1341,7 @@ public partial class MainWindow
         if (reason == "trocado") { Telemetry.Count("ip_changed"); FlashNewIp(); }
         var h = new IpHistoryEntry { Time = DateTime.Now, Ip = ip, Isp = info?.Short, Reason = reason };
         _history.Insert(0, h);
-        while (_history.Count > 30) _history.RemoveAt(_history.Count - 1);
+        while (_history.Count > IpHistoryEntry.Max) _history.RemoveAt(_history.Count - 1);
         _s.IpHistory = _history.ToList();
         SaveSettings();
         UpdateHistoryEmpty();

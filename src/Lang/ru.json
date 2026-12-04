@@ -1915,6 +1915,7 @@
  "The closest allowed region is {0} ms away.": "Ближайший разрешённый регион в {0} мс.",
  "The connection is weak: see Checks.": "Соединение слабое: смотрите «Проверки».",
  "The cooldown for {0} has ended.": "Кулдаун для {0} закончился.",
+ "{0} accounts are out of cooldown: {1}.": "Кулдаун закончился у {0} аккаунтов: {1}.",
  "The custom URL would show a username from this PC.": "Ссылка показала бы логин с этого ПК.",
  "The daily update check, counted per day and channel with no ID and no IP kept (Settings > Count my daily update check).": "Ежедневная проверка обновлений, подсчитывается по дням и каналам, без ID, IP не сохраняется (Настройки > Учитывать мою ежедневную проверку обновлений).",
  "The details are in crash.txt, in the SRT_Dados folder next to the app. The next start offers to send them.": "Подробности в crash.txt, в папке SRT_Dados рядом с приложением. При следующем запуске будет предложено их отправить.",
