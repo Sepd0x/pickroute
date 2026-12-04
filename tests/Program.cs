@@ -36,6 +36,37 @@ if (args.Length > 0 && args[0] == "--qualidade-real")
     return 0;
 }
 
+// "--bufferbloat-real [MB]": o teste de bufferbloat a sério (a carga vem do Worker do projeto: sem o /v1/load publicado dá "no-load"),
+// pela rota por defeito deste PC, com MB de descarga (3 por defeito) e um
+// terço disso de envio, ao relay da região mais perto. Mostra também o estado da Steam sem chave e o DNS. Só lê.
+if (args.Length > 0 && args[0] == "--bufferbloat-real")
+{
+    var mb = args.Length > 1 && int.TryParse(args[1], out var m) ? Math.Clamp(m, 1, 50) : 3;
+    string local;
+    using (var u = new System.Net.Sockets.UdpClient()) { u.Connect("1.1.1.1", 53); local = ((System.Net.IPEndPoint)u.Client.LocalEndPoint!).Address.ToString(); }
+    var cfg = await Regions.Load(Path.Combine(Path.GetTempPath(), "pickroute-bufferbloat-sdr.json"));
+    if (cfg == null) { Console.WriteLine("sem a lista da Valve"); return 1; }
+    var regions = Regions.Group(cfg);
+    var pings = await Regions.PingAll(regions, local);
+    var relay = Bufferbloat.PickRelay(regions, pings);
+    Console.WriteLine($"relay: {(relay == null ? "nenhum respondeu" : regions.First(r => r.RelayIps.Count > 0 && r.RelayIps[0] == relay).City)}");
+    Console.WriteLine(Diagnosis.Relays(pings).Detail);
+    var dns = new List<DnsProbe>();
+    foreach (var h in Diagnosis.DnsHosts) dns.Add(await Diagnosis.Resolve(h));
+    Console.WriteLine("DNS: " + Diagnosis.Dns(dns).Detail);
+    using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+    http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
+    var web = await SteamStatus.ProbeWeb(http);
+    Console.WriteLine($"Steam: {SteamStatus.Text(SteamStatus.Verdict(web, null, null, 0))} ({web.Status}, {web.Ms} ms)");
+    if (relay == null) return 1;
+    var budget = BloatBudget.Default with { DownBytes = mb * 1_000_000L, UpBytes = mb * 1_000_000L / 3 };
+    Console.WriteLine(Bufferbloat.CostText(budget, phone: false));
+    var res = await Bufferbloat.Run("home", () => Regions.PingFrom(relay, local), SpeedLoad.Download(http, budget.Streams), SpeedLoad.Upload(http, budget.Streams), budget, CancellationToken.None);
+    Console.WriteLine(Bufferbloat.Text(res));
+    Console.WriteLine($"repouso {res.Idle.AvgMs} ms (perda {res.Idle.LossPct}%), descarga {res.Down?.Mbps:0.0} Mbit/s com {res.Down?.Replies.Count} ecos, envio {res.Up?.Mbps:0.0} Mbit/s com {res.Up?.Replies.Count} ecos, gastou {res.BytesUsed / 1e6:0.0} MB");
+    return 0;
+}
+
 // Testes só de leitura: não mexem em rotas, Firewall nem no Steam deste PC.
 var fails = 0;
 void Check(string name, bool ok, string detail = "")
@@ -82,6 +113,8 @@ if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return 
 if (args is ["--privacidade"]) { PrivacidadeTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--regioes-atalhos": só os dos presets, da leitura de hora a hora, da bandeja e do aviso de dados na Regions (RegioesAtalhosTests.cs)
 if (args is ["--regioes-atalhos"]) { RegioesAtalhosTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--rede-extra": só os do estado da Steam, do bufferbloat e do diagnóstico (RedeExtraTests.cs)
+if (args is ["--rede-extra"]) { RedeExtraTests.Run(Check); return fails == 0 ? 0 : 1; }
 ContasDesempenhoTests.Run(Check);
 PrivacidadeTests.Run(Check);
 // "--contas-configs": só os de Accounts, Configs e Settings > Steam (ContasConfigsTests.cs)
@@ -804,6 +837,8 @@ RegioesPingMaximoTests.Run(Check);
 RegioesAtalhosTests.Run(Check);
 // Settings e atualizações (SettingsAtualizacoesTests.cs)
 SettingsAtualizacoesTests.Run(Check);
+// Rede: estado da Steam, bufferbloat e o diagnóstico de um botão (RedeExtraTests.cs)
+RedeExtraTests.Run(Check);
 // A app, os testes e os workflows no .NET 10 LTS, com o exe publicado como era (Dotnet10Tests.cs)
 Dotnet10Tests.Run(Check);
 

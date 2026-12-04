@@ -45,6 +45,11 @@
     "fs": ["connection", "servers", "regions", "accounts", "configs", "profiles", "log", "settings"],
     "cable": ["hint"],
     "chk": ["egress", "routes", "cs2", "kill", "firewall", "diff", "data", "quality", "steam", "pc", "regions"],
-    "leak": ["ok", "bad"]
+    "leak": ["ok", "bad"],
+    "ss": ["ok", "net", "steam", "cs2down", "cs2slow", "drops", "unknown"],
+    "bbph": ["ap", "a", "b", "c", "d", "f", "none", "lim"],
+    "bbhm": ["ap", "a", "b", "c", "d", "f", "none", "lim"],
+    "diag": ["0", "1", "2_3", "4p"],
+    "diagk": ["phone", "egress", "routes", "cs2", "kill", "firewall", "diff", "data", "quality", "steam", "pc", "regions", "vpn", "dns", "relays", "steamstatus"]
   }
 }

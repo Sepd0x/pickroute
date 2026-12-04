@@ -762,6 +762,35 @@ public static class Telemetry
     /// <summary>Run leak test: passed or failed (leak_ok, leak_bad). No phone mode has nothing to test and isn't counted.</summary>
     public static void LeakTest(bool ok) => Count(ok ? "leak_ok" : "leak_bad");
 
+    /// <summary>Steam status asked: the answer only (ss_ok, ss_steam...), never the time it took or the key.</summary>
+    public static string SteamVerdictKey(SteamVerdict v) => v switch
+    {
+        SteamVerdict.AllGood => "ok", SteamVerdict.YourInternet => "net", SteamVerdict.SteamDown => "steam", SteamVerdict.Cs2Down => "cs2down",
+        SteamVerdict.Cs2Slow => "cs2slow", SteamVerdict.DropsHere => "drops", _ => "unknown",
+    };
+    public static void CountSteamStatus(SteamVerdict v) => Count("ss_" + SteamVerdictKey(v));
+
+    /// <summary>A bufferbloat test: the grade only, by connection (bbph_ through the phone, bbhm_ at home); lim = the server asked to wait.</summary>
+    public static string BloatKey(BloatResult r) => r?.Error == "limited" ? "lim" : (r?.Grade ?? BloatGrade.Unknown) switch
+    {
+        BloatGrade.APlus => "ap", BloatGrade.A => "a", BloatGrade.B => "b", BloatGrade.C => "c", BloatGrade.D => "d", BloatGrade.F => "f", _ => "none",
+    };
+    public static void CountBufferbloat(bool phone, BloatResult r) => Count((phone ? "bbph_" : "bbhm_") + BloatKey(r));
+
+    /// <summary>The diagnosis lines' keys that can be counted (diagk_), a closed family in worker/stats.</summary>
+    public static readonly string[] DiagKeys = { "phone", "egress", "routes", "cs2", "kill", "firewall", "diff", "data", "quality", "steam", "pc", "regions", "vpn", "dns", "relays", "steamstatus" };
+    public static string FixesBand(int n) => n <= 0 ? "0" : n == 1 ? "1" : n <= 3 ? "2_3" : "4p";
+
+    /// <summary>A diagnosis run: how many lines were to fix (diag_), and which (diagk_), never their text.</summary>
+    public static List<string> DiagnosisCounts(IEnumerable<DiagItem> items)
+    {
+        var bad = items?.Where(i => i?.Level == DiagLevel.Bad).ToList() ?? new();
+        var list = new List<string> { "diag_" + FixesBand(bad.Count) };
+        list.AddRange(bad.Select(i => i.Key).Where(DiagKeys.Contains).Distinct().Select(k => "diagk_" + k));
+        return list;
+    }
+    public static void CountDiagnosis(IEnumerable<DiagItem> items) { foreach (var c in DiagnosisCounts(items)) Count(c); }
+
     static bool _firstMove;
     static Func<IEnumerable<string>> _regions;
     /// <summary>The turned-off regions as Valve's public codes (RegionCodes), what the server keeps (reg_fra).</summary>
