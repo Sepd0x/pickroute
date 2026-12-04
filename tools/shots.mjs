@@ -119,7 +119,8 @@ export function mapDrift(mapDir) {
   const UI = new Function(readFileSync(join(ROOT, 'worker/stats/dashboard/ui-map.js'), 'utf8') + ';return UI;')();
   const out = [];
   for (const s of UI.screens) {
-    const f = join(mapDir, `${s.id}.json`);
+    // the capture's name, not the screen's id: the app sends networktest, the capture is network-test (s.img)
+    const f = join(mapDir, s.img.replace(/^ui\/|\.png$/g, '') + '.json');
     if (!existsSync(f)) continue;
     const now = {};
     for (const b of JSON.parse(readFileSync(f, 'utf8'))) (now[b.click.replace(/_Click$/, '')] ||= []).push(b.r);

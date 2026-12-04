@@ -28,6 +28,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Translations use one word per thing: Spanish says reentrar, Nueva IP, Todo el PC, fugas and Configuración everywhere, Russian перезайти, and Portuguese Ligar/Desligar a proteção and Excluir; On and Off agree in Portuguese and Spanish.
 - Configs: copying only the crosshair now also copies the scope dot's size and colour (cl_ironsight_dot_scale and cl_ironsight_usecrosshaircolor), and copying only the game settings no longer does. CS2 shows them with the crosshair and puts them in its crosshair share code.
 - Website: the 3D scene now fits the device. Everyone starts with the full scene; a phone or PC that can't keep up with it in the first seconds gets a lighter one (the same scene with fewer pixels), and one that can't keep up with that either gets the still picture instead, as browsers without 3D already did. A browser with no graphics card for 3D gets the still picture from the start. With reduced motion nothing changes.
+- Hide usernames now also hides your local IP and the hotspot's name in Connection's Checks and in the Network test's Show all, and they come back as soon as you turn it off. Copy result never had them.
 
 ### Fixed
 - When an Android phone drops off USB in the middle of Change IP (a phone call, or the phone switching its USB mode), the app no longer says "The phone refused the command: adb.exe: unknown command cmd". It sends nothing to a phone it can't see and says the phone isn't connected any more.
