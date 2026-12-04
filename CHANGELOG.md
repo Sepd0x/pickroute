@@ -42,6 +42,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Each line the app writes to its log no longer makes your antivirus read the whole log file again. A busy minute (the phone dropping, a kick) wrote lines at about 10 ms each, and the window waited for them.
 - With Hide usernames on and hundreds of accounts, a new Log line and reading Steam's account list no longer slow the window down.
 - When several account cooldowns end at the same moment, you get one notification that names them, not one per account.
+- A phone that keeps dropping no longer sends a notification and a sound for every drop and every return. From the third drop in 10 minutes you get one notification that counts them (a drop where the block isn't confirmed still warns every time). Twenty drops in an hour gave 41 notifications; now they give 6.
+- While the app is in the notification area, it sends at most 6 Windows notifications an hour, and the same one at most once in 10 minutes. Everything still goes to the Log.
+- Player flags stop at 50 000. Past that, adding one says so and tells you where to remove some.
 - The app no longer keeps a copy of an account's Steam settings file every time it adds CS2's launch options: per account it keeps the first copy and the two newest. With hundreds of accounts the folder only grew.
 - A settings file that is damaged at every start no longer leaves one more copy each time: the five newest stay.
 - Previous IPs, the Network test's runs and the achievements' History keep their limits (30, 20 and 500) also when a settings file from another version holds more.

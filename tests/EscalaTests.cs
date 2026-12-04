@@ -222,6 +222,35 @@ static class EscalaTests
         check("Avisos: um cooldown que acaba diz o nome da conta", T("orbit") == "The cooldown for orbit has ended.", T("orbit"));
         check("Avisos: cinco cooldowns que acabam juntos são um aviso com o número e os primeiros nomes",
             T("a", "b", "c", "d", "e") == "5 accounts are out of cooldown: a, b, c, …." && T("a", "b") == "2 accounts are out of cooldown: a, b.", T("a", "b", "c", "d", "e"));
+        // Quedas em série: da 3.ª em 10 min, um aviso com contador; uma queda sem bloqueio confirmado avisa sempre
+        var series = new DropSeries();
+        var t0 = new DateTime(2026, 12, 4, 21, 0, 0);
+        var kinds = Enumerable.Range(0, 20).Select(i => DropSeries.NoticeFor(series.Drop(t0.AddSeconds(30 * i)), true)).ToList();
+        check("Avisos: 20 quedas em 10 min dão 2 alarmes, 1 contador e nada mais", kinds.Count(k => k == DropNotice.Full) == 2 && kinds.Count(k => k == DropNotice.Counter) == 1
+            && kinds.Skip(3).All(k => k == DropNotice.Quiet), string.Join(",", kinds));
+        check("Avisos: dentro da série não há \"Protection is back.\"; fora dela há", !DropSeries.TellBack(series.InSeries(t0.AddMinutes(10))) && DropSeries.TellBack(new DropSeries().InSeries(t0)), "");
+        check("Avisos: 10 min sem quedas e a próxima volta a ser um alarme", DropSeries.NoticeFor(series.Drop(t0.AddMinutes(9.5 + 10.1)), true) == DropNotice.Full, series.Count.ToString());
+        check("Avisos: uma queda sem bloqueio confirmado é sempre um alarme", DropSeries.NoticeFor(7, false) == DropNotice.Full, "");
+        var counter = typeof(MainWindow).GetMethod("DropCounterText", Any)?.Invoke(null, new object[] { 3, true }) as string;
+        check("Avisos: o contador diz quantas e que fica bloqueado", counter == "The phone connection keeps dropping: 3 times in 10 minutes. Servers and CS2 stay blocked while it's away.", counter ?? "");
+
+        // Notificações do Windows: até 6 por hora, o mesmo texto no máximo 1 vez em 10 min
+        var gate = new BalloonGate();
+        var shown = Enumerable.Range(0, 20).Count(i => gate.Allow("texto " + i, t0.AddMinutes(i)));
+        var same = new BalloonGate();
+        var sameShown = new[] { 0, 2, 5, 11 }.Count(m => same.Allow("Protection is back.", t0.AddMinutes(m)));
+        check("Avisos: no máximo 6 notificações do Windows por hora, e voltam depois da hora", shown == BalloonGate.PerHour && gate.Allow("depois", t0.AddMinutes(61)), shown.ToString());
+        check("Avisos: o mesmo texto só uma vez em 10 min", sameShown == 2, sameShown.ToString());
+        var protection = Src("Views", "MainWindow.Protection.cs");
+        check("Avisos: ApplyReport decide pela série e o Toast passa pelo teto do Windows", protection.Contains("switch (DropSeries.NoticeFor(n, safe))")
+            && protection.Contains("DropSeries.TellBack(_dropSeries.InSeries(DateTime.Now))") && Src("Views", "MainWindow.Feedback.cs").Contains("_balloons.Allow(text, DateTime.Now)"), "");
+
+        // Teto de marcados: 50 000, o mesmo que a cópia de segurança restaura
+        var players = Src("Views", "MainWindow.Players.cs");
+        check("Marcados: teto de 50 000 com aviso, o mesmo da cópia de segurança", PlayerFlag.Max == 50_000 && PlayerFlag.Max == SettingsBackup.MaxRows
+            && !PlayerFlag.Full(49_999) && PlayerFlag.Full(50_000) && PlayerFlag.FullText().StartsWith("You have 50", StringComparison.Ordinal) && PlayerFlag.FullText().Contains("player flags, the most the app keeps"), PlayerFlag.FullText());
+        check("Marcados: os 4 caminhos que acrescentam uma marca perguntam antes se está cheio", Regex.Matches(players, @"FlagsFull\(\)").Count >= 5, "");
+
         var main = Src("MainWindow.xaml.cs");
         check("Avisos: OnSecond grava e avisa uma vez por segundo, não uma vez por conta",
             Regex.IsMatch(main, @"void OnSecond\(\)\s*\{(?:(?!\n    \}).)*if \(ended.Count == 0\) return;\s*\n(?:(?!\n    \}).)*SaveAccounts\(\);\s*\n\s*Toast\(CooldownsEndedText\(ended\), true\);", RegexOptions.Singleline), "");

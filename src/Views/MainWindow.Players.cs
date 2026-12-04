@@ -89,7 +89,7 @@ public partial class MainWindow
 
     void PlayerStaff_Click(object sender, RoutedEventArgs e)
     {
-        if (Pl(sender) is not PlayerRow p) return;
+        if (Pl(sender) is not PlayerRow p || (p.Flag == null && FlagsFull())) return;
         var f = p.Flag ?? NewFlag(p.Name);
         f.Label = "Staff";
         f.Color = PlayerFlag.StaffColor;
@@ -109,6 +109,7 @@ public partial class MainWindow
         var f = p.Flag;
         if (f == null)
         {
+            if (FlagsFull()) return;
             f = NewFlag(p.Name);
             f.Label = Loc.T("Followed");   // the chip and Settings > Player flags show it as it is saved
             f.Color = PlayerFlag.Colors[3];
@@ -123,6 +124,17 @@ public partial class MainWindow
     }
 
     void PlayerUnflag_Click(object sender, RoutedEventArgs e) { if (Pl(sender)?.Flag is PlayerFlag f) RemoveFlag(f); }
+
+    /// <summary>
+    /// The list is at <see cref="PlayerFlag.Max"/>: says so (and what to do) and adds nothing. Every way to add a flag asks this first; a
+    /// file with more (written by hand) is still read whole.
+    /// </summary>
+    bool FlagsFull()
+    {
+        if (!PlayerFlag.Full(_flags.Count)) return false;
+        Toast(PlayerFlag.FullText(), Tone.Warn);
+        return true;
+    }
 
     PlayerFlag NewFlag(string name)
     {
@@ -170,7 +182,9 @@ public partial class MainWindow
             id = await ResolveProfile(profile);
             if (id == null) { Toast(Loc.T("Couldn't read that profile. Use a steamcommunity.com link or a SteamID64."), false); return; }
         }
-        var f = existing ?? (id != null ? _flags.FirstOrDefault(x => x.SteamId == id) : null) ?? NewFlag(name);
+        var f = existing ?? (id != null ? _flags.FirstOrDefault(x => x.SteamId == id) : null);
+        if (f == null && FlagsFull()) return;
+        f ??= NewFlag(name);
         f.Label = label;
         if (color != null) f.Color = color;
         if (f.SteamId != id) { f.SteamId = id; f.Persona = null; }
@@ -233,6 +247,7 @@ public partial class MainWindow
         var f = _flags.FirstOrDefault(x => x.SteamId == id);
         if (f == null)
         {
+            if (FlagsFull()) return;
             string persona = _demo ? "demo_player" : null;
             if (!_demo)
             {

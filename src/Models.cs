@@ -417,6 +417,11 @@ public sealed class PlayerFlag : Observable
     public const string StaffColor = "#F05A4F";
     public static readonly string[] Colors = { StaffColor, "#E3BF4B", "#7CC95A", "#5BA8F0", "#B98AF0", "#9B9B9B" };
 
+    /// <summary>The most flags the app keeps (as many as a backup restores): past it, a new flag is refused with <see cref="FullText"/>.</summary>
+    public const int Max = 50_000;
+    public static bool Full(int count) => count >= Max;
+    public static string FullText() => Loc.F("You have {0} player flags, the most the app keeps. Remove some in Settings > Player flags to add more.", Max.ToString("N0", System.Globalization.CultureInfo.CurrentCulture));
+
     public string Name { get; set; }                     // the name seen on the server, or the profile name when added by link
     public string SteamId { get; set; }
     public string Label { get => _label; set { if (Set(ref _label, value)) Raise(nameof(Title)); } }
