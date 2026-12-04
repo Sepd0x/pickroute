@@ -89,9 +89,9 @@ static class Beta9Tests
         var red = Telemetry.RedChecks(new[] { "Windows Firewall", "Mobile data", "Windows Firewall", "texto inventado", null });
         check("Checks: só os nomes conhecidos, uma vez cada, nunca o texto", red.SequenceEqual(new[] { "chk_firewall", "chk_data" }), string.Join(",", red));
         check("Checks: sem linhas a vermelho não manda nada", Telemetry.RedChecks(null).Count == 0 && Telemetry.RedChecks(Array.Empty<string>()).Count == 0, "");
-        // ---------------- Accounts em linhas (sugerido a partir de 12 contas até o utilizador escolher)
-        check("Contas: linhas sugeridas a partir de 12 contas, só enquanto não escolheu",
-            !SRT.MainWindow.SuggestRows(11, null) && SRT.MainWindow.SuggestRows(12, null) && !SRT.MainWindow.SuggestRows(40, "cards") && !SRT.MainWindow.SuggestRows(40, "rows"), "");
+        // ---------------- Accounts em linhas (sozinhas a partir de 8 contas até o utilizador escolher; antes sugeridas a partir de 12)
+        check("Contas: linhas sozinhas a partir de 8 contas, só enquanto não escolheu; a escolha fica",
+            !SRT.MainWindow.ShowRows(7, null) && SRT.MainWindow.ShowRows(8, null) && !SRT.MainWindow.ShowRows(40, "cards") && SRT.MainWindow.ShowRows(2, "rows"), "");
         var xaml = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml"));
         check("Contas: o cartão e a linha usam o mesmo menu e têm Log in, estrela e rotação",
             System.Text.RegularExpressions.Regex.Matches(xaml, @"ContextMenu=""\{StaticResource AccMenu\}""").Count == 2 && xaml.Contains("x:Key=\"AccountRow\"")

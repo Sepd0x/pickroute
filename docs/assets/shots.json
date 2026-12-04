@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.1.2",
- "ui": "3c2be46e154361ace0f106a9f063073d1874f83d615f98036a86e7568b1c5cd5",
+ "ui": "b09a3228dda1c0df4346fe4c4a210134dfb5e400f3325e3c0ce3cffc1bdbaf96",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -18,7 +18,7 @@
  "files": [
   {
    "file": "docs/screenshots/connection.png",
-   "sha256": "5e1629a6bff41bcb1d94b8eb194cf2e15ddcf5e1e9c444b8ba079fe9f23fb843",
+   "sha256": "cdbf21d9522d6f664f0269fe10c1e4113965afbc58351a283f3203dd7ea0a38b",
    "size": [
     2480,
     1600
@@ -34,7 +34,7 @@
   },
   {
    "file": "docs/screenshots/regions.png",
-   "sha256": "55519bf7ec83b0c3d0c792b829635fc6c64ad286697864d533bcc6588cbf81f7",
+   "sha256": "4f5522a27f941c9aba751642e7080aa1185c45bb485d8075787f2b2897ad6f89",
    "size": [
     2480,
     1600
@@ -42,7 +42,7 @@
   },
   {
    "file": "docs/screenshots/accounts.png",
-   "sha256": "4c4bf3bbe344971367526fd18a10e409ad724777569cba67facbbcbf4c48e9d2",
+   "sha256": "7f3b2852ac579a769e15eb422d7a3db98974d0ff19751e0809de5a65079ae284",
    "size": [
     2480,
     1600
@@ -66,7 +66,7 @@
   },
   {
    "file": "docs/assets/shots/accounts.png",
-   "sha256": "adb6e22aa7fbf23fa1e3a4285bf1cf46e2c7ea89b462bf78e90fbe5b02fc8cf0",
+   "sha256": "69f6b0c006d59a67144959fa9a204e8689775dc467a840843a26378d94be613f",
    "size": [
     2572,
     1692
@@ -74,7 +74,7 @@
   },
   {
    "file": "docs/assets/shots/accounts.webp",
-   "sha256": "383bccdb683bf2c4324fa24e391db8a711ba3ea76da95f70abe44a1416056a24"
+   "sha256": "836d473dca69b2ab83ac6c96d6bbad6720249d8b087c90cdbea640a28388b328"
   },
   {
    "file": "docs/assets/shots/configs.png",
@@ -90,7 +90,7 @@
   },
   {
    "file": "docs/assets/shots/connection.png",
-   "sha256": "a0f99ad6397be6ded67a0ff2dcee0f82794abab633a06b76ff696b053c88f8ea",
+   "sha256": "d1da598aad81135cd92748e2f6b3d6d01a876920d16cfacf7a1ed2d91716ee80",
    "size": [
     2572,
     1692
@@ -98,11 +98,11 @@
   },
   {
    "file": "docs/assets/shots/connection.webp",
-   "sha256": "8ea0cc1de32439cdf3fed362f4c71f9332c75cf12022ce6cadc681234b6ad756"
+   "sha256": "7d9c097e7c24a95c8d2a8064674aaf5f30060ddc65891fcd8bfb8e37c765df6c"
   },
   {
    "file": "docs/assets/shots/crop-accounts-mobile.png",
-   "sha256": "a9e6f150daeabde6052cee50d500d175b7e75362646e4b80908cb79d5f8f2a60",
+   "sha256": "ab1cc28927e428b2fd64b3c7eefa56e389443c123163108feb23b43f0b851377",
    "size": [
     1176,
     608
@@ -110,11 +110,11 @@
   },
   {
    "file": "docs/assets/shots/crop-accounts-mobile.webp",
-   "sha256": "8a2eff2bf6ef0835ab10bdca241bc5327b94ac6b671e5b1ef3f6b3b89722491d"
+   "sha256": "290ee915f1c75e3515af7a1c7cab5095f74f288dc5253c80791225c984bc7c1c"
   },
   {
    "file": "docs/assets/shots/crop-accounts.png",
-   "sha256": "aff5340c369e13424704d616019df8addd324f6990ca94b7d022074559ba04ee",
+   "sha256": "f645dfe4861e878250b5c5caaed8a707fbe922c9266930ac7b532bb141916290",
    "size": [
     2264,
     608
@@ -122,7 +122,7 @@
   },
   {
    "file": "docs/assets/shots/crop-accounts.webp",
-   "sha256": "f3a43d6d119bc073110bed1a508858e622048fd9096462efe4116505281d3fe5"
+   "sha256": "0980d54ad12ff5fdc9ae31cb2a0426c82b25b113e9d7590f2e10cf5b8081d5bd"
   },
   {
    "file": "docs/assets/shots/crop-change-ip.png",
@@ -210,7 +210,7 @@
   },
   {
    "file": "docs/assets/shots/regions.png",
-   "sha256": "e61fee3614d75854d3af99b70dfe1d74af96576b39e30bb69718beb29511bf79",
+   "sha256": "9b0300db86aed1f8a9c538da3a3c23dcc25b0e6a0093dd7bfcbdaa78a3fb2032",
    "size": [
     2572,
     1692
@@ -218,7 +218,7 @@
   },
   {
    "file": "docs/assets/shots/regions.webp",
-   "sha256": "306f5babdcdcaca16fdb9f702e3b7acd897b3f80b0e365e99356ea08a98986b8"
+   "sha256": "ae9825c6f4aca3686e3075f51ff10f99ba3b3dc260cc042555b26b9f59c920bb"
   },
   {
    "file": "docs/assets/shots/servers.png",
@@ -234,10 +234,10 @@
   },
   {
    "file": "worker/stats/dashboard/ui/connection.png",
-   "sha256": "e3fa6d1e20edc5a8b1763bb4ee6796b75ec62b7178c738be3a16664c65aea503",
+   "sha256": "de613acdfff63dac4d99c1f84e1d4bae45216c96ddb13bfd19ca2396ae614238",
    "size": [
     1240,
-    882
+    909
    ]
   },
   {
@@ -250,7 +250,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/regions.png",
-   "sha256": "78ddaa452ebcd565f3a618a253c3c46db9d5a81ff1e58bb58e5bf55fb8e5d2d6",
+   "sha256": "5cb6274f3eb2a34074c5b31f021687b9cf35696e14483b06462e279b93e8220b",
    "size": [
     1240,
     800
@@ -258,10 +258,10 @@
   },
   {
    "file": "worker/stats/dashboard/ui/accounts.png",
-   "sha256": "248575e705cdbb9de42cce57c05cd0ad503edf1bff15cda5c12d551cb0687bc1",
+   "sha256": "138d69ca1fc1cdd92b22eabe025047e3e26a9c6cd2d2f97cf506501b535eb916",
    "size": [
     1240,
-    1681
+    1082
    ]
   },
   {
@@ -290,7 +290,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/settings.png",
-   "sha256": "c06571d642f9b3cb71baed3e49d5ac6fe264d006bb1b7bce358b3f0219fd6486",
+   "sha256": "ce9fabd5eac5f097a2c691f43dc0f487f038ac7d30e3e419d724408a33771e17",
    "size": [
     1240,
     3735
@@ -314,39 +314,39 @@
   }
  ],
  "renders": {
-  "from": "5e1629a6bff41bcb1d94b8eb194cf2e15ddcf5e1e9c444b8ba079fe9f23fb843",
+  "from": "cdbf21d9522d6f664f0269fe10c1e4113965afbc58351a283f3203dd7ea0a38b",
   "files": [
    {
     "file": "site/img/poster-1280.webp",
-    "sha256": "323ae627eb4a02e3a31dc974942395fc0cb5c490c3f791408ad7db6240962485"
+    "sha256": "3171ff8a4074900c21f911a09ae717aa012ce01687951e27d725065c39d66bd5"
    },
    {
     "file": "site/img/poster-1366.webp",
-    "sha256": "0de0ae75396c0f5ee08c3fc7d55df52a9bb800ec5f5a73042d04182606c58ea2"
+    "sha256": "ee863234fcc9487dc648bd3a88f02dbc02a141c49109bfe28428ea2d7f464217"
    },
    {
     "file": "site/img/poster-1440.webp",
-    "sha256": "8feff3a849ab1831a0a5ca382cdd2a0055169b4f2fba88fa3f75fbea1a22df17"
+    "sha256": "91d57edfc9945fbff0f408bfe1f95ae7632ceef4cdd4e1745850aec0367378a8"
    },
    {
     "file": "site/img/poster-1536.webp",
-    "sha256": "1fc9dba7637eec71f97b6e561ee2e38c666bab58def40be100f1573a10949cff"
+    "sha256": "d851959dd1b92e5a0984a00496f0a7cfd22be08f98d10c445103223b34dd8e24"
    },
    {
     "file": "site/img/poster-1920.webp",
-    "sha256": "f57515c713292c374944068ee1c94ea21e2e010d5f7863fbf1e5ab70314735a4"
+    "sha256": "6dd96d732413b1dc3ae5690fa0d031fa50463a2405105df3abeee2fc0b9c2ea6"
    },
    {
     "file": "site/img/poster-390.webp",
-    "sha256": "75fee04134e34785e247ebbe06dfc06a1b548a72e2ae8f09d8ef8cbfb46b1dc1"
+    "sha256": "03635c3c67b8235f6527b8a6fdac2fc96d209ed94c54763d695a8460ad2aa052"
    },
    {
     "file": "site/img/world-tower.webp",
-    "sha256": "ac0e1f09585ac7ce52fe53d32a909d4f48e603428545fc06c7215be018ebf214"
+    "sha256": "a2fccc7bcf3b62cd6894305a1df79a31073ca4caa9f62c5426a672cd846d2467"
    },
    {
     "file": "site/img/world-plug.webp",
-    "sha256": "e7600814c6d46fff6078deab9fc99d13037242125f9d70b9dc6b8f66246c0ebf"
+    "sha256": "15c107c6246c998af5af57797ba223d36cef7511acf82f26ab206b083146f778"
    }
   ]
  },
