@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -35,6 +35,7 @@ static class EscalaTests
             CopiaGrande(check, tmp);
             Avisos(check);
             Listas(check);
+            EscalaListasTests.Run(check, tmp);
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
     }

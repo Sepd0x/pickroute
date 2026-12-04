@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -294,11 +294,28 @@ public partial class MainWindow
             };
         }).ToList();
         // the engine said a game started or stopped while the keyboard was on a tick: back on the same game's tick after
-        var keep = Keyboard.FocusedElement is FrameworkElement { DataContext: IdleGameRow had } fe && IdleList.IsAncestorOf(fe) ? had.AppId : (uint?)null;
-        IdleList.ItemsSource = shown;
-        if (keep is uint k) FocusRowTick(IdleList, shown.FindIndex(x => x.AppId == k));
+        // A visit (or a tick of the engine) that changes nothing keeps the rows on the screen: they were all made again each time
+        if (!IdleSameRows(IdleList.ItemsSource as List<IdleGameRow>, shown))
+        {
+            var keep = Keyboard.FocusedElement is FrameworkElement { DataContext: IdleGameRow had } fe && IdleList.IsAncestorOf(fe) ? had.AppId : (uint?)null;
+            IdleList.ItemsSource = shown;
+            if (keep is uint k) FocusRowTick(IdleList, shown.FindIndex(x => x.AppId == k));
+        }
         IdleNoMatch.Visibility = lib.Count > 0 && shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         IdleNoGames.Visibility = lib.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>The library would show the same rows: the same games in the same order, with the same texts, tick and state.</summary>
+    public static bool IdleSameRows(IReadOnlyList<IdleGameRow> had, IReadOnlyList<IdleGameRow> now)
+    {
+        if (had == null || now == null || had.Count != now.Count) return false;
+        for (var i = 0; i < had.Count; i++)
+        {
+            var (a, b) = (had[i], now[i]);
+            if (a.AppId != b.AppId || a.Name != b.Name || a.Initials != b.Initials || a.Hours != b.Hours || a.Last != b.Last
+                || a.Picked != b.Picked || a.Status != b.Status || a.Why != b.Why) return false;
+        }
+        return true;
     }
 
     void IdleSearch_Changed(object sender, TextChangedEventArgs e) { if (IdleList != null && PageIdle.IsVisible) ShowIdle(); }

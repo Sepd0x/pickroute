@@ -3112,5 +3112,14 @@
  "The phone was connected and dropped off USB. A call, or the phone changing its USB mode, can do this. Try in this order:\n1. Unplug the cable and plug it back in.\n2. On the phone, tap the USB notification and pick USB tethering.\n3. In Developer options, turn USB debugging off and on again.\n4. Still nothing? Restart the phone.": "Telefon bağlıydı ve USB'den düştü. Bir arama ya da telefonun USB modunu değiştirmesi buna yol açabilir. Bu sırayla deneyin:\n1. Kabloyu çıkarıp yeniden takın.\n2. Telefonda USB bildirimine dokunun ve USB tethering'i seçin.\n3. Geliştirici seçeneklerinde USB hata ayıklamayı kapatıp yeniden açın.\n4. Hâlâ bir şey yok mu? Telefonu yeniden başlatın.",
  "Turned off by the project: {0}. It comes back with an update.": "Proje tarafından kapatıldı: {0}. Bir güncellemeyle geri gelir.",
  "Security notice": "Güvenlik bildirimi",
- "Project notice": "Proje bildirimi"
+ "Project notice": "Proje bildirimi",
+ "No longer in Steam on this PC: {0} ({1})": "Artık bu bilgisayardaki Steam'de yok: {0} ({1})",
+ "No longer in Steam on this PC: {0}": "Artık bu bilgisayardaki Steam'de yok: {0}",
+ " and {0} more": " ve {0} tane daha",
+ "Delete what the app keeps for {0}: {1}?": "Uygulamanın tuttukları silinsin mi ({0}): {1}?",
+ "Notes, tags, Steam pictures, config backups, profile copies and saved sign-ins go ({0}). Steam and its files are not touched. This can't be undone.": "Notlar, etiketler, Steam resimleri, yapılandırma yedekleri, profil kopyaları ve kayıtlı girişler silinir ({0}). Steam'e ve dosyalarına dokunulmaz. Bu geri alınamaz.",
+ "Clean up": "Temizle",
+ "Clean up…": "Temizle…",
+ "Cleaned up: {0} no longer in Steam.": "Temizlendi: Steam'de artık olmayan {0}.",
+ "Cleaned up, but some files are in use: close what has them open and try again.": "Temizlendi ama bazı dosyalar kullanımda: onları açık tutanı kapatıp tekrar dene."
 }

@@ -767,3 +767,22 @@ public static class Ui
     public static Brush Muted => B("Muted");
     public static Brush Info => B("Info");
 }
+
+/// <summary>
+/// One line of a list that shows several things side by side (Accounts' cards, Profiles' two columns). The list makes only the
+/// lines on the screen, which a grid of every item can't do (1 000 accounts made 1 000 cards).
+/// </summary>
+public sealed class ListLine
+{
+    public ListLine(IReadOnlyList<object> items, int columns) { Items = items; Columns = columns; }
+    public IReadOnlyList<object> Items { get; }
+    public int Columns { get; }
+
+    /// <summary>The same objects in the same order, in as many columns.</summary>
+    public bool Same(IReadOnlyList<object> items, int columns)
+    {
+        if (columns != Columns || items.Count != Items.Count) return false;
+        for (var i = 0; i < items.Count; i++) if (!ReferenceEquals(items[i], Items[i])) return false;
+        return true;
+    }
+}

@@ -132,7 +132,15 @@ public partial class MainWindow : Window
         ServerList.ItemsSource = _serverView;
         LogList.ItemsSource = _log;
         History.ItemsSource = _history;
-        AccountsPanel.ItemsSource = _accShown;
+        ApplyAccountView();   // rows (_accShown) or lines of cards; LoadSettings sets it again with the saved view
+        HookAccountsVisit();
+        AccountsPanel.Loaded += (_, _) =>
+        {
+            // The scroll bar coming or going changes how many cards fit on a line
+            if (!_accScrollHooked && AccountsPanel.Template?.FindName("Scroll", AccountsPanel) is ScrollViewer sv && (_accScrollHooked = true))
+                sv.ScrollChanged += (_, e) => { if (e.ViewportWidthChange != 0) FitAccountColumns(); };
+            FitAccountColumns();
+        };
         Checks.ItemsSource = _checks;
         _s.IpHistory = IpHistoryEntry.Recent(_s.IpHistory);
         foreach (var h in _s.IpHistory) _history.Add(h);
