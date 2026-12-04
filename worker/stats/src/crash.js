@@ -15,12 +15,17 @@ export const CRASH_TEXT = 16000;       // characters; the app cuts its report th
 export const CRASH_BODY = 65536;       // bytes: 16,000 characters of any language plus the rest
 export const CRASH_KEEP_DAYS = 90;
 export const CRASH_KINDS = ['dotnet', 'native', 'hang'];
+// Every report in the app's shape is also counted by (day, version, kind, summary) in crash_seen, even over CRASH_CAP: a flood of
+// made-up reports can close the day's texts, but a real crash still leaves its version, kind and place. At most CRASH_SEEN_ROWS
+// different rows a day (a flood with made-up summaries stops there; the rows already there keep counting).
+export const CRASH_SEEN_ROWS = 500;
 
 export const CRASH_DDL = [
   'CREATE TABLE IF NOT EXISTS crash_reports (day TEXT NOT NULL, ts INTEGER NOT NULL, app TEXT NOT NULL, kind TEXT NOT NULL, summary TEXT NOT NULL, text TEXT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS crash_reports_day ON crash_reports (day)',
   'CREATE TABLE IF NOT EXISTS crash_day (day TEXT PRIMARY KEY, n INTEGER NOT NULL) WITHOUT ROWID',
   ...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS crash_cap_${op.toLowerCase()} BEFORE ${op} ON crash_day WHEN NEW.n > ${CRASH_CAP} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
+  'CREATE TABLE IF NOT EXISTS crash_seen (day TEXT NOT NULL, app TEXT NOT NULL, kind TEXT NOT NULL, summary TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, app, kind, summary)) WITHOUT ROWID',
 ];
 
 const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]{1,30})?$/;
@@ -82,6 +87,20 @@ export async function crashReport(request, env, { allowed = true, now = Date.now
   const why = check(b);
   if (why) return new Response(why, { status: 400 });
   const day = ymd(now);
+  const key = [day, b.app, b.kind, b.summary || ''];
+  // Counted first and on its own, so it is kept even when the day's texts are closed (see CRASH_SEEN_ROWS)
+  const seen = () => [
+    env.DB.prepare('UPDATE crash_seen SET n = n + 1 WHERE day = ? AND app = ? AND kind = ? AND summary = ?').bind(...key),
+    env.DB.prepare('INSERT INTO crash_seen (day, app, kind, summary, n) SELECT ?, ?, ?, ?, 1 WHERE NOT EXISTS '
+      + '(SELECT 1 FROM crash_seen WHERE day = ? AND app = ? AND kind = ? AND summary = ?) AND (SELECT COUNT(*) FROM crash_seen WHERE day = ?) < ?')
+      .bind(...key, ...key, day, CRASH_SEEN_ROWS),
+    env.DB.prepare('DELETE FROM crash_seen WHERE day < ?').bind(ymd(now - CRASH_KEEP_DAYS * 864e5)),
+  ];
+  try { await env.DB.batch(seen()); } catch (e) {
+    if (!noTable(e)) throw e;
+    await ready(env.DB);
+    await env.DB.batch(seen());
+  }
   const stmts = () => [
     env.DB.prepare('INSERT INTO crash_day (day, n) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET n = n + 1').bind(day),
     env.DB.prepare('INSERT INTO crash_reports (day, ts, app, kind, summary, text) VALUES (?, ?, ?, ?, ?, ?)').bind(day, now, b.app, b.kind, b.summary || '', b.text),
@@ -99,6 +118,17 @@ export async function crashReport(request, env, { allowed = true, now = Date.now
   return new Response(null, { status: 204 });
 }
 
+/**
+ * The reports counted in the last <days> by version, kind and summary (crash_seen: also the ones over the day's cap), most first.
+ * [] before the first one made the table.
+ */
+export async function listCrashSeen(db, { now = Date.now(), days = 30, limit = 50 } = {}) {
+  try {
+    return (await db.prepare('SELECT app, kind, summary, SUM(n) AS n, MAX(day) AS last FROM crash_seen WHERE day >= ? GROUP BY app, kind, summary ORDER BY n DESC, last DESC LIMIT ?')
+      .bind(ymd(now - days * 864e5), limit).all()).results ?? [];
+  } catch (e) { if (noTable(e)) return []; throw e; }
+}
+
 /** The newest reports (at most <limit>), newest first. [] before the first one made the table. */
 export async function listCrashes(db, { limit = 100 } = {}) {
   try {
@@ -110,7 +140,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const KIND = { dotnet: 'Erro do .NET', native: 'Crash nativo', hang: 'Janela presa' };
 
 /** The maintainer's page: the reports received, newest first, each with its whole text. No scripts, nothing from outside. */
-export function crashesPage(rows, now = Date.now()) {
+export function crashesPage(rows, now = Date.now(), seen = []) {
   const last30 = rows.filter((r) => r.ts >= now - 30 * 864e5);
   const byKind = Object.entries(KIND).map(([k, t]) => `<li>${esc(t)}: <b>${last30.filter((r) => r.kind === k).length}</b></li>`).join('');
   const items = rows.map((r) => {
@@ -118,12 +148,14 @@ export function crashesPage(rows, now = Date.now()) {
     return `<article><header><time>${esc(new Date(r.ts).toISOString().slice(0, 16).replace('T', ' '))} UTC</time> <span class="k ${esc(r.kind)}">${esc(KIND[r.kind] || r.kind)}</span> <span>v${esc(r.app)}</span>`
       + `${r.summary ? ` <code>${esc(r.summary)}</code>` : ''}</header><p>${esc(first)}</p><details><summary>Ver o relatório</summary><pre>${esc(r.text)}</pre></details></article>`;
   }).join('');
+  const counted = seen.map((r) => `<tr><td>${esc(KIND[r.kind] || r.kind)}</td><td>v${esc(r.app)}</td><td><code>${esc(r.summary || '(sem sítio)')}</code></td><td>${esc(r.n)}</td><td>${esc(r.last)}</td></tr>`).join('');
   return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatórios de crash · Pickroute</title>
 <style>
 :root{color-scheme:light dark;--bg:#f6f7f9;--fg:#15171c;--mut:#5d6470;--card:#fff;--line:#e2e5ea;--bad:#b42318;--warn:#a15c00;--info:#1d4ed8}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1014;--fg:#e9ecf1;--mut:#9aa3af;--card:#161a20;--line:#262b33;--bad:#f87171;--warn:#fbbf24;--info:#93c5fd}}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px}
 main{max-width:960px;margin:0 auto}h1{font-size:20px;margin:0 0 4px}p.note{color:var(--mut);margin:0 0 16px}
+table{border-collapse:collapse;margin:0 0 20px;width:100%}td,th{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600}
 ul.sum{display:flex;gap:16px;flex-wrap:wrap;padding:0;list-style:none;margin:0 0 20px}
 article{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px}
 header{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;color:var(--mut)}article p{margin:6px 0}
@@ -135,6 +167,7 @@ a{color:var(--info)}
 <h1>Relatórios de crash</h1>
 <p class="note">Enviados pela app quando fechou sozinha e a pessoa carregou em Send (1.1.2 em diante). Sem ID, sem IP; o texto vem limpo pela app. Guardados 90 dias. <a href="/dashboard">Voltar à dashboard</a></p>
 <ul class="sum"><li>Últimos 30 dias:</li>${byKind}</ul>
+${counted ? `<h2>Contados por tipo e sítio (30 dias)</h2><p class="note">Todos os relatórios no formato da app, também os que passaram do limite de ${CRASH_CAP} textos por dia: um crash real deixa aqui a versão, o tipo e o sítio mesmo num dia cheio de relatórios falsos.</p><table><tr><th>Tipo</th><th>Versão</th><th>Sítio</th><th>Vezes</th><th>Último dia</th></tr>${counted}</table>` : ''}
 ${items || '<p>Nenhum relatório recebido.</p>'}
 </main></body></html>`;
 }

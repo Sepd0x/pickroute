@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fakeD1 } from './d1.mjs';
 import worker from '../src/index.js';
-import { CRASH_CAP, CRASH_TEXT, CRASH_DDL, check, crashReport, listCrashes, crashesPage } from '../src/crash.js';
+import { CRASH_CAP, CRASH_SEEN_ROWS, CRASH_TEXT, CRASH_DDL, check, crashReport, listCrashes, listCrashSeen, crashesPage } from '../src/crash.js';
 
 const report = (over = {}) => ({ v: 1, app: '1.1.2', kind: 'dotnet', summary: 'Fatal_DllNotFoundException@unknown|wpfgfx_cor3.dll',
   text: 'Pickroute crash report\nWhen: 2026-12-04 10:00 (local time)\nWhat happened: Pickroute closed because of an error.\n\nApp: 1.1.2\n', ...over });
@@ -66,6 +66,35 @@ test('crash: its own day budget stops at CRASH_CAP, inside the database (the cou
   assert.equal(DB.raw.prepare('SELECT n FROM crash_day WHERE day = ?').get(day).n, CRASH_CAP);
   // the reports' own budget is untouched: a flood of crash reports takes nothing from the usage stats
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM budget').get().n, 0);
+});
+
+test('crash: over the day\'s cap the version, kind and summary are still counted, so made-up reports can\'t hide a real one', async () => {
+  const DB = fakeD1();
+  const now = Date.UTC(2026, 11, 4, 12);
+  // a flood of junk closes the day's texts
+  for (let i = 0; i < CRASH_CAP + 5; i++) await crashReport(post(report({ kind: 'dotnet', summary: '', text: 'junk' })), { DB }, { now });
+  assert.equal(rows(DB).length, CRASH_CAP);
+  // the real crash is refused as a text (429) but counted
+  const real = await crashReport(post(report({ kind: 'native', summary: 'Fatal_Native_c0000005@wpfgfx_cor3.dll' })), { DB }, { now: now + 1000 });
+  assert.equal(real.status, 429);
+  const seen = await listCrashSeen(DB, { now });
+  assert.deepEqual(seen.map((r) => [r.kind, r.app, r.summary, r.n]), [['dotnet', '1.1.2', '', CRASH_CAP + 5], ['native', '1.1.2', 'Fatal_Native_c0000005@wpfgfx_cor3.dll', 1]]);
+  const html = crashesPage(await listCrashes(DB), now, seen);
+  assert.match(html, /Contados por tipo e sítio/);
+  assert.match(html, /Fatal_Native_c0000005@wpfgfx_cor3\.dll/);
+  // made-up summaries stop at CRASH_SEEN_ROWS different rows a day; the ones there keep counting
+  for (let i = 0; i < CRASH_SEEN_ROWS + 10; i++) await crashReport(post(report({ summary: `Made_up_${i}@x` })), { DB }, { now });
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM crash_seen').get().n, CRASH_SEEN_ROWS);
+  await crashReport(post(report({ kind: 'native', summary: 'Fatal_Native_c0000005@wpfgfx_cor3.dll' })), { DB }, { now });
+  assert.equal(DB.raw.prepare("SELECT n FROM crash_seen WHERE kind = 'native'").get().n, 2);
+  // kept 90 days like the reports
+  await crashReport(post(report()), { DB }, { now: now + 91 * 864e5 });
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM crash_seen WHERE day < ?').get('2026-12-05').n, 0);
+  // the dashboard's JSON has the counts too
+  const src = readFileSync(new URL('../src/dashboard.js', import.meta.url), 'utf8');
+  assert.match(src, /json\(\{ reports: rows, seen \}\)/);
+  // and the migration makes the table
+  assert.match(readFileSync(new URL('../migrations/0005-crash-reports.sql', import.meta.url), 'utf8'), /CREATE TABLE IF NOT EXISTS crash_seen/);
 });
 
 test('crash: a database made before 1.1.2 gets its tables at the first report', async () => {

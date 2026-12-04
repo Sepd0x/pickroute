@@ -18,7 +18,7 @@ import { buildBrief, renderMd } from './brief.js';
 import { annotations } from './annotations.js';
 import { refreshTags, readChecks } from './latest.js';
 import { ideasApi } from './ideas-admin.js';
-import { listCrashes, crashesPage } from './crash.js';
+import { listCrashes, listCrashSeen, crashesPage } from './crash.js';
 import { impact } from './impact.js';
 
 export { compareVersions };
@@ -140,8 +140,9 @@ export default {
     if (url.pathname === '/crashes' || url.pathname === '/api/crashes') {
       try {
         const rows = await listCrashes(env.DB, { limit: 100 });
-        if (url.pathname === '/api/crashes') return json({ reports: rows });
-        return new Response(request.method === 'HEAD' ? null : crashesPage(rows, now0), {
+        const seen = await listCrashSeen(env.DB, { now: now0 });
+        if (url.pathname === '/api/crashes') return json({ reports: rows, seen });
+        return new Response(request.method === 'HEAD' ? null : crashesPage(rows, now0, seen), {
           headers: {
             'content-type': 'text/html; charset=utf-8',
             'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
