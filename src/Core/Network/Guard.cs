@@ -714,8 +714,18 @@ public sealed class Guard
     });
 
     /// <summary>
-    /// Closing with Keep (also "Keep protection and close" with CS2 open): the kill switch and
-    /// the CS2 lock stay, as the question says. What would leave the PC without internet once the phone is gone goes: the Whole PC
+    /// R2 (1.1.2): the rules that block from every local IP once the app stops watching the phone's connection. The kill switch and the
+    /// CS2 lock let the phone's local IP through, and an Android phone can join a Wi-Fi network and keep that local IP: with nothing
+    /// measuring the IP, servers would see the home IP until the app opens again. With CS2 open (closing with Keep) a match still runs
+    /// through the phone, so they stay as they are and the app said so before closing. A crash never keeps them open.
+    /// </summary>
+    public static string[] ClosedRules(bool cs2Running, bool crash = false) =>
+        cs2Running && !crash ? [] : [Firewall.RuleName, Firewall.Cs2RuleName];
+
+    /// <summary>
+    /// Closing with Keep (also "Keep protection and close" with CS2 open): the kill switch and the CS2 lock stay, as the question says,
+    /// and with CS2 closed they block from every connection until the app opens again (<see cref="ClosedRules"/>). What would leave the
+    /// PC without internet once the phone is gone goes: the Whole PC
     /// rules (DNS only from the phone's local IP and IPv6 blocked, which survive a restart), the phone's default route (Save mobile
     /// data) and, with CS2 closed, the 0/1 and 128/1 routes (a match still open needs them; they go with the phone's adapter or a
     /// restart). No sync writes anything after this one.
@@ -726,6 +736,7 @@ public sealed class Guard
         await _gate.WaitAsync();
         try
         {
+            foreach (var n in ClosedRules(cs2Running)) Firewall.BlockEverySource(n);
             var rules = Firewall.Remaining();
             foreach (var n in Firewall.WholePcRules) if (rules.Error != null || Firewall.Has(rules, n)) Firewall.Remove(n);
             // The banned-IP block only holds while the app watches the IP: with the app closed the phone's IP can change under it
@@ -738,13 +749,23 @@ public sealed class Guard
 
     /// <summary>
     /// The app is going down on an error it can't handle (audit blocker 2, 13 nov.): the Whole PC rules go, as with Keep, so the PC
-    /// still resolves names once the phone is gone. The kill switch and the CS2 lock stay. Never waits more than <paramref name="limit"/>
-    /// (the process ends right after). True when every rule was removed in time. <paramref name="remove"/>: Firewall.Remove (tests pass their own).
+    /// still resolves names once the phone is gone. The kill switch and the CS2 lock stay, and block from every connection first (R2,
+    /// 1.1.2: nothing watches the phone after a crash). Never waits more than <paramref name="limit"/> (the process ends right after).
+    /// True when every rule was changed in time. <paramref name="remove"/>: Firewall.Remove, <paramref name="close"/>:
+    /// Firewall.BlockEverySource (tests pass their own).
     /// </summary>
-    public static bool RemoveOnCrash(TimeSpan limit, Action<string> remove = null)
+    public static bool RemoveOnCrash(TimeSpan limit, Action<string> remove = null, Action<string> close = null)
     {
         remove ??= Firewall.Remove;
-        try { return Task.Run(() => { foreach (var n in Firewall.WholePcRules) remove(n); }).Wait(limit); }
+        close ??= n => Firewall.BlockEverySource(n);
+        try
+        {
+            return Task.Run(() =>
+            {
+                foreach (var n in ClosedRules(cs2Running: true, crash: true)) close(n);
+                foreach (var n in Firewall.WholePcRules) remove(n);
+            }).Wait(limit);
+        }
         catch { return false; }
     }
 

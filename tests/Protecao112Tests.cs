@@ -31,6 +31,65 @@ static class Protecao112Tests
     {
         P4(check);
         P2(check);
+        R2(check);
+    }
+
+    // R2: fechar com Keep, um crash ou a app morta deixavam o kill switch e a trava do CS2 a deixar passar o IP local do telemóvel sem
+    // ninguém a medir o IP. Um Android entra sozinho no Wi-Fi de casa sem mudar esse IP local, e os servidores viam o IP de casa.
+    static void R2(CheckFn check)
+    {
+        check("R2: Keep com o CS2 fechado fecha o kill switch e a trava do CS2 a todas as ligações",
+            Guard.ClosedRules(cs2Running: false).ToHashSet().SetEquals(new[] { Firewall.RuleName, Firewall.Cs2RuleName }));
+        check("R2: Keep com o CS2 aberto deixa-os (o jogo não é cortado; a app avisa antes)", Guard.ClosedRules(cs2Running: true).Length == 0);
+        check("R2: um crash fecha-os sempre, com ou sem CS2", Guard.ClosedRules(true, crash: true).Length == 2 && Guard.ClosedRules(false, crash: true).Length == 2);
+
+        var closed = new List<string>();
+        var removed = new List<string>();
+        var ok = Guard.RemoveOnCrash(TimeSpan.FromSeconds(2), n => { lock (removed) removed.Add(n); }, n => { lock (closed) { closed.Add(n); removed.Add("close:" + n); } });
+        check("R2: no crash o kill switch e a trava ficam sem IP permitido, antes de tirar as regras do Whole PC",
+            ok && closed.ToHashSet().SetEquals(new[] { Firewall.RuleName, Firewall.Cs2RuleName }) && removed.Take(2).All(n => n.StartsWith("close:")) && removed.Count == 5, string.Join(", ", removed));
+
+        var guard = Src("Core/Network/Guard.cs");
+        var keep = Body(guard, "public Task KeepOnClose(bool cs2Running)");
+        check("R2: o KeepOnClose fecha-os primeiro (BlockEverySource)", keep.Contains("foreach (var n in ClosedRules(cs2Running)) Firewall.BlockEverySource(n);")
+            && keep.IndexOf("BlockEverySource", StringComparison.Ordinal) < keep.IndexOf("Firewall.Remaining()", StringComparison.Ordinal));
+        var fw = Body(Src("Core/Network/Firewall.cs"), "public static int BlockEverySource(string name)");
+        check("R2: fechar é mudar a origem para '*' no sítio (nunca bloqueia menos pelo meio, nunca cria uma regra)",
+            fw.Contains("SetP(r, \"LocalAddresses\", \"*\")") && !fw.Contains("Call(rules, \"Add\"") && !fw.Contains("RemoveAllNamed") && fw.Contains("BaseName(Current("));
+
+        // A sério, sem admin: um objeto de regra da Firewall (fora da política) aceita passar de "todas menos o telemóvel" para "*"
+        try
+        {
+            var rule = Activator.CreateInstance(Type.GetTypeFromCLSID(Firewall.RuleClsid, true)!)!;
+            void Set(string p, object v) => rule.GetType().InvokeMember(p, System.Reflection.BindingFlags.SetProperty, null, rule, new[] { v });
+            Set("LocalAddresses", Firewall.AllExcept("192.0.2.5"));
+            var before = (string)rule.GetType().InvokeMember("LocalAddresses", System.Reflection.BindingFlags.GetProperty, null, rule, null)!;
+            Set("LocalAddresses", "*");
+            var after = (string)rule.GetType().InvokeMember("LocalAddresses", System.Reflection.BindingFlags.GetProperty, null, rule, null)!;
+            check("R2: a origem '*' é aceite pela Firewall e lê-se de volta", before != "*" && after == "*", before + " -> " + after);
+        }
+        catch (Exception ex) { check("R2: a origem '*' é aceite pela Firewall e lê-se de volta", false, ex.Message); }
+
+        var win = Src("Views/MainWindow.Window.cs");
+        var closing = Body(win, "async void OnClosing(");
+        var branch = closing[closing.IndexOf("if (!_s.CleanupOnExit && _protOn)", StringComparison.Ordinal)..];
+        check("R2: fechar com Keep e o CS2 aberto avisa antes de fechar (e Cancel deixa a app aberta)",
+            branch.IndexOf("go = await Ask(Loc.T(\"CS2 is still open\"), Cs2KeepWarning, Loc.T(\"Close anyway\"));", StringComparison.Ordinal) is > 0 and var a
+            && a < branch.IndexOf("await KeepAndClose();", StringComparison.Ordinal) && branch.Contains("if (!go) { _quitting = false; return; }")
+            && branch.Contains("if (Steam.Cs2Running && !_cs2KeepWarned && !_sessionEnding"));
+        check("R2: a primeira pergunta do fecho já leva o aviso com o CS2 aberto (e não pergunta duas vezes)",
+            MainWindow.CloseKeepText("Your servers", false, cs2Open: true).Contains(MainWindow.Cs2KeepWarning) && !MainWindow.CloseKeepText("Your servers", false).Contains(MainWindow.Cs2KeepWarning)
+            && closing.Contains("_cs2KeepWarned = cs2Open;"));
+        check("R2: 'Keep protection and close' com o CS2 aberto também o diz", closing.Contains("+ \"\\n\\n\" + Cs2KeepWarning, Loc.T(\"Keep protection and close\")"));
+        var text = MainWindow.CloseKeepText("Your servers", true);
+        check("R2: a pergunta do fecho já não promete 'só fora do telemóvel'", !text.Contains("outside the phone") && text.Contains("through the phone too") && text.Contains("nothing watches the phone's connection"), text);
+
+        var faq = File.ReadAllText(Path.Combine(Repo, "docs", "FAQ.md"));
+        var readme = File.ReadAllText(Path.Combine(Repo, "README.md"));
+        var setup = File.ReadAllText(Path.Combine(Repo, "docs", "SETUP.md"));
+        check("R2: a FAQ, o README e o SETUP já não prometem que fechar a app não deixa fugir o IP",
+            !faq.Contains("closing the app can't leak your IP") && !readme.Contains("can't leak while it's closed") && !setup.Contains("can't leak while it's closed")
+            && faq.Contains("nothing watches the phone's connection") && faq.Contains("close the app after the match") && faq.Contains("ended in Task Manager"));
     }
 
     // P2: o passo do Remove depois de a app fechar corria PowerShell como admin com Wait-Process, Start-Sleep, Get-ItemProperty e

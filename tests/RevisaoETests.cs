@@ -155,7 +155,10 @@ static class RevisaoETests
             Firewall.WholePcRules.OrderBy(n => n).SequenceEqual(new[] { Firewall.DnsUdpRuleName, Firewall.DnsTcpRuleName, Firewall.Ipv6RuleName }.OrderBy(n => n))
             && !Firewall.WholePcRules.Contains(Firewall.RuleName) && !Firewall.WholePcRules.Contains(Firewall.Cs2RuleName) && !Firewall.WholePcRules.Contains(Firewall.EchoRuleName), "");
         check("Revisão E1: o ramo do Keep tira-as sempre, também sem a métrica aplicada",
-            closing.Contains("if (!_s.CleanupOnExit && _protOn)\n        {\n            e.Cancel = true;\n            await KeepAndClose();") && !closing.Contains("if (!_guard.PcOffPhoneApplied) return;")
+            closing.Contains("if (!_s.CleanupOnExit && _protOn)\n        {\n            e.Cancel = true;\n")
+            && closing[closing.IndexOf("if (!_s.CleanupOnExit && _protOn)", StringComparison.Ordinal)..] is var keepBranch
+            && keepBranch.IndexOf("await KeepAndClose();", StringComparison.Ordinal) is > 0 and var kc && kc < keepBranch.IndexOf("e.Cancel = true;\n        // Removing the block", StringComparison.Ordinal)
+            && !closing.Contains("if (!_guard.PcOffPhoneApplied) return;")
             && keep.Contains("await _guard.KeepOnClose(Steam.Cs2Running);"), "");
         check("Revisão E1: o Keep tira o DNS e o IPv6 e as rotas 0/1 e 128/1 só com o CS2 fechado (o jogo aberto precisa delas)",
             onClose.Contains("foreach (var n in Firewall.WholePcRules) if (rules.Error != null || Firewall.Has(rules, n)) Firewall.Remove(n);")
