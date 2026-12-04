@@ -245,6 +245,12 @@ public sealed class CheckItem : Observable
     public bool Attention => Ok == false || (Waiting && !Chosen);
     bool _shown = true;
     public bool Shown { get => _shown; set => Set(ref _shown, value); }
+
+    string _actionText;
+    /// <summary>A button under the detail that fixes it ("Close and reopen CS2", already translated). Null: no button.</summary>
+    public string ActionText { get => _actionText; set { if (Set(ref _actionText, value)) Raise(nameof(HasAction)); } }
+    public Func<Task> Action { get; set; }
+    public bool HasAction => ActionText != null;
 }
 
 /// <summary>

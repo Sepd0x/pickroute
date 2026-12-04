@@ -316,9 +316,11 @@ static class Untangle12Tests
 
     static readonly string[] KvBefore =
     {
+        // 8 e 14 mudaram com o Cs2LaunchOptions.Patch que muda só a linha do 730: os dois continuam sem escrever nada, só a razão
+        // mudou ("a\nb" já não é "can't keep exactly", é "isn't a Steam localconfig.vdf"; "b sem fechar passou a "can't keep exactly")
         "BE88300335721EE6", "37AD33A47FA6FE09", "990FC7B1DAF7B785", "69A796092F15817C", "FC65196CE766F32C", "DC97B8AEBFA26D7E",
-        "AEFD98D26BF92F0C", "DEB47A8E35CE97FC", "B962AFD0F4B1DC31", "69AE862E3E7853D1", "8524258EBF2ED92D", "BAA173F1013B303D",
-        "12ACD40A3810F0D6", "96935D2E307CB4E6", "B2C10905F8EAB941", "2EEBDF2EEC133B0A", "B86CB6E36849B4A1", "B86CB6E36849B4A1",
+        "AEFD98D26BF92F0C", "DEB47A8E35CE97FC", "F5C169D5BE5505E7", "69AE862E3E7853D1", "8524258EBF2ED92D", "BAA173F1013B303D",
+        "12ACD40A3810F0D6", "96935D2E307CB4E6", "E655328BC16BEB0B", "2EEBDF2EEC133B0A", "B86CB6E36849B4A1", "B86CB6E36849B4A1",
         "0ED7445AF46AA4F5", "39386D3A48AC26DA", "77484F3091861C61", "399CD08E600DC446", "BBA1A62EBD83C4A6", "9A186A0491041611",
         "E9F2963F7E62EBF1", "A61776DA8CF96D8F", "599896E73643A44C", "C315A85FFD414CED", "D23DAA6A578701D4", "E530316C47DC6E22",
     };
@@ -352,7 +354,7 @@ static class Untangle12Tests
     {
         var diff = Enumerable.Range(0, KvSamples.Length).Where(i => KvSha(KvOf(KvSamples[i])) != KvBefore[i]).ToList();
         check("Uma só regra: um só leitor de KeyValues lê e escreve igual ao byte a antes (aspas, escapes, comentários, chaves sem valor, ordem, espaços, CRLF)",
-            diff.Count == 0, string.Join(",", diff));
+            diff.Count == 0, string.Join(",", diff.Select(i => $"{i}={KvSha(KvOf(KvSamples[i]))}")));
         var pairs = new System.Text.StringBuilder();
         foreach (var a in KvSamples)
             foreach (var b in KvSamples.Append(null))

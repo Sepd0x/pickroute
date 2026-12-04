@@ -1287,7 +1287,12 @@
                                                             </Grid.ColumnDefinitions>
                                                             <local:StatusMark Brush="{Binding Brush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,4,0,0"/>
                                                             <TextBlock Grid.Column="1" Text="{Binding Title}" TextWrapping="Wrap" Margin="0,0,8,0"/>
-                                                            <TextBlock Grid.Column="2" Text="{Binding Detail}" Foreground="{Binding DetailBrush}" TextWrapping="Wrap"/>
+                                                            <StackPanel Grid.Column="2">
+                                                                <TextBlock Text="{Binding Detail}" Foreground="{Binding DetailBrush}" TextWrapping="Wrap"/>
+                                                                <!-- A row that can be fixed from here (Kicks and bans: Close and reopen CS2) -->
+                                                                <Button Style="{StaticResource LinkBtn}" Content="{Binding ActionText}" Click="CheckAction_Click" HorizontalAlignment="Left"
+                                                                        Padding="0" Margin="0,4,0,0" Height="20" MinHeight="20" FontSize="12" Visibility="{Binding HasAction, Converter={StaticResource Vis}}"/>
+                                                            </StackPanel>
                                                         </Grid>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>

@@ -380,7 +380,9 @@ there.
   route This PC > phone > Servers (each with one or two short lines: the home IP hidden, the phone and its carrier, what
   the servers see), the row of buttons with Turn off protection as a red word at its right end, then What goes through the
   phone (the four modes, the one picked in `Field` with an `AccentLine` outline). Right: Checks (only the rows that need
-  you, unless Show all, with Run diagnosis before it: it opens Network test), Phone (its buttons on the title's line), Previous IPs, How it works (it folds).
+  you, unless Show all, with Run diagnosis before it: it opens Network test; a row that can be fixed from there has its
+  button under the detail, a `LinkBtn` at 20 px and 12 px: Kicks and bans, amber while CS2 runs without its console log,
+  has Close and reopen CS2), Phone (its buttons on the title's line), Previous IPs, How it works (it folds).
 - **Servers:** the paste box with Default port, Add, Paste, Import and Where to find IPs? on one line; the bar with the
   search, Refresh every 30 s, Refresh all, Copy IPs and Remove; the follow and slot bars when they show (`Field`, rounded 8,
   an `AccentLine` outline); the table Server (up to 560), Map 116, Players 140, Ping 78, Route 112, Join 80 (46 px rows, Protected
