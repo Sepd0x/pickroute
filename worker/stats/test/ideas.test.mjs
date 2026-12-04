@@ -355,3 +355,14 @@ test('ideas: the public list uses the ideas_list index (no SCAN of the table, no
   await list(C);
   assert.equal(reads, 2);
 });
+
+test('V4: an idea and its votes are kept with the day, never the time (the time would match them to the stats reports sent just after)', async () => {
+  const E = env();
+  const start = Date.parse(new Date().toISOString().slice(0, 10));
+  assert.equal((await send(E, 1, 'a list of the servers I played on last week')).status, 201);
+  const n = E.DB.raw.prepare('SELECT n FROM ideas').get().n;
+  assert.equal((await vote(E, 2, n)).status, 200);
+  assert.deepEqual(E.DB.raw.prepare('SELECT DISTINCT ts FROM ideas').all().map((r) => r.ts), [start]);
+  assert.deepEqual(E.DB.raw.prepare('SELECT DISTINCT ts FROM idea_votes').all().map((r) => r.ts), [start]);
+  assert.equal(E.DB.raw.prepare('SELECT COUNT(*) AS c FROM idea_votes').get().c, 2);
+});

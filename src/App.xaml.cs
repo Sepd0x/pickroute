@@ -60,6 +60,8 @@ public partial class App : Application
             Installer.CleanStage();
             // Saved Steam sign-ins in a folder others can read (copied by Install) are locked now, not when Profiles opens
             try { SessionStore.SecureAtStart(); } catch (Exception ex) { Log.Warn("Saved Steam sign-ins: couldn't lock the folder for admins only: " + ex.Message); }
+            // The data folder (log, settings, IDs) readable only by admins and you, not by every account on the PC (Core/DataLock.cs)
+            try { DataLock.AtStart(); } catch (Exception ex) { Log.Warn("The data folder: couldn't make it readable by admins and you only: " + ex.Message); }
             var entry = Installer.KeepRegistered(Environment.ProcessPath, Updater.Clean(AppInfo.Version));
             if (entry != null) Log.Warn("The entry in Windows Settings > Installed apps couldn't be written: " + entry);
             // In the Start menu (and Windows search), also for copies installed before Install made the link

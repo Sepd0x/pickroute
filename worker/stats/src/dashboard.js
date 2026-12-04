@@ -10,7 +10,8 @@
 
 import { verifyAccess } from './access.js';
 import { RETAIN_DAYS } from './retain.js';
-import { params, summary, live, livePeaks, liveReal, who, compareVersions } from './api.js';
+import { params, summary, live, livePeaks, who, compareVersions } from './api.js';
+import { liveKeys, oldLive } from './livekey.js';
 import { memo, fnv, pruneMemo, forgetMemo } from './memo.js';
 import { rollMissing, lastRolled } from './roll.js';
 import { ASSETS } from './assets.js';
@@ -74,7 +75,8 @@ export default {
       if (failed) throw failed;
       return;
     }
-    await sampleLive(env.DB, { now, exclude });
+    // The live table has no install IDs: the developer's PCs are found there by their live keys (src/livekey.js)
+    await sampleLive(env.DB, { now, exclude: await liveKeys(env.LIVE_SALT, exclude) });
     // 1.1.0 (latest.js): the newest release tags for the stats Worker's /v1/latest, so a request there never asks GitHub
     await refreshTags(env.DB, env, fetch, now, repoOf(env)).catch(() => false);
     await rollMissing(env.DB, now, 1);   // one day a run until the days that have ended are written; after that one read
@@ -103,7 +105,7 @@ export default {
       try {
         // The developer's own PCs (EXCLUDE_IDS) stay out of everyone's numbers here too, as on /classic; with ?dev=1 they are in
         const exclude = excludeIds(env.EXCLUDE_IDS);
-        const data = url.pathname === '/api/live' ? await live(env.DB, { dev: p.dev, now: now0, exclude, peaks: cachedPeaks(now0) })
+        const data = url.pathname === '/api/live' ? await live(env.DB, { dev: p.dev, now: now0, exclude: await liveKeys(env.LIVE_SALT, exclude), peaks: cachedPeaks(now0) })
           : await cachedSummary(env.DB, { ...p, now: now0, exclude }, now0);
         return json(data);
       } catch (e) { return json({ error: String(e?.message || e) }, 500); }
@@ -279,7 +281,7 @@ export async function readBrief(env, { now, dev = false, date = null, fetchFn = 
   if (date && date < ymd(now) && date >= ymd(now - BRIEF_BACK_DAYS * 864e5)) { at = Date.parse(date + 'T23:59:59Z'); historical = true; }
   const [S, L, G, GH, tables, UC, OW] = await Promise.all([
     cachedSummary(env.DB, { period: 30, f: ALL, dev, now: at, exclude, until: historical ? date : null }, now),
-    historical ? null : live(env.DB, { dev, now: at, exclude, peaks: cachedPeaks(now) }).catch(() => null),
+    historical ? null : liveKeys(env.LIVE_SALT, exclude).then((keys) => live(env.DB, { dev, now: at, exclude: keys, peaks: cachedPeaks(now) })).catch(() => null),
     historical ? null : github(env, fetchFn, now).catch(() => null),
     cachedGithubHistory(env.DB, at, now, 120, historical ? date : null).catch(() => ({ days: [] })),
     tableNames(env.DB),
@@ -404,11 +406,10 @@ export async function sampleLive(db, { now, exclude = [] }) {
     const W = who(dev, exclude);
     let r = null;
     try {
-      // Only real installs, as on Agora (liveReal), so a sandbox never makes an hour's peak
-      const R = liveReal(now);
-      r = await db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(cs2 = 1), 0) AS game, COALESCE(SUM(prot = 1), 0) AS prot FROM live WHERE ${W.sql} AND ts >= ? AND ${R.sql}`)
-        .bind(...W.args, now - 6 * 60_000, ...R.args).first();
-    } catch (e) { if (!noTable(e)) throw e; }
+      // Only real installs, as on Agora (real = 1, src/livekey.js), so a sandbox never makes an hour's peak
+      r = await db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(cs2 = 1), 0) AS game, COALESCE(SUM(prot = 1), 0) AS prot FROM live WHERE ${W.sql} AND ts >= ? AND real = 1`)
+        .bind(...W.args, now - 6 * 60_000).first();
+    } catch (e) { if (!noTable(e) && !oldLive(e)) throw e; }
     stmts.push(db.prepare('INSERT INTO live_hourly (hour, dev, n, game, prot) VALUES (?, ?, ?, ?, ?) ON CONFLICT (hour, dev) DO UPDATE SET '
       + 'n = MAX(n, excluded.n), game = MAX(game, excluded.game), prot = MAX(prot, excluded.prot)').bind(hour, dev ? 1 : 0, r?.n || 0, r?.game || 0, r?.prot || 0));
   }

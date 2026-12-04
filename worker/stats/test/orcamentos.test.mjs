@@ -9,6 +9,7 @@ import { crashReport, CRASH_REQUESTS, CRASH_SEEN_ROWS, CRASH_CAP, CRASH_WRITES }
 import { LATEST_CAP, OPEN_CAP } from '../src/latest.js';
 import { IDEAS_ROWS, IDEAS_FORGET_ROWS, IDEAS_PER_ID, VOTES_PER_IDEA_DAY, forgetIdeasMemo } from '../src/ideas.js';
 import { loadMiniflare } from '../tools/rows-read.mjs';
+import { SALT } from './live-key.mjs';
 
 const ID = (n) => n.toString(16).padStart(32, '0');
 const today = () => new Date().toISOString().slice(0, 10);
@@ -165,7 +166,7 @@ test('budget: every day cap at its real writes, the crons and the routes outside
 
 test('budget: with the sum of the day full, reports, ideas and crash reports wait, while Delete my stats and the site still work', async () => {
   const DB = fakeD1();
-  const E = { DB };
+  const E = { DB, LIVE_SALT: SALT };   // the live signal is kept only with the secret (src/livekey.js)
   seed(DB, ID(5), dayAgo(1), 1);
   DB.raw.prepare('INSERT INTO budget (day, rows) VALUES (?, ?)').run(`${today()}:all`, ALL_ROWS - 5);
   assert.equal((await worker.fetch(req('/v1', { v: 1, id: ID(6), app: '1.2.0', minutes: 5, counts: { ip_changed: 1 } }), E)).status, 429);
@@ -236,7 +237,7 @@ test('per-IP limit: every route that writes asks the network limit too; the upda
 // ------------------------------------------------------------ the live signal
 test('live: 1,400 live signals from new IDs don\'t stop the live signal of an install seen before today', async () => {
   const DB = fakeD1();
-  const E = { DB };
+  const E = { DB, LIVE_SALT: SALT };   // the live signal is kept only with the secret (src/livekey.js)
   seed(DB, ID(42), dayAgo(1), 1);
   let refused = 0;
   for (let i = 0; i < 1400; i++) if ((await worker.fetch(req('/v1/live', { v: 1, id: ID(10_000 + i), app: '1.2.0' }), E)).status === 429) refused++;

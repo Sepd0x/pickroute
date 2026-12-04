@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeD1 } from './d1.mjs';
 import ingest, { ipAllowed, ipKey, FORGET_ROWS, FORGET_NEW_ROWS, DAILY_ROWS, NEW_ROWS, MAX_COUNT, MAX_HEAT, SITE_ORIGIN } from '../src/index.js';
+import { SALT } from './live-key.mjs';
 
 const ID = (n) => n.toString(16).padStart(32, '0');
 const today = () => new Date().toISOString().slice(0, 10);
@@ -126,7 +127,7 @@ test('counter cap: one report adds at most MAX_COUNT to a counter, button or err
 
 test('forget: 100 made-up IDs created and deleted today do not stop Delete my stats for an install seen before today; the cost is what it deletes', async () => {
   const DB = fakeD1();
-  const env = { DB };
+  const env = { DB, LIVE_SALT: SALT };   // the live signal is kept only with the secret (src/livekey.js)
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   DB.raw.prepare("INSERT INTO pings (day, ts, id, app, minutes, dev) VALUES (?, ?, ?, '1.1.2', 5, 0)").run(yesterday, Date.now() - 86400000, ID(9999));
   DB.raw.prepare("INSERT INTO counts (day, id, name, n, dev) VALUES (?, ?, 'ip_changed', 2, 0)").run(yesterday, ID(9999));

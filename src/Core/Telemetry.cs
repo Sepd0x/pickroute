@@ -1095,7 +1095,14 @@ public static class Telemetry
         }
     }
 
-    public static void Click(string name) => Add(s => s.Clicks, name);
+    public static void Click(string name) { if (name == null || !NotCounted.Contains(name)) Add(s => s.Clicks, name); }
+
+    /// <summary>
+    /// Buttons never counted under the stats ID: sending, voting on and deleting feature ideas. How many of each a stats ID made
+    /// in a day, next to the ideas and votes of that day, would tie the ideas ID to the stats ID (README, Feature ideas).
+    /// Opening the panel (Ideas_Click) is still counted.
+    /// </summary>
+    public static readonly IReadOnlySet<string> NotCounted = new HashSet<string>(StringComparer.Ordinal) { "IdeaSend_Click", "IdeaVote_Click", "IdeasForget_Click" };
     public static void Count(string name, int by = 1) => Add(s => s.Counts, name, by);
 
     static void Add(Func<State, Dictionary<string, int>> pick, string name, int by = 1)

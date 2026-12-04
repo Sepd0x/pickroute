@@ -24,8 +24,10 @@ CREATE TRIGGER IF NOT EXISTS budget_cap_update BEFORE UPDATE ON budget WHEN NEW.
 -- beta.9. Clicks on the app's screens: a 24x16 grid cell, kind c (click), d (dead: nothing there to click) or r (rage: 3+ in 1 s).
 -- Added up per day and version, with no install ID, so the map can never be split per install. Made by the Worker if missing.
 CREATE TABLE IF NOT EXISTS heat (day TEXT NOT NULL, app TEXT NOT NULL, screen TEXT NOT NULL, kind TEXT NOT NULL, cell TEXT NOT NULL, n INTEGER NOT NULL, dev INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, app, screen, kind, cell, dev));
--- beta.9. The live signal: one row per install ID, written over every 5 minutes while the app is open. The dashboard only counts it.
-CREATE TABLE IF NOT EXISTS live (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, app TEXT NOT NULL, mode TEXT, link TEXT, screen TEXT, cs2 INTEGER, prot INTEGER, tray INTEGER, dev INTEGER NOT NULL DEFAULT 0);
+-- beta.9. The live signal: one row per install, written over every 5 minutes while the app is open. The dashboard only counts it.
+-- 1.2.0: id is an HMAC of the install ID with the Workers' secret LIVE_SALT, never the ID (src/livekey.js); real = 1 once a report
+-- of the install showed a minute, an account or a click.
+CREATE TABLE IF NOT EXISTS live (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, app TEXT NOT NULL, mode TEXT, link TEXT, screen TEXT, cs2 INTEGER, prot INTEGER, tray INTEGER, dev INTEGER NOT NULL DEFAULT 0, real INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS live_ts ON live (ts);
 -- beta.9. The environment report (POST /v1/env): no install ID and no country, only counts per day of each value (Windows language,
 -- window and scale bands, Windows build, phone brand and Android version, 4G/5G). k = reports counts the reports. Made by the Worker if missing.

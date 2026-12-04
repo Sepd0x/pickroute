@@ -867,6 +867,8 @@ EstatisticasGTests.Run(Check);
 ContagemUTests.Run(Check);
 // Quantas apps estão abertas: um sinal a cada 30 minutos, sem ID nem IP, com a procura e a contagem ligadas (AbertasTests.cs)
 AbertasTests.Run(Check);
+// Nada que ligue uma pessoa ao que faz: os botões das ideias, a pasta de dados, o Discord com Hide usernames e os documentos (SemLigacoesTests.cs)
+SemLigacoesTests.Run(Check);
 // Closest 3 de uma ronda, a ligação da última medição, Copy diagnostics, What the app contacts, e a release só com o Pickroute.exe (ContatosVTests.cs)
 ContatosVTests.Run(Check);
 // Atualizações e páginas (AtualizacaoPaginasTests.cs)

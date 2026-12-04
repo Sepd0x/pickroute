@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeD1 } from './d1.mjs';
-import { counterOk } from '../src/index.js';
+import ingest, { counterOk } from '../src/index.js';
+import { at, envOf, sendLive } from './live-key.mjs';
 import { summary, live } from '../src/api.js';
 import { sampleLive, readBrief } from '../src/dashboard.js';
 import { seed } from './v4.test.mjs';
@@ -14,25 +15,32 @@ const NOW = Date.parse('2026-11-10T12:00:00Z');
 const today = new Date(NOW).toISOString().slice(0, 10);
 
 // As in the real data once: 4 antivirus sandboxes (no Steam accounts, no click, 0 minutes, one report) were in Agora and the hourly peaks
-function sandboxAndReal() {
+// 1.2.0: through the stats Worker, as the app sends them: a live signal, then the first report 20 s later (src/livekey.js marks
+// the live row real when a report has a minute, an account or a click)
+async function sandboxAndReal() {
   const DB = fakeD1();
-  const live1 = DB.raw.prepare("INSERT INTO live (id, ts, app, mode, link, screen, cs2, prot, tray, dev) VALUES (?, ?, '0.1.0-beta.11', 'game', 'none', 'connection', 0, 0, 0, 0)");
-  const ping = DB.raw.prepare("INSERT INTO pings (day, ts, id, app, minutes, dev) VALUES (?, ?, ?, '0.1.0-beta.11', ?, 0)");
-  const cnt = DB.raw.prepare('INSERT INTO counts (day, id, name, n, dev) VALUES (?, ?, ?, ?, 0)');
+  const report = (id, minutes, counts, clicks = {}) => at(NOW - 90_000, () => ingest.fetch(new Request('https://stats.example.workers.dev/v1', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.9' },
+    body: JSON.stringify({ v: 1, id: ID(id), app: '0.1.0-beta.11', os: '10.0.26100', mode: 'game', link: 'none', minutes, dev: false, clicks, counts, errors: [] }),
+  }), envOf(DB)));
   // 1: a sandbox. 2: a new person, 30 s in (0 minutes yet, 2 Steam accounts). 3: someone with a click only. 4: an older install with minutes.
-  for (const id of [1, 2, 3, 4]) { live1.run(ID(id), NOW - 60_000); ping.run(today, NOW - 90_000, ID(id), id === 4 ? 35 : 0); }
-  for (const [id, name, n] of [[1, 'accounts', 0], [1, 'first_start', 1], [1, 'chk_firewall', 1], [2, 'accounts', 2], [2, 'first_start', 1], [3, 'accounts', 0]]) cnt.run(today, ID(id), name, n);
-  DB.raw.prepare("INSERT INTO clicks (day, id, name, n, dev) VALUES (?, ?, 'NavRegions', 1, 0)").run(today, ID(3));
+  for (const id of [1, 2, 3]) assert.equal((await sendLive(DB, ID(id), NOW - 120_000, { app: '0.1.0-beta.11', link: 'none' })).status, 204);
+  assert.equal((await report(1, 0, { accounts: 0, first_start: 1, chk_firewall: 1 })).status, 204);
+  assert.equal((await report(2, 0, { accounts: 2, first_start: 1 })).status, 204);
+  assert.equal((await report(3, 0, { accounts: 0 }, { NavRegions: 1 })).status, 204);
+  assert.equal((await report(4, 35, {})).status, 204);
+  assert.equal((await sendLive(DB, ID(4), NOW - 60_000, { app: '0.1.0-beta.11', link: 'none' })).status, 204);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) AS n FROM live').get().n, 4);
   return DB;
 }
 
 test('real installs: Agora leaves out an install that is not real (no account, no click, no minute), as the reports do', async () => {
-  const l = await live(sandboxAndReal(), { dev: false, now: NOW });
+  const l = await live(await sandboxAndReal(), { dev: false, now: NOW });
   assert.equal(l.now, 3, 'the new person with accounts, the one with a click and the one with minutes; not the sandbox');
 });
 
 test('real installs: the hourly peak (cron) leaves the sandbox out too', async () => {
-  const DB = sandboxAndReal();
+  const DB = await sandboxAndReal();
   await sampleLive(DB, { now: NOW });
   assert.equal(DB.raw.prepare('SELECT n FROM live_hourly WHERE dev = 0').get().n, 3);
 });
