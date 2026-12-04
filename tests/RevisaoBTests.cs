@@ -173,7 +173,8 @@ static class RevisaoBTests
 
         // O nome do botão fica certo: a conta em uso vem do Steam, e o fim do cooldown atualiza
         check("NextQuick usa a conta em uso do Steam", acc.Contains("var active = ActiveAccount()?.SteamId ?? _accounts.FirstOrDefault(a => a.Active)?.SteamId;"), "");
-        check("O fim do cooldown atualiza o botão", Src("MainWindow.xaml.cs").Contains("Toast(Loc.F(\"The cooldown for {0} has ended.\", a.Name), true);\n                UpdateQuickInfo();"), "");
+        // (4 dez.: os cooldowns que acabam no mesmo segundo dão um só aviso, EscalaTests.cs)
+        check("O fim do cooldown atualiza o botão", Src("MainWindow.xaml.cs").Contains("Toast(CooldownsEndedText(ended), true);\n        UpdateQuickInfo();"), "");
 
         // Hotkeys que o Windows usa
         check("Alt+F4 recusada", Hotkey.Problem(ModifierKeys.Alt, Key.F4) is string p14 && p14 == "Windows uses Alt+F4 itself. Pick another combination.", Hotkey.Problem(ModifierKeys.Alt, Key.F4) ?? "null");

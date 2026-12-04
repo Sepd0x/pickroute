@@ -67,6 +67,8 @@ public sealed class AchievementHistory
     public static AchievementHistory Load(string path)
     {
         var h = Store.FillLists(Store.Load(path, () => new AchievementHistory()) ?? new AchievementHistory());
+        // A file from another version or written by hand can hold more than Max: the newest Max are kept (Add keeps it there after)
+        if (h.Entries.Count > Max) h.Entries = h.Entries.OrderByDescending(e => e.Utc).Take(Max).ToList();
         foreach (var e in h.Entries) Store.FillLists(e);
         return h;
     }

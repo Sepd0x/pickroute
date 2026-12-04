@@ -209,6 +209,14 @@ public sealed class OpenWithItem : Observable
 
 public sealed class IpHistoryEntry
 {
+    /// <summary>Previous IPs keeps this many, the newest.</summary>
+    public const int Max = 30;
+
+    /// <summary>The newest <see cref="Max"/>, newest first: a settings.json from another version or written by hand kept every one it had
+    /// (and wrote them all back at each save of the settings) until the next new IP.</summary>
+    public static List<IpHistoryEntry> Recent(IEnumerable<IpHistoryEntry> history) =>
+        (history ?? []).Where(h => h != null).OrderByDescending(h => h.Time).Take(Max).ToList();
+
     public DateTime Time { get; set; }
     public string Ip { get; set; }
     public string Isp { get; set; }
@@ -414,6 +422,11 @@ public sealed class PlayerFlag : Observable
     bool _follow;
     public const string StaffColor = "#F05A4F";
     public static readonly string[] Colors = { StaffColor, "#E3BF4B", "#7CC95A", "#5BA8F0", "#B98AF0", "#9B9B9B" };
+
+    /// <summary>The most flags the app keeps (as many as a backup restores): past it, a new flag is refused with <see cref="FullText"/>.</summary>
+    public const int Max = 50_000;
+    public static bool Full(int count) => count >= Max;
+    public static string FullText() => Loc.F("You have {0} player flags, the most the app keeps. Remove some in Settings > Player flags to add more.", Max.ToString("N0", System.Globalization.CultureInfo.CurrentCulture));
 
     public string Name { get; set; }                     // the name seen on the server, or the profile name when added by link
     public string SteamId { get; set; }
