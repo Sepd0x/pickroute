@@ -551,10 +551,13 @@ public static class Adb
         return found.Count == 0 ? null : found.FirstOrDefault(d => d.State == "device") is { Serial: not null } ready ? ready : found[0];
     }
 
-    public static async Task<PhoneInfo> Status(string adb)
+    /// <param name="before">B11 (1.1.2): the last read. When "adb devices" times out (an adb server that hangs), nothing is known: the
+    /// last read stays instead of "no phone", which lifted the block that the phone's Wi-Fi being on had put in place.</param>
+    public static async Task<PhoneInfo> Status(string adb, PhoneInfo before = null)
     {
         var r = await Run(adb, "devices", 15000);
         if (r.Code == -1) return null;
+        if (r.Code == -2 && before != null) return before;
         var pick = PickDevice(r.Output);
         if (pick == null) return new PhoneInfo(null, "none", null, null, null, null);
         var (serial, state) = pick.Value;
@@ -585,7 +588,7 @@ public static class Adb
     /// otherwise or when the light one got no answer. Full says which one it was.
     /// </summary>
     public static async Task<(PhoneInfo Info, bool Full)> Read(string adb, PhoneInfo before, bool wifiOnly) =>
-        wifiOnly && await WifiOnly(adb, before) is { } light ? (light, false) : (await Status(adb), true);
+        wifiOnly && await WifiOnly(adb, before) is { } light ? (light, false) : (await Status(adb, before), true);
 
     /// <summary>
     /// The status shell's answer. With no "---" it isn't the answer (an adb error, a timeout: the cable came out between "adb devices"

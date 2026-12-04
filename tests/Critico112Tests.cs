@@ -39,6 +39,30 @@ static class Critico112Tests
         M3(check);
         B6(check);
         B10(check);
+        B11(check);
+    }
+
+    // B11: um "adb devices" que passava do tempo (código -2) contava como "sem telemóvel", e o bloqueio pelo Wi-Fi ligado do telemóvel
+    // saía até à leitura seguinte. Agora é "não se sabe": fica a última leitura.
+    static void B11(CheckFn check)
+    {
+        var was = Adb.TestRun;
+        var code = -2;
+        Adb.TestRun = a => Task.FromResult(a == "devices" ? new ProcResult(code, "Timed out: adb.exe devices") : new ProcResult(0, ""));
+        try
+        {
+            var before = new PhoneInfo("R58TESTE01", "device", "Teste", null, null, 80, WifiOn: true, WifiSsid: "rede");
+            var kept = Adb.Status("adb.exe", before).GetAwaiter().GetResult();
+            check("B11: o tempo esgotado mantém a última leitura (o Wi-Fi ligado continua a bloquear)", ReferenceEquals(kept, before) && kept.WifiOn);
+            var first = Adb.Status("adb.exe").GetAwaiter().GetResult();
+            check("B11: sem leitura anterior, como antes (sem telemóvel)", first?.State == "none");
+            code = 0;
+            var none = Adb.Status("adb.exe", before).GetAwaiter().GetResult();
+            check("B11: um adb que responde sem aparelhos continua a ser 'sem telemóvel'", none?.State == "none");
+            check("B11: a leitura completa e a do Phone setup passam a última leitura", Src("Core/Phone/Adb.cs").Contains("(await Status(adb, before), true)")
+                && Src("Views/MainWindow.Phone.cs").Contains("await Adb.Status(_adb, _phone)"));
+        }
+        finally { Adb.TestRun = was; }
     }
 
     // B10: o Adb.Status usava a primeira linha do "adb devices", mesmo um emulador ou um telemóvel por autorizar à frente de um pronto:
