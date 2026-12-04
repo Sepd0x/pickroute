@@ -14,7 +14,8 @@
   // Nov. 2026 (security audit): requests per sender IP and minute, keyed on a SHA-256 of the IP (src/index.js ipAllowed; the IP is
   // never written). RL_APP: the app's routes together (an install sends about one every 4 minutes, so this leaves room for many
   // installs behind one mobile network IP). RL_SITE: the website's visit counter. RL_LATEST (1.1.0): the daily update check
-  // (GET /v1/latest); over it the answer is the same but not counted, so it is wide (an install asks once a day). RL_LOAD: the bufferbloat test's load (GET /v1/load/down, POST /v1/load/up, src/load.js), 8 requests a test. The namespace_id only has to be unique in the account.
+  // (GET /v1/latest) and, from 1.2.0, the open-app signal (GET /v1/open, every 30 minutes from an open app); over it the answer is the
+  // same but not counted, so it is wide (an install asks once a day and signals twice an hour). RL_LOAD: the bufferbloat test's load (GET /v1/load/down, POST /v1/load/up, src/load.js), 8 requests a test. The namespace_id only has to be unique in the account.
   "ratelimits": [
     { "name": "RL_APP", "namespace_id": "1106", "simple": { "limit": 20, "period": 60 } },
     { "name": "RL_SITE", "namespace_id": "1107", "simple": { "limit": 30, "period": 60 } },

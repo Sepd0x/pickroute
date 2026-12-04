@@ -2,7 +2,7 @@
 
 Pickroute sends usage stats only if you pick **Send stats** at the first start (or turn on Settings > Send usage stats later).
 **Don't send**, <kbd>Esc</kbd> or closing the question sends no usage stats, and the app works the same. The daily update
-check is apart from the stats: [Update check](#update-check), at the end. Settings > Privacy >
+check, and the open-app signal every 30 minutes, are apart from the stats: [Update check](#update-check), at the end. Settings > Privacy >
 **See what is sent** shows the next report exactly as it would go out, and when the last one went. Why the stats exist, who
 keeps them, for how long and how to delete them is in [README > Telemetry](../README.md#telemetry) and
 [the privacy page](PRIVACY-AND-SECURITY.md).
@@ -173,6 +173,27 @@ The server keeps one number per UTC day and channel, adding 1 for each request, 
 nothing per request. A sender over its per-IP limit gets the same answer and isn't counted. With the count off, a check by hand,
 once a week, or when the server doesn't answer, the app asks GitHub directly and nothing is counted.
 
+## Open apps
+
+From 1.2.0, while the app is open it also tells our server every 30 minutes, so we can count how many apps are open. We count those signals per half hour and channel, keep no IP and no ID, delete them after 90 days, and the same switches turn it off.
+
+`GET /v1/open?ch=stable` (or `ch=test`), to the same server, since 1.2.0: one when the app opens and then one every 30 minutes
+(a few minutes either way, so apps opened together don't all ask at once) while the app is open, in the notification area too. It
+goes only with Settings > App > Check for updates and Count my daily update check both on, and never from the demo. The real update
+check stays once a day.
+
+Only the query below, with the same constant User-Agent: no body, no cookies, no ID, no version. The server answers 204 with
+nothing in it.
+
+| Field | What it is | Example |
+|---|---|---|
+| `ch` | The channel: `stable`, or `test` with Get test versions on | `stable` |
+
+The server keeps one number per 30-minute UTC window and channel, adding 1 for each signal, and nothing else: no IP, no country,
+no version, nothing per request. Windows older than 90 days are deleted. Each open app sends one signal a half hour on average,
+so a window's number is about how many apps were open in it. There is no ID, so an app closed and opened again in the same half
+hour counts twice. A sender over its per-IP limit gets the same answer and isn't counted.
+
 ## Crash report
 
 `POST /v1/crash`, to the same server, since 1.1.2. Not part of the usage stats, and only when you say so: when the app closed by
@@ -222,6 +243,7 @@ code, so the test checks them against what the code accepts. `*.` is any name un
 | Service | Addresses | What for, and when |
 |---|---|---|
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | The daily update check, counted per day and channel with no ID and no IP kept (Settings > Count my daily update check) |
+| Pickroute's server | `stats.cs2ipchanger.workers.dev` | While the app is open, a signal every 30 minutes, counted per half hour and channel with no ID and no IP kept, to know how many apps are open (Settings > Count my daily update check) |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Usage stats, only with Settings > Send usage stats on |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | The test under load on the Network test page, only when you press Test under load: up to 16 MB down and up through each connection, nothing kept |

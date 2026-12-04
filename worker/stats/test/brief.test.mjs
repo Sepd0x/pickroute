@@ -7,7 +7,7 @@ import { fakeD1 } from './d1.mjs';
 import { seed } from './v4.test.mjs';
 import { summary, live } from '../src/api.js';
 import { buildBrief, renderMd, rules, DEFINITIONS, wilson, UNTRUSTED_NOTICE } from '../src/brief.js';
-import { githubHistory, tableNames, readBrief, updateChecks } from '../src/dashboard.js';
+import { githubHistory, tableNames, readBrief, updateChecks, openWindows } from '../src/dashboard.js';
 
 const F0 = { version: 'all', country: 'all', mode: 'all', link: 'all' };
 const ID = (n) => n.toString(16).padStart(32, '0');
@@ -38,7 +38,7 @@ export function launch({ perDay = 4, now = NOW } = {}) {
 export async function briefOf(DB, { G = GH_OK, now = NOW, L: Lin } = {}) {
   const S = await summary(DB, { period: 30, f: F0, dev: false, now });
   const L = Lin === undefined ? await live(DB, { dev: false, now }) : Lin;
-  return buildBrief({ S, L, G, GH: await githubHistory(DB, now), UC: await updateChecks(DB, now), tables: await tableNames(DB), now, excluded: 2 });
+  return buildBrief({ S, L, G, GH: await githubHistory(DB, now), UC: await updateChecks(DB, now), OW: await openWindows(DB, now), tables: await tableNames(DB), now, excluded: 2 });
 }
 /** Every key path of a JSON value; arrays as [] with their items' keys merged; the definitions only by their names. */
 export function keyPaths(v, p = '', out = new Set()) {

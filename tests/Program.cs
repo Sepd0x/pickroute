@@ -852,6 +852,8 @@ await SoOQueUsasTests.Run(Check);
 EstatisticasGTests.Run(Check);
 // A procura de atualizações pelo Worker, contada por dia e canal, sem ID nem IP (ContagemUTests.cs)
 ContagemUTests.Run(Check);
+// Quantas apps estão abertas: um sinal a cada 30 minutos, sem ID nem IP, com a procura e a contagem ligadas (AbertasTests.cs)
+AbertasTests.Run(Check);
 // Closest 3 de uma ronda, a ligação da última medição, Copy diagnostics, What the app contacts, e a release só com o Pickroute.exe (ContatosVTests.cs)
 ContatosVTests.Run(Check);
 // Atualizações e páginas (AtualizacaoPaginasTests.cs)

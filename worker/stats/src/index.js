@@ -13,7 +13,7 @@
 import contract from '../contract.json' with { type: 'json' };
 export { contract };
 import { IDAY_DDL } from './roll.js';
-import { latest } from './latest.js';
+import { latest, open } from './latest.js';
 import { ideasRoute, IDEAS_PATHS } from './ideas.js';
 import { loadDown, loadUp, loadRefused } from './load.js';
 import { crashReport } from './crash.js';
@@ -435,6 +435,12 @@ export default {
     if (url.pathname === '/v1/latest') {
       if (request.method !== 'GET') return new Response('GET only', { status: 405, headers: { allow: 'GET' } });
       return latest(url, env, { counted: await ipAllowed(request, env.RL_LATEST) });
+    }
+    // 1.2.0 (src/latest.js): an open app, every 30 minutes. Counted per 30-minute UTC window and channel, nothing else; the same
+    // per-IP limit as the update check, over it answered the same and not counted
+    if (url.pathname === '/v1/open') {
+      if (request.method !== 'GET') return new Response('GET only', { status: 405, headers: { allow: 'GET' } });
+      return open(url, env, { counted: await ipAllowed(request, env.RL_LATEST) });
     }
     // Feature ideas (src/ideas.js): the list, a new idea, a vote, Delete my votes; the same per-IP limit as the app's other routes
     if (IDEAS_PATHS.includes(url.pathname)) return await ipAllowed(request, env.RL_APP) ? ideasRoute(request, env, url) : slowDown();
