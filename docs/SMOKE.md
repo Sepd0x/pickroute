@@ -80,7 +80,7 @@ and the app's `SRT_Dados` to look at.
    (right-click > Hide from list): Show hidden appears next to Refresh and brings it back, then goes away.
 6. Next account (the hotkey) while CS2 is open: new IP, next account, rejoin.
 7. A kick or ban from a server shows up in the app (or trust the last real one in the Log).
-8. Turn off protection: Status says servers see your home IP. With Settings > Use the app with protection off on, Servers and Join work on the home connection; with it off, Join asks to turn protection on.
+8. Turn off protection: Status says servers see your home IP. With Connection > Page settings > Protection > Use the app with protection off on, Servers and Join work on the home connection; with it off, Join asks to turn protection on.
 9. Close the app with protection on: it asks what to keep; Log > What the app changed is empty after turning off.
 10. Update: an older installed copy finds this version (after the release), checks its signature and restarts on it. Coming from a beta where the stats were accepted, the Usage stats notice shows once after the update, with "the stats are no longer required" at the end and Send stats and Don't send; it doesn't show at the next start.
 

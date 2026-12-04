@@ -19,13 +19,15 @@ static class DefinicoesDaPaginaTests
         check("Page settings: Esc fecha a faixa da Regions só quando está aberta e a Regions está à vista",
             MainWindow.RegionsInfoEsc(true, true, System.Windows.Input.Key.Escape) && !MainWindow.RegionsInfoEsc(false, true, System.Windows.Input.Key.Escape)
             && !MainWindow.RegionsInfoEsc(true, false, System.Windows.Input.Key.Escape) && !MainWindow.RegionsInfoEsc(true, true, System.Windows.Input.Key.Enter), "");
-        check("Page settings: nenhuma página leva ao grupo Protection a não ser a Connection",
-            MainWindow.PageSettingsGroups.Where(kv => kv.Key != "net").All(kv => !kv.Value.Contains("Protection")), "");
-        // desde os três níveis: Servers tem as Player flags no seu painel; Open with CS2 e Steam são da app (Steam and CS2), um link no painel
-        check("Page settings: Servers leva às suas (Player flags) e liga ao Steam and CS2",
-            MainWindow.PageSettingsGroups["servers"].SequenceEqual(new[] { "Player flags" }) && MainWindow.PageSettingsAlso["servers"].SequenceEqual(new[] { "Steam and CS2" }), "");
+        check("Page settings: só a Connection e a Servers levam ao grupo Protection (a Regions não)",
+            MainWindow.PageSettingsGroups.Where(kv => kv.Key is not ("net" or "servers")).All(kv => !kv.Value.Contains("Protection")), "");
+        // desde os três níveis: Servers tem o Protection (primeiro, como a página tinha antes) e as Player flags no seu painel;
+        // Open with CS2 e Steam são da app (Steam and CS2), um link no painel. O grupo é um só: a procura abre-o na Connection
+        check("Page settings: Servers leva ao Protection primeiro e às suas (Player flags), e liga ao Steam and CS2",
+            MainWindow.PageSettingsGroups["servers"].SequenceEqual(new[] { "Protection", "Player flags" }) && MainWindow.PageSettingsAlso["servers"].SequenceEqual(new[] { "Steam and CS2" })
+            && MainWindow.PageOfGroup("Protection") == "net", "");
         check("Page settings: só os grupos da página aparecem no painel; no Settings, só os da secção",
-            MainWindow.GroupShown("Player flags", MainWindow.PageSettingsGroups["servers"]) && !MainWindow.GroupShown("Protection", MainWindow.PageSettingsGroups["servers"])
+            MainWindow.GroupShown("Player flags", MainWindow.PageSettingsGroups["servers"]) && !MainWindow.GroupShown("Mobile data", MainWindow.PageSettingsGroups["servers"])
             && !MainWindow.GroupShown("General", MainWindow.SectionGroups("Privacy")) && MainWindow.GroupShown("General", null), "");
         var p = Src("Views", "MainWindow.PagePanel.cs");
         check("Page settings: o painel mostra os grupos da página e esconde os outros",

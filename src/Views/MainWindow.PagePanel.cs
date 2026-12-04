@@ -17,8 +17,12 @@ public partial class MainWindow
     public static readonly Dictionary<string, string[]> PageSettingsGroups = new()
     {
         ["net"] = ["Protection", "Mobile data", "Change IP"],
-        ["servers"] = ["Player flags"],
+        // Protection first on Servers too, as the whole page showed before (CS2 only through the phone, Use the app with protection
+        // off, on and off with CS2). There is one panel: the same group shows on both pages, and Find a setting opens it on Connection.
+        ["servers"] = ["Protection", "Player flags"],
         ["accounts"] = ["View"],
+        // the network the test runs on
+        ["networktest"] = ["Mobile data"],
     };
 
     /// <summary>
@@ -32,12 +36,18 @@ public partial class MainWindow
         ["accounts"] = ["Quick actions and keys", "Steam and CS2", "Privacy"],
         ["configs"] = ["Steam and CS2"],
         ["profiles"] = ["Steam and CS2", "Privacy"],
+        // the pages that show an account's or a network's name also lead to Privacy (Hide usernames)
+        ["networktest"] = ["Steam and CS2", "Privacy"],
+        ["crosshairs"] = ["Steam and CS2"],
+        ["idle"] = ["Steam and CS2", "Modules", "Privacy"],
+        ["achievements"] = ["Steam and CS2", "Modules", "Privacy"],
     };
 
     /// <summary>The page each tag opens (the ids of PageRegistry).</summary>
     public static readonly Dictionary<string, string> PageTitles = new()
     {
-        ["net"] = "Connection", ["servers"] = "Servers", ["accounts"] = "Accounts", ["configs"] = "Configs", ["profiles"] = "Profiles",
+        ["net"] = "Connection", ["servers"] = "Servers", ["networktest"] = "NetworkTest", ["accounts"] = "Accounts", ["configs"] = "Configs",
+        ["crosshairs"] = "Crosshairs", ["idle"] = "Idle", ["achievements"] = "Achievements", ["profiles"] = "Profiles",
     };
 
     /// <summary>The page whose panel has a group, or null for a group of Settings.</summary>
@@ -87,7 +97,7 @@ public partial class MainWindow
         _panelPage = page;
         foreach (var h in PagePanelGroups.Children.OfType<HeaderedContentControl>())
             h.Visibility = groups.Contains(Loc.En(h.Header as string)) ? Visibility.Visible : Visibility.Collapsed;
-        PagePanelTitle.Text = Loc.F("{0} settings", Loc.T(id));
+        PagePanelTitle.Text = Loc.F("{0} settings", Loc.T(PageRegistry.Find(id)?.Name ?? id));
         PagePanelLinks.Children.Clear();
         foreach (var s in PageSettingsAlso.GetValueOrDefault(page) ?? [])
         {

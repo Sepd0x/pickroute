@@ -49,7 +49,7 @@ static class SoOQueUsasTests
         var raw = File.ReadAllText(file);
         check("Partes desligadas: o telemóvel desligado fica guardado (o false escreve-se, não volta a ligar ao abrir)",
             !back.PartPhone && back.PartAccounts && !back.PartConfigs && back.PartProfiles && raw.Contains("\"PartPhone\": false"), raw.Length.ToString());
-        check("Partes desligadas: os quatro interruptores e mais nenhum", typeof(Settings).GetProperties().Count(p => p.Name.StartsWith("Part", StringComparison.Ordinal) && p.PropertyType == typeof(bool)) == 4, "");
+        check("Partes desligadas: os cinco interruptores (Idle e Achievements o quinto) e mais nenhum", typeof(Settings).GetProperties().Count(p => p.Name.StartsWith("Part", StringComparison.Ordinal) && p.PropertyType == typeof(bool)) == 5, "");
         check("Partes desligadas: Parts.With e Has batem certo", Parts.All.With(AppPart.Phone, false) is { Phone: false, Accounts: true, Configs: true, Profiles: true }
             && !Parts.All.With(AppPart.Profiles, false).Has(AppPart.Profiles) && Parts.All.With(AppPart.Phone, false).With(AppPart.Phone, true) == Parts.All, "");
     }
@@ -196,7 +196,7 @@ static class SoOQueUsasTests
             Body(parts, "void SetPart(AppPart part, bool on, string why)").Contains("if (_s == null || _s.Parts.Has(part) == on) return;"), "");
         check("Partes desligadas: a linha do Log diz o que fica parado e como voltar",
             // O porquê logo a seguir a "are off", para não se ler como o sítio do Phone setup
-            MainWindow.PartLogText(AppPart.Phone, false, "Pick my regions") == "Phone features (Connection, Servers) are off (Pick my regions): no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Pages or open Phone setup."
+            MainWindow.PartLogText(AppPart.Phone, false, "Pick my regions") == "Phone features (Connection, Servers) are off (Pick my regions): no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Modules or open Phone setup."
             && MainWindow.PartLogText(AppPart.Phone, true, "Connection opened") == "Phone features (Connection, Servers) are on (Connection opened)."
             && MainWindow.PartLogText(AppPart.Accounts, false, null) == "Accounts is off.", MainWindow.PartLogText(AppPart.Accounts, false, null));
     }
@@ -262,7 +262,8 @@ static class SoOQueUsasTests
             privacy > 0 && pages > privacy && app > pages && xaml.Contains("Tag=\"modules\" Click=\"SetPageNav_Click\"") && MainWindow.SectionGroups("Modules").SequenceEqual(new[] { "Pages" }), "");
         var group = pages < 0 ? "" : xaml[pages..app];
         var tags = System.Text.RegularExpressions.Regex.Matches(group, "Click=\"PartSwitch_Click\" Tag=\"(\\w+)\"").Select(m => m.Groups[1].Value).ToList();
-        check("Partes na janela: quatro interruptores, um por parte, pela ordem da barra lateral", tags.SequenceEqual(new[] { "Phone", "Accounts", "Configs", "Profiles" })
+        // Show Idle and Achievements (Tag="SteamGames") a seguir ao de Profiles
+        check("Partes na janela: um interruptor por parte, pela ordem da barra lateral", tags.SequenceEqual(new[] { "Phone", "Accounts", "Configs", "Profiles", "SteamGames" })
             && tags.All(t => Enum.TryParse<AppPart>(t, out _)) && group.Contains("Text=\"Connection and Servers\"")
             && group.Contains("Regions is always on. A page that is off leaves the sidebar and runs nothing in the background."), string.Join(",", tags));
         check("Partes na janela: as portas têm Choose what shows (palavra simples) e os vistos fechados por baixo",

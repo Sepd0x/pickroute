@@ -85,16 +85,17 @@ public partial class MainWindow
 
     /// <summary>
     /// What a notification's "Settings > ..." points at, if it is one of the app's own groups or settings (Windows' Settings and the
-    /// phone's are left alone: "Privacy &amp; security" is not Privacy). The longest name that fits wins; null when none.
+    /// phone's are left alone: "Privacy &amp; security" is not Privacy). A page's own group is written "Connection > Page settings >
+    /// Protection" (or "Page settings > Protection" on the page): that counts too. The longest name that fits wins; null when none.
     /// </summary>
     public static string SettingsLinkIn(string english, IEnumerable<string> names)
     {
         if (string.IsNullOrEmpty(english)) return null;
         string best = null;
-        for (var at = english.IndexOf("Settings > ", StringComparison.Ordinal); at >= 0; at = english.IndexOf("Settings > ", at + 1, StringComparison.Ordinal))
+        foreach (var (at, mark) in SettingsMarks(english))
         {
             if (at > 0 && english[..at].TrimEnd().EndsWith("Windows", StringComparison.Ordinal)) continue;
-            var rest = english[(at + "Settings > ".Length)..];
+            var rest = english[(at + mark.Length)..];
             foreach (var n in names)
             {
                 if (string.IsNullOrEmpty(n) || !rest.StartsWith(n, StringComparison.Ordinal)) continue;
@@ -106,6 +107,14 @@ public partial class MainWindow
             }
         }
         return best;
+    }
+
+    /// <summary>Where a path to the app's settings starts: "Settings > " and a page's "Page settings > ".</summary>
+    static IEnumerable<(int At, string Mark)> SettingsMarks(string english)
+    {
+        foreach (var mark in new[] { "Settings > ", "Page settings > " })
+            for (var at = english.IndexOf(mark, StringComparison.Ordinal); at >= 0; at = english.IndexOf(mark, at + 1, StringComparison.Ordinal))
+                yield return (at, mark);
     }
 
     /// <summary>Reads the Settings page once it is translated: each switch, button, list and box with its name and the words around it.</summary>
@@ -264,6 +273,7 @@ public partial class MainWindow
     /// <summary>Settings shows only these groups (by their English name), or every group again with null.</summary>
     void ShowOnlyGroups(string[] groups)
     {
+        // one section at a time: its title says what Settings is for (PageSettings_Loaded), not how many groups show
         foreach (var h in SetGroups.Children.OfType<HeaderedContentControl>())
             h.Visibility = GroupShown(Loc.En(h.Header as string), groups) ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -273,7 +283,7 @@ public partial class MainWindow
 
     /// <summary>The English names a notification can point at: the groups and every setting on the page.</summary>
     IEnumerable<string> SettingsNames() =>
-        AllSettingGroups().Select(h => Loc.En(h.Header as string)).Concat(SettingsSections.Select(s => s.Name)).Concat(SettingsIndex().Select(s => Loc.En(s.Title)));
+        AllSettingGroups().Select(h => Loc.En(h.Header as string)).Concat(SettingsSections.Select(s => s.Name)).Append("Modules").Concat(SettingsIndex().Select(s => Loc.En(s.Title)));
 
     /// <summary>A notification that says where in Settings something is gets Open Settings (unless it already has a button).</summary>
     void LinkToSettings(string text)

@@ -144,7 +144,7 @@ public partial class MainWindow : Window
         _checks.Add(_cFirewall = new CheckItem { Title = Loc.T("Windows Firewall"), Help = Loc.T("Must be on: it enforces the block.") });
         _checks.Add(_cDiff = new CheckItem { Title = Loc.T("Phone IP is not your home IP"), Help = Loc.T("If the phone is sharing your home Wi-Fi instead of mobile data, the IP would be the same.") });
         _checks.Add(_cPhoneData = new CheckItem { Title = Loc.T("Mobile data"), Help = Loc.T("With the phone's Wi-Fi on, tethering may carry your home network instead of mobile data. Read through ADB; without ADB, check it yourself.") });
-        _checks.Add(_cQuality = new CheckItem { Title = Loc.T("Connection quality"), Help = Loc.T("Ping, jitter and loss through the phone, measured every 30 s. Weak means lag in game: the app warns, and can drop Whole PC to Game only while it lasts (Settings > Mobile data).") });
+        _checks.Add(_cQuality = new CheckItem { Title = Loc.T("Connection quality"), Help = Loc.T("Ping, jitter and loss through the phone, measured every 30 s. Weak means lag in game: the app warns, and can drop Whole PC to Game only while it lasts (Page settings > Mobile data).") });
         _checks.Add(_cSteam = new CheckItem { Title = Loc.T("Steam through the phone"), Help = Loc.T("steam.exe talks to Valve through the phone, like CS2. If Steam is on another network or reconnects mid-game, the server kicks you with \"No Steam logon\".") });
         _checks.Add(_cPc = new CheckItem { Title = Loc.T("Other apps"), Help = Loc.T("Where the rest of the PC's traffic goes out (browser, Discord, downloads).") });
         _checks.Add(_cRegions = new CheckItem { Title = Loc.T("Matchmaking regions"), Chosen = true, Help = Loc.T("Regions you turned off on the Regions page stay blocked for CS2 matchmaking until you allow them again (Regions > Allow all). Turning protection off, closing the app and No phone mode don't change them.") });
@@ -215,7 +215,7 @@ public partial class MainWindow : Window
             if (_s.NoPhone) { }   // No phone mode says so itself (Guard.HomeMode)
             else if (!_protOn) Log.Info("Protection is off. Turn it on in Connection (or the tray icon) when you want to play through the phone.");
             else Log.Info(_justUpdated ? "Protection stays on after the update." : leftOn ? "CS2 is open with the block from the last run still on: protection stays on, so the match isn't moved to your home IP."
-                : "Protection turns on by itself (Settings > Protection > Turn on protection when the app starts).");
+                : "Protection turns on by itself (Connection > Page settings > Protection > Turn on protection when the app starts).");
             StartupDev();
             ImportStartupFile();
             WatchStreaming();   // OBS already open: usernames hidden before the list shows them

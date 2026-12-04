@@ -419,7 +419,8 @@ static class IdleConquistasTests
         check("Idle: fechar a Steam pela app para os jogos primeiro", sa.IndexOf("await StopBeforeClose();", StringComparison.Ordinal) is var i && i > 0 && i < sa.IndexOf("if (SteamClosedNow()) { await WhileClosed", StringComparison.Ordinal), "");
         var win = Src("Views", "MainWindow.Window.cs");
         check("Idle: fechar a app para os jogos", win.Contains("StopSteamGames();"), "");
-        check("Idle: desligado por defeito (sem página ainda)", !new SRT.Settings().SteamGamesPreview && Src("Views", "MainWindow.SteamGames.cs").Contains("_s?.SteamGamesPreview != true"), "");
+        check("Idle: desligado por defeito, também para quem já tem definições (a parte Idle e Achievements)", !new SRT.Settings().PartSteamGames && !SRT.Core.Parts.All.SteamGames
+            && Src("Views", "MainWindow.SteamGames.cs").Contains("_s?.PartSteamGames != true"), "");
         check("Idle: nada no helper nem no gestor volta a tentar sozinho", !Src("Core", "Steam", "Local", "SteamGames.cs").Contains("retry", StringComparison.OrdinalIgnoreCase)
             && !Src("Core", "Steam", "Local", "HelperConnection.cs").Contains("retry", StringComparison.OrdinalIgnoreCase), "");
     }
@@ -577,6 +578,10 @@ static class IdleConquistasTests
             using var games = new SteamGames(launcher, fake: "new");
             var r = await games.StartIdle(440, false);
             check("Processos: um jogo na janela de reembolso pede o sim antes do idle", r.Result == StartResult.NeedsRefundOk && games.Get(440)!.State == GameRunState.Stopped, $"{r.Result} {r.Why}");
+            // a página Idle diz há quantos dias foi comprado (Needs your OK)
+            var comprado = games.Get(440)!.Purchased;
+            check("Processos: o jogo guarda quando foi comprado, e a página diz há 2 dias", comprado > 0 && SRT.MainWindow.IdleBought(comprado, DateTime.UtcNow) == "Bought 2 days ago:",
+                $"{comprado} {SRT.MainWindow.IdleBought(comprado, DateTime.UtcNow)}");
             var ok = await games.StartIdle(440, false, refundOk: true);
             check("Processos: com o sim o idle começa", ok.Result == StartResult.Started, $"{ok.Result} {ok.Why}");
             await games.StopAll("fim");

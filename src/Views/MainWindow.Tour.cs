@@ -89,11 +89,17 @@ public partial class MainWindow
 
     static bool IsNav(FrameworkElement e) => e is RadioButton;
 
-    /// <summary>The control a stop points at, as it is on screen now: a hidden Change IP falls back to Status.</summary>
+    /// <summary>
+    /// The control a stop points at, as it is on screen now: a page inside a closed group of the sidebar points at its group's
+    /// title or tile (not at Status, far from the sidebar); a hidden Change IP falls back to Status.
+    /// </summary>
     FrameworkElement TourTarget(int i)
     {
         var t = FindName(Texts.Tour[i].Target) as FrameworkElement;
-        return t is { IsVisible: true } ? t : Hero;
+        if (t is { IsVisible: true }) return t;
+        if (t is RadioButton r && _navId.TryGetValue(r, out var id) && PageRegistry.Find(id) is { } p
+            && _navGroups.TryGetValue(p.Group, out var g) && g.Head.IsVisible) return g.Head;
+        return Hero;
     }
 
     void PlaceTour()

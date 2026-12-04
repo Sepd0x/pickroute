@@ -42,6 +42,10 @@ public partial class MainWindow
         }
         if (id == "Log") UpdateDiagInfo();
         if (id == "Configs") ShowConfigs();
+        if (id == "Crosshairs") ShowCrosshairs();
+        if (id == "Idle") ShowIdlePage();
+        if (id == "NetworkTest") ShowNetworkTest();
+        if (id == "Achievements") ShowAchievementsPage();
         if (id == "Settings") { ShowLaunchOptions(); ShowAbout(); }
         if (id == "Regions") ShowRegionsPitch();
     }
@@ -231,9 +235,9 @@ public partial class MainWindow
     /// <param name="cs2Open">R2 (1.1.2): CS2 is open, so its way through the phone stays open after the app closes (<see cref="Cs2KeepWarning"/>).</param>
     public static string CloseKeepText(string blocked, bool protectOnStart, bool cs2Open = false) =>
         Loc.F("{0} stay blocked after you close the app, through the phone too, because nothing watches the phone's connection while the app is closed. They can connect again when you open the app {1}", blocked,
-            protectOnStart ? Loc.T("(it starts with protection on: Settings > Protection).") : Loc.T("(it starts with protection off, unless CS2 is still open)."))
+            protectOnStart ? Loc.T("(it starts with protection on: Connection > Page settings > Protection).") : Loc.T("(it starts with protection off, unless CS2 is still open)."))
         + (cs2Open ? "\n\n" + Cs2KeepWarning : "")
-        + "\n\n" + Loc.T("The app remembers your answer. To change it: Settings > Protection > Turn off protection when closing the app.");
+        + "\n\n" + Loc.T("The app remembers your answer. To change it: Connection > Page settings > Protection > Turn off protection when closing the app.");
 
     /// <summary>
     /// R2 (1.1.2): closing with protection kept while CS2 is open leaves CS2's way through the phone open (a match must not be cut), and
@@ -300,13 +304,21 @@ public partial class MainWindow
         FitSideNav();
     }
 
+    /// <summary>The rows of the sidebar that take room: its children that aren't Collapsed.</summary>
+    public static int ShownIn(System.Windows.Controls.Panel p) => p.Children.OfType<UIElement>().Count(c => c.Visibility != Visibility.Collapsed);
+
     void FitSideNav()
     {
         if (SideBar.ActualHeight <= 0) return;
         // the list's rows are 30 px and scroll when they don't fit; the tiles are 54 px (NavTileRow), shorter when the window is
         var tiles = _navId.Keys.Where(n => n.Visibility == Visibility.Visible && n.Style == FindResource("Nav")).ToList();
-        var others = SideNavTop.Children.Count + SideNavBottom.Children.Count - tiles.Count;
-        var (row, gap) = _listNow ? (30, 16) : NavFit(SideBar.ActualHeight, UpdateBtnRoom(), tiles.Count + others);
+        // only what shows: the pages inside a closed group are there (Collapsed) but take no room, and counting them made the
+        // tiles 49 px at 1240 x 800 instead of 54
+        var others = ShownIn(SideNavTop) + ShownIn(SideNavBottom) - tiles.Count;
+        // the line under Pinned is 17 px, not a row: its room comes off the height like the Update button's
+        var rule = SideNavTop.Children.OfType<Border>().Any(b => b.Tag as string == PinnedRuleTag) ? 1 + 2 * PinnedRuleGap : 0;
+        if (rule > 0) others--;
+        var (row, gap) = _listNow ? (30, 16) : NavFit(SideBar.ActualHeight, UpdateBtnRoom() + rule, tiles.Count + others);
         if (!_listNow) row = Math.Min(row, NavTileRow);
         foreach (var nav in tiles) nav.Height = row;
         foreach (var t in SideNavTop.Children.OfType<System.Windows.Controls.Primitives.ToggleButton>().Where(t => !_listNow)) t.Height = row;

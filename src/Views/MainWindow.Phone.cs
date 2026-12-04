@@ -875,7 +875,7 @@ public partial class MainWindow
 
     /// <summary>The carrier kept the same IP. Airplane mode is suggested only where it would be new: not already the method, never on the hotspot.</summary>
     public static string SameIpToast(bool airplane, bool hotspot) =>
-        Loc.T("The carrier kept giving the same IP.") + " " + (airplane || hotspot ? Loc.T("Wait a few minutes and try again.") : Loc.T("Try Airplane mode in Settings > Change IP > Method, or wait a few minutes."));
+        Loc.T("The carrier kept giving the same IP.") + " " + (airplane || hotspot ? Loc.T("Wait a few minutes and try again.") : Loc.T("Try Airplane mode in Connection > Page settings > Change IP > Method, or wait a few minutes."));
 
     /// <summary>Cycles the phone's data until the carrier gives a new IP. True if the IP really changed (and isn't the home IP).</summary>
     async Task<bool> ChangeIp(bool confirm)

@@ -318,7 +318,7 @@ public partial class MainWindow
         if (egress?.LocalIp == null)
         {
             if (!quiet) Toast(OnHome ? Loc.T("No connection to ask the servers through.")
-                : !_protOn ? Loc.T("Protection is off: the servers aren't asked over your home network. Turn it on to see players and ping (or Settings > Use the app with protection off).")
+                : !_protOn ? Loc.T("Protection is off: the servers aren't asked over your home network. Turn it on to see players and ping (or Page settings > Use the app with protection off).")
                 : NoLinkWhy(_last) + Loc.T(" Servers aren't asked over your home network."), false);
             // Nothing is asked now: the last answers would read as live
             foreach (var srv in _servers) ClearLive(srv);

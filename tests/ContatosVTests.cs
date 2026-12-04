@@ -95,12 +95,13 @@ static class ContatosVTests
         check("What the app contacts: docs/TELEMETRY.md tem a mesma lista, cada endereço e cada linha", listed.All(h => sec.Contains($"`{h}`")) && Contacts.All.All(c => sec.Contains(c.What.TrimEnd('.')))
             && Regex.Matches(sec, @"^\| (?!Service|---)", RegexOptions.Multiline).Count == Contacts.All.Length, "");
         check("What the app contacts: a procura contada (/v1/latest) está lá", Contacts.All.Any(c => c.Hosts.Contains("stats.cs2ipchanger.workers.dev") && c.What.Contains("update check")), "");
-        var tudo = new Contacts.State(true, true, true, true, true, true);
+        var tudo = new Contacts.State(true, true, true, true, true, true, SteamGames: true);
         var nada = new Contacts.State(false, false, false, false, false, false);
         var on = MainWindow.ContactLines(tudo).ToList();
         var off = MainWindow.ContactLines(nada).ToList();
         check("What the app contacts: diz ligado ou desligado com as definições de agora", on.Count == Contacts.All.Length && on.All(l => l.On == "On now")
-            && off.Count(l => l.On == "On now") == 3 && off.Where(l => l.On == "On now").All(l => l.Name is "Steam" or "Valve's relays" || l.What.StartsWith("Feature ideas", StringComparison.Ordinal)), string.Join("; ", off.Select(l => l.Name + "=" + l.On)));
+            && off.Count(l => l.On == "On now") == 4 && off.Where(l => l.On == "On now").All(l => l.Name is "Steam" or "Valve's relays" || l.What.StartsWith("Feature ideas", StringComparison.Ordinal)
+                || l.What.StartsWith("The test under load", StringComparison.Ordinal)), string.Join("; ", off.Select(l => l.Name + "=" + l.On)));
         check("What the app contacts: sem o telemóvel, os sites do IP, o ipwho.is e o Google ficam desligados", MainWindow.ContactLines(tudo with { Phone = false })
             .Where(l => l.Hosts.Contains("ipify") || l.Hosts.Contains("ipwho.is") || l.Hosts.Contains("dl.google.com")).All(l => l.On == "Off now"), "");
         var privacy = xaml[xaml.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal)..xaml.IndexOf("Header=\"Pages\"", StringComparison.Ordinal)];

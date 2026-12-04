@@ -182,6 +182,8 @@ public partial class App : Application
             left = new Guard().RestoreAll(servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: false).GetAwaiter().GetResult();
         }
         catch (Exception ex) { left = ex.Message; }
+        // The Network test's runs go too: the way out leaves no record of which connection was used when
+        NetworkHistory.Forget(Paths.File(NetworkHistory.FileName));
         // Start with Windows goes too: --restore is the way out, the task would start the app (and its rules) again at sign-in.
         // Off the UI thread: Proc.Run's awaits would come back to this thread, which is blocked waiting here.
         // Said on its own: "restart the PC to clear routes" is no help for a task.

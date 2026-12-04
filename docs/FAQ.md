@@ -40,7 +40,7 @@ It runs as admin, changes network settings and isn't code-signed, which is what 
 Yes. Settings > General: the X can hide the window next to the clock, and the copy installed in `C:\Program Files\Pickroute` can start with Windows, in the notification area, without a UAC prompt each time. Both are off until you turn them on.
 
 **How much mobile data does it use?**<br>
-CS2 itself uses little next to a download, but Steam's downloads also go through the phone while it's connected. The Phone box on the Connection page counts what went through the phone this session and this month, and Settings > Mobile data warns you at a limit you pick.
+CS2 itself uses little next to a download, but Steam's downloads also go through the phone while it's connected. The Phone box on the Connection page counts what went through the phone this session and this month, and Connection > Page settings > Mobile data warns you at a limit you pick.
 
 ## Bans
 

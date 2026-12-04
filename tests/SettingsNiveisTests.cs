@@ -28,7 +28,8 @@ static class SettingsNiveisTests
 
         check("Settings em níveis: a app tem 8 secções, pela ordem aprovada",
             MainWindow.SettingsSections.Select(s => s.Name).SequenceEqual(new[] { "General", "Appearance", "Quick actions and keys", "Steam and CS2", "Privacy", "Updates", "Maintenance", "About" }), "");
-        var placed = MainWindow.SettingsSections.SelectMany(s => s.Groups).Concat(MainWindow.ModuleGroups).Concat(MainWindow.PageSettingsGroups.Values.SelectMany(g => g)).ToList();
+        // the page panel is one place: a group shown on two pages (Protection on Connection and Servers) lives in it once
+        var placed = MainWindow.SettingsSections.SelectMany(s => s.Groups).Concat(MainWindow.ModuleGroups).Concat(MainWindow.PageSettingsGroups.Values.SelectMany(g => g).Distinct()).ToList();
         check("Settings em níveis: cada grupo do Settings tem um sítio só (uma secção, os módulos ou o painel de uma página)",
             groups.Count >= 16 && groups.All(g => placed.Count(p => p == g) == 1) && placed.All(groups.Contains), string.Join(", ", groups.Where(g => placed.Count(p => p == g) != 1)));
         check("Settings em níveis: nenhuma opção de hoje desapareceu, e cada uma existe uma só vez",
@@ -55,7 +56,7 @@ static class SettingsNiveisTests
         // the page level: the panel on the page
         check("Page settings: a Connection tem o que passa pelo telemóvel, a proteção e o Change IP; Servers as Player flags; Accounts a vista",
             MainWindow.PageSettingsGroups["net"].SequenceEqual(new[] { "Protection", "Mobile data", "Change IP" })
-            && MainWindow.PageSettingsGroups["servers"].SequenceEqual(new[] { "Player flags" }) && MainWindow.PageSettingsGroups["accounts"].SequenceEqual(new[] { "View" })
+            && MainWindow.PageSettingsGroups["servers"].SequenceEqual(new[] { "Protection", "Player flags" }) && MainWindow.PageSettingsGroups["accounts"].SequenceEqual(new[] { "View" })
             && MainWindow.PageOfGroup("Protection") == "net" && MainWindow.PageOfGroup("General") == null, "");
         check("Page settings: as definições da app que mexem na página ficam como links no painel (Configs e Profiles abrem o Settings)",
             MainWindow.PageSettingsAlso["accounts"].SequenceEqual(new[] { "Quick actions and keys", "Steam and CS2", "Privacy" })
@@ -111,6 +112,30 @@ static class SettingsNiveisTests
             MainWindow.AccViewOf(0) == null && MainWindow.AccViewOf(1) == "rows" && MainWindow.AccViewOf(2) == "cards"
             && Enumerable.Range(0, 3).All(i => MainWindow.AccViewIndex(MainWindow.AccViewOf(i)) == i)
             && MainWindow.ShowRows(3, MainWindow.AccViewOf(1)) && !MainWindow.ShowRows(30, MainWindow.AccViewOf(2)), "");
+
+        // Texts that pointed at the old place: a page's own group is "Connection > Page settings > X" (or "Page settings > X" on
+        // the page itself), the pages on and off are "Settings > Modules"
+        var langs = new[] { "pt-BR", "es", "ru", "tr" }.ToDictionary(c => c, c => System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(Src("Lang", c + ".json")));
+        var old = new Regex("Settings > (Protection|Mobile data|Change IP|Player flags|Pages|Use the app with protection off)");
+        var code = string.Join("\n", Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src"), "*.*", SearchOption.AllDirectories)
+            .Where(f => (f.EndsWith(".cs") || f.EndsWith(".xaml")) && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") && !f.Contains("Privado"))
+            .Select(f => string.Join("\n", File.ReadAllLines(f).Where(l => !l.TrimStart().StartsWith("//") && !l.TrimStart().StartsWith("///") && !l.TrimStart().StartsWith("<!--")))));
+        var stale = langs["pt-BR"].Keys.Where(k => old.IsMatch(k)).Concat(old.Matches(code).Select(m => m.Value)).Distinct().ToList();
+        check("Textos: nenhum texto aponta para um grupo de página no Settings (Protection, Mobile data, Change IP, Player flags, Pages)",
+            stale.Count == 0, string.Join(" | ", stale));
+        var moved = langs["pt-BR"].Keys.Where(k => k.Contains("Page settings > ")).ToList();
+        check("Textos: os que apontam para o Page settings dizem-no nas 4 línguas (Configurações da página, Configuración de la página, ...)",
+            moved.Count >= 10 && moved.All(k => langs["pt-BR"][k].Contains("Configurações da página > ") && langs["es"][k].Contains("Configuración de la página > ")
+                && langs["ru"][k].Contains("Настройки страницы > ") && langs["tr"][k].Contains("Sayfa ayarları > ")),
+            string.Join(" | ", moved.Where(k => !langs["pt-BR"][k].Contains("Configurações da página > "))));
+        var names = new[] { "Protection", "Mobile data", "Change IP", "Turn off protection when closing the app", "Use the app with protection off", "Modules", "Privacy" };
+        check("Textos: o Open Settings de um aviso abre o sítio novo (Connection > Page settings > X, Page settings > X, Settings > Modules)",
+            MainWindow.SettingsLinkIn("To change it: Connection > Page settings > Protection > Turn off protection when closing the app.", names) == "Protection"
+            && MainWindow.SettingsLinkIn("(Connection > Page settings > Mobile data).", names) == "Mobile data"
+            && MainWindow.SettingsLinkIn("Turn it on (or Page settings > Use the app with protection off).", names) == "Use the app with protection off"
+            && MainWindow.SettingsLinkIn("Idle and Achievements are off in Settings > Modules.", names) == "Modules"
+            && MainWindow.SettingsLinkIn("Open Windows Settings > Privacy & security.", names) == null, "");
     }
 
     // the body of a group, from its header to the next group

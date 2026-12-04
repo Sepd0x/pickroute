@@ -1427,6 +1427,102 @@
         <Setter Property="Padding" Value="12"/>
     </Style>
 
+    <!-- ============================================================ The parts the module pages share (docs/DESIGN.md > The page)
+         Zone: a part of a page's list, its title (14 px Display SemiBold), how many (11.5 px mono Faint, 8 px after it), its words on
+         the right and a Line under it; 28 px, 20 over it. ErrorBlock: the one error of a page (a red mark, the title in Bad, what it
+         means, the main button, a word, Copy details on the right), Field with Bad at 35 % round it, rounded 8. EmptyCentre: an empty
+         page, centred, its sentence, its line and its way in; EmptyOpts and EmptyOpt the list of other ways in under it. Ask and
+         AskDanger: a question asked on the page itself, the danger one with Bad at 50 % round it -->
+    <SolidColorBrush x:Key="BadLine" Color="#59EF6461"/>
+    <SolidColorBrush x:Key="BadAskLine" Color="#80EF6461"/>
+    <Style x:Key="Zone" TargetType="Border">
+        <Setter Property="MinHeight" Value="28"/>
+        <Setter Property="Margin" Value="0,20,0,0"/>
+        <Setter Property="Padding" Value="0,0,0,6"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    </Style>
+    <Style x:Key="ZoneTitle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="ZoneCount" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+        <Setter Property="FontSize" Value="11.5"/>
+        <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+        <Setter Property="Margin" Value="8,0,0,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="ErrorBlock" TargetType="Border">
+        <Setter Property="Margin" Value="0,16,0,0"/>
+        <Setter Property="Padding" Value="16,14"/>
+        <Setter Property="Background" Value="{StaticResource Field}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BadLine}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="8"/>
+    </Style>
+    <Style x:Key="ErrorTitle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource Bad}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="ErrorText" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="Margin" Value="0,3,0,12"/>
+    </Style>
+    <Style x:Key="EmptyCentre" TargetType="StackPanel">
+        <Setter Property="MaxWidth" Value="520"/>
+        <Setter Property="Margin" Value="0,110,0,0"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="EmptyTitle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+        <Setter Property="TextAlignment" Value="Center"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="EmptyText" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+        <Setter Property="TextAlignment" Value="Center"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="Margin" Value="0,6,0,16"/>
+        <Setter Property="LineHeight" Value="18.85"/>
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
+    </Style>
+    <Style x:Key="EmptyOpts" TargetType="Border">
+        <Setter Property="Margin" Value="0,22,0,0"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+        <Setter Property="BorderThickness" Value="0,1,0,0"/>
+    </Style>
+    <Style x:Key="EmptyOpt" TargetType="Border">
+        <Setter Property="Padding" Value="0,10"/>
+        <Setter Property="BorderBrush" Value="{StaticResource LineSoft}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        <Setter Property="TextElement.FontSize" Value="12.5"/>
+        <Setter Property="TextElement.Foreground" Value="{StaticResource Muted}"/>
+    </Style>
+    <Style x:Key="Ask" TargetType="Border">
+        <Setter Property="Padding" Value="12,10"/>
+        <Setter Property="Background" Value="{StaticResource Field}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource LineStrong}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="TextElement.FontSize" Value="12.5"/>
+    </Style>
+    <Style x:Key="AskDanger" TargetType="Border" BasedOn="{StaticResource Ask}">
+        <Setter Property="BorderBrush" Value="{StaticResource BadAskLine}"/>
+    </Style>
+
     <!-- ============================================================ Lists -->
     <Style x:Key="RowItem" TargetType="ListBoxItem">
         <Setter Property="Foreground" Value="{StaticResource Text}"/>

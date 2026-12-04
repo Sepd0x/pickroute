@@ -63,7 +63,13 @@ public sealed class AchievementHistory
 
     public IReadOnlyList<HistoryEntry> For(uint appId) { lock (Entries) return Entries.Where(e => e.AppId == appId).ToList(); }
 
-    public static AchievementHistory Load(string path) => Store.Load(path, () => new AchievementHistory()) ?? new AchievementHistory();
+    /// <summary>The history from the file. A file written by hand or by another version can say "Entries": null or "Changes": null: those are empty lists here.</summary>
+    public static AchievementHistory Load(string path)
+    {
+        var h = Store.FillLists(Store.Load(path, () => new AchievementHistory()) ?? new AchievementHistory());
+        foreach (var e in h.Entries) Store.FillLists(e);
+        return h;
+    }
 
     public void Save(string path) { lock (Entries) Store.Save(path, this); }
 }

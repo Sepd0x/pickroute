@@ -97,7 +97,7 @@ public partial class MainWindow
         if (f == null)
         {
             f = NewFlag(p.Name);
-            f.Label = Loc.T("Followed");   // the chip and Settings > Player flags show it as it is saved
+            f.Label = Loc.T("Followed");   // the chip and Servers > Page settings > Player flags show it as it is saved
             f.Color = PlayerFlag.Colors[3];
         }
         SetFollow(f, !f.Follow);

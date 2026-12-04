@@ -14,7 +14,7 @@ static class PageRegistryTests
             && xaml.Contains("<StackPanel x:Name=\"SideNavTop\"") && xaml.Contains("<StackPanel x:Name=\"SideNavBottom\""), "");
 
         var ids = PageRegistry.All.Select(p => p.Id).ToList();
-        check("Registo: as 8 páginas da app", ids.OrderBy(x => x).SequenceEqual(new[] { "Accounts", "Configs", "Connection", "Log", "Profiles", "Regions", "Servers", "Settings" }), string.Join(",", ids));
+        check("Registo: as 12 páginas da app", ids.OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(new[] { "Accounts", "Achievements", "Configs", "Connection", "Crosshairs", "Idle", "Log", "NetworkTest", "Profiles", "Regions", "Servers", "Settings" }), string.Join(",", ids));
         check("Registo: os grupos", PageRegistry.Find("Connection").Group == NavGroup.Network && PageRegistry.Find("Servers").Group == NavGroup.Network
             && PageRegistry.Find("Regions").Group == NavGroup.Network && PageRegistry.Find("Accounts").Group == NavGroup.Steam && PageRegistry.Find("Profiles").Group == NavGroup.Steam
             && PageRegistry.Find("Configs").Group == NavGroup.CS2 && PageRegistry.Find("Log").Group == NavGroup.Bottom && PageRegistry.Find("Settings").Group == NavGroup.Bottom, "");
@@ -25,8 +25,8 @@ static class PageRegistryTests
             new[] { "NavNet", "NavServers", "NavRegions", "NavAccounts", "NavConfigs", "NavProfiles", "NavLog", "NavSettings" }.All(a => PageRegistry.All.Any(p => p.AutomationId == a)), "");
         check("Registo: os nomes das páginas da app nas 4 línguas", new[] { "pt-BR", "es", "ru", "tr" }.All(c => Loc.Load(c) is var t
             && PageRegistry.All.All(p => t.ContainsKey(p.Name)) && new[] { NavGroup.Network, NavGroup.Steam, NavGroup.CS2, NavGroup.Automation }.All(g => t.ContainsKey(PageRegistry.GroupLook(g).Name))), "");
-        check("Registo: por ordem de grupo, o pé no fim", PageRegistry.Shown(_ => true).Select(p => p.Id).SequenceEqual(new[] { "Connection", "Servers", "Regions", "Accounts", "Profiles", "Configs", "Log", "Settings" }), "");
-        check("Registo: fixadas de origem Connection, Regions e Servers", PageRegistry.DefaultPinned.SequenceEqual(new[] { "Connection", "Regions", "Servers" }), "");
+        check("Registo: por ordem de grupo, o pé no fim", PageRegistry.Shown(_ => true).Select(p => p.Id).SequenceEqual(new[] { "Connection", "Servers", "Regions", "NetworkTest", "Accounts", "Profiles", "Idle", "Achievements", "Configs", "Crosshairs", "Log", "Settings" }), "");
+        check("Registo: fixadas de origem Connection, Regions e Accounts", PageRegistry.DefaultPinned.SequenceEqual(new[] { "Connection", "Regions", "Accounts" }), "");
 
         // Um módulo de fora: ícone de um carácter da gama privada, nome até 24 letras, nunca no pé; o texto vem já na língua
         var mod = new PageEntry("example.weekly-drop", "Weekly drop", "", NavGroup.Steam, 5, "Cards this week", "example.weekly-drop");
@@ -42,7 +42,7 @@ static class PageRegistryTests
         {
             PageRegistry.Add(mod);
             var added = PageRegistry.Shown(_ => true).Select(p => p.Id).ToList();
-            check("Registo: o módulo entra no seu grupo, a seguir às páginas da app", added.IndexOf("example.weekly-drop") == added.IndexOf("Profiles") + 1 && changed == 1, string.Join(",", added));
+            check("Registo: o módulo entra no seu grupo, a seguir às páginas da app", added.IndexOf("example.weekly-drop") == added.IndexOf("Achievements") + 1 && changed == 1, string.Join(",", added));
             var pinned = new[] { "Connection", "example.weekly-drop", "gone.module", "Log" };
             check("Registo: a fixada de um módulo aparece enquanto ele está ligado", PageRegistry.PinnedShown(pinned, _ => true).Select(p => p.Id).SequenceEqual(new[] { "Connection", "example.weekly-drop" }), "");
             PageRegistry.Remove("example.weekly-drop");

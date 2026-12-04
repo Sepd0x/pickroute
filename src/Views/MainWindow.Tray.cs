@@ -360,7 +360,7 @@ public partial class MainWindow
             {
                 _s.DataWarnedMonth = _s.DataMonth;
                 SaveSettings();
-                Toast(Loc.F("{0} of mobile data used through the phone this month: your warning is at {1} GB (Settings > Mobile data).", DataMeter.Text(_s.DataMonthBytes), _s.DataWarnGb.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)), Tone.Warn);
+                Toast(Loc.F("{0} of mobile data used through the phone this month: your warning is at {1} GB (Connection > Page settings > Mobile data).", DataMeter.Text(_s.DataMonthBytes), _s.DataWarnGb.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)), Tone.Warn);
             }
             if ((now - _dataSaved).TotalMinutes >= 2) { _dataSaved = now; SaveSettings(); }
         }
@@ -445,6 +445,7 @@ public partial class MainWindow
             return;
         }
         finally { if (got) _regionGate.Release(); }
+        _ntHistory = null;   // its file is gone: a window that stays open must not write the old runs back
         Log.Info(Uninstall.LogLine(o));
         HideProgress();
         var (title, text, problem) = Uninstall.Result(o, Paths.Data);

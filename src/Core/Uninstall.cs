@@ -104,6 +104,8 @@ public static class Uninstall
         return await System.Threading.Tasks.Task.Run(() =>
         {
             Adb.StopServer();
+            // The Network test's runs go in both choices (and when the network stays): they say which connection was used when
+            NetworkHistory.Forget(Paths.File(NetworkHistory.FileName));
             // The network wasn't fully restored: the app, its Installed apps entry and SRT_Dados stay, so it can be opened (which takes
             // its rules off at the start) or --restore run, and --restore still finds the servers and owned.json
             if (KeepsApp(network)) return new Outcome(network, task, null, new Files(false, false, false, new Leftovers()), true, everything);
