@@ -396,6 +396,7 @@ public static class PhoneSetup
         var away = HotspotAway(s);
         // On the hotspot the ADB rows are only for Change IP: they wait, and say so once nothing else is left
         var onlyChangeIp = (s.Hotspot || asked) && !plugged;
+        var cableFirst = Loc.T(s.SeenBefore ? Texts.PhoneDropped : Texts.CableTodo);
         var list = new List<SetupItem>
         {
             // On the hotspot (picked, or being joined) the phone tool is only for Change IP: it waits instead of being the step
@@ -413,11 +414,11 @@ public static class PhoneSetup
             // The same while the hotspot is being joined (that case had a sentence of its own that was never on screen: a row
             // that isn't the step to do only shows its title)
             : s.Hotspot || asked ? new(PhoneStep.NoUsb, Loc.T("USB cable"), StepState.Waiting, Loc.T("You use the hotspot: the cable is only needed for Change IP."), null)
-            // Seen before and gone with the cable still in (after a call, say): what brings it back, in order, not the first-time cable step
-            : s.SeenBefore ? new(PhoneStep.NoUsb, Loc.T("USB cable"), StepState.Todo, Loc.T(Texts.PhoneDropped), null)
-            // The hotspot from the first second, as a quiet button (the cable stays the main way: Change IP needs it)
-            : s.PcWifi ? new(PhoneStep.NoUsb, Loc.T("USB cable"), StepState.Todo, Loc.T(Texts.CableTodo) + "\n" + Loc.T(Texts.CableHotspot), Loc.T(Texts.HotspotUse), true)
-            : new(PhoneStep.NoUsb, Loc.T("USB cable"), StepState.Todo, Loc.T(Texts.CableTodo) + "\n" + Loc.T(Texts.CableNoWifi), null),
+            // The hotspot from the first second, as a quiet button (the cable stays the main way: Change IP needs it). Seen before and
+            // gone with the cable still in (after a call, say), the first lines are what brings it back, in order; the hotspot line, its
+            // button and the live line (LiveDetail) stay under them
+            : s.PcWifi ? new(PhoneStep.NoUsb, Loc.T("USB cable"), StepState.Todo, cableFirst + "\n" + Loc.T(Texts.CableHotspot), Loc.T(Texts.HotspotUse), true)
+            : new(PhoneStep.NoUsb, Loc.T("USB cable"), StepState.Todo, cableFirst + "\n" + Loc.T(Texts.CableNoWifi), null),
 
             inAdb ? new(PhoneStep.NoUsbDebugging, Loc.T("USB debugging"), StepState.Ok, Loc.T("On"), null)
             : onlyChangeIp ? new(PhoneStep.NoUsbDebugging, Loc.T("USB debugging"), StepState.Waiting, Loc.T(Texts.HotspotOnlyChangeIp), null)
@@ -551,7 +552,7 @@ public static class PhoneSetup
         if (item?.State != StepState.Todo) return item?.Detail;
         return item.Step switch
         {
-            PhoneStep.NoUsb when item.Detail.StartsWith(Loc.T(Texts.CableTodo), StringComparison.Ordinal) =>
+            PhoneStep.NoUsb when item.Detail.StartsWith(Loc.T(Texts.CableTodo), StringComparison.Ordinal) || item.Detail.StartsWith(Loc.T(Texts.PhoneDropped), StringComparison.Ordinal) =>
                 item.Detail + "\n" + Texts.CableLive(seconds) + (seconds >= Texts.CableHelpAfterSeconds ? "\n" + Loc.T(Texts.CableStillNothing) : ""),
             PhoneStep.NoUsbDebugging when seconds >= 45 => item.Detail + "\n" + Loc.T(Texts.DebugStillRed),
             PhoneStep.Unauthorized when seconds >= Texts.AllowHelpAfterSeconds => item.Detail + "\n" + Loc.T(Texts.AllowNoQuestion),

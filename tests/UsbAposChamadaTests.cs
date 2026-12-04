@@ -116,7 +116,15 @@ static class UsbAposChamadaTests
         var dropped = new PhoneSetupState { AdbTool = true, AdbState = "none", SeenBefore = true };
         var steps = PhoneSetup.Steps(dropped);
         var now = PhoneSetup.Current(steps);
-        check("Phone setup: o telemóvel visto antes e fora do USB mostra os passos para o trazer de volta", now?.Step == PhoneStep.NoUsb && now.Detail == Loc.T(Texts.PhoneDropped), now?.Detail ?? "null");
+        check("Phone setup: o telemóvel visto antes e fora do USB mostra primeiro os passos para o trazer de volta", now?.Step == PhoneStep.NoUsb && now.Detail.StartsWith(Loc.T(Texts.PhoneDropped), StringComparison.Ordinal), now?.Detail ?? "null");
+        // Nada do que já existia sai: o botão Use the hotspot e a sua linha, e a linha viva por baixo dos 4 passos
+        check("Phone setup: depois de uma queda o botão Use the hotspot e a sua linha ficam por baixo dos passos",
+            now?.Action == Loc.T(Texts.HotspotUse) && now.Quiet && now.Detail == Loc.T(Texts.PhoneDropped) + "\n" + Loc.T(Texts.CableHotspot), now?.Action ?? "null");
+        var live = PhoneSetup.LiveDetail(now, 25);
+        check("Phone setup: depois de uma queda a linha viva continua (a app continua à procura) e o que tentar a seguir",
+            live.StartsWith(now!.Detail, StringComparison.Ordinal) && live.Contains(Texts.CableLive(25)) && live.EndsWith(Loc.T(Texts.CableStillNothing), StringComparison.Ordinal), live);
+        var noWifi = PhoneSetup.Current(PhoneSetup.Steps(dropped with { PcWifi = false }));
+        check("Phone setup: sem Wi-Fi no PC, os passos e a linha de sem Wi-Fi, como antes", noWifi?.Detail == Loc.T(Texts.PhoneDropped) + "\n" + Loc.T(Texts.CableNoWifi) && noWifi.Action == null);
         check("Phone setup: os passos vão do mais rápido ao reinício do telemóvel", Texts.PhoneDropped.Contains("1. Unplug") && Texts.PhoneDropped.Contains("USB tethering")
             && Texts.PhoneDropped.Contains("USB debugging off and on") && Texts.PhoneDropped.Contains("4. Still nothing? Restart the phone."));
         var first = PhoneSetup.Current(PhoneSetup.Steps(dropped with { SeenBefore = false }));
