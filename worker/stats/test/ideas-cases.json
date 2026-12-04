@@ -1,0 +1,25 @@
+{
+  "_": "Feature ideas: what the cleaning does to a text. The Worker (src/ideas.js cleanIdea, test/ideas.test.mjs) and the app (src/Core/Ideas.cs Clean, tests/IdeasTests.cs) must give the same answer for each. why: null (kept), short or long.",
+  "cases": [
+    { "in": "Add a dark mode for the Regions page", "out": "Add a dark mode for the Regions page", "why": null },
+    { "in": "Join my discord https://discord.gg/abc for more", "out": "Join my discord [link] for more", "why": null },
+    { "in": "mail me at someone@example.com please, ok", "out": "mail me at [e-mail] please, ok", "why": null },
+    { "in": "my server 203.0.113.5:27015 lags a lot", "out": "my server [IP] lags a lot", "why": null },
+    { "in": "ipv6 2001:db8::1 should work too", "out": "ipv6 [IP] should work too", "why": null },
+    { "in": "the match at 10:20:30 was fine yes", "out": "the match at 10:20:30 was fine yes", "why": null },
+    { "in": "visit example.com/page now please", "out": "visit [link] now please", "why": null },
+    { "in": "www.example.org is a cool site", "out": "[link] is a cool site", "why": null },
+    { "in": "my steam 76561197960265728 add me", "out": "my steam [number] add me", "why": null },
+    { "in": "call +44 20 7946 0000 ok thanks", "out": "call [number] ok thanks", "why": null },
+    { "in": "1.1.0 crashes when I open Regions", "out": "1.1.0 crashes when I open Regions", "why": null },
+    { "in": "Node.js style config export", "out": "Node.js style config export", "why": null },
+    { "in": "Hide\u200Bthe\u202Eflag button on Servers", "out": "Hide the flag button on Servers", "why": null },
+    { "in": "Too   many \n  spaces   here please", "out": "Too many spaces here please", "why": null },
+    { "in": "Mostrar o ping em ms na bandeja, por favor", "out": "Mostrar o ping em ms na bandeja, por favor", "why": null },
+    { "in": "Показывать пинг в трее", "out": "Показывать пинг в трее", "why": null },
+    { "in": "ok", "out": "ok", "why": "short" },
+    { "in": "https://example.com/a-very-long-path", "out": "[link]", "why": "short" },
+    { "in": "see 198.51.100.7 !", "out": "see [IP]!", "why": "short" },
+    { "in": "", "out": "", "why": "short" }
+  ]
+}

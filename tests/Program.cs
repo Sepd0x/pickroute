@@ -132,6 +132,9 @@ CrosshairsTests.Run(Check);
 // "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)
 if (args is ["--adb-partida"]) { AdbPartidaTests.Run(Check); return fails == 0 ? 0 : 1; }
 AdbPartidaTests.Run(Check);
+// "--ideias": só os das ideias de funções (IdeasTests.cs)
+if (args is ["--ideias"]) { IdeasTests.Run(Check); return fails == 0 ? 0 : 1; }
+IdeasTests.Run(Check);
 // "--nome-dentro": só os do nome Pickroute por dentro e da mudança de uma cópia da pasta antiga (NomeDentroTests.cs)
 if (args is ["--nome-dentro"]) { await NomeDentroTests.Run(Check); return fails == 0 ? 0 : 1; }
 await NomeDentroTests.Run(Check);

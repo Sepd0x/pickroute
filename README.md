@@ -280,6 +280,7 @@ There's no account. Besides the usage stats ([Telemetry](#telemetry)), the app o
 | Downloading ADB (Phone setup does it by itself when you open it, unless the phone is an iPhone or the PC is on the phone's mobile data; Install on the Phone page does it too) | dl.google.com |
 | Checking for updates (can be turned off) | the project's Cloudflare Worker, which gives the newest version and counts the request per day and channel ([Update check](#update-check)); api.github.com and github.com when the count is off, once a week, when you check by hand or when the Worker doesn't answer; the download always from github.com |
 | Usage stats, only if you accept them at the first start, and off with one switch any time ([Telemetry](#telemetry)) | the project's Cloudflare Worker (source in [`worker/stats`](worker/stats)) |
+| Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button ([Feature ideas](#feature-ideas)) | the same Cloudflare Worker |
 
 The app measures the phone's IP by asking 1.0.0.1 (Cloudflare's `/cdn-cgi/trace`). A firewall rule keeps the app's own requests to it on the phone connection, and leaves other programs alone. Windows routes can't be set per program, though: while the phone is connected, anything on your PC that talks to 1.0.0.1 (for example, if you use it as your DNS server) goes through the phone too.
 </details>
@@ -361,6 +362,16 @@ While the app is open, every 5 minutes it also sends a short signal: this instal
 
 The server is a Cloudflare Worker whose code is in this repo ([`worker/stats`](worker/stats)). Cloudflare has to see your IP to deliver the request, like with any website, and gives the Worker only the country. The Worker reads the IP for one thing, a rate limit that slows down floods of requests: it turns the IP into a SHA-256 hash for Cloudflare's rate limiter and never writes or logs it, and the Worker's request logs are off. The stats are stored per day in a database with no IP column ([`schema.sql`](worker/stats/schema.sql)). The recording build sends nothing.
 </details>
+
+### Feature ideas
+
+Log > Feature ideas lists what people would like the app to do next. You can vote, or write an idea, with no account. It works with the usage stats off, and nothing goes out until you open it or press a button in it.
+
+- **Opening it:** `GET /v1/ideas`, with no ID, no version and no body. What comes back: each idea's number, text, state (New, Planned, Done, Won't do) and votes.
+- **Sending an idea or a vote:** `POST /v1/ideas` or `/v1/ideas/vote`, only when you press Send idea or Vote: the app version, your text (or the idea's number) and a random ID made only for ideas, the first time you send or vote (`SRT_Dados/ideas.json`). It is not the usage stats ID, so the two can't be joined. Before it goes, links, e-mails, IPs and long numbers in the text are replaced by `[link]`, `[e-mail]`, `[IP]` and `[number]`, by the app and again by the server.
+- **What is kept:** the idea's text, its state, the app version it came from and when. For each vote, a hash of the ideas ID (so a PC votes once), never the ID itself. No IP, country, name or account. Each PC can send 3 ideas a day; ideas have their own daily limit on the server.
+- **Delete my votes** in the same panel takes back every vote from your PC and removes it as the sender of its ideas (the text stays on the list), then the app forgets the ideas ID.
+- **Moderation:** the developer can hide an idea, merge two that are the same (their votes add up, one per PC), fix its text, and mark it Planned, Done or Won't do. Code: [`worker/stats/src/ideas.js`](worker/stats/src/ideas.js).
 
 ## Guides
 

@@ -1277,7 +1277,7 @@ test('performance: the pages ask for their files with the version; those are kep
   const env = { ...env0(), DB: fakeD1() };
   const v = assetsVersion();
   assert.match(v, /^[0-9a-z]{1,8}$/);
-  for (const [path, files] of [['/dashboard', ['/d/v5/home.css', '/d/v5/home.js']], ['/data', ['/d/style.css', '/d/v4/v4.css', '/d/ui-map.js', '/d/v4/real.js', '/d/v4/app.js']], ['/v3', ['/d/style.css', '/d/ui-map.js', '/d/real.js', '/d/app.js']], ['/v2', ['/d/v2/style.css', '/d/v2/app.js']]]) {
+  for (const [path, files] of [['/dashboard', ['/d/v5/home.css', '/d/v5/home.js']], ['/sugestoes', ['/d/v5/home.css', '/d/sug/sug.css', '/d/sug/sug.js']], ['/data', ['/d/style.css', '/d/v4/v4.css', '/d/ui-map.js', '/d/v4/real.js', '/d/v4/app.js']], ['/v3', ['/d/style.css', '/d/ui-map.js', '/d/real.js', '/d/app.js']], ['/v2', ['/d/v2/style.css', '/d/v2/app.js']]]) {
     const res = await dashboard.fetch(get(path, token), env);
     assert.equal(res.headers.get('cache-control'), 'no-store', path);
     const html = await res.text();
@@ -1516,4 +1516,31 @@ test('classic: /classic is kept like the summary: the second open reads no repor
   assert.match(err, /D1_ERROR/);
   fail = false;
   assert.ok(!(await (await dashboard.fetch(get('/classic?days=30', token), { ...env0(), DB: db })).text()).includes('D1_ERROR'), 'the failure was not kept');
+});
+
+test('ideas: the dashboard lists and moderates the feature ideas only with Access, from its own page; a service token can\'t', async () => {
+  const token = await jwt(claims());
+  const DB = fakeD1();
+  const env = { ...env0(), DB, SERVICE_TOKEN_IDS: 'abcd1234.access' };
+  const app = (body) => ingest.fetch(new Request('https://stats.example/v1/ideas', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), { DB });
+  assert.equal((await app({ v: 1, id: 'a'.repeat(32), app: '1.2.0', t: 'Show the ping in the tray icon' })).status, 201);
+  const ORIGIN = 'https://stats-dashboard.example.workers.dev';
+  const send = (body, t = token, origin = ORIGIN) => dashboard.fetch(new Request(ORIGIN + '/api/ideas', {
+    method: 'POST', headers: { 'cf-access-jwt-assertion': t, 'content-type': 'application/json', ...(origin ? { origin } : {}) }, body: JSON.stringify(body),
+  }), env);
+  const list = await (await dashboard.fetch(get('/api/ideas', token), env)).json();
+  assert.equal(list.ideas[0].t, 'Show the ping in the tray icon');
+  assert.equal((await dashboard.fetch(get('/api/ideas'), env)).status, 403, 'no Access');
+  const c = claims({ common_name: 'abcd1234.access' }); delete c.email;
+  assert.equal((await dashboard.fetch(get('/api/ideas', await jwt(c)), env)).status, 403, 'a service token reads the brief only');
+  assert.equal((await send({ op: 'state', n: 1, s: 'planned' }, token, 'https://evil.example')).status, 403, 'another site');
+  assert.equal((await send({ op: 'state', n: 1, s: 'planned' }, token, null)).status, 403, 'no Origin');
+  const ok = await send({ op: 'state', n: 1, s: 'planned' });
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).ideas[0].s, 'planned');
+  // the rest of the dashboard still only reads
+  assert.equal((await dashboard.fetch(new Request(ORIGIN + '/api/summary', { method: 'POST', headers: { 'cf-access-jwt-assertion': token } }), env)).status, 405);
+  const page = await (await dashboard.fetch(get('/sugestoes', token), env)).text();
+  assert.match(page, /<title>Pickroute · Sugestões<\/title>/);
+  assert.doesNotMatch(ASSETS['sug/sug.js'].body, /innerHTML|insertAdjacentHTML|outerHTML/, 'what people wrote only ever goes in as text');
 });

@@ -4,6 +4,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+- Log > Feature ideas: see what others would like the app to do next, vote for the ones you want, or write your own, with no account. The most voted go first, and each idea shows whether it is new, planned, done or won't be done. It works with the usage stats off. The list is asked only when you open it, and an idea or a vote goes only when you press its button, with a random ID made only for ideas (not the usage stats one) so each PC votes once. Links, e-mails, IPs and long numbers in an idea are taken out before it is sent. Delete my votes in the same panel takes your votes back. README > Telemetry > Feature ideas says what is sent and kept.
+
 ### Changed
 - The app now runs on .NET 10, the version of .NET that Microsoft supports until November 2028. .NET 8, which the app used before, stopped getting security fixes on 10 November 2026. .NET is still inside Pickroute.exe, so you don't need to install anything, and the app looks and works the same. The download is about 4.5 MB smaller (about 60 MB instead of 64 MB), and the window opens about a second sooner.
 - The app is now called Pickroute on your PC too. The installed exe is `Pickroute.exe` in `C:\Program Files\Pickroute`, its admin-only files are in `C:\ProgramData\Pickroute`, and the Start with Windows task and the entry in Windows Settings > Installed apps are named Pickroute.

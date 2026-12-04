@@ -14,6 +14,7 @@ import contract from '../contract.json' with { type: 'json' };
 export { contract };
 import { IDAY_DDL } from './roll.js';
 import { latest } from './latest.js';
+import { ideasRoute, IDEAS_PATHS } from './ideas.js';
 import { loadDown, loadUp } from './load.js';
 
 const MAX_BODY = contract.limits.bodyBytes;
@@ -384,6 +385,8 @@ export default {
       if (request.method !== 'GET') return new Response('GET only', { status: 405, headers: { allow: 'GET' } });
       return latest(url, env, { counted: await ipAllowed(request, env.RL_LATEST) });
     }
+    // Feature ideas (src/ideas.js): the list, a new idea, a vote, Delete my votes; the same per-IP limit as the app's other routes
+    if (IDEAS_PATHS.includes(url.pathname)) return await ipAllowed(request, env.RL_APP) ? ideasRoute(request, env, url) : slowDown();
     // The bufferbloat test's load (src/load.js): bytes down and up, nothing kept
     if (url.pathname === '/v1/load/down' || url.pathname === '/v1/load/up') {
       const down = url.pathname === '/v1/load/down';

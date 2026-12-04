@@ -1,0 +1,33 @@
+/* Pickroute · Sugestões. Por cima do home.css (os mesmos tokens e cartões do Resumo): só o que é desta página. */
+.sug .s-head, .sug .s-list, .sug .foot { grid-column: 1 / -1; }
+.s-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.seg { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.seg button, .b { font: inherit; font-size: 13px; color: var(--ink2); background: none; border: 0; border-radius: 7px; padding: 4px 11px; cursor: pointer; }
+.seg button:hover, .b:hover { color: var(--ink); background: var(--card2); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.b { border: 1px solid var(--line); }
+#q { font: inherit; font-size: 13px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; min-width: 200px; }
+.s-today { margin: 14px 0 0; color: var(--ink3); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.s-list { padding: 0; }
+.ideas { list-style: none; margin: 0; padding: 0; }
+.ideas .none { padding: 20px 24px; }
+.idea { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 14px 20px; border-top: 1px solid var(--line); }
+.idea:first-child { border-top: 0; }
+.idea.hid { opacity: .62; }
+.i-k { display: flex; flex-direction: column; align-items: center; padding-top: 2px; }
+.i-k b { font-family: var(--font-d); font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.i-k span { color: var(--good); font-size: 11.5px; min-height: 16px; }
+.i-t { margin: 0; font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.i-m { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--ink3); font-size: 12.5px; }
+.chip.st-new { color: var(--acc); background: var(--acc-soft); }
+.chip.st-planned { color: var(--warn); background: var(--warn-soft); }
+.chip.st-done { color: var(--good); background: var(--good-soft); }
+.chip.st-wont, .chip.hid { color: var(--ink2); background: var(--card2); }
+.i-tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; max-width: 330px; }
+.i-tools select { font: inherit; font-size: 13px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 3px 6px; }
+.i-merged { color: var(--ink3); font-size: 12.5px; }
+body.busy { cursor: progress; }
+@media (max-width: 720px) {
+  .idea { grid-template-columns: 44px minmax(0, 1fr); }
+  .i-tools { grid-column: 2; justify-content: flex-start; max-width: none; }
+}
