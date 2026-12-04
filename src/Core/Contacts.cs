@@ -59,8 +59,12 @@ public static class Contacts
             "The game servers on your Servers page: their name, map and players (A2S) and their ping.", s => s.Phone),
     };
 
-    /// <summary>Addresses in the code that the app only opens in your browser (or that aren't addresses at all, like XAML's namespaces).</summary>
-    public static readonly string[] BrowserOnly = { "leetify.com", "csstats.gg", "schemas.microsoft.com" };
+    /// <summary>
+    /// Addresses in the code that the app only opens in your browser (or that aren't addresses at all, like XAML's namespaces). Discord:
+    /// the Developer Portal opens in the browser, and the Discord page's images are addresses the app hands to Discord, which Discord
+    /// fetches (the app draws its own copies).
+    /// </summary>
+    public static readonly string[] BrowserOnly = { "leetify.com", "csstats.gg", "schemas.microsoft.com", "discord.com", "sepd0x.github.io" };
 
     /// <summary>Every address of the list that the code writes out, once.</summary>
     public static IEnumerable<string> Hosts => All.SelectMany(c => c.Hosts).Distinct(StringComparer.OrdinalIgnoreCase);

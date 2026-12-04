@@ -62,7 +62,7 @@ public partial class MainWindow
     FrameworkElement PageOf(string id) => id switch
     {
         "Connection" => PageNet, "Servers" => PageServers, "Regions" => PageRegions, "NetworkTest" => PageNetworkTest, "Accounts" => PageAccounts,
-        "Configs" => PageConfigs, "Crosshairs" => PageCrosshairs, "Idle" => PageIdle, "Achievements" => PageAchievements, "Profiles" => PageProfiles, "Log" => PageLog, "Settings" => PageSettings, _ => null,
+        "Configs" => PageConfigs, "Crosshairs" => PageCrosshairs, "Discord" => PageDiscord, "Idle" => PageIdle, "Achievements" => PageAchievements, "Profiles" => PageProfiles, "Log" => PageLog, "Settings" => PageSettings, _ => null,
     };
 
     /// <summary>A page shows in the sidebar: the app's foot always, a part's page while its part is on.</summary>

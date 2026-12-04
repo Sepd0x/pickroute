@@ -144,6 +144,9 @@ CrosshairsTests.Run(Check);
 // "--extras": só os dos drops semanais, cópia e restauro, Discord e centro de avisos (FuncoesNovasTests.cs)
 if (args is ["--extras"]) { FuncoesNovasTests.Run(Check); return fails == 0 ? 0 : 1; }
 FuncoesNovasTests.Run(Check);
+// "--discord": só os do Discord à medida de cada um: marcadores, limites, links, imagens e o ID próprio (DiscordPersonalizadoTests.cs)
+if (args is ["--discord"]) { DiscordPersonalizadoTests.Run(Check); return fails == 0 ? 0 : 1; }
+DiscordPersonalizadoTests.Run(Check);
 // "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)
 if (args is ["--adb-partida"]) { AdbPartidaTests.Run(Check); return fails == 0 ? 0 : 1; }
 AdbPartidaTests.Run(Check);

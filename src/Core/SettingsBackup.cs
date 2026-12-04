@@ -263,6 +263,20 @@ public static class SettingsBackup
                     RemoveKey(s, "ProfileAutoTemplateId");
                     plan.ComesBackOff.Add(Loc.T("Apply a template to new accounts: off"));
                 }
+                // Discord would show someone else's lines on your profile: it comes back off. Their links, their application and what they
+                // shared don't come at all (a link or a name on your profile is yours to put there)
+                if (s.Any(kv => kv.Key.Equals("DiscordPresence", StringComparison.OrdinalIgnoreCase) && kv.Value is JsonValue v && v.GetValueKind() == JsonValueKind.True))
+                {
+                    RemoveKey(s, "DiscordPresence");
+                    plan.ComesBackOff.Add(Loc.T("Show CS2 on Discord: off"));
+                }
+                if (s.FirstOrDefault(kv => kv.Key.Equals("DiscordLook", StringComparison.OrdinalIgnoreCase)).Value is JsonObject look)
+                {
+                    var had = new[] { "Buttons", "OwnAppId", "ShareMap", "ShareServer" }.Any(k => look.Any(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)
+                        && kv.Value is not null && !(kv.Value is JsonValue jv && jv.GetValueKind() is JsonValueKind.False) && !(kv.Value is JsonArray { Count: 0 })));
+                    foreach (var k in new[] { "Buttons", "OwnAppId", "ShareMap", "ShareServer" }) RemoveKey(look, k);
+                    if (had) plan.ComesBackOff.Add(Loc.T("Discord's buttons, own Application ID and shared map and server: not restored"));
+                }
                 plan.Settings = s;
                 plan.Parts.Add(new("settings", Loc.T("Settings"), 1));
             }

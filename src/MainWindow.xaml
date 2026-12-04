@@ -3746,6 +3746,351 @@
                         </ScrollViewer>
                     </Grid>
 
+                    <!-- ======================================== Page: Discord -->
+                    <!-- Discord: the title with the switch on the right; on the left what it says (two lines with markers), the images, the
+                         buttons, the map and the server (off, with what it shares), and the own Application ID; on the right the preview, drawn
+                         as Discord draws an activity, and Discord's state under it. Every change is saved and goes to Discord on the next tick. -->
+                    <Grid x:Name="PageDiscord" Grid.Row="1" Visibility="Collapsed" local:Look.Round="True">
+                        <Grid.Resources>
+                            <!-- The preview's colours are Discord's own (dark theme), so it looks as people will see it -->
+                            <SolidColorBrush x:Key="DcCard" Color="#232428"/>
+                            <SolidColorBrush x:Key="DcName" Color="#F2F3F5"/>
+                            <SolidColorBrush x:Key="DcText" Color="#DBDEE1"/>
+                            <SolidColorBrush x:Key="DcFaint" Color="#B5BAC1"/>
+                            <SolidColorBrush x:Key="DcButton" Color="#4E5058"/>
+                            <SolidColorBrush x:Key="DcGreen" Color="#23A55A"/>
+                            <!-- A row of the page: the line above it and 10 px above and below (as Settings) -->
+                            <Style x:Key="DcRow" TargetType="Border">
+                                <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+                                <Setter Property="BorderThickness" Value="0,1,0,0"/>
+                                <Setter Property="Padding" Value="0,10"/>
+                            </Style>
+                            <Style x:Key="DcLabel" TargetType="TextBlock">
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                                <Setter Property="Margin" Value="0,0,0,5"/>
+                            </Style>
+                            <Style x:Key="DcSub" TargetType="TextBlock">
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                <Setter Property="TextWrapping" Value="Wrap"/>
+                                <Setter Property="Margin" Value="0,2,0,0"/>
+                                <Setter Property="LineHeight" Value="16.8"/>
+                                <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
+                            </Style>
+                            <Style x:Key="DcProblem" TargetType="TextBlock" BasedOn="{StaticResource DcSub}">
+                                <Setter Property="Foreground" Value="{StaticResource Bad}"/>
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Setter Property="Margin" Value="0,5,0,0"/>
+                            </Style>
+                            <Style x:Key="DcCount" TargetType="TextBlock">
+                                <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+                                <Setter Property="FontSize" Value="11.5"/>
+                                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Margin" Value="10,0,0,0"/>
+                            </Style>
+                            <!-- A marker: a small pill, in the fields' letter, that puts itself where the cursor was in the line last typed in -->
+                            <Style x:Key="DcMarker" TargetType="Button">
+                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Setter Property="Foreground" Value="{StaticResource Info}"/>
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="Margin" Value="0,0,6,6"/>
+                                <Setter Property="ToolTipService.InitialShowDelay" Value="250"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="b" Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Padding="8,3">
+                                                <ContentPresenter/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource LineStrong}"/>
+                                                    <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                            <!-- The switch rows of the page: as Settings, the switch on the right -->
+                            <Style x:Key="DcSwitch" TargetType="CheckBox">
+                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Setter Property="FontSize" Value="13"/>
+                                <Setter Property="BorderThickness" Value="0,1,0,0"/>
+                                <Setter Property="Padding" Value="0,10"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="CheckBox">
+                                            <Border Background="Transparent" BorderBrush="{StaticResource Line}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+                                                <DockPanel>
+                                                    <Grid DockPanel.Dock="Right" Width="32" Height="18" Margin="24,1,0,0" VerticalAlignment="Top">
+                                                        <Border x:Name="track" CornerRadius="9" BorderBrush="{StaticResource RouteOff}" BorderThickness="1.5" Background="Transparent"/>
+                                                        <Ellipse x:Name="knob" Width="10" Height="10" Fill="{StaticResource Muted}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                    </Grid>
+                                                    <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"/>
+                                                </DockPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter TargetName="track" Property="Background" Value="{StaticResource Accent}"/>
+                                                    <Setter TargetName="track" Property="BorderThickness" Value="0"/>
+                                                    <Setter TargetName="knob" Property="Fill" Value="{StaticResource AccentText}"/>
+                                                    <Setter TargetName="knob" Property="Width" Value="12"/>
+                                                    <Setter TargetName="knob" Property="Height" Value="12"/>
+                                                    <Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/>
+                                                    <Setter TargetName="knob" Property="Margin" Value="0,0,3,0"/>
+                                                </Trigger>
+                                                <MultiTrigger>
+                                                    <MultiTrigger.Conditions>
+                                                        <Condition Property="IsMouseOver" Value="True"/>
+                                                        <Condition Property="IsChecked" Value="False"/>
+                                                    </MultiTrigger.Conditions>
+                                                    <Setter TargetName="track" Property="BorderBrush" Value="{StaticResource Muted}"/>
+                                                </MultiTrigger>
+                                                <Trigger Property="IsEnabled" Value="False">
+                                                    <Setter Property="Opacity" Value="0.45"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </Grid.Resources>
+                        <ScrollViewer x:Name="DcScroll" Padding="0" VerticalScrollBarVisibility="Auto">
+                            <StackPanel TextElement.FontSize="13" Margin="24,16,24,18">
+                                <!-- The title; the main switch on the right -->
+                                <Grid MinHeight="32">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Discord" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" LineHeight="26.4" LineStackingStrategy="BlockLineHeight" VerticalAlignment="Center"/>
+                                    <CheckBox x:Name="DcOnBox" Grid.Column="1" Style="{StaticResource DcSwitch}" BorderThickness="0" Padding="0" VerticalAlignment="Center" Click="DcOn_Click"
+                                              AutomationProperties.Name="Show CS2 on Discord" ToolTip="Off: the app never talks to Discord">
+                                        <TextBlock Text="Show CS2 on Discord" Margin="0,1,0,0"/>
+                                    </CheckBox>
+                                </Grid>
+                                <!-- Discord's state, as Network test's "Last run": the mark, then "Showing on Discord · changes go there within 15 seconds" -->
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                    <local:StatusMark x:Name="DcStateMark" VerticalAlignment="Center" Margin="0,0,8,0" Brush="{StaticResource Faint}"/>
+                                    <TextBlock x:Name="DcStateTitle" Text="Off" FontSize="12.5" Foreground="{StaticResource Text}" VerticalAlignment="Center"/>
+                                    <TextBlock Text=" · " FontSize="12.5" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="DcStateLine" Text="Nothing goes to Discord." FontSize="12.5" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                </StackPanel>
+
+                                <Grid Margin="0,4,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="44"/>
+                                        <ColumnDefinition Width="360"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- ============ Left: what it says, images, buttons, what it shares, Advanced -->
+                                    <StackPanel>
+                                        <Border Style="{StaticResource Zone}">
+                                            <TextBlock Text="What it says" Style="{StaticResource ZoneTitle}"/>
+                                        </Border>
+                                        <Border Style="{StaticResource DcRow}" BorderThickness="0">
+                                            <StackPanel>
+                                                <TextBlock Text="First line" Style="{StaticResource DcLabel}"/>
+                                                <DockPanel>
+                                                    <TextBlock x:Name="DcDetailsCount" DockPanel.Dock="Right" Style="{StaticResource DcCount}" Text="16/128"/>
+                                                    <TextBox x:Name="DcDetailsBox" Style="{StaticResource FieldBox}" MaxLength="200" Tag="{}{game}"
+                                                             TextChanged="DcText_Changed" GotKeyboardFocus="DcLine_Focus" AutomationProperties.Name="First line"/>
+                                                </DockPanel>
+                                                <TextBlock Text="Second line" Style="{StaticResource DcLabel}" Margin="0,10,0,5"/>
+                                                <DockPanel>
+                                                    <TextBlock x:Name="DcStateCount" DockPanel.Dock="Right" Style="{StaticResource DcCount}" Text="16/128"/>
+                                                    <TextBox x:Name="DcStateBox" Style="{StaticResource FieldBox}" MaxLength="200" Tag="{}{mode}"
+                                                             TextChanged="DcText_Changed" GotKeyboardFocus="DcLine_Focus" AutomationProperties.Name="Second line"/>
+                                                </DockPanel>
+                                                <TextBlock Text="Insert at the cursor:" Style="{StaticResource DcSub}" Margin="0,10,0,6"/>
+                                                <WrapPanel x:Name="DcMarkers">
+                                                    <Button Style="{StaticResource DcMarker}" Content="{}{game}" Tag="{}{game}" Click="DcMarker_Click" ToolTip="Counter-Strike 2"/>
+                                                    <Button Style="{StaticResource DcMarker}" Content="{}{mode}" Tag="{}{mode}" Click="DcMarker_Click" ToolTip="In the menu, Matchmaking or Community server"/>
+                                                    <Button Style="{StaticResource DcMarker}" Content="{}{time}" Tag="{}{time}" Click="DcMarker_Click" ToolTip="How long CS2 has been open: 1 h 05 min"/>
+                                                    <Button Style="{StaticResource DcMarker}" Content="{}{protected}" Tag="{}{protected}" Click="DcMarker_Click" ToolTip="Protected, and nothing when you aren't: no one learns when your home IP shows"/>
+                                                    <Button Style="{StaticResource DcMarker}" Content="{}{map}" Tag="{}{map}" Click="DcMarker_Click" ToolTip="The map. Empty unless Share the map is on"/>
+                                                    <Button Style="{StaticResource DcMarker}" Content="{}{server}" Tag="{}{server}" Click="DcMarker_Click" ToolTip="The server's name. Empty unless Share the server's name is on"/>
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </Border>
+                                        <!-- Settings rows: the name and its line on the left, the choice on the right -->
+                                        <Border Style="{StaticResource DcRow}">
+                                            <DockPanel>
+                                                <ComboBox x:Name="DcTypeBox" DockPanel.Dock="Right" Style="{StaticResource FieldCombo}" Width="200" Margin="24,1,0,0" VerticalAlignment="Top"
+                                                          SelectionChanged="DcPick_Changed" AutomationProperties.Name="Shown as">
+                                                    <ComboBoxItem Content="Playing"/>
+                                                    <ComboBoxItem Content="Competing in"/>
+                                                </ComboBox>
+                                                <StackPanel>
+                                                    <TextBlock Text="Shown as"/>
+                                                    <TextBlock Text="Playing Pickroute or Competing in Pickroute." Style="{StaticResource DcSub}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <CheckBox x:Name="DcTimeBox" Style="{StaticResource DcSwitch}" Click="DcPick_Click">
+                                            <StackPanel>
+                                                <TextBlock Text="Show time played"/>
+                                                <TextBlock Text="Discord counts it from when CS2 opened: 01:05:00 elapsed." Style="{StaticResource DcSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+
+                                        <Border Style="{StaticResource Zone}">
+                                            <TextBlock Text="Images" Style="{StaticResource ZoneTitle}"/>
+                                        </Border>
+                                        <Border Style="{StaticResource DcRow}" BorderThickness="0">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="16"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Text="Large image" Style="{StaticResource DcLabel}"/>
+                                                    <ComboBox x:Name="DcLargeBox" Style="{StaticResource FieldCombo}" SelectionChanged="DcPick_Changed" AutomationProperties.Name="Large image"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock Text="Small image" Style="{StaticResource DcLabel}"/>
+                                                    <ComboBox x:Name="DcSmallBox" Style="{StaticResource FieldCombo}" SelectionChanged="DcPick_Changed" AutomationProperties.Name="Small image"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+
+                                        <Border Style="{StaticResource Zone}">
+                                            <TextBlock Text="Buttons" Style="{StaticResource ZoneTitle}"/>
+                                        </Border>
+                                        <TextBlock Text="Up to two, https only: your stream, your team. Anyone who sees your profile can open them."
+                                                   Style="{StaticResource DcSub}" Margin="0,8,0,4"/>
+                                        <Border Style="{StaticResource DcRow}" BorderThickness="0" Padding="0,6">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="180"/>
+                                                        <ColumnDefinition Width="8"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBox x:Name="DcB1Label" Style="{StaticResource FieldBox}" MaxLength="40" Tag="Button text" TextChanged="DcText_Changed" AutomationProperties.Name="First button's text"/>
+                                                    <TextBox x:Name="DcB1Url" Grid.Column="2" Style="{StaticResource FieldBox}" MaxLength="600" Tag="https://" TextChanged="DcText_Changed" AutomationProperties.Name="First button's link"/>
+                                                </Grid>
+                                                <TextBlock x:Name="DcB1Problem" Style="{StaticResource DcProblem}"/>
+                                                <Grid Margin="0,8,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="180"/>
+                                                        <ColumnDefinition Width="8"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBox x:Name="DcB2Label" Style="{StaticResource FieldBox}" MaxLength="40" Tag="Button text" TextChanged="DcText_Changed" AutomationProperties.Name="Second button's text"/>
+                                                    <TextBox x:Name="DcB2Url" Grid.Column="2" Style="{StaticResource FieldBox}" MaxLength="600" Tag="https://" TextChanged="DcText_Changed" AutomationProperties.Name="Second button's link"/>
+                                                </Grid>
+                                                <TextBlock x:Name="DcB2Problem" Style="{StaticResource DcProblem}"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Style="{StaticResource Zone}">
+                                            <TextBlock Text="What it shares" Style="{StaticResource ZoneTitle}"/>
+                                        </Border>
+                                        <CheckBox x:Name="DcMapBox" Style="{StaticResource DcSwitch}" BorderThickness="0" Click="DcPick_Click">
+                                            <StackPanel>
+                                                <TextBlock Text="Share the map"/>
+                                                <TextBlock Text="{}{map} shows the map of a server in your Servers list. Everyone who sees your profile sees it." Style="{StaticResource DcSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="DcServerBox" Style="{StaticResource DcSwitch}" Click="DcPick_Click">
+                                            <StackPanel>
+                                                <TextBlock Text="Share the server's name"/>
+                                                <TextBlock Text="{}{server} shows the name of the server you're on, from your Servers list, never its IP. People can find that server and join you there."
+                                                           Style="{StaticResource DcSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+
+                                        <Border Style="{StaticResource Zone}">
+                                            <TextBlock Text="Advanced" Style="{StaticResource ZoneTitle}"/>
+                                        </Border>
+                                        <Border Style="{StaticResource DcRow}" BorderThickness="0">
+                                            <StackPanel>
+                                                <TextBlock Text="Use my own Application ID" Style="{StaticResource DcLabel}" Foreground="{StaticResource Text}" FontSize="13"/>
+                                                <TextBlock Style="{StaticResource DcSub}" Margin="0,0,0,8"
+                                                           Text="For another name than Pickroute: make an application with that name in Discord's Developer Portal and paste its Application ID here. It's public, not a password."/>
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Style="{StaticResource Pill}" Content="Open the Developer Portal" Margin="12,0,0,0" Click="DcPortal_Click"
+                                                            ToolTip="discord.com/developers/applications, in your browser"/>
+                                                    <TextBox x:Name="DcAppIdBox" Style="{StaticResource FieldBox}" MaxLength="40" Tag="Empty uses Pickroute's" TextChanged="DcText_Changed" FontFamily="{StaticResource Mono}"
+                                                             AutomationProperties.Name="Application ID"/>
+                                                </DockPanel>
+                                                <TextBlock x:Name="DcAppIdProblem" Style="{StaticResource DcProblem}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource DcRow}">
+                                            <DockPanel>
+                                                <Button x:Name="DcResetBtn" DockPanel.Dock="Right" Style="{StaticResource Pill}" Content="Reset to default" Margin="0" Click="DcReset_Click"
+                                                        ToolTip="Pickroute's lines and logo, no buttons, nothing shared, Pickroute's application"/>
+                                                <TextBlock Text="Back to how the app comes." Style="{StaticResource DcSub}" VerticalAlignment="Center" Margin="0"/>
+                                            </DockPanel>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <!-- ============ Right: the preview, as Discord draws it, and Discord's state -->
+                                    <StackPanel Grid.Column="2">
+                                        <Border Style="{StaticResource Zone}">
+                                            <TextBlock Text="Preview" Style="{StaticResource ZoneTitle}"/>
+                                        </Border>
+                                        <Border x:Name="DcCardBox" Margin="0,12,0,0" Background="{StaticResource DcCard}" CornerRadius="8" Padding="16,14,16,16">
+                                            <StackPanel>
+                                                <TextBlock x:Name="DcPvTop" Text="Playing" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource DcName}" Margin="0,0,0,10"/>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid x:Name="DcPvImages" Width="76" Height="76" Margin="0,0,12,0" VerticalAlignment="Top">
+                                                        <Border CornerRadius="8" ClipToBounds="True" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                                            <Border.Background>
+                                                                <ImageBrush x:Name="DcPvLarge" Stretch="UniformToFill"/>
+                                                            </Border.Background>
+                                                        </Border>
+                                                        <Ellipse x:Name="DcPvSmallRing" Width="28" Height="28" Fill="{StaticResource DcCard}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                                                        <Ellipse x:Name="DcPvSmallImg" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,3,3">
+                                                            <Ellipse.Fill>
+                                                                <ImageBrush x:Name="DcPvSmall" Stretch="UniformToFill"/>
+                                                            </Ellipse.Fill>
+                                                        </Ellipse>
+                                                    </Grid>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock x:Name="DcPvName" Text="Pickroute" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource DcName}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock x:Name="DcPvDetails" FontSize="13" Foreground="{StaticResource DcText}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                                        <TextBlock x:Name="DcPvState" FontSize="13" Foreground="{StaticResource DcText}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                                                        <TextBlock x:Name="DcPvTime" FontSize="13" Foreground="{StaticResource DcText}" Margin="0,1,0,0"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                                <StackPanel x:Name="DcPvButtons" Margin="0,12,0,0">
+                                                    <Border x:Name="DcPvB1" Background="{StaticResource DcButton}" CornerRadius="8" Height="32" Margin="0,0,0,8">
+                                                        <TextBlock x:Name="DcPvB1Text" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource DcName}" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    </Border>
+                                                    <Border x:Name="DcPvB2" Background="{StaticResource DcButton}" CornerRadius="8" Height="32">
+                                                        <TextBlock x:Name="DcPvB2Text" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource DcName}" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    </Border>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                        <TextBlock Text="Preview as" Style="{StaticResource DcLabel}" Margin="0,14,0,5"/>
+                                        <ComboBox x:Name="DcSampleBox" Style="{StaticResource FieldCombo}" SelectionChanged="DcSample_Changed" AutomationProperties.Name="Preview as">
+                                            <ComboBoxItem Content="On a community server, protected"/>
+                                            <ComboBoxItem Content="In matchmaking, not protected"/>
+                                            <ComboBoxItem Content="In the menu"/>
+                                        </ComboBox>
+                                        <TextBlock Style="{StaticResource DcSub}" Margin="0,8,0,0"
+                                                   Text="An example: CS2 open for 1 h 05 min on a server called Retakes EU, on Mirage. Everyone who sees your profile sees the same. Never your IP, carrier, region or Steam accounts."/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
                     <!-- ======================================== Page: Crosshairs (MainWindow.Crosshairs.cs) -->
                     <!-- Crosshairs: the crosshairs saved by name (Core/Steam/CrosshairLibrary.cs), put on accounts in one go. The line under
                          the title says how many, the accounts and whether CS2 is open; Add crosshair opens the paste box under it; the bar

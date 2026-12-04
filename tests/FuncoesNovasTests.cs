@@ -52,11 +52,13 @@ static class FuncoesNovasTests
         var ext = Read("src", "Views", "MainWindow.Extras.cs");
         check("Extras: a janela só corre os extras com ExtrasOn e fora da demo", ext.Contains("bool ExtrasRun => _s?.ExtrasOn == true && !_demo;")
             && ext.Contains("NoticeCenter Notices => !ExtrasRun ? null") && ext.Contains("WeeklyDrops Drops => !ExtrasRun ? null")
-            && ext.Contains("if (!ExtrasRun) { StopDiscord(); return; }"), "");
+            && ext.Contains("if (!ExtrasRun) return;\n        WatchDrops(now);"), "");
+        check("Extras: o Discord tem a sua página e corre fora dos extras, nunca na demo", ext.Contains("if (_demo) StopDiscord(); else WatchDiscord(now);"), "");
         check("Extras: cada aviso (Toast) entra no centro de avisos", Read("src", "Views", "MainWindow.Feedback.cs").Contains("NoteNotice(text, tone.ToString());"), "");
         check("Extras: o tick corre os extras e o fecho fecha o Discord", Read("src", "MainWindow.xaml.cs").Contains("WatchExtras();")
             && Read("src", "Views", "MainWindow.Window.cs").Contains("StopDiscord();"), "");
-        check("Extras: o Discord só liga com DiscordPresence e o ID da aplicação", ext.Contains("if (!_s.DiscordPresence || !DiscordPresence.Available) { StopDiscord(); return; }"), "");
+        check("Extras: o Discord só liga com DiscordPresence e um ID de aplicação válido (o da Pickroute ou o da pessoa)",
+            ext.Contains("var id = DiscordText.AppIdFor(look);") && ext.Contains("if (!_s.DiscordPresence || !DiscordPresence.IsId(id)) { StopDiscord(); return; }"), "");
     }
 
     // ------------------------------------------------------------ Drops semanais
@@ -357,14 +359,16 @@ static class FuncoesNovasTests
 
     static async Task Discord(Action<string, bool, string> check)
     {
-        check("Discord: o estado só tem sim/não e horas (nenhum campo para IP, operadora, servidor ou conta)",
-            typeof(PresenceState).GetProperties().All(p => p.PropertyType == typeof(bool) || p.PropertyType == typeof(DateTime?)), "");
-        check("Discord: CS2 fechado, nada a mostrar", DiscordPresence.Activity(new PresenceState(false, null, true, true)) == null, "");
-        var plain = DiscordPresence.Activity(new PresenceState(true, null, true, false))!;
-        check("Discord: sem o estado da proteção se não o quiseres", plain.ContainsKey("details") && !plain.ContainsKey("state"), plain.ToJsonString());
-        var withProt = DiscordPresence.Activity(new PresenceState(true, U(2026, 12, 4, 20), false, true))!;
-        check("Discord: com o estado da proteção se o quiseres, e desde quando", withProt.ContainsKey("state") && (long)withProt["timestamps"]!["start"]! == new DateTimeOffset(U(2026, 12, 4, 20)).ToUnixTimeSeconds(), withProt.ToJsonString());
-        check("Discord: só details, state e timestamps", withProt.Select(kv => kv.Key).All(k => k is "details" or "state" or "timestamps"), "");
+        check("Discord: o estado só tem sim/não, horas, onde, o mapa e o nome do servidor (nenhum campo para IP, operadora, região ou conta)",
+            typeof(PresenceState).GetProperties().Select(p => p.Name).OrderBy(n => n).SequenceEqual(new[] { "Cs2Running", "Cs2Since", "Map", "Protected", "Server", "Where" }), "");
+        check("Discord: CS2 fechado, nada a mostrar", DiscordPresence.Activity(new PresenceState(false, null, true)) == null, "");
+        var plain = DiscordPresence.Activity(new PresenceState(true, null, true))!;
+        check("Discord: de origem não diz se está protegido", plain.ContainsKey("details") && !plain.ToJsonString().Contains("rotected"), plain.ToJsonString());
+        var withProt = DiscordPresence.Activity(new PresenceState(true, U(2026, 12, 4, 20), true), new DiscordLook { State = "{protected}" })!;
+        check("Discord: com {protected} diz-o, e desde quando", (string)withProt["state"]! == "Protected" && (long)withProt["timestamps"]!["start"]! == new DateTimeOffset(U(2026, 12, 4, 20)).ToUnixTimeSeconds(), withProt.ToJsonString());
+        check("Discord: sem proteção, {protected} fica vazio (nunca diz a todos quando o IP de casa está à vista)",
+            !DiscordPresence.Activity(new PresenceState(true, null, false), new DiscordLook { State = "{protected}" })!.ContainsKey("state"), "");
+        check("Discord: só type, details, state, timestamps, assets e buttons", withProt.Select(kv => kv.Key).All(k => k is "type" or "details" or "state" or "timestamps" or "assets" or "buttons"), "");
         var cmd = JsonNode.Parse(DiscordPresence.SetActivity(plain, 42, "n1"))!;
         check("Discord: SET_ACTIVITY com o pid e o nonce", (string)cmd["cmd"]! == "SET_ACTIVITY" && (int)cmd["args"]!["pid"]! == 42 && (string)cmd["nonce"]! == "n1", cmd.ToJsonString());
         check("Discord: limpar é uma atividade nula", DiscordPresence.SetActivity(null, 1, "n").Contains("\"activity\":null"), "");
@@ -412,18 +416,19 @@ static class FuncoesNovasTests
                 try { return await other.ReadAsync(buf, cts.Token); } catch (IOException) { return 0; }
             });
             var refused = new DiscordPresence("1234567890123456789", otherPrefix, _ => false);
-            await refused.Update(true, new PresenceState(true, null, true, true), U(2026, 12, 4, 20));
+            await refused.Update(true, new PresenceState(true, null, true), U(2026, 12, 4, 20));
             check("Discord: um pipe que não é do Discord fica de lado, sem lhe mandar nada", !refused.Connected && await got.WaitAsync(TimeSpan.FromSeconds(20)) == 0, "");
             refused.Dispose();
         }
 
         using var dp = new DiscordPresence("1234567890123456789", prefix, _ => true);
         var t = U(2026, 12, 4, 20, 30);
-        await dp.Update(true, new PresenceState(true, null, true, true), t);
+        var showProt = new DiscordLook { State = "{protected}", ShareServer = true, ShareMap = true };
+        await dp.Update(true, new PresenceState(true, null, true, PlayWhere.Community, "de_dust2", "198.51.100.7:27015 Retake"), t, showProt);
         check("Discord: liga, aperta a mão com o ID e mostra", dp.Connected && seen.Count == 2 && seen[0].Contains("\"client_id\":\"1234567890123456789\"") && seen[1].Contains("SET_ACTIVITY"), string.Join(" || ", seen));
-        await dp.Update(true, new PresenceState(true, null, false, true), t.AddSeconds(5));
+        await dp.Update(true, new PresenceState(true, null, false, PlayWhere.Community, "de_dust2", "198.51.100.7:27015 Retake"), t.AddSeconds(5), showProt);
         check("Discord: uma mudança em menos de 15 s espera", seen.Count == 2, "");
-        await dp.Update(true, new PresenceState(true, null, true, true), t.AddSeconds(30));
+        await dp.Update(true, new PresenceState(true, null, true, PlayWhere.Community, "de_dust2", "198.51.100.7:27015 Retake"), t.AddSeconds(30), showProt);
         check("Discord: o mesmo estado não se manda outra vez", seen.Count == 2, "");
         await dp.Update(false, default, t.AddSeconds(60));
         await serverTask.WaitAsync(TimeSpan.FromSeconds(20));

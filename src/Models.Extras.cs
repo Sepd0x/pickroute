@@ -22,8 +22,11 @@ public sealed partial class Settings
     /// <summary>Discord shows what you play through the app. Off by default: nothing talks to Discord until you turn it on.</summary>
     public bool DiscordPresence { get; set; }
 
-    /// <summary>With <see cref="DiscordPresence"/> on: Discord also says whether the connection is protected. Off by default.</summary>
+    /// <summary>From before the Discord page: never on screen, kept so an old settings.json still reads. {protected} in a line does it now.</summary>
     public bool DiscordShowProtection { get; set; }
+
+    /// <summary>What Discord shows, as each person writes it (Core/DiscordLook.cs). As it comes: Pickroute's lines, nothing shared.</summary>
+    public SRT.Core.DiscordLook DiscordLook { get; set; } = new();
 
     /// <summary>A reminder when CS2's weekly drops reset, for the accounts marked in drops.json. Off by default.</summary>
     public bool DropReminders { get; set; }

@@ -9,10 +9,12 @@ using System.Text.Json.Nodes;
 namespace SRT.Core;
 
 /// <summary>
-/// What Discord may show. Only these: whether CS2 is open, since when, and, if you want it, whether the connection is protected. There is
-/// no field for an IP, a carrier, a server, a region or an account, so none can reach Discord.
+/// What Discord may show: whether CS2 is open, since when, whether the connection is protected, menu, matchmaking or community, and the
+/// map and the name you gave the server (each only with its switch on in <see cref="DiscordLook"/>, and cleaned first). There is no
+/// field for an IP, a carrier, a region or an account, so none can reach Discord; <see cref="Server"/> is a name from your list, never
+/// the address.
 /// </summary>
-public readonly record struct PresenceState(bool Cs2Running, DateTime? Cs2Since, bool Protected, bool ShowProtection);
+public readonly record struct PresenceState(bool Cs2Running, DateTime? Cs2Since, bool Protected, PlayWhere Where = PlayWhere.Menu, string Map = null, string Server = null);
 
 /// <summary>
 /// Discord Rich Presence through the Discord app's own local pipe (\\.\pipe\discord-ipc-0 to 9), written here instead of a library:
@@ -63,6 +65,9 @@ public sealed class DiscordPresence : IDisposable
     /// <summary>An Application ID: a Discord snowflake, digits only.</summary>
     public static bool IsId(string id) => id is { Length: >= 15 and <= 22 } && id.All(char.IsAsciiDigit);
 
+    /// <summary>The application this one talks as (a new ID needs a new connection).</summary>
+    public string ClientId => _clientId;
+
     /// <summary>Connected to Discord now.</summary>
     public bool Connected => _pipe?.IsConnected == true;
 
@@ -70,17 +75,10 @@ public sealed class DiscordPresence : IDisposable
 
     /// <summary>
     /// The activity Discord shows, or null for none (CS2 closed: nothing to show). Discord puts the application's name (Pickroute) on top;
-    /// "details" and "state" are the two lines under it.
+    /// "details" and "state" are the two lines under it, as each person wrote them (<see cref="DiscordText.Activity"/>).
     /// </summary>
-    public static JsonObject Activity(PresenceState s)
-    {
-        if (!s.Cs2Running) return null;
-        var a = new JsonObject { ["details"] = Loc.T("Playing Counter-Strike 2") };
-        if (s.ShowProtection) a["state"] = s.Protected ? Loc.T("Connection protected") : Loc.T("Connection not protected");
-        if (s.Cs2Since is DateTime since)
-            a["timestamps"] = new JsonObject { ["start"] = new DateTimeOffset(DropReset.Utc(since)).ToUnixTimeSeconds() };
-        return a;
-    }
+    public static JsonObject Activity(PresenceState s, DiscordLook look = null, DateTime? nowUtc = null) =>
+        DiscordText.Activity(s, look, nowUtc ?? DateTime.UtcNow);
 
     /// <summary>The SET_ACTIVITY command for this process (a null activity clears it).</summary>
     public static string SetActivity(JsonObject activity, int pid, string nonce) => new JsonObject
@@ -130,14 +128,14 @@ public sealed class DiscordPresence : IDisposable
     /// Shows <paramref name="state"/> (or nothing, with <paramref name="on"/> false). Connects when needed, at most once a minute after a
     /// failure, and sends only a change. Never throws: Discord closed or a refused pipe just leaves nothing shown.
     /// </summary>
-    public async Task Update(bool on, PresenceState state, DateTime? now = null)
+    public async Task Update(bool on, PresenceState state, DateTime? now = null, DiscordLook look = null)
     {
         var t = now ?? DateTime.UtcNow;
         if (!await _gate.WaitAsync(0)) return;   // the last update is still going: the next tick has the newest state
         try
         {
             if (!on || !IsId(_clientId)) { if (_pipe != null) await Clear(); Drop(); return; }
-            var activity = Activity(state);
+            var activity = Activity(state, look, t);
             var key = activity?.ToJsonString() ?? "";
             if (key == _sentKey && Connected) return;
             if (t - _sentAt < MinGap && t >= _sentAt) return;

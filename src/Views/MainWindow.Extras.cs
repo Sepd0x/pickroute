@@ -41,13 +41,17 @@ public partial class MainWindow
         return "App";
     }
 
-    /// <summary>Every tick: the weekly drops' reminder and the hours since the reset, and Discord. Nothing while the extras are off.</summary>
+    /// <summary>
+    /// Every tick: Discord (it has its page and its own switch, off by default), then the weekly drops' reminder and the hours since
+    /// the reset, which wait for their page (nothing while the extras are off).
+    /// </summary>
     void WatchExtras()
     {
-        if (!ExtrasRun) { StopDiscord(); return; }
         var now = DateTime.UtcNow;
+        if (_demo) StopDiscord(); else WatchDiscord(now);
+        if (PageDiscord?.IsVisible == true) DcShowState();
+        if (!ExtrasRun) return;
         WatchDrops(now);
-        WatchDiscord(now);
     }
 
     void WatchDrops(DateTime now)
@@ -82,10 +86,30 @@ public partial class MainWindow
     {
         var cs2 = Steam.Cs2Running;
         _cs2Since = cs2 ? _cs2Since ?? now : null;
-        if (!_s.DiscordPresence || !DiscordPresence.Available) { StopDiscord(); return; }
-        _discord ??= new DiscordPresence();
-        _ = _discord.Update(true, new PresenceState(cs2, _cs2Since, _protOn, _s.DiscordShowProtection), now);
+        var look = _s.DiscordLook ??= new DiscordLook();
+        var id = DiscordText.AppIdFor(look);
+        if (!_s.DiscordPresence || !DiscordPresence.IsId(id)) { StopDiscord(); return; }
+        if (_discord != null && _discord.ClientId != id) StopDiscord();   // another application: Discord needs a new handshake
+        _discord ??= new DiscordPresence(id);
+        _ = _discord.Update(true, PresenceNow(cs2), now, look);
     }
+
+    /// <summary>
+    /// What the app knows now, for Discord and its preview: CS2 open, since when, protected, and where (menu, matchmaking or a
+    /// community server, from console.log). A community server in your list gives its name (your label, else the name it answers
+    /// with; never its address) and the map it answered with; <see cref="_cs2Map"/> wins when the console says the map.
+    /// </summary>
+    PresenceState PresenceNow(bool cs2)
+    {
+        if (!cs2) return new PresenceState(false, null, _protOn);
+        var where = _kicks.OnValve ? PlayWhere.Matchmaking : _kicks.Server != null ? PlayWhere.Community : PlayWhere.Menu;
+        var srv = _kicks.Server is string addr ? _servers.FirstOrDefault(x => x.Key == addr) : null;
+        var name = srv == null ? null : !string.IsNullOrWhiteSpace(srv.Label) ? srv.Label : srv.ServerName;
+        return new PresenceState(true, _cs2Since, _protOn, where, _cs2Map ?? srv?.Map, name);
+    }
+
+    /// <summary>The map CS2 is on, when console.log says it (null until something reads it there).</summary>
+    string _cs2Map = null;
 
     /// <summary>Discord turned off, the extras off or the app closing: the pipe closes and Discord takes the activity away.</summary>
     void StopDiscord()

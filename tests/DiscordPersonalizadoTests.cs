@@ -1,0 +1,205 @@
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using SRT;
+using SRT.Core;
+
+// O Discord à medida de cada um (src/Core/DiscordLook.cs): as duas linhas com marcadores, o que nunca passa (IP, Steam ID, caracteres
+// de controlo), os limites do Discord (128 caracteres, 2 botões de 32, links até 512 e só https), as imagens do site, o ID próprio e a
+// cópia de outra pessoa que traz o Discord desligado. IPs de documentação (192.0.2.x, 198.51.100.x, 203.0.113.x).
+static class DiscordPersonalizadoTests
+{
+    static DateTime U(int h, int mi = 0) => new(2026, 12, 4, h, mi, 0, DateTimeKind.Utc);
+
+    static readonly PresenceState Comunidade = new(true, U(20), true, PlayWhere.Community, "de_dust2", "Retakes EU");
+
+    public static void Run(Action<string, bool, string> check)
+    {
+        Marcadores(check);
+        Limpeza(check);
+        Limites(check);
+        Botoes(check);
+        IdProprio(check);
+        Atividade(check);
+        NuncaUmIp(check);
+        Copia(check);
+        Ligacoes(check);
+    }
+
+    static string F(string t, PresenceState s, DiscordLook l = null, DateTime? now = null) => DiscordText.Fill(t, s, l ?? new DiscordLook(), now ?? U(21, 5));
+
+    static void Marcadores(Action<string, bool, string> check)
+    {
+        check("Discord à medida: {game} e {mode}", F("{game}", Comunidade) == "Counter-Strike 2" && F("{mode}", Comunidade) == "Community server"
+            && F("{mode}", Comunidade with { Where = PlayWhere.Matchmaking }) == "Matchmaking" && F("{mode}", Comunidade with { Where = PlayWhere.Menu }) == "In the menu", "");
+        check("Discord à medida: {time} em minutos e horas", F("{time}", Comunidade) == "1 h 05 min" && F("{time}", Comunidade, now: U(20, 42)) == "42 min"
+            && F("CS {time}", Comunidade, now: U(20)) == "CS" && F("CS {time}", Comunidade with { Cs2Since = null }) == "CS", F("{time}", Comunidade));
+        check("Discord à medida: {protected} só diz Protected; sem proteção fica vazio", F("{protected}", Comunidade) == "Protected"
+            && F("{protected}", Comunidade with { Protected = false }) == null && F("{mode} · {protected}", Comunidade with { Protected = false }) == "Community server", "");
+        check("Discord à medida: {map} e {server} vazios sem o interruptor", F("{map}", Comunidade) == null && F("{server}", Comunidade) == null
+            && F("On {map} at {server}", Comunidade) == "On  at".Replace("  ", " "), F("On {map} at {server}", Comunidade));
+        var share = new DiscordLook { ShareMap = true, ShareServer = true };
+        check("Discord à medida: {map} e {server} com o interruptor", F("{map} · {server}", Comunidade, share) == "Dust2 · Retakes EU", F("{map} · {server}", Comunidade, share));
+        check("Discord à medida: maiúsculas nos marcadores servem", F("{GAME} {Mode}", Comunidade) == "Counter-Strike 2 Community server", "");
+        check("Discord à medida: um marcador que não existe fica como foi escrito", F("{ip} {nope}", Comunidade) == "{ip} {nope}", "");
+        check("Discord à medida: o separador vai com o marcador vazio", F("{mode} · {map}", Comunidade) == "Community server"
+            && F("{map} | {mode}", Comunidade) == "Community server" && F("{mode} · {map} · {protected}", Comunidade) == "Community server · Protected",
+            F("{mode} · {map} · {protected}", Comunidade));
+        check("Discord à medida: os nomes dos mapas", DiscordText.MapName("de_dust2") == "Dust2" && DiscordText.MapName("workshop/123456/de_ancient_night") == "Ancient Night"
+            && DiscordText.MapName("cs_office") == "Office" && DiscordText.MapName("maps\\de_mirage.vpk") == "Mirage"
+            && DiscordText.MapName("192.0.2.1") == null && DiscordText.MapName("de dust") == null && DiscordText.MapName("") == null && DiscordText.MapName(new string('a', 41)) == null, "");
+        check("Discord à medida: o mapa de origem é o de outro sítio que não o mapa ({map} com um IP fica vazio)",
+            F("{map}", Comunidade with { Map = "203.0.113.9" }, share) == null, "");
+    }
+
+    static void Limpeza(Action<string, bool, string> check)
+    {
+        var casos = new[]
+        {
+            "Join 203.0.113.5:27015 now", "Join 203.0.113.5 now", "Join 203 . 0 . 113 . 5 now", "Join ２０３．０．１１３．５ now", "Join 2001:db8::1 now",
+            "Join [2001:db8:0:0:0:0:0:1]:27015 now", "Join 76561198000000021 now", "Join STEAM_1:0:12345 now", "Join [U:1:12345] now",
+        };
+        var maus = casos.Where(c => DiscordText.Clean(c) is not "Join now").ToList();
+        check("Discord à medida: IPs (v4, v6, com porta, de largura total) e Steam IDs saem do texto", maus.Count == 0, string.Join(" | ", maus.Select(m => m + " => " + DiscordText.Clean(m))));
+        check("Discord à medida: LooksPrivate apanha-os e deixa o resto", casos.All(DiscordText.LooksPrivate) && !DiscordText.LooksPrivate("Retakes EU 128 tick")
+            && !DiscordText.LooksPrivate("Dust2 · 12:30") && !DiscordText.LooksPrivate("CS2 1.2.0"), "");
+        var invisiveis = "a" + (char)0 + "b" + (char)0x202E + "c" + (char)10 + "d" + (char)0x200B + "e";
+        check("Discord à medida: caracteres de controlo e invisíveis viram espaço", DiscordText.Clean(invisiveis) == "a b c d e", DiscordText.Clean(invisiveis));
+        check("Discord à medida: o nome do servidor sem o IP e cortado a 40", DiscordText.ServerName("198.51.100.7:27015 Retakes") == "Retakes"
+            && DiscordText.ServerName(new string('x', 60))!.Length == DiscordText.MaxName && DiscordText.ServerName("198.51.100.7") == null, "");
+    }
+
+    static void Limites(Action<string, bool, string> check)
+    {
+        var longa = DiscordText.Clean(new string('a', 300))!;
+        check("Discord à medida: uma linha fica com 128 caracteres no máximo", longa.Length == DiscordText.MaxText, longa.Length.ToString());
+        var emoji = DiscordText.Clean(new string('a', 127) + "😀😀")!;
+        check("Discord à medida: o corte nunca parte um emoji ao meio", emoji.Length == 127 && !char.IsHighSurrogate(emoji[^1]), emoji.Length.ToString());
+        check("Discord à medida: menos de 2 caracteres não vai (o Discord recusa)", DiscordText.Clean("a") == null && DiscordText.Clean("  ") == null && DiscordText.Clean("ab") == "ab", "");
+        var a = DiscordText.Activity(Comunidade, new DiscordLook { Details = "x", State = "{map}" }, U(21))!;
+        check("Discord à medida: uma linha vazia fica de fora em vez de ir vazia", !a.ContainsKey("details") && !a.ContainsKey("state"), a.ToJsonString());
+        var cheia = DiscordText.Activity(Comunidade, new DiscordLook { Details = string.Concat(Enumerable.Repeat("{game} ", 40)) }, U(21))!;
+        check("Discord à medida: marcadores que crescem também ficam em 128", ((string)cheia["details"]!).Length <= DiscordText.MaxText, "");
+    }
+
+    static void Botoes(Action<string, bool, string> check)
+    {
+        check("Discord à medida: um botão https bom passa", DiscordText.ButtonProblem("My stream", "https://example.com/live?x=1#a") == null, "");
+        var maus = new (string L, string U)[]
+        {
+            ("Site", "http://example.com"), ("Site", "javascript:alert(1)"), ("Site", "ftp://example.com"), ("Site", "steam://run/730"),
+            ("Site", "https://user:" + "pw@example.com"), ("Site", "https://203.0.113.5/"), ("Site", "https://[2001:db8::1]/"), ("Site", "https://localhost/"),
+            ("Site", "https://printer.local/"), ("Site", "https://example"), ("Site", "https://example.com/a b"), ("Site", "https://exa\u0000mple.com"),
+            ("Site", "https://example.com/" + new string('a', 600)), ("Site", "https://example.com/?join=203.0.113.5:27015"),
+            ("Site", "https://example.com/id/76561198000000021"), ("Site", "https://exámple.com"), ("Site", ""), ("", "https://example.com"),
+            (new string('a', 33), "https://example.com"), ("Join 203.0.113.5", "https://example.com"), ("a" + (char)0x202E + "b", "https://example.com"),
+        };
+        var passaram = maus.Where(b => DiscordText.ButtonProblem(b.L, b.U) == null).ToList();
+        check("Discord à medida: botões recusados (só https, nome de site, sem IP, sem senha, sem espaços, 32 e 512)", passaram.Count == 0,
+            string.Join(" | ", passaram.Select(p => p.L + " " + p.U)));
+        check("Discord à medida: cada recusa diz porquê", maus.All(b => !string.IsNullOrWhiteSpace(DiscordText.ButtonProblem(b.L, b.U))), "");
+        var bons = DiscordText.GoodButtons([
+            new() { Label = "Mau", Url = "http://example.com" }, new() { Label = " Um ", Url = " https://example.com/1 " },
+            new() { Label = "Dois", Url = "https://example.org/2" }, new() { Label = "Três", Url = "https://example.net/3" }, null,
+        ]);
+        check("Discord à medida: só os bons e no máximo 2", bons.Count == 2 && bons[0].Label == "Um" && bons[0].Url == "https://example.com/1" && bons[1].Label == "Dois", "");
+    }
+
+    static void IdProprio(Action<string, bool, string> check)
+    {
+        check("Discord à medida: o ID próprio vazio é o da Pickroute", DiscordText.AppIdProblem("") == null && DiscordText.AppIdProblem(null) == null
+            && DiscordText.AppIdFor(new DiscordLook()) == DiscordPresence.ApplicationId, "");
+        check("Discord à medida: um ID próprio são só números", DiscordText.AppIdProblem("123456789012345678") == null && DiscordText.AppIdProblem(" 123456789012345678 ") == null
+            && DiscordText.AppIdProblem("12345") != null && DiscordText.AppIdProblem("12345678901234567a") != null && DiscordText.AppIdProblem("https://discord.com/x") != null, "");
+        check("Discord à medida: o ID próprio válido é o que se usa, o mau volta ao da Pickroute",
+            DiscordText.AppIdFor(new DiscordLook { OwnAppId = " 123456789012345678 " }) == "123456789012345678"
+            && DiscordText.AppIdFor(new DiscordLook { OwnAppId = "abc" }) == DiscordPresence.ApplicationId, "");
+    }
+
+    static void Atividade(Action<string, bool, string> check)
+    {
+        var origem = DiscordText.Activity(Comunidade, new DiscordLook(), U(21))!;
+        check("Discord à medida: de origem, Playing, o jogo, o sítio, o tempo e o logo", (int)origem["type"]! == 0 && (string)origem["details"]! == "Counter-Strike 2"
+            && (string)origem["state"]! == "Community server" && origem["timestamps"] != null
+            && (string)origem["assets"]!["large_image"]! == DiscordText.SiteImages + "logo.png" && origem["assets"]!["small_image"] == null && origem["buttons"] == null, origem.ToJsonString());
+        check("Discord à medida: de origem nada de mapa, servidor nem proteção", !origem.ToJsonString().Contains("Dust") && !origem.ToJsonString().Contains("Retakes")
+            && !origem.ToJsonString().Contains("rotected"), "");
+        check("Discord à medida: uma DiscordLook nova é a de origem", new DiscordLook().IsDefault && !new DiscordLook { ShareMap = true }.IsDefault && new Settings().DiscordLook.IsDefault, "");
+        var minha = DiscordText.Activity(Comunidade with { Protected = false }, new DiscordLook
+        {
+            Competing = true, ShowTime = false, LargeImage = "servers", SmallImage = "protection",
+            Buttons = [new() { Label = "Watch", Url = "https://example.com/live" }],
+        }, U(21))!;
+        var protegida = DiscordText.Activity(Comunidade, new DiscordLook { SmallImage = "protection" }, U(21))!;
+        check("Discord à medida: Competing, sem tempo, a imagem escolhida e o escudo só com proteção",
+            (int)minha["type"]! == 5 && minha["timestamps"] == null && (string)minha["assets"]!["large_image"]! == DiscordText.SiteImages + "servers.png"
+            && minha["assets"]!["small_image"] == null && !minha.ToJsonString().Contains("rotected")
+            && (string)protegida["assets"]!["small_image"]! == DiscordText.SiteImages + "shield-on.png" && (string)protegida["assets"]!["small_text"]! == "Protected", minha.ToJsonString());
+        check("Discord à medida: os botões vão como label e url", minha["buttons"] is JsonArray b && b.Count == 1 && (string)b[0]!["label"]! == "Watch" && (string)b[0]!["url"]! == "https://example.com/live", "");
+        check("Discord à medida: uma imagem desconhecida é o logo, sem imagem é sem assets",
+            (string)DiscordText.Activity(Comunidade, new DiscordLook { LargeImage = "../../x" }, U(21))!["assets"]!["large_image"]! == DiscordText.SiteImages + "logo.png"
+            && DiscordText.Activity(Comunidade, new DiscordLook { LargeImage = "none" }, U(21))!["assets"] == null, "");
+        check("Discord à medida: todas as imagens são https do site e existem no repositório", DiscordText.Images.Where(i => i.File != null)
+            .Select(i => i.File).All(f => (DiscordText.SiteImages + f).StartsWith("https://", StringComparison.Ordinal)
+                && File.Exists(Path.Combine(SecurityTests.Repo(), "site", "img", "discord", f)) && File.Exists(Path.Combine(SecurityTests.Repo(), "src", "Assets", "Discord", f))), "");
+    }
+
+    static void NuncaUmIp(Action<string, bool, string> check)
+    {
+        // Tudo o que pode entrar, cheio de IPs e Steam IDs em todos os sítios: nada disso chega ao JSON
+        var rnd = new Random(7);
+        string[] veneno = ["203.0.113.5", "198.51.100.7:27015", "２０３．０．１１３．５", "2001:db8::42", "76561198000000021", "STEAM_0:1:777"];
+        var falhas = new List<string>();
+        for (var i = 0; i < 300; i++)
+        {
+            string P() => veneno[rnd.Next(veneno.Length)];
+            var s = new PresenceState(true, U(20), rnd.Next(2) == 0, (PlayWhere)rnd.Next(3), rnd.Next(2) == 0 ? P() : "de_" + P(), P() + " " + "Retake " + P());
+            var look = new DiscordLook
+            {
+                Details = $"{P()} {{map}} {P()} {{server}}", State = $"{{mode}} {P()} · {{time}}", ShareMap = true, ShareServer = true,
+                Buttons = [new() { Label = "x " + P(), Url = "https://example.com/" + P() }, new() { Label = "ok", Url = "https://" + P() + "/" }],
+            };
+            var json = DiscordText.Activity(s, look, U(21))!.ToJsonString();
+            if (Regex.IsMatch(json.Normalize(NormalizationForm.FormKC), @"\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}|7656119\d{10}|STEAM_|db8")) falhas.Add(json);
+        }
+        check("Discord à medida: 300 tentativas com IPs e Steam IDs em todo o lado, nenhum chega ao Discord", falhas.Count == 0, falhas.FirstOrDefault() ?? "");
+    }
+
+    static void Copia(Action<string, bool, string> check)
+    {
+        var settings = new JsonObject
+        {
+            ["Mode"] = "servers", ["DiscordPresence"] = true,
+            ["DiscordLook"] = new JsonObject
+            {
+                ["Details"] = "x", ["Buttons"] = new JsonArray(new JsonObject { ["Label"] = "Free skins", ["Url"] = "https://example.com" }),
+                ["OwnAppId"] = "123456789012345678", ["ShareServer"] = true, ["shareMap"] = true,
+            },
+        };
+        var manifest = "{\"Kind\":\"pickroute-backup\",\"Format\":1,\"App\":\"Pickroute 1.2.0\"}";
+        using var ms = new MemoryStream();
+        using (var z = new ZipArchive(ms, ZipArchiveMode.Create, true))
+        {
+            foreach (var (n, t) in new[] { ("pickroute-backup.json", manifest), ("settings.json", settings.ToJsonString()) })
+                using (var w = new StreamWriter(z.CreateEntry(n).Open())) w.Write(t);
+        }
+        ms.Position = 0;
+        var plan = SettingsBackup.Inspect(ms);
+        var vem = typeof(BackupPlan).GetField("Settings", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(plan) as JsonObject;
+        check("Discord à medida: uma cópia de outra pessoa traz o Discord desligado, as linhas para veres e nunca os links, o ID nem o que partilhava",
+            plan.Ok && vem?["DiscordPresence"] == null && (string)vem?["DiscordLook"]?["Details"] == "x" && vem?["DiscordLook"] is JsonObject dl && dl.Count == 1
+            && plan.ComesBackOff.Any(x => x.Contains("Show CS2 on Discord")) && plan.ComesBackOff.Any(x => x.Contains("Discord's buttons")),
+            string.Join(" | ", plan.Problems) + " / " + vem?.ToJsonString());
+    }
+
+    static void Ligacoes(Action<string, bool, string> check)
+    {
+        var ext = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Extras.cs"));
+        check("Discord à medida: o servidor que vai é o nome da lista, nunca o endereço", ext.Contains("srv.Label") && ext.Contains("srv.ServerName")
+            && !Regex.IsMatch(ext, @"new PresenceState\([^)]*_kicks\.Server\b"), "");
+        check("Discord à medida: outro ID de aplicação faz uma ligação nova", ext.Contains("_discord.ClientId != id"), "");
+    }
+}
