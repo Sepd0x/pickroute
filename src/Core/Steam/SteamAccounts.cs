@@ -186,7 +186,10 @@ public static partial class Steam
     public static bool SteamClosed(IEnumerable<string> processNames) =>
         !(processNames ?? Enumerable.Empty<string>()).Any(n => n.Equals("steam", StringComparison.OrdinalIgnoreCase) || n.Equals("steamwebhelper", StringComparison.OrdinalIgnoreCase));
 
-    static bool SteamClosedNow() => SteamClosed(Process.GetProcessesByName("steam").Select(_ => "steam").Concat(Process.GetProcessesByName("steamwebhelper").Select(_ => "steamwebhelper")).ToList());
+    // Only this Windows session's: another user's Steam (fast user switching) is neither waited for nor closed
+    static bool SteamClosedNow() => SteamClosed(SteamProcessNames.Where(SessionProcesses.Any).ToList());
+
+    static readonly string[] SteamProcessNames = { "steam", "steamwebhelper" };
 
     public static string ActiveSteamId()
     {
@@ -321,7 +324,7 @@ public static partial class Steam
         if (err != null) throw new InvalidOperationException(Loc.F("Explorer could not open {0} ({1}).", url, err));
     }
 
-    public static bool IsRunning => Process.GetProcessesByName("steam").Length > 0;
+    public static bool IsRunning => SessionProcesses.Any("steam");
     public static bool Cs2Running => Cs2Launch.Running;
 
     /// <summary>
@@ -355,9 +358,10 @@ public static partial class Steam
         if (!SteamClosedNow())
         {
             Log.Warn("Steam didn't close within 20 s; closing it the hard way.");
-            foreach (var name in new[] { "steam", "steamwebhelper" })
-                foreach (var p in Process.GetProcessesByName(name))
-                    try { p.Kill(true); } catch { }
+            foreach (var name in SteamProcessNames)
+                foreach (var p in SessionProcesses.Named(name))
+                    using (p)
+                        try { p.Kill(true); } catch { }
             for (var i = 0; i < 20 && !SteamClosedNow(); i++) await Task.Delay(250);
         }
         await Task.Delay(1000);

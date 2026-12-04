@@ -111,6 +111,12 @@ if (args is ["--ping-maximo"]) { RegioesPingMaximoTests.Run(Check); return fails
 if (args is ["--settings-atualizacoes"]) { SettingsAtualizacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--dotnet10": só os testes da passagem para o .NET 10 (Dotnet10Tests.cs)
 if (args is ["--dotnet10"]) { Dotnet10Tests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--critico-resto": só os do resto da revisão crítica (CriticoRestoTests.cs), para os correr antes e depois
+if (args is ["--critico-resto"]) { await CriticoRestoTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--guard-firewall": só os da Firewall do Guard por comportamento (GuardFirewallTests.cs)
+if (args is ["--guard-firewall"]) { await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--protecao-modo": só os do TurnProtectionOff e do SetMode (ProtecaoModoTests.cs)
+if (args is ["--protecao-modo"]) { ProtecaoModoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
 if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--privacidade": só os da privacidade (PrivacidadeTests.cs)
@@ -860,6 +866,12 @@ RedeExtraTests.Run(Check);
 await IdleConquistasTests.Run(Check, Env);
 // A app, os testes e os workflows no .NET 10 LTS, com o exe publicado como era (Dotnet10Tests.cs)
 Dotnet10Tests.Run(Check);
+// O resto da revisão crítica para a 1.2 (CriticoRestoTests.cs)
+await CriticoRestoTests.Run(Check);
+// A Firewall do Guard por comportamento: broker que grava, Firewall em memória, placas de mentira (GuardFirewallTests.cs)
+await GuardFirewallTests.Run(Check);
+// Desligar a proteção e mudar o modo sem um clique: TurnProtectionOff e SetMode (ProtecaoModoTests.cs)
+ProtecaoModoTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

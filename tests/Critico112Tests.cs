@@ -114,7 +114,7 @@ static class Critico112Tests
         var t = Src("Core/Telemetry.cs");
         check("B6: o tique de 5 min respeita a espera", Body(t, "static void OnTick()").Contains("PeriodicNow(Periodic(_st.LastSent, DateTime.UtcNow, PendingMinutes(), _st.Clicks.Count, _st.Counts.Count), DateTime.UtcNow, _retryAt)"));
         check("B6: um relatório que não vai marca a espera (com o Retry-After lido da resposta)", Body(t, "static async Task Send()").Contains("_retryAt = ok ? DateTime.MinValue : DateTime.UtcNow + Backoff(_serverWait);")
-            && Body(t, "static async Task<bool> Post(").Contains("resp.Headers.RetryAfter"));
+            && (Body(t, "static async Task<bool> Post(") + Body(t, "static async Task<bool> PostNow(")).Contains("resp.Headers.RetryAfter"));   // PostNow: o envio em si (B7)
     }
 
     // M3: "--demo" na build pública saltava o mutex, o marcador e a limpeza do crash, e a janela (que não tem demo fora da build de
