@@ -1,0 +1,170 @@
+// Dashboard v5: desenha o bloco "Impacto" (impact.js faz as contas). Gráficos em SVG feitos aqui, sem bibliotecas (a CSP só
+// deixa 'self'). Colunas começam sempre no zero; uma linha começa acima do zero quando o zero esconde a mudança, e o eixo diz
+// onde começa. Cada versão nova é uma linha vertical com o nome; hoje aparece às riscas, "até agora".
+import { num, dayPt } from './model.js';
+import { num1 } from './impact.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const chip = (d) => (d ? `<span class="chip ${d.dir}">${d.dir === 'up' && !/mais$/.test(d.text) ? '↑ ' : d.dir === 'down' ? '↓ ' : ''}${esc(d.text)}</span>` : '');
+
+/**
+ * O topo do eixo: o primeiro de 1, 2, 2,5, 3, 4, 5, 6, 8 ou 10 vezes uma potência de 10 acima do mais alto (29 dá 30, não 50:
+ * meio gráfico vazio escondia a subida), nunca abaixo de 4 (com 1 ou 2 cada pessoa parecia um pico).
+ */
+export function niceTop(m) {
+  if (m <= 4) return 4;
+  const p = Math.pow(10, Math.floor(Math.log10(m))), f = m / p;
+  return [1, 2, 2.5, 3, 4, 5, 6, 8, 10].find((s) => f <= s + 1e-9) * p;
+}
+/**
+ * Onde começa o eixo de uma linha: no zero, a menos que o mais baixo esteja acima de 40% do mais alto (aí o zero achata a
+ * mudança). Nunca para colunas: uma coluna cortada engana.
+ */
+export function lineFloor(vals) {
+  const ok = vals.filter((x) => x != null);
+  if (!ok.length) return 0;
+  const lo = Math.min(...ok), hi = Math.max(...ok);
+  if (lo <= 0.4 * hi || hi - lo < 2) return 0;
+  const step = niceTop((hi - lo) / 2) / 2;
+  return Math.max(0, Math.floor((lo - step / 2) / step) * step);
+}
+
+/**
+ * Um gráfico por dia. o = { days, today, stacks: [{ values, cls, label }], line: { values, cls, label }, lineOnly, releases, unit, avgLabel }.
+ * stacks são colunas empilhadas (do zero); line uma linha por cima (no mesmo eixo, ou sozinha com lineOnly).
+ */
+export function dayChart(host, o) {
+  const W = Math.max(280, host.clientWidth), small = W < 560, H = o.height || (small ? 180 : 220);
+  const L = small ? 30 : 38, R = 6, T = 22, Bm = 30;
+  const n = o.days.length, base = H - Bm;
+  const stacks = o.stacks || [];
+  const tot = o.days.map((_, i) => (stacks.length ? stacks.reduce((a, s) => (s.values[i] == null ? a : (a ?? 0) + s.values[i]), null) : null));
+  const lineV = o.line ? o.line.values : [];
+  const all = [...tot, ...lineV].filter((x) => x != null);
+  if (!all.length) { host.innerHTML = '<p class="none">Ainda sem dias medidos.</p>'; return; }
+  const lo = o.lineOnly ? lineFloor(lineV) : 0;
+  const top = lo ? lo + niceTop(Math.max(...all) - lo) : niceTop(Math.max(...all));
+  const slot = (W - L - R) / n, bw = Math.max(2, Math.min(16, slot - 2));
+  const X = (i) => L + i * slot + (slot - bw) / 2, CX = (i) => L + i * slot + slot / 2;
+  const Y = (v) => T + (1 - (v - lo) / (top - lo)) * (base - T);
+  const ticks = [lo, lo + (top - lo) / 2, top];
+  const fmt = (v) => (Number.isInteger(v) ? num(v) : num1(v));
+  let svg = ticks.map((g) => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(g).toFixed(1)}" y2="${Y(g).toFixed(1)}"/><text class="yl" x="${L - 6}" y="${(Y(g) + 4).toFixed(1)}">${fmt(g)}</text>`).join('');
+  if (lo) svg += `<path class="brk" d="M${L - 4},${base - 3}l4,-4l4,4" /><text class="yl0" x="${L + 4}" y="${base - 6}">o eixo começa em ${fmt(lo)}</text>`;
+  // as versões: uma linha vertical e o nome em cima
+  // the names from the newest back, each only with room beside the one on its right (the rest say it in the tooltip)
+  // and a line only 8 px or more from the one drawn to its right (on a phone, close versions are one line; all are in the tooltip)
+  let room = Infinity, lastLine = Infinity;
+  for (const r of [...(o.releases || [])].reverse()) {
+    if (r.i < 0) continue;
+    const cx = CX(r.i), x = cx.toFixed(1), wText = 6.2 * r.label.length + 8;
+    if (lastLine - cx < 8) continue;
+    lastLine = cx;
+    const anchor = cx + wText / 2 > W - R ? 'end' : cx - wText / 2 < L ? 'start' : 'middle';
+    const right = anchor === 'end' ? cx : anchor === 'start' ? cx + wText : cx + wText / 2, left = right - wText;
+    svg += `<line class="rl" x1="${x}" x2="${x}" y1="${T - 6}" y2="${base}"/>`;
+    if (right <= room) { svg += `<text class="rt" x="${x}" y="${T - 9}" text-anchor="${anchor}">${esc(r.label)}</text>`; room = left; }
+  }
+  // colunas empilhadas, hoje às riscas
+  for (let i = 0; i < n; i++) {
+    let acc = 0;
+    for (const s of stacks) {
+      const v = s.values[i]; if (!v) continue;
+      const y0 = Y(acc), y1 = Y(acc + v); acc += v;
+      svg += `<rect class="bar ${s.cls}${i === o.today ? ' today' : ''}" x="${X(i).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0.5, y0 - y1).toFixed(1)}" rx="1.5"/>`;
+    }
+  }
+  if (o.line) {
+    let d = '', pen = false, lastI = -1;
+    lineV.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${CX(i).toFixed(1)},${Y(v).toFixed(1)}`; pen = true; lastI = i; });
+    svg += `<path class="ln ${o.line.cls || ''}" d="${d}"/>`;
+    if (lastI >= 0) svg += `<circle class="ln-end ${o.line.cls || ''}" cx="${CX(lastI).toFixed(1)}" cy="${Y(lineV[lastI]).toFixed(1)}" r="3.5"/>`;
+  }
+  svg += `<line class="base" x1="${L}" x2="${W - R}" y1="${base}" y2="${base}"/>`;
+  const xi = [0, Math.round((n - 1) / 2), n - 1];
+  svg += xi.map((i, k) => `<text class="xl" x="${(k === 0 ? L : k === 2 ? W - R : CX(i)).toFixed(1)}" y="${H - 8}" text-anchor="${k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}">${i === o.today ? 'hoje' : dayPt(o.days[i])}</text>`).join('');
+  host.innerHTML = `<svg class="ich" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(o.aria || '')}">${svg}
+    <line class="cross" x1="0" x2="0" y1="${T}" y2="${base}" visibility="hidden"/><rect class="hit" x="${L}" y="0" width="${W - L - R}" height="${H}"/></svg>`;
+  // o balão: o dia, cada valor com o nome, a versão que saiu nesse dia
+  const el = $('svg', host), cross = $('.cross', el), tip = $('#tip');
+  const show = (ev) => {
+    const r = el.getBoundingClientRect(), px = ((ev.clientX - r.left) / r.width) * W;
+    const i = Math.max(0, Math.min(n - 1, Math.floor((px - L) / slot)));
+    cross.setAttribute('x1', CX(i)); cross.setAttribute('x2', CX(i)); cross.setAttribute('visibility', 'visible');
+    const rows = [...stacks.map((s) => [s.label, s.values[i]]), ...(o.line ? [[o.line.label, lineV[i]]] : [])];
+    const rel = (o.releases || []).filter((x) => x.i === i).map((x) => `Saiu a ${x.label}`);
+    tip.innerHTML = `<div class="t-d">${i === o.today ? 'Hoje, até agora' : dayPt(o.days[i])}</div>${rows.map(([l, v]) => `<div class="t-v">${esc(l)}: <b>${v == null ? 'sem dados' : fmt(Math.round(v * 10) / 10)}</b></div>`).join('')}${rel.length ? `<div class="t-m">${esc(rel.join(' · '))}</div>` : ''}`;
+    tip.hidden = false;
+    const tx = r.left + (CX(i) / W) * r.width, tw = tip.offsetWidth;
+    tip.style.left = `${Math.max(8, Math.min(innerWidth - tw - 8, tx - tw / 2)) + scrollX}px`;
+    tip.style.top = `${r.top + scrollY - tip.offsetHeight + 8}px`;
+  };
+  const hide = () => { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+  const hit = $('.hit', el);
+  hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show); hit.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') hide(); });
+}
+
+const legend = (items) => `<p class="ilg">${items.map(([cls, t]) => `<span><i class="${cls}"></i>${esc(t)}</span>`).join('')}</p>`;
+const shareRow = (x) => `<div class="br"><span class="br-l">${esc(x.name)}</span><span class="br-t"><i style="width:${Math.max(1.5, x.pct).toFixed(1)}%"></i></span><span class="br-n">${num(x.n)}<span class="br-p"> · ${x.pct}%</span></span></div>`;
+
+/** O bloco inteiro dentro de el. X = buildImpact(...) ou null. */
+export function renderImpact(el, X) {
+  if (!X) { el.hidden = true; return; }
+  el.hidden = false;
+  const N = X.now;
+  const peak = (p, what) => (p ? `<b>${num(p.n)}</b> ${what}${p.date ? ` <span class="dim">(${p.today ? 'hoje' : dayPt(p.date)}${p.hour != null ? `, ${p.hour}h` : ''})</span>` : ''}` : '<span class="na">sem dados</span>');
+  const nowBlock = N.stale ? '<div class="in-n">—</div><div class="in-t">sem dados novos da app: o "agora" volta quando voltarem</div>'
+    : N.n == null ? '<div class="in-n">—</div><div class="in-t">sem sinal ao vivo</div>'
+      : `<div class="in-n"><span class="dot${N.n > 0 ? ' on' : ''}" aria-hidden="true"></span>${num(N.n)}</div><div class="in-t">${N.n === 1 ? 'pessoa com a app aberta agora' : 'pessoas com a app aberta agora'}</div>
+        ${N.n ? `<ul class="in-l"><li>com o CS2 aberto: <b>${esc(N.game.text)}</b></li><li>com a proteção ligada: <b>${esc(N.prot.text)}</b></li></ul>` : ''}`;
+  el.innerHTML = `<div class="ih"><h2>Impacto</h2>${X.verdict ? `<p class="iv">${esc(X.verdict)}</p>` : ''}<p class="lead">Quantas pessoas usam a app, contadas por instalação (uma pessoa com dois PCs conta duas), sem os teus PCs. Hoje ainda vai a meio e fica fora das médias.</p></div>
+    <div class="igrid">
+      <div class="icard inow">${nowBlock}
+        <div class="in-p"><div>Pico de hoje ao mesmo tempo: ${peak(N.peakToday && { ...N.peakToday, date: null }, N.peakToday && N.peakToday.n === 1 ? 'pessoa' : 'pessoas')}</div>
+          <div>Pico de sempre ao mesmo tempo: ${peak(N.peakEver, N.peakEver && N.peakEver.n === 1 ? 'pessoa' : 'pessoas')}</div>
+          ${N.bestDay ? `<div>Dia com mais pessoas: <b>${num(N.bestDay.n)}</b> <span class="dim">(${dayPt(N.bestDay.day)})</span></div>` : ''}</div>
+        <p class="ich-h">O máximo ao mesmo tempo, por dia</p><div class="plotbox ip-peaks"></div></div>
+      <div class="icard iact"><div class="ia-row">${X.active.map((a) => `<div class="ia"><span class="ia-l">${esc(a.label)}</span><span class="ia-n">${a.fmt(a.value)}</span>
+          <span class="ia-d">${chip(a.delta)}<span class="ia-p">${esc(a.prevText)}</span></span><span class="ia-s">${esc(a.sub)}</span></div>`).join('')}</div>
+        ${X.stick ? `<p class="note">${esc(X.stick)}</p>` : ''}
+        <p class="ich-h">Pessoas por dia: as que voltam e as novas, com a média de 7 dias</p><div class="plotbox ip-people"></div>
+        ${legend([['k-back', 'voltaram'], ['k-new', 'novas'], ['k-avg', 'média de 7 dias'], ['k-rel', 'versão nova'], ['k-today', 'hoje, até agora']])}
+        <p class="ich-h">Pessoas diferentes nos 7 dias até cada dia</p><div class="plotbox ip-week"></div></div>
+    </div>
+    <div class="igrid i2">
+      <div class="icard"><h3 class="grp">Novas e as que voltam</h3><p class="lead">Das ${num(X.newRet.of)} pessoas de ${dayPt(X.newRet.from)} a ${dayPt(X.newRet.to)}</p>
+        <div class="bars">${X.newRet.fresh ? shareRow({ name: 'Novas', ...X.newRet.fresh }) : ''}${X.newRet.back ? shareRow({ name: 'Voltaram', ...X.newRet.back }) : ''}</div>
+        <h3 class="grp gsp">Voltam?</h3>
+        <div class="ret">${X.retention.map((r) => `<div class="rt-c"><span class="ps-n">${r.s ? (r.s.of >= 10 ? `${r.s.pct}%` : `${num(r.s.n)} de ${num(r.s.of)}`) : '—'}</span><span class="ps-l">${esc(r.label)}</span>
+          <span class="ps-s">${r.s ? (r.s.of >= 10 ? `${num(r.s.n)} de ${num(r.s.of)} · ` : '') + esc(r.note) : esc(r.empty)}</span></div>`).join('')}</div></div>
+      <div class="icard"><h3 class="grp">Downloads e estrelas</h3><p class="lead">${X.github.dl7 != null ? `<b>${num(X.github.dl7)}</b> downloads nos 7 dias completos ${chip(X.github.dlDelta)}` : 'Sem downloads por dia ainda'}${X.github.starsNow != null ? ` · <b>${num(X.github.starsNow)}</b> estrelas${X.github.stars7 ? ` (${X.github.stars7 > 0 ? '+' : ''}${num(X.github.stars7)} esta semana)` : ''}` : ''}</p>
+        <p class="ich-h">Downloads da app por dia${X.github.exeTotal != null ? ` (${num(X.github.exeTotal)} desde o início)` : ''}</p><div class="plotbox ip-dl"></div>
+        <p class="ich-h">Estrelas no GitHub, o total</p><div class="plotbox ip-stars"></div></div>
+    </div>
+    <div class="igrid i2">
+      <div class="icard"><h3 class="grp">Versões em uso</h3><p class="lead">As ${num(X.versions.of)} pessoas de ${dayPt(X.versions.from)} até hoje, cada uma pela versão mais recente que usou</p>
+        <div class="bars">${X.versions.list.map(shareRow).join('') || '<p class="none">Ninguém nestes dias.</p>'}</div></div>
+      <div class="icard"><h3 class="grp">Países de quem usa</h3><p class="lead">As ${num(X.countries.of)} pessoas de ${dayPt(X.countries.from)} até hoje, em ${num(X.countries.n)} ${X.countries.n === 1 ? 'país' : 'países'}</p>
+        <div class="bars">${X.countries.list.map(shareRow).join('') || '<p class="none">Ninguém nestes dias.</p>'}</div></div>
+    </div>`;
+  drawImpactCharts(el, X);
+}
+
+/** Os gráficos (outra vez ao mudar a largura). */
+export function drawImpactCharts(el, X) {
+  if (!X) return;
+  const P = X.people, G = X.github;
+  const pk = X.now.peakDays;
+  const box = (c) => $(c, el);
+  if (box('.ip-peaks')) {
+    if (pk.length) dayChart(box('.ip-peaks'), { days: pk.map((d) => d.date), today: pk.length - 1, height: 150, stacks: [{ values: pk.map((d) => d.v), cls: 's-peak', label: 'Máximo ao mesmo tempo' }], aria: 'Máximo de pessoas ao mesmo tempo, por dia, 14 dias' });
+    else box('.ip-peaks').innerHTML = '<p class="none">Sem amostras do sinal ao vivo.</p>';
+  }
+  dayChart(box('.ip-people'), { days: P.days, today: P.today, releases: P.releases, aria: 'Pessoas por dia, as que voltam e as novas',
+    stacks: [{ values: P.returning, cls: 's-back', label: 'Voltaram' }, { values: P.fresh, cls: 's-new', label: 'Novas' }], line: { values: P.avg, cls: 'l-avg', label: 'Média de 7 dias' } });
+  dayChart(box('.ip-week'), { days: X.weekly.days, today: X.weekly.today, releases: X.weekly.releases, lineOnly: true, height: 170, aria: 'Pessoas diferentes nos 7 dias até cada dia',
+    line: { values: X.weekly.values, cls: 'l-week', label: 'Pessoas diferentes em 7 dias' } });
+  dayChart(box('.ip-dl'), { days: G.days, today: G.today, releases: G.releases, height: 160, aria: 'Downloads da app por dia', stacks: [{ values: G.downloads, cls: 's-dl', label: 'Downloads' }] });
+  dayChart(box('.ip-stars'), { days: G.days, today: G.today, releases: G.releases, lineOnly: true, height: 140, aria: 'Estrelas no GitHub', line: { values: G.stars, cls: 'l-stars', label: 'Estrelas' } });
+}

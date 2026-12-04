@@ -2,6 +2,8 @@
 // o ao vivo outra vez a cada minuto e o resto a cada 5. Gráficos em SVG feitos aqui (sem bibliotecas: a CSP só deixa 'self').
 // Os números contam até ao valor ao aparecer (menos com "reduzir movimento"). Nada de jargão: o detalhe está em /data.
 import { buildHome, num, dayPt, NO_REF } from './model.js';
+import { buildImpact } from './impact.js';
+import { renderImpact, drawImpactCharts } from './impact-view.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -10,6 +12,8 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = { get: (k) => { try { return localStorage.getItem('v5.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('v5.' + k, v); } catch { /* sem armazenamento */ } } };
 
 let H = null;
+// The Impact block: what it is made from (the four answers) and what buildImpact made of them
+let IM = null, IX = null;
 let metric = store.get('metric') || 'active';
 let first = true;
 
@@ -114,7 +118,7 @@ function nowHtml() {
 function renderHero() {
   const s = H.status;
   $('#hero').innerHTML = `<div class="hl"><h1>${esc(H.headline.text)}</h1><p class="sub">${H.updated ? `Atualizado às ${esc(H.updated)}` : ''}</p></div>
-    ${H.live.stale || H.empty ? '' : `<div class="now" id="now" aria-live="polite">${nowHtml()}</div>`}
+    ${H.live.stale || H.empty || IX ? '' : `<div class="now" id="now" aria-live="polite">${nowHtml()}</div>`}
     ${s ? `<div class="banner ${s.tone}" role="status"><span class="bd" aria-hidden="true"></span><span>${esc(s.text)}${s.link ? ` <a href="${esc(s.link)}">Ver a causa</a>` : ''}</span></div>` : ''}`;
   counters($('#hero'));
 }
@@ -259,6 +263,7 @@ function render() {
   document.body.classList.toggle('empty', H.empty);
   renderHero(); pill(); renderChanges();
   const cap = document.querySelector('.b-cap'); if (cap && H.cap) cap.textContent = H.cap;   // beta.13: the cards' days, said with their dates
+  renderImpact($('#impact'), H.empty ? null : IX);
   if (H.empty) renderEmpty(); else { renderBoard(); renderCounting(); renderPath(); renderArrive(); renderJourney(); renderPages(); renderQuality(); }
   document.body.classList.add('ready');
   first = false;
@@ -266,8 +271,10 @@ function render() {
 
 async function load() {
   try {
-    const [B, G, L] = await Promise.all([get('/api/brief'), get('/api/github').catch(() => null), get('/api/live').catch(() => null)]);
+    const [B, G, L, I] = await Promise.all([get('/api/brief'), get('/api/github').catch(() => null), get('/api/live').catch(() => null), get('/api/impact').catch(() => null)]);
     H = buildHome({ B, G, L });
+    IM = { I, B, G, L };
+    try { IX = buildImpact(IM); } catch { IX = null; }
     render();
   } catch (e) {
     $('#hero').innerHTML = `<div class="hl"><h1>Não deu para ler os números.</h1><p class="sub">${esc(e.message || e)}. Tenta outra vez daqui a um minuto.</p></div>`;
@@ -279,11 +286,13 @@ async function liveTick() {
   try {
     const L = await get('/api/live');
     Object.assign(H.live, { now: L.now, inGame: L.inGame, protectedN: L.protectedN, peakToday: Math.max(H.live.peakToday || 0, L.now || 0) });
-    $('#now').innerHTML = nowHtml(); counters($('#now')); pill();
+    if ($('#now')) { $('#now').innerHTML = nowHtml(); counters($('#now')); }
+    pill();
+    if (IM) { IM = { ...IM, L }; try { IX = buildImpact(IM); renderImpact($('#impact'), IX); } catch { /* fica o que estava */ } }
   } catch { /* o próximo minuto tenta outra vez */ }
 }
 let rz = 0, lastW = innerWidth;
-addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rz); rz = setTimeout(() => { if (H && !H.empty) { renderPanel(); renderCounting(); } }, 120); });
+addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rz); rz = setTimeout(() => { if (H && !H.empty) { renderPanel(); renderCounting(); drawImpactCharts($('#impact'), IX); } }, 120); });
 addEventListener('pointerdown', (e) => { if (!e.target.closest || !e.target.closest('.hit')) { const h = $('#panel .plotbox'); if (h && h._hide) h._hide(); } });
 addEventListener('scroll', () => { const t = $('#tip'); if (t && !t.hidden) t.hidden = true; }, { passive: true });
 load();
