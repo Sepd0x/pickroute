@@ -56,7 +56,7 @@ public static class Contacts
     };
 
     /// <summary>Addresses in the code that the app only opens in your browser (or that aren't addresses at all, like XAML's namespaces).</summary>
-    public static readonly string[] BrowserOnly = { "leetify.com", "csstats.gg", "schemas.microsoft.com" };
+    public static readonly string[] BrowserOnly = { "leetify.com", "csstats.gg", "schemas.microsoft.com", "www.virustotal.com" };
 
     /// <summary>Every address of the list that the code writes out, once.</summary>
     public static IEnumerable<string> Hosts => All.SelectMany(c => c.Hosts).Distinct(StringComparer.OrdinalIgnoreCase);

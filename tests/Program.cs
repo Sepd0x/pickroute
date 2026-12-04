@@ -886,6 +886,8 @@ ProcuraTests.Run(Check);
 DefinicoesDaPaginaTests.Run(Check);
 // Reorganizar sem tirar: Steam through the phone junto dos modos, a vista das Accounts sozinha (ReorganizarTests.cs)
 ReorganizarTests.Run(Check);
+// Settings em três níveis: a app numa secção de cada vez, a página no seu painel, os módulos à parte (SettingsNiveisTests.cs)
+SettingsNiveisTests.Run(Check);
 // O resto da revisão crítica para a 1.2 (CriticoRestoTests.cs)
 await CriticoRestoTests.Run(Check);
 // A Firewall do Guard por comportamento: broker que grava, Firewall em memória, placas de mentira (GuardFirewallTests.cs)

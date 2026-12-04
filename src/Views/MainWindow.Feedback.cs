@@ -261,6 +261,7 @@ public partial class MainWindow
         }
         if (Dialog.Visibility != Visibility.Visible && RegionsInfoEsc(RegionsInfo.Visibility == Visibility.Visible, _page == "Regions", e.Key))
         { RegionsInfo.Visibility = Visibility.Collapsed; e.Handled = true; }
+        else if (PagePanelEsc(PagePanel.Visibility == Visibility.Visible, Dialog.Visibility == Visibility.Visible, e.Key)) { ClosePagePanel(); e.Handled = true; }
         else if (Dialog.Visibility != Visibility.Visible && (DoorsKey(e.Key) || TourKey(e.Key))) e.Handled = true;
         else if (Dialog.Visibility == Visibility.Visible && e.Key == Key.Escape) { DialogCancel_Click(this, null); e.Handled = true; }
         else if (Dialog.Visibility == Visibility.Visible && e.Key == Key.Enter && EnterConfirms(Keyboard.FocusedElement, DialogCancel, DialogClose)) { DialogOk_Click(this, null); e.Handled = true; }

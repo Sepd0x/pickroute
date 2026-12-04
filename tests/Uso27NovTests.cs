@@ -43,16 +43,10 @@ static class Uso27NovTests
         check("Anel de foco: na barra o anel é o do mosaico (o mesmo NavTile, cantos de 10), não um retângulo da linha toda",
             nav.Contains("{StaticResource NavFocusRing}") && theme.Contains("<Border Margin=\"{DynamicResource NavTile}\" CornerRadius=\"10\" BorderBrush=\"{StaticResource Accent}\""), "");
 
-        // Settings: no fim do scroll a lista da esquerda ficava em Privacy com App, Maintenance e Remove à vista
-        var tops = new double[] { 0, 400, 800, 1200, 1600, 2000, 2300, 2700, 2950, 3060 };   // os 4 últimos nunca chegam ao topo
-        double scroll = 2400, view = 720;
-        check("Lista das Settings: no topo e a meio escolhe o grupo cujo título passou a linha de 40 px",
-            MainWindow.SettingsGroupAt(0, scroll, view, tops) == 0 && MainWindow.SettingsGroupAt(1180, scroll, view, tops) == 3, "");
-        check("Lista das Settings: no fim do scroll escolhe o último grupo, e pelo caminho cada um dos últimos tem a sua vez",
-            MainWindow.SettingsGroupAt(scroll, scroll, view, tops) == tops.Length - 1
-            && Enumerable.Range(0, 49).Select(k => MainWindow.SettingsGroupAt(scroll - view + k * view / 48, scroll, view, tops)).Distinct().Count() >= 4, "");
-        check("Lista das Settings: uma página curta (menos de um ecrã de scroll) começa no primeiro grupo",
-            MainWindow.SettingsGroupAt(0, 300, view, new double[] { 0, 380, 700 }) == 0 && MainWindow.SettingsGroupAt(300, 300, view, new double[] { 0, 380, 700 }) == 2, "");
+        // Settings: a lista da esquerda ficava atrás do scroll. Agora mostra uma secção de cada vez (SettingsNiveisTests): a lista
+        // já não segue o scroll, a secção escolhida é a que está à vista
+        check("Lista das Settings: uma secção de cada vez, sem seguir o scroll",
+            MainWindow.SettingsSections.Length == 8 && !File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml")).Contains("SetScroll_Changed"), "");
 
         // As settings que ninguém encontra: Find a setting, e os avisos com "Settings > ..." abrem-na
         var items = new List<(string, string, string, string)>
@@ -89,7 +83,7 @@ static class Uso27NovTests
         var find = Src("Views", "MainWindow.SettingsFind.cs");
         check("Find a setting: a caixa está sobre a lista de grupos, a lista continua lá, e Ctrl+F leva à caixa",
             xaml.Contains("<TextBox x:Name=\"SetFind\" Style=\"{StaticResource FieldBox}\" Tag=\"Find a setting\"") && xaml.Contains("<StackPanel x:Name=\"SetNav\"")
-            && Count(xaml, "Style=\"{StaticResource SetNavItem}\" Click=\"SetNav_Click\"") == 13 /* + Pages */ && Src("Views", "MainWindow.Feedback.cs").Contains("e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control"), "");
+            && Count(xaml, "Style=\"{StaticResource SetNavItem}\" Click=\"SetNav_Click\"") == 8 /* as secções da app */ && Src("Views", "MainWindow.Feedback.cs").Contains("e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control"), "");
         check("Find a setting: o aviso só ganha Open Settings quando não tem já um botão",
             find.Contains("if (ToastActionBtn.Visibility == Visibility.Visible || !IsLoaded) return;") && Src("Views", "MainWindow.Feedback.cs").Contains("LinkToSettings(text);"), "");
 
@@ -133,26 +127,27 @@ static class Uso27NovTests
         var mw = Src("MainWindow.xaml");
         var tags = System.Text.RegularExpressions.Regex.Matches(mw, "Style=\"\\{StaticResource PageSettingsLink\\}\" Tag=\"(\\w+)\" Content=\"Page settings\" Click=\"PageSettingsLink_Click\"")
             .Select(m => m.Groups[1].Value).ToList();
-        check("Page settings: as 5 páginas com definições próprias têm o link, cada uma com o seu Tag; Regions, o Log e as Settings não",
-            tags.SequenceEqual(new[] { "net", "servers", "accounts", "configs", "profiles" }) && tags.All(MainWindow.PageSettingsGroups.ContainsKey)
+        // Desde os três níveis: Connection, Servers e Accounts abrem o seu painel; Configs e Profiles abrem o Settings na secção que lhes toca
+        check("Page settings: as 5 páginas com definições têm o link, cada uma com o seu Tag; Regions, o Log e as Settings não",
+            tags.SequenceEqual(new[] { "net", "servers", "accounts", "configs", "profiles" }) && tags.All(MainWindow.PageSettingsAlso.ContainsKey)
             && !MainWindow.PageSettingsGroups.ContainsKey("regions"), string.Join(",", tags));
         var headers = System.Text.RegularExpressions.Regex.Matches(mw, "<HeaderedContentControl (?:x:Name=\"\\w+\" )?Style=\"\\{StaticResource Group\\}\" Header=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToHashSet();
         var unknown = MainWindow.PageSettingsGroups.SelectMany(kv => kv.Value.Where(g => !headers.Contains(g)).Select(g => $"{kv.Key}: {g}")).ToList();
-        check("Settings for this page: cada grupo para onde um link aponta existe nas Settings", unknown.Count == 0 && headers.Count == 13 /* + Pages */, string.Join(" | ", unknown) + " / " + headers.Count);
-        check("Settings for this page: Connection leva à proteção, aos dados móveis, ao Change IP e às teclas; Accounts ao New IP + next account",
-            MainWindow.PageSettingsGroups["net"].SequenceEqual(new[] { "Protection", "Mobile data", "Change IP", "Hotkeys and sounds" })
-            && MainWindow.PageSettingsGroups["accounts"][0] == "Next account", "");
+        check("Settings for this page: cada grupo de um painel existe no XAML das Settings", unknown.Count == 0 && headers.Count == 17, string.Join(" | ", unknown) + " / " + headers.Count);
+        check("Settings for this page: Connection tem o que passa pelo telemóvel, a proteção e o Change IP; as teclas e o Next account ficam como links",
+            MainWindow.PageSettingsGroups["net"].SequenceEqual(new[] { "Mobile data", "Protection", "Change IP" })
+            && MainWindow.PageSettingsAlso["net"].Contains("Quick actions and keys") && MainWindow.PageSettingsAlso["accounts"][0] == "Quick actions and keys", "");
         var finder = Src("Views", "MainWindow.SettingsFind.cs");
-        check("Settings for this page: a lista da página mostra as opções (não só os grupos), tem All groups e some ao sair das Settings",
-            finder.Contains("Loc.F(\"Settings for {0}\"") && finder.Contains("Loc.T(\"All groups\")") && finder.Contains("void PageSettings_VisibleChanged")
+        check("Settings for this page: voltar ao Settings mostra a secção que estava, e uma procura escrita fica",
+            finder.Contains("void PageSettings_VisibleChanged") && finder.Contains("ShowSection(_section);")
             && mw.Contains("IsVisibleChanged=\"PageSettings_VisibleChanged\""), "");
         check("Settings for this page: os passos numerados (1 a 4) contam pelo nome, e o Show e o Get key da chave não são opções",
             finder.Contains("!t.All(char.IsDigit)") && finder.Contains("Below(row).Any(x => x is TextBox or PasswordBox or ComboBox)"), "");
         foreach (var code in new[] { "pt-BR", "es", "ru", "tr" })
         {
             var t = Loc.Load(code);
-            check($"Settings for this page: {code} traduz o link, a linha de cima e All groups",
-                t.ContainsKey("Page settings") && t.ContainsKey("Settings for {0}") && t.ContainsKey("All groups") && t["Settings for {0}"].Contains("{0}"), "");
+            check($"Settings for this page: {code} traduz o link e o título do painel",
+                t.ContainsKey("Page settings") && t.ContainsKey("{0} settings") && t["{0} settings"].Contains("{0}"), "");
         }
 
         // Tamanhos e escalas: a barra lateral numa janela baixa, a lista das Settings, e as Settings numa janela larga

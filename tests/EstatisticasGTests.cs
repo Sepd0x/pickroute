@@ -174,7 +174,7 @@ static class EstatisticasGTests
             && t.Contains("await Post(LiveBody(id, mode, link, screen, cs2, prot, tray, Dev || _st.Mine)") && t.Contains("var liveBody = LiveBody(")
             && t.Contains("if (!await Post(ForgetBody(id),") && t.Contains("var body = EnvBody(") && t.Contains("var env = EnvBody("), "");
         var x = Read("src", "MainWindow.xaml");
-        var privacy = x[x.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal)..x.IndexOf("Header=\"App\"", StringComparison.Ordinal)];
+        var privacy = x[x.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal)..x.IndexOf("Header=\"Pages\"", StringComparison.Ordinal)];
         check("See what is sent: Settings > Privacy tem See what is sent e a caixa só de leitura",
             privacy.Contains("x:Name=\"StatsSeeBtn\" Click=\"StatsSee_Click\"") && privacy.Contains("Content=\"See what is sent\"")
             && privacy.Contains("x:Name=\"StatsPreviewText\" IsReadOnly=\"True\"") && privacy.Contains("x:Name=\"StatsPreview\" Margin=\"0,0,0,12\" Visibility=\"Collapsed\""), "");

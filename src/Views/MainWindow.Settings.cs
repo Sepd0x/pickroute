@@ -223,18 +223,21 @@ public partial class MainWindow
     void SwitchSteps_Click(object sender, RoutedEventArgs e)
     {
         NavSettings.IsChecked = true;
-        Dispatcher.BeginInvoke(() => SettingsGo(SetGroups.Children.IndexOf(SwitchGroup)), DispatcherPriority.Loaded);
+        Dispatcher.BeginInvoke(() => GoToGroup(SwitchGroup), DispatcherPriority.Loaded);
     }
 
-    // ------------------------------------------------------------ Settings' list of groups: a click scrolls to the group,
-    // the scroll picks the group in the list. The list and the groups are in the same order (SetNav, SetGroups).
+    // ------------------------------------------------------------ Settings: the app's own settings in sections, one section at a
+    // time (13 groups in one 3660 px page read as the whole app's and nobody found anything). A page's own settings are not here:
+    // they open on the page (MainWindow.PagePanel.cs).
 
-    double? _setNavTarget;
+    void PageSettings_Loaded(object sender, RoutedEventArgs e)
+    {
+        SetCount.Text = Loc.T("Settings for the whole app. A page's own settings open on that page.");
+        SetCount.TextWrapping = TextWrapping.Wrap;
+        ShowSection(_section);
+    }
 
-    void PageSettings_Loaded(object sender, RoutedEventArgs e) =>
-        SetCount.Text = Loc.F("{0} groups", SetGroups.Children.OfType<HeaderedContentControl>().Count());
-
-    void SetNav_Click(object sender, RoutedEventArgs e) => SettingsGo(SetNav.Children.IndexOf((UIElement)sender));
+    void SetNav_Click(object sender, RoutedEventArgs e) => ShowSection((sender as FrameworkElement)?.Tag as string);
 
     /// <summary>
     /// The space on each side of Settings' list and groups on a wide window (at some sizes things sat on the
@@ -255,45 +258,71 @@ public partial class MainWindow
     double SettingsGroupTop(int i) =>
         Math.Max(0, ((FrameworkElement)SetGroups.Children[i]).TranslatePoint(new Point(0, 0), SetContent).Y - 16);
 
+    /// <summary>
+    /// The app's own settings in the order of Settings' list: each section and the groups it shows (by their English names).
+    /// Nothing left out: every group of Settings is in one section, or a page's (PageSettingsGroups), or Modules.
+    /// </summary>
+    public static readonly (string Name, string[] Groups)[] SettingsSections =
+    [
+        ("General", ["General"]),
+        ("Appearance", ["Appearance"]),
+        ("Quick actions and keys", ["Next account", "Hotkeys and sounds"]),
+        ("Steam and CS2", ["Steam", "Open with CS2"]),
+        ("Privacy", ["Privacy"]),
+        ("Updates", ["Updates"]),
+        ("Maintenance", ["Maintenance", "Remove Pickroute"]),
+        ("About", ["About"]),
+    ];
+
+    /// <summary>The pages on and off: the lower list's Modules shows them in Settings, as a section of their own.</summary>
+    public static readonly string[] ModuleGroups = ["Pages"];
+
+    /// <summary>The section of Settings a group shows in (Modules for the pages on and off), or null for a page's own group.</summary>
+    public static string SectionOf(string group) =>
+        SettingsSections.FirstOrDefault(s => s.Groups.Contains(group)).Name ?? (ModuleGroups.Contains(group) ? "Modules" : null);
+
+    public static string[] SectionGroups(string section) =>
+        section == "Modules" ? ModuleGroups : SettingsSections.FirstOrDefault(s => s.Name == section).Groups;
+
+    string _section = "General";
+
+    /// <summary>Settings shows one section: its name picked in the list, only its groups on the right, from the top.</summary>
+    void ShowSection(string name)
+    {
+        if (name == null || SectionGroups(name) is not { } groups) return;
+        _section = name;
+        foreach (var r in SetNav.Children.OfType<RadioButton>()) r.IsChecked = r.Tag as string == name;
+        if (SetFind.Text.Length == 0) { SetFound.Children.Clear(); SetFound.Visibility = Visibility.Collapsed; SetNav.Visibility = Visibility.Visible; }
+        ShowOnlyGroups(groups);
+        SetScroll.ScrollToTop();
+    }
+
+    /// <summary>A link to a section of Settings (Privacy's "Open Updates", the page panel's links): Settings opens at it.</summary>
+    void SetSectionLink_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not string name) return;
+        ClosePagePanel();
+        NavSettings.IsChecked = true;
+        Dispatcher.BeginInvoke(() => ShowSection(name), DispatcherPriority.Loaded);
+    }
+
+    /// <summary>Goes to a group wherever it lives: its section of Settings, or its page's panel. The group's name ends up at the top.</summary>
+    void GoToGroup(HeaderedContentControl h)
+    {
+        if (h == null) return;
+        var name = Loc.En(h.Header as string);
+        if (PagePanelGroups.Children.Contains(h)) { OpenPagePanel(PageOfGroup(name)); h.BringIntoView(); return; }
+        ShowSection(SectionOf(name));
+        SetContent.UpdateLayout();
+        SetScroll.ScrollToVerticalOffset(SettingsGroupTop(SetGroups.Children.IndexOf(h)));
+    }
+
     void SettingsGo(int i)
     {
-        if (i < 0 || i >= SetGroups.Children.Count) return;
-        if (i < SetNav.Children.Count) ((RadioButton)SetNav.Children[i]).IsChecked = true;
-        _setNavTarget = SettingsGroupTop(i);
-        SetScroll.ScrollToVerticalOffset(_setNavTarget.Value);
+        if (i >= 0 && i < SetGroups.Children.Count) GoToGroup(SetGroups.Children[i] as HeaderedContentControl);
     }
 
-    void SetScroll_Changed(object sender, ScrollChangedEventArgs e)
-    {
-        if (SetGroups == null || SetNav == null) return;
-        var at = SetScroll.VerticalOffset;
-        // after a click the group clicked stays picked, also when the scroll can't bring it to the top (the last groups)
-        if (_setNavTarget is double t && Math.Abs(at - Math.Min(t, SetScroll.ScrollableHeight)) < 1) return;
-        _setNavTarget = null;
-        var tops = Enumerable.Range(0, SetGroups.Children.Count).Select(i => i == 0 ? 0 : SettingsGroupTop(i)).ToList();
-        var cur = SettingsGroupAt(at, SetScroll.ScrollableHeight, SetScroll.ViewportHeight, tops);
-        if (cur < SetNav.Children.Count) ((RadioButton)SetNav.Children[cur]).IsChecked = true;
-    }
-
-    /// <summary>
-    /// The group picked on the left for a scroll at <paramref name="at"/>: the last one whose title is above a reading line 40 px
-    /// from the top. Scrolled to the end, the left stayed the same: the last groups never reach the top, so
-    /// Privacy stayed picked with App, Maintenance and Remove on screen. In the last screen of scroll the line slides down to the
-    /// bottom of the view, so each of them gets its turn and the end picks the last one.
-    /// </summary>
-    public static int SettingsGroupAt(double at, double scrollable, double viewport, IReadOnlyList<double> tops)
-    {
-        var line = at + 40;
-        var left = scrollable - at;
-        var span = Math.Min(viewport, scrollable);   // a short page starts with the line at the top too
-        if (viewport > 80 && span > 0 && left < span) line += (1 - Math.Max(0, left) / span) * (viewport - 64);
-        var cur = 0;
-        for (var i = 1; i < tops.Count; i++)
-            if (tops[i] <= line) cur = i;
-        return cur;
-    }
-
-    /// <summary>Settings > App > Language: saved as "auto" or a code of Loc.Codes; it applies the next time the window opens.</summary>
+    /// <summary>Settings > General > Language: saved as "auto" or a code of Loc.Codes; it applies the next time the window opens.</summary>
     void LanguageBox_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_uiLock || !IsLoaded || LanguageBox.SelectedIndex < 0) return;

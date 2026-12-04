@@ -2110,46 +2110,28 @@
                             </Style>
                             <!-- Cards or rows: one button in a capsule with both pictures; the view shown sits in Surface3. The code puts the
                                  other view's glyph in Content (E8FD = rows next, so cards are shown) -->
-                            <Style x:Key="AccViewSwitch" TargetType="Button">
+                            <!-- Table | Cards, with their names (two icons alone went unseen): the one showing in Surface3 and Text -->
+                            <Style x:Key="AccViewHalf" TargetType="Button">
                                 <Setter Property="Cursor" Value="Hand"/>
                                 <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
                                 <Setter Property="ToolTipService.InitialShowDelay" Value="250"/>
+                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="FontSize" Value="12"/>
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="Button">
-                                            <Border Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="15" Padding="2">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Border x:Name="rows" Width="30" Height="24" CornerRadius="12" Background="Transparent">
-                                                        <StackPanel Width="12" VerticalAlignment="Center">
-                                                            <Border x:Name="r1" Height="1.5" Background="{StaticResource Muted}"/>
-                                                            <Border x:Name="r2" Height="1.5" Margin="0,2.5,0,0" Background="{StaticResource Muted}"/>
-                                                            <Border x:Name="r3" Height="1.5" Margin="0,2.5,0,0" Background="{StaticResource Muted}"/>
-                                                        </StackPanel>
-                                                    </Border>
-                                                    <Border x:Name="cards" Width="30" Height="24" CornerRadius="12" Background="{StaticResource Surface3}">
-                                                        <UniformGrid x:Name="grid" Columns="2" Width="12" Height="12" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                            <Border Margin="0,0,1,1" CornerRadius="1" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
-                                                            <Border Margin="1,0,0,1" CornerRadius="1" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
-                                                            <Border Margin="0,1,1,0" CornerRadius="1" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
-                                                            <Border Margin="1,1,0,0" CornerRadius="1" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
-                                                        </UniformGrid>
-                                                    </Border>
-                                                </StackPanel>
+                                            <Border Background="{TemplateBinding Background}" CornerRadius="12" Height="24" Padding="7,0">
+                                                <ContentPresenter VerticalAlignment="Center"/>
                                             </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="Content" Value="&#xE80A;">
-                                                    <Setter TargetName="rows" Property="Background" Value="{StaticResource Surface3}"/>
-                                                    <Setter TargetName="cards" Property="Background" Value="Transparent"/>
-                                                    <Setter TargetName="r1" Property="Background" Value="{StaticResource Text}"/>
-                                                    <Setter TargetName="r2" Property="Background" Value="{StaticResource Text}"/>
-                                                    <Setter TargetName="r3" Property="Background" Value="{StaticResource Text}"/>
-                                                    <Setter Property="Tag" Value="{StaticResource Muted}"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
                                         </ControlTemplate>
                                     </Setter.Value>
                                 </Setter>
-                                <Setter Property="Tag" Value="{StaticResource Text}"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                    </Trigger>
+                                </Style.Triggers>
                             </Style>
                         </Grid.Resources>
                         <Grid.RowDefinitions>
@@ -2245,8 +2227,13 @@
                             <TextBox x:Name="AccSearch" DockPanel.Dock="Left" Width="200" Style="{StaticResource FieldBox}" Tag="Search accounts" TextChanged="AccFilter_Changed" VerticalAlignment="Top"
                                      ToolTip="Name, username, SteamID, notes and tags"/>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="10,0,0,0">
-                                <Button x:Name="AccViewBtn" Style="{StaticResource AccViewSwitch}" Click="AccView_Click" Content="&#xE8FD;" Margin="0,0,10,0" ToolTip="Show as rows: more accounts at once"/>
-                                <ComboBox x:Name="AccSort" Style="{StaticResource FieldCombo}" Width="140" SelectionChanged="AccFilter_Changed" ToolTip="Order (favorites always come first)">
+                                <Border Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="15" Padding="2" Margin="0,0,6,0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="AccTableBtn" Style="{StaticResource AccViewHalf}" Tag="rows" Click="AccView_Click" Content="Table" ToolTip="One account per line: more accounts at once"/>
+                                        <Button x:Name="AccCardsBtn" Style="{StaticResource AccViewHalf}" Tag="cards" Click="AccView_Click" Content="Cards" ToolTip="A card for each account"/>
+                                    </StackPanel>
+                                </Border>
+                                <ComboBox x:Name="AccSort" Style="{StaticResource FieldCombo}" Width="128" SelectionChanged="AccFilter_Changed" ToolTip="Order (favorites always come first)">
                                     <ComboBoxItem Content="Most recent" Tag="recent"/>
                                     <ComboBoxItem Content="Ready first" Tag="ready" ToolTip="Ready to use, then the cooldown that ends first, banned last"/>
                                     <ComboBoxItem Content="Name" Tag="name"/>
@@ -4138,25 +4125,38 @@
                             <TextBox x:Name="SetFind" Style="{StaticResource FieldBox}" Tag="Find a setting" Margin="0,14,0,0" AutomationProperties.Name="Find a setting"
                                      TextChanged="SetFind_Changed" PreviewKeyDown="SetFind_Key" ToolTip="Words from a setting's name or what it does: sound, startup, tray, update, language…"/>
                             <StackPanel x:Name="SetFound" Margin="0,10,0,0" Visibility="Collapsed"/>
+                            <!-- The app's own settings, one section at a time (SettingsSections). Under them, the settings that belong to a
+                                 page: each opens on its page, in the Page settings panel, not here -->
                             <StackPanel x:Name="SetNav" Margin="0,10,0,0">
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Protection" IsChecked="True"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Mobile data"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Change IP"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Next account"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Hotkeys and sounds"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Open with CS2"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Player flags"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Steam"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Privacy"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Pages"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="App"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Maintenance"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Remove Pickroute" Foreground="{StaticResource Bad}"/>
+                                <TextBlock Text="THIS APP" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Faint}" Margin="10,0,6,4"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Tag="General" Content="General" IsChecked="True"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Tag="Appearance" Content="Appearance"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Tag="Quick actions and keys" Content="Quick actions and keys"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Tag="Steam and CS2" Content="Steam and CS2"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Tag="Privacy" Content="Privacy"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Tag="Updates" Content="Updates"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Tag="Maintenance" Content="Maintenance"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Tag="About" Content="About"/>
+                                <TextBlock Text="PAGE AND MODULE SETTINGS" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Faint}" Margin="10,16,6,4" TextWrapping="Wrap"/>
+                                <StackPanel x:Name="SetPageNav">
+                                    <Button Style="{StaticResource SetFoundItem}" Tag="net" Click="SetPageNav_Click" ToolTip="Opens on the Connection page, in its Page settings">
+                                        <StackPanel><TextBlock Text="Connection" FontSize="12.5"/><TextBlock Text="Protection · Mobile data · Change IP" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/></StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource SetFoundItem}" Tag="servers" Click="SetPageNav_Click" ToolTip="Opens on the Servers page, in its Page settings">
+                                        <StackPanel><TextBlock Text="Servers" FontSize="12.5"/><TextBlock Text="Player flags" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/></StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource SetFoundItem}" Tag="accounts" Click="SetPageNav_Click" ToolTip="Opens on the Accounts page, in its Page settings">
+                                        <StackPanel><TextBlock Text="Accounts" FontSize="12.5"/><TextBlock Text="View" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/></StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource SetFoundItem}" Tag="modules" Click="SetPageNav_Click">
+                                        <StackPanel><TextBlock Text="Modules" FontSize="12.5"/><TextBlock Text="Pages on and off" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/></StackPanel>
+                                    </Button>
+                                </StackPanel>
                             </StackPanel>
                         </StackPanel>
                         </ScrollViewer>
 
-                        <ScrollViewer x:Name="SetScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" ScrollChanged="SetScroll_Changed">
+                        <ScrollViewer x:Name="SetScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <Grid x:Name="SetContent" Margin="20,0,32,32">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" MaxWidth="900"/>
@@ -4517,6 +4517,12 @@
                                                        Text="Only what the app itself talks to, with your settings now. Links you open go through your browser. docs/TELEMETRY.md has the same list."/>
                                             <TextBlock x:Name="ContactsText" TextWrapping="Wrap" FontSize="12.5" LineHeight="18" AutomationProperties.Name="What the app contacts"/>
                                         </StackPanel>
+                                        <!-- the update check's count is data too: it lives in Updates, said here as well (a line, not an 8th
+                                             thing to click: a group keeps 7 at most) -->
+                                        <Border Style="{StaticResource SetRow}">
+                                            <TextBlock Style="{StaticResource OptSub}" Margin="0" TextWrapping="Wrap"
+                                                       Text="Settings > Updates > Count my daily update check: a count per day, with no ID and no IP kept."/>
+                                        </Border>
                                     </StackPanel>
                                 </HeaderedContentControl>
 
@@ -4549,6 +4555,16 @@
                                             </StackPanel>
                                         </CheckBox>
                                         <Border Style="{StaticResource SetRow}">
+                                            <TextBlock Style="{StaticResource OptSub}" Margin="0" TextWrapping="Wrap"
+                                                       Text="Regions is always on. A page that is off leaves the sidebar and runs nothing in the background."/>
+                                        </Border>
+                                    </StackPanel>
+                                </HeaderedContentControl>
+
+                                <!-- How the app looks: the sidebar (it was under Pages) -->
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="Appearance">
+                                    <StackPanel>
+                                        <Border Style="{StaticResource SetRow}">
                                             <DockPanel>
                                                 <ComboBox x:Name="SideModeBox" DockPanel.Dock="Right" Style="{StaticResource FieldCombo}" Width="200" Margin="24,1,0,0" VerticalAlignment="Top" SelectionChanged="SideModeBox_Changed">
                                                     <ComboBoxItem Content="Automatic"/>
@@ -4561,14 +4577,10 @@
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
-                                        <Border Style="{StaticResource SetRow}">
-                                            <TextBlock Style="{StaticResource OptSub}" Margin="0" TextWrapping="Wrap"
-                                                       Text="Regions is always on. A page that is off leaves the sidebar and runs nothing in the background."/>
-                                        </Border>
                                     </StackPanel>
                                 </HeaderedContentControl>
 
-                                <HeaderedContentControl Style="{StaticResource Group}" Header="App">
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="General">
                                     <StackPanel>
                                         <Border Style="{StaticResource SetRow}">
                                             <DockPanel>
@@ -4597,6 +4609,19 @@
                                                 <TextBlock Text="The X hides the window. Quit is in the icon's menu." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
+                                        <!-- the first-run tour, again -->
+                                        <Border Style="{StaticResource SetRow}">
+                                            <Button Click="TourAgain_Click" Margin="0" HorizontalAlignment="Left" Content="{x:Static local:Texts.TourAgain}" ToolTip="{x:Static local:Texts.TourAgainTip}"/>
+                                        </Border>
+                                        <!-- No "Formerly CS2 IP Changer" line. The old name stays only where
+                                             people don't read it (the site's JSON-LD alternateName and llms.txt, for search and AIs) and
+                                             where it is really the name on the PC (the exe, the folder, the task) -->
+                                    </StackPanel>
+                                </HeaderedContentControl>
+
+                                <!-- Updates: the daily check, its count, the channel and a check by hand (it was split between App and Maintenance) -->
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="Updates">
+                                    <StackPanel>
                                         <CheckBox x:Name="CheckUpdatesBox" Style="{StaticResource Switch}" Click="CheckUpdates_Click">
                                             <StackPanel>
                                                 <TextBlock Text="Check for updates"/>
@@ -4618,21 +4643,8 @@
                                                 <TextBlock Text="New versions before they are fully tested. Off: only stable versions." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
-                                        <!-- the first-run tour, again -->
-                                        <Border Style="{StaticResource SetRow}">
-                                            <Button Click="TourAgain_Click" Margin="0" HorizontalAlignment="Left" Content="{x:Static local:Texts.TourAgain}" ToolTip="{x:Static local:Texts.TourAgainTip}"/>
-                                        </Border>
-                                        <!-- No "Formerly CS2 IP Changer" line. The old name stays only where
-                                             people don't read it (the site's JSON-LD alternateName and llms.txt, for search and AIs) and
-                                             where it is really the name on the PC (the exe, the folder, the task) -->
-                                    </StackPanel>
-                                </HeaderedContentControl>
-
-                                <HeaderedContentControl Style="{StaticResource Group}" Header="Maintenance">
-                                    <StackPanel>
                                         <!-- A check by hand (before, the only way to force an update was turning on Get test versions) on
-                                             the channel set in App, right above, and what the last check found under it (MainWindow.Update.cs,
-                                             ShowCheckNow). Here and not in App, which already has its 7 things -->
+                                             the channel set right above, and what the last check found under it (MainWindow.Update.cs, ShowCheckNow) -->
                                         <Border Style="{StaticResource SetRow}">
                                             <DockPanel>
                                                 <Button x:Name="CheckNowBtn" DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Content="Check now" Click="CheckNow_Click"
@@ -4643,6 +4655,11 @@
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
+                                    </StackPanel>
+                                </HeaderedContentControl>
+
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="Maintenance">
+                                    <StackPanel>
                                         <Border Style="{StaticResource SetRow}">
                                             <StackPanel Orientation="Horizontal">
                                                 <Button Click="OpenData_Click" Margin="0,0,8,0" Content="Open data folder" ToolTip="Opens the SRT_Dados folder, next to the .exe"/>
@@ -4662,6 +4679,109 @@
                                                        Text="Removes the rules, routes and task the app made, then the app itself. You choose whether your settings and accounts stay."/>
                                         </DockPanel>
                                     </Border>
+                                </HeaderedContentControl>
+
+                                <!-- About: "is it safe?" in one place, each line checkable outside the app (MainWindow.About.cs fills it) -->
+                                <HeaderedContentControl x:Name="AboutGroup" Style="{StaticResource Group}" Header="About">
+                                    <StackPanel>
+                                        <TextBlock x:Name="AboutVersion" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="AboutPlace" Style="{StaticResource OptSub}" TextWrapping="Wrap" Margin="0,2,0,10"/>
+                                        <TextBlock Text="Is it safe?" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                                        <TextBlock Style="{StaticResource OptSub}" TextWrapping="Wrap" Margin="0,2,0,8"
+                                                   Text="Each line can be checked outside this window: you don't have to take the app's word for it."/>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutLink_Click"
+                                                        Tag="https://github.com/Sepd0x/pickroute/blob/main/docs/PRIVACY-AND-SECURITY.md" Content="Privacy and security"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="What it does as admin"/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="Firewall rules, routes and the phone adapter's priority; install, update and remove. Reading needs no admin. Programs you add open as you, never as admin."/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Click="AppChanges_Click" Content="See all"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="What it changed on this PC"/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="Firewall rules, routes, the adapter's priority and the startup task, read now from Windows. Accounts, settings and logs are not system changes."/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutLink_Click"
+                                                        Tag="https://github.com/Sepd0x/pickroute" Content="GitHub"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Source code"/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="Public on GitHub to read. Not open source: all rights reserved. Each release is built from it."/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutLink_Click"
+                                                        Tag="https://github.com/Sepd0x/pickroute/attestations" Content="Attestation"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Build attestation"/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="GitHub Actions built the release from that code and keeps a signed record of it."/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutVirusTotal_Click" Content="VirusTotal"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="VirusTotal"/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="The scan of this exact file, found by its SHA-256. If nobody sent it yet, VirusTotal says so."/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutLink_Click"
+                                                        Tag="https://github.com/Sepd0x/pickroute/blob/main/LICENSE" Content="License"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="License"/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="Free to download and use. All rights reserved."/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Tag="Maintenance" Click="SetSectionLink_Click" Content="Remove Pickroute…"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="How to uninstall"/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="Remove Pickroute, at the end of Maintenance, takes the rules, routes and task away first, then the app. You choose if your settings stay. Also in Windows Settings > Apps."/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <!-- 7 things to click at most: the README's Check your download is named, not a button -->
+                                        <Border Style="{StaticResource SetRow}">
+                                            <TextBlock Style="{StaticResource OptSub}" Margin="0" TextWrapping="Wrap"
+                                                       Text="No Authenticode signature (a paid code-signing certificate), so Windows SmartScreen may warn on download. The hash, the signature and the attestation are how to check it yourself: Check your download, in the README on GitHub, with the project's public key."/>
+                                        </Border>
+                                    </StackPanel>
+                                </HeaderedContentControl>
+
+                                <!-- A page's own: Accounts' view. Lives in the Accounts page's Page settings panel (MovePageGroups) -->
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="View">
+                                    <StackPanel>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <ComboBox x:Name="AccViewBox" DockPanel.Dock="Right" Style="{StaticResource FieldCombo}" Width="150" Margin="24,1,0,0" VerticalAlignment="Top" SelectionChanged="AccViewBox_Changed"
+                                                          AutomationProperties.Name="Accounts view">
+                                                    <ComboBoxItem Content="Automatic"/>
+                                                    <ComboBoxItem Content="Always table"/>
+                                                    <ComboBoxItem Content="Always cards"/>
+                                                </ComboBox>
+                                                <StackPanel>
+                                                    <TextBlock Text="Accounts view"/>
+                                                    <TextBlock Text="Automatic: a table from 8 accounts, cards under 8. Table and Cards on the page pick one and keep it." Style="{StaticResource OptSub}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </StackPanel>
                                 </HeaderedContentControl>
                             </StackPanel>
                         </Grid>
@@ -4692,6 +4812,34 @@
                                 <TextBlock Text="{Binding Text, ElementName=PhoneDetail}" Margin="8,0,0,0" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                            local:Look.TrimTip="True"/>
                             </DockPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Page settings: a page's own settings open on the page, in this panel on the right (the page stays behind it).
+                         The groups come from Settings at start (MovePageGroups) and live here; it shows the page's (PageSettingsGroups),
+                         then the app settings that also touch the page, as links. X, Esc or another page closes it -->
+                    <Border x:Name="PagePanel" Grid.Row="1" HorizontalAlignment="Right" Width="420" Visibility="Collapsed"
+                            Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1,0,0,0">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="20,16,12,0">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Padding="8,4" VerticalAlignment="Top" Click="PagePanelClose_Click"
+                                        AutomationProperties.Name="Close page settings" ToolTip="Close (Esc)">
+                                    <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="12"/>
+                                </Button>
+                                <StackPanel>
+                                    <TextBlock x:Name="PagePanelTitle" FontFamily="{StaticResource DisplayFont}" FontSize="18" FontWeight="SemiBold"/>
+                                    <TextBlock Text="This page's settings. An app setting says where it lives." FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <ScrollViewer x:Name="PagePanelScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,4,0,0">
+                                <StackPanel Margin="20,0,20,20">
+                                    <StackPanel x:Name="PagePanelGroups" Margin="0,-16,0,0"/>
+                                    <StackPanel x:Name="PagePanelAlso" Margin="0,24,0,0">
+                                        <TextBlock Text="ALSO FOR THIS PAGE, IN SETTINGS" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Faint}" Margin="0,0,0,4"/>
+                                        <WrapPanel x:Name="PagePanelLinks"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </ScrollViewer>
                         </DockPanel>
                     </Border>
 

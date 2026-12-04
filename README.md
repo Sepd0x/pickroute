@@ -407,7 +407,7 @@ Step by step, on the website:
 - [Is it safe?](https://sepd0x.github.io/pickroute/is-it-safe/): What it changes and how to check the download.
 - [Screenshots](https://sepd0x.github.io/pickroute/screenshots/): Every page of the app, as it really looks.
 
-The app is in English, Português (Brasil), Español, Русский and Türkçe: Settings > App > Language. The website is also in [Português](https://sepd0x.github.io/pickroute/pt-br/), [Español](https://sepd0x.github.io/pickroute/es/), [Русский](https://sepd0x.github.io/pickroute/ru/) and [Türkçe](https://sepd0x.github.io/pickroute/tr/).
+The app is in English, Português (Brasil), Español, Русский and Türkçe: Settings > General > Language. The website is also in [Português](https://sepd0x.github.io/pickroute/pt-br/), [Español](https://sepd0x.github.io/pickroute/es/), [Русский](https://sepd0x.github.io/pickroute/ru/) and [Türkçe](https://sepd0x.github.io/pickroute/tr/).
 
 ## Support
 

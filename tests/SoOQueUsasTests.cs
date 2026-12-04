@@ -255,10 +255,11 @@ static class SoOQueUsasTests
         // O XAML
         var xaml = Src("MainWindow.xaml");
         var pages = xaml.IndexOf("Header=\"Pages\"", StringComparison.Ordinal);
-        var app = xaml.IndexOf("Header=\"App\"", StringComparison.Ordinal);
+        // desde os três níveis o grupo Pages é o Modules da lista de baixo (PAGE AND MODULE SETTINGS)
+        var app = xaml.IndexOf("Header=\"Appearance\"", StringComparison.Ordinal);
         var privacy = xaml.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal);
-        check("Partes na janela: Settings tem o grupo Pages entre Privacy e App, e a sua linha na lista da esquerda antes de App",
-            privacy > 0 && pages > privacy && app > pages && xaml.Contains("Click=\"SetNav_Click\" Content=\"Pages\"/>\n                                <RadioButton Style=\"{StaticResource SetNavItem}\" Click=\"SetNav_Click\" Content=\"App\"/>"), "");
+        check("Partes na janela: Settings tem o grupo Pages, e Modules leva a ele na lista de baixo",
+            privacy > 0 && pages > privacy && app > pages && xaml.Contains("Tag=\"modules\" Click=\"SetPageNav_Click\"") && MainWindow.SectionGroups("Modules").SequenceEqual(new[] { "Pages" }), "");
         var group = pages < 0 ? "" : xaml[pages..app];
         var tags = System.Text.RegularExpressions.Regex.Matches(group, "Click=\"PartSwitch_Click\" Tag=\"(\\w+)\"").Select(m => m.Groups[1].Value).ToList();
         check("Partes na janela: quatro interruptores, um por parte, pela ordem da barra lateral", tags.SequenceEqual(new[] { "Phone", "Accounts", "Configs", "Profiles" })

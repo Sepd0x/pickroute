@@ -202,7 +202,7 @@ there.
   capitals, `Faint`, 22 px), the pinned pages, then one tile per group (its icon over its name, how many pages in 10 px mono
   top right, a chevron on the right; `NavGroupTile`): a click opens it in place, its pages under it, the tile in `Surface`.
   A group of one page is that page's tile. The page on screen inside a closed group that Pinned doesn't show puts the
-  `NavMark` on the group's tile. Settings > Pages > Sidebar: Automatic (by default), Expanded (always the list), Compact
+  `NavMark` on the group's tile. Settings > Appearance > Sidebar: Automatic (by default), Expanded (always the list), Compact
   (always the tiles). When the pages don't fit the height, they scroll; Log and Settings stay at the foot.
 - The keyboard focus ring (`FocusRing`, 1 px `Accent`, 2 px out) shows only after Tab or an arrow key, and goes at the next
   click or when the window is activated again (otherwise a blue rectangle stayed on the sidebar after Alt+Tab; WPF
@@ -284,7 +284,7 @@ there.
 - **Copy diagnostics** (Regions): a `LinkBtn` inside the warning's fold, under the rule's line (the fold
   opens by itself when the rule failed, which is when it is needed). Not in the top row: in Russian it pushed Refresh off the
   page. Copies text; a toast says so. No colour of its own.
-- **Count my daily update check** (Settings > App): a `Switch` right under Check for updates, with
+- **Count my daily update check** (Settings > General): a `Switch` right under Check for updates, with
   one `OptSub` line, the same as the switches around it. Greyed (`IsEnabled` false) while Check for updates is off: with no
   check there is nothing to count. No colour of its own.
 - **Check now** (Settings > Maintenance; in 1.1.0 a check could only be forced by turning on Get test
@@ -444,7 +444,7 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Configs | `PageConfigs` | list | `24,16,24,18` | `CfgAccountsList` | Backups and snapshots, Snapshots | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |
 | Log | `PageLog` | list | `24,16,24,18` | `LogList` | | |
-| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, Privacy, Pages, App, Maintenance, Remove Pickroute | |
+| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, Privacy, Pages, Appearance, General, Updates, Maintenance, Remove Pickroute, About, View | |
 
 ### Settings, option by option
 
@@ -462,13 +462,26 @@ programs) and the buttons are not named here.
 | Player flags | `AutoJoinBox` |
 | Steam | `ApiKeyPwd`, `ApiKeyBox`, `LaunchOptsBox` |
 | Privacy | `OptStreamer`, `AutoStreamerBox`, `StatsBox`, `StatsPreviewText`, `ContactsText` |
-| Pages | `PartPhoneBox`, `PartAccountsBox`, `PartConfigsBox`, `PartProfilesBox`, `SideModeBox` |
-| App | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox`, `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox` |
-| Maintenance | `CheckNowBtn` |
+| Pages | `PartPhoneBox`, `PartAccountsBox`, `PartConfigsBox`, `PartProfilesBox` |
+| Appearance | `SideModeBox` |
+| General | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox` |
+| Updates | `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox`, `CheckNowBtn` |
+| Maintenance | |
 | Remove Pickroute | |
+| About | |
+| View | `AccViewBox` |
 
 To move or add an option: change it here and in `MainWindow.xaml` in the same step, and the texts that point to it
 (the test lists them).
+**Three levels.** Settings shows the app's own settings, one section at a time (`SettingsSections`): General, Appearance,
+Quick actions and keys (Next account and Hotkeys and sounds), Steam and CS2 (Steam and Open with CS2), Privacy, Updates,
+Maintenance (with Remove Pickroute, red, last) and About. Under them, PAGE AND MODULE SETTINGS lists Connection, Servers, Accounts
+and Modules (the Pages group). A page's own groups (`PageSettingsGroups`: Connection has Mobile data, Protection and Change IP;
+Servers has Player flags; Accounts has View) are written in Settings' XAML but move at start to `PagePanel`, a 420 px panel
+on the right of the page (`Surface`, 1 px `LineStrong` on its left), opened by the page's Page settings: title "{page} settings"
+in Display 18, one line in `Muted`, the groups, then ALSO FOR THIS PAGE, IN SETTINGS with `LinkBtn` links to the app sections
+that touch the page (`PageSettingsAlso`). X, Esc or another page closes it. Each setting lives in one place; Find a setting and
+Ctrl+K find both levels and open the setting where it lives. A section keeps 7 things to click at most, like every group.
 
 ### First run, notes and drawn phone screens
 
@@ -531,7 +544,7 @@ the Debug build has no UAC prompt). The window is 1240x800:
   the feature's name in `Text` on `BgColor` (Segoe UI Semibold 13 px). The two of a pair (Protection | Change IP,
   Regions | Configs) keep the same shape; Servers and Accounts are wide strips;
 - `docs/assets/src/social-preview-status.png` and `docs/assets/social-preview.png`: the README/og card, rendered with
-  Chrome (upload it by hand on GitHub: Settings > General > Social preview);
+  Chrome (upload it by hand on GitHub: the repository's Settings, General, Social preview);
 - `worker/stats/dashboard/ui/<page>.png` at 1x: the dashboard's click map (1x so the Worker bundle stays small), packed by
   `tools/dashboard-assets.mjs`. The button boxes of each page go to `publish/ui-mapa/*.json`, and the script lists the
   buttons of `ui-map.js` that moved: fix those by hand;
@@ -716,7 +729,7 @@ At every release the version changes, so the captures (the sidebar shows it) are
 ### Languages
 
 - The app is in English (the source and the fallback), pt-BR, es (neutral, Latin America), ru and tr. The language follows Windows the
-  first time; Settings > App > Language changes it (it applies the next time the app opens).
+  first time; Settings > General > Language changes it (it applies the next time the app opens).
 - One mechanism, `src/Loc.cs`: the English text is the key, `src/Lang/<code>.json` hold the translations, and a text with no entry
   shows in English. XAML needs no marker: `Loc.Apply` swaps the text of each window once, when it opens. Texts the code builds go
   through `Loc.T("text")` and `Loc.F("text {0}", value)`. The Log, the telemetry and internal names stay in English

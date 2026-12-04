@@ -27,6 +27,7 @@ public partial class MainWindow
     {
         if (PageRegistry.Find(id) is not PageEntry entry) return;
         _page = id;
+        if (!PanelStays(_panelPage, id)) ClosePagePanel();
         MarkNav();
         foreach (var p in PageRegistry.All)
             if (PageOf(p.Id) is FrameworkElement el) el.Visibility = p.Id == id ? Visibility.Visible : Visibility.Collapsed;
@@ -41,7 +42,7 @@ public partial class MainWindow
         }
         if (id == "Log") UpdateDiagInfo();
         if (id == "Configs") ShowConfigs();
-        if (id == "Settings") ShowLaunchOptions();
+        if (id == "Settings") { ShowLaunchOptions(); ShowAbout(); }
         if (id == "Regions") ShowRegionsPitch();
     }
 
@@ -411,7 +412,7 @@ public partial class MainWindow
     async void OnClosing(object sender, CancelEventArgs e)
     {
         if (CloseWaits(_closeBusy, _sessionEnding)) { e.Cancel = true; return; }
-        // Settings > App > Close to the notification area: the X only hides the window; Quit in the icon's menu closes the app.
+        // Settings > General > Close to the notification area: the X only hides the window; Quit in the icon's menu closes the app.
         // Only with the icon really there: a tray Windows refused (no notification area) would leave the app hidden with no way back
         if (GoesToTray(_s?.CloseToTray == true, _tray?.Shown == true, _quitting, _sessionEnding, _closingDone, _demo))
         {

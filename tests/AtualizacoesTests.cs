@@ -116,12 +116,12 @@ static class AtualizacoesTests
         check("Check now: uma versão conhecida mais antiga não se oferece", older.StartsWith("You have the latest version"), older);
 
         var xaml = Src("MainWindow.xaml");
-        // em Maintenance, logo a seguir ao grupo App (que já tem as 7 coisas do DESIGN.md), e à cabeça dele
-        var maint = xaml[xaml.IndexOf("Header=\"Maintenance\"")..];
-        maint = maint[..maint.IndexOf("Header=\"Remove Pickroute\"")];
-        check("Check now: o Check now está em Settings > Maintenance, à cabeça",
+        // em Updates (a secção das atualizações), no fim, depois do canal que ele usa
+        var maint = xaml[xaml.IndexOf("Header=\"Updates\"")..];
+        maint = maint[..maint.IndexOf("Header=\"Maintenance\"")];
+        check("Check now: o Check now está em Settings > Updates, depois de Get test versions",
             maint.Contains("x:Name=\"CheckNowBtn\"") && maint.Contains("Click=\"CheckNow_Click\"") && maint.Contains("x:Name=\"CheckNowText\"")
-            && maint.IndexOf("CheckNowBtn") < maint.IndexOf("OpenData_Click"), "");
+            && maint.IndexOf("CheckNowBtn") > maint.IndexOf("TestVersionsBox"), "");
         var upd = Src("Views", "MainWindow.Update.cs");
         check("Check now: procura já (force) e o texto segue cada procura",
             upd.Contains("await CheckForUpdates(force: true)") && upd.Contains("_lastCheck = outcome") && upd.Contains("ShowCheckNow();"), "");

@@ -8,7 +8,7 @@ using SRT.Core;
 namespace SRT;
 
 // The first-run tour: 5 short stops on the real controls, Skip at any time, once by itself,
-// again from Settings > App. Texts in Texts.Tour.
+// again from Settings > General. Texts in Texts.Tour.
 public partial class MainWindow
 {
     int _tourAt = -1;

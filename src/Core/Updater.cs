@@ -35,7 +35,7 @@ public static partial class Updater
     public const string ReleaseExe = AppIds.ExeName;
 
     /// <summary>A release on GitHub. <see cref="Size"/> is the exe's size in bytes (0 = not known). <see cref="Test"/>: marked
-    /// pre-release, a test version (Settings > App > Get test versions). <see cref="Asset"/>: the exe's name in the release.</summary>
+    /// pre-release, a test version (Settings > Updates > Get test versions). <see cref="Asset"/>: the exe's name in the release.</summary>
     public sealed record Release(string Version, string Tag, string PageUrl, string ExeUrl, string ShaUrl, long Size = 0, string SigUrl = null, bool Test = false, string Asset = ExeName);
 
     // ------------------------------------------------------------ Versions (SemVer 2.0)
@@ -92,7 +92,7 @@ public static partial class Updater
 
     /// <summary>
     /// The highest version in the /releases answer. Drafts never (a release taken back is a draft, docs/RELEASING.md). Pre-releases
-    /// are the test channel: left out unless <paramref name="test"/> (Settings > App > Get test versions). Links outside this repo are dropped.
+    /// are the test channel: left out unless <paramref name="test"/> (Settings > Updates > Get test versions). Links outside this repo are dropped.
     /// The highest one the app can install (an exe with its .sha256 and .sig), as the Worker picks (worker/stats/src/latest.js),
     /// so a newer release still without its files doesn't hide a signed one; only when none can be installed, the highest (Update opens its page).
     /// </summary>
