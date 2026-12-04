@@ -19,6 +19,7 @@ There's no account and no server of ours that sees your IPs. The app talks to th
 | stats.cs2ipchanger.workers.dev (the same Worker) | Update check, once a day at most, since 1.1.0 (can be turned off, and its count too: Settings > Count my daily update check) | `GET /v1/latest?ch=stable` or `ch=test`, with no version, ID, body or cookies. It answers with the newest tags and counts the request per UTC day and channel; no IP, country or version is kept ([Update check](#the-update-check)) |
 | api.github.com, github.com | Update check when the count is off, once a week, when you check by hand or when our server doesn't answer; the update's download always | A normal request; release files come from GitHub's download servers |
 | stats.cs2ipchanger.workers.dev (Cloudflare Worker, source in [`worker/stats`](../worker/stats)) | Usage stats with a random install ID and no name, only if you accept them at the first start (the question comes before anything is sent; Don't send there or Settings > Send usage stats any time) | What's listed in [Telemetry](../README.md#telemetry). Never IPs, servers, accounts or names |
+| stats.cs2ipchanger.workers.dev (the same Worker) | A crash report, since 1.1.2: only when the app closed by itself and you press Send on the question at the next start, whether the usage stats are on or off ([Crash reports](#crash-reports)) | The report exactly as you saw it, with the app's version, the kind of crash and its type and place. No install ID; no IP or country kept |
 | stats.cs2ipchanger.workers.dev, from the website (not the app) | Each page of the website you open, and a click on Download. Never with Do Not Track or Global Privacy Control on | The page, the name of the site you came from, visit or Download, and the country Cloudflare works out, added into counts per day. No cookies, no ID, no IP |
 
 Pings and A2S queries go to the game servers in your list and to Valve's relays, through the phone (through home in No phone mode). Links like Leetify or csstats.gg open in your browser; the app itself doesn't contact them.
@@ -35,6 +36,16 @@ DNS: names like `ipwho.is` are looked up by Windows' normal DNS, which is your h
 - **Your rights:** Settings > Delete my stats deletes everything kept under your ID at once. For anything else (what is kept, a correction), open an issue. You can also complain to your data protection authority (in Portugal, the CNPD).
 - **The website** counts visits and Download clicks with no cookies and no ID, only as counts per day, and sends nothing with Do Not Track or Global Privacy Control on. GitHub Pages, which hosts it, keeps its own logs.
 
+## Crash reports
+
+- **When:** only after the app closed by itself (an error in its code, a crash in a DLL, a window that stopped responding). The next start asks, with **Send** and **Don't send** side by side and the whole report under them. Closing the question or <kbd>Esc</kbd> is Don't send. Nothing is asked after a power cut, a Windows restart or the app being ended in Task Manager.
+- **What it holds:** what happened and where in the app's code, Windows' own record of the crash for this app, the app's and Windows' versions, the screen that was open, how long the app had been open, and whether CS2 was open and protection was on. Field by field in [TELEMETRY.md](TELEMETRY.md#crash-report).
+- **What it never holds:** your Windows user and PC name, folders with your name, IPs, MAC addresses, SteamIDs, logins, Steam and player names, e-mails, keys and sign-in tokens, carrier, city and Wi-Fi name. They are taken out before you see it, and you see every line that would go.
+- **Only with Send:** Don't send sends nothing. Send sends that report once, whether the usage stats are on or off. It has no install ID, so it can't be tied to your usage stats or to you.
+- **If it can't get there:** the app keeps the text you saw in `SRT_Dados` and tries again at the next start, up to 3 times within 7 days, then deletes it.
+- **Who keeps it, and for how long:** the author of this project, on Cloudflare (Workers and D1), only to find and fix the crash. Legal basis: your consent (GDPR art. 6(1)(a)), given by pressing Send. The server keeps at most 100 reports a day and deletes each one after 90 days. Because it has no ID, a report can't be found again as yours to delete it sooner.
+- **On your PC:** either answer removes the question. The app's errors, and each report, also stay in `crash.txt` in `SRT_Dados` (the last 64,000 characters), for Log > Save bug report, which never sends anything by itself.
+
 ## The update check
 
 - **What:** The update check asks our server for the latest version once a day, at most. We count those requests per day and channel, keep no IP and no ID, and you can turn the count off (Settings > Count my daily update check) or the whole check off. It is not part of the usage stats, so Don't send doesn't stop it; field by field in [TELEMETRY.md](TELEMETRY.md#update-check).
@@ -49,7 +60,8 @@ Everything is in `SRT_Dados` next to the exe, a folder only admins can change:
 - settings, servers, accounts list, ban marks, flags, logs (they hold your home IP, Steam names and servers; Settings > Delete log files removes them, and names any file another program keeps open so you can try again);
 - the Steam Web API key, encrypted with Windows DPAPI for your Windows user;
 - Profiles sign-ins: a Steam sign-in token per account (never the password), encrypted with DPAPI, in a folder only Administrators and SYSTEM can open, so a program of yours without admin rights can't read it;
-- config backups and snapshots.
+- config backups and snapshots;
+- after a crash: `crash.txt` (the app's errors as they happened, and each report), the report waiting for your Send or Don't send (`crash-report.json`) and a report you sent that hasn't got there yet (`crash-send.json`); the last two are cleaned as in [Crash reports](#crash-reports).
 
 `C:\ProgramData\CS2IPChanger` holds the copy of ADB the app runs, the Windows files the exe unpacks, and nothing personal.
 

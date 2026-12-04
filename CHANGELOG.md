@@ -31,6 +31,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - A release is only signed when its exe was built from the exact commit tagged for that version (docs/RELEASING.md).
 - The crash report also takes out a company's name in a OneDrive folder, a network share's server, a Windows account ID, a user name and password in a link, and a PC or server name on a home or company network (docs/TELEMETRY.md).
 - A crash report you chose to send that couldn't get there (no connection, or the server busy) is no longer lost: the app keeps it and tries again at the next start, up to 3 times within 7 days, then deletes it.
+- docs/PRIVACY-AND-SECURITY.md now explains the crash report: what it holds and never holds, that you see all of it, that it only goes with Send, and how long it is kept.
 - Windows shutting down while the app was checking its rules could leave the Whole PC rules (DNS and IPv6) in place after the restart.
 - Copy config to with the other account's CS2 files in use no longer leaves only the copied part (losing its sensitivity and the rest). It now says it couldn't read them and changes nothing.
 - --demo no longer does anything in the released app (it skipped the checks that stop two copies from running).

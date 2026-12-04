@@ -40,6 +40,22 @@ static class Protecao112Tests
         U1(check);
         K1(check);
         A7(check);
+        S5(check);
+    }
+
+    // S5: a PRIVACY-AND-SECURITY.md não falava do relatório de falha (o que leva, que se vê todo, que só sai com Send, quanto tempo fica).
+    static void S5(CheckFn check)
+    {
+        var doc = File.ReadAllText(Path.Combine(Repo, "docs", "PRIVACY-AND-SECURITY.md")).Replace("\r\n", "\n");
+        var i = doc.IndexOf("\n## Crash reports\n", StringComparison.Ordinal);
+        var part = i < 0 ? "" : doc[i..doc.IndexOf("\n## ", i + 5, StringComparison.Ordinal)];
+        check("S5: a PRIVACY tem uma secção do relatório de falha", part.Length > 0);
+        check("S5: diz o que leva e o que nunca leva", part.Contains("**What it holds:**") && part.Contains("**What it never holds:**") && part.Contains("TELEMETRY.md#crash-report"));
+        check("S5: diz que se vê tudo e que só sai com Send", part.Contains("the whole report under them") && part.Contains("**Only with Send:**") && part.Contains("Don't send sends nothing"));
+        check("S5: diz quanto tempo fica (90 dias, como o Worker) e as tentativas da app",
+            part.Contains("deletes each one after 90 days") && part.Contains($"up to {CrashReport.MaxTries} times within {CrashReport.MaxAge.TotalDays} days")
+            && File.ReadAllText(Path.Combine(Repo, "worker", "stats", "src", "crash.js")).Contains("CRASH_KEEP_DAYS = 90"));
+        check("S5: o relatório está na lista do que sai do PC e do que fica nele", doc.Contains("| A crash report, since 1.1.2:") && doc.Contains("(`crash-send.json`)"));
     }
 
     // A7: com Send, a app apagava o relatório antes de o enviar e não voltava a tentar: um servidor em baixo (ou cheio) perdia-o.
