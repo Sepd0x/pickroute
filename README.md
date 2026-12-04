@@ -128,7 +128,7 @@ No phone, no VPN and no Steam sign-in. Step by step, with Dota 2 and Deadlock to
 You also need a phone with mobile data (Android, or an iPhone where you change the IP by hand), the `IP:port` of the server you play on (in CS2's console: `status`), and no VPN on the PC while you play.
 
 1. **Connect the phone.** Plug it in by USB, turn on USB tethering (Personal Hotspot on an iPhone) and turn off the phone's Wi-Fi.
-2. **Open the app.** It asks for admin. At the first start, pick **Play through my phone**: it opens **Phone setup**, where each step checks itself and turns green, and where the app can do a step it has a button. Paste the servers you play on into **Servers**. Then press **Turn on protection** on the Connection page. Protection starts off each time the app opens; Settings > Protection can turn it on by itself.
+2. **Open the app.** It asks for admin. At the first start, pick **Play through my phone**: it opens **Phone setup**, where each step checks itself and turns green, and where the app can do a step it has a button. Paste the servers you play on into **Servers**. Then press **Turn on protection** on the Connection page. Protection starts off each time the app opens; Connection > Page settings > Protection can turn it on by itself.
 3. **Check.** Open **Connection** with CS2 and Steam running. Every check should be green, and the IP servers see must not be your home IP.
 
 > [!NOTE]
@@ -415,7 +415,7 @@ Step by step, on the website:
 - [Is it safe?](https://sepd0x.github.io/pickroute/is-it-safe/): What it changes and how to check the download.
 - [Screenshots](https://sepd0x.github.io/pickroute/screenshots/): Every page of the app, as it really looks.
 
-The app is in English, Português (Brasil), Español, Русский and Türkçe: Settings > App > Language. The website is also in [Português](https://sepd0x.github.io/pickroute/pt-br/), [Español](https://sepd0x.github.io/pickroute/es/), [Русский](https://sepd0x.github.io/pickroute/ru/) and [Türkçe](https://sepd0x.github.io/pickroute/tr/).
+The app is in English, Português (Brasil), Español, Русский and Türkçe: Settings > General > Language. The website is also in [Português](https://sepd0x.github.io/pickroute/pt-br/), [Español](https://sepd0x.github.io/pickroute/es/), [Русский](https://sepd0x.github.io/pickroute/ru/) and [Türkçe](https://sepd0x.github.io/pickroute/tr/).
 
 ## Support
 

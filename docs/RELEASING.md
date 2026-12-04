@@ -17,7 +17,7 @@ In the repository's settings on GitHub, under Rules, Rulesets, make a new tag ru
 ## Two channels
 
 - **Stable**: the release GitHub marks **Latest**. The app's update offers it by default. The Download links of the site, the README and `llms.txt` give the release in `site/release.json`, with its tag in the address (`releases/download/v<version>/Pickroute.exe`), never `releases/latest/download`: a release someone else marks Latest, or an exe swapped on it, doesn't change what the buttons give, and the file a button gives is the one whose full SHA-256 the site and the README show. They move to a new version only with `site-pages.mjs --release` (step 6).
-- **Test**: a release marked **pre-release**. The app only offers it to people who turned on Settings > App > Get test versions (from beta.12 on). Off, as it comes and in an older settings file, the app only sees the stable releases.
+- **Test**: a release marked **pre-release**. The app only offers it to people who turned on Settings > Updates > Get test versions (from beta.12 on). Off, as it comes and in an older settings file, the app only sees the stable releases.
 
 The rule: a version of fixes and small updates goes straight out as stable, once the test suite and the audit pass. Only a version that brings something new to try goes out first as a pre-release (test), and becomes stable after the test rounds on a real PC with a phone.
 

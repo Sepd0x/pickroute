@@ -913,8 +913,8 @@ public sealed class Guard
             // A rule that wasn't written is tried again on the next sync (the Log line above is only said once)
             if (errors.Count == 0 && !routeLeft)
             {
-                if (off && was?.StartsWith("off|", StringComparison.Ordinal) != true) Log.Info("Protection is off: no kill switch, no CS2 lock and no routes. CS2 and servers see your home IP.");
-                if (!off && was?.StartsWith("home", StringComparison.Ordinal) != true) Log.Info("No phone mode: the kill switch and the routes are off. CS2 and servers see your home IP.");
+                if (off && was?.StartsWith("off|", StringComparison.Ordinal) != true) Log.Info("Protection is off: no block if the phone drops (kill switch), no CS2 lock and no phone routes. CS2 and servers see your home IP.");
+                if (!off && was?.StartsWith("home", StringComparison.Ordinal) != true) Log.Info("No phone mode: the block if the phone drops (kill switch) and the phone routes are off. CS2 and servers see your home IP.");
                 _fwSignature = sig;
             }
         }

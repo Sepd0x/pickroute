@@ -151,7 +151,7 @@ public partial class MainWindow
         ShowProjectBand();
     }
 
-    /// <summary>Settings > App > Project news. Off: news notices no longer show (a security notice still does).</summary>
+    /// <summary>Settings > Updates > Project news. Off: news notices no longer show (a security notice still does).</summary>
     void ProjectNews_Click(object sender, RoutedEventArgs e)
     {
         _s.ProjectNews = ProjectNewsBox.IsChecked == true;

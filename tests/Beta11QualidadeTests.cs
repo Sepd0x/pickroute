@@ -152,7 +152,7 @@ static class Beta11QualidadeTests
             i => i == 21 ? "Phone (USB)" : null, @"C:\Program Files\CS2 IP Changer\CS2IPChanger.exe");
         check("Mudanças: diz a regra, o que bloqueia e o nome", changes.Contains("Kill switch") && changes.Contains("Blocks: 203.0.113.10.") && changes.Contains("Rule name: " + Firewall.RuleName), changes);
         check("Mudanças: diz a rota e por onde", changes.Contains("203.0.113.10/32 through Phone (USB) (192.168.42.129)"), changes);
-        check("Mudanças: diz a métrica", changes.Contains("Metric of Phone (USB) raised"), "");
+        check("Mudanças: diz a métrica", changes.Contains("The priority of Phone (USB) lowered (its metric)"), "");
         check("Mudanças: o comando de desfazer", changes.EndsWith("\"C:\\Program Files\\CS2 IP Changer\\CS2IPChanger.exe\" --restore"), "");
         var changes2 = AppChanges.Text(new[] { new Firewall.RuleInfo(Firewall.RuleName, "1.1.1.1") }, Array.Empty<string>(), -1, _ => null, "x.exe",
             new[] { "Start with Windows: the scheduled task \"CS2 IP Changer\"." });

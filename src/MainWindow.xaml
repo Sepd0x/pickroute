@@ -937,8 +937,9 @@
                                     </Setter.Value>
                                 </Setter>
                             </Style>
-                            <!-- What goes through the phone: a 14 px round radio, 12 px to the text; the one picked in a box (Field, the
-                                 accent at 35 %, rounded 8) with the ring 4 px thick in the accent -->
+                            <!-- What goes through the phone: a 14 px round radio, 12 px to the text; the one picked in a box (Field, a 1 px
+                                 Accent outline, rounded 8) with the ring 4 px thick in the accent; the others with no outline, a Line one under
+                                 the pointer, so the mode picked stands out -->
                             <Style x:Key="ModeChoice" TargetType="RadioButton">
                                 <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
                                 <Setter Property="Foreground" Value="{StaticResource Text}"/>
@@ -948,7 +949,7 @@
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="RadioButton">
-                                            <Border x:Name="b" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="8" Padding="12,8">
+                                            <Border x:Name="b" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="8" Padding="12,9">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto"/>
@@ -961,10 +962,11 @@
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
                                                     <Setter TargetName="ring" Property="Stroke" Value="{StaticResource Muted}"/>
+                                                    <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Line}"/>
                                                 </Trigger>
                                                 <Trigger Property="IsChecked" Value="True">
                                                     <Setter TargetName="b" Property="Background" Value="{StaticResource Field}"/>
-                                                    <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource AccentLine}"/>
+                                                    <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/>
                                                     <Setter TargetName="ring" Property="Stroke" Value="{StaticResource Accent}"/>
                                                     <Setter TargetName="ring" Property="StrokeThickness" Value="4"/>
                                                 </Trigger>
@@ -972,6 +974,29 @@
                                         </ControlTemplate>
                                     </Setter.Value>
                                 </Setter>
+                            </Style>
+                            <!-- a mode card's "?": 16 px round, the long text of the mode in its tooltip -->
+                            <Style x:Key="ModeHelp" TargetType="Border">
+                                <Setter Property="DockPanel.Dock" Value="Right"/>
+                                <Setter Property="Width" Value="16"/>
+                                <Setter Property="Height" Value="16"/>
+                                <Setter Property="CornerRadius" Value="8"/>
+                                <Setter Property="BorderThickness" Value="1"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="VerticalAlignment" Value="Top"/>
+                                <Setter Property="Margin" Value="8,1,0,0"/>
+                                <Setter Property="Cursor" Value="Help"/>
+                                <Setter Property="ToolTipService.InitialShowDelay" Value="200"/>
+                                <Setter Property="ToolTipService.ShowDuration" Value="30000"/>
+                                <Setter Property="TextElement.FontSize" Value="10.5"/>
+                                <Setter Property="TextElement.Foreground" Value="{StaticResource Faint}"/>
+                                <Style.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="HorizontalAlignment" Value="Center"/>
+                                        <Setter Property="VerticalAlignment" Value="Center"/>
+                                    </Style>
+                                </Style.Resources>
                             </Style>
                             <Style x:Key="ModeTitle" TargetType="TextBlock">
                                 <Setter Property="FontWeight" Value="SemiBold"/>
@@ -1092,6 +1117,28 @@
                                     <TextBlock Text="{Binding SelectedItem.Content, ElementName=EgressCombo, Mode=OneWay}"/>
                                 </StackPanel>
                             </StackPanel>
+
+                            <!-- A server Game only blocked (CS2 went to one that isn't on Servers, with CS2 only through the phone on):
+                                 what happened, why, and what to do. Nothing is added by itself (MainWindow.Blocked.cs) -->
+                            <Border x:Name="BlockedStrip" Visibility="Collapsed" Background="{StaticResource WarnSoft}" BorderBrush="{StaticResource Warn}" BorderThickness="1"
+                                    CornerRadius="8" Padding="14,10" Margin="0,16,0,0">
+                                <DockPanel>
+                                    <WrapPanel x:Name="BlockedButtons" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
+                                        <Button x:Name="BlockedAddBtn" Style="{StaticResource Primary}" Padding="13,0" Height="28" Margin="0,0,8,0" Content="Add to my servers" Click="BlockedAdd_Click"
+                                                ToolTip="Adds it to Servers with its route through the phone. Then join it again in CS2."/>
+                                        <Button x:Name="BlockedModeBtn" Padding="13,0" Height="28" Margin="0,0,8,0" Content="Change mode" Click="BlockedMode_Click"
+                                                ToolTip="The modes that would let it in"/>
+                                        <Button x:Name="BlockedLaterBtn" Style="{StaticResource LinkBtn}" Content="Not now" Click="BlockedLater_Click"/>
+                                    </WrapPanel>
+                                    <StackPanel>
+                                        <TextBlock TextWrapping="Wrap">
+                                            <Run x:Name="BlockedTitle" Text="Game only blocked a server" FontWeight="SemiBold" Foreground="{StaticResource Warn}"/><Run x:Name="BlockedWhat" Text="" FontFamily="{StaticResource Mono}"/><Run x:Name="BlockedWhen" Text="" Foreground="{StaticResource Muted}"/>
+                                        </TextBlock>
+                                        <TextBlock x:Name="BlockedWhy" Text="This server isn't on your list. Your connection mode blocks unlisted servers, so they never see your home IP." FontSize="12.5"
+                                                   Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
 
                             <Grid Margin="0,20,0,0">
                                 <Grid.ColumnDefinitions>
@@ -1225,40 +1272,81 @@
                                                 </StackPanel>
                                             </Grid>
                                         </Grid>
+                                        <!-- next to Change IP, the same setting as Page settings > Change IP > Keep changing until the IP is in a new
+                                             range (New16Box); under the hotkey's hint, which hangs below Change IP & rejoin -->
+                                        <DockPanel x:Name="New16Row" Margin="2,34,0,0" LastChildFill="False" Visibility="{Binding Visibility, ElementName=ChangeIpBtn}">
+                                            <CheckBox x:Name="New16Conn" Style="{StaticResource Check}" Click="New16Conn_Click" DockPanel.Dock="Left">
+                                                <TextBlock TextWrapping="Wrap"><Run Text="Keep changing until the IP is in a new range"/><Run Text=" · " Foreground="{StaticResource Faint}"/><Run Text="for range bans" Foreground="{StaticResource Faint}"/></TextBlock>
+                                            </CheckBox>
+                                            <Border Style="{StaticResource ModeHelp}" DockPanel.Dock="Left" Margin="8,1,0,0"
+                                                    ToolTip="Many admins ban a whole range (the first two numbers of the IP, like 198.51.x.x). Change IP keeps changing until the first two numbers are new, within the attempts in Page settings > Change IP.">
+                                                <TextBlock Text="?"/>
+                                            </Border>
+                                        </DockPanel>
                                     </StackPanel>
 
-                                    <HeaderedContentControl x:Name="ModeGroup" Style="{StaticResource NetSection}" Header="What goes through the phone" Margin="0,48,0,0">
+                                    <HeaderedContentControl x:Name="ModeGroup" Style="{StaticResource NetSection}" Header="What goes through the phone" Margin="0,32,0,0">
                                         <StackPanel>
-                                            <RadioButton x:Name="ModeServers" Style="{StaticResource ModeChoice}" GroupName="mode" Checked="Mode_Checked">
-                                                <StackPanel>
-                                                    <TextBlock Text="Game only" Style="{StaticResource ModeTitle}"/>
-                                                    <TextBlock Text="CS2, Steam and the servers on your Servers page. Other servers are blocked while Settings > Protection > CS2 only through the phone is on. The rest of the PC stays on your home network." Style="{StaticResource ModeSub}"/>
-                                                </StackPanel>
-                                            </RadioButton>
-                                            <RadioButton x:Name="ModeGame" Style="{StaticResource ModeChoice}" GroupName="mode" Checked="Mode_Checked">
-                                                <StackPanel>
-                                                    <TextBlock Text="Whole PC while CS2 is open" Style="{StaticResource ModeTitle}"/>
-                                                    <TextBlock Text="You can join any server, not only the ones on your Servers page. While CS2 is open the whole PC uses the phone, so it uses more mobile data. Back to normal when you close CS2." Style="{StaticResource ModeSub}"/>
-                                                </StackPanel>
-                                            </RadioButton>
-                                            <RadioButton x:Name="ModeAll" Style="{StaticResource ModeChoice}" GroupName="mode" Checked="Mode_Checked">
-                                                <StackPanel>
-                                                    <TextBlock Text="Whole PC, always" Style="{StaticResource ModeTitle}"/>
-                                                    <TextBlock Text="Everything goes through the phone. Uses more data." Style="{StaticResource ModeSub}"/>
-                                                </StackPanel>
-                                            </RadioButton>
-                                            <RadioButton x:Name="ModeHome" Style="{StaticResource ModeChoice}" GroupName="mode" Checked="Mode_Checked">
-                                                <StackPanel>
-                                                    <TextBlock Text="No phone: play on your home connection" Style="{StaticResource ModeTitle}"/>
-                                                    <TextBlock Text="Not protected: servers see your home IP and there is no Change IP. Accounts, Configs, Profiles and Regions still work." Style="{StaticResource ModeSub}"/>
-                                                </StackPanel>
-                                            </RadioButton>
+                                            <!-- the connection mode: 4 cards in 2 x 2, one line each with what it means for you; the long text of each
+                                                 is in its "?" (ModeHelp). Protection is apart, in the Leak protection card on the right -->
+                                            <UniformGrid Columns="2" Margin="0,4,0,0">
+                                                <RadioButton x:Name="ModeServers" Style="{StaticResource ModeChoice}" GroupName="mode" Checked="Mode_Checked" Margin="0,0,4,8">
+                                                    <StackPanel>
+                                                        <DockPanel>
+                                                            <Border Style="{StaticResource ModeHelp}" ToolTip="CS2, Steam and the servers on your Servers page. Other servers are blocked while Page settings > Protection > CS2 only through the phone is on. The rest of the PC stays on your home network.">
+                                                                <TextBlock Text="?"/>
+                                                            </Border>
+                                                            <TextBlock Text="Game only" Style="{StaticResource ModeTitle}"/>
+                                                        </DockPanel>
+                                                        <TextBlock Text="Only servers on your list. Unlisted servers are blocked." Style="{StaticResource ModeSub}"/>
+                                                        <TextBlock x:Name="ModeBlockedCount" Text="" Visibility="Collapsed" FontSize="12" Foreground="{StaticResource Warn}" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </RadioButton>
+                                                <RadioButton x:Name="ModeGame" Style="{StaticResource ModeChoice}" GroupName="mode" Checked="Mode_Checked" Margin="4,0,0,8">
+                                                    <StackPanel>
+                                                        <DockPanel>
+                                                            <Border Style="{StaticResource ModeHelp}" ToolTip="You can join any server, not only the ones on your Servers page. While CS2 is open the whole PC uses the phone, so it uses more mobile data. Back to normal when you close CS2.">
+                                                                <TextBlock Text="?"/>
+                                                            </Border>
+                                                            <TextBlock Text="Whole PC while CS2 is open" Style="{StaticResource ModeTitle}"/>
+                                                        </DockPanel>
+                                                        <TextBlock Text="Any server. More mobile data." Style="{StaticResource ModeSub}"/>
+                                                    </StackPanel>
+                                                </RadioButton>
+                                                <RadioButton x:Name="ModeAll" Style="{StaticResource ModeChoice}" GroupName="mode" Checked="Mode_Checked" Margin="0,0,4,0">
+                                                    <StackPanel>
+                                                        <DockPanel>
+                                                            <Border Style="{StaticResource ModeHelp}" ToolTip="Everything goes through the phone. Uses more data.">
+                                                                <TextBlock Text="?"/>
+                                                            </Border>
+                                                            <TextBlock Text="Whole PC, always" Style="{StaticResource ModeTitle}"/>
+                                                        </DockPanel>
+                                                        <TextBlock Text="Everything. The most mobile data." Style="{StaticResource ModeSub}"/>
+                                                    </StackPanel>
+                                                </RadioButton>
+                                                <RadioButton x:Name="ModeHome" Style="{StaticResource ModeChoice}" GroupName="mode" Checked="Mode_Checked" Margin="4,0,0,0">
+                                                    <StackPanel>
+                                                        <DockPanel>
+                                                            <Border Style="{StaticResource ModeHelp}" ToolTip="Not protected: servers see your home IP and there is no Change IP. Accounts, Configs, Profiles and Regions still work.">
+                                                                <TextBlock Text="?"/>
+                                                            </Border>
+                                                            <TextBlock Text="No phone" Style="{StaticResource ModeTitle}"/>
+                                                        </DockPanel>
+                                                        <TextBlock Text="Home connection. Not protected." Style="{StaticResource ModeSub}" Foreground="{StaticResource Warn}"/>
+                                                    </StackPanel>
+                                                </RadioButton>
+                                            </UniformGrid>
                                             <!-- the same setting as Settings > Mobile data > Steam through the phone: it says what goes through the phone, so it sits under the modes -->
-                                            <CheckBox x:Name="SteamEgressConn" Style="{StaticResource Check}" Click="SteamEgressConn_Click" Margin="13,10,0,0"
+                                            <CheckBox x:Name="SteamEgressConn" Style="{StaticResource Check}" Click="SteamEgressConn_Click" Margin="2,12,0,0"
                                                       ToolTip="Avoids the 'No Steam logon' kick. In Game only with CS2 only through the phone on, matchmaking needs it. Steam downloads also use mobile data.">
                                                 <TextBlock><Run Text="Steam through the phone too"/><Run Text=" · " Foreground="{StaticResource Faint}"/><Run Text="avoids the 'No Steam logon' kick" Foreground="{StaticResource Faint}"/></TextBlock>
                                             </CheckBox>
-                                            <TextBlock Text="Save mobile data and Fall back to Game only: Settings > Mobile data." FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap" Margin="13,8,0,0"/>
+                                            <!-- where the rest of what goes through the phone lives: a link that opens the panel at Mobile data -->
+                                            <WrapPanel Margin="2,8,0,0">
+                                                <TextBlock Text="Save mobile data and the fall back on a weak connection:" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
+                                                <Button x:Name="ModeMoreBtn" Style="{StaticResource LinkBtn}" Content="Page settings" Tag="Mobile data" Click="NetSettingsGroup_Click" FontSize="12" Margin="2,0,0,0"
+                                                        ToolTip="Opens this page's settings at Mobile data"/>
+                                            </WrapPanel>
                                             <TextBlock x:Name="PcRouteText" Visibility="Collapsed"/>
                                         </StackPanel>
                                     </HeaderedContentControl>
@@ -1302,6 +1390,36 @@
                                         </StackPanel>
                                     </HeaderedContentControl>
 
+                                    <!-- Leak protection, apart from the mode, under Checks with a line over it like Phone (no outline: it no longer pushes Checks down). CS2 only through the phone is the
+                                         same setting as Page settings > Protection (LockCs2Box); Advanced opens the rest there. Turn off protection
+                                         stays in the row of buttons on the left -->
+                                    <Border x:Name="LeakCard" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,22,0,0">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <TextBlock x:Name="LeakState" DockPanel.Dock="Right" Text="On for CS2" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Good}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="&#xEA18;" Style="{StaticResource Icon}" FontSize="14" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                <TextBlock Text="Leak protection" FontFamily="{StaticResource DisplayFont}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                <Border Style="{StaticResource ModeHelp}" DockPanel.Dock="Left" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip="What happens if the phone disconnects. What goes through it is up to the mode.">
+                                                    <TextBlock Text="?"/>
+                                                </Border>
+                                            </DockPanel>
+                                            <Border Margin="0,6,0,0">
+                                                <CheckBox x:Name="LockCs2Conn" Style="{StaticResource Switch}" Click="LockCs2Conn_Click"
+                                                          ToolTip="CS2 game traffic only goes through the phone. If the phone disconnects, CS2 goes offline instead of using your home network. Web content that CS2 or its add-ons load still uses your normal connection.">
+                                                    <StackPanel>
+                                                        <TextBlock Text="CS2 only through the phone"/>
+                                                        <TextBlock Text="If the phone disconnects, CS2 goes offline instead of using your home network." FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </CheckBox>
+                                            </Border>
+                                            <WrapPanel Margin="0,4,0,0">
+                                                <Button x:Name="LeakAdvancedBtn" Style="{StaticResource LinkBtn}" Content="Advanced ›" Tag="Protection" Click="NetSettingsGroup_Click" Margin="-8,0,0,0"
+                                                        ToolTip="This page's settings at Protection: on at start, off when closing, use the app with protection off"/>
+                                                <TextBlock Text="start and close, protection off" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+
                                     <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,22,0,0">
                                         <HeaderedContentControl x:Name="PhoneGroup" Style="{StaticResource NetSection}" Header="Phone">
                                             <StackPanel>
@@ -1325,7 +1443,7 @@
                                                           ToolTip="USB cable (recommended) or the phone's Wi-Fi hotspot. A USB 4G/5G dongle or router also works."/>
                                                 <TextBlock x:Name="EgressDetail" Text="" Visibility="Collapsed" Foreground="{StaticResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
                                                 <TextBlock x:Name="DataUsage" Text="" Visibility="Collapsed" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0" Background="Transparent"
-                                                           ToolTip="Everything that went through the phone's adapter (CS2, Steam and, in Whole PC, the rest of the PC), counted by Windows. Your carrier's count can differ a little. Warning: Settings > Mobile data."/>
+                                                           ToolTip="Everything that went through the phone's adapter (CS2, Steam and, in Whole PC, the rest of the PC), counted by Windows. Your carrier's count can differ a little. Warning: Page settings > Mobile data."/>
                                             </StackPanel>
                                         </HeaderedContentControl>
                                     </Border>
@@ -1801,7 +1919,7 @@
                                 <TextBlock x:Name="RegionsSource" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="620" Visibility="Collapsed"/>
                                 <!-- 20 ICMP echoes to each allowed region; the result goes on the rows and the dial, the same word stops it -->
                                 <Button x:Name="RegionsTestBtn" Style="{StaticResource LinkBtn}" Margin="10,0,0,0" Click="RegionsTest_Click" Content="Test the connection" IsEnabled="False"
-                                        ToolTip="Sends 20 ICMP echoes to each region you allow, 8 at a time, on the connection the game uses now, and shows the jitter and the loss. ICMP, not the game's own ping."/>
+                                        ToolTip="Sends 20 ICMP echoes to each region you allow, 8 at a time, on the connection the game uses now, and shows the jitter and the packet loss. An estimated ping (ICMP), not the game's own ping."/>
                                 <Button x:Name="RegionsRefreshBtn" Style="{StaticResource LinkBtn}" Margin="10,0,-8,0" Click="RegionsRefresh_Click" Content="Refresh"
                                         ToolTip="Reads Valve's relay list again and measures the ping to every region on the connection the game uses now"/>
                             </StackPanel>
@@ -1941,7 +2059,7 @@
                                                     <TextBlock x:Name="city" Grid.Column="3" Text="{Binding City}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}"/>
                                                     <TextBlock Grid.Column="4" Text="{Binding Country}" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" local:Look.TrimTip="True"/>
                                                     <!-- the ping as a bar on the 0 to 200 ms scale, the tick at Ping under -->
-                                                    <Grid Grid.Column="5" Width="104" Height="10" VerticalAlignment="Center">
+                                                    <Grid x:Name="bar" Grid.Column="5" Width="104" Height="10" VerticalAlignment="Center">
                                                         <Grid.Style>
                                                             <Style TargetType="Grid">
                                                                 <Style.Triggers>
@@ -1970,7 +2088,7 @@
                                                                 Margin="{Binding Value, ElementName=RegionsMaxPing, Converter={StaticResource RegionBarLength}}"/>
                                                     </Grid>
                                                     <!-- After Test the connection, the word (good, fair, weak, no answer), the jitter and the loss in place of the bar -->
-                                                    <TextBlock Grid.Column="5" VerticalAlignment="Center" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding QualityTip}">
+                                                    <TextBlock x:Name="qual" Grid.Column="5" VerticalAlignment="Center" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding QualityTip}">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
                                                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -1998,7 +2116,7 @@
                                                     <!-- beta.10: the same words on 30 rows were noise; it shows on the row under the pointer (or with the keyboard on it) -->
                                                     <Button Grid.Column="5" Style="{StaticResource RegionOnlyLink}" HorizontalAlignment="Right" Click="RegionOnly_Click" Content="Only this region"
                                                             ToolTip="Turns every other region off. Queues can get long, mostly outside peak hours."/>
-                                                    <TextBlock Grid.Column="6" Text="{Binding PingText}" FontFamily="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center" TextAlignment="Right" Margin="0,0,8,0">
+                                                    <TextBlock x:Name="ping" Grid.Column="6" Text="{Binding PingText}" FontFamily="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center" TextAlignment="Right" Margin="0,0,8,0">
                                                         <TextBlock.Foreground>
                                                             <MultiBinding Converter="{StaticResource RegionPingBrush}">
                                                                 <Binding Path="PingMs"/>
@@ -2014,6 +2132,29 @@
                                                         <Setter TargetName="city" Property="Foreground" Value="{StaticResource Text}"/>
                                                         <Setter TargetName="city" Property="FontWeight" Value="SemiBold"/>
                                                     </DataTrigger>
+                                                    <!-- no answer: the words take the bar's room too (cut in the ping's 56 px, longer in other languages) -->
+                                                    <DataTrigger Binding="{Binding NoPing}" Value="True">
+                                                        <Setter TargetName="ping" Property="Grid.Column" Value="5"/>
+                                                        <Setter TargetName="ping" Property="Grid.ColumnSpan" Value="2"/>
+                                                        <Setter TargetName="ping" Property="FontFamily" Value="{StaticResource UiFont}"/>
+                                                        <Setter TargetName="bar" Property="Visibility" Value="Hidden"/>
+                                                        <Setter TargetName="qual" Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                    <!-- and under the pointer it makes room for Only this region -->
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding NoPing}" Value="True"/>
+                                                            <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"/>
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter TargetName="ping" Property="Visibility" Value="Hidden"/>
+                                                    </MultiDataTrigger>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding NoPing}" Value="True"/>
+                                                            <Condition Binding="{Binding Hot}" Value="True"/>
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter TargetName="ping" Property="Visibility" Value="Hidden"/>
+                                                    </MultiDataTrigger>
                                                 </DataTemplate.Triggers>
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
@@ -2123,46 +2264,28 @@
                             </Style>
                             <!-- Cards or rows: one button in a capsule with both pictures; the view shown sits in Surface3. The code puts the
                                  other view's glyph in Content (E8FD = rows next, so cards are shown) -->
-                            <Style x:Key="AccViewSwitch" TargetType="Button">
+                            <!-- Table | Cards, with their names (two icons alone went unseen): the one showing in Surface3 and Text -->
+                            <Style x:Key="AccViewHalf" TargetType="Button">
                                 <Setter Property="Cursor" Value="Hand"/>
                                 <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
                                 <Setter Property="ToolTipService.InitialShowDelay" Value="250"/>
+                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="FontSize" Value="12"/>
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="Button">
-                                            <Border Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="15" Padding="2">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Border x:Name="rows" Width="30" Height="24" CornerRadius="12" Background="Transparent">
-                                                        <StackPanel Width="12" VerticalAlignment="Center">
-                                                            <Border x:Name="r1" Height="1.5" Background="{StaticResource Muted}"/>
-                                                            <Border x:Name="r2" Height="1.5" Margin="0,2.5,0,0" Background="{StaticResource Muted}"/>
-                                                            <Border x:Name="r3" Height="1.5" Margin="0,2.5,0,0" Background="{StaticResource Muted}"/>
-                                                        </StackPanel>
-                                                    </Border>
-                                                    <Border x:Name="cards" Width="30" Height="24" CornerRadius="12" Background="{StaticResource Surface3}">
-                                                        <UniformGrid x:Name="grid" Columns="2" Width="12" Height="12" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                            <Border Margin="0,0,1,1" CornerRadius="1" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
-                                                            <Border Margin="1,0,0,1" CornerRadius="1" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
-                                                            <Border Margin="0,1,1,0" CornerRadius="1" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
-                                                            <Border Margin="1,1,0,0" CornerRadius="1" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
-                                                        </UniformGrid>
-                                                    </Border>
-                                                </StackPanel>
+                                            <Border Background="{TemplateBinding Background}" CornerRadius="12" Height="24" Padding="7,0">
+                                                <ContentPresenter VerticalAlignment="Center"/>
                                             </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="Content" Value="&#xE80A;">
-                                                    <Setter TargetName="rows" Property="Background" Value="{StaticResource Surface3}"/>
-                                                    <Setter TargetName="cards" Property="Background" Value="Transparent"/>
-                                                    <Setter TargetName="r1" Property="Background" Value="{StaticResource Text}"/>
-                                                    <Setter TargetName="r2" Property="Background" Value="{StaticResource Text}"/>
-                                                    <Setter TargetName="r3" Property="Background" Value="{StaticResource Text}"/>
-                                                    <Setter Property="Tag" Value="{StaticResource Muted}"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
                                         </ControlTemplate>
                                     </Setter.Value>
                                 </Setter>
-                                <Setter Property="Tag" Value="{StaticResource Text}"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                    </Trigger>
+                                </Style.Triggers>
                             </Style>
                         </Grid.Resources>
                         <Grid.RowDefinitions>
@@ -2261,8 +2384,13 @@
                             <TextBox x:Name="AccSearch" DockPanel.Dock="Left" Width="200" Style="{StaticResource FieldBox}" Tag="Search accounts" TextChanged="AccFilter_Changed" VerticalAlignment="Top"
                                      ToolTip="Name, username, SteamID, notes and tags"/>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="10,0,0,0">
-                                <Button x:Name="AccViewBtn" Style="{StaticResource AccViewSwitch}" Click="AccView_Click" Content="&#xE8FD;" Margin="0,0,10,0" ToolTip="Show as rows: more accounts at once"/>
-                                <ComboBox x:Name="AccSort" Style="{StaticResource FieldCombo}" Width="140" SelectionChanged="AccFilter_Changed" ToolTip="Order (favorites always come first)">
+                                <Border Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="15" Padding="2" Margin="0,0,6,0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="AccTableBtn" Style="{StaticResource AccViewHalf}" Tag="rows" Click="AccView_Click" Content="Table" ToolTip="One account per line: more accounts at once"/>
+                                        <Button x:Name="AccCardsBtn" Style="{StaticResource AccViewHalf}" Tag="cards" Click="AccView_Click" Content="Cards" ToolTip="A card for each account"/>
+                                    </StackPanel>
+                                </Border>
+                                <ComboBox x:Name="AccSort" Style="{StaticResource FieldCombo}" Width="128" SelectionChanged="AccFilter_Changed" ToolTip="Order (favorites always come first)">
                                     <ComboBoxItem Content="Most recent" Tag="recent"/>
                                     <ComboBoxItem Content="Ready first" Tag="ready" ToolTip="Ready to use, then the cooldown that ends first, banned last"/>
                                     <ComboBoxItem Content="Name" Tag="name"/>
@@ -6207,28 +6335,42 @@
                             <TextBox x:Name="SetFind" Style="{StaticResource FieldBox}" Tag="Find a setting" Margin="0,14,0,0" AutomationProperties.Name="Find a setting"
                                      TextChanged="SetFind_Changed" PreviewKeyDown="SetFind_Key" ToolTip="Words from a setting's name or what it does: sound, startup, tray, update, language…"/>
                             <StackPanel x:Name="SetFound" Margin="0,10,0,0" Visibility="Collapsed"/>
+                            <!-- The app's own settings, one section at a time (SettingsSections). Under them, the settings that belong to a
+                                 page: each opens on its page, in the Page settings panel, not here, so each has the open-elsewhere mark on
+                                 its right and its one line of what is there cut with an ellipsis -->
                             <StackPanel x:Name="SetNav" Margin="0,10,0,0">
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Protection" IsChecked="True"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Mobile data"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Change IP"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Next account"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Hotkeys and sounds"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Open with CS2"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Player flags"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Steam"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Privacy"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Pages"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="App"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Maintenance"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Remove Pickroute" Foreground="{StaticResource Bad}"/>
+                                <TextBlock Text="THIS APP" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Faint}" Margin="10,0,6,4"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Tag="General" Content="General" IsChecked="True"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Tag="Appearance" Content="Appearance"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Tag="Quick actions and keys" Content="Quick actions and keys"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Tag="Steam and CS2" Content="Steam and CS2"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Tag="Privacy" Content="Privacy"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Tag="Updates" Content="Updates"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Tag="Maintenance" Content="Maintenance"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Tag="About" Content="About"/>
+                                <TextBlock Text="PAGE AND MODULE SETTINGS" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Faint}" Margin="10,16,6,4" TextWrapping="Wrap"/>
+                                <StackPanel x:Name="SetPageNav">
+                                    <Button Style="{StaticResource SetFoundItem}" Tag="net" Click="SetPageNav_Click" ToolTip="Opens on the Connection page, in its Page settings">
+                                        <DockPanel><TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="6,3,0,0"/><StackPanel><TextBlock Text="Connection" FontSize="12.5"/><TextBlock Text="Protection · Mobile data · Change IP" FontSize="11.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel></DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource SetFoundItem}" Tag="servers" Click="SetPageNav_Click" ToolTip="Opens on the Servers page, in its Page settings">
+                                        <DockPanel><TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="6,3,0,0"/><StackPanel><TextBlock Text="Servers" FontSize="12.5"/><TextBlock Text="Player flags" FontSize="11.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel></DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource SetFoundItem}" Tag="accounts" Click="SetPageNav_Click" ToolTip="Opens on the Accounts page, in its Page settings">
+                                        <DockPanel><TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="6,3,0,0"/><StackPanel><TextBlock Text="Accounts" FontSize="12.5"/><TextBlock Text="View" FontSize="11.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel></DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource SetFoundItem}" Tag="modules" Click="SetPageNav_Click">
+                                        <StackPanel><TextBlock Text="Modules" FontSize="12.5"/><TextBlock Text="Pages on and off" FontSize="11.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel>
+                                    </Button>
+                                </StackPanel>
                             </StackPanel>
                         </StackPanel>
                         </ScrollViewer>
 
-                        <ScrollViewer x:Name="SetScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" ScrollChanged="SetScroll_Changed">
+                        <ScrollViewer x:Name="SetScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <Grid x:Name="SetContent" Margin="20,0,32,32">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" MaxWidth="900"/>
+                                <ColumnDefinition Width="*" MaxWidth="850"/>
                                 <ColumnDefinition Width="0"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel x:Name="SetGroups" Margin="0,-12,0,0">
@@ -6340,7 +6482,7 @@
                                               ToolTip="On mobile data the lag in CS2 is mostly jitter: the ping is fine, but your moves reach the server late. Mobile data off and on keeps the phone on the same cell, so each change again uses airplane mode (not on the hotspot), and the phone looks for the network again: it can land on another cell. After each new IP the app pings for about 2 s, as in Checks > Connection quality, and changes again when jitter is 20 ms or more (or 2 of the 10 pings are lost), 3 more changes at most, on top of the attempts. Each check adds 5 to 15 s to Change IP.">
                                         <StackPanel>
                                             <TextBlock Text="Keep changing until the connection is good"/>
-                                            <TextBlock Text="Changes again while jitter is 20 ms or more: up to 3 more changes than the attempts above." Style="{StaticResource OptSub}"/>
+                                            <TextBlock Text="Changes again while jitter is high (20 ms or more): up to 3 more changes than the attempts above." Style="{StaticResource OptSub}"/>
                                         </StackPanel>
                                     </CheckBox>
                                     </StackPanel>
@@ -6450,9 +6592,31 @@
                                         <Border Style="{StaticResource SetRow}" Visibility="{Binding Visibility, ElementName=FlagsEmpty}">
                                             <TextBlock x:Name="FlagsEmpty" Text="No flags yet. Right-click a player in Servers, or add one by profile link." Style="{StaticResource OptSub}" Margin="0"/>
                                         </Border>
+                                        <!-- From 12 flags: a search and how many there are, above the list (MainWindow.FlagSearchFrom) -->
+                                        <DockPanel x:Name="FlagSearchRow" Margin="0,0,0,8" Visibility="Collapsed">
+                                            <TextBlock x:Name="FlagCount" DockPanel.Dock="Right" Style="{StaticResource OptSub}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                            <TextBox x:Name="FlagSearch" Style="{StaticResource FieldBox}" Tag="Search flags" Width="240" HorizontalAlignment="Left" TextChanged="FlagSearch_Changed"
+                                                     ToolTip="Name, Steam name, label or SteamID"/>
+                                        </DockPanel>
                                         <!-- a flag: the name SemiBold and its label in Muted, how it is matched under it; the colour (click to change it),
-                                             Follow, edit and remove on the right -->
-                                        <ItemsControl x:Name="FlagList">
+                                             Follow, edit and remove on the right. The list makes only the rows on the screen: up to 10 flags it
+                                             shows them all, past that it scrolls inside itself (the wheel goes on to the page at its ends). With
+                                             20 000 flags it made every row, and Settings took 38 s and 2 GB to open -->
+                                        <ItemsControl x:Name="FlagList" MaxHeight="540" local:Look.WheelOut="True" Focusable="False"
+                                                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                                                      ScrollViewer.CanContentScroll="True">
+                                            <ItemsControl.Template>
+                                                <ControlTemplate TargetType="ItemsControl">
+                                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="True" Focusable="False">
+                                                        <ItemsPresenter/>
+                                                    </ScrollViewer>
+                                                </ControlTemplate>
+                                            </ItemsControl.Template>
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <VirtualizingStackPanel/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Border Style="{StaticResource SetRow}">
@@ -6586,6 +6750,12 @@
                                                        Text="Only what the app itself talks to, with your settings now. Links you open go through your browser. docs/TELEMETRY.md has the same list."/>
                                             <TextBlock x:Name="ContactsText" TextWrapping="Wrap" FontSize="12.5" LineHeight="18" AutomationProperties.Name="What the app contacts"/>
                                         </StackPanel>
+                                        <!-- the update check's count is data too: it lives in Updates, said here as well (a line, not an 8th
+                                             thing to click: a group keeps 7 at most) -->
+                                        <Border Style="{StaticResource SetRow}">
+                                            <TextBlock Style="{StaticResource OptSub}" Margin="0" TextWrapping="Wrap"
+                                                       Text="Settings > Updates > Count my daily update check: a count per day, with no ID and no IP kept."/>
+                                        </Border>
                                     </StackPanel>
                                 </HeaderedContentControl>
 
@@ -6624,6 +6794,16 @@
                                             </StackPanel>
                                         </CheckBox>
                                         <Border Style="{StaticResource SetRow}">
+                                            <TextBlock Style="{StaticResource OptSub}" Margin="0" TextWrapping="Wrap"
+                                                       Text="Regions is always on. A page that is off leaves the sidebar and runs nothing in the background."/>
+                                        </Border>
+                                    </StackPanel>
+                                </HeaderedContentControl>
+
+                                <!-- How the app looks: the sidebar (it was under Pages) -->
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="Appearance">
+                                    <StackPanel>
+                                        <Border Style="{StaticResource SetRow}">
                                             <DockPanel>
                                                 <ComboBox x:Name="SideModeBox" DockPanel.Dock="Right" Style="{StaticResource FieldCombo}" Width="200" Margin="24,1,0,0" VerticalAlignment="Top" SelectionChanged="SideModeBox_Changed">
                                                     <ComboBoxItem Content="Automatic"/>
@@ -6636,14 +6816,10 @@
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
-                                        <Border Style="{StaticResource SetRow}">
-                                            <TextBlock Style="{StaticResource OptSub}" Margin="0" TextWrapping="Wrap"
-                                                       Text="Regions is always on. A page that is off leaves the sidebar and runs nothing in the background."/>
-                                        </Border>
                                     </StackPanel>
                                 </HeaderedContentControl>
 
-                                <HeaderedContentControl Style="{StaticResource Group}" Header="App">
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="General">
                                     <StackPanel>
                                         <Border Style="{StaticResource SetRow}">
                                             <DockPanel>
@@ -6657,10 +6833,10 @@
                                             </DockPanel>
                                         </Border>
                                         <CheckBox x:Name="StartWithWindowsBox" Style="{StaticResource Switch}" Click="StartWithWindows_Click" ToolTipService.ShowOnDisabled="True"
-                                                  ToolTip="A scheduled task opens the app in the notification area when you sign in, with its admin rights and without the UAC prompt each time. Protection starts off, unless Settings > Protection > Turn on protection when the app starts is on. Only for the copy the app installed in Program Files. Turning this off or Settings > Remove Pickroute deletes the task.">
+                                                  ToolTip="A scheduled task opens the app in the notification area when you sign in, with its admin rights and without the UAC prompt each time. Protection starts off, unless Connection > Page settings > Protection > Turn on protection when the app starts is on. Only for the copy the app installed in Program Files. Turning this off or Settings > Remove Pickroute deletes the task.">
                                             <StackPanel>
                                                 <TextBlock Text="Start with Windows"/>
-                                                <TextBlock Text="Opens in the notification area when you sign in. Protection starts as set in Settings > Protection." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="Opens in the notification area when you sign in. Protection starts as set in Connection > Page settings > Protection." Style="{StaticResource OptSub}"/>
                                                 <TextBlock x:Name="AutostartHint" Visibility="Collapsed" Style="{StaticResource OptSub}" Foreground="{StaticResource Warn}"
                                                            Text="Only for the installed copy: start the app from Downloads and click Install."/>
                                             </StackPanel>
@@ -6670,27 +6846,6 @@
                                             <StackPanel>
                                                 <TextBlock Text="Close to the notification area"/>
                                                 <TextBlock Text="The X hides the window. Quit is in the icon's menu." Style="{StaticResource OptSub}"/>
-                                            </StackPanel>
-                                        </CheckBox>
-                                        <CheckBox x:Name="CheckUpdatesBox" Style="{StaticResource Switch}" Click="CheckUpdates_Click">
-                                            <StackPanel>
-                                                <TextBlock Text="Check for updates"/>
-                                                <TextBlock Text="Once a day at most. Nothing installs without your OK and a matching SHA-256." Style="{StaticResource OptSub}"/>
-                                            </StackPanel>
-                                        </CheckBox>
-                                        <!-- The daily check asks our server, which counts it per day and channel. Off: GitHub, uncounted -->
-                                        <CheckBox x:Name="CountUpdatesBox" Style="{StaticResource Switch}" Click="CountUpdates_Click" ToolTipService.ShowOnDisabled="True"
-                                                  ToolTip="The update check asks our server for the latest version once a day, at most. We count those requests per day and channel, keep no IP and no ID, and you can turn the count off here or the whole check off. Off: the check asks GitHub. Once a week, and when you check by hand, it asks GitHub anyway.">
-                                            <StackPanel>
-                                                <TextBlock Text="Count my daily update check"/>
-                                                <TextBlock Text="Counted per day, with no ID and no IP kept. Off: the check asks GitHub." Style="{StaticResource OptSub}"/>
-                                            </StackPanel>
-                                        </CheckBox>
-                                        <CheckBox x:Name="TestVersionsBox" Style="{StaticResource Switch}" Click="TestVersions_Click"
-                                                  ToolTip="Each new version comes out first as a test version (a pre-release on GitHub), signed and checked like the stable ones. It becomes stable after it is tested. Turned off, the app offers the next stable version that is newer than yours.">
-                                            <StackPanel>
-                                                <TextBlock Text="Get test versions"/>
-                                                <TextBlock Text="New versions before they are fully tested. Off: only stable versions." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <!-- the first-run tour, again -->
@@ -6703,11 +6858,32 @@
                                     </StackPanel>
                                 </HeaderedContentControl>
 
-                                <HeaderedContentControl Style="{StaticResource Group}" Header="Maintenance">
+                                <!-- Updates: the daily check, its count, the channel and a check by hand (it was split between App and Maintenance) -->
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="Updates">
                                     <StackPanel>
+                                        <CheckBox x:Name="CheckUpdatesBox" Style="{StaticResource Switch}" Click="CheckUpdates_Click">
+                                            <StackPanel>
+                                                <TextBlock Text="Check for updates"/>
+                                                <TextBlock Text="Once a day at most. Nothing installs without your OK and a matching SHA-256." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <!-- The daily check asks our server, which counts it per day and channel. Off: GitHub, uncounted -->
+                                        <CheckBox x:Name="CountUpdatesBox" Style="{StaticResource Switch}" Click="CountUpdates_Click" ToolTipService.ShowOnDisabled="True"
+                                                  ToolTip="The update check asks our server for the latest version once a day, at most. We count those requests per day and channel, keep no IP and no ID, and you can turn the count off here or the whole check off. Off: the check asks GitHub. Once a week, and when you check by hand, it asks GitHub anyway. While the app is open it also tells our server every 30 minutes, so we can count how many apps are open. Turning this off stops that too.">
+                                            <StackPanel>
+                                                <TextBlock Text="Count my daily update check"/>
+                                                <TextBlock Text="Counted per day, and per half hour while the app is open, with no ID and no IP kept. Off: the check asks GitHub." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="TestVersionsBox" Style="{StaticResource Switch}" Click="TestVersions_Click"
+                                                  ToolTip="Each new version comes out first as a test version (a pre-release on GitHub), signed and checked like the stable ones. It becomes stable after it is tested. Turned off, the app offers the next stable version that is newer than yours.">
+                                            <StackPanel>
+                                                <TextBlock Text="Get test versions"/>
+                                                <TextBlock Text="New versions before they are fully tested. Off: only stable versions." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
                                         <!-- A check by hand (before, the only way to force an update was turning on Get test versions) on
-                                             the channel set in App, right above, and what the last check found under it (MainWindow.Update.cs,
-                                             ShowCheckNow). Here and not in App, which already has its 7 things -->
+                                             the channel set right above, and what the last check found under it (MainWindow.Update.cs, ShowCheckNow) -->
                                         <Border Style="{StaticResource SetRow}">
                                             <DockPanel>
                                                 <Button x:Name="CheckNowBtn" DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Content="Check now" Click="CheckNow_Click"
@@ -6719,7 +6895,7 @@
                                             </DockPanel>
                                         </Border>
                                         <!-- The project's news notices (Core/RemoteConfig.cs), next to the update check they come with; its security
-                                             notices show either way. Here and not in App, which already has its 7 things -->
+                                             notices show either way -->
                                         <CheckBox x:Name="ProjectNewsBox" Style="{StaticResource Switch}" Click="ProjectNews_Click"
                                                   ToolTip="News from the project in a band at the top of the window: one a week at most, never while CS2 is open, and Got it puts each away for good. Security notices can't be turned off.">
                                             <StackPanel>
@@ -6727,6 +6903,11 @@
                                                 <TextBlock Text="One a week at most, never while CS2 is open. Security notices always show." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
+                                    </StackPanel>
+                                </HeaderedContentControl>
+
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="Maintenance">
+                                    <StackPanel>
                                         <Border Style="{StaticResource SetRow}">
                                             <StackPanel Orientation="Horizontal">
                                                 <Button Click="OpenData_Click" Margin="0,0,8,0" Content="Open data folder" ToolTip="Opens the SRT_Dados folder, next to the .exe"/>
@@ -6746,6 +6927,126 @@
                                                        Text="Removes the rules, routes and task the app made, then the app itself. You choose whether your settings and accounts stay."/>
                                         </DockPanel>
                                     </Border>
+                                </HeaderedContentControl>
+
+                                <!-- About: "is it safe?" in one place, each line checkable outside the app (MainWindow.About.cs fills it) -->
+                                <HeaderedContentControl x:Name="AboutGroup" Style="{StaticResource Group}" Header="About">
+                                    <StackPanel>
+                                        <TextBlock x:Name="AboutVersion" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="AboutPlace" Style="{StaticResource OptSub}" TextWrapping="Wrap" Margin="0,2,0,10"/>
+                                        <TextBlock Text="Is it safe?" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                                        <TextBlock Style="{StaticResource OptSub}" TextWrapping="Wrap" Margin="0,2,0,8"
+                                                   Text="Each line can be checked outside this window: you don't have to take the app's word for it."/>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutLink_Click"
+                                                        Tag="https://github.com/Sepd0x/pickroute/blob/main/docs/PRIVACY-AND-SECURITY.md" Content="Privacy and security"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="What it does as admin"/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="Firewall rules, routes and the phone adapter's priority; install, update and remove. Reading needs no admin. Programs you add open as you, never as admin."/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <!-- red, last in the row: the restore command with the app open, after a question on the page (MainWindow.About.cs) -->
+                                                <Button x:Name="UndoSystemBtn" DockPanel.Dock="Right" Style="{StaticResource Danger}" Margin="8,0,0,0" VerticalAlignment="Center" Click="UndoSystem_Click" Content="Undo system changes…"
+                                                        ToolTip="Asks first. The same as Pickroute.exe --restore, with the app left open: nothing comes back until you turn on protection."/>
+                                                <Button DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Click="AppChanges_Click" Content="See all"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="What it changed on this PC"/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="Firewall rules, routes, the adapter's priority and the startup task, read now from Windows. Accounts, settings and logs are not system changes."/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <!-- the About's main action: this exe against the release's signed hash (FileCheck), the answer under it -->
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button x:Name="AboutCheckFileBtn" DockPanel.Dock="Right" Style="{StaticResource Primary}" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutCheckFile_Click" Content="Check this file"
+                                                        ToolTip="Downloads the release's .sha256 and its signature from GitHub (a few bytes) and compares them with this file."/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Check this file"/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="Its fingerprint (SHA-256) against the release on GitHub, signed with the project's key: the check an update gets before it installs."/>
+                                                    <TextBlock x:Name="AboutFileResult" FontSize="12" LineHeight="16.8" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <!-- Project config (README > Is it safe? says the same): nothing to click, so the 7 buttons stay 7 -->
+                                        <Border Style="{StaticResource SetRow}">
+                                            <StackPanel>
+                                                <TextBlock Text="What the project can turn off"/>
+                                                <TextBlock Style="{StaticResource OptSub}" Text="The project can turn a part off, never on: a config signed on the maintainer's PC can turn off Idle, Achievements, Discord, Feature ideas, crash reports or applying crosshairs, and show a notice. Never protection, routes or the firewall."/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutLink_Click"
+                                                        Tag="https://github.com/Sepd0x/pickroute" Content="GitHub"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Source code"/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="Public on GitHub to read. Not open source: all rights reserved. Each release is built from it."/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutLink_Click"
+                                                        Tag="https://github.com/Sepd0x/pickroute/attestations" Content="Attestation"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Build attestation"/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="GitHub Actions built the release from that code and keeps a signed record of it."/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutVirusTotal_Click" Content="VirusTotal"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="VirusTotal"/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="The scan of this exact file, found by its fingerprint (SHA-256). If nobody sent it yet, VirusTotal says so."/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <!-- 7 things to click at most: License and How to uninstall are said, not buttons (the LICENSE is next to the
+                                             source on GitHub, Remove Pickroute is at the end of Maintenance) -->
+                                        <Border Style="{StaticResource SetRow}">
+                                            <StackPanel>
+                                                <TextBlock Text="License"/>
+                                                <TextBlock Style="{StaticResource OptSub}" Text="Free to download and use. All rights reserved. The LICENSE file is next to the source on GitHub."/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <StackPanel>
+                                                <TextBlock Text="How to uninstall"/>
+                                                <TextBlock Style="{StaticResource OptSub}" Text="Remove Pickroute, at the end of Maintenance, takes the rules, routes and task away first, then the app. You choose if your settings stay. Also in Windows Settings > Apps."/>
+                                            </StackPanel>
+                                        </Border>
+                                        <!-- the README's Check your download is named, not a button -->
+                                        <Border Style="{StaticResource SetRow}">
+                                            <TextBlock Style="{StaticResource OptSub}" Margin="0" TextWrapping="Wrap"
+                                                       Text="No Authenticode signature (a paid code-signing certificate), so Windows SmartScreen may warn on download. The hash, the signature and the attestation are how to check it yourself: Check your download, in the README on GitHub, with the project's public key."/>
+                                        </Border>
+                                    </StackPanel>
+                                </HeaderedContentControl>
+
+                                <!-- A page's own: Accounts' view. Lives in the Accounts page's Page settings panel (MovePageGroups) -->
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="View">
+                                    <StackPanel>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <ComboBox x:Name="AccViewBox" DockPanel.Dock="Right" Style="{StaticResource FieldCombo}" Width="150" Margin="24,1,0,0" VerticalAlignment="Top" SelectionChanged="AccViewBox_Changed"
+                                                          AutomationProperties.Name="Accounts view">
+                                                    <ComboBoxItem Content="Automatic"/>
+                                                    <ComboBoxItem Content="Always table"/>
+                                                    <ComboBoxItem Content="Always cards"/>
+                                                </ComboBox>
+                                                <StackPanel>
+                                                    <TextBlock Text="Accounts view"/>
+                                                    <TextBlock Text="Automatic: a table from 8 accounts, cards under 8. Table and Cards on the page pick one and keep it." Style="{StaticResource OptSub}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </StackPanel>
                                 </HeaderedContentControl>
                             </StackPanel>
                         </Grid>
@@ -6776,6 +7077,37 @@
                                 <TextBlock Text="{Binding Text, ElementName=PhoneDetail}" Margin="8,0,0,0" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                            local:Look.TrimTip="True"/>
                             </DockPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Page settings: a page's own settings open on the page, in this panel on the right (the page stays behind it).
+                         The groups come from Settings at start (MovePageGroups) and live here; it shows the page's (PageSettingsGroups),
+                         then the app settings that also touch the page, as links. X, Esc or another page closes it -->
+                    <!-- behind the panel the page dims (the dialogs' shade, lighter); a click on it closes the panel -->
+                    <Border x:Name="PagePanelShade" Grid.Row="1" Background="#80000000" Visibility="{Binding Visibility, ElementName=PagePanel}"
+                            MouseLeftButtonDown="PagePanelShade_Down"/>
+                    <Border x:Name="PagePanel" Grid.Row="1" HorizontalAlignment="Right" Width="420" Visibility="Collapsed"
+                            Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1,0,0,0">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="20,16,12,0">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Padding="8,4" VerticalAlignment="Top" Click="PagePanelClose_Click"
+                                        AutomationProperties.Name="Close page settings" ToolTip="Close (Esc)">
+                                    <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="12"/>
+                                </Button>
+                                <StackPanel>
+                                    <TextBlock x:Name="PagePanelTitle" FontFamily="{StaticResource DisplayFont}" FontSize="18" FontWeight="SemiBold"/>
+                                    <TextBlock Text="This page's settings. An app setting says where it lives." FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <ScrollViewer x:Name="PagePanelScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,4,0,0">
+                                <StackPanel Margin="20,0,20,20">
+                                    <StackPanel x:Name="PagePanelGroups" Margin="0,-16,0,0"/>
+                                    <StackPanel x:Name="PagePanelAlso" Margin="0,24,0,0">
+                                        <TextBlock Text="ALSO FOR THIS PAGE, IN SETTINGS" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Faint}" Margin="0,0,0,4"/>
+                                        <WrapPanel x:Name="PagePanelLinks"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </ScrollViewer>
                         </DockPanel>
                     </Border>
 
@@ -7046,7 +7378,7 @@
                         <Border x:Name="DoorTicksPane" Margin="0,16,0,0" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,12,0,0" Visibility="Collapsed">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"
-                                           Text="Pages in the sidebar. Regions is always there; change this later in Settings &gt; Pages."/>
+                                           Text="Pages in the sidebar. Regions is always there; change this later in Settings &gt; Modules."/>
                                 <WrapPanel Margin="0,10,0,0">
                                     <CheckBox Style="{StaticResource Check}" IsChecked="True" IsEnabled="False" Margin="0,0,20,6" Content="Regions"/>
                                     <CheckBox x:Name="DoorPartPhone" Style="{StaticResource Check}" Margin="0,0,20,6" Click="DoorPart_Click" Content="Connection and Servers"/>

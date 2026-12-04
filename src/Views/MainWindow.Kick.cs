@@ -59,6 +59,8 @@ public partial class MainWindow
                 _cs2Map = DiscordText.MapAfterJoin(map);
                 Cs2Console.RaiseJoined(joined, map);
             }
+            // A try that a block may stop before "Connected to": the same check, told once per try (SameBlock)
+            if (Cs2Console.TriedServer(line) is string tried) NoteBlocked(tried);
             if (Cs2Console.IsNoSteamLogon(line)) { OnNoSteamLogon(line); continue; }
             var valveBefore = _kicks.OnValve;
             _kicks.Feed(line, DateTime.Now);
@@ -71,7 +73,8 @@ public partial class MainWindow
                 if (_consoleServer != null) RejoinBack(_consoleServer);
                 // You went to another server yourself: the retry on the full one stops, or it would pull you out of this one
                 if (FullRetryStops(_fullServer, _consoleServer)) _fullServer = null;
-                OfferAddJoined(_consoleServer);
+                // Game only kept CS2 away from a server not on the list: Connection says so (MainWindow.Blocked.cs), not "you joined"
+                if (!NoteBlocked(_consoleServer)) OfferAddJoined(_consoleServer);
                 if (_kicks.OnValve && !valveBefore) Log.Info("CS2 joined a Valve server: kicks and bans there are left alone.");
                 continue;
             }
@@ -620,7 +623,7 @@ public partial class MainWindow
     /// </summary>
     void ApplyBannedIpBlock()
     {
-        if (_demo || _restored) return;
+        if (_demo || _restored || _s.SystemUndone) return;   // after Undo system changes nothing comes back by itself (About)
         var ip = ServersSeeIp();
         var targets = ServerBan.IpTargets(AllAccounts.Where(a => a.Meta.ServerBans != null).SelectMany(a => a.Meta.ServerBans),
             _servers.Select(s => (s.Key, s.ServerName, s.Network)), ip);
@@ -776,7 +779,7 @@ public partial class MainWindow
     SwitchSteps QuickChoice => PartSteps(QuickSteps(SwitchChoice, _s.NoPhone, IphoneByHand && (_demo || ChangeIpReady), _demo || _adb != null && _phone?.Ready == true), _s.Parts);
 
     /// <summary>Why <see cref="QuickSteps"/> left the IP step out now, for the Log and the "nothing to do" toast.</summary>
-    string IpLeftOutWhy => !_s.PartPhone ? "the phone features are off (Settings > Pages)" : _s.NoPhone ? "no phone mode" : IphoneByHand ? "the iPhone changes its IP by hand" : "the phone isn't ready on ADB";
+    string IpLeftOutWhy => !_s.PartPhone ? "the phone features are off (Settings > Modules)" : _s.NoPhone ? "no phone mode" : IphoneByHand ? "the iPhone changes its IP by hand" : "the phone isn't ready on ADB";
 
     /// <summary>
     /// The normal Change IP, the next account by the quick switch rules, then the normal join to the last server: each step only if asked.

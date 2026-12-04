@@ -291,7 +291,7 @@ static class ConfigRemotaTests
         var xaml = Read("src", "MainWindow.xaml");
         var iCheck = xaml.IndexOf("x:Name=\"CheckUpdatesBox\"", StringComparison.Ordinal);
         var iNews = xaml.IndexOf("x:Name=\"ProjectNewsBox\"", StringComparison.Ordinal);
-        check("Config: o interruptor Project news está em Settings > Maintenance, logo a seguir a Check now (a App já tem as suas 7 coisas)", iNews > iCheck && iCheck > 0
+        check("Config: o interruptor Project news está em Settings > Updates, logo a seguir a Check now", iNews > iCheck && iCheck > 0
             && xaml[iCheck..iNews].Contains("x:Name=\"TestVersionsBox\"") && xaml[iCheck..iNews].Contains("x:Name=\"CheckNowBtn\"") && xaml.Contains("Click=\"ProjectNews_Click\"")
             && Read("src", "Views", "MainWindow.Settings.cs").Contains("ProjectNewsBox.IsChecked = _s.ProjectNews;"), "");
         check("Config: as notícias com a cor Info, as de segurança com Warn", win.Contains("FindResource(security ? \"Warn\" : \"Info\")"), "");

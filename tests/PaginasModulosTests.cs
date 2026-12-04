@@ -50,7 +50,7 @@ static class PaginasModulosTests
             && Repo("src", "Views", "MainWindow.Window.cs").Contains("if (id == \"Crosshairs\") ShowCrosshairs();"), "");
         int At(string s) => xaml.IndexOf(s, StringComparison.Ordinal);
         check("Crosshairs: o XAML fica entre Profiles e Log", At("x:Name=\"PageProfiles\"") < At("x:Name=\"PageCrosshairs\"") && At("x:Name=\"PageCrosshairs\"") < At("x:Name=\"PageLog\""), "");
-        check("Crosshairs: Page settings abre os grupos da página", MainWindow.PageSettingsGroups.ContainsKey("crosshairs") && xaml.Contains("Tag=\"crosshairs\" Content=\"Page settings\""), "");
+        check("Crosshairs: Page settings abre o Steam and CS2 (Steam e Open with CS2)", MainWindow.PageSettingsAlso["crosshairs"].SequenceEqual(new[] { "Steam and CS2" }) && xaml.Contains("Tag=\"crosshairs\" Content=\"Page settings\""), "");
 
         // ---------------- a página (as medidas das imagens aprovadas)
         // até à página seguinte (Achievements)
@@ -370,8 +370,8 @@ static class PaginasModulosTests
             && Repo("src", "Views", "MainWindow.Window.cs").Contains("if (id == \"NetworkTest\") ShowNetworkTest();"), "");
         int At(string s) => xaml.IndexOf(s, StringComparison.Ordinal);
         check("Network test: o XAML fica entre Idle e Log", At("x:Name=\"PageIdle\"") < At("x:Name=\"PageNetworkTest\"") && At("x:Name=\"PageNetworkTest\"") < At("x:Name=\"PageLog\""), "");
-        check("Network test: Page settings abre Steam (a chave do matchmaking) e Mobile data", MainWindow.PageSettingsGroups.TryGetValue("networktest", out var g)
-            && g.SequenceEqual(new[] { "Steam", "Mobile data", "Privacy" }) && xaml.Contains("Tag=\"networktest\" Content=\"Page settings\""), "");
+        check("Network test: Page settings abre Mobile data no painel e liga ao Steam and CS2 (a chave do matchmaking) e Privacy", MainWindow.PageSettingsGroups.TryGetValue("networktest", out var g)
+            && g.SequenceEqual(new[] { "Mobile data" }) && MainWindow.PageSettingsAlso["networktest"].SequenceEqual(new[] { "Steam and CS2", "Privacy" }) && xaml.Contains("Tag=\"networktest\" Content=\"Page settings\""), "");
 
         // ---------------- a página (as medidas da imagem aprovada)
         var page = xaml.Substring(At("x:Name=\"PageNetworkTest\""), At("x:Name=\"PageLog\"") - At("x:Name=\"PageNetworkTest\""));
@@ -529,7 +529,7 @@ static class PaginasModulosTests
             && Repo("src", "Views", "MainWindow.Window.cs").Contains("if (id == \"Idle\") ShowIdlePage();"), "");
         int At(string s) => xaml.IndexOf(s, StringComparison.Ordinal);
         check("Idle: o XAML fica entre Achievements e Log", At("x:Name=\"PageAchievements\"") < At("x:Name=\"PageIdle\"") && At("x:Name=\"PageIdle\"") < At("x:Name=\"PageLog\""), "");
-        check("Idle: Page settings abre Steam, Pages e Privacy (o nome da conta)", MainWindow.PageSettingsGroups.TryGetValue("idle", out var g) && g.SequenceEqual(new[] { "Steam", "Pages", "Privacy" })
+        check("Idle: Page settings abre Steam and CS2, Modules (o Pages) e Privacy (o nome da conta)", MainWindow.PageSettingsAlso.TryGetValue("idle", out var g) && g.SequenceEqual(new[] { "Steam and CS2", "Modules", "Privacy" })
             && xaml.Contains("Tag=\"idle\" Content=\"Page settings\""), "");
         check("Idle: escondida de origem com Achievements", MainWindow.PartOfPage("Idle") == AppPart.SteamGames && !MainWindow.NavShown(Parts.All, "Idle")
             && MainWindow.NavShown(Parts.All.With(AppPart.SteamGames, true), "Idle"), "");
@@ -651,7 +651,7 @@ static class PaginasModulosTests
             && Repo("src", "Views", "MainWindow.Window.cs").Contains("if (id == \"Achievements\") ShowAchievementsPage();"), "");
         int At(string s) => xaml.IndexOf(s, StringComparison.Ordinal);
         check("Achievements: o XAML fica entre Crosshairs e Log", At("x:Name=\"PageCrosshairs\"") < At("x:Name=\"PageAchievements\"") && At("x:Name=\"PageAchievements\"") < At("x:Name=\"PageLog\""), "");
-        check("Achievements: Page settings abre Steam, Pages e Privacy (o nome da conta)", MainWindow.PageSettingsGroups.TryGetValue("achievements", out var g) && g.SequenceEqual(new[] { "Steam", "Pages", "Privacy" })
+        check("Achievements: Page settings abre Steam and CS2, Modules (o Pages) e Privacy (o nome da conta)", MainWindow.PageSettingsAlso.TryGetValue("achievements", out var g) && g.SequenceEqual(new[] { "Steam and CS2", "Modules", "Privacy" })
             && xaml.Contains("Tag=\"achievements\" Content=\"Page settings\""), "");
         check("Parte: Idle e Achievements são a parte SteamGames", MainWindow.PartOfPage("Achievements") == AppPart.SteamGames && MainWindow.PartOfPage("Idle") == AppPart.SteamGames, "");
         check("Parte: escondida de origem, também com Parts.All (como a app sempre foi)", !Parts.All.SteamGames && !MainWindow.NavShown(Parts.All, "Achievements")
@@ -671,11 +671,12 @@ static class PaginasModulosTests
             && parts.Contains("DoorPartProfiles.IsChecked == true,\n        _s.PartSteamGames);") && parts.Contains("|| part == AppPart.SteamGames) return;")
             && parts.Contains("else if (part == AppPart.SteamGames) SteamGamesOff();") && Repo("src", "Views", "MainWindow.SteamGames.cs").Contains("_games?.StopAll("), "");
         // Settings > Pages > Show Idle and Achievements: a seguir ao de Profiles, como os outros, desligado de origem (a definição nova é false)
-        var pagesGroup = xaml.Substring(At("Header=\"Pages\""), At("Header=\"App\"") - At("Header=\"Pages\""));
+        // desde os três níveis o grupo a seguir ao Pages (o Modules) é o Appearance
+        var pagesGroup = xaml.Substring(At("Header=\"Pages\""), At("Header=\"Appearance\"") - At("Header=\"Pages\""));
         check("Parte: Settings > Pages tem Show Idle and Achievements a seguir a Profiles, com a linha de descrição, no Tag SteamGames",
             Regex.IsMatch(pagesGroup, @"Text=""The same look on several Steam accounts\."" Style=""\{StaticResource OptSub\}""/>\s*</StackPanel>\s*</CheckBox>\s*<CheckBox x:Name=""PartSteamGamesBox"" Style=""\{StaticResource Switch\}"" Click=""PartSwitch_Click"" Tag=""SteamGames"" AutomationProperties.Name=""Show Idle and Achievements"">\s*<StackPanel>\s*<TextBlock Text=""Show Idle and Achievements""/>\s*<TextBlock Text=""[^""]+"" Style=""\{StaticResource OptSub\}""/>")
             && !Regex.IsMatch(pagesGroup, @"x:Name=""PartSteamGamesBox""[^>]*IsChecked") && Enum.TryParse<AppPart>("SteamGames", out _) && !new Settings().PartSteamGames
-            && design.Contains("`PartProfilesBox`, `PartSteamGamesBox`, `SideModeBox`"), "");
+            && design.Contains("`PartProfilesBox`, `PartSteamGamesBox` |"), "");
         check("Parte: o texto do interruptor está nas 4 línguas", new[] { "pt-BR", "es", "ru", "tr" }.All(l => Regex.IsMatch(Repo("src", "Lang", l + ".json"), @"""Show Idle and Achievements"": ""[^""]+""")
             && Repo("src", "Lang", l + ".json").Contains("\"Steam games idling for hours, and achievements unlocked or locked. Off from the start.\": \"")), "");
         check("Parte: o modo demo liga-a só no demo (src/Privado), nunca o código público", !Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src"), "*.cs", SearchOption.AllDirectories)

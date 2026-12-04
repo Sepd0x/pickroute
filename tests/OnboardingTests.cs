@@ -127,8 +127,8 @@ static class OnboardingTests
         check("Onboarding visita: senão por baixo", below.X == 100 && below.Y == 214, below.ToString());
         var inside = MainWindow.TourBoxAt(new Rect(0, 0, 1240, 756), box, win);
         check("Onboarding visita: sempre dentro da janela", inside.X >= 12 && inside.Y >= 12 && inside.X + box.Width <= win.Width - 12 + 0.1 && inside.Y + box.Height <= win.Height, inside.ToString());
-        check("Onboarding visita: Skip, Esc e Settings > App > Show the tour again", xaml.Contains("Click=\"TourSkip_Click\"") && Src("Views", "MainWindow.Feedback.cs").Contains("TourKey(e.Key)")
-            && xaml.Contains("Click=\"TourAgain_Click\"") && Texts.TourAgainHint.Contains("Settings > App > Show the tour again"), "");
+        check("Onboarding visita: Skip, Esc e Settings > General > Show the tour again", xaml.Contains("Click=\"TourSkip_Click\"") && Src("Views", "MainWindow.Feedback.cs").Contains("TourKey(e.Key)")
+            && xaml.Contains("Click=\"TourAgain_Click\"") && Texts.TourAgainHint.Contains("Settings > General > Show the tour again"), "");
         check("Onboarding visita: vista fica guardada ao abrir", Src("Views", "MainWindow.Tour.cs").Contains("_s.TourSeen = true;"), "");
         check("Onboarding visita: as definições antigas não a trazem a quem já tem telemóvel (PhoneSeen)", !new Settings().TourSeen && !MainWindow.TourDue(new Settings().TourSeen, true, false), "");
     }

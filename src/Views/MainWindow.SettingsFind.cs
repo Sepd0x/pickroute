@@ -85,25 +85,36 @@ public partial class MainWindow
 
     /// <summary>
     /// What a notification's "Settings > ..." points at, if it is one of the app's own groups or settings (Windows' Settings and the
-    /// phone's are left alone: "Privacy &amp; security" is not Privacy). The longest name that fits wins; null when none.
+    /// phone's are left alone: "Privacy &amp; security" is not Privacy). A page's own group is written "Connection > Page settings >
+    /// Protection" (or "Page settings > Protection" on the page): that counts too. The longest name that fits wins; null when none.
     /// </summary>
     public static string SettingsLinkIn(string english, IEnumerable<string> names)
     {
         if (string.IsNullOrEmpty(english)) return null;
         string best = null;
-        for (var at = english.IndexOf("Settings > ", StringComparison.Ordinal); at >= 0; at = english.IndexOf("Settings > ", at + 1, StringComparison.Ordinal))
+        foreach (var (at, mark) in SettingsMarks(english))
         {
             if (at > 0 && english[..at].TrimEnd().EndsWith("Windows", StringComparison.Ordinal)) continue;
-            var rest = english[(at + "Settings > ".Length)..];
+            var rest = english[(at + mark.Length)..];
             foreach (var n in names)
             {
                 if (string.IsNullOrEmpty(n) || !rest.StartsWith(n, StringComparison.Ordinal)) continue;
                 var after = rest[n.Length..];
                 var ends = after.Length == 0 || ".,:;)\"'".Contains(after[0]) || (after.Length > 1 && after[0] == ' ' && (char.IsLower(after[1]) || after[1] is '(' or '>'));
+                // the phone's Settings > About phone is not the app's About
+                if (n == "About" && after.StartsWith(" phone", StringComparison.Ordinal)) ends = false;
                 if (ends && (best == null || n.Length > best.Length)) best = n;
             }
         }
         return best;
+    }
+
+    /// <summary>Where a path to the app's settings starts: "Settings > " and a page's "Page settings > ".</summary>
+    static IEnumerable<(int At, string Mark)> SettingsMarks(string english)
+    {
+        foreach (var mark in new[] { "Settings > ", "Page settings > " })
+            for (var at = english.IndexOf(mark, StringComparison.Ordinal); at >= 0; at = english.IndexOf(mark, at + 1, StringComparison.Ordinal))
+                yield return (at, mark);
     }
 
     /// <summary>Reads the Settings page once it is translated: each switch, button, list and box with its name and the words around it.</summary>
@@ -111,7 +122,7 @@ public partial class MainWindow
     {
         if (_setIndex != null) return _setIndex;
         var list = new List<SettingEntry>();
-        foreach (var g in SetGroups.Children.OfType<HeaderedContentControl>())
+        foreach (var g in AllSettingGroups())
         {
             var group = g.Header as string ?? "";
             foreach (var c in Below(g).OfType<Control>().Where(c => c is CheckBox or Button or ComboBox or TextBox or PasswordBox or Slider))
@@ -162,8 +173,6 @@ public partial class MainWindow
         SetFound.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         SetNav.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
         if (!on) return;
-        // after a page's settings (only its groups showing) the search still looks in every group, and shows them all again
-        ShowOnlyGroups(null);
         var index = SettingsIndex().Where(s => ShownInSettings(s.Target)).ToList();
         var hits = FindSettings(q, index.Select(s => (s.Title, s.Group, s.Text, s.Words)).ToList());
         if (hits.Count == 0)
@@ -202,11 +211,23 @@ public partial class MainWindow
     /// </summary>
     void ShowSetting(SettingEntry s)
     {
-        var g = SetGroups.Children.IndexOf(SetGroups.Children.OfType<HeaderedContentControl>().FirstOrDefault(h => h.Header as string == s.Group));
-        if (g >= 0 && g < SetNav.Children.Count) ((RadioButton)SetNav.Children[g]).IsChecked = true;
-        var y = s.Target.TranslatePoint(new Point(0, 0), SetContent).Y;
-        _setNavTarget = Math.Max(0, y - SetScroll.ViewportHeight / 3);
-        SetScroll.ScrollToVerticalOffset(_setNavTarget.Value);
+        var group = AllSettingGroups().FirstOrDefault(h => h.Header as string == s.Group);
+        var name = Loc.En(s.Group);
+        if (group != null && PagePanelGroups.Children.Contains(group))
+        {
+            // a page's own: on its page, in its panel
+            OpenPagePanel(PageOfGroup(name));
+            PagePanel.UpdateLayout();
+            var py = s.Target.TranslatePoint(new Point(0, 0), PagePanelGroups).Y;
+            PagePanelScroll.ScrollToVerticalOffset(Math.Max(0, py - PagePanelScroll.ViewportHeight / 3));
+        }
+        else
+        {
+            ShowSection(SectionOf(name) ?? _section);
+            SetContent.UpdateLayout();
+            var y = s.Target.TranslatePoint(new Point(0, 0), SetContent).Y;
+            SetScroll.ScrollToVerticalOffset(Math.Max(0, y - SetScroll.ViewportHeight / 3));
+        }
         if (s.Target.Focusable && s.Target.IsEnabled) s.Target.Focus();
         var blink = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(1200) };
         foreach (var (t, o) in new[] { (0, 1.0), (300, 0.3), (600, 1.0), (900, 0.3), (1200, 1.0) })
@@ -219,116 +240,50 @@ public partial class MainWindow
     /// <summary>Opens Settings at a group or a setting named in English (a notification's "Settings > ...").</summary>
     void OpenSettingsAt(string english)
     {
-        NavSettings.IsChecked = true;
-        AllSettingsGroups();
+        var group = AllSettingGroups().FirstOrDefault(h => Loc.En(h.Header as string) == english);
+        var hit = group == null ? SettingsIndex().FirstOrDefault(s => Loc.En(s.Title) == english && ShownInSettings(s.Target)) : null;
+        // a page's own group or setting opens on its page; the app's, in Settings
+        var inPanel = group != null ? PagePanelGroups.Children.Contains(group) : hit != null && InPagePanel(hit.Target);
+        if (!inPanel) NavSettings.IsChecked = true;
         Dispatcher.BeginInvoke(() =>
         {
-            var g = SetGroups.Children.OfType<HeaderedContentControl>().ToList().FindIndex(h => Loc.En(h.Header as string) == english);
-            if (g >= 0) { SettingsGo(SetGroups.Children.IndexOf(SetGroups.Children.OfType<HeaderedContentControl>().ElementAt(g))); return; }
-            if (SettingsIndex().FirstOrDefault(s => Loc.En(s.Title) == english && s.Target.IsVisible) is { } hit) ShowSetting(hit);
+            if (group != null) GoToGroup(group);
+            else if (hit != null) ShowSetting(hit);
+            else ShowSection(english);   // a section's name ("Quick actions and keys")
         }, DispatcherPriority.Loaded);
     }
 
-    /// <summary>
-    /// So that someone can find an option from the page they want to change: the Settings groups that change what each page
-    /// does, by the page's Tag (the page title's Page settings link). In the order they show. Only the page's own: Settings
-    /// then shows those groups and no other. A page with none (Regions: its picks and presets are on the page) has no link.
-    /// </summary>
-    public static readonly Dictionary<string, string[]> PageSettingsGroups = new()
-    {
-        ["net"] = ["Protection", "Mobile data", "Change IP", "Hotkeys and sounds"],
-        // Protection first, as on the page before (CS2 only through the phone, Use the app with protection off, on and off with CS2)
-        ["servers"] = ["Protection", "Player flags", "Open with CS2", "Steam"],
-        ["accounts"] = ["Next account", "Hotkeys and sounds", "Steam", "Privacy"],
-        ["configs"] = ["Steam", "Open with CS2"],
-        // the pages that show an account's or a network's name also open Privacy (Hide usernames)
-        ["networktest"] = ["Steam", "Mobile data", "Privacy"],
-        ["crosshairs"] = ["Steam", "Open with CS2"],
-        ["idle"] = ["Steam", "Pages", "Privacy"],
-        ["achievements"] = ["Steam", "Pages", "Privacy"],
-        ["profiles"] = ["Steam", "Privacy"],
-    };
+    /// <summary>Every group with settings: Settings' own, then the pages' (in their panel).</summary>
+    IEnumerable<HeaderedContentControl> AllSettingGroups() =>
+        SetGroups.Children.OfType<HeaderedContentControl>().Concat(PagePanelGroups.Children.OfType<HeaderedContentControl>());
 
-    static readonly Dictionary<string, string> PageTitles = new()
+    bool InPagePanel(DependencyObject d)
     {
-        ["net"] = "Connection", ["servers"] = "Servers", ["networktest"] = "Network test", ["accounts"] = "Accounts", ["configs"] = "Configs", ["crosshairs"] = "Crosshairs", ["idle"] = "Idle", ["achievements"] = "Achievements", ["profiles"] = "Profiles",
-    };
-
-    void PageSettingsLink_Click(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.Tag is not string page || !PageSettingsGroups.TryGetValue(page, out var groups)) return;
-        NavSettings.IsChecked = true;
-        Dispatcher.BeginInvoke(() => ShowPageSettings(PageTitles[page], groups), DispatcherPriority.Loaded);
+        for (; d != null; d = LogicalTreeHelper.GetParent(d)) if (d == PagePanelGroups) return true;
+        return false;
     }
 
-    /// <summary>
-    /// Settings with one page's options listed where the groups are (as Find a setting lists its results): a line saying for
-    /// which page, every option of those groups (a click goes to it and blinks it), and All groups to go back. The page scrolls
-    /// to the first of them.
-    /// </summary>
-    void ShowPageSettings(string page, string[] groups)
-    {
-        if (SetFind.Text.Length > 0) SetFind.Clear();
-        SetFound.Children.Clear();
-        // on top: for which page, and All groups to go back
-        SetFound.Children.Add(new TextBlock { Text = Loc.F("Settings for {0}", Loc.T(page)), Foreground = Ui.Muted, FontSize = 12.5, Margin = new Thickness(10, 0, 6, 0) });
-        var all = new Button { Style = (Style)FindResource("LinkBtn"), Content = Loc.T("All groups"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(2, 0, 0, 2) };
-        all.Click += (_, _) => { SetFound.Children.Clear(); SetFound.Visibility = Visibility.Collapsed; SetNav.Visibility = Visibility.Visible; ShowOnlyGroups(null); };
-        SetFound.Children.Add(all);
-        // the page itself shows only those groups (a Settings page of 13 groups read as the whole app's): All groups brings the rest back
-        ShowOnlyGroups(groups);
-        // then each group once, in capitals like START AND CLOSE on the page, with its options under it
-        var index = SettingsIndex().Where(s => s.Target.IsVisible).ToList();
-        foreach (var g in groups)
-        {
-            var mine = index.Where(s => Loc.En(s.Group) == g).ToList();
-            if (mine.Count == 0) continue;
-            SetFound.Children.Add(new TextBlock { Text = mine[0].Group.ToUpper(System.Globalization.CultureInfo.CurrentUICulture), Foreground = Ui.Muted, FontSize = 11, FontWeight = FontWeights.SemiBold, Margin = new Thickness(10, 10, 6, 2) });
-            foreach (var s in mine)
-            {
-                var b = new Button { Style = (Style)SetFound.FindResource("SetFoundItem"), Tag = s, Content = new TextBlock { Text = s.Title, FontSize = 12.5, TextWrapping = TextWrapping.Wrap } };
-                System.Windows.Automation.AutomationProperties.SetName(b, $"{s.Title}, {s.Group}");
-                b.Click += (_, _) => ShowSetting(s);
-                SetFound.Children.Add(b);
-            }
-        }
-        SetFound.Visibility = Visibility.Visible;
-        SetNav.Visibility = Visibility.Collapsed;
-        SetSide.ScrollToTop();
-        var first = SetGroups.Children.OfType<HeaderedContentControl>().ToList().FindIndex(h => Loc.En(h.Header as string) == groups[0]);
-        if (first >= 0) SettingsGo(SetGroups.Children.IndexOf(SetGroups.Children.OfType<HeaderedContentControl>().ElementAt(first)));
-        Log.Info($"Settings for {page}: {string.Join(", ", groups)}.");
-    }
-
-    /// <summary>Leaving Settings drops a page's list (Settings from the sidebar shows the groups again); a search you typed stays.</summary>
+    /// <summary>Settings opened from the sidebar shows the section last seen (a search you typed stays).</summary>
     void PageSettings_VisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (PageSettings.IsVisible || SetFind.Text.Length > 0) return;
-        SetFound.Children.Clear();
-        SetFound.Visibility = Visibility.Collapsed;
-        SetNav.Visibility = Visibility.Visible;
-        ShowOnlyGroups(null);
+        if (!PageSettings.IsVisible || SetFind.Text.Length > 0) return;
+        if (!SetGroups.Children.OfType<HeaderedContentControl>().Any(h => h.Visibility == Visibility.Visible)) ShowSection(_section);
     }
 
     /// <summary>Settings shows only these groups (by their English name), or every group again with null.</summary>
     void ShowOnlyGroups(string[] groups)
     {
-        var names = SetGroups.Children.OfType<HeaderedContentControl>().ToList();
-        foreach (var h in names)
+        // one section at a time: its title says what Settings is for (PageSettings_Loaded), not how many groups show
+        foreach (var h in SetGroups.Children.OfType<HeaderedContentControl>())
             h.Visibility = GroupShown(Loc.En(h.Header as string), groups) ? Visibility.Visible : Visibility.Collapsed;
-        // the title counts the groups that show ("4 groups" for a page, not the 13 of the whole page)
-        SetCount.Text = Loc.F("{0} groups", GroupsShown(names.Select(h => Loc.En(h.Header as string)), groups));
     }
 
     /// <summary>A Settings group shows: every one with no page picked, else only the page's own.</summary>
     public static bool GroupShown(string group, string[] pageGroups) => pageGroups == null || pageGroups.Contains(group);
 
-    /// <summary>How many of Settings' groups show, for its title.</summary>
-    public static int GroupsShown(IEnumerable<string> groups, string[] pageGroups) => groups.Count(g => GroupShown(g, pageGroups));
-
     /// <summary>The English names a notification can point at: the groups and every setting on the page.</summary>
     IEnumerable<string> SettingsNames() =>
-        SetGroups.Children.OfType<HeaderedContentControl>().Select(h => Loc.En(h.Header as string)).Concat(SettingsIndex().Select(s => Loc.En(s.Title)));
+        AllSettingGroups().Select(h => Loc.En(h.Header as string)).Concat(SettingsSections.Select(s => s.Name)).Append("Modules").Concat(SettingsIndex().Select(s => Loc.En(s.Title)));
 
     /// <summary>A notification that says where in Settings something is gets Open Settings (unless it already has a button).</summary>
     void LinkToSettings(string text)

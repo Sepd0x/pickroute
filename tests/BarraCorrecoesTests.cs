@@ -28,24 +28,21 @@ static class BarraCorrecoesTests
         check("Barra H2: Page settings de Servers com o Protection em primeiro", MainWindow.PageSettingsGroups["servers"][0] == "Protection"
             && MainWindow.GroupShown("Protection", MainWindow.PageSettingsGroups["servers"]), "");
 
-        // A5: Find a setting (Ctrl+F) procura em tudo depois de um Page settings; o título conta só os grupos à vista
+        // A5: Find a setting (Ctrl+F) procura em tudo, não só no que está à vista. Desde os três níveis o Settings mostra uma
+        // secção de cada vez e o título diz para que serve (não conta grupos)
         var find = Src("Views", "MainWindow.SettingsFind.cs");
         var changed = Regex.Match(find, @"void SetFind_Changed[\s\S]*?\n    }").Value;
-        check("Barra A5: escrever no Find a setting mostra todos os grupos e procura em todos",
-            changed.Contains("ShowOnlyGroups(null);") && changed.Contains("Where(s => ShownInSettings(s.Target))") && !changed.Contains("s.Target.IsVisible"), "");
-        var thirteen = Enumerable.Range(1, 13).Select(i => "G" + i).Append("Protection").Append("Steam").ToList();
-        check("Barra A5: o título conta os grupos à vista (todos sem página, os da página com ela)",
-            MainWindow.GroupsShown(thirteen, null) == 15 && MainWindow.GroupsShown(thirteen, new[] { "Protection", "Steam", "Privacy" }) == 2
-            && Regex.Match(find, @"void ShowOnlyGroups[\s\S]*?\n    }").Value.Contains("SetCount.Text = Loc.F(\"{0} groups\", GroupsShown("), "");
+        check("Barra A5: escrever no Find a setting procura em todos os grupos, não só nos da secção à vista",
+            changed.Contains("Where(s => ShownInSettings(s.Target))") && !changed.Contains("s.Target.IsVisible"), "");
+        check("Barra A5: o título do Settings diz para que serve, sem contar grupos",
+            !Regex.Match(find, @"void ShowOnlyGroups[\s\S]*?\n    }").Value.Contains("SetCount.Text"), "");
 
-        // A4: os links do menu da pílula e o Open Settings das notificações chegam ao grupo mesmo com o Settings filtrado por uma página
+        // A4: os links do menu da pílula e o Open Settings das notificações chegam ao grupo onde ele vive (a sua secção, ou o painel da página)
         var search = Src("Views", "MainWindow.Search.cs");
-        var all = Regex.Match(search, @"void AllSettingsGroups\(\)[\s\S]*?\n    }").Value;
-        check("Barra A4: um sítio para mostrar todos os grupos outra vez", all.Contains("ShowOnlyGroups(null);") && all.Contains("SetNav.Visibility = Visibility.Visible;") && all.Contains("SetFound.Children.Clear();"), "");
-        check("Barra A4: Steps of Next account, Keys (OpenSettingsAt), Open Settings e a procura mostram todos os grupos",
-            Regex.Match(Src("Views", "MainWindow.Settings.cs"), @"void SwitchSteps_Click[\s\S]*?\n    }").Value.Contains("AllSettingsGroups();")
-            && Regex.Match(find, @"void OpenSettingsAt[\s\S]*?\n    }").Value.Contains("AllSettingsGroups();")
-            && Regex.Match(search, @"void OpenSetting\(SettingEntry s\)[\s\S]*?\n    }").Value.Contains("AllSettingsGroups();")
+        check("Barra A4: Steps of Next account, Keys (OpenSettingsAt), Open Settings e a procura vão ao sítio do grupo",
+            Regex.Match(Src("Views", "MainWindow.Settings.cs"), @"void SwitchSteps_Click[\s\S]*?\n    }").Value.Contains("GoToGroup(SwitchGroup)")
+            && Regex.Match(find, @"void OpenSettingsAt[\s\S]*?\n    }").Value.Contains("GoToGroup(group)")
+            && Regex.Match(search, @"void OpenSetting\(SettingEntry s\)[\s\S]*?\n    }").Value.Contains("ShowSetting(s)")
             && Src("Views", "MainWindow.QuickActions.cs").Contains("void QaKeys_Click(object sender, RoutedEventArgs e) => OpenSettingsAt(\"Hotkeys and sounds\");"), "");
 
         // B1 + C7: o menu das Quick actions pelo teclado e no UI Automation; fecha ao abrir a procura

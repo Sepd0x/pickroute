@@ -348,8 +348,14 @@ public partial class MainWindow
 
     void SetViewButton(bool rows)
     {
-        AccViewBtn.Content = rows ? "" : "";
-        AccViewBtn.ToolTip = rows ? Loc.T("Show as cards") : Loc.T("Show as rows: more accounts at once");
+        // the half that shows now is lit; the View box of Page settings says what was picked (Automatic until one is)
+        var on = (Brush)FindResource("Surface3");
+        AccTableBtn.Background = rows ? on : Brushes.Transparent;
+        AccCardsBtn.Background = rows ? Brushes.Transparent : on;
+        AccTableBtn.Foreground = rows ? Ui.Text : Ui.Muted;
+        AccCardsBtn.Foreground = rows ? Ui.Muted : Ui.Text;
+        var pick = AccViewIndex(_s.AccountsView);
+        if (AccViewBox.SelectedIndex != pick) { var was = _uiLock; _uiLock = true; AccViewBox.SelectedIndex = pick; _uiLock = was; }
     }
 
     /// <summary>The view button flips what shows now (picked or by itself), and the pick is remembered.</summary>

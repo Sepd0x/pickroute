@@ -94,7 +94,7 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ Settings > Maintenance > Check now
     // The only way to force an update was turning on Get test versions. Check for updates on asked once, by itself, and
-    // said nothing when there was nothing newer. Check now asks GitHub on the channel set in Settings > App and says what it found.
+    // said nothing when there was nothing newer. Check now asks GitHub on the channel set in Settings > General and says what it found.
     // In Maintenance, right under App, because App already has the 7 things a group may have (DESIGN.md).
 
     async void CheckNow_Click(object sender, RoutedEventArgs e)
@@ -302,7 +302,7 @@ public partial class MainWindow
         else ShowUpdateNotice();
     }
 
-    /// <summary>Settings > App > Count my daily update check. Takes effect at the next automatic check; nothing is sent now.</summary>
+    /// <summary>Settings > Updates > Count my daily update check. Takes effect at the next automatic check; nothing is sent now.</summary>
     void CountUpdates_Click(object sender, RoutedEventArgs e)
     {
         _s.CountUpdateCheck = CountUpdatesBox.IsChecked == true;
@@ -312,7 +312,7 @@ public partial class MainWindow
             : "Update check count off: the daily check asks GitHub.");
     }
 
-    /// <summary>Settings > App > Get test versions. Turned off, a test version already seen is no longer offered.</summary>
+    /// <summary>Settings > Updates > Get test versions. Turned off, a test version already seen is no longer offered.</summary>
     void TestVersions_Click(object sender, RoutedEventArgs e)
     {
         _s.TestVersions = TestVersionsBox.IsChecked == true;

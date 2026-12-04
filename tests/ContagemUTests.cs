@@ -155,6 +155,11 @@ static class ContagemUTests
         var cu = xaml.IndexOf("x:Name=\"CheckUpdatesBox\"", StringComparison.Ordinal);
         check("Update check: o interruptor está logo a seguir ao Check for updates", cu > 0 && xaml.IndexOf("x:Name=\"CountUpdatesBox\"", StringComparison.Ordinal) is var cn && cn > cu
             && cn < xaml.IndexOf("x:Name=\"TestVersionsBox\"", StringComparison.Ordinal) && xaml.Contains("Text=\"Count my daily update check\""), "");
+        // O sinal de 30 em 30 min (apps abertas) vai com este interruptor: o texto diz isso, no subtítulo e no fim da dica
+        var cuBox = xaml[xaml.IndexOf("x:Name=\"CountUpdatesBox\"", StringComparison.Ordinal)..xaml.IndexOf("x:Name=\"TestVersionsBox\"", StringComparison.Ordinal)];
+        check("Update check: o interruptor diz que também conta as apps abertas a cada 30 min, e que desligar para isso",
+            cuBox.Contains("Text=\"Counted per day, and per half hour while the app is open, with no ID and no IP kept. Off: the check asks GitHub.\"")
+            && cuBox.Contains("While the app is open it also tells our server every 30 minutes, so we can count how many apps are open. Turning this off stops that too.\">"), "");
         check("Update check: o Check for updates já não diz que é só no GitHub", !xaml.Contains("Once a day, on GitHub.") && xaml.Contains("Once a day at most."), "");
         check("Update check: o aviso diz a frase nova nas duas listas", Telemetry.NoticeShort.Contains(Telemetry.NoticeDontSend) && Telemetry.NoticeText.Contains(Telemetry.NoticeDontSend)
             && Telemetry.NoticeDontSend == "Don't send turns off the usage stats. The daily update check is counted apart, with no ID and no IP kept: Settings > Count my daily update check.", "");
@@ -162,7 +167,7 @@ static class ContagemUTests
         foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
         {
             var t = JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", lang + ".json"))!;
-            var keys = new[] { "Count my daily update check", "Counted per day, with no ID and no IP kept. Off: the check asks GitHub.", Telemetry.NoticeDontSend,
+            var keys = new[] { "Count my daily update check", "Counted per day, and per half hour while the app is open, with no ID and no IP kept. Off: the check asks GitHub.", Telemetry.NoticeDontSend,
                 "Once a day at most. Nothing installs without your OK and a matching SHA-256." };
             check($"Update check: {lang} tem os textos novos, e o aviso nomeia o interruptor como a Settings o chama", keys.All(k => t.TryGetValue(k, out var v) && v.Length > 0)
                 && t[Telemetry.NoticeDontSend].Contains(t["Count my daily update check"]) && t[Telemetry.NoticeDontSend].Contains(t["Settings"])

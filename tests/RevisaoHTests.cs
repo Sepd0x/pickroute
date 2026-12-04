@@ -23,7 +23,7 @@ static class RevisaoHTests
 
         // Game only não promete que só entras nos teus servidores sem o CS2 lock
         check("Game only não diz 'You can only join those' sem falar do CS2 lock",
-            !xaml.Contains("You can only join those.") && xaml.Contains("Other servers are blocked while Settings > Protection > CS2 only through the phone is on."), "");
+            !xaml.Contains("You can only join those.") && xaml.Contains("Other servers are blocked while Page settings > Protection > CS2 only through the phone is on."), "");
         check("A opção do CS2 lock diz o que acontece desligada", xaml.Contains("Off: servers not on your Servers page can see your home IP."), "");
         var noLock = MainWindow.LeakResult(new List<string>(), lockCs2: false, weak: false, okText: "No leaks. Servers see 198.51.100.7.");
         check("Sem o CS2 lock o Leak test não diz No leaks", !noLock.Ok && !noLock.Text.Contains("No leaks") && noLock.Text.Contains("CS2 only through the phone is off"), noLock.Text);
@@ -81,7 +81,7 @@ static class RevisaoHTests
                      ("Views/MainWindow.Servers.cs", "Networks usually share"), ("Views/MainWindow.Accounts.cs", "this server's network"), ("MainWindow.xaml", "Colour:") })
             check($"Sem \"{t}\" em {f}", !Src(f.Split('/')).Contains(t), "");
         check("O Allow all tem o nome do botão", xaml.Contains("Regions > Allow all lifts them") && Src("Views", "MainWindow.Settings.cs").Contains("(Regions > Allow all lifts them)"), "");
-        check("O mesmo IP sugere o modo avião só quando ajuda", MainWindow.SameIpToast(airplane: false, hotspot: false).Contains("Try Airplane mode in Settings > Change IP > Method"), MainWindow.SameIpToast(false, false));
+        check("O mesmo IP sugere o modo avião só quando ajuda", MainWindow.SameIpToast(airplane: false, hotspot: false).Contains("Try Airplane mode in Connection > Page settings > Change IP > Method"), MainWindow.SameIpToast(false, false));
         check("Já em modo avião, ou no hotspot, não o sugere", !MainWindow.SameIpToast(true, false).Contains("irplane") && !MainWindow.SameIpToast(false, true).Contains("irplane"), MainWindow.SameIpToast(true, false));
         check("O toast do mesmo IP usa a regra", Src("Views", "MainWindow.Phone.cs").Contains("Toast(SameIpToast(method == Adb.Method.Airplane, hotspot), false);"), "");
 

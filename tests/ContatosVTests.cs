@@ -49,7 +49,7 @@ static class ContatosVTests
 
         // ---------------- (2) a última medição: hora, ligação, antiga quando a ligação muda
         var at = DateTime.Now.AddMinutes(-2);
-        check("Última medição: o teste diz a ligação", MainWindow.TestSourceText(false, 0, 0, at, at, MainWindow.PathText(false, false)) is { } s1 && s1.Contains(" through the phone (ICMP, not the game's ping)")
+        check("Última medição: o teste diz a ligação", MainWindow.TestSourceText(false, 0, 0, at, at, MainWindow.PathText(false, false)) is { } s1 && s1.Contains(" through the phone (estimated ping, not the game's own ping)")
             && MainWindow.TestSourceText(false, 0, 0, at, at, MainWindow.PathText(true, false))!.Contains(" without the phone ("), "");
         check("Última medição: as palavras da ligação são as da página", MainWindow.PathText(true, true) == " on the phone's connection (the PC has no other network)" && MainWindow.PathText(true, false) == " without the phone", "");
         check("Última medição: antiga só quando a ligação mudou", MainWindow.StaleText(true) == " · old: the connection changed since" && MainWindow.StaleText(false) == ""
@@ -107,14 +107,14 @@ static class ContatosVTests
                 || l.What.StartsWith("The test under load", StringComparison.Ordinal)), string.Join("; ", off.Select(l => l.Name + "=" + l.On)));
         check("What the app contacts: sem o telemóvel, os sites do IP, o ipwho.is e o Google ficam desligados", MainWindow.ContactLines(tudo with { Phone = false })
             .Where(l => l.Hosts.Contains("ipify") || l.Hosts.Contains("ipwho.is") || l.Hosts.Contains("dl.google.com")).All(l => l.On == "Off now"), "");
-        var privacy = xaml[xaml.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal)..xaml.IndexOf("Header=\"App\"", StringComparison.Ordinal)];
+        var privacy = xaml[xaml.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal)..xaml.IndexOf("Header=\"Pages\"", StringComparison.Ordinal)];
         // no painel do See what is sent (o que vai, e para onde): a Privacy fica com as 7 coisas para clicar que o DESIGN.md deixa
         var painel = privacy[privacy.IndexOf("x:Name=\"StatsPreview\"", StringComparison.Ordinal)..];
         check("What the app contacts: Settings > Privacy > What the app contacts, só de leitura, por baixo do que é enviado", painel.Contains("<TextBlock Text=\"What the app contacts\"")
             && painel.Contains("<TextBlock x:Name=\"ContactsText\"") && !privacy.Contains("<Expander") && Read("src", "Views", "MainWindow.Telemetry.cs").Contains("ShowContacts();   // What the app contacts, under what is sent"), "");
 
         // ---------------- textos nas 4 línguas
-        var keys = new[] { "Copy diagnostics", "What the app contacts", "On now", "Off now", " · old: the connection changed since", " · tested {0}{1} (ICMP, not the game's ping)",
+        var keys = new[] { "Copy diagnostics", "What the app contacts", "On now", "Off now", " · old: the connection changed since", " · tested {0}{1} (estimated ping, not the game's own ping)",
             "Diagnostics copied. No IPs, accounts, preset names or user folders in them.", "The ping on the page was measured on another connection. Press Refresh to measure it on the one the game uses now.",
             "The last test measured {0} and only {1} gave a usable result (answers, under 20% loss). Press Refresh to measure every region, then Closest 3 again." }
             .Concat(Contacts.All.Select(c => c.What)).Concat(new[] { "Pickroute's server", "Public IP", "Valve's relays", "Your servers" }).ToList();
@@ -122,7 +122,7 @@ static class ContatosVTests
         {
             var tr = Loc.Load(lang);
             var falta = keys.Where(k => !tr.ContainsKey(k) || tr[k].Length == 0).ToList();
-            check($"Textos: {lang} tem os textos novos", falta.Count == 0 && tr[" · tested {0}{1} (ICMP, not the game's ping)"].Contains("{1}"), string.Join(" | ", falta));
+            check($"Textos: {lang} tem os textos novos", falta.Count == 0 && tr[" · tested {0}{1} (estimated ping, not the game's own ping)"].Contains("{1}"), string.Join(" | ", falta));
         }
 
         // ---------------- A release só com o Pickroute.exe

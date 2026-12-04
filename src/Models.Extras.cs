@@ -32,10 +32,19 @@ public sealed partial class Settings
     public bool DropReminders { get; set; }
 
     /// <summary>
-    /// Settings > App > Project news: the project's news notices (Core/RemoteConfig.cs), one a week at most. On by default. Security
+    /// Settings > Updates > Project news: the project's news notices (Core/RemoteConfig.cs), one a week at most. On by default. Security
     /// notices show either way.
     /// </summary>
     public bool ProjectNews { get; set; } = true;
+
+    /// <summary>
+    /// Settings > About > Undo system changes was used: the app puts no rule back by itself (the block on servers that banned the
+    /// IP), also at the next start, until protection is turned on again.
+    /// </summary>
+    public bool SystemUndone { get; set; }
+
+    /// <summary>The section of Settings last open (General, Updates, About…), where Settings opens next time. Null: General.</summary>
+    public string SettingsSection { get; set; }
 
     /// <summary>When the project config file was last read from GitHub (only with the update check's count off; once a day).</summary>
     public DateTime? LastProjectConfigFetch { get; set; }
