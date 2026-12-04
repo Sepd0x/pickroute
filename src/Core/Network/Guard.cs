@@ -192,10 +192,39 @@ public sealed class Guard
         public int MetricIf { get; set; } = -1;
         /// <summary>When Windows booted: routes and the metric only live until a restart.</summary>
         public DateTime Boot { get; set; }
+        /// <summary>Windows' boot counter when it was saved (null: Windows didn't say, or a file from before it was kept).</summary>
+        public uint? BootId { get; set; }
     }
 
     // In UTC: a clock change (summer time, a big NTP correction) must not look like a restart
     static DateTime BootTime => DateTime.UtcNow.AddMilliseconds(-Environment.TickCount64);
+
+    /// <summary>
+    /// Windows' boot counter: one more at every start, and the clock doesn't move it. Null when it can't be read. Read only, from a
+    /// key only admins change.
+    /// </summary>
+    static uint? BootIdNow()
+    {
+        try
+        {
+            using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters");
+            return k?.GetValue("BootId") is int id ? unchecked((uint)id) : null;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>
+    /// owned.json was saved in this run of Windows. With the boot counter on both sides it decides alone: the clock set by NTP after the
+    /// app closed (dual boot with Linux, a weak CMOS battery) moved the boot time worked out from the clock, and the app forgot its
+    /// routes until the next restart. Without it (an older file, or Windows didn't say), the boot time within 2 minutes, as before.
+    /// </summary>
+    public static bool SameBoot(OwnedState st, DateTime bootNow, uint? bootIdNow)
+    {
+        if (st == null) return false;
+        if (st.BootId is uint saved && bootIdNow is uint now) return saved == now;
+        // ToUniversalTime: files from before beta.7 kept the boot time in local time
+        return Math.Abs((st.Boot.ToUniversalTime() - bootNow).TotalMinutes) <= 2;
+    }
 
     public Guard() : this(Paths.File(AppIds.Files.Owned)) { }
 
@@ -230,8 +259,7 @@ public sealed class Guard
         _ownedFile = ownedFile;
         var st = LoadOwned(ownedFile);
         // From before a restart: Windows already dropped those routes, and the interface index may now be another adapter.
-        // ToUniversalTime: files from before beta.7 kept the boot time in local time
-        if (st == null || Math.Abs((st.Boot.ToUniversalTime() - BootTime).TotalMinutes) > 2) return;
+        if (!SameBoot(st, BootTime, BootIdNow())) return;
         foreach (var r in st.Routes) _ownedRoutes.Add(r);
         _metricAppliedTo = st.MetricIf;
     }
@@ -263,7 +291,7 @@ public sealed class Guard
         var routes = (st?.Routes ?? new()).Where(r => r != null).Distinct().ToList();
         var ok = routes.Where(OwnedRouteShape).ToList();
         dropped = routes.Count - ok.Count + (st?.MetricIf < -1 ? 1 : 0);
-        return new OwnedState { Routes = ok, MetricIf = st?.MetricIf > 0 ? st.MetricIf : -1, Boot = st?.Boot ?? default };
+        return new OwnedState { Routes = ok, MetricIf = st?.MetricIf > 0 ? st.MetricIf : -1, Boot = st?.Boot ?? default, BootId = st?.BootId };
     }
 
     static bool OwnedRouteShape(string key)
@@ -278,7 +306,7 @@ public sealed class Guard
 
     void SaveOwned()
     {
-        try { Store.Save(_ownedFile, new OwnedState { Routes = _ownedRoutes.ToList(), MetricIf = _metricAppliedTo, Boot = BootTime }); }
+        try { Store.Save(_ownedFile, new OwnedState { Routes = _ownedRoutes.ToList(), MetricIf = _metricAppliedTo, Boot = BootTime, BootId = BootIdNow() }); }
         catch (Exception ex) { Log.Warn("Could not save owned.json: " + ex.Message); }
     }
     void Own(RouteKey key) { if (_ownedRoutes.Add(key.ToString())) SaveOwned(); }

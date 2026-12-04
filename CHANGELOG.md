@@ -18,6 +18,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ### Fixed
 - Switching Steam accounts no longer closes the Steam and CS2 of another Windows user signed in on the same PC (fast user switching). The app only sees, waits for and closes the ones in your own Windows session.
+- Turn protection off removes the app's routes again after Windows set its clock in the same session (a PC that also runs Linux, or a weak clock battery). The app forgot which routes were its own when the clock moved more than 2 minutes, and the PC kept going through the phone until a restart.
 
 ## 1.1.2 (not released yet: these changes are in the 1.1.x release branch too)
 
