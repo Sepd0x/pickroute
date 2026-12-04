@@ -25,6 +25,12 @@ public sealed partial class Settings
     public string StartDoor { get; set; }
     /// <summary>App language: null or "auto" follows Windows, else en, pt-BR, es, ru or tr (Settings > App, Loc.cs).</summary>
     public string Language { get; set; }
+    /// <summary>The sidebar's Pinned pages by id, in order; null = PageRegistry.DefaultPinned. An id whose page is gone stays (it comes back pinned).</summary>
+    public List<string> PinnedPages { get; set; }
+    /// <summary>The sidebar: Automatic (the list from 1336 px wide, else tiles), Expanded (always the list) or Compact (always tiles). Settings > Pages.</summary>
+    public SideMode SideMode { get; set; }
+    /// <summary>The groups folded in the sidebar's list ("Steam"...), so it opens as it was left.</summary>
+    public List<string> NavFolded { get; set; }
     /// <summary>Regions said once what the phone adds (most new users use Regions and never plug in a phone).</summary>
     public bool RegionsPitchSeen { get; set; }
     /// <summary>The phone was last seen as an iPhone (beta.12): a hotspot over Wi-Fi alone can't tell, so this decides there.</summary>

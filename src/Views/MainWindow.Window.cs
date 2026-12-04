@@ -266,6 +266,9 @@ public partial class MainWindow
     /// <paramref name="update"/>: the height the Update button takes over the version while it shows (at 574 it
     /// pushed Profiles under Log again).
     /// </summary>
+    /// <summary>The tiles' height with the groups (54, the short tile the sidebar already used in small windows).</summary>
+    public const double NavTileRow = 54;
+
     public static (double Row, double Gap) NavFit(double side, double update = 0, int rows = 8)
     {
         var room = side - 74 - 25 - Math.Max(0, update);
@@ -287,8 +290,13 @@ public partial class MainWindow
     void FitSideNav()
     {
         if (SideBar.ActualHeight <= 0) return;
-        var (row, gap) = NavFit(SideBar.ActualHeight, UpdateBtnRoom(), _navId.Count);
-        foreach (var nav in _navId.Keys) nav.Height = row;
+        // the list's rows are 30 px and scroll when they don't fit; the tiles are 54 px (NavTileRow), shorter when the window is
+        var tiles = _navId.Keys.Where(n => n.Visibility == Visibility.Visible && n.Style == FindResource("Nav")).ToList();
+        var others = SideNavTop.Children.Count + SideNavBottom.Children.Count - tiles.Count;
+        var (row, gap) = _listNow ? (30, 16) : NavFit(SideBar.ActualHeight, UpdateBtnRoom(), tiles.Count + others);
+        if (!_listNow) row = Math.Min(row, NavTileRow);
+        foreach (var nav in tiles) nav.Height = row;
+        foreach (var t in SideNavTop.Children.OfType<System.Windows.Controls.Primitives.ToggleButton>().Where(t => !_listNow)) t.Height = row;
         SideNavTop.Margin = new Thickness(0, gap, 0, 0);
         var (tile, nameGap) = NavTileFit(row);
         SideBar.Resources["NavTile"] = new Thickness(8, tile, 8, tile);

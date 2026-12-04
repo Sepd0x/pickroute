@@ -57,7 +57,7 @@ static class PageRegistryTests
 
         // A janela: cada página com o seu elemento, o ecrã das estatísticas pelo id
         var nav = Src("Views", "MainWindow.Nav.cs");
-        check("Registo: a janela desenha a barra do registo", nav.Contains("foreach (var p in PageRegistry.Shown(PageOn))") && Src("MainWindow.xaml.cs").Contains("PageRegistry.Changed +="), "");
+        check("Registo: a janela desenha a barra do registo", nav.Contains("var shown = PageRegistry.Shown(PageOn).ToList();") && nav.Contains("PageRegistry.PinnedShown(Pinned, PageOn)") && Src("MainWindow.xaml.cs").Contains("PageRegistry.Changed +="), "");
         check("Registo: a página aberta acende-se em todos os sítios onde aparece", nav.Contains("foreach (var (b, id) in _navId) b.IsChecked = id == _page;"), "");
         check("Registo: o ecrã das estatísticas é o id da página", MainWindow.TelemetryScreenOf("Connection") == "connection" && MainWindow.TelemetryScreenOf("Settings") == "settings"
             && MainWindow.TelemetryScreenOf("example.weekly-drop") == null, "");

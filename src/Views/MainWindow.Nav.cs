@@ -1,19 +1,34 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using SRT.Core;
 
 namespace SRT;
 
 // The sidebar, drawn from PageRegistry: the app's pages and, later, the modules' ones. Nothing about the pages is in the XAML.
+// From 1336 px of window (in DIP, at the window's zoom) it is a 200 px list: Pinned on top (a star pins a page), then each group
+// under a title that folds it, Log and Settings at the foot. Under that, 104 px of tiles: Pinned, then a tile per group that opens
+// in place, the foot. Settings > Pages > Sidebar picks Automatic, Expanded (the list) or Compact (the tiles). docs/DESIGN.md.
 public partial class MainWindow
 {
     /// <summary>Every button of a page in the sidebar, by the page's id (a pinned page has two: in Pinned and in its group).</summary>
     readonly Dictionary<string, List<RadioButton>> _navs = new();
     readonly Dictionary<RadioButton, string> _navId = new();
+    /// <summary>The group tiles (Compact) and the group titles (the list), by group, and what each holds.</summary>
+    readonly Dictionary<NavGroup, (ToggleButton Head, List<FrameworkElement> Items)> _navGroups = new();
 
     /// <summary>The page on screen.</summary>
     string _page = "Connection";
+
+    /// <summary>The sidebar is the list now (else the tiles).</summary>
+    bool _listNow;
+
+    /// <summary>The groups opened in the tiles (Compact): they start closed and aren't kept.</summary>
+    readonly HashSet<NavGroup> _tilesOpen = new();
+
+    /// <summary>Pinned's key among the folded groups (the list's Pinned title folds too).</summary>
+    const string PinnedKey = "Pinned";
 
     // The app's pages by their old names, so the code that opens one (NavRegions.IsChecked = true) reads as before
     RadioButton NavNet => NavOf("Connection");
@@ -41,7 +56,24 @@ public partial class MainWindow
     /// <summary>A page's name and tooltip in the app's language (a module from outside sends its own already).</summary>
     static string PageText(PageEntry p, string text) => text == null ? null : p.Translated ? Loc.T(text) : text;
 
-    /// <summary>(Re)draws the sidebar from the registry: the pages that show, by group, the foot (Log, Settings) at the bottom.</summary>
+    IEnumerable<string> Pinned => _s?.PinnedPages ?? (IEnumerable<string>)PageRegistry.DefaultPinned;
+
+    bool Folded(string key) => _s?.NavFolded?.Contains(key) == true;
+
+    /// <summary>The list or the tiles, for the window's width now; redraws when it changes.</summary>
+    void FitSideMode()
+    {
+        if (SideNavTop == null || ActualWidth <= 0) return;
+        var list = PageRegistry.ShowList(_s?.SideMode ?? SideMode.Automatic, ActualWidth / _zoom, _listNow);
+        if (list == _listNow) return;
+        _listNow = list;
+        BuildNav();
+    }
+
+    /// <summary>
+    /// (Re)draws the sidebar from the registry: the pages that show, Pinned first, then each group, the foot at the bottom. Every
+    /// page that shows gets its button even inside a folded group (hidden there), so the code can always open it by its button.
+    /// </summary>
     void BuildNav()
     {
         if (SideNavTop == null) return;
@@ -50,23 +82,107 @@ public partial class MainWindow
         SideNavBottom.Children.Clear();
         _navs.Clear();
         _navId.Clear();
-        foreach (var p in PageRegistry.Shown(PageOn))
-            (p.Group == NavGroup.Bottom ? SideNavBottom : SideNavTop).Children.Add(NavButton(p, main: true));
+        _navGroups.Clear();
+        _stars.Clear();
+        SideColumn.Width = new GridLength(_listNow ? 200 : 104);
+        SideLogo.HorizontalAlignment = _listNow ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+        SideLogo.Margin = new Thickness(_listNow ? 32 : 0, 6, 0, 0);
+
+        var shown = PageRegistry.Shown(PageOn).ToList();
+        var pinned = PageRegistry.PinnedShown(Pinned, PageOn).ToList();
+        if (pinned.Count > 0)
+        {
+            var (pinHead, pinItems) = (_listNow ? NavHead(PinnedKey, Loc.T("Pinned"), pinned.Count) : PinnedLabel(), new List<FrameworkElement>());
+            SideNavTop.Children.Add(pinHead);
+            foreach (var p in pinned) SideNavTop.Children.Add(Track(pinItems, NavItem(p, main: false)));
+            if (_listNow) Fold(pinHead as ToggleButton, pinItems, Folded(PinnedKey));
+        }
+        foreach (var g in shown.Where(p => p.Group != NavGroup.Bottom).GroupBy(p => p.Group))
+        {
+            var pages = g.ToList();
+            // a group of one page in the tiles is that page's tile (a group to open for one page is a click for nothing)
+            if (!_listNow && pages.Count == 1) { SideNavTop.Children.Add(NavItem(pages[0], main: true)); continue; }
+            var (name, glyph) = PageRegistry.GroupLook(g.Key);
+            var head = _listNow ? NavHead(g.Key.ToString(), Loc.T(name), pages.Count) : GroupTile(g.Key, Loc.T(name), glyph, pages.Count);
+            var items = new List<FrameworkElement>();
+            SideNavTop.Children.Add(head);
+            foreach (var p in pages) SideNavTop.Children.Add(Track(items, NavItem(p, main: true)));
+            _navGroups[g.Key] = (head, items);
+            Fold(head, items, _listNow ? Folded(g.Key.ToString()) : !_tilesOpen.Contains(g.Key));
+        }
+        foreach (var p in shown.Where(p => p.Group == NavGroup.Bottom)) SideNavBottom.Children.Add(NavItem(p, main: true));
+
         // the page on screen left the sidebar: Regions, which is always there
         if (!_navs.ContainsKey(_page)) _page = "Regions";
         MarkNav();
         if (SideBar.ActualHeight > 0) FitSideNav();
     }
 
-    /// <summary>A page's tile: the Nav style (the icon over the name), its tooltip, its UI Automation name; the main one also by FindName.</summary>
-    RadioButton NavButton(PageEntry p, bool main)
+    static FrameworkElement Track(List<FrameworkElement> list, FrameworkElement e) { list.Add(e); return e; }
+
+    /// <summary>Folded: the group's pages hide (their buttons stay, for the code); its title or tile shows it.</summary>
+    void Fold(ToggleButton head, List<FrameworkElement> items, bool folded)
+    {
+        if (head == null) return;
+        // the list's title is checked while folded (its count shows); a tile is checked while open
+        head.IsChecked = _listNow ? folded : !folded;
+        foreach (var i in items) i.Visibility = folded ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    /// <summary>A group's title in the list: NETWORK in capitals, its count while folded, a click folds or opens it (kept).</summary>
+    ToggleButton NavHead(string key, string name, int count)
+    {
+        var h = new ToggleButton { Style = (Style)FindResource("NavHead"), Content = name.ToUpper(Loc.Culture), Tag = count.ToString() };
+        AutomationProperties.SetName(h, name);
+        AutomationProperties.SetAutomationId(h, "NavGroup_" + key);
+        h.Click += (_, _) =>
+        {
+            var folded = h.IsChecked == true;
+            _s.NavFolded ??= new();
+            _s.NavFolded.Remove(key);
+            if (folded) _s.NavFolded.Add(key);
+            SaveSettings();
+            BuildNav();
+        };
+        return h;
+    }
+
+    /// <summary>The tiles' Pinned label: a small star and PINNED, 22 px, in Faint.</summary>
+    FrameworkElement PinnedLabel()
+    {
+        var s = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Height = 22 };
+        s.Children.Add(new TextBlock { Text = "", FontFamily = (System.Windows.Media.FontFamily)FindResource("Icons"), FontSize = 7, Foreground = Ui.Faint, VerticalAlignment = VerticalAlignment.Center });
+        s.Children.Add(new TextBlock { Text = Loc.T("Pinned").ToUpper(Loc.Culture), FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = Ui.Faint, Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        return s;
+    }
+
+    /// <summary>A group's tile (under 1336 px): its icon, its name and its count; a click opens it in place (not kept).</summary>
+    ToggleButton GroupTile(NavGroup g, string name, string glyph, int count)
+    {
+        var t = new ToggleButton { Style = (Style)FindResource("NavGroupTile"), Content = name, Tag = glyph, Uid = count.ToString(), ToolTip = name };
+        AutomationProperties.SetName(t, name);
+        AutomationProperties.SetAutomationId(t, "NavGroup_" + g);
+        t.Click += (_, _) =>
+        {
+            if (t.IsChecked == true) _tilesOpen.Add(g); else _tilesOpen.Remove(g);
+            BuildNav();
+        };
+        return t;
+    }
+
+    /// <summary>
+    /// A page in the sidebar: a row with its star (the list) or a tile (the tiles). The main one (in its group) is the one FindName
+    /// and UI Automation know by the page's old name (NavNet...); the pinned copy is Pin_&lt;id&gt;.
+    /// </summary>
+    FrameworkElement NavItem(PageEntry p, bool main)
     {
         var b = new RadioButton
         {
-            Style = (Style)FindResource("Nav"), Tag = p.Glyph, Content = PageText(p, p.Name), ToolTip = PageText(p, p.Tip),
-            GroupName = "nav-" + _navId.Count,   // each its own: the code keeps one page checked (MarkNav), in Pinned and in its group
+            Style = (Style)FindResource(_listNow ? "NavRow" : "Nav"), Tag = p.Glyph, Content = PageText(p, p.Name), ToolTip = PageText(p, p.Tip),
+            GroupName = "nav-" + _navId.Count,   // each its own: MarkNav keeps one page checked, in Pinned and in its group
         };
-        if (main && p.AutomationId is string aid)
+        if (!_listNow) b.Height = 54;
+        if (main && p.AutomationId is string aid && FindName(aid) == null)
         {
             b.Name = aid;
             RegisterName(aid, b);
@@ -75,16 +191,85 @@ public partial class MainWindow
         b.Checked += Nav_Checked;
         _navId[b] = p.Id;
         (_navs.TryGetValue(p.Id, out var l) ? l : _navs[p.Id] = new()).Add(b);
-        return b;
+        if (!_listNow || p.Group == NavGroup.Bottom) return b;
+
+        // the list: the row and its star on the right, shown under the pointer or while the page is pinned
+        var pinned = Pinned.Contains(p.Id);
+        var star = new Button
+        {
+            Style = (Style)FindResource("NavStar"), Content = pinned ? "" : "",
+            Foreground = pinned ? Ui.Accent : Ui.Faint, Visibility = Visibility.Hidden,
+            ToolTip = Loc.T(pinned ? "Unpin" : "Pin to the top"),
+        };
+        AutomationProperties.SetName(star, Loc.F(pinned ? "Unpin {0}" : "Pin {0}", PageText(p, p.Name)));
+        star.Click += (_, _) => TogglePin(p.Id);
+        _stars[b] = (star, pinned);
+        var row = new Grid();
+        row.Children.Add(b);
+        row.Children.Add(star);
+        // under the pointer, and on the page on screen while it is pinned (the drawing: one star lit, not a column of them)
+        row.MouseEnter += (_, _) => star.Visibility = Visibility.Visible;
+        row.MouseLeave += (_, _) => star.Visibility = StarShown(b) ? Visibility.Visible : Visibility.Hidden;
+        return row;
     }
+
+    /// <summary>The star: pins a page at the end of Pinned, or takes it out. Kept; an id of a page that is gone stays in the list.</summary>
+    void TogglePin(string id)
+    {
+        var list = PinToggled(_s.PinnedPages, id);
+        _s.PinnedPages = list;
+        SaveSettings();
+        Log.Info(list.Contains(id) ? $"Sidebar: {id} pinned." : $"Sidebar: {id} unpinned.");
+        BuildNav();
+    }
+
+    /// <summary>Pinned with <paramref name="id"/> taken out, or added at the end; null pinned = the default three.</summary>
+    public static List<string> PinToggled(IEnumerable<string> pinned, string id)
+    {
+        var list = (pinned ?? PageRegistry.DefaultPinned).ToList();
+        if (!list.Remove(id)) list.Add(id);
+        return list;
+    }
+
+    /// <summary>The list's stars, by their row's button, and whether that page is pinned.</summary>
+    readonly Dictionary<RadioButton, (Button Star, bool Pinned)> _stars = new();
+
+    bool StarShown(RadioButton b) => _stars.TryGetValue(b, out var s) && s.Pinned && b.IsChecked == true;
 
     bool _marking;
 
-    /// <summary>The page on screen is checked everywhere it shows (Pinned and its group), every other one not.</summary>
+    /// <summary>
+    /// The page on screen is checked everywhere it shows (Pinned and its group), every other one not. A closed group tile that
+    /// holds it gets the NavMark, so you see where you are.
+    /// </summary>
     void MarkNav()
     {
         _marking = true;
         try { foreach (var (b, id) in _navId) b.IsChecked = id == _page; }
         finally { _marking = false; }
+        foreach (var (b, s) in _stars) if (!b.IsMouseOver) s.Star.Visibility = StarShown(b) ? Visibility.Visible : Visibility.Hidden;
+        // a closed group tile marks the page on screen inside it, unless Pinned already shows it lit
+        var group = PageRegistry.Find(_page)?.Group;
+        var litInPinned = _navs.TryGetValue(_page, out var l) && l.Count > 1;
+        foreach (var (g, (head, _)) in _navGroups)
+        {
+            if (_listNow) continue;
+            head.ApplyTemplate();
+            if (head.Template.FindName("bar", head) is Border bar)
+                bar.Visibility = g == group && head.IsChecked != true && !litInPinned ? Visibility.Visible : Visibility.Hidden;
+        }
+    }
+
+    /// <summary>Settings > Pages > Sidebar: Automatic, Expanded or Compact.</summary>
+    void SideModeBox_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_s == null || SideModeBox.SelectedIndex < 0) return;
+        var mode = (SideMode)SideModeBox.SelectedIndex;
+        if (mode == _s.SideMode) return;
+        _s.SideMode = mode;
+        SaveSettings();
+        Log.Info($"Sidebar: {mode}.");
+        _listNow = PageRegistry.ShowList(mode, ActualWidth / _zoom, _listNow);
+        BuildNav();
     }
 }

@@ -860,6 +860,8 @@ NomesFixosTests.Run(Check);
 QuickActionsTests.Run(Check);
 // O registo das páginas: a barra lateral lê dele, nada fixo no XAML (PageRegistryTests.cs)
 PageRegistryTests.Run(Check);
+// A barra lateral A: lista com grupos e fixadas a partir de 1336 px, fichas por baixo, Automatic/Expanded/Compact (BarraLateralTests.cs)
+BarraLateralTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

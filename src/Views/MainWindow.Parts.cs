@@ -147,6 +147,7 @@ public partial class MainWindow
         // The sidebar is drawn again from the registry with the parts that are on (PageOn); a page on screen that went off
         // goes to Regions, which is always there
         var before = _page;
+        if (ActualWidth > 0) _listNow = PageRegistry.ShowList(_s.SideMode, ActualWidth / _zoom, _listNow);   // Settings > Pages > Sidebar, now read
         BuildNav();
         if (_page != before) ShowPage(_page);
         SideStatusChip.Visibility = StatusLine.Visibility = Shown(PhoneBarsShown(p));

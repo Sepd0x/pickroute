@@ -177,7 +177,7 @@ public partial class MainWindow : Window
             MaxBtn.ToolTip = MaxTip(WindowState == WindowState.Maximized);
         };
         // On a big window the content grows in steps (ZoomFor)
-        SizeChanged += (_, e) => ApplyZoom(ZoomFor(e.NewSize.Width, e.NewSize.Height));
+        SizeChanged += (_, e) => { ApplyZoom(ZoomFor(e.NewSize.Width, e.NewSize.Height)); FitSideMode(); };
         Closing += OnClosing;
         if (!_startHidden) ContentRendered += async (_, _) => await Startup();   // hidden (--tray): Startup runs when it's loaded
     }

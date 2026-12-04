@@ -591,7 +591,9 @@
                             </Image.Source>
                         </Image>
                         <!-- The pages come from src/Core/PageRegistry.cs (MainWindow.Nav.cs draws them): nothing about them is fixed here -->
-                        <StackPanel x:Name="SideNavTop" Grid.Row="1" Margin="0,24,0,0"/>
+                        <ScrollViewer x:Name="SideNavScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                            <StackPanel x:Name="SideNavTop" Margin="0,24,0,0"/>
+                        </ScrollViewer>
                         <StackPanel Grid.Row="2">
                             <StackPanel x:Name="SideNavBottom" Margin="0,0,0,10"/>
                             <Button x:Name="UpdateBtn" Style="{StaticResource RowPrimary}" Click="Update_Click" Content="Update" Padding="10,0" Margin="0,0,0,8" FontSize="11"
@@ -4469,6 +4471,19 @@
                                                 <TextBlock Text="The same look on several Steam accounts." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <ComboBox x:Name="SideModeBox" DockPanel.Dock="Right" Style="{StaticResource FieldCombo}" Width="200" Margin="24,1,0,0" VerticalAlignment="Top" SelectionChanged="SideModeBox_Changed">
+                                                    <ComboBoxItem Content="Automatic"/>
+                                                    <ComboBoxItem Content="Expanded"/>
+                                                    <ComboBoxItem Content="Compact"/>
+                                                </ComboBox>
+                                                <StackPanel>
+                                                    <TextBlock Text="Sidebar"/>
+                                                    <TextBlock Text="Automatic shows the list with names when the window is wide enough, and tiles when it isn't. Expanded always shows the list, Compact always the tiles." Style="{StaticResource OptSub}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
                                         <Border Style="{StaticResource SetRow}">
                                             <TextBlock Style="{StaticResource OptSub}" Margin="0" TextWrapping="Wrap"
                                                        Text="Regions is always on. A page that is off leaves the sidebar and runs nothing in the background."/>
