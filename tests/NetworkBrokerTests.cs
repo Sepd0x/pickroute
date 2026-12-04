@@ -15,6 +15,7 @@ static class NetworkBrokerTests
         public List<Net.Route> Table;
         public void ApplyRule(Firewall.FwRule rule) => Calls.Add("apply " + rule.Name);
         public void RemoveRule(string name) => Calls.Add("remove " + name);
+        public int BlockEverySource(string name) { Calls.Add("block-all " + name); return 1; }
         public void RemoveBannedIpExcept(IEnumerable<string> keep) => Calls.Add("banned-except " + string.Join(",", keep));
         public (int Removed, int Left) RemoveLegacyRules() { Calls.Add("legacy"); return (0, 0); }
         public Task<ProcResult> AddRoute(string prefix, Adapter via, int metric = 1) { Calls.Add($"add {prefix} {via.Index} {metric}"); return Task.FromResult(new ProcResult(0, "")); }
@@ -190,7 +191,7 @@ static class NetworkBrokerTests
     static void SourceGuard(Action<string, bool, string> check)
     {
         var src = Path.Combine(SecurityTests.Repo(), "src");
-        var writes = new Regex(@"Firewall\.(Apply|Remove|RemoveAll|RemoveProtection|RemoveBannedIpExcept|RemoveLegacy)\(|Net\.(AddRoute|DeleteRoute)\(|Proc\.Run\(""powershell""");
+        var writes = new Regex(@"Firewall\.(Apply|Remove|RemoveAll|RemoveProtection|RemoveBannedIpExcept|RemoveLegacy|BlockEverySource)\(|Net\.(AddRoute|DeleteRoute)\(|Proc\.Run\(""powershell""");
         var allowed = new[] { "NetworkBroker.cs", "Firewall.cs", "Routes.cs" };
         var found = Directory.GetFiles(src, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "Privado" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))

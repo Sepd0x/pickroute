@@ -55,6 +55,8 @@ public partial class App : Application
             // 1.1.2: not right after an update, while the old copy may still be closing from its folder: the next start does it
             if (!updated) Program.CleanOldUnpacked();
             Installer.CleanStage();
+            // Saved Steam sign-ins in a folder others can read (copied by Install) are locked now, not when Profiles opens
+            try { SessionStore.SecureAtStart(); } catch (Exception ex) { Log.Warn("Saved Steam sign-ins: couldn't lock the folder for admins only: " + ex.Message); }
             var entry = Installer.KeepRegistered(Environment.ProcessPath, Updater.Clean(AppInfo.Version));
             if (entry != null) Log.Warn("The entry in Windows Settings > Installed apps couldn't be written: " + entry);
             // In the Start menu (and Windows search), also for copies installed before Install made the link

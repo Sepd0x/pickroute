@@ -46,6 +46,17 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - An app still closing after an update could lose some of its files to the new version's cleanup and close with an error. The cleanup now waits for the next start and removes a folder only when nothing uses it.
 - A settings file with an empty list written by hand (or by another version) no longer leaves the app running with no window, saying it is already open at every start. If the window can't be made, the app says why and closes.
 - ADB only runs when its two DLLs are next to it, from its own folder and without your PATH, so no file in a folder you can change is loaded with admin rights.
+- ADB no longer takes its settings or its temporary folder from your Windows user's environment: it keeps its temporary files in its own folder, which only admins can change.
+- PowerShell started by the app (Save mobile data, and the last step of Remove) only loads Windows' own modules, never one from your Documents folder.
+- Closing the app with protection kept, with CS2 closed, now blocks your servers and CS2's game traffic from every connection until you open the app again, the phone's too. While the app is closed nothing watches the phone's connection, and a phone can join a Wi-Fi network by itself. The same happens when the app closes by itself on an error. With CS2 still open, the app now tells you before it closes that CS2 keeps its way through the phone with nothing watching it, so you can close the app after the match instead. The FAQ, the README and the close question no longer say that closing the app can't leak your IP.
+- Install now keeps your saved Steam sign-ins (Profiles) in a folder only admins can open, as they were before the copy. A copy installed with an earlier version is locked again at the next start, not only when you open Profiles.
+- Update refuses a release whose hash or signature file is much bigger than it should be, before reading all of it.
+- --restore no longer writes in an SRT_Dados folder that programs without admin rights can change (one moved instead of copied). It still removes the rules and routes.
+- tools/restore.cmd now also gives the default route back to phones Windows lists as "UsbNcm Host Device", like the app does.
+- A release is only signed when its exe was built from the exact commit tagged for that version (docs/RELEASING.md).
+- The crash report also takes out a company's name in a OneDrive folder, a network share's server, a Windows account ID, a user name and password in a link, and a PC or server name on a home or company network (docs/TELEMETRY.md).
+- A crash report you chose to send that couldn't get there (no connection, or the server busy) is no longer lost: the app keeps it and tries again at the next start, up to 3 times within 7 days, then deletes it.
+- docs/PRIVACY-AND-SECURITY.md now explains the crash report: what it holds and never holds, that you see all of it, that it only goes with Send, and how long it is kept.
 - Windows shutting down while the app was checking its rules could leave the Whole PC rules (DNS and IPv6) in place after the restart.
 - Copy config to with the other account's CS2 files in use no longer leaves only the copied part (losing its sensitivity and the rest). It now says it couldn't read them and changes nothing.
 - --demo no longer does anything in the released app (it skipped the checks that stop two copies from running).
