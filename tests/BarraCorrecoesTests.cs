@@ -47,5 +47,21 @@ static class BarraCorrecoesTests
             && Regex.Match(find, @"void OpenSettingsAt[\s\S]*?\n    }").Value.Contains("AllSettingsGroups();")
             && Regex.Match(search, @"void OpenSetting\(SettingEntry s\)[\s\S]*?\n    }").Value.Contains("AllSettingsGroups();")
             && Src("Views", "MainWindow.QuickActions.cs").Contains("void QaKeys_Click(object sender, RoutedEventArgs e) => OpenSettingsAt(\"Hotkeys and sounds\");"), "");
+
+        // B1 + C7: o menu das Quick actions pelo teclado e no UI Automation; fecha ao abrir a procura
+        var qa = Src("Views", "MainWindow.QuickActions.cs");
+        var opened = Regex.Match(qa, @"void QuickMenu_Opened[\s\S]*?\n    }").Value;
+        check("Barra B1: as três linhas do menu têm nome (traduzido) e a linha dos passos no UI Automation",
+            qa.Contains("AutomationProperties.SetName(QaNext, Loc.T(\"Next account\"));") && qa.Contains("AutomationProperties.SetName(QaRejoin, Loc.T(\"Change IP & rejoin\"));")
+            && qa.Contains("AutomationProperties.SetName(QaChange, Loc.T(\"Change IP\"));") && qa.Contains("AutomationProperties.SetHelpText(QaNext, next.Plain);"), "");
+        check("Barra B1: ao abrir, o foco vai para a primeira linha à vista; Tab e as setas dão a volta ao menu",
+            opened.Contains("QuickMenuFirst() is { } first) { first.Focus();")
+            && opened.Contains("KeyboardNavigation.SetTabNavigation(rows, KeyboardNavigationMode.Cycle);") && opened.Contains("KeyboardNavigation.SetDirectionalNavigation(rows, KeyboardNavigationMode.Cycle);"), "");
+        check("Barra B1: Esc fecha o menu e devolve o foco à seta; fechado com o foco dentro, o foco volta à seta",
+            opened.Contains("QuickMenu.Child.PreviewKeyDown += QuickMenu_Key;") && opened.Contains("QuickMenu.Closed += QuickMenu_Closed;")
+            && Regex.Match(qa, @"void QuickMenu_Key[\s\S]*?\n    }").Value is var k && k.Contains("Key.Escape") && k.Contains("QuickMenuBtn.IsChecked = false;") && k.Contains("QuickMenuBtn.Focus();")
+            && Regex.Match(qa, @"void QuickMenu_Closed[\s\S]*?\n    }").Value.Contains("IsKeyboardFocusWithin"), "");
+        check("Barra C7: abrir a procura (Ctrl+K) fecha o menu das Quick actions",
+            Regex.Match(Src("Views", "MainWindow.Search.cs"), @"void OpenSearch\(\)[\s\S]*?\n    }").Value.Contains("QuickMenuBtn.IsChecked = false;"), "");
     }
 }
