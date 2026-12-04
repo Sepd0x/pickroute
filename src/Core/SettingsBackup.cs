@@ -1,0 +1,481 @@
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+
+namespace SRT.Core;
+
+/// <summary>One part of a backup, as the restore question lists it: its name and how many things it has.</summary>
+public sealed record BackupPart(string Id, string Title, int Count);
+
+/// <summary>A backup read and checked, ready to restore: what it has, what is wrong with it, and what comes back off.</summary>
+public sealed class BackupPlan
+{
+    public DateTime? Created { get; init; }
+    public string App { get; init; }
+    public List<BackupPart> Parts { get; } = new();
+    /// <summary>Why it can't be restored (empty: it can). The restore writes nothing then.</summary>
+    public List<string> Problems { get; } = new();
+    /// <summary>What the backup had on and comes back off, for you to turn on again (Open with CS2 programs, the automatic template).</summary>
+    public List<string> ComesBackOff { get; } = new();
+    public bool Ok => Problems.Count == 0 && Parts.Count > 0;
+
+    // What the restore writes, checked: settings as JSON to merge, the rest as the typed lists, files by their place in the data folder
+    internal JsonObject Settings;
+    internal Dictionary<string, object> Json { get; } = new();
+    internal List<(string Name, Dictionary<CfgPart, string> Files)> Snapshots { get; } = new();
+    internal Dictionary<string, byte[]> Avatars { get; } = new();
+}
+
+/// <summary>
+/// Backup and restore of Pickroute's own settings in one .zip: the settings (with the regions and their presets), the servers, the player
+/// flags, the accounts' notes, tags and server bans, the weekly drops, the saved crosshairs, the config snapshots and the profile
+/// templates with their pictures.
+/// <para>Never in it: the Steam Web API key (<see cref="SettingsLeftOut"/>), Steam sign-ins (profiles/sessions), the profiles' undo
+/// copies, the log, the notices, and what belongs to this PC or this connection (the home IP and its history, the data counter, the
+/// adapter, the update checks, the usage stats answer). The key isn't put in encrypted with a password either: a password typed in to
+/// open a file is one more thing to lose or guess, and the key is free to get again (steamcommunity.com/dev/apikey). On a restore,
+/// what is left out stays as it is on this PC.</para>
+/// <para>The restore reads the whole .zip first, only the files a backup has, each with a size limit, and checks each one as the app
+/// reads it; one wrong file and nothing is written. What it replaces moves to a before-restore folder in SRT_Dados (nothing is
+/// deleted). A backup can come from someone else: programs to open with CS2 come back off and never as admin, and the automatic
+/// profile template comes back off.</para>
+/// </summary>
+public static class SettingsBackup
+{
+    public const string Kind = "pickroute-backup";
+    public const int Format = 1;
+    public const string Manifest = "pickroute-backup.json";
+    public const string AsideFolder = "before-restore-";
+    const long MaxEntry = 4 * 1024 * 1024, MaxTotal = 48 * 1024 * 1024, MaxAvatar = 1024 * 1024, MaxCfg = 1024 * 1024;
+    const int MaxEntries = 1000, MaxSnapshots = 200, MaxTemplates = 200, MaxRows = 5000, MaxAccounts = 1000;
+
+    /// <summary>
+    /// Settings that never go in a backup, and that a restore keeps as they are on this PC: the key (secret), and what is this PC's or
+    /// this connection's. tests/FuncoesNovasTests.cs checks every setting whose name speaks of a key, token, secret, password, session or
+    /// IP is here.
+    /// </summary>
+    public static readonly string[] SettingsLeftOut =
+    {
+        "SteamApiKey", "SteamApiKeySealed",
+        "LastHomeIp", "LastHomeIpFromHome", "IpHistory", "LastServer", "LastServerAt",
+        "EgressAdapterId", "Cs2Path", "WholePcBeforeWeak",
+        "DataMonth", "DataMonthBytes", "DataWarnedMonth",
+        "LastUpdateCheck", "LastGithubCheck", "UpdateLatest", "UpdateLatestTest", "CountUpdateCheck",
+        "StatsAccepted", "StatsNotice", "StatsOff",
+        "LegacyCleaned", "RulesRenamed",
+    };
+
+    public const string SettingsFile = "settings.json", ServersFile = "servers.json", FlagsFile = "flags.json", AccountsFile = "accounts.json",
+        CrosshairsFile = "configs/crosshairs.json", TemplatesFile = "profiles/templates.json", SnapshotsDir = "configs/snapshots", AvatarsDir = "profiles/avatars";
+    static string DropsFile => WeeklyDrops.FileName;
+
+    static readonly JsonSerializerOptions Opt = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    static readonly Regex SnapshotEntry = new(@"^configs/snapshots/(\d{1,3})/([a-z]+\.(?:vcfg|txt|json))$", RegexOptions.CultureInvariant);
+    static readonly Regex AvatarEntry = new(@"^profiles/avatars/([A-Za-z0-9_-]{1,80}\.jpg)$", RegexOptions.CultureInvariant);
+
+    static string Rel(string dataDir, string rel) => Path.Combine(dataDir, rel.Replace('/', Path.DirectorySeparatorChar));
+
+    // ------------------------------------------------------------ Backup
+
+    /// <summary>Makes the backup of <paramref name="dataDir"/> (SRT_Dados) and writes it to <paramref name="zipPath"/> by handle.</summary>
+    public static List<BackupPart> Export(string dataDir, string zipPath, DateTime now)
+    {
+        var bytes = Build(dataDir, now, out var parts);
+        SafeFile.Write(zipPath, bytes);
+        return parts;
+    }
+
+    /// <summary>The .zip in memory. Parts with nothing in them are left out.</summary>
+    public static byte[] Build(string dataDir, DateTime now, out List<BackupPart> parts)
+    {
+        parts = new();
+        using var ms = new MemoryStream();
+        using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            void Add(string entry, byte[] data)
+            {
+                using var s = zip.CreateEntry(entry, CompressionLevel.Optimal).Open();
+                s.Write(data);
+            }
+            void AddJson(string entry, object value) => Add(entry, new UTF8Encoding(false).GetBytes(value is JsonNode n ? n.ToJsonString(Opt) : JsonSerializer.Serialize(value, value.GetType(), Opt)));
+
+            if (Store.Peek<JsonObject>(Rel(dataDir, SettingsFile)) is JsonObject s)
+            {
+                foreach (var k in SettingsLeftOut) RemoveKey(s, k);
+                AddJson(SettingsFile, s);
+                parts.Add(new("settings", Loc.T("Settings"), 1));
+            }
+            if (Store.Peek<List<ServerItem>>(Rel(dataDir, ServersFile)) is { Count: > 0 } servers)
+            {
+                AddJson(ServersFile, servers);
+                parts.Add(new("servers", Loc.T("Servers"), servers.Count));
+            }
+            if (Store.Peek<List<PlayerFlag>>(Rel(dataDir, FlagsFile)) is { Count: > 0 } flags)
+            {
+                AddJson(FlagsFile, flags);
+                parts.Add(new("flags", Loc.T("Player flags"), flags.Count));
+            }
+            if (Store.Peek<Dictionary<string, AccountMeta>>(Rel(dataDir, AccountsFile)) is { Count: > 0 } accounts)
+            {
+                foreach (var m in accounts.Values.Where(m => m != null)) { m.AvatarPath = null; m.Profile = null; }   // this PC's picture file; the public profile comes again
+                AddJson(AccountsFile, accounts);
+                parts.Add(new("accounts", Loc.T("Account notes and tags"), accounts.Count));
+            }
+            if (Store.Peek<WeeklyDrops>(Rel(dataDir, DropsFile)) is { Accounts.Count: > 0 } drops)
+            {
+                AddJson(DropsFile, drops);
+                parts.Add(new("drops", Loc.T("Weekly drops"), drops.Accounts.Count));
+            }
+            if (Store.Peek<List<SavedCrosshair>>(Rel(dataDir, CrosshairsFile)) is { Count: > 0 } xh)
+            {
+                foreach (var x in xh.Where(x => x != null)) x.From = null;   // the account it was taken from stays on this PC
+                AddJson(CrosshairsFile, xh);
+                parts.Add(new("crosshairs", Loc.T("Saved crosshairs"), xh.Count));
+            }
+            var snapRoot = Rel(dataDir, SnapshotsDir);
+            if (Directory.Exists(snapRoot) && !Paths.IsLink(snapRoot))
+            {
+                var n = 0;
+                foreach (var d in Directory.GetDirectories(snapRoot).OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
+                {
+                    if (Paths.IsLink(d) || n >= MaxSnapshots) continue;
+                    var meta = Store.Peek<CfgSnapshot>(Path.Combine(d, "snapshot.json"));
+                    if (meta?.Name == null) continue;
+                    var files = new Dictionary<string, byte[]>();
+                    foreach (var p in Enum.GetValues<CfgPart>())
+                        if (ReadSmall(Path.Combine(d, Cs2Config.SnapshotFile(p)), MaxCfg) is byte[] b) files[Cs2Config.SnapshotFile(p)] = b;
+                    if (files.Count == 0) continue;
+                    n++;
+                    AddJson($"{SnapshotsDir}/{n}/snapshot.json", new CfgSnapshot { Name = meta.Name, Created = meta.Created, Parts = meta.Parts ?? new() });
+                    foreach (var (name, b) in files) Add($"{SnapshotsDir}/{n}/{name}", b);
+                }
+                if (n > 0) parts.Add(new("snapshots", Loc.T("Config snapshots"), n));
+            }
+            if (Store.Peek<List<ProfileTemplate>>(Rel(dataDir, TemplatesFile)) is { Count: > 0 } templates)
+            {
+                foreach (var t in templates.Where(t => t?.Avatar != null))
+                {
+                    var file = Rel(dataDir, AvatarsDir + "/" + t.Avatar);
+                    if (AvatarEntry.IsMatch(AvatarsDir + "/" + t.Avatar) && ReadSmall(file, MaxAvatar) is byte[] jpg && IsJpeg(jpg)) Add(AvatarsDir + "/" + t.Avatar, jpg);
+                    else t.Avatar = null;
+                }
+                AddJson(TemplatesFile, templates);
+                parts.Add(new("templates", Loc.T("Profile templates"), templates.Count));
+            }
+            AddJson(Manifest, new JsonObject
+            {
+                ["Kind"] = Kind, ["Format"] = Format, ["App"] = AppIds.Name + " " + AppInfo.Version, ["Created"] = DropReset.Utc(now),
+                ["Parts"] = new JsonArray(parts.Select(p => (JsonNode)p.Id).ToArray()),
+            });
+        }
+        return ms.ToArray();
+    }
+
+    static void RemoveKey(JsonObject o, string key)
+    {
+        foreach (var k in o.Select(kv => kv.Key).Where(k => k.Equals(key, StringComparison.OrdinalIgnoreCase)).ToList()) o.Remove(k);
+    }
+
+    /// <summary>A file of the data folder, not a link and not over <paramref name="max"/> bytes; null otherwise.</summary>
+    static byte[] ReadSmall(string path, long max)
+    {
+        try
+        {
+            if (!File.Exists(path) || Paths.IsLink(path)) return null;
+            var fi = new FileInfo(path);
+            return fi.Length > max ? null : File.ReadAllBytes(path);
+        }
+        catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
+    }
+
+    static bool IsJpeg(byte[] b) => b.Length > 4 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF;
+
+    // ------------------------------------------------------------ Read and check
+
+    /// <summary>Reads and checks a backup file (by handle: it is usually in Downloads or on the Desktop). Writes nothing.</summary>
+    public static BackupPlan Inspect(string zipPath)
+    {
+        try
+        {
+            using var fs = SafeFile.OpenRead(zipPath);
+            if (fs.Length > MaxTotal) return Refused(Loc.T("That file is too big for a Pickroute backup."));
+            using var ms = new MemoryStream();
+            fs.CopyTo(ms);
+            ms.Position = 0;
+            return Inspect(ms);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return Refused(Loc.F("Couldn't read the file ({0}).", ex.Message)); }
+    }
+
+    static BackupPlan Refused(string why) { var p = new BackupPlan(); p.Problems.Add(why); return p; }
+
+    public static BackupPlan Inspect(Stream zipStream)
+    {
+        Dictionary<string, byte[]> entries;
+        try { entries = ReadEntries(zipStream, out var why); if (why != null) return Refused(why); }
+        catch (InvalidDataException) { return Refused(Loc.T("This isn't a Pickroute backup.")); }
+
+        if (!entries.TryGetValue(Manifest, out var mf) || !TryJson(mf, out JsonObject manifest)
+            || manifest["Kind"] is not JsonValue kindValue || !kindValue.TryGetValue<string>(out var kind) || kind != Kind)
+            return Refused(Loc.T("This isn't a Pickroute backup."));
+        int format;
+        try { format = manifest["Format"]?.GetValue<int>() ?? 0; } catch (Exception ex) when (ex is FormatException or InvalidOperationException) { format = 0; }
+        if (format > Format) return Refused(Loc.T("This backup was made by a newer version of Pickroute: update the app first."));
+        if (format < 1) return Refused(Loc.T("This isn't a Pickroute backup."));
+        DateTime? created = null;
+        try { created = manifest["Created"]?.GetValue<DateTime>(); } catch (Exception ex) when (ex is FormatException or InvalidOperationException) { }
+        string app = null;
+        try { app = manifest["App"]?.GetValue<string>(); } catch (Exception ex) when (ex is FormatException or InvalidOperationException) { }
+        var plan = new BackupPlan { Created = created, App = NoticeCenter.Clean(app) is string a && a.Length <= 60 ? a : null };
+
+        void Damaged(string name) => plan.Problems.Add(Loc.F("{0} in the backup is damaged.", name));
+
+        // Every file must be one a backup has
+        foreach (var name in entries.Keys)
+            if (!(name is Manifest or SettingsFile or ServersFile or FlagsFile or AccountsFile or CrosshairsFile or TemplatesFile || name == DropsFile
+                  || SnapshotEntry.IsMatch(name) || AvatarEntry.IsMatch(name)))
+                plan.Problems.Add(Loc.F("The backup has a file a backup never has: {0}.", NoticeCenter.Clean(name)));
+        if (plan.Problems.Count > 0) return plan;
+
+        if (entries.TryGetValue(SettingsFile, out var sb))
+        {
+            JsonObject s = null;
+            if (TryJson(sb, out s)) foreach (var k in SettingsLeftOut) RemoveKey(s, k);   // before anything reads it: a key in it is never opened
+            if (s != null && Store.TryParse<Settings>(s.ToJsonString(), out _))
+            {
+                // Things that would run a program or change public profiles without you: they come back off
+                if (s["OpenWithCs2"] is JsonArray ow && ow.Count > 0)
+                {
+                    foreach (var item in ow.OfType<JsonObject>()) { item["Enabled"] = false; item["AsAdmin"] = false; }
+                    plan.ComesBackOff.Add(Loc.F("Programs to open with CS2 ({0}): off, and none as admin", ow.Count));
+                }
+                if (s.Any(kv => kv.Key.Equals("ProfileAutoTemplateId", StringComparison.OrdinalIgnoreCase) && kv.Value != null))
+                {
+                    RemoveKey(s, "ProfileAutoTemplateId");
+                    plan.ComesBackOff.Add(Loc.T("Apply a template to new accounts: off"));
+                }
+                plan.Settings = s;
+                plan.Parts.Add(new("settings", Loc.T("Settings"), 1));
+            }
+            else Damaged(SettingsFile);
+        }
+        Typed<List<ServerItem>>(ServersFile, "servers", Loc.T("Servers"), l => l.Count <= MaxRows && l.All(x => x != null && Text(x.Ip, 255, false) && x.Port is >= 0 and <= 65535 && Text(x.Label, 200)), l => l.Count);
+        Typed<List<PlayerFlag>>(FlagsFile, "flags", Loc.T("Player flags"), l => l.Count <= MaxRows && l.All(x => x != null && Text(x.Name, 200, false) && Text(x.Label, 200) && (x.SteamId == null || SteamIds.IsId64(x.SteamId))), l => l.Count);
+        Typed<Dictionary<string, AccountMeta>>(AccountsFile, "accounts", Loc.T("Account notes and tags"), d => d.Count <= MaxAccounts && d.All(kv => SteamIds.IsId64(kv.Key) && kv.Value != null && Text(kv.Value.Note, 4000) && Text(kv.Value.Tags, 500)), d =>
+        {
+            foreach (var m in d.Values) { m.AvatarPath = null; m.Profile = null; }
+            return d.Count;
+        });
+        Typed<WeeklyDrops>(DropsFile, "drops", Loc.T("Weekly drops"), w => w.Accounts != null && w.Accounts.Count <= WeeklyDrops.MaxAccounts && w.Accounts.All(kv => SteamIds.IsId64(kv.Key) && kv.Value != null), w => w.Accounts.Count);
+        Typed<List<SavedCrosshair>>(CrosshairsFile, "crosshairs", Loc.T("Saved crosshairs"), l => l.Count <= CrosshairLibrary.MaxItems && l.All(x => x != null && Text(x.Name, CrosshairLibrary.MaxName, false) && CrosshairCode.TryDecode(x.Code, out _)), l =>
+        {
+            foreach (var x in l) x.From = null;
+            return l.Count;
+        });
+        Typed<List<ProfileTemplate>>(TemplatesFile, "templates", Loc.T("Profile templates"), l => l.Count <= MaxTemplates && l.All(t => t != null && Text(t.Id, 64, false) && Text(t.Title, 200) && Text(t.Name, 200) && Text(t.Summary, 8000)
+            && (t.Avatar == null || AvatarEntry.IsMatch(AvatarsDir + "/" + t.Avatar) && entries.ContainsKey(AvatarsDir + "/" + t.Avatar))), l => l.Count);
+
+        // Snapshots: a numbered folder each, with its name in snapshot.json and at least one config file that reads as one
+        foreach (var g in entries.Keys.Select(k => SnapshotEntry.Match(k)).Where(m => m.Success).GroupBy(m => m.Groups[1].Value))
+        {
+            var files = g.ToDictionary(m => m.Groups[2].Value, m => entries[m.Value]);
+            if (!files.TryGetValue("snapshot.json", out var metaBytes) || !TryJson(metaBytes, out JsonObject _) || !Store.TryParse<CfgSnapshot>(Encoding.UTF8.GetString(metaBytes), out var meta)
+                || string.IsNullOrWhiteSpace(meta.Name) || meta.Name.Length > 80)
+            { Damaged($"{SnapshotsDir}/{g.Key}"); continue; }
+            var set = new Dictionary<CfgPart, string>();
+            foreach (var (name, b) in files.Where(f => f.Key != "snapshot.json"))
+            {
+                var part = Enum.GetValues<CfgPart>().Cast<CfgPart?>().FirstOrDefault(p => Cs2Config.SnapshotFile(p.Value) == name);
+                if (part == null || b.Length > MaxCfg) { Damaged($"{SnapshotsDir}/{g.Key}/{name}"); continue; }
+                var text = Encoding.UTF8.GetString(b);
+                try { if (Vcfg.Parse(text).Items.Count == 0) { Damaged($"{SnapshotsDir}/{g.Key}/{name}"); continue; } }
+                catch (Exception ex) when (ex is InvalidDataException or FormatException or InvalidOperationException) { Damaged($"{SnapshotsDir}/{g.Key}/{name}"); continue; }
+                set[part.Value] = text;
+            }
+            if (set.Count == 0) { Damaged($"{SnapshotsDir}/{g.Key}"); continue; }
+            plan.Snapshots.Add((NoticeCenter.Clean(meta.Name), set));
+        }
+        if (plan.Snapshots.Count > MaxSnapshots) plan.Problems.Add(Loc.F("{0} in the backup is too big.", SnapshotsDir));
+        if (plan.Snapshots.Count > 0) plan.Parts.Add(new("snapshots", Loc.T("Config snapshots"), plan.Snapshots.Count));
+
+        // Pictures: only the templates' own, each a JPEG under the limit
+        foreach (var (name, b) in entries.Where(e => AvatarEntry.IsMatch(e.Key)))
+        {
+            if (b.Length > MaxAvatar || !IsJpeg(b)) { Damaged(name); continue; }
+            plan.Avatars[AvatarEntry.Match(name).Groups[1].Value] = b;
+        }
+
+        if (plan.Problems.Count == 0 && plan.Parts.Count == 0) plan.Problems.Add(Loc.T("The backup is empty."));
+        return plan;
+
+        void Typed<T>(string file, string id, string title, Func<T, bool> good, Func<T, int> count) where T : class
+        {
+            if (!entries.TryGetValue(file, out var b)) return;
+            if (!TryJson(b, out JsonNode _) || !Store.TryParse<T>(Encoding.UTF8.GetString(b), out var v) || !good(v)) { Damaged(file); return; }
+            plan.Parts.Add(new(id, title, count(v)));
+            plan.Json[file] = v;
+        }
+    }
+
+    /// <summary>Null, or a string under <paramref name="max"/> characters (and not empty when <paramref name="allowEmpty"/> is false).</summary>
+    static bool Text(string s, int max, bool allowEmpty = true) => s == null ? allowEmpty : s.Length <= max && (allowEmpty || s.Trim().Length > 0);
+
+    static bool TryJson<T>(byte[] b, out T node) where T : JsonNode
+    {
+        node = null;
+        try
+        {
+            var text = Encoding.UTF8.GetString(b).TrimStart('﻿');
+            node = JsonNode.Parse(text, documentOptions: new JsonDocumentOptions { MaxDepth = 32 }) as T;
+            return node != null;
+        }
+        catch (Exception ex) when (ex is JsonException or ArgumentException) { return false; }
+    }
+
+    /// <summary>
+    /// Every file of the .zip, each read up to its limit whatever the .zip says its size is. A name twice, a folder trick ("..", a drive,
+    /// a backslash), too many files or too many bytes: <paramref name="why"/> says so and nothing is kept.
+    /// </summary>
+    static Dictionary<string, byte[]> ReadEntries(Stream zipStream, out string why)
+    {
+        why = null;
+        var all = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        using var zip = new ZipArchive(zipStream, ZipArchiveMode.Read, leaveOpen: true);
+        if (zip.Entries.Count > MaxEntries) { why = Loc.T("That file is too big for a Pickroute backup."); return null; }
+        long total = 0;
+        foreach (var e in zip.Entries)
+        {
+            var name = e.FullName;
+            if (name.EndsWith('/')) continue;   // a folder entry
+            if (name.Contains('\\') || name.Contains("..") || name.StartsWith('/') || name.Contains(':') || name.Any(char.IsControl))
+            { why = Loc.F("The backup has a file a backup never has: {0}.", NoticeCenter.Clean(name)); return null; }
+            if (all.ContainsKey(name)) { why = Loc.F("{0} is in the backup twice.", name); return null; }
+            var limit = Math.Min(MaxEntry, MaxTotal - total);
+            using var s = e.Open();
+            var buf = new MemoryStream();
+            var chunk = new byte[81920];
+            int n;
+            while ((n = s.Read(chunk, 0, chunk.Length)) > 0)
+            {
+                buf.Write(chunk, 0, n);
+                if (buf.Length > limit) { why = Loc.F("{0} in the backup is too big.", name); return null; }
+            }
+            total += buf.Length;
+            all[name] = buf.ToArray();
+        }
+        return all;
+    }
+
+    // ------------------------------------------------------------ Restore
+
+    /// <summary>
+    /// Writes a checked backup into <paramref name="dataDir"/>. Each part replaces what is there; what it replaces moves first to
+    /// SRT_Dados\before-restore-date (returned). Parts not in the backup stay as they are. If a write fails, what was written goes and what
+    /// moved comes back. The app must restart right after (the window still holds the old settings and would save them over).
+    /// </summary>
+    public static string Restore(BackupPlan plan, string dataDir, DateTime now)
+    {
+        if (plan == null || !plan.Ok) throw new InvalidOperationException("the backup didn't pass its checks");
+        var aside = Path.Combine(dataDir, AsideFolder + now.ToString("yyyyMMdd-HHmmss"));
+        for (var i = 2; Directory.Exists(aside); i++) aside = Path.Combine(dataDir, $"{AsideFolder}{now:yyyyMMdd-HHmmss}-{i}");
+        var moved = new List<(string From, string To)>();
+        var written = new List<string>();
+
+        void MoveAside(string rel)
+        {
+            var from = Rel(dataDir, rel);
+            if (!File.Exists(from) && !Directory.Exists(from)) return;
+            if (Paths.IsLink(from)) throw new IOException(rel + " is a link, so nothing is written through it.");
+            var to = Rel(aside, rel);
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            if (Directory.Exists(from)) Directory.Move(from, to); else File.Move(from, to);
+            moved.Add((from, to));
+        }
+
+        try
+        {
+            // 1. What each part replaces goes aside (and the settings this PC keeps are read before)
+            JsonObject current = plan.Settings != null ? Store.Peek<JsonObject>(Rel(dataDir, SettingsFile)) : null;
+            if (plan.Settings != null) MoveAside(SettingsFile);
+            foreach (var rel in plan.Json.Keys) MoveAside(rel);
+            if (plan.Snapshots.Count > 0) MoveAside(SnapshotsDir);
+
+            // 2. The settings: the backup's, with what this PC keeps (the key, the home IP, …) from the ones before
+            if (plan.Settings != null)
+            {
+                var s = (JsonObject)plan.Settings.DeepClone();
+                foreach (var k in SettingsLeftOut)
+                    if (current?.FirstOrDefault(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)) is { Key: not null } kv)
+                        s[kv.Key] = kv.Value?.DeepClone();
+                var path = Paths.NoLink(Rel(dataDir, SettingsFile), dataDir);
+                written.Add(path);
+                Store.Save(path, s);
+            }
+            foreach (var (rel, value) in plan.Json)
+            {
+                var path = Paths.NoLink(Rel(dataDir, rel), dataDir);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                written.Add(path);
+                Store.Save(path, value);
+            }
+            var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (name, files) in plan.Snapshots)
+            {
+                var folder = FolderName(name, taken);
+                var dir = Paths.NoLink(Path.Combine(Rel(dataDir, SnapshotsDir), folder), dataDir);
+                Directory.CreateDirectory(dir);
+                written.Add(dir);
+                foreach (var (part, text) in files) SafeFile.Write(Path.Combine(dir, Cs2Config.SnapshotFile(part)), new UTF8Encoding(false).GetBytes(Cs2Config.Crlf(text)));
+                Store.Save(Path.Combine(dir, "snapshot.json"), new CfgSnapshot { Name = name, Created = now, From = "backup", Parts = files.Keys.Select(p => p.ToString()).ToList() });
+            }
+            if (plan.Avatars.Count > 0)
+            {
+                var avatars = Paths.NoLink(Rel(dataDir, AvatarsDir), dataDir);
+                Directory.CreateDirectory(avatars);
+                foreach (var (name, jpg) in plan.Avatars)
+                {
+                    var path = Path.Combine(avatars, name);
+                    if (File.Exists(path)) continue;   // a picture is named by its template and the time: the same name is the same picture
+                    written.Add(path);
+                    SafeFile.Write(path, jpg);
+                }
+            }
+            return Directory.Exists(aside) ? aside : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            // Put it back as it was: the files written go, the ones moved come back
+            foreach (var w in Enumerable.Reverse(written))
+                try { if (Directory.Exists(w)) Directory.Delete(w, true); else if (File.Exists(w)) File.Delete(w); } catch { }
+            foreach (var (from, to) in Enumerable.Reverse(moved))
+                try { if (Directory.Exists(to)) Directory.Move(to, from); else File.Move(to, from, true); } catch { }
+            Log.Warn("Restore stopped and nothing changed: " + ex.Message);
+            throw;
+        }
+    }
+
+    /// <summary>A snapshot's folder: its name with only letters, digits, space, - _ . (as the Configs page makes them), not taken yet.</summary>
+    static string FolderName(string name, HashSet<string> taken)
+    {
+        var n = new string((name ?? "").Trim().Select(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_' or '.' ? c : '_').ToArray()).Trim(' ', '.');
+        if (n.Length > 36) n = n[..36].TrimEnd(' ', '.');
+        if (n.Length == 0 || IsDeviceName(n)) n = "Snapshot";
+        var f = n;
+        for (var i = 2; !taken.Add(f); i++) f = $"{n}-{i}";
+        return f;
+    }
+
+    static bool IsDeviceName(string n) => Regex.IsMatch(n.Split('.')[0].Trim(), @"^(CON|PRN|AUX|NUL|COM\d|LPT\d)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>The file name offered when saving: "Pickroute backup 2026-12-04.zip".</summary>
+    public static string SuggestedName(DateTime now) => $"{AppIds.Name} backup {now:yyyy-MM-dd}.zip";
+}

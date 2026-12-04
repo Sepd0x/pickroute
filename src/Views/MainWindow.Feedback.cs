@@ -25,6 +25,7 @@ public partial class MainWindow
         text = Loc.T(text);   // a text the caller already translated stays as it is
         // What the notification said stays in the Log after it fades (in English)
         Log.Notice(tone switch { Tone.Ok => LogLevel.Ok, Tone.Error => LogLevel.Error, Tone.Info => LogLevel.Info, _ => LogLevel.Warn }, Loc.En(text));
+        NoteNotice(text, tone.ToString());   // the notice center (MainWindow.Extras.cs), only with the extras on
         // The window is in the notification area: what a tray command or the tick has to say comes as a Windows notification.
         if (!IsVisible && tone != Tone.Info) _tray?.Balloon(tone == Tone.Error ? Loc.T("Pickroute: problem") : "Pickroute", text);
         ToastText.Text = text;

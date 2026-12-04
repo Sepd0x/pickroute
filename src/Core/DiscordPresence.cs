@@ -1,0 +1,243 @@
+using System.Buffers.Binary;
+using System.IO.Pipes;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace SRT.Core;
+
+/// <summary>
+/// What Discord may show. Only these: whether CS2 is open, since when, and, if you want it, whether the connection is protected. There is
+/// no field for an IP, a carrier, a server, a region or an account, so none can reach Discord.
+/// </summary>
+public readonly record struct PresenceState(bool Cs2Running, DateTime? Cs2Since, bool Protected, bool ShowProtection);
+
+/// <summary>
+/// Discord Rich Presence through the Discord app's own local pipe (\\.\pipe\discord-ipc-0 to 9), written here instead of a library:
+/// the protocol is small (a frame is opcode, length and JSON), and a library would be one more thing running inside an admin app.
+/// No token and no sign-in: Discord asks only for the app's public Application ID (<see cref="ApplicationId"/>).
+/// <list type="bullet">
+/// <item>Off by default (Settings.DiscordPresence); off, the app never opens the pipe.</item>
+/// <item>The app runs as admin and Discord doesn't: any program could make a pipe with that name first. So the pipe is opened with
+/// anonymous impersonation (the other end can't act as the app), it must belong to a Discord process, and what comes back is read
+/// with a size limit and only looked at for READY and errors.</item>
+/// <item>Discord takes at most 5 updates in 20 s: an update goes only when what is shown changes, and not more than once in
+/// <see cref="MinGap"/>.</item>
+/// </list>
+/// </summary>
+public sealed class DiscordPresence : IDisposable
+{
+    /// <summary>
+    /// The Pickroute application on Discord's developer portal: public (every Rich Presence app ships its own), not a secret. Empty until
+    /// that application is made, and until then the presence stays off (<see cref="Available"/>).
+    /// </summary>
+    public const string ApplicationId = "";
+
+    public const int MaxFrame = 64 * 1024;
+    public static readonly TimeSpan MinGap = TimeSpan.FromSeconds(15);
+    public static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(1);
+    const string PipePrefix = "discord-ipc-";
+
+    public enum Op : uint { Handshake = 0, Frame = 1, Close = 2, Ping = 3, Pong = 4 }
+
+    readonly string _clientId, _pipePrefix;
+    readonly Func<int, bool> _serverOk;
+    readonly SemaphoreSlim _gate = new(1, 1);
+    NamedPipeClientStream _pipe;
+    string _sentKey;
+    DateTime _sentAt = DateTime.MinValue, _failedAt = DateTime.MinValue;
+
+    public static bool Available => IsId(ApplicationId);
+
+    /// <param name="pipePrefix">The pipes' name before the number (tests use their own).</param>
+    /// <param name="serverOk">Is the process at the other end Discord? By its process ID (tests pass their own).</param>
+    public DiscordPresence(string clientId = ApplicationId, string pipePrefix = PipePrefix, Func<int, bool> serverOk = null)
+    {
+        _clientId = clientId;
+        _pipePrefix = pipePrefix;
+        _serverOk = serverOk ?? IsDiscord;
+    }
+
+    /// <summary>An Application ID: a Discord snowflake, digits only.</summary>
+    public static bool IsId(string id) => id is { Length: >= 15 and <= 22 } && id.All(char.IsAsciiDigit);
+
+    /// <summary>Connected to Discord now.</summary>
+    public bool Connected => _pipe?.IsConnected == true;
+
+    // ------------------------------------------------------------ What is shown
+
+    /// <summary>
+    /// The activity Discord shows, or null for none (CS2 closed: nothing to show). Discord puts the application's name (Pickroute) on top;
+    /// "details" and "state" are the two lines under it.
+    /// </summary>
+    public static JsonObject Activity(PresenceState s)
+    {
+        if (!s.Cs2Running) return null;
+        var a = new JsonObject { ["details"] = Loc.T("Playing Counter-Strike 2") };
+        if (s.ShowProtection) a["state"] = s.Protected ? Loc.T("Connection protected") : Loc.T("Connection not protected");
+        if (s.Cs2Since is DateTime since)
+            a["timestamps"] = new JsonObject { ["start"] = new DateTimeOffset(DropReset.Utc(since)).ToUnixTimeSeconds() };
+        return a;
+    }
+
+    /// <summary>The SET_ACTIVITY command for this process (a null activity clears it).</summary>
+    public static string SetActivity(JsonObject activity, int pid, string nonce) => new JsonObject
+    {
+        ["cmd"] = "SET_ACTIVITY",
+        ["args"] = new JsonObject { ["pid"] = pid, ["activity"] = activity },
+        ["nonce"] = nonce,
+    }.ToJsonString();
+
+    // ------------------------------------------------------------ Frames
+
+    /// <summary>A frame: opcode and length (both 32-bit little-endian), then the JSON in UTF-8.</summary>
+    public static byte[] Frame(Op op, string json)
+    {
+        var body = Encoding.UTF8.GetBytes(json ?? "");
+        if (body.Length > MaxFrame) throw new InvalidDataException("frame too big");
+        var f = new byte[8 + body.Length];
+        BinaryPrimitives.WriteUInt32LittleEndian(f, (uint)op);
+        BinaryPrimitives.WriteUInt32LittleEndian(f.AsSpan(4), (uint)body.Length);
+        body.CopyTo(f, 8);
+        return f;
+    }
+
+    /// <summary>Reads one frame; a length over <see cref="MaxFrame"/> or a cut frame throws (the connection is then dropped).</summary>
+    public static async Task<(Op Op, string Json)> ReadFrame(Stream s, CancellationToken ct)
+    {
+        var head = new byte[8];
+        await s.ReadExactlyAsync(head, ct);
+        var op = BinaryPrimitives.ReadUInt32LittleEndian(head);
+        var len = BinaryPrimitives.ReadUInt32LittleEndian(head.AsSpan(4));
+        if (len > MaxFrame) throw new InvalidDataException("frame too big");
+        var body = new byte[len];
+        await s.ReadExactlyAsync(body, ct);
+        return ((Op)op, Encoding.UTF8.GetString(body));
+    }
+
+    /// <summary>A reply's "evt" ("READY", "ERROR") or null; never anything else from it (READY carries your Discord name).</summary>
+    public static string EventOf(string json)
+    {
+        try { return JsonNode.Parse(json) is JsonObject o && o["evt"] is JsonValue v && v.GetValueKind() == JsonValueKind.String ? (string)v : null; }
+        catch (Exception ex) when (ex is JsonException or ArgumentException) { return null; }
+    }
+
+    // ------------------------------------------------------------ Talking to Discord
+
+    /// <summary>
+    /// Shows <paramref name="state"/> (or nothing, with <paramref name="on"/> false). Connects when needed, at most once a minute after a
+    /// failure, and sends only a change. Never throws: Discord closed or a refused pipe just leaves nothing shown.
+    /// </summary>
+    public async Task Update(bool on, PresenceState state, DateTime? now = null)
+    {
+        var t = now ?? DateTime.UtcNow;
+        if (!await _gate.WaitAsync(0)) return;   // the last update is still going: the next tick has the newest state
+        try
+        {
+            if (!on || !IsId(_clientId)) { if (_pipe != null) await Clear(); Drop(); return; }
+            var activity = Activity(state);
+            var key = activity?.ToJsonString() ?? "";
+            if (key == _sentKey && Connected) return;
+            if (t - _sentAt < MinGap && t >= _sentAt) return;
+            if (!Connected)
+            {
+                if (activity == null) { _sentKey = key; return; }   // nothing to show: no reason to open the pipe
+                if (t - _failedAt < RetryAfter && t >= _failedAt) return;
+                if (!await Connect()) { _failedAt = t; return; }
+            }
+            await Send(SetActivity(activity, Environment.ProcessId, Guid.NewGuid().ToString("N")));
+            _sentKey = key;
+            _sentAt = t;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or ObjectDisposedException or OperationCanceledException or TimeoutException or UnauthorizedAccessException)
+        {
+            Log.WarnOnce("discord", "Discord Rich Presence stopped (" + ex.Message + "); it tries again in a minute.");
+            _failedAt = t;
+            Drop();
+        }
+        finally { _gate.Release(); }
+    }
+
+    async Task Clear()
+    {
+        try { if (Connected) await Send(SetActivity(null, Environment.ProcessId, Guid.NewGuid().ToString("N"))); }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException or InvalidDataException) { }
+        _sentKey = null;
+    }
+
+    async Task<bool> Connect()
+    {
+        for (var i = 0; i < 10; i++)
+        {
+            // Anonymous: whatever is at the other end can't take the app's (admin) identity through the pipe
+            var p = new NamedPipeClientStream(".", _pipePrefix + i, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Anonymous);
+            try
+            {
+                await p.ConnectAsync(200);
+                if (!GetNamedPipeServerProcessId(p.SafePipeHandle.DangerousGetHandle(), out var pid) || !_serverOk((int)pid))
+                {
+                    Log.WarnOnce("discord-pipe-" + i, $"A program that isn't Discord holds the pipe {_pipePrefix}{i}; Rich Presence leaves it alone.");
+                    p.Dispose();
+                    continue;
+                }
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                var hello = Frame(Op.Handshake, new JsonObject { ["v"] = 1, ["client_id"] = _clientId }.ToJsonString());
+                await p.WriteAsync(hello, cts.Token);
+                var (op, json) = await ReadFrame(p, cts.Token);
+                if (op != Op.Frame || EventOf(json) != "READY") { p.Dispose(); Log.WarnOnce("discord-ready", "Discord didn't accept Rich Presence (no READY)."); return false; }
+                _pipe = p;
+                Log.Again("discord");
+                return true;
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException or InvalidDataException or OperationCanceledException or UnauthorizedAccessException)
+            {
+                p.Dispose();
+            }
+        }
+        return false;
+    }
+
+    async Task Send(string json)
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await _pipe.WriteAsync(Frame(Op.Frame, json), cts.Token);
+        // Discord answers each command; a PING gets its PONG. The answer is read only to keep the pipe from filling up.
+        for (var i = 0; i < 4; i++)
+        {
+            var (op, body) = await ReadFrame(_pipe, cts.Token);
+            if (op == Op.Ping) { await _pipe.WriteAsync(Frame(Op.Pong, body), cts.Token); continue; }
+            if (op == Op.Close) throw new IOException("Discord closed the connection");
+            if (EventOf(body) == "ERROR") throw new InvalidDataException("Discord refused the activity");
+            return;
+        }
+    }
+
+    void Drop()
+    {
+        try { _pipe?.Dispose(); } catch { }
+        _pipe = null;
+        _sentKey = null;
+    }
+
+    /// <summary>The process at the other end is Discord (stable, PTB or Canary).</summary>
+    static bool IsDiscord(int pid)
+    {
+        try
+        {
+            using var p = System.Diagnostics.Process.GetProcessById(pid);
+            return p.ProcessName is "Discord" or "DiscordPTB" or "DiscordCanary" or "DiscordDevelopment";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { return false; }
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool GetNamedPipeServerProcessId(IntPtr pipe, out uint serverProcessId);
+
+    public void Dispose()
+    {
+        // Closing the pipe is enough: Discord takes the activity away when its pipe closes. The gate stays (an update may still hold it).
+        Drop();
+    }
+}

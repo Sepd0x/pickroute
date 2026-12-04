@@ -1,0 +1,162 @@
+namespace SRT.Core;
+
+/// <summary>
+/// When CS2's weekly drops (the weekly care package) reset. Valve publishes no time. What the guides say, as of December 2026:
+/// most put it on Wednesday at 01:00 UTC (Tuesday evening in the Americas); some tie it to US time, so it would move to 02:00 UTC in
+/// the northern winter, or to 00:00 UTC in the summer. So the app counts down to 01:00 UTC and says "about": the reset is surely past
+/// at 02:00 UTC (<see cref="SureAfter"/>), which is when the reminder comes, and it can't come before 00:00 UTC (<see cref="Earliest"/>).
+/// The game's own XP bar tooltip has the exact time left.
+/// </summary>
+public static class DropReset
+{
+    /// <summary>The hour (UTC, on Wednesday) most sources give.</summary>
+    public const int LikelyHourUtc = 1;
+    /// <summary>How far the sources spread around it: an hour each way.</summary>
+    public static readonly TimeSpan Spread = TimeSpan.FromHours(1);
+    public static readonly TimeSpan Week = TimeSpan.FromDays(7);
+
+    /// <summary>The likely reset that started the week <paramref name="utc"/> is in (the last Wednesday 01:00 UTC at or before it).</summary>
+    public static DateTime Last(DateTime utc)
+    {
+        utc = Utc(utc);
+        var day = utc.Date.AddDays(-(((int)utc.DayOfWeek - (int)DayOfWeek.Wednesday + 7) % 7));
+        var at = DateTime.SpecifyKind(day.AddHours(LikelyHourUtc), DateTimeKind.Utc);
+        return at > utc ? at - Week : at;
+    }
+
+    /// <summary>The next likely reset after <paramref name="utc"/>.</summary>
+    public static DateTime Next(DateTime utc) => Last(utc) + Week;
+
+    /// <summary>The time left to the next likely reset.</summary>
+    public static TimeSpan Left(DateTime utc) => Next(utc) - Utc(utc);
+
+    /// <summary>The reset can't be before this (an hour before the likely time).</summary>
+    public static DateTime Earliest(DateTime reset) => reset - Spread;
+
+    /// <summary>The reset is surely past by this (an hour after the likely time): the reminder waits for it.</summary>
+    public static DateTime SureAfter(DateTime reset) => reset + Spread;
+
+    /// <summary>
+    /// A drop claimed at <paramref name="claimedUtc"/> still counts at <paramref name="utc"/>: no reset can lie between them. A claim
+    /// in the hour before the likely reset counts for the new week (the game offered a drop then, so it had reset); one before that
+    /// hour is the week before's once the likely reset passed.
+    /// </summary>
+    public static bool StillCounts(DateTime claimedUtc, DateTime utc) => Utc(claimedUtc) >= Earliest(Last(utc)) && Utc(claimedUtc) <= Utc(utc) + Spread;
+
+    /// <summary>Within an hour of the likely reset: the countdown says "resetting about now".</summary>
+    public static bool Near(DateTime utc)
+    {
+        utc = Utc(utc);
+        var next = Next(utc);
+        var last = Last(utc);
+        return next - utc <= Spread || utc - last < Spread;
+    }
+
+    /// <summary>A local time turned to UTC; an unspecified one is taken as UTC already.</summary>
+    public static DateTime Utc(DateTime t) => t.Kind == DateTimeKind.Local ? t.ToUniversalTime() : DateTime.SpecifyKind(t, DateTimeKind.Utc);
+
+    /// <summary>What the countdown says: "about 2 d 5 h", or "resetting about now" within an hour of it.</summary>
+    public static string CountdownText(DateTime utc) => Near(utc) ? Loc.T("Weekly drops: resetting about now") : Loc.F("Weekly drops reset in about {0}", Fmt.Left(Left(utc)));
+}
+
+/// <summary>One account's weekly drop, as this PC knows it. Stays in drops.json; nothing is sent anywhere.</summary>
+public sealed class DropAccount
+{
+    /// <summary>A reminder for this account when the drops reset (also needs Settings.DropReminders).</summary>
+    public bool Remind { get; set; }
+    /// <summary>When you marked this account's drop as claimed (UTC). It counts until the next reset (<see cref="DropReset.StillCounts"/>).</summary>
+    public DateTime? ClaimedAt { get; set; }
+    /// <summary>CS2 hours on the public profile when this week (its <see cref="HoursWeek"/>, a likely reset) was first seen.</summary>
+    public double? HoursAtWeekStart { get; set; }
+    public DateTime? HoursWeek { get; set; }
+}
+
+/// <summary>
+/// The weekly drops of every account: claimed or not this week, the reminder, the hours since the reset. What the app can't know:
+/// whether the drop was really claimed. The game coordinator knows it (the XP bar), and the inventory history on Steam's website shows
+/// it, but both need a Steam sign-in, which the app doesn't ask for this. So you mark it, and the app can only hint: CS2 hours on the
+/// public profile (no key, no sign-in) grow when you play, and a drop comes from playing. Prime and the XP needed aren't on the
+/// profile either.
+/// </summary>
+public sealed class WeeklyDrops
+{
+    public const string FileName = "drops.json";
+    public const int MaxAccounts = 500;
+
+    public Dictionary<string, DropAccount> Accounts { get; set; } = new();
+    /// <summary>The week the reminder was last shown, so it comes once a week.</summary>
+    public DateTime? RemindedWeek { get; set; }
+
+    public static WeeklyDrops Load(string path)
+    {
+        var d = Store.Load(path, () => new WeeklyDrops()) ?? new WeeklyDrops();
+        d.Accounts ??= new();
+        foreach (var k in d.Accounts.Where(kv => kv.Value == null || !SteamIds.IsId64(kv.Key)).Select(kv => kv.Key).ToList()) d.Accounts.Remove(k);
+        return d;
+    }
+
+    public void Save(string path) => Store.Save(path, this);
+
+    DropAccount Get(string steamId, bool make)
+    {
+        if (!SteamIds.IsId64(steamId)) return null;
+        if (Accounts.TryGetValue(steamId, out var a)) return a;
+        if (!make || Accounts.Count >= MaxAccounts) return null;
+        return Accounts[steamId] = new DropAccount();
+    }
+
+    /// <summary>This account's drop was marked as claimed this week.</summary>
+    public bool Claimed(string steamId, DateTime utc) => Get(steamId, false)?.ClaimedAt is DateTime at && DropReset.StillCounts(at, utc);
+
+    /// <summary>Marks (or unmarks) this week's drop as claimed. False for an id that isn't an account.</summary>
+    public bool MarkClaimed(string steamId, DateTime utc, bool claimed = true)
+    {
+        var a = Get(steamId, claimed);
+        if (a == null) return !claimed;
+        a.ClaimedAt = claimed ? DropReset.Utc(utc) : null;
+        return true;
+    }
+
+    public bool Reminds(string steamId) => Get(steamId, false)?.Remind == true;
+
+    public bool SetRemind(string steamId, bool on)
+    {
+        var a = Get(steamId, on);
+        if (a == null) return !on;
+        a.Remind = on;
+        return true;
+    }
+
+    /// <summary>
+    /// The profile's CS2 hours were read: the first reading of a week is kept as its start. Returns the hours played since the reset
+    /// (null when this week has no start yet, or the hours went down, as a profile made private and public again can show).
+    /// </summary>
+    public double? NoteHours(string steamId, double? hours, DateTime utc)
+    {
+        if (hours is not double h || h < 0) return null;
+        var a = Get(steamId, true);
+        if (a == null) return null;
+        var week = DropReset.Last(utc);
+        if (a.HoursWeek != week || a.HoursAtWeekStart == null) { a.HoursWeek = week; a.HoursAtWeekStart = h; return null; }
+        var played = h - a.HoursAtWeekStart.Value;
+        return played >= 0 ? played : null;
+    }
+
+    /// <summary>
+    /// The accounts to remind now: reminders on, past the reset for sure, not reminded this week, marked for it and not claimed. Empty
+    /// otherwise. <see cref="Reminded"/> after showing it.
+    /// </summary>
+    public List<string> Due(bool remindersOn, IEnumerable<string> steamIds, DateTime utc)
+    {
+        var week = DropReset.Last(utc);
+        if (!remindersOn || DropReset.Utc(utc) < DropReset.SureAfter(week) || RemindedWeek == week) return new();
+        return steamIds.Where(id => Reminds(id) && !Claimed(id, utc)).Distinct().ToList();
+    }
+
+    public void Reminded(DateTime utc) => RemindedWeek = DropReset.Last(utc);
+
+    /// <summary>The reminder's text, with the accounts' names (as the Accounts page shows them).</summary>
+    public static string ReminderText(IReadOnlyList<string> names) => names.Count == 1
+        ? Loc.F("CS2's weekly drops have reset. Not claimed yet: {0}.", names[0])
+        : Loc.F("CS2's weekly drops have reset. Not claimed yet on {0} accounts: {1}.", names.Count, string.Join(", ", names.Take(5)) + (names.Count > 5 ? "…" : ""));
+}
