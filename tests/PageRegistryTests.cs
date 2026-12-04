@@ -14,7 +14,7 @@ static class PageRegistryTests
             && xaml.Contains("<StackPanel x:Name=\"SideNavTop\"") && xaml.Contains("<StackPanel x:Name=\"SideNavBottom\""), "");
 
         var ids = PageRegistry.All.Select(p => p.Id).ToList();
-        check("Registo: as 11 páginas da app", ids.OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(new[] { "Accounts", "Achievements", "Configs", "Connection", "Crosshairs", "Idle", "Log", "Profiles", "Regions", "Servers", "Settings" }), string.Join(",", ids));
+        check("Registo: as 12 páginas da app", ids.OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(new[] { "Accounts", "Achievements", "Configs", "Connection", "Crosshairs", "Idle", "Log", "NetworkTest", "Profiles", "Regions", "Servers", "Settings" }), string.Join(",", ids));
         check("Registo: os grupos", PageRegistry.Find("Connection").Group == NavGroup.Network && PageRegistry.Find("Servers").Group == NavGroup.Network
             && PageRegistry.Find("Regions").Group == NavGroup.Network && PageRegistry.Find("Accounts").Group == NavGroup.Steam && PageRegistry.Find("Profiles").Group == NavGroup.Steam
             && PageRegistry.Find("Configs").Group == NavGroup.CS2 && PageRegistry.Find("Log").Group == NavGroup.Bottom && PageRegistry.Find("Settings").Group == NavGroup.Bottom, "");
@@ -25,7 +25,7 @@ static class PageRegistryTests
             new[] { "NavNet", "NavServers", "NavRegions", "NavAccounts", "NavConfigs", "NavProfiles", "NavLog", "NavSettings" }.All(a => PageRegistry.All.Any(p => p.AutomationId == a)), "");
         check("Registo: os nomes das páginas da app nas 4 línguas", new[] { "pt-BR", "es", "ru", "tr" }.All(c => Loc.Load(c) is var t
             && PageRegistry.All.All(p => t.ContainsKey(p.Name)) && new[] { NavGroup.Network, NavGroup.Steam, NavGroup.CS2, NavGroup.Automation }.All(g => t.ContainsKey(PageRegistry.GroupLook(g).Name))), "");
-        check("Registo: por ordem de grupo, o pé no fim", PageRegistry.Shown(_ => true).Select(p => p.Id).SequenceEqual(new[] { "Connection", "Servers", "Regions", "Accounts", "Profiles", "Idle", "Achievements", "Configs", "Crosshairs", "Log", "Settings" }), "");
+        check("Registo: por ordem de grupo, o pé no fim", PageRegistry.Shown(_ => true).Select(p => p.Id).SequenceEqual(new[] { "Connection", "Servers", "Regions", "NetworkTest", "Accounts", "Profiles", "Idle", "Achievements", "Configs", "Crosshairs", "Log", "Settings" }), "");
         check("Registo: fixadas de origem Connection, Regions e Servers", PageRegistry.DefaultPinned.SequenceEqual(new[] { "Connection", "Regions", "Servers" }), "");
 
         // Um módulo de fora: ícone de um carácter da gama privada, nome até 24 letras, nunca no pé; o texto vem já na língua

@@ -37,6 +37,7 @@ public partial class MainWindow
     RadioButton NavNet => NavOf("Connection");
     RadioButton NavServers => NavOf("Servers");
     RadioButton NavRegions => NavOf("Regions");
+    RadioButton NavNetworkTest => NavOf("NetworkTest");
     RadioButton NavAccounts => NavOf("Accounts");
     RadioButton NavConfigs => NavOf("Configs");
     RadioButton NavCrosshairs => NavOf("Crosshairs");
@@ -52,7 +53,7 @@ public partial class MainWindow
     /// <summary>The element that shows a page: the app's own pages. A module's page will be what the app builds from its declared UI.</summary>
     FrameworkElement PageOf(string id) => id switch
     {
-        "Connection" => PageNet, "Servers" => PageServers, "Regions" => PageRegions, "Accounts" => PageAccounts,
+        "Connection" => PageNet, "Servers" => PageServers, "Regions" => PageRegions, "NetworkTest" => PageNetworkTest, "Accounts" => PageAccounts,
         "Configs" => PageConfigs, "Crosshairs" => PageCrosshairs, "Idle" => PageIdle, "Achievements" => PageAchievements, "Profiles" => PageProfiles, "Log" => PageLog, "Settings" => PageSettings, _ => null,
     };
 

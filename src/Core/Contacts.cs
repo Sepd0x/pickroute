@@ -33,11 +33,13 @@ public static class Contacts
             "Usage stats, only with Settings > Send usage stats on.", s => s.Stats),
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
             "Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button.", _ => true),
+        new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
+            "The test under load on the Network test page, only when you press Test under load: up to 16 MB down and up through each connection, nothing kept.", _ => true),
         new("GitHub", ["api.github.com", "github.com"],
             "The update check when the count is off, once a week, by hand or when our server doesn't answer, and the download of an update you accept.", s => s.CheckUpdates,
             ["*.githubusercontent.com"]),   // github.com/.../releases/download/... answers with a redirect to GitHub's file servers
         new("Steam", ["api.steampowered.com"],
-            "Valve's list of regions (no key) at the start and every hour while regions are off; bans and profiles with your Steam Web API key.", _ => true),
+            "Valve's list of regions (no key) at the start and every hour while regions are off; bans and profiles with your Steam Web API key; Steam's state and CS2 matchmaking when you run the Network test.", _ => true),
         new("Steam", ["steamcommunity.com", "avatars.steamstatic.com", "avatars.akamai.steamstatic.com", "avatars.cloudflare.steamstatic.com", "avatars.fastly.steamstatic.com"],
             "Profiles, pictures and bans of your Steam accounts, and the Steam profile of a player you flag or follow on Servers.", s => s.Accounts || s.Profiles || s.Following,
             ["*.steamstatic.com", "steamcdn-a.akamaihd.net"]),   // a picture's link comes from the profile (SteamProfiles.AvatarUrl accepts these)

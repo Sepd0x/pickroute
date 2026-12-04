@@ -119,6 +119,167 @@ static class PaginasModulosTests
 
         Achievements(check, xaml, design);
         Idle(check, xaml, design);
+        NetworkTestPage(check, xaml, design);
+    }
+
+    // A página Network test (src/Views/MainWindow.NetworkTest.cs, src/Core/Network/NetworkTest.cs): o veredicto primeiro, o que fazer,
+    // as provas, o histórico (os últimos 20, sem IPs), telemóvel contra casa e Steam; o Run diagnosis da Connection
+    static void NetworkTestPage(Action<string, bool, string> check, string xaml, string design)
+    {
+        // ---------------- o registo e a navegação
+        var nt = PageRegistry.Find("NetworkTest");
+        check("Network test: no grupo Network, ordem 3 (depois de Regions), com o seu módulo e ícone", nt != null && nt.Group == NavGroup.Network && nt.Order == 3
+            && nt.Name == "Network test" && nt.Module == "pickroute.network-test" && nt.Glyph == ((char)0xEC4A).ToString() && nt.AutomationId == "NavNetworkTest" && nt.Translated, "");
+        check("Network test: aparece sempre, também com Connection and Servers desligado (nomes, relays e Steam não precisam do telemóvel)",
+            MainWindow.PartOfPage("NetworkTest") == null && MainWindow.NavShown(Parts.All.With(AppPart.Phone, false), "NetworkTest"), "");
+        var nav = Repo("src", "Views", "MainWindow.Nav.cs");
+        check("Network test: PageOf e ShowPage abrem-na", nav.Contains("\"NetworkTest\" => PageNetworkTest") && nav.Contains("RadioButton NavNetworkTest => NavOf(\"NetworkTest\");")
+            && Repo("src", "Views", "MainWindow.Window.cs").Contains("if (id == \"NetworkTest\") ShowNetworkTest();"), "");
+        int At(string s) => xaml.IndexOf(s, StringComparison.Ordinal);
+        check("Network test: o XAML fica entre Idle e Log", At("x:Name=\"PageIdle\"") < At("x:Name=\"PageNetworkTest\"") && At("x:Name=\"PageNetworkTest\"") < At("x:Name=\"PageLog\""), "");
+        check("Network test: Page settings abre Steam (a chave do matchmaking) e Mobile data", MainWindow.PageSettingsGroups.TryGetValue("networktest", out var g)
+            && g.SequenceEqual(new[] { "Steam", "Mobile data" }) && xaml.Contains("Tag=\"networktest\" Content=\"Page settings\""), "");
+
+        // ---------------- a página (as medidas da imagem aprovada)
+        var page = xaml.Substring(At("x:Name=\"PageNetworkTest\""), At("x:Name=\"PageLog\"") - At("x:Name=\"PageNetworkTest\""));
+        check("Network test: moldura 24,16,24,18; Copy result e Run again (a azul) à direita, só depois de correr",
+            page.Contains("<ScrollViewer x:Name=\"NtScroll\" Padding=\"24,16,24,18\"") && Regex.IsMatch(page, @"x:Name=""NtHeadRight""[^>]*Visibility=""Collapsed""")
+            && Regex.IsMatch(page, @"x:Name=""NtRunBtn"" Style=""\{StaticResource PrimaryFill\}"" Content=""Run again""") && page.Contains("Content=\"Copy result\""), "");
+        check("Network test: o veredicto é como o estado da Connection (marca, 18 Display SemiBold, a linha 12.5 Muted, a linha por baixo)",
+            page.Contains("<local:StatusMark x:Name=\"NtVerdictMark\"") && page.Contains("<TextBlock x:Name=\"NtVerdictTitle\" FontFamily=\"{StaticResource DisplayFont}\" FontSize=\"18\" FontWeight=\"SemiBold\"")
+            && page.Contains("<TextBlock x:Name=\"NtVerdictLine\" Margin=\"0,3,0,0\" FontSize=\"12.5\" Foreground=\"{StaticResource Muted}\""), "");
+        check("Network test: duas colunas, 400 à direita e 44 entre elas, com as zonas da imagem por ordem",
+            Regex.IsMatch(page, @"<ColumnDefinition Width=""\*""/>\s*<ColumnDefinition Width=""44""/>\s*<ColumnDefinition Width=""400""/>")
+            && Regex.IsMatch(page, @"Text=""What to do""[\s\S]*Text=""Evidence""[\s\S]*Text=""Earlier runs""[\s\S]*Text=""Phone against home""[\s\S]*Text=""Steam"" Style=""\{StaticResource ZoneTitle\}"""), "");
+        check("Network test: Test under load é uma pílula e Phone | Home têm 90 cada", Regex.IsMatch(page, @"x:Name=""NtLoadBtn""[^>]*Style=""\{StaticResource Pill\}"" Content=""Test under load""")
+            && Regex.IsMatch(page, @"<ColumnDefinition Width=""\*""/>\s*<ColumnDefinition Width=""90""/>\s*<ColumnDefinition Width=""90""/>"), "");
+        check("Network test: o vazio usa as peças comuns, com Run diagnosis, What it checks e Under load",
+            Regex.IsMatch(page, @"x:Name=""NtEmpty"" Style=""\{StaticResource EmptyCentre\}""") && page.Contains("Text=\"Not run yet.\"") && page.Contains("Content=\"Run diagnosis\"")
+            && page.Contains("Content=\"What it checks\"") && page.Contains("Text=\"Under load\"") && page.Contains("Style=\"{StaticResource EmptyOpt}\""), "");
+        check("Network test: o ? de cada linha tem nome para o leitor de ecrã", page.Contains("AutomationProperties.Name=\"What this means\""), "");
+        check("Network test: as capturas pedem a página nos seus estados", Repo("tools", "shots.mjs").Contains("'network-test': 'network-test'")
+            && Repo("tools", "shots.mjs").Contains("network-test-vazio | network-test-erro"), "");
+        check("Network test: o DESIGN.md tem a página (Page by page e a tabela)", design.Contains("- **Network test:**") && design.Contains("| Network test | `PageNetworkTest` | two columns |"), "");
+
+        // ---------------- Connection > Checks > Run diagnosis (só este elemento na Connection)
+        var net = xaml.Substring(At("x:Name=\"PageNet\""), At("x:Name=\"PageServers\"") - At("x:Name=\"PageNet\""));
+        check("Run diagnosis: na Connection, no cabeçalho do Checks ao lado do Show all, uma palavra (LinkBtn) que abre o Network test",
+            Regex.IsMatch(net, @"<Button x:Name=""RunDiagnosisBtn"" Style=""\{StaticResource LinkBtn\}"" Content=""Run diagnosis"" Click=""RunDiagnosis_Click""")
+            && Regex.IsMatch(net, @"x:Name=""RunDiagnosisBtn""[\s\S]{0,300}x:Name=""ChecksToggle""")
+            && Repo("src", "Views", "MainWindow.NetworkTest.cs").Contains("if (NavNetworkTest is { } nav) nav.IsChecked = true;"), "");
+
+        // ---------------- o veredicto
+        DiagItem I(string key, DiagLevel l, string detail = "", string fix = "") => new(key, key, l, detail, fix);
+        var ok = new[] { I("phone", DiagLevel.Ok), I("firewall", DiagLevel.Ok) };
+        check("Veredicto: nada a corrigir é Good; a corrigir ou a ver é Playable with issues",
+            NetworkTest.VerdictOf(ok, false, SteamVerdict.AllGood) == NetVerdict.Good
+            && NetworkTest.VerdictOf(ok.Append(I("relays", DiagLevel.Warn)), false, SteamVerdict.AllGood) == NetVerdict.Issues
+            && NetworkTest.VerdictOf(ok.Append(I("firewall", DiagLevel.Bad)), false, SteamVerdict.AllGood) == NetVerdict.Issues, "");
+        check("Veredicto: Broken quando nada responde, a Steam ou o CS2 caíram na Valve, ou os nomes da Steam não resolvem",
+            NetworkTest.VerdictOf(ok, true, SteamVerdict.YourInternet) == NetVerdict.Broken && NetworkTest.VerdictOf(ok, false, SteamVerdict.SteamDown) == NetVerdict.Broken
+            && NetworkTest.VerdictOf(ok, false, SteamVerdict.Cs2Down) == NetVerdict.Broken && NetworkTest.VerdictOf(ok.Append(I("dns", DiagLevel.Bad)), false, SteamVerdict.AllGood) == NetVerdict.Broken
+            && NetworkTest.VerdictOf(ok, false, SteamVerdict.Cs2Slow) == NetVerdict.Good, "");
+        var none = new[] { new DnsProbe("a", false, 3000, false) };
+        check("Veredicto: nada responde só sem nomes, sem relays e sem a Steam", NetworkTest.NoInternet(none, new Dictionary<string, int> { ["fra"] = -1 }, SteamWebProbe.NoAnswer)
+            && !NetworkTest.NoInternet(none, new Dictionary<string, int> { ["fra"] = 41 }, SteamWebProbe.NoAnswer)
+            && !NetworkTest.NoInternet(new[] { new DnsProbe("a", true, 20, false) }, null, SteamWebProbe.NoAnswer)
+            && !NetworkTest.NoInternet(none, null, new SteamWebProbe(true, true, 200, 80)), "");
+        var t0 = new DateTime(2026, 11, 6, 16, 42, 0, DateTimeKind.Local);
+        NetRun Run(bool noNet, SteamVerdict s, string via, int? relayMs, params DiagItem[] items) =>
+            NetworkTest.RunOf(items, noNet, s, ServiceLevel.Unknown, true, 0, via, true, t0.ToUniversalTime(), 3, 180, relayMs);
+        var issues = Run(false, SteamVerdict.AllGood, "usb", 96, I("relays", DiagLevel.Bad, "The closest allowed region is 96 ms away."), I("dns", DiagLevel.Warn, "Steam's names resolve slowly (180 ms)."), I("phone", DiagLevel.Ok));
+        var broken = Run(true, SteamVerdict.YourInternet, "usb", null, I("data", DiagLevel.Bad), I("dns", DiagLevel.Bad), I("steamstatus", DiagLevel.Bad), I("firewall", DiagLevel.Ok));
+        check("Veredicto: o título diz porquê quando é uma coisa", NetworkTest.Title(issues) == "Playable with issues" && NetworkTest.Title(broken) == "Broken: nothing on the internet answers"
+            && NetworkTest.Title(Run(false, SteamVerdict.SteamDown, "usb", null, I("phone", DiagLevel.Ok))) == "Broken: Steam is down at Valve", NetworkTest.Title(broken));
+        check("Veredicto: a linha diz sempre a ligação testada", NetworkTest.Line(issues, null).StartsWith("Phone, USB cable: the closest region you allow is far, so matches start at 96 ms.")
+            && NetworkTest.Line(issues, null).EndsWith(" Fix 1 first.") && NetworkTest.Line(broken, null) == "Phone, USB cable: its mobile data is off, so CS2 and Steam can't connect."
+            && NetworkTest.Line(Run(false, SteamVerdict.AllGood, "home", null, I("dns", DiagLevel.Ok)), null) == "Home network: nothing wrong found.", NetworkTest.Line(issues, null));
+        check("Veredicto: as contas e o resumo da linha do título", NetworkTest.Counts(issues) == "3 checks · 1 to fix · 1 to watch" && NetworkTest.Counts(broken) == "4 checks · 3 to fix"
+            && string.Join(" · ", NetworkTest.SummaryParts(issues, t0)) == "Last run 16:42 · 3 s · USB cable · protected"
+            && string.Join(" · ", NetworkTest.SummaryParts(broken, t0)) == "Last run 16:42 · 3 s · no connection" && NetworkTest.SummaryParts(null, t0).Single() == "Not run yet", "");
+        var before = Run(false, SteamVerdict.AllGood, "usb", 40, I("relays", DiagLevel.Skipped), I("dns", DiagLevel.Ok), I("phone", DiagLevel.Ok));
+        before.Utc = t0.AddMinutes(-37).ToUniversalTime();
+        check("Veredicto: o que mudou desde a vez anterior", NetworkTest.Changed(issues, before, t0) == "changed since 16:05: DNS slower"
+            && NetworkTest.Changed(broken, issues, t0) == "changed since 16:42: phone offline" && NetworkTest.Changed(before, before, t0) == "same as 16:05"
+            && NetworkTest.Changed(issues, null, t0) == "", NetworkTest.Changed(issues, before, t0));
+        check("Veredicto: as horas de hoje, de ontem e de antes", NetworkTest.When(t0, t0) == "16:42" && NetworkTest.When(t0.AddDays(-1).AddHours(4.5), t0) == "Yesterday 21:12"
+            && NetworkTest.When(t0.AddDays(-3), t0).EndsWith(" 16:42"), "");
+
+        // ---------------- o que fazer, as provas, os anteriores
+        var todo = NetworkTest.TodoOf(issues, new[] { I("relays", DiagLevel.Bad, "The closest allowed region is 96 ms away; Frankfurt answers in 41 ms.", "Allow a closer region on the Regions page."),
+            I("dns", DiagLevel.Warn, "Steam's names resolve slowly (180 ms).", "Restart the router."), I("phone", DiagLevel.Ok) });
+        check("O que fazer: a região longe abre Regions, o resto diz o que se achou e o que fazer, com o ?", todo.Count == 2
+            && todo[0] == new NetworkTest.Todo("Allow a closer region", "The closest allowed region is 96 ms away; Frankfurt answers in 41 ms.", "regions")
+            && todo[1] == new NetworkTest.Todo("Steam's names resolve slowly (180 ms)", "Restart the router.", null) && MainWindow.NtGoText("regions", false) == ("Open Regions", false), "");
+        var off = NetworkTest.TodoOf(broken, null);
+        check("O que fazer: sem nada a responder, os dados móveis com Phone setup a azul e Run it again no fim, sem repetir a Steam",
+            off.Count == 3 && off[0].What == "Turn on mobile data on the phone" && off[0].Go == "phone" && MainWindow.NtGoText("phone", true) == ("Phone setup", true)
+            && MainWindow.NtGoText("phone", false) == ("Phone setup", false) && off[1].What == "Names (DNS)" && off[2] == new NetworkTest.Todo("Run it again", "When the connection is back, to see the rest.", null, false), string.Join(" | ", off));
+        check("Provas: o que está bem numa linha, com o telemóvel e as quedas", NetworkTest.Evidence(issues, "Pixel 8 · o2 · 5G") == "Fine: phone ready (Pixel 8 · o2 · 5G), protected, no drops in 30 min."
+            && NetworkTest.Evidence(Run(false, SteamVerdict.Unknown, "usb", null, I("dns", DiagLevel.Bad)), null) == "", NetworkTest.Evidence(issues, "Pixel 8 · o2 · 5G"));
+        check("Anteriores: o porquê em duas palavras, sem nada a responder 'no connection'", NetworkTest.Reason(issues) == "region far, DNS slow" && NetworkTest.Reason(broken) == "no connection"
+            && NetworkTest.Reason(before) == "", NetworkTest.Reason(issues));
+        check("A região mais perto desligada entra no que se achou", NetworkTest.CloserHint("The closest allowed region is 96 ms away.", "Frankfurt", 41, 96) == "The closest allowed region is 96 ms away; Frankfurt answers in 41 ms."
+            && NetworkTest.CloserHint("x.", "Frankfurt", 120, 96) == "x." && NetworkTest.CloserHint("x.", null, 10, 96) == "x.", "");
+
+        // ---------------- telemóvel contra casa e Steam
+        var phone = new NetLoad { Utc = t0.AddMinutes(-12).ToUniversalTime(), Via = "phone", Grade = BloatGrade.B, IdleMs = 39, DownMs = 45, UpMs = 31, Mb = 14, Protected = true };
+        var home = new NetLoad { Utc = t0.AddDays(-1).AddHours(4.5).ToUniversalTime(), Via = "home", Grade = BloatGrade.D, IdleMs = 18, DownMs = 250, UpMs = 120, Protected = false };
+        check("Contra casa: quem segura melhor o ping, quando foi testado e quanto usa", NetworkTest.Better(phone, home) == "phone" && NetworkTest.Better(phone, null) == null
+            && NetworkTest.LoadNote(phone, home, t0) == "The phone holds the ping better under load. Phone tested 16:30 (14 MB); home yesterday 21:12, with protection off. A test uses up to 16 MB."
+            && NetworkTest.Ms(45, true) == "+45 ms" && NetworkTest.Ms(null, false) == "—" && NetworkTest.Grade(phone) == "B" && NetworkTest.LoadMb == 16, NetworkTest.LoadNote(phone, home, t0));
+        var slow = Run(false, SteamVerdict.Cs2Slow, "usb", null, I("steamstatus", DiagLevel.Ok));
+        slow.Matchmaking = ServiceLevel.Slow;
+        var rows = NetworkTest.SteamRows(slow);
+        check("Steam: a Steam, o matchmaking (só com chave e resposta) e as quedas neste PC", rows.Count == 3 && rows[0] == new NetworkTest.SteamRow("Steam", "good", "Fine")
+            && rows[1] == new NetworkTest.SteamRow("CS2 matchmaking", "warn", "Slow at Valve right now") && rows[2] == new NetworkTest.SteamRow("Steam on this PC", "good", "No drops in 30 min")
+            && NetworkTest.SteamNote(slow, t0) == "Slow at Valve: a new IP won't help. Checked 16:42.", NetworkTest.SteamNote(slow, t0));
+        broken.Drops = 3;
+        var brows = NetworkTest.SteamRows(broken);
+        check("Steam: sem resposta não se sabe, e as quedas avisam", brows.Count == 2 && brows[0] == new NetworkTest.SteamRow("Steam", "none", "Couldn't tell: Steam didn't answer.")
+            && brows[1].Text == "Dropped 3 times in 30 min" && NetworkTest.SteamNote(broken, t0) == "Checked 16:42.", "");
+
+        // ---------------- o histórico: 20, sem IPs nem nomes de rede, apagado pelo Remove everything e pelo --restore
+        var h = new NetworkHistory();
+        for (var i = 0; i < 25; i++) h.Add(Run(false, SteamVerdict.AllGood, "usb", i, I("phone", DiagLevel.Ok)));
+        check("Histórico: só os últimos 20, o mais novo primeiro", h.Runs.Count == NetworkHistory.Max && NetworkHistory.Max == 20 && h.Runs[0].RelayMs == 24 && h.Runs[^1].RelayMs == 5, "");
+        var dir = Path.Combine(Path.GetTempPath(), "pickroute-nt-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var file = Path.Combine(dir, NetworkHistory.FileName);
+            var leak = new NetworkHistory();
+            leak.Add(NetworkTest.RunOf(new[] { I("diff", DiagLevel.Bad, "Phone IP 198.51.100.23 is your home IP 203.0.113.9 on HomeNet-5G.", "Turn off the phone's Wi-Fi."),
+                new DiagItem("odd-key 192.0.2.7", "Wi-Fi HomeNet-5G", DiagLevel.Warn, "192.0.2.7", "") }, false, SteamVerdict.AllGood, ServiceLevel.Unknown, true, 0, "192.0.2.7", true, DateTime.UtcNow, 3, 20, 40));
+            leak.AddLoad(NetLoad.From(new BloatResult("phone", RegionQuality.From(new[] { 40, 41 }), null, null, "no-answer"), DateTime.UtcNow, true));
+            leak.Save(file);
+            var text = File.ReadAllText(file);
+            check("Histórico: um IP de documentação ou o nome da rede postos na entrada não chegam ao ficheiro", text.Contains("\"Runs\"") && !text.Contains("198.51.100.23")
+                && !text.Contains("203.0.113.9") && !text.Contains("192.0.2.7") && !text.Contains("HomeNet") && text.Contains("\"check\"") && text.Contains("\"none\""), text.Length.ToString());
+            check("Histórico: volta a ler-se", NetworkHistory.Load(file).Runs.Single().Lines.Select(l => l.Key).SequenceEqual(new[] { "diff", "check" }), "");
+            leak.Save(file);   // a segunda gravação deixa o .prev
+            check("Histórico: Forget apaga o ficheiro e as cópias", File.Exists(file + ".prev") && NetworkHistory.Forget(file) && !File.Exists(file) && !File.Exists(file + ".prev"), "");
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+        var uninstall = Repo("src", "Core", "Uninstall.cs");
+        check("Histórico: o Remove everything apaga-o nas duas escolhas, antes de a rede decidir se a app fica",
+            Regex.IsMatch(uninstall, @"Adb\.StopServer\(\);[\s\S]{0,200}NetworkHistory\.Forget\(Paths\.File\(NetworkHistory\.FileName\)\);[\s\S]{0,600}if \(KeepsApp\(network\)\)"), "");
+        var app = Repo("src", "App.xaml.cs");
+        var restore = app[app.IndexOf("void RestoreAndExit()", StringComparison.Ordinal)..app.IndexOf("void UninstallAndExit()", StringComparison.Ordinal)];
+        check("Histórico: o --restore apaga-o também", restore.Contains("NetworkHistory.Forget(Paths.File(NetworkHistory.FileName));"), "");
+
+        // ---------------- telemetria e contactos
+        var code = Repo("src", "Views", "MainWindow.NetworkTest.cs");
+        check("Network test: conta o diagnóstico, a Steam e a carga com os contadores que já existiam", code.Contains("Telemetry.CountDiagnosis(ordered);")
+            && code.Contains("Telemetry.CountSteamStatus(steam);") && code.Contains("Telemetry.CountBufferbloat(via == \"phone\", r);"), "");
+        check("Network test: o teste com carga e a Steam estão em What the app contacts", Contacts.All.Any(c => c.Hosts.Contains("stats.cs2ipchanger.workers.dev") && c.What.StartsWith("The test under load", StringComparison.Ordinal))
+            && Contacts.All.Any(c => c.Hosts.Contains("api.steampowered.com") && c.What.Contains("Network test")), "");
+        check("Network test: os textos estão nas 4 línguas", new[] { "pt-BR", "es", "ru", "tr" }.All(l =>
+        {
+            var tr = Loc.Load(l);
+            return new[] { "Network test", "Playable with issues", "Broken: nothing on the internet answers", "Phone against home", "Test under load", "Run diagnosis", "Earlier runs", MainWindow.WhatItChecks }
+                .All(k => tr.TryGetValue(k, out var v) && v.Length > 0);
+        }), "");
     }
 
     // A página Idle (src/Views/MainWindow.Idle.cs): três zonas, cada jogo numa só; vazio com a Steam fechada; erro do auxiliar

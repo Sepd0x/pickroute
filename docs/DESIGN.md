@@ -363,7 +363,7 @@ there.
   route This PC > phone > Servers (each with one or two short lines: the home IP hidden, the phone and its carrier, what
   the servers see), the row of buttons with Turn off protection as a red word at its right end, then What goes through the
   phone (the four modes, the one picked in `Field` with an `AccentLine` outline). Right: Checks (only the rows that need
-  you, unless Show all), Phone (its buttons on the title's line), Previous IPs, How it works (it folds).
+  you, unless Show all, with Run diagnosis before it: it opens Network test), Phone (its buttons on the title's line), Previous IPs, How it works (it folds).
 - **Servers:** the paste box with Default port, Add, Paste, Import and Where to find IPs? on one line; the bar with the
   search, Refresh every 30 s, Refresh all, Copy IPs and Remove; the follow and slot bars when they show (`Field`, rounded 8,
   an `AccentLine` outline); the table Server (up to 560), Map 116, Players 140, Ping 78, Route 112, Join 80 (46 px rows, Protected
@@ -384,6 +384,25 @@ there.
   tooltip; the test's average is the row's ping; the dial puts a 4 px dot of the same colour in the 8 px gap between the ping and the
   city (a 1.2 px `Faint` ring for no answer); the source line says "tested 2 min ago (ICMP, not the game's ping)". The notification area
   menu has CS2's regions too (the title line, the quick picks, the saved presets, Allow all), the same words as the page.
+- **Network test:** in the Network group after Regions, always there (names, relays and Steam don't need the phone). The
+  title's line says the last run ("Last run 16:42 · 3 s · USB cable · protected"; "no connection" when nothing answered), Copy
+  result (a `LinkBtn` in `Text`, no IPs in what it copies) and Run again on its right, the page's one filled button, a `Pill`
+  when Phone setup is the way out. The answer first, as Connection's state: its mark, an 18 px Display title in the state's
+  colour (Good `Good`, Playable with issues `Warn`, Broken `Bad`; Broken says why when it is one thing: "Broken: nothing on
+  the internet answers"), one 12.5 px `Muted` line that always starts with the connection tested ("Phone, USB cable: …") and,
+  on the right in 12 px `Faint`, the counts ("7 checks · 1 to fix · 1 to watch") over what changed since the run before
+  ("changed since 16:05: DNS slower"), a `Line` under it. Then two columns, 400 px on the right, 44 between. Left: What to do
+  (numbered in a 20 px `LineStrong` ring, each line with where it goes: Open Regions, Phone setup; or a ? that says it again;
+  with nothing answering, Run it again last), Evidence (what is fine in one 12.5 px `Muted` line with a `Good` mark; Show
+  all N opens every line, with its mark, name and what it found), Earlier runs (time 118 in 12 px mono `Faint` | mark |
+  the answer and why in `Muted`; the last 20, kept in `network-tests.json` without IPs or network names, gone with Remove
+  everything and `--restore`; Open Log). Right: Phone against home (Phone | Home, 90 px each: Ping at rest, Downloading,
+  Uploading, Grade, 31 px rows; the numbers 12 px mono `Info`, the grade 13 px mono SemiBold, A `Good`, B and C `Warn`, D
+  and F `Bad`; a 12 px `Faint` note under it; Test under load runs only when pressed, up to 16 MB on each connection;
+  with nothing answering the table goes for "Not tested: no connection." in `Bad` and the phone's last grade) and Steam
+  (150 | what it says, with its mark: Steam, CS2 matchmaking with a Steam Web API key, Steam on this PC; the note says when
+  a new IP won't help and when it was checked). Empty: "Not run yet." with Run diagnosis and What it checks, and Under load
+  in the list of ways in. Connection's Checks has Run diagnosis next to Show all, which opens this page.
 - **Accounts:** the title's line counts and says the account in use; On login (Open CS2, Start Steam minimized, Offline
   mode) and Add on its right (its arrow holds Next account and Steps of Next account…); the bar
   with the search, the filters, the cards or rows switch, Most recent, Refresh and Show hidden (its place kept, as wide as
@@ -507,6 +526,7 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Connection | `PageNet` | two columns | `24,16,24,18` | | What goes through the phone | Checks, Phone, Previous IPs, How it works |
 | Servers | `PageServers` | list | `24,16,24,18` | `ServerList` | | |
 | Regions | `PageRegions` | list | `24,16,24,0` | `RegionList` | | |
+| Network test | `PageNetworkTest` | two columns | `24,16,24,18` | | | |
 | Accounts | `PageAccounts` | list | `24,16,24,0` | `AccountsPanel` | | |
 | Configs | `PageConfigs` | list | `24,16,24,18` | `CfgAccountsList` | Backups and snapshots, Snapshots | |
 | Crosshairs | `PageCrosshairs` | list | `24,16,24,18` | `XhList` | | |

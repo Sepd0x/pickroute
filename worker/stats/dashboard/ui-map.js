@@ -25,6 +25,7 @@ const UI = {
         { id: 'PhoneHelp', label: 'Phone setup', r: [1119,207,96,28] },
         { id: 'ClearHistory', label: 'Clear history', r: [1141,354,82,28] },
         { id: 'ChecksToggle', label: 'Show all (Checks)', r: [1163,123,60,28] },
+        { id: 'RunDiagnosis', label: 'Run diagnosis (Checks)', r: [1073,123,90,28], note: '4 dez.: abre a página Network test' },
         { id: 'AdbInstall', label: 'Install phone tool (ADB)' },
         { id: 'WifiOff', label: 'Turn off phone Wi-Fi' },
         { id: 'TurnOn', label: 'Turn on protection', note: 'beta.10: só com a proteção desligada (a captura é com ela ligada)' },

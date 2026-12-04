@@ -237,6 +237,7 @@ public partial class MainWindow
         ["servers"] = ["Player flags", "Open with CS2", "Steam"],
         ["accounts"] = ["Next account", "Hotkeys and sounds", "Steam", "Privacy"],
         ["configs"] = ["Steam", "Open with CS2"],
+        ["networktest"] = ["Steam", "Mobile data"],
         ["crosshairs"] = ["Steam", "Open with CS2"],
         ["idle"] = ["Steam", "Pages"],
         ["achievements"] = ["Steam", "Pages"],
@@ -245,7 +246,7 @@ public partial class MainWindow
 
     static readonly Dictionary<string, string> PageTitles = new()
     {
-        ["net"] = "Connection", ["servers"] = "Servers", ["accounts"] = "Accounts", ["configs"] = "Configs", ["crosshairs"] = "Crosshairs", ["idle"] = "Idle", ["achievements"] = "Achievements", ["profiles"] = "Profiles",
+        ["net"] = "Connection", ["servers"] = "Servers", ["networktest"] = "Network test", ["accounts"] = "Accounts", ["configs"] = "Configs", ["crosshairs"] = "Crosshairs", ["idle"] = "Idle", ["achievements"] = "Achievements", ["profiles"] = "Profiles",
     };
 
     void PageSettingsLink_Click(object sender, RoutedEventArgs e)

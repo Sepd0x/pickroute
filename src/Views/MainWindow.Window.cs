@@ -43,6 +43,7 @@ public partial class MainWindow
         if (id == "Configs") ShowConfigs();
         if (id == "Crosshairs") ShowCrosshairs();
         if (id == "Idle") ShowIdlePage();
+        if (id == "NetworkTest") ShowNetworkTest();
         if (id == "Achievements") ShowAchievementsPage();
         if (id == "Settings") ShowLaunchOptions();
         if (id == "Regions") ShowRegionsPitch();
