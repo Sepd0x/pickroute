@@ -5858,6 +5858,12 @@
                                                 <TextBlock Text="The same look on several Steam accounts." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
+                                        <CheckBox x:Name="PartSteamGamesBox" Style="{StaticResource Switch}" Click="PartSwitch_Click" Tag="SteamGames">
+                                            <StackPanel>
+                                                <TextBlock Text="Show Idle and Achievements"/>
+                                                <TextBlock Text="Steam games idling for hours, and achievements unlocked or locked. Off from the start." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
                                         <Border Style="{StaticResource SetRow}">
                                             <DockPanel>
                                                 <ComboBox x:Name="SideModeBox" DockPanel.Dock="Right" Style="{StaticResource FieldCombo}" Width="200" Margin="24,1,0,0" VerticalAlignment="Top" SelectionChanged="SideModeBox_Changed">

@@ -164,8 +164,7 @@ public partial class MainWindow
         PartAccountsBox.IsChecked = p.Accounts;
         PartConfigsBox.IsChecked = p.Configs;
         PartProfilesBox.IsChecked = p.Profiles;
-        // Show Idle and Achievements (Settings > Pages), by name: the switch may not be in this build's Settings yet
-        if (FindName("PartSteamGamesBox") is System.Windows.Controls.CheckBox games) games.IsChecked = p.SteamGames;
+        PartSteamGamesBox.IsChecked = p.SteamGames;
         if (IsLoaded) UpdateQuickInfo();
     }
 

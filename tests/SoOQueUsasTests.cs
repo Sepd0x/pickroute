@@ -261,9 +261,8 @@ static class SoOQueUsasTests
             privacy > 0 && pages > privacy && app > pages && xaml.Contains("Click=\"SetNav_Click\" Content=\"Pages\"/>\n                                <RadioButton Style=\"{StaticResource SetNavItem}\" Click=\"SetNav_Click\" Content=\"App\"/>"), "");
         var group = pages < 0 ? "" : xaml[pages..app];
         var tags = System.Text.RegularExpressions.Regex.Matches(group, "Click=\"PartSwitch_Click\" Tag=\"(\\w+)\"").Select(m => m.Groups[1].Value).ToList();
-        // Show Idle and Achievements (Tag="SteamGames") entra a seguir ao de Profiles
-        check("Partes na janela: um interruptor por parte, pela ordem da barra lateral", (tags.SequenceEqual(new[] { "Phone", "Accounts", "Configs", "Profiles" })
-            || tags.SequenceEqual(new[] { "Phone", "Accounts", "Configs", "Profiles", "SteamGames" }))
+        // Show Idle and Achievements (Tag="SteamGames") a seguir ao de Profiles
+        check("Partes na janela: um interruptor por parte, pela ordem da barra lateral", tags.SequenceEqual(new[] { "Phone", "Accounts", "Configs", "Profiles", "SteamGames" })
             && tags.All(t => Enum.TryParse<AppPart>(t, out _)) && group.Contains("Text=\"Connection and Servers\"")
             && group.Contains("Regions is always on. A page that is off leaves the sidebar and runs nothing in the background."), string.Join(",", tags));
         check("Partes na janela: as portas têm Choose what shows (palavra simples) e os vistos fechados por baixo",

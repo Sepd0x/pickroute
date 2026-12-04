@@ -293,8 +293,8 @@ there.
   checked yet, the latest version and when, a newer one, or why it failed), and a plain `Button` on the right. Greyed while
   Check for updates is off or a check runs. No colour of its own.
 - **Settings > Pages**: a group of its own between Privacy and App (so App keeps
-  its 7 things), with its row in the list. Four `Switch` rows in the sidebar's order, Connection and Servers, Accounts,
-  Configs, Profiles, each with one `OptSub` line, then a `SetRow` with one `OptSub` line: Regions is always on, and a page
+  its 7 things), with its row in the list. Five `Switch` rows in the sidebar's order, Connection and Servers, Accounts,
+  Configs, Profiles, Show Idle and Achievements (off from the start), each with one `OptSub` line, then a `SetRow` with one `OptSub` line: Regions is always on, and a page
   that is off leaves the sidebar and runs nothing in the background. Connection and Servers stays on while protection is on
   (a toast says to turn protection off first). No colour of its own.
 - The route's colours (`Top1` to `Top3`) only on the window's top line and the toast's strip, the brand's mark. Gradients elsewhere looked cheap, so the sidebar's mark, the route on Connection (`RouteOn`, `RouteMid`) and the
@@ -532,7 +532,7 @@ programs) and the buttons are not named here.
 | Player flags | `AutoJoinBox` |
 | Steam | `ApiKeyPwd`, `ApiKeyBox`, `LaunchOptsBox` |
 | Privacy | `OptStreamer`, `AutoStreamerBox`, `StatsBox`, `StatsPreviewText`, `ContactsText` |
-| Pages | `PartPhoneBox`, `PartAccountsBox`, `PartConfigsBox`, `PartProfilesBox`, `SideModeBox` |
+| Pages | `PartPhoneBox`, `PartAccountsBox`, `PartConfigsBox`, `PartProfilesBox`, `PartSteamGamesBox`, `SideModeBox` |
 | App | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox`, `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox` |
 | Maintenance | `CheckNowBtn` |
 | Remove Pickroute | |

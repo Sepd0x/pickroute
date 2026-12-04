@@ -2923,5 +2923,7 @@
  "Starting…": "Başlatılıyor…",
  "Running": "Çalışıyor",
  "Didn't start": "Başlamadı",
- "Stopped": "Durdu"
+ "Stopped": "Durdu",
+ "Show Idle and Achievements": "Idle ve Başarımlar'ı göster",
+ "Steam games idling for hours, and achievements unlocked or locked. Off from the start.": "Saatlerce idle'da çalışan Steam oyunları ve açılan ya da kilitlenen başarımlar. Başlangıçta kapalı."
 }

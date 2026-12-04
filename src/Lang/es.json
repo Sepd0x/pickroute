@@ -2926,5 +2926,7 @@
  "Starting…": "Iniciando…",
  "Running": "En marcha",
  "Didn't start": "No se inició",
- "Stopped": "Detenido"
+ "Stopped": "Detenido",
+ "Show Idle and Achievements": "Mostrar Idle y Logros",
+ "Steam games idling for hours, and achievements unlocked or locked. Off from the start.": "Juegos de Steam en idle durante horas, y logros desbloqueados o bloqueados. Desactivado de inicio."
 }

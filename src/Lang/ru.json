@@ -2923,5 +2923,7 @@
  "Starting…": "Запуск…",
  "Running": "Запущена",
  "Didn't start": "Не запустилась",
- "Stopped": "Остановлена"
+ "Stopped": "Остановлена",
+ "Show Idle and Achievements": "Показывать Idle и «Достижения»",
+ "Steam games idling for hours, and achievements unlocked or locked. Off from the start.": "Игры Steam в idle часами и открытие или закрытие достижений. Изначально выключено."
 }
