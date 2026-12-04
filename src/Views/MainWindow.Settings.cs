@@ -47,7 +47,7 @@ public partial class MainWindow
             TestVersionsBox.IsChecked = _s.TestVersions;
             KeepOffBox.IsChecked = _s.KeepPcOffPhone;
             LockCs2Box.IsChecked = _s.LockCs2;
-            SteamEgressBox.IsChecked = _s.SteamOnEgress;
+            SteamEgressBox.IsChecked = SteamEgressConn.IsChecked = _s.SteamOnEgress;
             AutoModeBox.IsChecked = _s.AutoModeByQuality;
             ApplyDevSettings();
             CleanupBox.IsChecked = _s.CleanupOnExit;
@@ -88,6 +88,13 @@ public partial class MainWindow
         return (gb, gb > 0 ? gb.ToString("R", inv) : "0");
     }
 
+    /// <summary>Connection's Steam through the phone, under the modes: the same setting as Settings > Mobile data's switch.</summary>
+    void SteamEgressConn_Click(object sender, RoutedEventArgs e)
+    {
+        SteamEgressBox.IsChecked = SteamEgressConn.IsChecked == true;
+        SettingChanged(sender, e);
+    }
+
     void SettingChanged(object sender, RoutedEventArgs e)
     {
         if (_uiLock || !IsLoaded) return;
@@ -111,6 +118,7 @@ public partial class MainWindow
         var guardChanged = _s.LockCs2 != (LockCs2Box.IsChecked == true) || _s.SteamOnEgress != (SteamEgressBox.IsChecked == true);
         _s.LockCs2 = LockCs2Box.IsChecked == true;
         _s.SteamOnEgress = SteamEgressBox.IsChecked == true;
+        SteamEgressConn.IsChecked = _s.SteamOnEgress;
         ReadDevSettings();
         if (guardChanged) _ = SyncNow(force: true);
         _s.CleanupOnExit = CleanupBox.IsChecked == true;

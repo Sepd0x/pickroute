@@ -15,7 +15,7 @@ export { contract };
 import { IDAY_DDL } from './roll.js';
 import { latest } from './latest.js';
 import { ideasRoute, IDEAS_PATHS } from './ideas.js';
-import { loadDown, loadUp } from './load.js';
+import { loadDown, loadUp, loadRefused } from './load.js';
 import { crashReport } from './crash.js';
 
 const MAX_BODY = contract.limits.bodyBytes;
@@ -26,6 +26,9 @@ export const DAILY_ROWS = 40000;
 // leave nothing for the reports. Delete my stats has its own small budget outside the day's, so a flood can't stop it.
 export const LIVE_ROWS = 12000;
 export const FORGET_ROWS = 2000;
+// Of FORGET_ROWS, what IDs with nothing before today may use (budget row <day>:forget-new): a flood of made-up IDs created and
+// deleted the same day stops there, and the installs that were already here keep the rest for Delete my stats
+export const FORGET_NEW_ROWS = 500;
 // Reports from installs with nothing before today may use at most this much of the day. A flood of
 // made-up reports always comes with fresh IDs, so the installs that were already here keep the rest (10,000 rows) whatever happens.
 export const NEW_ROWS = 30000;
@@ -48,6 +51,8 @@ export const SITE_PAGES = ['', '/pt-br', '/es', '/ru', '/tr'].flatMap((l) => SIT
 const SITE_TABLE = 'CREATE TABLE IF NOT EXISTS site (day TEXT NOT NULL, page TEXT NOT NULL, ref TEXT NOT NULL, country TEXT NOT NULL, event TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, page, ref, country, event))';
 const HOSTNAME = /^(?=.{3,80}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const REF_TAG = /^ref:[a-z0-9-]{1,20}$/;   // ?ref=<name> on a link to the site
+// A referrer host kept as it is: its last label is letters (so no IP) and not one of the private or reserved endings
+const PUBLIC_HOST = /\.(?!(?:internal|local|lan|home|corp|localdomain|intranet|private|test|example|invalid|localhost|arpa)$)[a-z]{2,24}$/;
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|preview/i;
 // Same as schema.sql. wrangler deploy doesn't run the schema, so a database made before the budget existed gets the table here.
 const BUDGET_TABLE = 'CREATE TABLE IF NOT EXISTS budget (day TEXT PRIMARY KEY, rows INTEGER NOT NULL)';
@@ -61,19 +66,39 @@ export const BUDGET_TRIGGERS = [...['INSERT', 'UPDATE'].map((op) => `CREATE TRIG
 ...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_site_${op.toLowerCase()} BEFORE ${op} ON budget `
   + `WHEN NEW.day LIKE '%:site' AND NEW.rows > ${SITE_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
 ...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_new_${op.toLowerCase()} BEFORE ${op} ON budget `
-  + `WHEN NEW.day LIKE '%:new' AND NEW.rows > ${NEW_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`)];
+  + `WHEN NEW.day LIKE '%:new' AND NEW.rows > ${NEW_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
+...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_forgetnew_${op.toLowerCase()} BEFORE ${op} ON budget `
+  + `WHEN NEW.day LIKE '%:forget-new' AND NEW.rows > ${FORGET_NEW_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`)];
+
+/**
+ * The part of an IP one sender holds: an IPv4 address as it is, an IPv6 one cut to its /64. A home line or a server gets a whole
+ * /64 (2^64 addresses) and can send each request from a new one, so keying on the full IPv6 address limited nothing.
+ * An IPv4 written inside an IPv6 (::ffff:203.0.113.5) is that IPv4.
+ */
+export function ipKey(ip) {
+  const s = String(ip).trim().toLowerCase().replace(/%.*$/, '');
+  if (!s.includes(':')) return s;
+  const v4 = /(\d{1,3}(?:\.\d{1,3}){3})$/.exec(s);
+  if (v4) return v4[1];
+  const [left, right] = s.split('::');
+  const l = left ? left.split(':') : [];
+  const r = right === undefined ? [] : right ? right.split(':') : [];
+  const groups = right === undefined ? l : [...l, ...Array(Math.max(0, 8 - l.length - r.length)).fill('0'), ...r];
+  return groups.slice(0, 4).map((g) => (g || '0').replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
 
 /**
  * Requests per sender IP, through Cloudflare's Rate Limiting bindings (RL_APP for the app's routes,
- * RL_SITE for the website's, both in wrangler.jsonc). The key is a SHA-256 of the IP: the IP itself never leaves this request, is
- * never written and never logged. Without the binding (tests, an older deploy) or when it fails, the request goes on as before.
+ * RL_SITE for the website's, both in wrangler.jsonc). The key is a SHA-256 of the IP (an IPv6 one cut to its /64, see ipKey): the IP
+ * itself never leaves this request, is never written and never logged. Without the binding (tests, an older deploy) or when it
+ * fails, the request goes on as before.
  */
 export async function ipAllowed(request, limiter) {
   if (!limiter || typeof limiter.limit !== 'function') return true;
   const ip = request.headers.get('cf-connecting-ip');
   if (!ip) return true;
   try {
-    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cs2ipc-rl|' + ip)));
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cs2ipc-rl|' + ipKey(ip))));
     const key = Array.from(hash.slice(0, 16), (x) => x.toString(16).padStart(2, '0')).join('');
     const { success } = await limiter.limit({ key });
     return success !== false;
@@ -208,6 +233,7 @@ async function body(request) {
 /** The budget rows a kind of request uses, with their caps: a report the day's, the live signal also its share, Delete my stats its own. */
 function budgetKeys(day, kind) {
   if (kind === 'forget') return [[`${day}:forget`, FORGET_ROWS]];
+  if (kind === 'forget-new') return [[`${day}:forget`, FORGET_ROWS], [`${day}:forget-new`, FORGET_NEW_ROWS]];
   if (kind === 'site') return [[`${day}:site`, SITE_ROWS]];
   if (kind === 'live') return [[day, DAILY_ROWS], [`${day}:live`, LIVE_ROWS]];
   // The live signal of an ID with no live row yet, and the environment report (no ID at all), also spend the
@@ -328,7 +354,28 @@ async function forget(request, env) {
   if (liveRow) stmts.push(env.DB.prepare('DELETE FROM live WHERE id = ?').bind(b.id));
   // The copy of the install's days the dashboard keeps (roll.js), by its own index on the ID
   stmts.push(env.DB.prepare('DELETE FROM iday WHERE id = ?').bind(b.id));
-  return withinBudget(env, day, stmts, 60, 'forget');
+  // The real cost (the rows it deletes, index updates included) instead of the same 60 for all, so an ID with one live row of
+  // today costs a few rows; and an ID with nothing before today also spends the share of new IDs (FORGET_NEW_ROWS)
+  const cost = await forgetCost(env.DB, b.id, !!liveRow);
+  const before = await env.DB.prepare('SELECT 1 AS y FROM pings WHERE id = ? AND day < ? LIMIT 1').bind(b.id, day).first();
+  let idayBefore = null;
+  if (!before) try { idayBefore = await env.DB.prepare('SELECT 1 AS y FROM iday WHERE id = ? AND day < ? LIMIT 1').bind(b.id, day).first(); } catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; }
+  return withinBudget(env, day, stmts, cost, before || idayBefore ? 'forget' : 'forget-new');
+}
+
+/** What a Delete my stats writes: each row it deletes and its index entries (pings 3, counts 4, the others 2), at least 2. */
+async function forgetCost(db, id, live) {
+  const n = async (sql, ...args) => {
+    try { return (await db.prepare(sql).bind(...args).first())?.c || 0; } catch (e) { if (/no such table/i.test(String(e && e.message))) return 0; throw e; }
+  };
+  const days = 'SELECT DISTINCT day FROM pings WHERE id = ?';
+  const rows = 3 * await n('SELECT COUNT(*) AS c FROM pings WHERE id = ?', id)
+    + 2 * await n(`SELECT COUNT(*) AS c FROM clicks WHERE day IN (${days}) AND id = ?`, id, id)
+    + 4 * await n(`SELECT COUNT(*) AS c FROM counts WHERE day IN (${days}) AND id = ?`, id, id)
+    + 2 * await n(`SELECT COUNT(*) AS c FROM errors WHERE day IN (${days}) AND id = ?`, id, id)
+    + 2 * await n('SELECT COUNT(*) AS c FROM iday WHERE id = ?', id)
+    + (live ? 1 : 0);
+  return Math.max(2, rows);
 }
 
 /** The CORS headers for the website: only its origin, and answers vary with the Origin header. No credentials. */
@@ -362,6 +409,9 @@ async function siteHit(request, env) {
   if (ref === new URL(SITE_ORIGIN).hostname) ref = '';
   // A link that names where it was put (?ref=tiktok in a bio: TikTok's own browser sends no referrer) comes as "ref:tiktok"
   if (ref && !HOSTNAME.test(ref) && !REF_TAG.test(ref)) ref = 'other';
+  // An IP or a name with no public ending (an intranet's jira.corp.internal, a router's address) is the visitor's own network,
+  // not a site that sent them: never kept
+  if (HOSTNAME.test(ref) && !PUBLIC_HOST.test(ref)) ref = 'other';
   const cc = request.cf && typeof request.cf.country === 'string' && COUNTRY.test(request.cf.country) ? request.cf.country : '?';
   const day = new Date().toISOString().slice(0, 10);
   const stmt = env.DB.prepare('INSERT INTO site (day, page, ref, country, event, n) VALUES (?, ?, ?, ?, ?, 1) ON CONFLICT (day, page, ref, country, event) DO UPDATE SET n = n + 1')
@@ -392,6 +442,9 @@ export default {
     if (url.pathname === '/v1/load/down' || url.pathname === '/v1/load/up') {
       const down = url.pathname === '/v1/load/down';
       if (request.method !== (down ? 'GET' : 'POST')) return new Response(down ? 'GET only' : 'POST only', { status: 405, headers: { allow: down ? 'GET' : 'POST' } });
+      // Only the app: never a browser on another site, before the per-IP limit so those requests don't use it up
+      const refused = loadRefused(request, !down);
+      if (refused) return refused;
       if (!await ipAllowed(request, env.RL_LOAD)) return slowDown();
       return down ? loadDown(url) : loadUp(request);
     }

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import worker, { counterOk, contract } from '../src/index.js';
-import { LOAD_MAX } from '../src/load.js';
+import { LOAD_MAX, LOAD_HEADER } from '../src/load.js';
 import { fakeD1 } from './d1.mjs';
 
 test('Steam status, bufferbloat and diagnosis counters are closed families', () => {
@@ -25,7 +25,42 @@ test('every Checks row can be a diagnosis line', () => {
 
 // The bufferbloat test's load: GET /v1/load/down?bytes=N and POST /v1/load/up, nothing written anywhere
 const limiter = (ok) => ({ limit: async () => ({ success: ok }) });
-const load = (path, init = {}) => new Request(`https://stats.example/v1/load/${path}`, { headers: { 'cf-connecting-ip': '203.0.113.9' }, ...init });
+// As the app sends it (src/Core/Network/Bufferbloat.cs SpeedLoad): its own header, the upload as application/octet-stream, no Origin
+const appHeaders = { 'cf-connecting-ip': '203.0.113.9', [LOAD_HEADER]: '1', 'content-type': 'application/octet-stream' };
+const load = (path, init = {}) => new Request(`https://stats.example/v1/load/${path}`, { headers: appHeaders, ...init });
+
+test("load: a request from a browser (Origin or Sec-Fetch-*) or without the app's header is refused, the app's is not", async () => {
+  const DB = fakeD1();
+  const env = { DB, RL_LOAD: limiter(true) };
+  const asked = (path, headers, init = {}) => worker.fetch(new Request(`https://stats.example/v1/load/${path}`, { headers, ...init }), env);
+  const up = { method: 'POST', body: new Uint8Array(1000) };
+  // A page elsewhere: <img src=...>, fetch(url, { mode: 'no-cors' }) or a simple text/plain POST
+  const img = { 'cf-connecting-ip': '203.0.113.9', 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'no-cors', 'sec-fetch-dest': 'image', referer: 'https://elsewhere.example/' };
+  assert.equal((await asked('down?bytes=4000000', img)).status, 403);
+  assert.equal((await asked('down?bytes=1000', { ...appHeaders, origin: 'https://elsewhere.example' })).status, 403, 'Origin');
+  assert.equal((await asked('down?bytes=1000', { ...appHeaders, 'sec-fetch-site': 'cross-site' })).status, 403, 'Sec-Fetch-Site');
+  assert.equal((await asked('up', { ...appHeaders, origin: 'null', 'content-type': 'text/plain' }, up)).status, 403);
+  // No browser headers, but not the app either (a script or another speed test)
+  const { [LOAD_HEADER]: _, ...noMark } = appHeaders;
+  assert.equal((await asked('down?bytes=1000', noMark)).status, 403);
+  assert.equal((await asked('down?bytes=1000', { ...appHeaders, [LOAD_HEADER]: 'yes' })).status, 403);
+  assert.equal((await asked('up', noMark, up)).status, 403);
+  // The upload only as application/octet-stream, which a page can't send to another site without a preflight
+  for (const type of ['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data; boundary=x', ''])
+    assert.equal((await asked('up', { ...appHeaders, 'content-type': type }, up)).status, 415, type);
+  // The app's own requests
+  assert.equal((await asked('down?bytes=1000', appHeaders)).status, 200);
+  assert.equal((await asked('up', appHeaders, up)).status, 200);
+  assert.equal((await asked('up', { ...appHeaders, 'content-type': 'application/octet-stream; x=1' }, up)).status, 200);
+});
+
+test("load: the refused requests never reach the per-IP limit, so a page elsewhere can't use up the app's share", async () => {
+  let asked = 0;
+  const RL_LOAD = { limit: async () => { asked++; return { success: true }; } };
+  const r = await worker.fetch(new Request('https://stats.example/v1/load/down?bytes=1000', { headers: { 'cf-connecting-ip': '203.0.113.9', 'sec-fetch-site': 'cross-site' } }), { DB: fakeD1(), RL_LOAD });
+  assert.equal(r.status, 403);
+  assert.equal(asked, 0);
+});
 
 test('load down: exactly the bytes asked, not compressible, never cached nor transformed', async () => {
   const DB = fakeD1();

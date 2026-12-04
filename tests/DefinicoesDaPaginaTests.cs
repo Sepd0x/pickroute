@@ -9,7 +9,16 @@ static class DefinicoesDaPaginaTests
     public static void Run(Action<string, bool, string> check)
     {
         var xaml = Src("MainWindow.xaml");
-        check("Page settings: Regions não tem o link (não tem definições próprias)", !xaml.Contains("Tag=\"regions\" Content=\"Page settings\"") && !MainWindow.PageSettingsGroups.ContainsKey("regions"), "");
+        check("Page settings: Regions tem a roda como as outras páginas, mas não leva a grupos do Settings (não tem definições próprias)",
+            xaml.Contains("Tag=\"regions\" Content=\"Page settings\" Click=\"RegionsInfo_Click\"") && !MainWindow.PageSettingsGroups.ContainsKey("regions"), "");
+        var strip = System.Text.RegularExpressions.Regex.Match(xaml, "<Border x:Name=\"RegionsInfo\"[\\s\\S]*?</Border>").Value;
+        check("Page settings: a roda da Regions abre a faixa na página, fechada por defeito, com o que mexe nas regiões",
+            strip.Contains("Visibility=\"Collapsed\"") && strip.Contains("Blocks stay until Allow all") && strip.Contains("Needs Windows Firewall on")
+            && strip.Contains("Click=\"OpenFirewall_Click\"") && strip.Contains("Ping goes the way CS2 goes") && strip.Contains("Click=\"RegionsInfoMode_Click\"")
+            && strip.Contains("Click=\"RegionsInfo_Click\""), "");
+        check("Page settings: Esc fecha a faixa da Regions só quando está aberta e a Regions está à vista",
+            MainWindow.RegionsInfoEsc(true, true, System.Windows.Input.Key.Escape) && !MainWindow.RegionsInfoEsc(false, true, System.Windows.Input.Key.Escape)
+            && !MainWindow.RegionsInfoEsc(true, false, System.Windows.Input.Key.Escape) && !MainWindow.RegionsInfoEsc(true, true, System.Windows.Input.Key.Enter), "");
         check("Page settings: nenhuma página leva ao grupo Protection a não ser a Connection",
             MainWindow.PageSettingsGroups.Where(kv => kv.Key != "net").All(kv => !kv.Value.Contains("Protection")), "");
         check("Page settings: Servers leva às suas (Player flags, Open with CS2, Steam)", MainWindow.PageSettingsGroups["servers"].SequenceEqual(new[] { "Player flags", "Open with CS2", "Steam" }), "");

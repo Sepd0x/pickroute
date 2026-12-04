@@ -18,7 +18,7 @@ import { buildBrief, renderMd } from './brief.js';
 import { annotations } from './annotations.js';
 import { refreshTags, readChecks } from './latest.js';
 import { ideasApi } from './ideas-admin.js';
-import { listCrashes, crashesPage } from './crash.js';
+import { listCrashes, listCrashSeen, crashesPage } from './crash.js';
 import { impact } from './impact.js';
 
 export { compareVersions };
@@ -115,7 +115,8 @@ export default {
       try {
         const b0 = await cachedBrief(env, { now: now0, dev: q.get('dev') === '1', date });
         // ?definitions=0: the same brief without the 6 KB of definitions (the agent keeps them from one full call)
-        const b = q.get('definitions') === '0' ? { ...b0, definitions: {}, definitions_omitted: true } : b0;
+        // (the warning about text from outside stays: notice, and untrusted_text in the definitions)
+        const b = q.get('definitions') === '0' ? { ...b0, definitions: { untrusted_text: b0.definitions.untrusted_text }, definitions_omitted: true } : b0;
         // Signed-in data, so not kept by the browser either (SAFE says no-store, like the rest of the API)
         const head = { ...SAFE };
         if (fmt === 'md') return new Response(request.method === 'HEAD' ? null : renderMd(b), { headers: { 'content-type': 'text/markdown; charset=utf-8', ...head } });
@@ -140,8 +141,9 @@ export default {
     if (url.pathname === '/crashes' || url.pathname === '/api/crashes') {
       try {
         const rows = await listCrashes(env.DB, { limit: 100 });
-        if (url.pathname === '/api/crashes') return json({ reports: rows });
-        return new Response(request.method === 'HEAD' ? null : crashesPage(rows, now0), {
+        const seen = await listCrashSeen(env.DB, { now: now0 });
+        if (url.pathname === '/api/crashes') return json({ reports: rows, seen });
+        return new Response(request.method === 'HEAD' ? null : crashesPage(rows, now0, seen), {
           headers: {
             'content-type': 'text/html; charset=utf-8',
             'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",

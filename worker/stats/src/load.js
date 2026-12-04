@@ -5,6 +5,25 @@
 
 /** The most one request moves, either way (the app splits its 12 MB down and 4 MB up over 4 connections). */
 export const LOAD_MAX = 4_000_000;
+/**
+ * The header the app sends with every load request (SpeedLoad.Header in the app). A web page can't add a header of its own to a
+ * request to another site without asking first (CORS preflight, which this Worker never allows), so with it, and with the browser's
+ * Origin and Sec-Fetch-* headers refused, no other site can make its visitors download or upload the load.
+ */
+export const LOAD_HEADER = 'x-pickroute-load';
+
+/**
+ * Null when the request is the app's, or the answer when it isn't: one from a browser (it sends Origin or Sec-Fetch-*; .NET's
+ * HttpClient sends neither), one without LOAD_HEADER, or an upload that isn't application/octet-stream (a page's simple text/plain
+ * POST).
+ */
+export function loadRefused(request, up) {
+  const h = request.headers;
+  if (h.has('origin') || [...h.keys()].some((k) => k.startsWith('sec-fetch-'))) return new Response('app only', { status: 403 });
+  if (h.get(LOAD_HEADER) !== '1') return new Response('app only', { status: 403 });
+  if (up && !/^application\/octet-stream\s*(;|$)/i.test(h.get('content-type') || '')) return new Response('octet-stream only', { status: 415 });
+  return null;
+}
 
 const HEADERS = {
   'content-type': 'application/octet-stream',
