@@ -516,28 +516,28 @@ static class Untangle12Tests
             Cs2Launch.ConsoleLog(@"D:\Steam\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe")
             == @"D:\Steam\steamapps\common\Counter-Strike Global Offensive\game\csgo\console.log", "");
         check("Abrir o CS2: o menu do CS2 é o loopback, um servidor não",
-            Cs2Console.IsMenu("CL:  Connected to 'loopback:0'") && !Cs2Console.IsMenu("CL:  Connected to '203.0.113.9:27015'") && !Cs2Console.IsMenu(null), "");
+            Cs2Console.IsMenu("[Client] CL:  Connected to 'loopback:0'") && !Cs2Console.IsMenu("[Client] CL:  Connected to '203.0.113.9:27015'") && !Cs2Console.IsMenu(null), "");
 
         var dir = Path.Combine(Path.GetTempPath(), "srt-b5-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(dir);
         try
         {
             var log = Path.Combine(dir, "console.log");
-            File.WriteAllText(log, "CL:  Connected to 'loopback:0'\nold line\n");
+            File.WriteAllText(log, "[Client] CL:  Connected to 'loopback:0'\nold line\n");
             var tail = new ConsoleTail();
             tail.StartAt(log);
             check("Abrir o CS2: o que já estava no console.log antes de abrir o CS2 não conta", tail.ReadNew(log).Count == 0, "");
-            File.AppendAllText(log, "CL:  Connected to 'loopback:0'\n");
+            File.AppendAllText(log, "[Client] CL:  Connected to 'loopback:0'\n");
             check("Abrir o CS2: o menu escrito depois de abrir o CS2 conta", tail.ReadNew(log).Any(Cs2Console.IsMenu), "");
 
             File.WriteAllText(log, new string('x', 200) + "\n");
             tail.StartAt(log);
-            File.WriteAllText(log, "CL:  Connected to 'loopback:0'\n");   // -conclearlog: CS2 starts the file again, shorter
+            File.WriteAllText(log, "[Client] CL:  Connected to 'loopback:0'\n");   // -conclearlog: CS2 starts the file again, shorter
             check("Abrir o CS2: um console.log começado de novo lê-se do início", tail.ReadNew(log).Any(Cs2Console.IsMenu), "");
 
             var later = Path.Combine(dir, "later.log");
             tail.StartAt(later);
-            File.WriteAllText(later, "CL:  Connected to 'loopback:0'\n");
+            File.WriteAllText(later, "[Client] CL:  Connected to 'loopback:0'\n");
             check("Abrir o CS2: sem console.log ao abrir, o que vier lê-se todo", tail.ReadNew(later).Any(Cs2Console.IsMenu), "");
         }
         finally { try { Directory.Delete(dir, true); } catch { } }

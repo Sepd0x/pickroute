@@ -121,6 +121,8 @@ if (args is ["--dotnet10"]) { Dotnet10Tests.Run(Check); return fails == 0 ? 0 : 
 if (args is ["--critico-resto"]) { await CriticoRestoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--consola-bans": só os de kicks e bans em contas novas (ConsolaBansTests.cs)
 if (args is ["--consola-bans"]) { ConsolaBansTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--chat-nao-e-ban": só os do chat, das mensagens e dos nomes que não fazem bans (ChatNaoEBanTests.cs)
+if (args is ["--chat-nao-e-ban"]) { ChatNaoEBanTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--guard-firewall": só os da Firewall do Guard por comportamento (GuardFirewallTests.cs)
 if (args is ["--guard-firewall"]) { await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--protecao-modo": só os do TurnProtectionOff e do SetMode (ProtecaoModoTests.cs)
@@ -355,29 +357,34 @@ Check("...sem a linha \"Steam through the phone turned off\"", !logged.Any(l => 
 Check("Sem nada aplicado, fechar não mexe na placa do telemóvel", !g3.PcOffPhoneApplied);
 if (ownedBefore == null) File.Move(owned, owned + ".teste-" + DateTime.Now.Ticks); else File.WriteAllText(owned, ownedBefore);
 
-// Kick e ban na consola do CS2 (formato real ainda desconhecido: linhas plausíveis do Source 2)
+// Kick e ban na consola do CS2: só nas linhas do próprio motor (o canal logo a seguir à hora, as palavras dele, o código). As formas
+// curtas sem canal ("Disconnect: …") eram do Source 1 e um jogador chamado "Disconnect" escreve-as no chat: já não contam.
 foreach (var l in new[] {
-    "Disconnect: NETWORK_DISCONNECT_BANADDED",
+    "[Client] Disconnected from server: NETWORK_DISCONNECT_BANADDED",
     "[Networking] Disconnected from server: NETWORK_DISCONNECT_KICKBANADDED",
-    "Connection rejected by server: NETWORK_DISCONNECT_REJECT_BANNED",
-    "Disconnect: You have been banned from this server.",
-    "Server rejected connection: banned (permanent)",
-    "CL:  Disconnected: Banned by admin (cheating)" })
+    "[Client] Disconnecting from server: NETWORK_DISCONNECT_REJECT_BANNED",
+    "[Client] Disconnected from server: Banned by admin (cheating)" })
     Check("Ban: " + l, Cs2Console.Classify(l) == KickKind.Ban, Cs2Console.Classify(l).ToString());
 foreach (var l in new[] {
-    "Disconnect: Kicked by Console.",
-    "[Client] Disconnect reason: NETWORK_DISCONNECT_KICKED (39)",
-    "Disconnected from server: NETWORK_DISCONNECT_KICKED_VOTEDOFF",
-    "Steam Net connection #2876 UDP steamid:85568392932 closed by peer, reason 2039: NETWORK_DISCONNECT_KICKED_IDLE",
-    "Disconnect: You have been kicked from the server: AFK too long",
+    "[Client] Disconnected from server: Kicked by Console.",
+    "[Client] Disconnected from server: NETWORK_DISCONNECT_KICKED",
+    "[Client] Disconnected from server: NETWORK_DISCONNECT_KICKED_VOTEDOFF",
+    "[NetSteamConn] Steam Net connection #2876 UDP steamid:85568392932 closed by peer, reason 2039: NETWORK_DISCONNECT_KICKED_IDLE",
     "[Client] Disconnecting from server: Kicked by admin" })
     Check("Kick: " + l, Cs2Console.Classify(l) == KickKind.Kick, Cs2Console.Classify(l).ToString());
 foreach (var l in new[] {
-    "Disconnect: NETWORK_DISCONNECT_DISCONNECT_BY_USER",
-    "Disconnecting from server: NETWORK_DISCONNECT_EXITING",
-    "Disconnect: Server shutting down",
-    "Disconnect: NETWORK_DISCONNECT_CHANGELEVEL",
-    "Disconnect: NETWORK_DISCONNECT_KICKED_NOSTEAMLOGIN",
+    "[Client] Disconnected from server: NETWORK_DISCONNECT_DISCONNECT_BY_USER",
+    "[Client] Disconnecting from server: NETWORK_DISCONNECT_EXITING",
+    "[Client] Disconnecting from server: Server shutting down",
+    "[Client] Disconnecting from server: NETWORK_DISCONNECT_CHANGELEVEL",
+    "[Client] Disconnected from server: NETWORK_DISCONNECT_KICKED_NOSTEAMLOGIN",
+    // As formas curtas sem canal já não são do motor
+    "Disconnect: NETWORK_DISCONNECT_BANADDED",
+    "Connection rejected by server: NETWORK_DISCONNECT_REJECT_BANNED",
+    "Disconnect: You have been banned from this server.",
+    "Server rejected connection: banned (permanent)",
+    "CL:  Disconnected: Banned by admin (cheating)",
+    "Disconnect: Kicked by Console.",
     // Uma frase sozinha, sem código nem desconexão, é só pista (o chat de outro jogador também a diz)
     "You have been permanently banned from this server",
     "[ALL] Player1: kick him, he got banned yesterday lol",
@@ -528,13 +535,13 @@ Check("Hotkeys por defeito válidas", Hotkey.TryParse(SRT.Settings.DefaultHotkey
 Check("VAC: KICKED_VACNETABNORMALBEHAVIOR", Cs2Console.Classify("10/29 21:03:11 [Client] Disconnected from server: NETWORK_DISCONNECT_KICKED_VACNETABNORMALBEHAVIOR") == KickKind.Steam,
     Cs2Console.Classify("10/29 21:03:11 [Client] Disconnected from server: NETWORK_DISCONNECT_KICKED_VACNETABNORMALBEHAVIOR").ToString());
 Check("VAC: VACBANNED", Cs2Console.Classify("[Networking] Netchan 'server' closed unexpectedly: NETWORK_DISCONNECT_KICKED_VACBANNED") == KickKind.Steam
-    && Cs2Console.Classify("Disconnect: NETWORK_DISCONNECT_VACBANNED") == KickKind.Steam);
+    && Cs2Console.Classify("[Client] Disconnected from server: NETWORK_DISCONNECT_VACBANNED") == KickKind.Steam);
 // STEAM_BANNED é a lista de bans do servidor (caso real, 203.0.113.37, depois de um KICKBANADDED na mesma comunidade)
 Check("Servidor: STEAM_BANNED é ban do servidor", Cs2Console.Classify("10/28 15:53:27 [Client] Disconnected from server: NETWORK_DISCONNECT_STEAM_BANNED") == KickKind.Ban);
-Check("Steam: STEAM_LOGON continua a ser do Steam", Cs2Console.Classify("Disconnect reason: NETWORK_DISCONNECT_STEAM_AUTHINVALID") == KickKind.Steam);
-Check("No Steam logon continua ignorado", Cs2Console.Classify("Disconnect: NETWORK_DISCONNECT_KICKED_NOSTEAMLOGIN") == KickKind.None
-    && Cs2Console.Classify("Disconnect: NETWORK_DISCONNECT_STEAM_LOGON") == KickKind.None);
-Check("Ban do servidor continua ban", Cs2Console.Classify("Disconnect: NETWORK_DISCONNECT_KICKBANADDED") == KickKind.Ban);
+Check("Steam: STEAM_LOGON continua a ser do Steam", Cs2Console.Classify("[Client] Disconnected from server: NETWORK_DISCONNECT_STEAM_AUTHINVALID") == KickKind.Steam);
+Check("No Steam logon continua ignorado", Cs2Console.Classify("[Client] Disconnected from server: NETWORK_DISCONNECT_KICKED_NOSTEAMLOGIN") == KickKind.None
+    && Cs2Console.Classify("[Client] Disconnected from server: NETWORK_DISCONNECT_STEAM_LOGON") == KickKind.None);
+Check("Ban do servidor continua ban", Cs2Console.Classify("[Client] Disconnected from server: NETWORK_DISCONNECT_KICKBANADDED") == KickKind.Ban);
 
 // loginusers.vdf só é reescrito se der a volta igual
 if (lu != null && File.Exists(lu)) Check("VDF RoundTrips no loginusers real", VdfNode.RoundTrips(File.ReadAllText(lu)));
@@ -667,8 +674,9 @@ if (args.Contains("--sons")) foreach (var k in Enum.GetValues<Tones.Kind>()) { T
 
 // Kicks e bans que ficavam por marcar, e o servidor que não responde
 Check("Timeout: TIMEDOUT é sem resposta", Cs2Console.Classify("10/28 17:02:11 [Client] Disconnected from server: NETWORK_DISCONNECT_TIMEDOUT") == KickKind.NoAnswer);
-Check("Timeout: pedido de ligação sem resposta", Cs2Console.Classify("Disconnect reason: NETWORK_DISCONNECT_CONNECT_REQUEST_TIMEDOUT") == KickKind.NoAnswer);
-Check("Timeout: 'Connection failed after 4 retries'", Cs2Console.Classify("Connection failed after 4 retries.") == KickKind.NoAnswer);
+Check("Timeout: pedido de ligação sem resposta", Cs2Console.Classify("[Client] Disconnected from server: NETWORK_DISCONNECT_CONNECT_REQUEST_TIMEDOUT") == KickKind.NoAnswer);
+Check("Timeout: 'Connection failed after 4 retries' só como linha inteira do motor", Cs2Console.Classify("[Client] Connection failed after 4 retries.") == KickKind.NoAnswer
+    && Cs2Console.Classify("[VIP] Bob: Connection failed after 4 retries.") == KickKind.None && Cs2Console.Classify("Connection failed after 4 retries.") == KickKind.None);
 Check("Sair pelo menu não é nada", Cs2Console.Classify("[Client] Disconnected from server: NETWORK_DISCONNECT_DISCONNECT_BY_USER") == KickKind.Quit);
 Check("Mudança de mapa não é nada", Cs2Console.Classify("[Client] Disconnecting from server: NETWORK_DISCONNECT_LOOPDEACTIVATE") == KickKind.MapChange);
 Check("Sign-on lido da linha real", Cs2Console.SignOnState("10/28 14:56:43 [Client] Disconnection during connection phase. Sign-on state: 6 (SIGNONSTATE_FULL). Disconnect reason: NETWORK_DISCONNECT_KICKBANADDED.") == 6
@@ -680,7 +688,7 @@ Check("O mais forte: kick ganha a timeout", Cs2Console.Stronger(KickKind.NoAnswe
 Check("Ligação ao menu é linha de ligação", Cs2Console.IsConnectLine("10/28 16:26:59 [Client] CL:  Connected to 'loopback:1'") && Cs2Console.ConnectedServer("[Client] CL:  Connected to 'loopback:1'") == null);
 Check("Ligação a relay da Valve é linha de ligação", Cs2Console.IsConnectLine("[Client] CL:  Connected to '=[A:1:123456:7890]:0'"));
 Check("Ligação a servidor dá o IP", Cs2Console.ConnectedServer("10/28 15:54:33 [Client] CL:  Connected to '203.0.113.37:27010'") == "203.0.113.37:27010");
-Check("No Steam logon é reconhecido", Cs2Console.IsNoSteamLogon("Disconnect: NETWORK_DISCONNECT_KICKED_NOSTEAMLOGIN") && Cs2Console.IsNoSteamLogon("[Client] Disconnected from server: NETWORK_DISCONNECT_STEAM_LOGON"));
+Check("No Steam logon é reconhecido", Cs2Console.IsNoSteamLogon("[Client] Disconnecting from server: NETWORK_DISCONNECT_KICKED_NOSTEAMLOGIN") && Cs2Console.IsNoSteamLogon("[Client] Disconnected from server: NETWORK_DISCONNECT_STEAM_LOGON"));
 Check("No Steam logon no chat não conta", !Cs2Console.IsNoSteamLogon("[ALL] Bob: no steam logon again lol"));
 {
     var f = Path.Combine(Path.GetTempPath(), $"srt-steamlog-{Guid.NewGuid():N}.txt");
@@ -912,6 +920,8 @@ ReorganizarTests.Run(Check);
 await CriticoRestoTests.Run(Check);
 // Kicks e bans vistos também em contas novas: localconfig.vdf mudado numa linha, a Steam a fechar, o CS2 pela linha de comandos (ConsolaBansTests.cs)
 ConsolaBansTests.Run(Check);
+// O chat, uma mensagem de plugin ou um nome não fazem um ban nem põem o servidor na firewall (ChatNaoEBanTests.cs)
+ChatNaoEBanTests.Run(Check);
 // A Firewall do Guard por comportamento: broker que grava, Firewall em memória, placas de mentira (GuardFirewallTests.cs)
 await GuardFirewallTests.Run(Check);
 // Desligar a proteção e mudar o modo sem um clique: TurnProtectionOff e SetMode (ProtecaoModoTests.cs)

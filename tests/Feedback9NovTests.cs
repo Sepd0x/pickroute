@@ -145,8 +145,8 @@ static class Feedback9NovTests
         var kick = Src("Views", "MainWindow.Kick.cs");
         var servers2 = Src("Views", "MainWindow.Servers.cs");
         check("Só os bans do console guardam o IP (a marca à mão não), e o Join para antes de entrar",
-            kick.Contains("MarkServerBan(acc, inList, d.Minutes, ServersSeeIp())")
-            && kick.Contains("MarkServerBan(acc, server, null, null, d.Minutes, ServersSeeIp())")
+            kick.Contains("MarkServerBan(acc, inList, d.Minutes, BanMarkIp(d, ServersSeeIp()))")
+            && kick.Contains("MarkServerBan(acc, server, null, null, d.Minutes, BanMarkIp(d, ServersSeeIp()))")
             && kick.Contains("MarkServerBan(a, s);") && !kick.Contains("MarkServerBan(a, s, ")
             && servers2.Contains("if (IpBanOn(s) is { } ib && !await LeaveBannedIp(s, ib)) return false;")
             && servers2.IndexOf("IpBanOn(s) is { } ib") < servers2.IndexOf("Steam.OpenUrl($\"steam://connect/{s.Key}\")"), "");
