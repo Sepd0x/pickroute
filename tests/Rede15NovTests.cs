@@ -65,13 +65,14 @@ static class Rede15NovTests
     static void CrashEmWholePc(Action<string, bool, string> check)
     {
         var removed = new List<string>();
-        var ok = Guard.RemoveOnCrash(TimeSpan.FromSeconds(2), n => { lock (removed) removed.Add(n); });
+        static void NoClose(string _) { }   // the crash also closes the kill switch and the CS2 lock (Protecao112Tests R2); never the real Firewall here
+        var ok = Guard.RemoveOnCrash(TimeSpan.FromSeconds(2), n => { lock (removed) removed.Add(n); }, NoClose);
         check("No crash saem as 3 regras do Whole PC (DNS UDP, DNS TCP, IPv6), e só essas",
             ok && removed.Count == 3 && removed.ToHashSet().SetEquals(Firewall.WholePcRules) && !removed.Contains(Firewall.RuleName) && !removed.Contains(Firewall.Cs2RuleName), string.Join(", ", removed));
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var slow = Guard.RemoveOnCrash(TimeSpan.FromMilliseconds(300), _ => Thread.Sleep(3000));
+        var slow = Guard.RemoveOnCrash(TimeSpan.FromMilliseconds(300), _ => Thread.Sleep(3000), NoClose);
         check("Nunca espera mais do que o limite (uma Firewall presa não segura o fecho)", !slow && sw.ElapsedMilliseconds < 2000, sw.ElapsedMilliseconds + " ms");
-        check("Nada rebenta se a remoção lançar", !Guard.RemoveOnCrash(TimeSpan.FromSeconds(1), _ => throw new InvalidOperationException()), "");
+        check("Nada rebenta se a remoção lançar", !Guard.RemoveOnCrash(TimeSpan.FromSeconds(1), _ => throw new InvalidOperationException(), NoClose), "");
         var app = Src("App.xaml.cs");
         var handler = app[app.IndexOf("AppDomain.CurrentDomain.UnhandledException", StringComparison.Ordinal)..];
         handler = handler[..handler.IndexOf("};", StringComparison.Ordinal)];

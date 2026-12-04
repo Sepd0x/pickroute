@@ -22,7 +22,7 @@ static class GuiDialV4Tests
         var noLogin = MainWindow.CfgStatus(CfgMode.Main, false, false, false, false, true, 3, false);
         check("Configs v4: sem o When do login não promete o próximo login", noLogin.Text == "Differs · 3 settings differ", noLogin.Text);
         var left = MainWindow.CfgStatus(CfgMode.Main, false, false, false, false, false, 7, true);
-        check("Configs v4: Sync desligada numa conta é Left out, com quantas diferem", left.Text == "Left out · 7 settings differ" && left.Level == "off", left.Text);
+        check("Configs v4: Sync desligada numa conta é Sync off, com quantas diferem", left.Text == "Sync off · 7 settings differ" && left.Level == "off", left.Text);
         var waiting = MainWindow.CfgStatus(CfgMode.Main, false, false, false, true, true, 2, true);
         check("Configs v4: uma cópia à espera do CS2 fechar ganha a tudo menos à principal", waiting.Text == "Waiting for CS2 to close" && waiting.Level == "warn", waiting.Text);
         var off = MainWindow.CfgStatus(CfgMode.Off, false, false, false, false, true, null, true);

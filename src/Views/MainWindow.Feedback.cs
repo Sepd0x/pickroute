@@ -253,6 +253,12 @@ public partial class MainWindow
             SetFind.SelectAll();
             e.Handled = true;
         }
+        // Ctrl+K: the search in the top bar (pages, Quick actions, settings), from any page, not over a dialog
+        if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control && Dialog.Visibility != Visibility.Visible)
+        {
+            OpenSearch();
+            e.Handled = true;
+        }
         if (Dialog.Visibility != Visibility.Visible && (DoorsKey(e.Key) || TourKey(e.Key))) e.Handled = true;
         else if (Dialog.Visibility == Visibility.Visible && e.Key == Key.Escape) { DialogCancel_Click(this, null); e.Handled = true; }
         else if (Dialog.Visibility == Visibility.Visible && e.Key == Key.Enter && EnterConfirms(Keyboard.FocusedElement, DialogCancel, DialogClose)) { DialogOk_Click(this, null); e.Handled = true; }

@@ -39,7 +39,7 @@
     <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="docs/assets/demo-mobile.png">
     <source media="(max-width: 600px)" srcset="docs/assets/demo-mobile.gif">
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/demo.png">
-    <img src="docs/assets/demo.gif" alt="Pickroute for CS2. Banned on a community server, on the IP and the Steam account. One click on Change IP and rejoin: the phone gets a new IP, the app logs in to the next account the server hasn't banned, and CS2 is back on the server. Your home IP never reaches the server." width="900">
+    <img src="docs/assets/demo.gif" alt="Pickroute for CS2. Banned on a community server, on the IP and the Steam account. One click on Change IP & rejoin: the phone gets a new IP, the app logs in to the next account the server hasn't banned, and CS2 is back on the server. Your home IP never reaches the server." width="900">
   </picture>
 </p>
 
@@ -60,7 +60,7 @@ So those servers only see the carrier's IP. Your home IP stays out of their logs
 ## IP banned?
 
 1. **Banned.** A server bans your IP, your Steam account, or both. The app sees it in CS2's console.
-2. **Change IP and rejoin.** Click it, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> in game. The phone's mobile data goes off and on until the carrier hands you a new IP.
+2. **Change IP & rejoin.** Click it, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> in game. The phone's mobile data goes off and on until the carrier hands you a new IP.
 3. **Back in.** After a ban, the app logs into the next account that server hasn't banned and joins the server again. After a kick, it rejoins with the same account.
 
 On an iPhone you get the new IP yourself, with Airplane Mode: only Android lets a PC do it.
@@ -75,7 +75,7 @@ Click a picture for the details of that page.
 
 <p align="center">
   <a href="docs/FEATURES.md#protection"><picture><source srcset="docs/assets/shots/crop-protection.webp" type="image/webp"><img src="docs/assets/shots/crop-protection.png" alt="Pickroute, CS2 over your phone's mobile data. Protection: Turn off protection, and what goes through the phone: Game only, Whole PC while CS2 is open, or Whole PC always" width="408"></picture></a>
-  <a href="docs/FEATURES.md#change-ip"><picture><source srcset="docs/assets/shots/crop-change-ip.webp" type="image/webp"><img src="docs/assets/shots/crop-change-ip.png" alt="Pickroute, a new IP on CS2 community servers. Change IP: Protected, the IP servers see, the route from this PC through the phone to the servers with your home IP hidden, and the Change IP and Change IP and rejoin buttons" width="408"></picture></a>
+  <a href="docs/FEATURES.md#change-ip"><picture><source srcset="docs/assets/shots/crop-change-ip.webp" type="image/webp"><img src="docs/assets/shots/crop-change-ip.png" alt="Pickroute, a new IP on CS2 community servers. Change IP: Protected, the IP servers see, the route from this PC through the phone to the servers with your home IP hidden, and the Change IP and Change IP & rejoin buttons" width="408"></picture></a>
 </p>
 
 **Protection.** Game only or the whole PC. If the phone drops, a Windows Firewall rule blocks CS2 (the kill switch). Live checks, a leak test, connection quality every 30 seconds, and a No phone mode for days you play without the phone.
@@ -103,7 +103,7 @@ The app is in English, Brazilian Portuguese, Spanish, Russian and Turkish, and f
   <a href="docs/FEATURES.md#accounts"><picture><source media="(max-width: 600px)" srcset="docs/assets/shots/crop-accounts-mobile.webp" type="image/webp"><source srcset="docs/assets/shots/crop-accounts.webp" type="image/webp"><img src="docs/assets/shots/crop-accounts.png" alt="Pickroute, the Steam account switcher. Accounts: Steam accounts with the one in use, a ban on one server, a cooldown and a VAC ban" width="838"></picture></a>
 </p>
 
-**Accounts.** Switch saved Steam accounts without passwords, with VAC, game and trade bans, cooldowns and ban marks per server. **New IP + next account** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F9</kbd>) moves on to the next account that isn't banned or on cooldown, whether or not you were banned.
+**Accounts.** Switch saved Steam accounts without passwords, with VAC, game and trade bans, cooldowns and ban marks per server. **Next account** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F9</kbd>) moves on to the next account that isn't banned or on cooldown, whether or not you were banned.
 
 **Profiles.** Change the name, picture and privacy of many Steam accounts at once from templates, with a preview and Restore original ([Profiles](docs/FEATURES.md#profiles)).
 
@@ -119,7 +119,7 @@ Two ways to use it, and you can do both. Either way you need Windows 10 or 11 (6
 
 1. **Open the app.** It asks for admin. The first start asks about usage stats (Send stats or Don't send) and what you want to do first: pick **Pick my regions**.
 2. **Turn off the regions you don't want** on Regions, one by one or with a shortcut: Only this region, Closest 3, your continent only or Ping under X ms. Keep at least one on.
-3. **Close the app, start CS2 and queue.** The block stays with the app closed, for `cs2.exe` only, until you click **Allow all (block off)**.
+3. **Close the app, start CS2 and queue.** The block stays with the app closed, for `cs2.exe` only, until you click **Allow all**.
 
 No phone, no VPN and no Steam sign-in. Step by step, with Dota 2 and Deadlock too: [the CS2 server picker guide](https://sepd0x.github.io/pickroute/cs2-region-picker/).
 
@@ -196,7 +196,7 @@ An exe that isn't code-signed, asks for admin and changes firewall rules gets fl
 
 ## Where it is in the code
 
-Other pickers block the relay IPs for every program on the PC ([read in their code, line by line](https://sepd0x.github.io/pickroute/cs2-server-picker-comparison/)). Pickroute writes one outbound Windows Firewall rule per game, for that game's exe only, so Steam and everything else are not touched. The rule stays when Pickroute is closed, is read back every 30 seconds while it is open, and comes out with **Allow all (block off)** or `Pickroute.exe --restore`, without resetting Windows Firewall or touching other rules.
+Other pickers block the relay IPs for every program on the PC ([read in their code, line by line](https://sepd0x.github.io/pickroute/cs2-server-picker-comparison/)). Pickroute writes one outbound Windows Firewall rule per game, for that game's exe only, so Steam and everything else are not touched. The rule stays when Pickroute is closed, is read back every 30 seconds while it is open, and comes out with **Allow all** or `Pickroute.exe --restore`, without resetting Windows Firewall or touching other rules.
 
 What the app promises, and the file and function that do it, so you can check it yourself. The links go to the code on `main`.
 
@@ -255,9 +255,9 @@ More answers (bans and range bans, CGNAT, hotspots and dongles, root, mobile dat
 <a id="setup"></a>
 ## If something goes wrong
 
-The firewall rules stay in place when you close the app, on purpose, so your IP can't leak while it's closed. To undo everything:
+The firewall rules stay in place when you close the app, on purpose. Nothing watches the phone's connection while the app is closed, so with CS2 closed they block your servers and CS2's game traffic from every connection, the phone's too, until the app opens again (with CS2 still open the app tells you first, see the [FAQ](docs/FAQ.md)). To undo everything:
 
-- **The app is open:** press **Turn off protection**, on Connection or in the icon's menu next to the clock. Regions you turned off stay off: **Allow all (block off)** on Regions lifts them.
+- **The app is open:** press **Turn off protection**, on Connection or in the icon's menu next to the clock. Regions you turned off stay off: **Allow all** on Regions lifts them.
 - **The window won't open:** run `Pickroute.exe --restore`. It removes everything, the region block too.
 - **You already deleted the app:** run [tools/restore.cmd](tools/restore.cmd) as administrator, then restart the PC. It removes the app's rules and its Start with Windows task.
 
@@ -340,7 +340,7 @@ When the app has been open for 20 seconds, every 30 minutes while it stays open 
 - the mode (Game only, Whole PC while CS2 is open, Whole PC always, No phone) and how the phone is connected (USB, hotspot; the best seen since the last report)
 - minutes the app was open
 - how many times each button and hotkey was used, counted by the name of its code (for example `ChangeIp_Click`), never by what's on it
-- a few counters: IP changes that worked, that got the same IP or no network, kicks, bans and VPN blocks the app saw, errors in the Log, where Phone setup stopped when you opened it and when you closed it (the step's name, like `phone_setup_tetheroff` and `phone_left_tetheroff`), whether Phone setup's own download of ADB started and worked (`adb_auto`, `adb_ok`, `adb_fail`), whether "Use the hotspot" was pressed there and a hotspot confirmed (`phone_hotspot_ask`, `phone_hotspot_ok`), "Set up the phone" pressed before any phone was set up (`phone_btn_setup`), the first start's question shown and what was picked (`tour_door_shown`, `tour_door_regions`, `tour_door_phone`, `tour_door_tour`, `tour_door_later`), the first-run tour shown, opened again, read to the end or skipped at a stop (`tour_shown`, `tour_again`, `tour_done`, `tour_setup`, `tour_skip_1` to `tour_skip_5`), the note on Regions shown (`pitch_shown`), and `first_start` on the day you accept this notice (so new users can be counted)
+- a few counters: IP changes that worked, that got the same IP or no network, kicks, bans and VPN blocks the app saw, errors in the Log, where Phone setup stopped when you opened it and when you closed it (the step's name, like `phone_setup_tetheroff` and `phone_left_tetheroff`), whether Phone setup's own download of ADB started and worked (`adb_auto`, `adb_ok`, `adb_fail`), whether "Use the hotspot" was pressed there and a hotspot confirmed (`phone_hotspot_ask`, `phone_hotspot_ok`), "Phone setup" pressed before any phone was set up (`phone_btn_setup`), the first start's question shown and what was picked (`tour_door_shown`, `tour_door_regions`, `tour_door_phone`, `tour_door_tour`, `tour_door_later`), the first-run tour shown, opened again, read to the end or skipped at a stop (`tour_shown`, `tour_again`, `tour_done`, `tour_setup`, `tour_skip_1` to `tour_skip_5`), the note on Regions shown (`pitch_shown`), and `first_start` on the day you accept this notice (so new users can be counted)
 - how many servers, accounts, flagged players and "Open with CS2" programs are in your lists, and how many regions are turned off, in rough bands (0, 1, 2 to 5, 6 to 20, 21 to 100, more), never the exact number
 - errors as their type and place in the app's code (for example `NullReferenceException` in `MainWindow.QueryServers`), never their message
 - minutes with each screen open (Connection, Servers…) while the window is on screen, and how often people go from one screen to another

@@ -18,29 +18,31 @@ public partial class MainWindow
 {
     void Nav_Checked(object sender, RoutedEventArgs e)
     {
-        if (PageNet == null) return;
-        var map = new (RadioButton nav, FrameworkElement page, string title)[]
-        {
-            (NavNet, PageNet, "Connection"), (NavServers, PageServers, "Servers"), (NavRegions, PageRegions, "Regions"), (NavAccounts, PageAccounts, "Accounts"),
-            (NavConfigs, PageConfigs, "Configs"), (NavProfiles, PageProfiles, "Profiles"), (NavLog, PageLog, "Log"), (NavSettings, PageSettings, "Settings"),
-        };
-        foreach (var (nav, page, title) in map)
-        {
-            page.Visibility = nav.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-            if (nav.IsChecked == true) PageTitle.Text = Loc.T(title);
-            // Opening a part's page turns that part on, without a restart
-            if (nav.IsChecked == true && PartOfPage(title) is AppPart part) PartWanted(part, title + " opened");
-        }
+        if (_marking || PageNet == null || sender is not RadioButton b || !_navId.TryGetValue(b, out var id)) return;
+        ShowPage(id);
+    }
+
+    /// <summary>Opens a page of the sidebar by its id: its element shows, the others go, its buttons are checked (Pinned and its group).</summary>
+    void ShowPage(string id)
+    {
+        if (PageRegistry.Find(id) is not PageEntry entry) return;
+        _page = id;
+        MarkNav();
+        foreach (var p in PageRegistry.All)
+            if (PageOf(p.Id) is FrameworkElement el) el.Visibility = p.Id == id ? Visibility.Visible : Visibility.Collapsed;
+        PageTitle.Text = PageText(entry, entry.Name);
+        // Opening a part's page turns that part on, without a restart
+        if (PartOfPage(id) is AppPart part) PartWanted(part, id + " opened");
         if (IsVisible) Telemetry.Screen(TelemetryScreen());
-        if (NavAccounts.IsChecked == true && !_demo)
+        if (id == "Accounts" && !_demo)
         {
             var stale = _accounts.Where(a => a.Meta.Profile == null || Fmt.Stale(a.Meta.Profile.Checked, TimeSpan.FromHours(12))).ToList();
             if (stale.Count > 0) _ = RefreshAccounts(stale);
         }
-        if (NavLog.IsChecked == true) UpdateDiagInfo();
-        if (NavConfigs.IsChecked == true) ShowConfigs();
-        if (NavSettings.IsChecked == true) ShowLaunchOptions();
-        if (NavRegions.IsChecked == true) ShowRegionsPitch();
+        if (id == "Log") UpdateDiagInfo();
+        if (id == "Configs") ShowConfigs();
+        if (id == "Settings") ShowLaunchOptions();
+        if (id == "Regions") ShowRegionsPitch();
     }
 
     void LogCopy_Click(object sender, RoutedEventArgs e)
@@ -183,8 +185,8 @@ public partial class MainWindow
 
     void RegisterHotkeys()
     {
-        RegisterOne(HotkeyId, _s.HotkeySwitch, "the New IP + next account button");
-        RegisterOne(RejoinHotkeyId, _s.HotkeyRejoin, "the Change IP and rejoin button");
+        RegisterOne(HotkeyId, _s.HotkeySwitch, "the Next account button");
+        RegisterOne(RejoinHotkeyId, _s.HotkeyRejoin, "the Change IP & rejoin button");
         RegisterDevHotkeys();
     }
 
@@ -225,10 +227,21 @@ public partial class MainWindow
     }
 
     /// <summary>The first close with protection on. How the next start goes follows Turn on protection when the app starts (Guard.OnAtStart).</summary>
-    public static string CloseKeepText(string blocked, bool protectOnStart) =>
-        Loc.F("{0} stay blocked outside the phone after you close the app. Without the phone they can't connect until you open the app again {1}", blocked,
+    /// <param name="cs2Open">R2 (1.1.2): CS2 is open, so its way through the phone stays open after the app closes (<see cref="Cs2KeepWarning"/>).</param>
+    public static string CloseKeepText(string blocked, bool protectOnStart, bool cs2Open = false) =>
+        Loc.F("{0} stay blocked after you close the app, through the phone too, because nothing watches the phone's connection while the app is closed. They can connect again when you open the app {1}", blocked,
             protectOnStart ? Loc.T("(it starts with protection on: Settings > Protection).") : Loc.T("(it starts with protection off, unless CS2 is still open)."))
+        + (cs2Open ? "\n\n" + Cs2KeepWarning : "")
         + "\n\n" + Loc.T("The app remembers your answer. To change it: Settings > Protection > Turn off protection when closing the app.");
+
+    /// <summary>
+    /// R2 (1.1.2): closing with protection kept while CS2 is open leaves CS2's way through the phone open (a match must not be cut), and
+    /// once the app is closed nothing notices the phone joining a Wi-Fi network (Guard.ClosedRules).
+    /// </summary>
+    public static string Cs2KeepWarning => Loc.T("CS2 is still open, so its way through the phone stays open after the app closes, and nothing watches the phone's connection: if the phone joins a Wi-Fi network, CS2 goes out through that network until you open the app again. To avoid it, close the app after the match.");
+
+    /// <summary>The CS2 warning was in the question already on screen for this close: not asked twice.</summary>
+    bool _cs2KeepWarned;
 
     /// <summary>Windows is shutting down or signing out: closing goes through without questions.</summary>
     bool _sessionEnding, _closeAsking;
@@ -265,11 +278,15 @@ public partial class MainWindow
     /// <paramref name="update"/>: the height the Update button takes over the version while it shows (at 574 it
     /// pushed Profiles under Log again).
     /// </summary>
-    public static (double Row, double Gap) NavFit(double side, double update = 0)
+    /// <summary>The tiles' height with the groups (54, the short tile the sidebar already used in small windows).</summary>
+    public const double NavTileRow = 54;
+
+    public static (double Row, double Gap) NavFit(double side, double update = 0, int rows = 8)
     {
         var room = side - 74 - 25 - Math.Max(0, update);
-        if (room >= 8 * 66 + 24) return (66, 24);
-        return (Math.Clamp(Math.Floor((room - 8) / 8), 44, 66), 8);
+        rows = Math.Max(1, rows);
+        if (room >= rows * 66 + 24) return (66, 24);
+        return (Math.Clamp(Math.Floor((room - 8) / rows), 44, 66), 8);
     }
 
     /// <summary>The Update button's height with its 8 px under it, 0 while it is hidden (its RowPrimary minimum before it is measured).</summary>
@@ -285,8 +302,13 @@ public partial class MainWindow
     void FitSideNav()
     {
         if (SideBar.ActualHeight <= 0) return;
-        var (row, gap) = NavFit(SideBar.ActualHeight, UpdateBtnRoom());
-        foreach (var nav in new[] { NavNet, NavServers, NavRegions, NavAccounts, NavConfigs, NavProfiles, NavLog, NavSettings }) nav.Height = row;
+        // the list's rows are 30 px and scroll when they don't fit; the tiles are 54 px (NavTileRow), shorter when the window is
+        var tiles = _navId.Keys.Where(n => n.Visibility == Visibility.Visible && n.Style == FindResource("Nav")).ToList();
+        var others = SideNavTop.Children.Count + SideNavBottom.Children.Count - tiles.Count;
+        var (row, gap) = _listNow ? (30, 16) : NavFit(SideBar.ActualHeight, UpdateBtnRoom(), tiles.Count + others);
+        if (!_listNow) row = Math.Min(row, NavTileRow);
+        foreach (var nav in tiles) nav.Height = row;
+        foreach (var t in SideNavTop.Children.OfType<System.Windows.Controls.Primitives.ToggleButton>().Where(t => !_listNow)) t.Height = row;
         SideNavTop.Margin = new Thickness(0, gap, 0, 0);
         var (tile, nameGap) = NavTileFit(row);
         SideBar.Resources["NavTile"] = new Thickness(8, tile, 8, tile);
@@ -420,7 +442,9 @@ public partial class MainWindow
             try
             {
                 await AfterCancelledClose();
-                keep = await Ask(Loc.T("Close the app"), CloseKeepText(Blocked(_last), _s.ProtectOnStart), Loc.T("Keep and close"), Loc.T("Turn off and close"));
+                var cs2Open = Steam.Cs2Running;
+                keep = await Ask(Loc.T("Close the app"), CloseKeepText(Blocked(_last), _s.ProtectOnStart, cs2Open), Loc.T("Keep and close"), Loc.T("Turn off and close"));
+                _cs2KeepWarned = cs2Open;
             }
             finally { _closeAsking = false; }
             if (!keep && !_dialogCancelClicked) { _quitting = false; return; }   // Escape, or another question came up: the app stays open
@@ -438,6 +462,19 @@ public partial class MainWindow
         if (!_s.CleanupOnExit && _protOn)
         {
             e.Cancel = true;
+            // R2 (1.1.2): with CS2 open the phone's way stays open and nothing watches it once the app is closed: said before it closes
+            if (Steam.Cs2Running && !_cs2KeepWarned && !_sessionEnding && _last?.Unprotected != true)
+            {
+                _closeAsking = true;
+                bool go;
+                try
+                {
+                    await AfterCancelledClose();
+                    go = await Ask(Loc.T("CS2 is still open"), Cs2KeepWarning, Loc.T("Close anyway"));
+                }
+                finally { _closeAsking = false; }
+                if (!go) { _quitting = false; return; }
+            }
             await KeepAndClose();
             return;
         }
@@ -450,7 +487,8 @@ public partial class MainWindow
             if (!_sessionEnding)
             {
                 await AfterCancelledClose();
-                if (!await Ask(Loc.T("CS2 is still open"), Loc.T("Turning protection off now would send CS2's traffic through your home connection. Close CS2 first, or close the app and keep protection on this time."), Loc.T("Keep protection and close"))) { _quitting = false; return; }
+                if (!await Ask(Loc.T("CS2 is still open"), Loc.T("Turning protection off now would send CS2's traffic through your home connection. Close CS2 first, or close the app and keep protection on this time.")
+                    + "\n\n" + Cs2KeepWarning, Loc.T("Keep protection and close"))) { _quitting = false; return; }
             }
             await KeepAndClose();
             return;

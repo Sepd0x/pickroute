@@ -25,13 +25,14 @@ static class UiSmokeTests
             probe.Contains("GetEnvironmentVariable(\"SRT_UI_SMOKE\")") && probe.Contains("if (string.IsNullOrEmpty(_file)) return;")
             && probe.Contains("GetEnvironmentVariable(\"SRT_UI_SMOKE_BREAK\") == \"1\""));
         check("UiSmoke: um texto cortado com dica própria (Look.TrimTip) não conta, e o arredondamento do layout (1 px) também não",
-            probe.Contains("if (Look.GetTrimTip(d)) return false;") && probe.Contains("!Overflows(tb)")
+            probe.Contains("if (Look.GetTrimTip(d)) return false;") && probe.Contains("!Clipped(tb, ft) && !Overflows(tb, ft)")
             && probe.Contains("> tb.ActualWidth + 1") && probe.Contains("ft.MaxTextWidth = tb.ActualWidth + 1"));
 
         var csproj = Read("src", "ServerRouteTool.csproj");
-        check("csproj: -p:NoPrivado=true deixa o src/Privado de fora (nem PRIVADO nem os ficheiros)",
-            csproj.Contains("Exists('$(MSBuildProjectDirectory)\\Privado') And '$(NoPrivado)'!='true'")
-            && Regex.IsMatch(csproj, @"<ItemGroup Condition=""'\$\(NoPrivado\)'=='true'"">\s*<Compile Remove=""Privado\\\*\*"" />"));
+        check("csproj: -p:NoPrivado=true deixa o src/Privado de fora (nem PRIVADO, nem o +dev, nem os ficheiros)",
+            Regex.IsMatch(csproj, @"<PropertyGroup Condition=""'\$\(NoPrivado\)'=='true'"">\s*<DefineConstants>\$\(DefineConstants\.Replace\(';PRIVADO', ''\)\)</DefineConstants>\s*<InformationalVersion>\$\(Version\)</InformationalVersion>")
+            && Regex.IsMatch(csproj, @"<ItemGroup Condition=""'\$\(NoPrivado\)'=='true'"">\s*<Compile Remove=""Privado\\\*\*"" />")
+            && csproj.IndexOf("'$(NoPrivado)'=='true'", StringComparison.Ordinal) > csproj.IndexOf(";PRIVADO</DefineConstants>", StringComparison.Ordinal));
 
         var ps = Read("tools", "ui-smoke.ps1");
         check("ui-smoke.ps1: a build é Debug (asInvoker, sem UAC) e sem o src/Privado",
@@ -49,8 +50,8 @@ static class UiSmokeTests
 
         // A lista do que já se sabe: chave<TAB>quantos, sem crashes nem o nome antigo (esses falham sempre)
         var known = File.ReadAllLines(Path.Combine(SecurityTests.Repo(), "tools", "ui-smoke-known.txt")).Where(l => l.Trim().Length > 0 && !l.StartsWith('#')).ToList();
-        var bad = known.Where(l => !Regex.IsMatch(l, @"^(name|cut|binding)\|[^\t]+\t\d+$")).ToList();
-        check("ui-smoke-known.txt: só name, cut e binding, cada linha chave<TAB>quantos", bad.Count == 0, string.Join(" | ", bad.Take(3)));
+        var bad = known.Where(l => !Regex.IsMatch(l, @"^(name|cut|binding|a11y)\|[^\t]+\t\d+$")).ToList();
+        check("ui-smoke-known.txt: só name, cut, binding e a11y, cada linha chave<TAB>quantos", bad.Count == 0, string.Join(" | ", bad.Take(3)));
         check("ui-smoke-known.txt: sem chaves repetidas", known.Select(l => l.Split('\t')[0]).Distinct().Count() == known.Count);
 
         var doc = Read("docs", "SMOKE.md");

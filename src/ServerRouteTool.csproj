@@ -9,7 +9,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>Pickroute</AssemblyName>
     <RootNamespace>SRT</RootNamespace>
-    <Version>1.1.1</Version>
+    <Version>1.1.2</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Pickroute</Product>
     <!-- The exe's version resource (Properties > Details, and what antivirus engines read): without these it would show the
@@ -31,11 +31,15 @@
     <StartupObject>SRT.Program</StartupObject>
   </PropertyGroup>
 
-  <!-- Dev build: only when the Privado/ folder exists (it stays out of git). -p:NoPrivado=true builds what a user gets without it
-       (tools/ui-smoke.ps1) -->
-  <PropertyGroup Condition="Exists('$(MSBuildProjectDirectory)\Privado') And '$(NoPrivado)'!='true'">
+  <!-- Dev build: only when the Privado/ folder exists (it stays out of git) -->
+  <PropertyGroup Condition="Exists('$(MSBuildProjectDirectory)\Privado')">
     <DefineConstants>$(DefineConstants);PRIVADO</DefineConstants>
     <InformationalVersion>$(Version)+dev</InformationalVersion>
+  </PropertyGroup>
+  <!-- -p:NoPrivado=true: what a user gets, with the Privado/ folder there or not (tools/ui-smoke.ps1) -->
+  <PropertyGroup Condition="'$(NoPrivado)'=='true'">
+    <DefineConstants>$(DefineConstants.Replace(';PRIVADO', ''))</DefineConstants>
+    <InformationalVersion>$(Version)</InformationalVersion>
   </PropertyGroup>
   <ItemGroup Condition="'$(NoPrivado)'=='true'">
     <Compile Remove="Privado\**" />

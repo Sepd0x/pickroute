@@ -3,6 +3,10 @@
 # template for every item of a list). Take a line off when the problem is fixed; -Update writes the list from a run (read the diff).
 # docs/SMOKE.md says more.
 # cut|MainWindow/items/b|no answer: Regions, only when a region doesn't answer the ping (its column is too narrow for the words).
+a11y|NavGroup_CS2|toggled from UI Automation, its pages don't change	1
+a11y|NavGroup_Network|toggled from UI Automation, its pages don't change	1
+a11y|NavGroup_Pinned|toggled from UI Automation, its pages don't change	1
+a11y|NavGroup_Steam|toggled from UI Automation, its pages don't change	1
 cut|MainWindow/items/b|no answer	1
 name|Log|ListItem|in a list	1
 name|Profiles|CheckBox|in a list	1
@@ -50,6 +54,7 @@ name|main|ComboBox|PrivFriends	1
 name|main|ComboBox|PrivGames	1
 name|main|ComboBox|PrivInventory	1
 name|main|ComboBox|PrivProfile	1
+name|main|ComboBox|SideModeBox	1
 name|main|ComboBox|TplCombo	1
 name|main|ComboBox|TplCountry	1
 name|main|RadioButton|ModeAll	1

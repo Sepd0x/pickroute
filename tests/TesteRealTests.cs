@@ -27,7 +27,8 @@ static class TesteRealTests
             ps.Contains("ByName $w \"Don't send\"") && ps.Contains("if ($Jogo -and $rows -gt 0)"), "");
         check("Teste real: os botões que carrega existem na janela",
             new[] { "TurnOnBtn", "TurnOffBtn", "ChangeIpBtn", "EgressIp", "SideState", "PhoneState", "QueryBtn", "ServerList", "OptStreamer", "NavSettings", "DoorLaterBtn", "TourSkipBtn" }
-                .All(id => ps.Contains($"'{id}'") && File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml")).Contains($"x:Name=\"{id}\"")), "");
+                .All(id => ps.Contains($"'{id}'") && (File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml")).Contains($"x:Name=\"{id}\"")
+                    || SRT.Core.PageRegistry.All.Any(p => p.AutomationId == id))), "");
         // The tray steps used to fail because UI Automation finds Windows' popup menu but none of its lines; and Turn
         // off protection waited on its question ("Turn off protection?", MainWindow.Settings.cs) until the step timed out
         var turnOffs = System.Text.RegularExpressions.Regex.Matches(ps, @"'TurnOffBtn'\)\)[^\n]*").Select(m => m.Value).ToList();

@@ -39,10 +39,10 @@ test('every AutomationId the script looks for is an x:Name of the app', () => {
 test('the texts the script clicks or compares are the app\'s own', () => {
   // buttons and menu lines found by name, and the words of the Test the connection button and the Regions title
   const texts = ["Don't send", 'Send stats', 'See the full list', 'Before you start', 'Turn off and close', 'Keep and close', 'Quit', 'Open',
-    'Closest 3', 'Allow all (block off)', 'Test the connection', 'Stop the test', 'Join', '{0} only', 'not blocked yet', 'CS2 can play in {0} of {1} regions',
+    'Closest 3', 'Allow all', 'Test the connection', 'Stop the test', 'Join', '{0} only', 'not blocked yet', 'CS2 can play in {0} of {1} regions',
     'All {0} regions allowed: CS2 picks as usual'];
   for (const t of texts) assert.ok(CODE.includes(t), `the app no longer says "${t}"`);
-  for (const t of ["Don't send", 'Send stats', 'Turn off and close', 'Keep and close', 'Closest 3', 'Allow all (block off)', 'Test the connection', 'Stop the test', 'Quit', 'Open']) {
+  for (const t of ["Don't send", 'Send stats', 'Turn off and close', 'Keep and close', 'Closest 3', 'Allow all', 'Test the connection', 'Stop the test', 'Quit', 'Open']) {
     assert.ok(SCRIPT.includes(`'${t}'`) || SCRIPT.includes(`"${t}"`), `the script no longer uses "${t}"`);
   }
 });

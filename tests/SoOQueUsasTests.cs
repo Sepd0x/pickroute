@@ -186,7 +186,7 @@ static class SoOQueUsasTests
             && Body(parts, "void StartPart(AppPart part)").Contains("WatchSteamAccounts();") && Body(parts, "void SetPart(AppPart part, bool on, string why)").Contains("if (on) StartPart(part);")
             && Body(parts, "void SetPart(AppPart part, bool on, string why)").Contains("PhoneWork.Set(on || _demo)"), "");
         check("Partes desligadas: abrir Connection, Servers ou a página de uma parte liga-a",
-            Body(Src("Views", "MainWindow.Window.cs"), "void Nav_Checked(").Contains("if (nav.IsChecked == true && PartOfPage(title) is AppPart part) PartWanted(part, title + \" opened\");"), "");
+            Body(Src("Views", "MainWindow.Window.cs"), "void ShowPage(string id)").Contains("if (PartOfPage(id) is AppPart part) PartWanted(part, id + \" opened\");"), "");
         check("Partes desligadas: Phone setup, ligar a proteção (também da bandeja), Change IP e a proteção ao arrancar ligam o telemóvel",
             Body(Src("Views", "MainWindow.Phone.cs"), "async Task RunPhoneSetup()").Contains("PartWanted(AppPart.Phone, \"Phone setup opened\");")
             && Body(Src("Views", "MainWindow.Protection.cs"), "async Task<bool> TurnProtectionOn(bool ask)").Contains("PartWanted(AppPart.Phone, \"protection turned on\");")
@@ -274,7 +274,9 @@ static class SoOQueUsasTests
         var parts = Src("Views", "MainWindow.Parts.cs");
         var ui = Body(parts, "void ApplyPartsUi()");
         check("Partes na janela: a janela segue as partes (barra lateral, página que saiu, barras, interruptores, atalho)",
-            ui.Contains("nav.Visibility = Shown(NavShown(p, page));") && ui.Contains("if (lost) NavRegions.IsChecked = true;")
+            ui.Contains("BuildNav();") && ui.Contains("if (_page != before) ShowPage(_page);")
+            && Src("Views", "MainWindow.Nav.cs").Contains("bool PageOn(PageEntry p) => p.Group == NavGroup.Bottom || _s == null || NavShown(_s.Parts, p.Id);")
+            && Src("Views", "MainWindow.Nav.cs").Contains("if (!_navs.ContainsKey(_page)) _page = \"Regions\";")
             && ui.Contains("SideStatusChip.Visibility = StatusLine.Visibility = Shown(PhoneBarsShown(p));") && ui.Contains("UpdateQuickInfo();")
             && Body(parts, "void SetPart(AppPart part, bool on, string why)").Contains("ApplyPartsUi();"), "");
         check("Partes na janela: o interruptor do telemóvel não desliga com a proteção ligada, e diz porquê",
@@ -282,7 +284,7 @@ static class SoOQueUsasTests
         check("Partes na janela: a janela abre em Regions quando Connection está desligada",
             Body(Src("Views", "MainWindow.Start.cs"), "void PickStartPage()").Contains("if (!NavShown(_s.Parts, \"Connection\")) NavRegions.IsChecked = true;"), "");
         check("Partes na janela: o atalho de cima passa pelas partes", Src("Views", "MainWindow.Kick.cs").Contains("SwitchSteps QuickChoice => PartSteps(QuickSteps(")
-            && Src("Views", "MainWindow.Accounts.cs").Contains("&& QuickShown(_s.Parts, c);"), "");
+            && Src("Views", "MainWindow.Accounts.cs").Contains("&& QuickShown(_s.Parts, c) ?") && Src("Views", "MainWindow.QuickActions.cs").Contains("parts.Phone ? QuickAction.Rejoin : QuickAction.None"), "");
         check("Partes na janela: Find a setting encontra Pages por sidebar e hide", MainWindow.SettingWords.TryGetValue("Pages", out var w) && w.Contains("sidebar") && w.Contains("hide"), "");
     }
 }

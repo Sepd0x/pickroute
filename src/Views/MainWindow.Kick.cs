@@ -3,7 +3,7 @@ using SRT.Core;
 
 namespace SRT;
 
-// Kick or ban seen in CS2's console, "Change IP and rejoin" (button and its hotkey) and the switch (new IP, next account, rejoin)
+// Kick or ban seen in CS2's console, "Change IP & rejoin" (button and its hotkey) and the switch (new IP, next account, rejoin)
 public partial class MainWindow
 {
     readonly ConsoleTail _cs2Console = new();
@@ -169,7 +169,7 @@ public partial class MainWindow
 
     /// <summary>A VPN or proxy block. On the home connection it was the home IP, and a new phone IP only counts with the phone.</summary>
     public static string VpnToast(bool home, bool noPhone) => !home
-        ? Loc.T("The server blocked the phone's IP as a VPN or proxy. New IP + next account gets you back (if every IP is blocked, it blocks your carrier).")
+        ? Loc.T("The server blocked the phone's IP as a VPN or proxy. Next account gets you back (if every IP is blocked, it blocks your carrier).")
         : Loc.T("The server blocked your home IP as a VPN or proxy. ") + (noPhone ? Loc.T("Pick Game only or Whole PC on Connection to play through the phone.") : Loc.T("Turn on protection to play through the phone."));
 
     static string Cut(string line) => line.Length > 220 ? line[..220] + "…" : line;
@@ -199,7 +199,7 @@ public partial class MainWindow
     void OnKicked(KickKind kind, string line) => OnKicked(new Disconnect(kind, line, null, BanCode: kind == KickKind.Ban, Why: kind == KickKind.Ban ? KickReason.Banned : KickReason.Other));
 
     /// <summary>
-    /// A disconnect from a community server (Valve's never get here). A ban or a VPN block offers New IP + next account; a kick
+    /// A disconnect from a community server (Valve's never get here). A ban or a VPN block offers Next account; a kick
     /// only a rejoin; a timeout says it was the connection; a full server just says so. A map change or you leaving: nothing.
     /// </summary>
     void OnKicked(Disconnect d)
@@ -312,7 +312,7 @@ public partial class MainWindow
         }
         Telemetry.Count(kind switch { KickKind.Ban => "ban_seen", KickKind.Vpn => "vpn_seen", _ => "kick_seen" });
         Log.Warn($"You were {what} from {server ?? "the server"}{on}{(kind == KickKind.Ban ? d.ForEn : "")}{whyEn}. Console: " + Cut(line));
-        // A ban is on the account there (also a VPN block made with a ban): marked, so New IP + next account skips it
+        // A ban is on the account there (also a VPN block made with a ban): marked, so Next account skips it
         if ((kind == KickKind.Ban || (kind == KickKind.Vpn && d.BanCode)) && server != null)
         {
             if (acc == null) Log.Warn($"The ban on {server} wasn't marked: the account Steam is logged in to isn't in Accounts. Log in once with \"Remember me\" so it shows up.");
@@ -412,14 +412,14 @@ public partial class MainWindow
             return;
         }
         var text = BanQuestion(d.Kind == KickKind.Vpn, _s.LastServer, d.BanCode, d.For, next.Name, OnHome, SwitchChangesIp);
-        if (await Ask(title, text, Loc.T("Switch and rejoin"), Loc.T("Not now")))
+        if (await Ask(title, text, Loc.T("Next account"), Loc.T("Not now")))
             await RejoinAfterBan(d.Kind == KickKind.Vpn ? "After the VPN block" : "After the ban");
     }
 
     /// <summary>The last line of Join's "banned here" question: on the home connection the switch can't change the IP.</summary>
     public static string BanJoinTip(string hotkey, bool home) => home
-        ? Loc.F("On your home connection the IP stays: New IP + next account ({0}) only logs in to another account.", hotkey)
-        : Loc.F("New IP + next account ({0}) changes the IP and the account together.", hotkey);
+        ? Loc.F("On your home connection the IP stays: Next account ({0}) only logs in to another account.", hotkey)
+        : Loc.F("Next account ({0}) changes the IP and the account together.", hotkey);
 
     /// <summary>The question after a ban or a VPN block: the IP it names is the one the server saw, and "a new IP" only when the switch changes it.</summary>
     public static string BanQuestion(bool vpn, string server, bool banCode, string forText, string next, bool home, bool ipChanges)
@@ -431,7 +431,7 @@ public partial class MainWindow
     }
 
     /// <summary>New IP, the next account the server hasn't banned (nor its community), back to the last server.</summary>
-    Task RejoinAfterBan(string from) => RunCommand(Loc.T("Switch and rejoin"), Loc.T("starting…"), () => RunSwitch(new SwitchSteps(true, true, true, true, Ban: true), from));
+    Task RejoinAfterBan(string from) => RunCommand(Loc.T("Next account"), Loc.T("starting…"), () => RunSwitch(new SwitchSteps(true, true, true, true, Ban: true), from));
 
     /// <summary>The account in use has a ban mark on the last server (or its community).</summary>
     bool BannedOnLast() =>
@@ -475,7 +475,7 @@ public partial class MainWindow
         UpdateQuickInfo();
         var same = _servers.Count(x => x.Key != key && ServerNetwork.Same(key, name, network, x.Key, x.ServerName, x.Network));
         Log.Warn($"{a.Name} marked as banned on {key}" + (same > 0 ? $" and {Fmt.CountEn(same, "other server")} of the same community" : "")
-            + (minutes > 0 ? $" until {DateTime.Now.AddMinutes(minutes.Value):g}" : "") + ". New IP + next account skips it there.");
+            + (minutes > 0 ? $" until {DateTime.Now.AddMinutes(minutes.Value):g}" : "") + ". Next account skips it there.");
         Diag.Write("server-ban", new { steamId = a.SteamId, server = key, name, minutes });
     }
 
@@ -609,7 +609,7 @@ public partial class MainWindow
         DialogInput.Text = s.Network ?? "";
         DialogInput.Tag = known.Count > 0 ? Loc.F("E.g. {0}", string.Join(", ", known.Take(3))) : Loc.T("E.g. EXAMPLE.GG, MY COMMUNITY");
         var guess = ServerNetwork.Tag(s.ServerName);
-        if (!await Ask(Loc.F("Community of {0}", s.Title), Loc.T("Servers with the same community name share ban marks: a ban on one counts on all of them, and New IP + next account skips that account there.") + "\n\n"
+        if (!await Ask(Loc.F("Community of {0}", s.Title), Loc.T("Servers with the same community name share ban marks: a ban on one counts on all of them, and Next account skips that account there.") + "\n\n"
                 + (guess != null ? Loc.F("Empty: the app uses the tag from the server name ({0}).", guess) : Loc.T("Empty: the app guesses from the server name (none found for this one).")),
                 Loc.T("Save"), Loc.T("Cancel"), inputs: 1, label1: Loc.T("Community name"))) return;
         s.Network = ServerNetwork.Clean(DialogInput.Text);
@@ -624,7 +624,7 @@ public partial class MainWindow
         Toast(s.Network == null ? Loc.F("{0} uses the tag from its name again.", s.Title) : Loc.F("{0} is now in the community {1}.", s.Title, s.Network), true);
     }
 
-    /// <summary>One primary in Status: Turn on protection while it is off, else Change IP and rejoin with a last server, else Change IP.</summary>
+    /// <summary>One primary in Status: Turn on protection while it is off, else Change IP & rejoin with a last server, else Change IP.</summary>
     /// <paramref name="fixFirst"/> (not three blue buttons): something blocks the game (the phone's Wi-Fi is
     /// on, or the phone is gone), so its fix (Turn off phone Wi-Fi, Phone setup) is the one blue button, not Change IP.
     public static (string Rejoin, string ChangeIp) StatusPrimary(bool protOn, bool noPhone, bool lastServer, bool fixFirst = false) =>
@@ -654,7 +654,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Change IP and rejoin can run: a last server still in your list, and the IP can change (<paramref name="canChangeIp"/>) or it
+    /// Change IP & rejoin can run: a last server still in your list, and the IP can change (<paramref name="canChangeIp"/>) or it
     /// joins on the home connection (<paramref name="homeNoBan"/>: protection off with the option, and no ban there). Off in No phone mode.
     /// </summary>
     public static bool RejoinEnabled(bool busy, bool lastInList, bool noPhone, bool canChangeIp, bool homeNoBan) =>
@@ -773,14 +773,14 @@ public partial class MainWindow
     /// <paramref name="ipWhy"/>: why the IP stays, when nothing said it before (no phone mode, the phone not ready on ADB).
     /// </summary>
     public static string NothingText(bool ipSkipped, bool serverMissing, string ipWhy = null) => !ipSkipped && !serverMissing
-        ? Loc.T("New IP + next account has nothing to do: turn on at least one step in Settings > New IP + next account.")
+        ? Loc.T("Next account has nothing to do: turn on at least one step in Settings > Next account.")
         : Loc.F("Nothing to do now: {0}.", string.Join(Loc.T(" and "), new[] { ipSkipped ? Loc.T("the IP stays the same") + (ipWhy != null ? Loc.F(" ({0})", Loc.T(ipWhy)) : "") : null,
             serverMissing ? Loc.T("the last server isn't in your list") : null }.Where(x => x != null)));
 
     public enum IpWhenOff { Change, Skip, AskTurnOn }
 
     /// <summary>
-    /// The IP step of New IP + next account (and the rejoins) by protection: on, the IP changes; off, servers see the home IP, so it is
+    /// The IP step of Next account (and the rejoins) by protection: on, the IP changes; off, servers see the home IP, so it is
     /// left out with "Use the app with protection off", else protection is turned on first (one question). After a ban the home IP is
     /// the refused one, so the option never skips the new IP there. No phone mode is handled before.
     /// </summary>
@@ -850,13 +850,14 @@ public partial class MainWindow
         return RejoinAfterBan(from);
     }
 
-    /// <summary>The rejoin's name in the top bar and the Log: just "Rejoin" when the IP step is left out (protection off with the option).</summary>
-    public static string RejoinName(bool noPhone, bool protOn, bool useWithOff) =>
-        !noPhone && IpStep(protOn, useWithOff) == IpWhenOff.Skip ? "Rejoin" : "Change IP and rejoin";
+    /// <summary>
+    /// The rejoin's name in the top bar and the Log: always "Change IP &amp; rejoin" (one name, docs/DESIGN.md). With protection off
+    /// and the option the IP step is left out; the button's tooltip and the Quick actions line say so, the name stays.
+    /// </summary>
+    public static string RejoinName(bool noPhone, bool protOn, bool useWithOff) => "Change IP & rejoin";
 
-    /// <summary>The button in Status: the rejoin's name, but "Change IP and rejoin" after a ban there (the click gets a new IP first).</summary>
-    public static string RejoinBtnText(bool noPhone, bool protOn, bool useWithOff, bool bannedOnLast) =>
-        Loc.T(bannedOnLast ? "Change IP and rejoin" : RejoinName(noPhone, protOn, useWithOff));
+    /// <summary>The button on Connection: the same name in every state (after a ban too).</summary>
+    public static string RejoinBtnText(bool noPhone, bool protOn, bool useWithOff, bool bannedOnLast) => Loc.T(RejoinName(noPhone, protOn, useWithOff));
 
     /// <summary>
     /// The rejoin hotkey on an iPhone, where the click would change the IP: refused, because the iPhone's Change IP is guided in the app

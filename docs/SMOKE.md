@@ -24,8 +24,10 @@ powershell -ExecutionPolicy Bypass -File tools\ui-smoke.ps1
   `SRT_IDEAS_URL`), inside a Windows job that ends everything the app started when the test ends.
 - Answers the first-start notices with their second button (Don't send, Later) and presses nothing else: no switch, no Change IP,
   no Log in. Pages that read Steam on open (Accounts, Profiles) read it, as they do for a user.
-- Visits each page of the sidebar: the RadioButtons named `Nav<Page>` in the main window, as the app shows them (a new page in the
-  sidebar is visited with no change here; fewer than 3 fails). On each page it also visits the groups inside it (RadioButtons with
+- Looks at the first start in the window's own size, then maximizes the window (the sidebar is a list there, its groups open) and
+  visits each page of the sidebar: the RadioButtons named `Nav<Page>` (`Nav_<id>` for a newer page) in the main window, as the app
+  shows them, also inside a folded group (`NavGroup_<group>`, toggled and put back). A new page in the sidebar is visited with no
+  change here; fewer than 3 pages fails. On each page it also visits the groups inside it (RadioButtons with
   no name of their own, like the Settings groups), opens and closes each drop-down and each fold.
 - Closes the app as a user does, then ends the job.
 
@@ -35,7 +37,8 @@ It fails on:
 |---|---|---|
 | `crash` | an error on the UI thread, a window that couldn't be made, the app closing by itself | `SRT_Dados\crash.txt`, the process |
 | `name` | a button, switch, choice, drop-down, menu item or list item with no accessible name (or named after its class) | UI Automation |
-| `oldname` | "CS2 IP Changer", "CS2IPChanger" or "ServerRouteTool" anywhere on screen | UI Automation |
+| `a11y` | a group of the sidebar that UI Automation toggles without its pages changing (a screen reader can't open it either) | UI Automation |
+| `oldname` | the app's old name (`AppIds.LegacyDisplayName`, `AppIds.LegacyName`) or the project's folder name anywhere on screen | UI Automation |
 | `cut` | a text that doesn't fit: ends in "...", wraps past its height, or is clipped by the panel around it; still cut 400 ms later (not a toast sliding in), with no tip showing the rest (`Look.TrimTip`) | inside the app |
 | `binding` | a data binding that failed | inside the app |
 
@@ -66,7 +69,7 @@ and the app's `SRT_Dados` to look at.
 5. Accounts: Log in to a second account (one Steam already remembers): Steam restarts on it **without asking for the password**, CS2 opens if asked.
    Then Settings > Privacy > Hide usernames: the usernames on Accounts and the home IP on Log hide. Hide an account
    (right-click > Hide from list): Show hidden appears next to Refresh and brings it back, then goes away.
-6. New IP + next account (the hotkey) while CS2 is open: new IP, next account, rejoin.
+6. Next account (the hotkey) while CS2 is open: new IP, next account, rejoin.
 7. A kick or ban from a server shows up in the app (or trust the last real one in the Log).
 8. Turn off protection: Status says servers see your home IP. With Settings > Use the app with protection off on, Servers and Join work on the home connection; with it off, Join asks to turn protection on.
 9. Close the app with protection on: it asks what to keep; Log > What the app changed is empty after turning off.

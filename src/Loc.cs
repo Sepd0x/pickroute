@@ -80,6 +80,12 @@ public static class Loc
         return d.Where(kv => !string.IsNullOrEmpty(kv.Value)).ToDictionary(kv => kv.Key, kv => kv.Value);
     }
 
+    /// <summary>
+    /// Marks an English text kept as data (the sidebar's page names) as a key of src/Lang: it stays English here and is
+    /// translated with <see cref="T"/> where it is drawn. tools/loc-keys.mjs reads it like a Loc.T call.
+    /// </summary>
+    public static string Key(string en) => en;
+
     /// <summary>The text in the app's language; the English itself when there is no translation.</summary>
     public static string T(string en)
     {

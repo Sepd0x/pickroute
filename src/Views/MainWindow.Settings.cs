@@ -59,6 +59,7 @@ public partial class MainWindow
             StatsLine.ToolTip = Loc.T(Telemetry.NoticeSent) + " " + Loc.T("Details in the README, under Telemetry.");
             if (LanguageBox.Items.Count == 1) foreach (var n in Loc.Names) LanguageBox.Items.Add(new ComboBoxItem { Content = n });
             LanguageBox.SelectedIndex = _s.Language is null or "auto" ? 0 : Math.Max(0, Array.FindIndex(Loc.Codes, c => string.Equals(c, _s.Language, StringComparison.OrdinalIgnoreCase)) + 1);
+            SideModeBox.SelectedIndex = (int)_s.SideMode;
             LaunchOptsBox.IsChecked = _s.Cs2LaunchOptions;
             (_s.DataWarnGb, DataWarnBox.Text) = DataWarnOnOpen(_s.DataWarnGb);
             ApiKeyBox.Text = _s.SteamApiKey ?? "";
@@ -171,7 +172,7 @@ public partial class MainWindow
         }
         if (string.Equals(text, rejoin ? _s.HotkeySwitch : _s.HotkeyRejoin, StringComparison.OrdinalIgnoreCase))
         {
-            Toast(rejoin ? Loc.F("{0} is already the New IP + next account hotkey.", text) : Loc.F("{0} is already the rejoin hotkey.", text), false);
+            Toast(rejoin ? Loc.F("{0} is already the Next account key.", text) : Loc.F("{0} is already the rejoin hotkey.", text), false);
             return;
         }
         box.Text = text;
@@ -179,7 +180,7 @@ public partial class MainWindow
         SaveSettings();
         UpdateQuickInfo();
         UpdateRejoinBtn();
-        Log.Info($"{(rejoin ? "Change IP and rejoin" : "New IP + next account")} hotkey: {text}.");
+        Log.Info($"{(rejoin ? "Change IP & rejoin" : "Next account")} hotkey: {text}.");
     }
 
     // ------------------------------------------------------------ Steam Web API key: hidden unless you ask (never while Hide logins is on)
@@ -307,7 +308,7 @@ public partial class MainWindow
     async void Restore_Click(object sender, RoutedEventArgs e) => await TurnProtectionOff(ask: true);
 
     static string TurnOffText => Loc.T("Turns off the kill switch, the routes and the CS2 lock. Until you click Turn on protection (in Connection, or the tray icon), servers see your home IP. " +
-        "Your servers stay saved, and the regions you turned off stay off (Regions > Allow all (block off) lifts them).");
+        "Your servers stay saved, and the regions you turned off stay off (Regions > Allow all lifts them).");
 
     /// <summary>The Turn off question. With CS2 open, the server you are on sees the home IP at once: said in the same question.</summary>
     public static string TurnOffAsk(bool cs2Open) => TurnOffText + (cs2Open ? "\n\n" + Cs2OpenHomeNow : "");

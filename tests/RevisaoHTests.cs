@@ -61,7 +61,7 @@ static class RevisaoHTests
         // Nomes que não existem ou que dizem outra coisa
         check("Sem 'under Steps'", !xaml.Contains("under Steps") && xaml.Contains("The steps ticked in this group, in order."), "");
         check("O rejoin só muda o IP quando pode", xaml.Contains("it changes the IP when it can and rejoins"), "");
-        check("Sem o nome antigo Remove everything nos textos", !xaml.Contains("Remove everything") && xaml.Contains("Turning this off or Settings > Remove the app deletes the task.")   /* sem --restore */, "");
+        check("Sem o nome antigo Remove everything nos textos", !xaml.Contains("Remove everything") && xaml.Contains("Turning this off or Settings > Remove Pickroute deletes the task.")   /* sem --restore */, "");
         check("Sem 'Wait for a slot on the Servers page'", !Src("Views", "MainWindow.Kick.cs").Contains("Wait for a slot on the Servers page"), "");
         check("O atalho do rejoin funciona em qualquer lado", !xaml.Contains("Works while CS2 is in front") && xaml.Contains("Works anywhere, also in game."), "");
 
@@ -80,7 +80,7 @@ static class RevisaoHTests
                      ("MainWindow.xaml", "same network"), ("Views/MainWindow.Kick.cs", "of the same network"), ("Views/MainWindow.Servers.cs", "on the same network as"),
                      ("Views/MainWindow.Servers.cs", "Networks usually share"), ("Views/MainWindow.Accounts.cs", "this server's network"), ("MainWindow.xaml", "Colour:") })
             check($"Sem \"{t}\" em {f}", !Src(f.Split('/')).Contains(t), "");
-        check("O Allow all tem o nome do botão", xaml.Contains("Regions > Allow all (block off) lifts them") && Src("Views", "MainWindow.Settings.cs").Contains("(Regions > Allow all (block off) lifts them)"), "");
+        check("O Allow all tem o nome do botão", xaml.Contains("Regions > Allow all lifts them") && Src("Views", "MainWindow.Settings.cs").Contains("(Regions > Allow all lifts them)"), "");
         check("O mesmo IP sugere o modo avião só quando ajuda", MainWindow.SameIpToast(airplane: false, hotspot: false).Contains("Try Airplane mode in Settings > Change IP > Method"), MainWindow.SameIpToast(false, false));
         check("Já em modo avião, ou no hotspot, não o sugere", !MainWindow.SameIpToast(true, false).Contains("irplane") && !MainWindow.SameIpToast(false, true).Contains("irplane"), MainWindow.SameIpToast(true, false));
         check("O toast do mesmo IP usa a regra", Src("Views", "MainWindow.Phone.cs").Contains("Toast(SameIpToast(method == Adb.Method.Airplane, hotspot), false);"), "");
@@ -90,7 +90,7 @@ static class RevisaoHTests
         check("A imagem pode ter qualquer forma", !xaml.Contains("Square, 184 px or more.") && xaml.Contains("184×184 px or more. It's cropped square."), "");
         check("All e None dizem o que marcam", xaml.Contains("ToolTip=\"Ticks every account shown, except the one you copy from\"") && xaml.Contains("ToolTip=\"Unticks every account, also the ones the search hides\""), "");
         check("O Import diz os mesmos tipos nos dois sítios", !xaml.Contains(".txt or .cfg file") && !xaml.Contains(".txt, .csv or .cfg file") && xaml.Split(".txt, .csv, .cfg or .log").Length == 3, "");
-        check("Open CS2 diz quando o comando abre o CS2", !xaml.Contains("New IP + next account always opens it.") && xaml.Contains("New IP + next account opens CS2 whatever this is set to, when it logs in to another account or rejoins."), "");
+        check("Open CS2 diz quando o comando abre o CS2", !xaml.Contains("Next account always opens it.") && xaml.Contains("Next account opens CS2 whatever this is set to, when it logs in to another account or rejoins."), "");
 
         // O README não diz "banned or not"
         check("O README não diz 'banned or not'", !File.ReadAllText(Path.Combine(repo, "README.md")).Contains("banned or not"), "");

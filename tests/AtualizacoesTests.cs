@@ -118,7 +118,7 @@ static class AtualizacoesTests
         var xaml = Src("MainWindow.xaml");
         // em Maintenance, logo a seguir ao grupo App (que já tem as 7 coisas do DESIGN.md), e à cabeça dele
         var maint = xaml[xaml.IndexOf("Header=\"Maintenance\"")..];
-        maint = maint[..maint.IndexOf("Header=\"Remove the app\"")];
+        maint = maint[..maint.IndexOf("Header=\"Remove Pickroute\"")];
         check("Check now: o Check now está em Settings > Maintenance, à cabeça",
             maint.Contains("x:Name=\"CheckNowBtn\"") && maint.Contains("Click=\"CheckNow_Click\"") && maint.Contains("x:Name=\"CheckNowText\"")
             && maint.IndexOf("CheckNowBtn") < maint.IndexOf("OpenData_Click"), "");

@@ -461,6 +461,25 @@ public static class Firewall
         catch (Exception ex) { Log.Warn($"Remove {name}: " + (ex.InnerException ?? ex).Message); }
     }
 
+    /// <summary>
+    /// The rule <paramref name="name"/> (under any name it had, and an interrupted <see cref="Apply"/>'s copy) blocks from every local
+    /// IP, the phone's too: its source filter becomes "*", in place, so it never blocks less in between. Nothing is made when the rule
+    /// isn't there. For when the app stops watching the phone's connection (closing with Keep, a crash): the phone can join a Wi-Fi
+    /// network and keep its local IP. The next sync writes the rule back with the trusted phone. Returns how many were changed.
+    /// </summary>
+    public static int BlockEverySource(string name)
+    {
+        try
+        {
+            var found = new List<object>();
+            foreach (var r in (IEnumerable)Get(Policy(), "Rules"))
+                if (BaseName(Current((string)Get(r, "Name"))) == name) found.Add(r);
+            foreach (var r in found) SetP(r, "LocalAddresses", "*");
+            return found.Count;
+        }
+        catch (Exception ex) { Log.Warn($"Block {name} from every connection: " + (ex.InnerException ?? ex).Message); return 0; }
+    }
+
     /// <summary>Removes the banned-IP rules of ports that aren't in <paramref name="keep"/> (their bans went), with their leftovers.</summary>
     public static void RemoveBannedIpExcept(IEnumerable<string> keep)
     {

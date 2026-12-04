@@ -168,9 +168,9 @@ static class Usabilidade24NovTests
     // Phone setup pronto com a proteção desligada acaba em Turn on protection, com Close ao lado
     static void FimDoSetup(Action<string, bool, string> check)
     {
-        check("Fim do Phone setup: pronto e desligado: Close e Turn on protection", MainWindow.SetupEnd(true, false, false) == ("Close", false, true), "");
+        check("Fim do Phone setup: pronto e desligado: Close e Turn on protection", MainWindow.SetupEnd(true, false, false) == ("Close setup", false, true), "");
         check("Fim do Phone setup: pronto e ligado, ou No phone: Done como antes", MainWindow.SetupEnd(true, true, false) == ("Done", true, false) && MainWindow.SetupEnd(true, false, true) == ("Done", true, false), "");
-        check("Fim do Phone setup: por acabar: Close", MainWindow.SetupEnd(false, false, false) == ("Close", false, false), "");
+        check("Fim do Phone setup: por acabar: Close", MainWindow.SetupEnd(false, false, false) == ("Close setup", false, false), "");
         var phone = Src("Views", "MainWindow.Phone.cs");
         var handler = phone[phone.IndexOf("void SetupTurnOn_Click")..];
         check("Fim do Phone setup: liga pelo mesmo caminho da Connection (com a pergunta do CS2 aberto)",
@@ -184,7 +184,7 @@ static class Usabilidade24NovTests
         check("Regions: a linha do CS2 diz que fica e como se tira", cs2.StartsWith("Block is on. Only CS2 is affected.") && cs2.EndsWith(Texts.RegionsStaysOn), cs2);
         var dota = MainWindow.RuleOnText("Dota 2", true);
         check("Regions: por jogo, com o aviso de poucas regiões", dota.Contains("Only Dota 2 is affected") && dota.Contains("Few regions left") && dota.EndsWith(Texts.RegionsStaysOn), dota);
-        check("Regions: aponta para o botão que existe", Texts.RegionsStaysOn.Contains("Allow all (block off)") && Src("MainWindow.xaml").Contains("Content=\"Allow all (block off)\""), "");
+        check("Regions: aponta para o botão que existe", Texts.RegionsStaysOn.Contains("Allow all removes it") && Src("MainWindow.xaml").Contains("Content=\"Allow all\""), "");
     }
 
     // Na última paragem o "5 de 5" e os botões cabem em ru, es e pt-BR

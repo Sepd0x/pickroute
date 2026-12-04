@@ -66,7 +66,7 @@ static class JanelaGrandeTests
         apply = apply[..apply.IndexOf("\n    }", StringComparison.Ordinal)];
         var ctor = Src("MainWindow.xaml.cs");
         check("Janela grande: o SizeChanged da janela troca o recurso Zoom só quando o degrau muda, e a barra de arrastar acompanha os 40 px de cima",
-            ctor.Contains("SizeChanged += (_, e) => ApplyZoom(ZoomFor(e.NewSize.Width, e.NewSize.Height));")
+            ctor.Contains("SizeChanged += (_, e) => { ApplyZoom(ZoomFor(e.NewSize.Width, e.NewSize.Height)); FitSideMode(); };")
             && apply.Contains("if (z == _zoom) return;") && apply.Contains("Resources[\"Zoom\"] = ZoomTransform(z);") && apply.Contains("chrome.CaptionHeight = 40 * z;"), "");
 
         check("Janela grande: o zoom está no Grid logo dentro do RootBorder, e o Theme tem o Zoom a 1",

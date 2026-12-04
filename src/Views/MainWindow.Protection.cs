@@ -122,13 +122,13 @@ public partial class MainWindow
     // A command: the top bar says what it is doing while it connects the phone, and Cancel stops the wait for tethering
     async void TurnOn_Click(object sender, RoutedEventArgs e)
     {
-        // "Set up the phone" (TurnOnLook): nothing is blocked before a phone was checked
+        // "Phone setup" (TurnOnLook): nothing is blocked before a phone was checked
         if (TurnOnPress(PhoneKnown) is (true, var count)) { Telemetry.Count(count); await RunPhoneSetup(); return; }
         await RunCommand(Loc.T("Turn on protection"), Loc.T("turning on…"), () => TurnProtectionOn(ask: true));
     }
 
     /// <summary>
-    /// The usage count of "Set up the phone" on Connection's top button. The click itself still counts as TurnOn_Click (the
+    /// The usage count of "Phone setup" on Connection's top button. The click itself still counts as TurnOn_Click (the
     /// button's handler), so without this the stats couldn't tell it from Turn on protection.
     /// </summary>
     public const string SetUpPhoneCount = "phone_btn_setup";
@@ -144,7 +144,7 @@ public partial class MainWindow
 
     /// <summary>
     /// Connection's top button with protection off: Turn on protection, the page's main button, once a phone was checked on
-    /// this PC; before that "Set up the phone", grey, which only opens Phone setup (Phone setup's own button is the main one then).
+    /// this PC; before that "Phone setup", grey, which only opens Phone setup (Phone setup's own button is the main one then).
     /// </summary>
     public static (string Text, string Style, string Tip) TurnOnLook(bool phoneKnown) => phoneKnown
         ? ("Turn on protection", "Primary", TurnOnTip)
@@ -282,7 +282,7 @@ public partial class MainWindow
         TurnOffBtn.Visibility = _protOn && !_s.NoPhone ? Visibility.Visible : Visibility.Collapsed;
         LeakBtn.Visibility = _protOn && !_s.NoPhone ? Visibility.Visible : Visibility.Collapsed;
         UpdateRejoinBtn();
-        UpdateQuickInfo();     // New IP + next account says whether the IP changes with protection as it is now
+        UpdateQuickInfo();     // Next account says whether the IP changes with protection as it is now
         RefreshChecksView();   // the Checks summary says when protection is off
     }
 
@@ -347,7 +347,7 @@ public partial class MainWindow
             if (home) { srv.Protected = null; srv.RouteText = HomeRouteText(rep.EffectiveMode); continue; }
             var ok = rep.RouteOk.TryGetValue(srv.Ip, out var r) && r && rep.KillSwitchOk;
             srv.Protected = rep.Egress == null ? (rep.KillSwitchOk ? null : false) : ok;
-            srv.RouteText = Loc.T(rep.Egress == null ? (rep.KillSwitchOk ? "Blocked" : "Unprotected") : ok ? "Protected" : !rep.KillSwitchOk ? "No kill switch" : "Route failed");
+            srv.RouteText = Loc.T(rep.Egress == null ? (rep.KillSwitchOk ? "Blocked" : "Protection off") : ok ? "Protected" : !rep.KillSwitchOk ? "No kill switch" : "Route failed");
         }
 
         TrackSteam(rep);
@@ -481,8 +481,8 @@ public partial class MainWindow
             SetHero(held, Loc.T("Your IP is the same as your home IP"),
                 Loc.F("{0} are blocked until the IP is different. The phone is sharing your home Wi-Fi, or the PC went back to the router. Turn off the phone's Wi-Fi under Phone.", Blocked(rep)));
         else if (rep.Egress == null && !PhoneKnown)
-            // With protection on, the title says what it waits for (beside Turn off protection, "Not protected yet" read as a contradiction)
-            SetHero("warn", _protOn ? Loc.T("Waiting for the phone") : Loc.T("Not protected yet"), WaitingSub(_protOn, _s.LockCs2));
+            // With protection on, the title says what it waits for (beside Turn off protection, "Protection off" would read as a contradiction)
+            SetHero("warn", _protOn ? Loc.T("Waiting for the phone") : Loc.T("Protection off"), WaitingSub(_protOn, _s.LockCs2));
         else if (rep.Egress == null && rep.EgressProblem != null)
             SetHero(held, Loc.T("You left the phone's network"), rep.EgressProblem + " " + Loc.F("{0} are blocked until you are back on the hotspot.", Blocked(rep)));
         else if (rep.Egress == null)

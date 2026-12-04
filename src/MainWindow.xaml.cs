@@ -64,6 +64,8 @@ public partial class MainWindow : Window
     public MainWindow(string[] args, App.StatsConsent stats)
     {
         InitializeComponent();
+        BuildNav();   // the sidebar from PageRegistry (the parts are applied once the settings are read: ApplyPartsUi)
+        PageRegistry.Changed += () => { BuildNav(); if (!_navs.ContainsKey(_page) || PageOf(_page)?.Visibility != Visibility.Visible) ShowPage(_page); };
         Loc.Apply(this);
         Rec.Install(this, PersonalWords);
         MarkPublicLists();
@@ -144,7 +146,7 @@ public partial class MainWindow : Window
         _checks.Add(_cQuality = new CheckItem { Title = Loc.T("Connection quality"), Help = Loc.T("Ping, jitter and loss through the phone, measured every 30 s. Weak means lag in game: the app warns, and can drop Whole PC to Game only while it lasts (Settings > Mobile data).") });
         _checks.Add(_cSteam = new CheckItem { Title = Loc.T("Steam through the phone"), Help = Loc.T("steam.exe talks to Valve through the phone, like CS2. If Steam is on another network or reconnects mid-game, the server kicks you with \"No Steam logon\".") });
         _checks.Add(_cPc = new CheckItem { Title = Loc.T("Other apps"), Help = Loc.T("Where the rest of the PC's traffic goes out (browser, Discord, downloads).") });
-        _checks.Add(_cRegions = new CheckItem { Title = Loc.T("Matchmaking regions"), Chosen = true, Help = Loc.T("Regions you turned off on the Regions page stay blocked for CS2 matchmaking until you allow them again (Regions > Allow all (block off)). Turning protection off, closing the app and No phone mode don't change them.") });
+        _checks.Add(_cRegions = new CheckItem { Title = Loc.T("Matchmaking regions"), Chosen = true, Help = Loc.T("Regions you turned off on the Regions page stay blocked for CS2 matchmaking until you allow them again (Regions > Allow all). Turning protection off, closing the app and No phone mode don't change them.") });
         UpdateRegionsCheck();
         HookChecksView();
 
@@ -176,7 +178,7 @@ public partial class MainWindow : Window
             MaxBtn.ToolTip = MaxTip(WindowState == WindowState.Maximized);
         };
         // On a big window the content grows in steps (ZoomFor)
-        SizeChanged += (_, e) => ApplyZoom(ZoomFor(e.NewSize.Width, e.NewSize.Height));
+        SizeChanged += (_, e) => { ApplyZoom(ZoomFor(e.NewSize.Width, e.NewSize.Height)); FitSideMode(); };
         Closing += OnClosing;
         if (!_startHidden) ContentRendered += async (_, _) => await Startup();   // hidden (--tray): Startup runs when it's loaded
     }
@@ -297,7 +299,7 @@ public partial class MainWindow : Window
                 a.RefreshAll();
                 SaveAccounts();
                 Toast(Loc.F("The cooldown for {0} has ended.", a.Name), true);
-                UpdateQuickInfo();   // it is back in the rotation: New IP + next account may name it now
+                UpdateQuickInfo();   // it is back in the rotation: Next account may name it now
             }
         }
     }

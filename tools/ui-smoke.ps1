@@ -271,6 +271,24 @@ function Visit-Menus($main, [string]$page) {
   $null = Check-Inside $page
 }
 
+# The sidebar's pages and folded groups on screen now (the sidebar is drawn again when a group opens: IDs, not elements)
+function Side-Pages($main, [switch]$All) {
+  $c = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::RadioButton)
+  @($main.FindAll($TS::Descendants, $c) | Where-Object { ($_.Current.AutomationId -like 'Nav*' -or ($All -and $_.Current.AutomationId -like 'Grp_*')) -and -not $_.Current.IsOffscreen } |
+    ForEach-Object { $_.Current.AutomationId })
+}
+function Side-Groups($main) {
+  @($main.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
+    Where-Object { $_.Current.AutomationId -like 'NavGroup_*' -and -not $_.Current.IsOffscreen } | ForEach-Object { $_.Current.AutomationId })
+}
+function Toggle-Id($main, [string]$id) {
+  $e = $main.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::AutomationIdProperty, $id)))
+  $p = $null
+  if (-not $e -or -not $e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$p)) { return $false }
+  $p.Toggle(); Start-Sleep -Milliseconds 350
+  $true
+}
+
 # ------------------------------------------------------------------ the walk
 $ok = $true
 try {
@@ -289,16 +307,29 @@ try {
   }
   Say "  main window after $([int]((Get-Date) - $tRun).TotalSeconds) s"
 
-  # The sidebar: every RadioButton named Nav<Page> in the main window, as the app shows it now
-  $navCond = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::RadioButton)
-  $navs = @($main.FindAll($TS::Descendants, $navCond) | Where-Object { $_.Current.AutomationId -like 'Nav*' -and -not $_.Current.IsOffscreen } |
-      ForEach-Object { $_.Current.AutomationId })
+  # The first start was looked at in the window's own size (the sidebar's tiles under 1336 px). The pages are visited in the whole
+  # screen: there the sidebar is a list with its groups open, so every page shows
+  try { $main.GetCurrentPattern($Win).SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized); Start-Sleep -Milliseconds 800 } catch { }
+  # The sidebar: every RadioButton named Nav<Page> (Nav_<id> for a newer page) in the main window, as the app shows it now, with
+  # the ones inside its folded groups (ToggleButtons named NavGroup_<group>): each group is toggled, read and put back. A group
+  # whose pages don't change when it is toggled can't be opened by a screen reader either
+  $navs = New-Object System.Collections.Generic.List[string]
+  $inGroup = @{}
+  foreach ($id in Side-Pages $main) { if (-not $navs.Contains($id)) { $navs.Add($id) } }
+  foreach ($gid in Side-Groups $main) {
+    $before = (Side-Pages $main -All) -join ','
+    if (-not (Toggle-Id $main $gid)) { continue }
+    if ((Side-Pages $main -All) -join ',' -eq $before) { Add-Finding "a11y|$gid|toggled from UI Automation, its pages don't change" "a group of the sidebar" }
+    foreach ($id in Side-Pages $main) { if (-not $navs.Contains($id)) { $navs.Add($id); $inGroup[$id] = $gid } }
+    $null = Toggle-Id $main $gid
+  }
   Say "  pages in the sidebar: $($navs -join ', ')"
   if ($navs.Count -lt 3) { Add-Finding 'crash|sidebar' "only $($navs.Count) pages found in the sidebar (RadioButtons named Nav...)"; throw 'no sidebar' }
 
   foreach ($id in $navs) {
+    $opened = if ($inGroup.ContainsKey($id) -and (Toggle-Id $main $inGroup[$id])) { $inGroup[$id] } else { $null }
     $nav = $main.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::AutomationIdProperty, $id)))
-    if (-not $nav -or $nav.Current.IsOffscreen) { Say "  $id went away before its turn"; continue }
+    if (-not $nav -or $nav.Current.IsOffscreen) { Say "  $id went away before its turn"; if ($opened) { $null = Toggle-Id $main $opened }; continue }
     $page = if ($nav.Current.Name) { Short $nav.Current.Name 30 } else { $id }
     $nav.GetCurrentPattern($Sel).Select()
     if (-not (Visit-Step $page $page $main)) { throw 'the app closed' }
@@ -310,6 +341,7 @@ try {
       if (-not (Visit-Step $page $sub $main -Group)) { throw 'the app closed' }
     }
     Visit-Menus $main $page
+    if ($opened) { $null = Toggle-Id $main $opened }
     Say "  $page`: looked at $([int]((Get-Date) - $tRun).TotalSeconds) s"
   }
 } catch {

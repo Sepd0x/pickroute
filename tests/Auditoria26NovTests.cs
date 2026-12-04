@@ -91,8 +91,8 @@ static class Auditoria26NovTests
         foreach (var c in new[] { "pt-BR", "es", "ru" })
         {
             var t = Loc.Load(c);
-            var allow = t["Allow all (block off)"];
-            var wrong = t.Where(kv => kv.Key.Contains("Allow all (block off)") && kv.Key != "Allow all (block off)" && !kv.Value.Contains(allow)).Select(kv => kv.Key[..40]).ToList();
+            var allow = t["Allow all"];
+            var wrong = t.Where(kv => kv.Key.Contains("Allow all") && kv.Key != "Allow all" && !kv.Value.Contains(allow)).Select(kv => kv.Key[..40]).ToList();
             check($"{c} chama Allow all pelo nome do botão", wrong.Count == 0, string.Join(" | ", wrong));
         }
         var pt = Loc.Load("pt-BR");
@@ -167,7 +167,8 @@ static class Auditoria26NovTests
         // A barra lateral tem os ícones das páginas
         var theme = Src("Theme.xaml");
         var nav = theme.Substring(theme.IndexOf("<Style x:Key=\"Nav\" TargetType=\"RadioButton\">"), 2600);
-        var navRows = System.Text.RegularExpressions.Regex.Matches(xaml, "Style=\"\\{StaticResource Nav\\}\" Tag=\"&#x[0-9A-F]{4};\"").Count;
+        // as páginas vêm do registo (src/Core/PageRegistry.cs): cada uma com um ícone de um carácter
+        var navRows = SRT.Core.PageRegistry.All.Count(p => p.Glyph.Length == 1 && p.Glyph[0] >= '' && p.Glyph[0] <= '');
         check("Barra lateral: cada página com o seu ícone antes do nome, a azul na página aberta",
             nav.Contains("<TextBlock x:Name=\"icon\" Text=\"{TemplateBinding Tag}\" FontFamily=\"{StaticResource Icons}\"")
             && nav.Contains("<Setter TargetName=\"icon\" Property=\"Foreground\" Value=\"{StaticResource Accent}\"/>") && navRows == 8, navRows.ToString());

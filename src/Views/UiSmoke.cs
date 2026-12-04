@@ -71,7 +71,7 @@ static class UiSmoke
         panel.Children.Insert(i + 1, new Border
         {
             Width = 40, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Name = "SmokeCutText", MaxWidth = 40, TextWrapping = TextWrapping.NoWrap, Text = "CS2 IP Changer: a text far too long for the room it has" },
+            Child = new TextBlock { Name = "SmokeCutText", MaxWidth = 40, TextWrapping = TextWrapping.NoWrap, Text = SRT.Core.AppIds.LegacyDisplayName + ": a text far too long for the room it has" },
         });
         mw.Dispatcher.BeginInvoke(new Action(() => throw new InvalidOperationException("ui-smoke: the error planted by -Proof")));
         return true;
