@@ -41,6 +41,8 @@ export const IDEAS_DDL = [
   'CREATE UNIQUE INDEX IF NOT EXISTS ideas_norm ON ideas (norm)',
   'CREATE INDEX IF NOT EXISTS ideas_ts ON ideas (ts)',
   'CREATE INDEX IF NOT EXISTS ideas_author ON ideas (author)',
+  // The public list (visibleIdeas) in its order, only the listed ones: it reads at most IDEAS_LIST rows, never the whole table
+  'CREATE INDEX IF NOT EXISTS ideas_list ON ideas (k DESC, n) WHERE hidden = 0 AND merged IS NULL',
   'CREATE TABLE IF NOT EXISTS idea_votes (n INTEGER NOT NULL, voter TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (n, voter)) WITHOUT ROWID',
   'CREATE INDEX IF NOT EXISTS idea_votes_voter ON idea_votes (voter)',
 ];
@@ -146,6 +148,7 @@ const day = (now) => new Date(now).toISOString().slice(0, 10);
  * index updates included. A Response when refused.
  */
 async function spend(db, now, stmts, cost, { vote = false } = {}) {
+  // (a vote keeps the list kept in the isolate: its count can be up to LIST_MEMO_MS late; the voter gets the new count in the answer)
   const keys = [[`${day(now)}:ideas`, IDEAS_ROWS], ...(vote ? [[`${day(now)}:ivotes`, IDEAS_VOTE_ROWS]] : [])];
   cost += 2 * keys.length;   // the budget rows
   for (const [key, cap] of keys) {
@@ -155,7 +158,7 @@ async function spend(db, now, stmts, cost, { vote = false } = {}) {
   for (const [key] of keys)
     stmts.unshift(db.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(key, cost));
   try { await db.batch(stmts); } catch (e) { if (overBudget(e)) return json({ error: 'later' }, 429); throw e; }
-  forgetIdeasMemo();
+  if (!vote) forgetIdeasMemo();
   return null;
 }
 

@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS ideas (n INTEGER PRIMARY KEY, ts INTEGER NOT NULL, t 
 CREATE UNIQUE INDEX IF NOT EXISTS ideas_norm ON ideas (norm);
 CREATE INDEX IF NOT EXISTS ideas_ts ON ideas (ts);
 CREATE INDEX IF NOT EXISTS ideas_author ON ideas (author);
+CREATE INDEX IF NOT EXISTS ideas_list ON ideas (k DESC, n) WHERE hidden = 0 AND merged IS NULL;
 CREATE TABLE IF NOT EXISTS idea_votes (n INTEGER NOT NULL, voter TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (n, voter)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS idea_votes_voter ON idea_votes (voter);
 CREATE TRIGGER IF NOT EXISTS budget_ideas_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:ideas' AND NEW.rows > 5000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;

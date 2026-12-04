@@ -331,3 +331,27 @@ test('ideas: Delete my votes has its own budget row, not the stats forget share,
   assert.equal(E.DB.raw.prepare('SELECT k FROM ideas WHERE n = 1').get().k, 2);
   assert.throws(() => E.DB.raw.prepare('UPDATE budget SET rows = ? WHERE day = ?').run(IDEAS_FORGET_ROWS + 1, `${day}:iforget`), /over budget/);
 });
+
+test('ideas: the public list uses the ideas_list index (no SCAN of the table, no sort), and a vote keeps the list kept for a minute', async () => {
+  const E = env();
+  await send(E, 1, 'An idea to fill the table a little');
+  for (let i = 2; i <= 40; i++) E.DB.raw.prepare("INSERT INTO ideas (ts, t, norm, s, hidden, k) VALUES (?, ?, ?, 'new', ?, ?)").run(Date.now(), `idea ${i}`, `idea ${i}`, i % 3 === 0 ? 1 : 0, i);
+  const plan = E.DB.raw.prepare('EXPLAIN QUERY PLAN SELECT n, t, s, k FROM ideas WHERE hidden = 0 AND merged IS NULL ORDER BY k DESC, n ASC LIMIT 200').all().map((r) => r.detail).join(' | ');
+  assert.match(plan, /USING INDEX ideas_list/, plan);
+  assert.ok(!/SCAN ideas\b(?! USING)/.test(plan) && !/TEMP B-TREE/.test(plan), plan);
+  // the same query as the Worker's
+  assert.match(readFileSync(new URL('../src/ideas.js', import.meta.url), 'utf8'), /WHERE hidden = 0 AND merged IS NULL ORDER BY k DESC, n ASC LIMIT \$\{IDEAS_LIST\}/);
+  // a vote doesn't throw the kept list away: one read, a vote, a read = the database read once
+  forgetIdeasMemo();
+  let reads = 0;
+  const DB = E.DB, counting = { ...DB, prepare: (sql) => { if (/FROM ideas WHERE hidden = 0/.test(sql)) reads++; return DB.prepare(sql); }, batch: (s) => DB.batch(s) };
+  const C = { DB: counting };
+  await list(C);
+  assert.equal((await vote(C, 50, 1)).status, 200);
+  await list(C);
+  assert.equal(reads, 1);
+  // a new idea does
+  await sendHeld(C, 51, 'Another idea that goes to the dashboard');
+  await list(C);
+  assert.equal(reads, 2);
+});
