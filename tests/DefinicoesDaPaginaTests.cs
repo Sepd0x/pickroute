@@ -19,11 +19,12 @@ static class DefinicoesDaPaginaTests
         check("Page settings: Esc fecha a faixa da Regions só quando está aberta e a Regions está à vista",
             MainWindow.RegionsInfoEsc(true, true, System.Windows.Input.Key.Escape) && !MainWindow.RegionsInfoEsc(false, true, System.Windows.Input.Key.Escape)
             && !MainWindow.RegionsInfoEsc(true, false, System.Windows.Input.Key.Escape) && !MainWindow.RegionsInfoEsc(true, true, System.Windows.Input.Key.Enter), "");
-        check("Page settings: nenhuma página leva ao grupo Protection a não ser a Connection",
-            MainWindow.PageSettingsGroups.Where(kv => kv.Key != "net").All(kv => !kv.Value.Contains("Protection")), "");
-        check("Page settings: Servers leva às suas (Player flags, Open with CS2, Steam)", MainWindow.PageSettingsGroups["servers"].SequenceEqual(new[] { "Player flags", "Open with CS2", "Steam" }), "");
+        check("Page settings: só a Connection e a Servers levam ao grupo Protection (a Regions não)",
+            MainWindow.PageSettingsGroups.Where(kv => kv.Key is not ("net" or "servers")).All(kv => !kv.Value.Contains("Protection")), "");
+        check("Page settings: Servers leva ao Protection primeiro, como antes, e depois às suas (Player flags, Open with CS2, Steam)",
+            MainWindow.PageSettingsGroups["servers"].SequenceEqual(new[] { "Protection", "Player flags", "Open with CS2", "Steam" }), "");
         check("Page settings: só os grupos da página aparecem, o resto volta com All groups ou ao sair",
-            MainWindow.GroupShown("Player flags", MainWindow.PageSettingsGroups["servers"]) && !MainWindow.GroupShown("Protection", MainWindow.PageSettingsGroups["servers"])
+            MainWindow.GroupShown("Player flags", MainWindow.PageSettingsGroups["servers"]) && !MainWindow.GroupShown("Privacy", MainWindow.PageSettingsGroups["servers"])
             && !MainWindow.GroupShown("App", MainWindow.PageSettingsGroups["net"]) && MainWindow.GroupShown("App", null), "");
         var f = Src("Views", "MainWindow.SettingsFind.cs");
         check("Page settings: abrir mostra só esses grupos, All groups e sair mostram todos",

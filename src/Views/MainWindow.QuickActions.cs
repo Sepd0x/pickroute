@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Automation;
 using System.Windows.Documents;
+using System.Windows.Input;
 using SRT.Core;
 
 namespace SRT;
@@ -109,9 +111,18 @@ public partial class MainWindow
         var p = _s.Parts;
         QaNext.Visibility = p.Accounts ? Visibility.Visible : Visibility.Collapsed;
         QaRejoin.Visibility = QaChange.Visibility = p.Phone ? Visibility.Visible : Visibility.Collapsed;
+        var rejoin = RejoinLineNow();
+        var change = ChangeLine(_s.NoPhone, ChangeIpReady);
         Fill(QaNextName, QaNextSteps, next);
-        Fill(QaRejoinName, QaRejoinSteps, RejoinLineNow());
-        Fill(QaChangeName, QaChangeSteps, ChangeLine(_s.NoPhone, ChangeIpReady));
+        Fill(QaRejoinName, QaRejoinSteps, rejoin);
+        Fill(QaChangeName, QaChangeSteps, change);
+        // a screen reader says the row's name and then its line of steps
+        AutomationProperties.SetName(QaNext, Loc.T("Next account"));
+        AutomationProperties.SetName(QaRejoin, Loc.T("Change IP & rejoin"));
+        AutomationProperties.SetName(QaChange, Loc.T("Change IP"));
+        AutomationProperties.SetHelpText(QaNext, next.Plain);
+        AutomationProperties.SetHelpText(QaRejoin, rejoin.Plain);
+        AutomationProperties.SetHelpText(QaChange, change.Plain);
         QaNextKey.Text = string.IsNullOrEmpty(_s.HotkeySwitch) ? Loc.T("no key") : _s.HotkeySwitch;
         QaRejoinKey.Text = string.IsNullOrEmpty(_s.HotkeyRejoin) ? Loc.T("no key") : _s.HotkeyRejoin;
         QuickMenuHead.Text = Loc.T("Quick actions").ToUpper(Loc.Culture);
@@ -143,10 +154,45 @@ public partial class MainWindow
     {
         UpdateQuickInfo();
         QuickMenu.HorizontalOffset = QuickPill.ActualWidth - ((FrameworkElement)QuickMenu.Child).Width;
+        if (!_quickKeys)
+        {
+            // the keyboard in the menu: Tab and the arrows go round it, Esc closes it, and closing gives the focus back to the arrow
+            _quickKeys = true;
+            var rows = (Panel)((Border)QuickMenu.Child).Child;
+            KeyboardNavigation.SetTabNavigation(rows, KeyboardNavigationMode.Cycle);
+            KeyboardNavigation.SetDirectionalNavigation(rows, KeyboardNavigationMode.Cycle);
+            QuickMenu.Child.PreviewKeyDown += QuickMenu_Key;
+            QuickMenu.Closed += QuickMenu_Closed;
+        }
+        // the keyboard goes into the menu, on its first row that shows (Enter runs it, the arrows and Tab go round)
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (QuickMenu.IsOpen && QuickMenuFirst() is { } first) { first.Focus(); Keyboard.Focus(first); }
+        }, System.Windows.Threading.DispatcherPriority.Input);
     }
+
+    bool _quickKeys;
+
+    /// <summary>The menu's first row that shows (a part that is off hides its rows).</summary>
+    Button QuickMenuFirst() => new[] { QaNext, QaRejoin, QaChange }.FirstOrDefault(b => b.Visibility == Visibility.Visible);
 
     /// <summary>A pick in the menu closes it (as Accounts' Add arrow does).</summary>
     void QuickMenu_Picked(object sender, RoutedEventArgs e) => QuickMenuBtn.IsChecked = false;
+
+    /// <summary>Esc closes the menu and gives the focus back to its arrow.</summary>
+    void QuickMenu_Key(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape) return;
+        QuickMenuBtn.IsChecked = false;
+        QuickMenuBtn.Focus();
+        e.Handled = true;
+    }
+
+    /// <summary>Closed with the focus inside it (a click outside, Esc): the focus goes back to the arrow, not nowhere.</summary>
+    void QuickMenu_Closed(object sender, EventArgs e)
+    {
+        if (QuickMenu.Child.IsKeyboardFocusWithin || Keyboard.FocusedElement == null) QuickMenuBtn.Focus();
+    }
 
     /// <summary>The pill: its main command.</summary>
     void SideQuick_Click(object sender, RoutedEventArgs e)

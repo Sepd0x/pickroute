@@ -27,8 +27,16 @@ public partial class MainWindow
     /// <summary>The sidebar is the list now (else the tiles).</summary>
     bool _listNow;
 
-    /// <summary>The groups opened in the tiles (Compact): they start closed and aren't kept.</summary>
-    readonly HashSet<NavGroup> _tilesOpen = new();
+    /// <summary>A group opened in the tiles (Compact): they start closed, and stay as they were left (kept).</summary>
+    bool TileOpen(NavGroup g) => _s?.NavTilesOpen?.Contains(g.ToString()) == true;
+
+    /// <summary>The tiles' open groups with <paramref name="g"/> opened or closed.</summary>
+    public static List<string> TilesToggled(IEnumerable<string> open, NavGroup g, bool isOpen)
+    {
+        var list = (open ?? []).Where(k => k != g.ToString()).ToList();
+        if (isOpen) list.Add(g.ToString());
+        return list;
+    }
 
     /// <summary>Pinned's key among the folded groups (the list's Pinned title folds too).</summary>
     const string PinnedKey = "Pinned";
@@ -100,6 +108,9 @@ public partial class MainWindow
             SideNavTop.Children.Add(pinHead);
             foreach (var p in pinned) SideNavTop.Children.Add(Track(pinItems, NavItem(p, main: false)));
             if (_listNow) Fold(pinHead as ToggleButton, pinItems, Folded(PinnedKey));
+            // the tiles: a line under the pinned ones, so a pinned page and a group's tile don't read as the same thing (the
+            // list has the groups' titles for that)
+            else SideNavTop.Children.Add(new Border { Tag = PinnedRuleTag, Height = 1, Width = 48, Background = Ui.Line, Margin = new Thickness(0, PinnedRuleGap, 0, PinnedRuleGap) });
         }
         foreach (var g in shown.Where(p => p.Group != NavGroup.Bottom).GroupBy(p => p.Group))
         {
@@ -112,7 +123,7 @@ public partial class MainWindow
             SideNavTop.Children.Add(head);
             foreach (var p in pages) SideNavTop.Children.Add(Track(items, NavItem(p, main: true)));
             _navGroups[g.Key] = (head, items);
-            Fold(head, items, _listNow ? Folded(g.Key.ToString()) : !_tilesOpen.Contains(g.Key));
+            Fold(head, items, _listNow ? Folded(g.Key.ToString()) : !TileOpen(g.Key));
         }
         foreach (var p in shown.Where(p => p.Group == NavGroup.Bottom)) SideNavBottom.Children.Add(NavItem(p, main: true));
 
@@ -122,15 +133,37 @@ public partial class MainWindow
         if (SideBar.ActualHeight > 0) FitSideNav();
     }
 
+    /// <summary>The tiles' line under Pinned: 1 px of Line, 48 wide, 8 px over and under it (not a row: FitSideNav takes its room apart).</summary>
+    const string PinnedRuleTag = "PinnedRule";
+    public const double PinnedRuleGap = 8;
+
     static FrameworkElement Track(List<FrameworkElement> list, FrameworkElement e) { list.Add(e); return e; }
 
     /// <summary>Folded: the group's pages hide (their buttons stay, for the code); its title or tile shows it.</summary>
     void Fold(ToggleButton head, List<FrameworkElement> items, bool folded)
     {
         if (head == null) return;
-        // the list's title is checked while folded (its count shows); a tile is checked while open
-        head.IsChecked = _listNow ? folded : !folded;
+        // the list's title is checked while folded (its count shows); a tile is checked while open. Setting it here is not a
+        // click: _folding keeps Checked and Unchecked from folding it again
+        _folding = true;
+        try { head.IsChecked = _listNow ? folded : !folded; }
+        finally { _folding = false; }
+        // a screen reader says whether it is open, not only "on" or "off" (closed, its pages are not in UI Automation's tree)
+        AutomationProperties.SetItemStatus(head, Loc.T(folded ? "closed" : "open"));
         foreach (var i in items) i.Visibility = folded ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    bool _folding;
+
+    /// <summary>
+    /// A group's title or tile opens or closes when it is checked or unchecked, not on Click: UI Automation's Toggle (a screen
+    /// reader, the real-PC test) checks it without a click, and that has to open the group too.
+    /// </summary>
+    void OnToggled(ToggleButton t, Action toggled)
+    {
+        RoutedEventHandler h = (_, _) => { if (!_folding) toggled(); };
+        t.Checked += h;
+        t.Unchecked += h;
     }
 
     /// <summary>A group's title in the list: NETWORK in capitals, its count while folded, a click folds or opens it (kept).</summary>
@@ -139,7 +172,7 @@ public partial class MainWindow
         var h = new ToggleButton { Style = (Style)FindResource("NavHead"), Content = name.ToUpper(Loc.Culture), Tag = count.ToString() };
         AutomationProperties.SetName(h, name);
         AutomationProperties.SetAutomationId(h, "NavGroup_" + key);
-        h.Click += (_, _) =>
+        OnToggled(h, () =>
         {
             var folded = h.IsChecked == true;
             _s.NavFolded ??= new();
@@ -147,7 +180,8 @@ public partial class MainWindow
             if (folded) _s.NavFolded.Add(key);
             SaveSettings();
             BuildNav();
-        };
+            RefocusNav("NavGroup_" + key);
+        });
         return h;
     }
 
@@ -160,17 +194,19 @@ public partial class MainWindow
         return s;
     }
 
-    /// <summary>A group's tile (under 1336 px): its icon, its name and its count; a click opens it in place (not kept).</summary>
+    /// <summary>A group's tile (under 1336 px): its icon, its name and its count; a click opens it in place (kept).</summary>
     ToggleButton GroupTile(NavGroup g, string name, string glyph, int count)
     {
         var t = new ToggleButton { Style = (Style)FindResource("NavGroupTile"), Content = name, Tag = glyph, Uid = count.ToString(), ToolTip = name };
         AutomationProperties.SetName(t, name);
         AutomationProperties.SetAutomationId(t, "NavGroup_" + g);
-        t.Click += (_, _) =>
+        OnToggled(t, () =>
         {
-            if (t.IsChecked == true) _tilesOpen.Add(g); else _tilesOpen.Remove(g);
+            _s.NavTilesOpen = TilesToggled(_s.NavTilesOpen, g, t.IsChecked == true);
+            SaveSettings();
             BuildNav();
-        };
+            RefocusNav("NavGroup_" + g);
+        });
         return t;
     }
 
@@ -229,7 +265,18 @@ public partial class MainWindow
         SaveSettings();
         Log.Info(list.Contains(id) ? $"Sidebar: {id} pinned." : $"Sidebar: {id} unpinned.");
         BuildNav();
+        if (NavOf(id) is { } b) RefocusNav(AutomationProperties.GetAutomationId(b));
     }
+
+    /// <summary>
+    /// BuildNav made every button new, so the one that had the focus is gone and Tab started again at the top: the focus goes to
+    /// the new one with the same AutomationId (a group's title or tile, a page's row), once it is laid out.
+    /// </summary>
+    void RefocusNav(string automationId) => Dispatcher.BeginInvoke(() =>
+    {
+        var all = SideNavTop.Children.OfType<FrameworkElement>().SelectMany(c => c is Grid row ? row.Children.OfType<FrameworkElement>() : [c]);
+        if (all.FirstOrDefault(x => AutomationProperties.GetAutomationId(x) == automationId && x.IsVisible) is { } e) e.Focus();
+    }, System.Windows.Threading.DispatcherPriority.Loaded);
 
     /// <summary>Pinned with <paramref name="id"/> taken out, or added at the end; null pinned = the default three.</summary>
     public static List<string> PinToggled(IEnumerable<string> pinned, string id)
@@ -263,8 +310,34 @@ public partial class MainWindow
         {
             if (_listNow) continue;
             head.ApplyTemplate();
-            if (head.Template.FindName("bar", head) is Border bar)
-                bar.Visibility = g == group && head.IsChecked != true && !litInPinned ? Visibility.Visible : Visibility.Hidden;
+            var lit = g == group && head.IsChecked != true && !litInPinned;
+            if (head.Template.FindName("bar", head) is Border bar) bar.Visibility = lit ? Visibility.Visible : Visibility.Hidden;
+            // and the tile is lit as a page picked is (Surface2, the icon in Accent, the name white SemiBold): on Profiles with
+            // Steam closed no tile was lit, only the 3 px mark showed where you are
+            LightGroupTile(head, lit);
+        }
+    }
+
+    /// <summary>A closed group's tile lit like the page picked (the Nav tile's IsChecked look), or back to its own look.</summary>
+    void LightGroupTile(ToggleButton head, bool lit)
+    {
+        if (head.Template.FindName("icon", head) is TextBlock icon)
+        {
+            if (lit) icon.Foreground = Ui.Accent; else icon.ClearValue(TextBlock.ForegroundProperty);
+        }
+        if (head.Template.FindName("b", head) is Border b)
+        {
+            if (lit) b.Background = (System.Windows.Media.Brush)FindResource("Surface2"); else b.ClearValue(Border.BackgroundProperty);
+        }
+        if (lit)
+        {
+            head.Foreground = System.Windows.Media.Brushes.White;
+            head.FontWeight = FontWeights.SemiBold;
+        }
+        else
+        {
+            head.ClearValue(ForegroundProperty);
+            head.ClearValue(FontWeightProperty);
         }
     }
 
