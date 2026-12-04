@@ -321,12 +321,16 @@ there.
 4. **Options** (Settings): the groups' names in a list on the left (`SetNav`, 196 px; the group in view lit in `Lift`, a
    click goes to it; over it, Find a setting, 28 px, whose results take the list's place while it has text: the name over
    its group, a click scrolls to it and blinks it twice; Ctrl+F on the page; a notification that names a group or an option
-   gets Open Settings; each page with settings of its own has Page settings beside its title (Regions has none, so no
-   link), `PageSettingsLink`: a 12 px gear
+   gets Open Settings; every page has Page settings beside its title, `PageSettingsLink`: a 12 px gear
    and the words in `LinkBtn`, 10 px after the title, which opens Settings with only that page's groups: listed in the list's
    place, "Settings for Accounts" and All groups on top, then each group's name once in 11 px SemiBold capitals with its
    options under it, and on the right only those groups; All groups, or leaving Settings, brings every group back
-   (`PageSettingsGroups` in `MainWindow.SettingsFind.cs`), the groups one under the other on the right, at most 900 px wide; on a wide
+   (`PageSettingsGroups` in `MainWindow.SettingsFind.cs`; Regions has no settings of its own, so its gear opens a strip in
+   the page instead, `RegionsInfo`, under the header, the list moving down and nothing covered: `Surface`, `LineStrong`
+   1 px, radius 10, three columns of a 12.5 SemiBold line over a 12 px `Faint` one, blocks stay until Allow all also with
+   protection off and the app closed, Windows Firewall must be on with Open Windows Firewall, the ping goes the way CS2 goes
+   with What goes through the phone, and an X; the gear or the X toggle it, Esc closes it; it never points at another
+   page's group), the groups one under the other on the right, at most 900 px wide; on a wide
    window the list and the groups sit together in the middle, the scroll bar at the window's edge (`SettingsPad`); the list
    scrolls when the window is short. The list picks the group under a line 40 px from the top, and in the last screen of
    scroll that line slides to the bottom, so the end picks the last group: how you play first (protection,
@@ -366,7 +370,8 @@ there.
   mode) and Add on its right (its arrow holds Next account and Steps of Next account…); the bar
   with the search, the filters, the cards or rows switch, Most recent, Refresh and Show hidden (its place kept, as wide as
   the longer of Show hidden and Hide hidden, so nothing on the bar moves when an account is hidden); cards 236 px wide
-  (`Surface`, rounded 10, the account in use with an accent outline).
+  (`Surface`, rounded 10, the account in use with an accent outline). Rows by themselves from 8 accounts, cards under, until the cards or rows
+  switch is used, and then its pick stays (`ShowRows`); nothing on the page offers it.
 - **Configs:** the Sync line ("Sync: from main account nightfall · last run …") opens its menu (the four modes, When,
   What it copies, Sync now, Undo last sync); the bar with the search (from 8 accounts), the count, Compare and Copy
   config…; the table Account (up to 600, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Auto-sync (54 px rows, the crosshair in a 36 px box, … for more;
@@ -448,8 +453,8 @@ programs) and the buttons are not named here.
 
 | Group | Options |
 |---|---|
-| Protection | `LockCs2Box`, `SteamEgressBox`, `UseOffBox`, `ProtectOnStartBox`, `CleanupBox` |
-| Mobile data | `KeepOffBox`, `AutoModeBox`, `DataWarnBox` |
+| Protection | `LockCs2Box`, `UseOffBox`, `ProtectOnStartBox`, `CleanupBox` |
+| Mobile data | `SteamEgressBox`, `KeepOffBox`, `AutoModeBox`, `DataWarnBox` |
 | Change IP | `MethodCombo`, `OffSecondsBox`, `AttemptsBox`, `New16Box`, `GoodLinkBox` |
 | Next account | `SwIpBox`, `SwAccountBox`, `SwRejoinBox`, `SwOpenWithBox` |
 | Hotkeys and sounds | `HotkeySwitchBox`, `HotkeyRejoinBox`, `SoundsBox` |
@@ -508,7 +513,7 @@ To move or add an option: change it here and in `MainWindow.xaml` in the same st
   it (Regions' warning and tip, `FoldLine`; it opens by itself when the rule failed). The tip about CS2's max ping turns into a
   warning when the max ping CS2 has now is outside the range: its sign and its line go `Warn`, and it opens once. The sign is drawn, 16 px: a 1.5 px ring in `Warn` or `Accent` with a 1.75 px stroke and a dot inside (a 10 px "!" of text sat low with its dot on the stem). What the app offers is `Surface2` with
   a 2 px `Accent` left border, rounded 6 on the right (the phone's offer under the Regions list, `RegionsPitch`); a bar that
-  asks something now (Servers' follow and slot bars, Accounts' Show as rows) is `Field`, rounded 8. Buttons on its right.
+  asks something now (Servers' follow and slot bars) is `Field`, rounded 8. Buttons on its right.
   One note per page part.
 - **Drawn phone screens** (Phone setup's USB debugging, `src/Views/PhoneGuide.cs`): square, 132x150, `Bg` with a 1 px `LineStrong` border and a short `Line` bar for the earpiece. Only the line to tap has words
   (`AccentSoft`, 2 px `Accent` left border, its mark in `Accent`: "tap 7×", a switch that is on, or Allow); the other

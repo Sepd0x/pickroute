@@ -879,8 +879,10 @@ PageRegistryTests.Run(Check);
 BarraLateralTests.Run(Check);
 // A procura Ctrl+K na barra de cima: páginas, Quick actions e definições (ProcuraTests.cs)
 ProcuraTests.Run(Check);
-// Page settings abre só as definições da página; Regions não tem (DefinicoesDaPaginaTests.cs)
+// Page settings abre só as definições da página; a roda da Regions abre a faixa na página (DefinicoesDaPaginaTests.cs)
 DefinicoesDaPaginaTests.Run(Check);
+// Reorganizar sem tirar: Steam through the phone junto dos modos, a vista das Accounts sozinha (ReorganizarTests.cs)
+ReorganizarTests.Run(Check);
 // O resto da revisão crítica para a 1.2 (CriticoRestoTests.cs)
 await CriticoRestoTests.Run(Check);
 // A Firewall do Guard por comportamento: broker que grava, Firewall em memória, placas de mentira (GuardFirewallTests.cs)

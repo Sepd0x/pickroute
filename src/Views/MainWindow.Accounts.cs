@@ -248,23 +248,28 @@ public partial class MainWindow
     public static string AccInUseText(string name, bool after) =>
         string.IsNullOrEmpty(name) ? "" : (after ? " · " : "") + Loc.F("{0} in use", name);
 
-    /// <summary>Rows are offered from 12 accounts, until a view is picked (the button or the offer's own buttons).</summary>
-    public static bool SuggestRows(int accounts, string view) => view == null && accounts >= 12;
+    /// <summary>From this many accounts the list shows rows by itself, until a view is picked.</summary>
+    public const int RowsFrom = 8;
+
+    /// <summary>
+    /// Rows or cards: the view picked with the button, remembered; until one is picked, rows from <see cref="RowsFrom"/>
+    /// accounts and cards under (the offer that asked "Many accounts?" did the same by hand, from 12).
+    /// </summary>
+    public static bool ShowRows(int accounts, string view) => view == "rows" || (view == null && accounts >= RowsFrom);
 
     void ApplyAccountView()
     {
-        var rows = _s.AccountsView == "rows";
+        var rows = ShowRows(_accounts.Count, _s.AccountsView);
         AccountsPanel.ItemTemplate = (DataTemplate)FindResource(rows ? "AccountRow" : "AccountCard");
         AccountsPanel.ItemsPanel = (ItemsPanelTemplate)FindResource(rows ? "AccRowsPanel" : "AccCardsPanel");
         AccViewBtn.Content = rows ? "" : "";
         AccViewBtn.ToolTip = rows ? Loc.T("Show as cards") : Loc.T("Show as rows: more accounts at once");
-        AccRowsHint.Visibility = SuggestRows(_accounts.Count, _s.AccountsView) ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    /// <summary>The view button flips cards and rows; the offer's buttons say which (Tag).</summary>
+    /// <summary>The view button flips what shows now (picked or by itself), and the pick is remembered.</summary>
     void AccView_Click(object sender, RoutedEventArgs e)
     {
-        _s.AccountsView = (sender as FrameworkElement)?.Tag as string ?? (_s.AccountsView == "rows" ? "cards" : "rows");
+        _s.AccountsView = (sender as FrameworkElement)?.Tag as string ?? (ShowRows(_accounts.Count, _s.AccountsView) ? "cards" : "rows");
         SaveSettings();
         ApplyAccountView();
     }
@@ -321,7 +326,7 @@ public partial class MainWindow
         System.Windows.Automation.AutomationProperties.SetName(AccUnhideBtn, HiddenBtnText(_showHidden));
         AccUnhideBtn.ToolTip = HiddenBtnTip(_showHidden);
         AccountsEmpty.Visibility = AccEmptyShows(_accounts.Count, _showHidden, _accHiddenItems.Count) ? Visibility.Visible : Visibility.Collapsed;
-        AccRowsHint.Visibility = SuggestRows(_accounts.Count, _s.AccountsView) ? Visibility.Visible : Visibility.Collapsed;
+        if (_s.AccountsView == null) ApplyAccountView();   // by itself, the view follows the number of accounts
         UpdateQuickInfo();
     }
 
