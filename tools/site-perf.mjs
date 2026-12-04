@@ -1,5 +1,7 @@
 // How heavy the site feels: the home and two guides on a phone (CPU 4x and 6x, 4G) and on a desktop, on the pixels of a real
 // Chrome. node tools/site-perf.mjs [--label before] [--runs 3] [--pages home,cs2-ip-ban,cs2-region-picker] [--profiles m4,m6,desktop]
+// [--tier full|lite] (the 3D level, set by hand with ?3d=, so the detection does not move it) [--gpu soft] (WebGL drawn in
+// software by SwiftShader, a stand-in for a weak GPU: every pixel costs CPU time, so the level's pixel count shows)
 // Writes JSON to the folder given by --out (default: the temp folder) and prints one table. --stages also prints where the draw
 // calls of a frame go, pass by pass (the target they are drawn to and its size).
 // What it reads per run: first paint, largest paint, time until the 3D world says it is ready (worldready), long tasks (50 ms or
@@ -27,8 +29,11 @@ const PROFILES = {
   m4: { name: 'phone, CPU 4x, 4G', cpu: 4, phone: true },
   m6: { name: 'phone, CPU 6x, 4G', cpu: 6, phone: true },
   desktop: { name: 'desktop 1440x900', cpu: 1, phone: false },
+  // a 4K laptop screen at 200 %: the GPU fills the most pixels, so what a level saves on the GPU shows on a real one
+  hidpi: { name: 'desktop 1920x1080 at 2x', cpu: 1, phone: false, viewport: { width: 1920, height: 1080 }, dsf: 2 },
 };
 const WANT = arg('profiles', 'm4,m6,desktop').split(',');
+const TIER = arg('tier', ''), SOFT = arg('gpu', '') === 'soft';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json', '.txt': 'text/plain' };
 const GZ = new Set(['.html', '.js', '.css', '.svg', '.json', '.txt']);
 
@@ -114,8 +119,8 @@ async function window_(page, ms, action) {
 }
 
 async function one(pw, browser, origin, slug, prof, dev) {
-  const url = origin + (slug === 'home' ? '' : slug + '/');
-  const opts = prof.phone ? { ...dev } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 };
+  const url = origin + (slug === 'home' ? '' : slug + '/') + (TIER ? '?3d=' + TIER : '');
+  const opts = prof.phone ? { ...dev } : { viewport: prof.viewport || { width: 1440, height: 900 }, deviceScaleFactor: prof.dsf || 1 };
   const ctx = await browser.newContext(opts);
   await ctx.addInitScript(INIT);
   const page = await ctx.newPage();
@@ -142,6 +147,9 @@ async function one(pw, browser, origin, slug, prof, dev) {
   await page.waitForFunction(() => window.__perf.ready || document.documentElement.classList.contains('no-gl'), null, { timeout: 40000 }).catch(() => {});
   await page.waitForTimeout(1500);
   const threadReady = await thread();
+  const heap = (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'JSHeapUsedSize').value;
+  // the 3D level the page ended at, and the canvas's own pixels (what the GPU fills every frame, before the mirror and the bloom)
+  const lvl = await page.evaluate(() => { const c = document.querySelector('canvas#world, canvas.gw-cv'); return { tier: document.documentElement.dataset.world3d || '', px: c ? c.width * c.height : 0 }; });
   const head = await page.evaluate(() => ({ fcp: window.__perf.fcp, lcp: window.__perf.lcp, ready: window.__perf.ready, lt: window.__perf.lt.slice(), renderer: (() => { try { const c = document.createElement('canvas').getContext('webgl'); const e = c.getExtension('WEBGL_debug_renderer_info'); return c.getParameter(e.UNMASKED_RENDERER_WEBGL); } catch (e) { return '?'; } })() }));
   const t0i = await thread();
   const idle = await window_(page, 4000);
@@ -157,7 +165,7 @@ async function one(pw, browser, origin, slug, prof, dev) {
   // draw calls per frame of each pass, the biggest first
   const stages = (w) => Object.entries(w.st || {}).map(([k, n]) => [k, w.frames ? +(n / w.frames).toFixed(1) : 0]).sort((a, b) => b[1] - a[1]);
   return {
-    idleStages: stages(idle), scrollStages: stages(scroll),
+    idleStages: stages(idle), scrollStages: stages(scroll), tier: lvl.tier, canvasPx: lvl.px, heapMB: +(heap / 1048576).toFixed(1),
     threadReady: Math.round(threadReady), idleThread: +idleThread.toFixed(2), scrollThread: +scrollThread.toFixed(2),
     loadMs, fcp: head.fcp, lcp: head.lcp, ready: head.ready, renderer: head.renderer,
     longTasks: ltAll.length, tbt: Math.round(tbt(ltAll)), longMax: Math.max(0, ...ltAll),
@@ -171,7 +179,8 @@ const pw = await findPlaywright();
 const server = serve(); await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}${BASE}/`;
 let browser = null;
-for (const o of [{ channel: 'chrome' }, {}]) { try { browser = await pw.chromium.launch({ ...o, args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); break; } catch (e) { /* next */ } }
+const GPU_ARGS = SOFT ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+for (const o of [{ channel: 'chrome' }, {}]) { try { browser = await pw.chromium.launch({ ...o, args: GPU_ARGS }); break; } catch (e) { /* next */ } }
 if (!browser) throw new Error('Chromium did not start');
 const dev = pw.devices['Pixel 7'] || pw.devices['Pixel 5'];
 const out = { label: LABEL, when: new Date().toISOString(), runs: RUNS, results: [] };
@@ -182,7 +191,7 @@ for (const pk of WANT) {
     for (let i = 0; i < RUNS; i++) { loads.push(await load()); rs.push(await one(pw, browser, origin, slug, prof, dev)); }
     const m = (f) => med(rs.map(f));
     const row = {
-      profile: pk, page: slug, cpuLoad: loads, renderer: rs[0].renderer,
+      profile: pk, page: slug, cpuLoad: loads, renderer: rs[0].renderer, tier: rs[0].tier, canvasPx: rs[0].canvasPx, heapMB: m((r) => r.heapMB),
       fcp: m((r) => r.fcp), lcp: m((r) => r.lcp), ready: m((r) => r.ready), longTasks: m((r) => r.longTasks), tbt: m((r) => r.tbt), longMax: m((r) => r.longMax),
       kb: rs[0].kb, threadReady: m((r) => r.threadReady), idleThread: m((r) => r.idleThread), scrollThread: m((r) => r.scrollThread),
       idleFps: m((r) => r.idle.fps), idleFrameP95: m((r) => r.idle.frame.p95), idleCpuMean: m((r) => r.idle.cpu.mean), idleCpuP95: m((r) => r.idle.cpu.p95), idleDraws: m((r) => r.idle.drawsPerFrame),
@@ -191,7 +200,7 @@ for (const pk of WANT) {
     row.idleStages = rs[0].idleStages; row.scrollStages = rs[0].scrollStages;   // of the first run: the passes do not vary between runs
     out.results.push(row);
     if (process.argv.includes('--stages')) for (const [k, n] of row.idleStages) console.log(`        ${String(n).padStart(6)} draws/frame  ${k}`);
-    console.log(`${pk.padEnd(7)} ${slug.padEnd(20)} load ${loads.join('/')}%  FCP ${row.fcp}  LCP ${row.lcp}  ready ${row.ready}  TBT ${row.tbt}  longest ${row.longMax}  JS ${row.kb.js}K total ${row.kb.total}K CPU-to-ready ${row.threadReady}ms | CPU/frame idle ${row.idleThread}ms scroll ${row.scrollThread}ms | idle ${row.idleFps}fps p95 ${row.idleFrameP95}ms cpu ${row.idleCpuMean}/${row.idleCpuP95}ms draws ${row.idleDraws} | scroll ${row.scrollFps}fps p95 ${row.scrollFrameP95}ms cpu ${row.scrollCpuMean}/${row.scrollCpuP95}ms draws ${row.scrollDraws} lt ${row.scrollLongTasks}`);
+    console.log(`${pk.padEnd(7)} ${slug.padEnd(20)} 3D ${row.tier || '-'} ${(row.canvasPx / 1e6).toFixed(2)}MP heap ${row.heapMB}MB load ${loads.join('/')}%  FCP ${row.fcp}  LCP ${row.lcp}  ready ${row.ready}  TBT ${row.tbt}  longest ${row.longMax}  JS ${row.kb.js}K total ${row.kb.total}K CPU-to-ready ${row.threadReady}ms | CPU/frame idle ${row.idleThread}ms scroll ${row.scrollThread}ms | idle ${row.idleFps}fps p95 ${row.idleFrameP95}ms cpu ${row.idleCpuMean}/${row.idleCpuP95}ms draws ${row.idleDraws} | scroll ${row.scrollFps}fps p95 ${row.scrollFrameP95}ms cpu ${row.scrollCpuMean}/${row.scrollCpuP95}ms draws ${row.scrollDraws} lt ${row.scrollLongTasks}`);
   }
 }
 await browser.close(); server.close();

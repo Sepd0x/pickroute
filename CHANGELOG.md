@@ -4,6 +4,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Changed
+- Website: the 3D scene now fits the device. Everyone starts with the full scene; a phone or PC that can't keep up with it in the first seconds gets a lighter one (the same scene with fewer pixels), and one that can't keep up with that either gets the still picture instead, as browsers without 3D already did. A browser with no graphics card for 3D gets the still picture from the start. With reduced motion nothing changes.
+
 ## [1.1.1] - 2026-11-29
 
 ### Added

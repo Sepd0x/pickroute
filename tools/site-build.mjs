@@ -16,7 +16,8 @@ const VENDOR = resolve(arg('vendor', process.env.THREE_VENDOR || join(ROOT, 'nod
 const OUT = resolve(arg('out', join(ROOT, 'site')));
 const esbuild = (await import(pathToFileURL(createRequire(join(VENDOR, 'x.js')).resolve('esbuild')).href)).default;
 const NEED = ['opts.extend && opts.extend({', 'if (__gx.tick) __gx.tick(dt, time, s, p);', '!lb.tall &&', 'if (!opts.plainScreen) patch(', 'if (opts.ios)'];
-const common = { bundle: true, minify: true, format: 'iife', target: 'es2020', legalComments: 'none', nodePaths: [VENDOR], logLevel: 'warning' };
+// the folder may be node_modules itself or the folder that holds it
+const common = { bundle: true, minify: true, format: 'iife', target: 'es2020', legalComments: 'none', nodePaths: [VENDOR, join(VENDOR, 'node_modules')], logLevel: 'warning' };
 
 const world = readFileSync(join(ROOT, 'site/assets/src/world.js'), 'utf8');
 for (const n of NEED) if (!world.includes(n)) throw new Error('site/assets/src/world.js: the guides need this hook: ' + n);
