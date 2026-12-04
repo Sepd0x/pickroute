@@ -20,6 +20,8 @@ import { withConfig } from './config.js';
 import { ideasRoute, IDEAS_PATHS } from './ideas.js';
 import { loadDown, loadUp, loadRefused } from './load.js';
 import { crashReport } from './crash.js';
+import { liveKey, liveReady, oldLive, LIVE_DDL } from './livekey.js';
+import { keptFrom } from './retain.js';
 
 const MAX_BODY = contract.limits.bodyBytes;
 // Rows written a day, index updates included (D1 counts them). Well under D1's free 100,000: the per-install limit below is keyed
@@ -135,8 +137,17 @@ async function appAllowed(request, env, limiter = env.RL_APP) {
 const slowDown = (headers = {}) => new Response('later', { status: 429, headers: { 'retry-after': '60', ...headers } });
 // The database's budget table and triggers made once per database here (a no-op when schema.sql already made them)
 const budgetReady = new WeakSet();
-// One report per install every 10 minutes; one more, marked exit, inside that time for the report at close, sleep or sign-out
-const GAP = contract.limits.reportGapMinutes * 60 * 1000;
+// One report per install every 10 minutes (the app's own gap), counted per UTC hour since reports keep only their hour: 6 an
+// hour; one more, marked exit, for the report at close, sleep or sign-out
+const PER_HOUR = Math.floor(60 / contract.limits.reportGapMinutes);
+/** The start of the UTC hour of a time in ms: the finest time kept next to an install ID (reports, the day summaries). */
+export const hourOf = (t) => Math.floor(t / 3600_000) * 3600_000;
+// Rows with an install ID get a random rowid, not the next one: in the order they were written, the rows would line up with the
+// requests Cloudflare sees (each with its IP) as well as an exact time would. Below 2^53, so a number in JS; a clash is about
+// one in 10^10 at a million rows, and fails only that report.
+export const ANY_ROWID = '(random() & 9007199254740991)';
+/** Buttons never kept with the install ID (contract.json notCounted): the feature ideas' send, vote and delete. */
+const NOT_COUNTED = new Set(contract.notCounted.clicks);
 const ID = /^[0-9a-f]{32}$/;
 const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]{1,30})?$/;
 const NAME = /^[A-Za-z0-9_]{1,48}$/;
@@ -178,7 +189,7 @@ const AGES = { '0': '0', '1': '1', '2-3': '2_3', '4-6': '4_6', '7-13': '7_13', '
 // Datacamp, Contabo, Scaleway, netcup). Online virus scanners run the exe there. Only a yes/no is kept (count net_dc), never the network.
 const HOSTING = new Set([15169, 396982, 16509, 14618, 8075, 8068, 16276, 24940, 14061, 63949, 20473, 45102, 132203, 31898, 9009, 212238, 60068, 51167, 12876, 197540]);
 const HEAT_TABLE = 'CREATE TABLE IF NOT EXISTS heat (day TEXT NOT NULL, app TEXT NOT NULL, screen TEXT NOT NULL, kind TEXT NOT NULL, cell TEXT NOT NULL, n INTEGER NOT NULL, dev INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, app, screen, kind, cell, dev))';
-const LIVE_TABLE = 'CREATE TABLE IF NOT EXISTS live (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, app TEXT NOT NULL, mode TEXT, link TEXT, screen TEXT, cs2 INTEGER, prot INTEGER, tray INTEGER, dev INTEGER NOT NULL DEFAULT 0)';
+const LIVE_TABLE = LIVE_DDL[0];
 // The app sends every liveEveryMinutes; a little less here so a late tick isn't refused
 const LIVE_GAP = contract.limits.liveGapMinutes * 60 * 1000;
 // beta.9 part 2: counters the app sends in bands (src/Core/Telemetry.cs). A name in one of these families must be one of its bands,
@@ -309,23 +320,37 @@ async function withinBudget(env, day, stmts, cost, kind = 'report') {
   return new Response(null, { status: 204 });
 }
 
-/** POST /v1/live, every 5 minutes while the app is open: what is on now. One row per install-day ID, written over. */
+/**
+ * POST /v1/live, every 5 minutes while the app is open: what is on now. One row per install, written over, keyed by an HMAC of the
+ * install ID (src/livekey.js), never the ID itself: the row keeps the time to the millisecond, which the dashboard's Agora needs.
+ * real: 1 once the install has a report with a minute (any kept day), or once a report marked it (an account or a click, in the
+ * report below), so antivirus sandboxes never count as open. Without LIVE_SALT nothing is kept.
+ */
 async function live(request, env) {
   const b = await body(request);
   if (b instanceof Response) return b;
+  const k = await liveKey(env.LIVE_SALT, b.id);
+  if (!k) return new Response(null, { status: 204 });
   const now = Date.now();
   const day = new Date(now).toISOString().slice(0, 10);
-  let last = null;
-  try { last = await env.DB.prepare('SELECT ts FROM live WHERE id = ?').bind(b.id).first(); } catch (e) {
-    if (!/no such table/i.test(String(e && e.message))) throw e;
+  await liveReady(env.DB);
+  const lastOf = () => env.DB.prepare('SELECT ts, real FROM live WHERE id = ?').bind(k).first();
+  let last;
+  // The table dropped since this isolate checked it (migrations/0009), or an old one made again by an older copy of the Worker
+  try { last = await lastOf(); } catch (e) {
+    if (!/no such table/i.test(String(e && e.message)) && !oldLive(e)) throw e;
+    await liveReady(env.DB, true);
+    last = await lastOf();
   }
   if (last && now - last.ts < LIVE_GAP) return new Response('later', { status: 429 });
+  const real = last?.real === 1
+    || !!await env.DB.prepare('SELECT 1 AS y FROM pings WHERE id = ? AND minutes >= 1 AND day >= ? LIMIT 1').bind(b.id, keptFrom(now)).first();
   const yes = (x) => (x === true ? 1 : x === false ? 0 : null);
   const screen = typeof b.screen === 'string' && SCREEN.test(b.screen) ? b.screen : null;
-  const stmts = [env.DB.prepare('INSERT INTO live (id, ts, app, mode, link, screen, cs2, prot, tray, dev) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
+  const stmts = [env.DB.prepare('INSERT INTO live (id, ts, app, mode, link, screen, cs2, prot, tray, dev, real) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
     + 'ON CONFLICT (id) DO UPDATE SET ts = excluded.ts, app = excluded.app, mode = excluded.mode, link = excluded.link, screen = excluded.screen, '
-    + 'cs2 = excluded.cs2, prot = excluded.prot, tray = excluded.tray, dev = excluded.dev')
-    .bind(b.id, now, b.app, word(b.mode), word(b.link), screen, yes(b.cs2), yes(b.prot), yes(b.tray), b.dev === true ? 1 : 0)];
+    + 'cs2 = excluded.cs2, prot = excluded.prot, tray = excluded.tray, dev = excluded.dev, real = MAX(real, excluded.real)')
+    .bind(k, now, b.app, word(b.mode), word(b.link), screen, yes(b.cs2), yes(b.prot), yes(b.tray), b.dev === true ? 1 : 0, real ? 1 : 0)];
   // An install with a report before today spends LIVE_ROWS; any other (made today, or never reported) the new share (LIVE_NEW_ROWS)
   const before = await env.DB.prepare('SELECT 1 AS y FROM pings WHERE id = ? AND day < ? LIMIT 1').bind(b.id, day).first();
   return withinBudget(env, day, stmts, 3, before ? 'live' : 'live-new');
@@ -367,10 +392,13 @@ async function forget(request, env) {
   if (b instanceof Response) return b;
   const day = new Date().toISOString().slice(0, 10);
   const kept = await env.DB.prepare('SELECT 1 AS y FROM pings WHERE id = ? LIMIT 1').bind(b.id).first();
+  // The live row is under the ID's key (src/livekey.js); with no secret there is none
+  const lk = await liveKey(env.LIVE_SALT, b.id);
   let liveRow = null;
-  try { liveRow = await env.DB.prepare('SELECT 1 AS y FROM live WHERE id = ?').bind(b.id).first(); } catch (e) {
-    if (!/no such table/i.test(String(e && e.message))) throw e;
-  }
+  if (lk)
+    try { liveRow = await env.DB.prepare('SELECT 1 AS y FROM live WHERE id = ?').bind(lk).first(); } catch (e) {
+      if (!/no such table/i.test(String(e && e.message))) throw e;
+    }
   // A summary row left with no reports behind it (one written by a roll-up while an older
   // delete ran) still counts as kept, so asking again removes it instead of answering at once
   let idayRow = null;
@@ -383,7 +411,7 @@ async function forget(request, env) {
   const days = 'SELECT DISTINCT day FROM pings WHERE id = ?';
   const stmts = ['clicks', 'counts', 'errors'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE day IN (${days}) AND id = ?`).bind(b.id, b.id));
   stmts.push(env.DB.prepare('DELETE FROM pings WHERE id = ?').bind(b.id));
-  if (liveRow) stmts.push(env.DB.prepare('DELETE FROM live WHERE id = ?').bind(b.id));
+  if (liveRow) stmts.push(env.DB.prepare('DELETE FROM live WHERE id = ?').bind(lk));
   // The copy of the install's days the dashboard keeps (roll.js), by its own index on the ID
   stmts.push(env.DB.prepare('DELETE FROM iday WHERE id = ?').bind(b.id));
   // The real cost (the rows it deletes, index updates included), so an ID with one live row of today costs a few rows, but never more
@@ -506,31 +534,35 @@ export default {
     const cc = request.cf && typeof request.cf.country === 'string' && COUNTRY.test(request.cf.country) ? request.cf.country : null;
     const hosting = !!(request.cf && HOSTING.has(request.cf.asn));
 
-    // One report per install every 10 minutes at most: more is a loop or someone playing with the endpoint. One more
-    // inside those 10 minutes when it is marked exit (the app closing, the PC going to sleep or Windows signing out), so a short
-    // session isn't lost. Apps before that never mark it and get the old rule.
-    const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM pings WHERE id = ? AND ts > ?').bind(b.id, now - GAP).first();
-    if ((recent ? recent.n : 0) > (b.exit === true ? 1 : 0)) return new Response('later', { status: 429 });
+    // A report is kept with the start of its UTC hour, never the exact time: Cloudflare sees each request's IP and time, and an
+    // exact time here would put that IP on the install ID. So the limit is per hour: as many reports as one every 10 minutes
+    // (6), one more when it is marked exit (the app closing, the PC going to sleep or Windows signing out), so a short session
+    // isn't lost. More is a loop or someone playing with the endpoint.
+    const hour = hourOf(now);
+    const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM pings WHERE id = ? AND ts = ?').bind(b.id, hour).first();
+    if ((recent ? recent.n : 0) >= PER_HOUR + (b.exit === true ? 1 : 0)) return new Response('later', { status: 429 });
 
     const stmts = [
-      env.DB.prepare('INSERT INTO pings (day, ts, id, app, os, mode, link, minutes, country, dev) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(day, now, b.id, b.app, word(b.os), word(b.mode), word(b.link), int(b.minutes, MAX_MINUTES), cc, dev),
+      env.DB.prepare(`INSERT INTO pings (rowid, day, ts, id, app, os, mode, link, minutes, country, dev) VALUES (${ANY_ROWID}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .bind(day, hour, b.id, b.app, word(b.os), word(b.mode), word(b.link), int(b.minutes, MAX_MINUTES), cc, dev),
     ];
     // Caps a little above what the app sends (it stops at 140 buttons and 90 counters with their bands, 30 errors). The good
     // names are picked before the cap, so junk first in the body can't push real counters out.
     // a name Object.prototype has (toString, __proto__...) is never kept: it broke the dashboard's sums
+    let clicksKept = 0;
     let countRows = 0;   // counts has two indexes (and a third for id_install), so each of its rows writes 3
-    for (const [table, obj, max, cap, ok] of [['clicks', b.clicks, 100000, contract.limits.clicks, (x) => NAME.test(x) && !(x in Object.prototype)], ['counts', b.counts, 1000000, contract.limits.counts, (x) => counterOk(x) && !(x in Object.prototype)]]) {
+    for (const [table, obj, max, cap, ok] of [['clicks', b.clicks, 100000, contract.limits.clicks, (x) => NAME.test(x) && !(x in Object.prototype) && !NOT_COUNTED.has(x)], ['counts', b.counts, 1000000, contract.limits.counts, (x) => counterOk(x) && !(x in Object.prototype)]]) {
       if (!plain(obj)) continue;
       for (const [name, n] of Object.entries(obj).filter(([name, n]) => ok(name) && int(n, max) !== null).slice(0, cap)) {
-        stmts.push(env.DB.prepare(`INSERT INTO ${table} (day, id, name, n, dev) VALUES (?, ?, ?, ?, ?)`).bind(day, b.id, name, Math.min(n, MAX_COUNT), dev));
+        stmts.push(env.DB.prepare(`INSERT INTO ${table} (rowid, day, id, name, n, dev) VALUES (${ANY_ROWID}, ?, ?, ?, ?, ?)`).bind(day, b.id, name, Math.min(n, MAX_COUNT), dev));
         if (table === 'counts') countRows += name === 'id_install' ? 2 : 1;
+        else clicksKept++;
       }
     }
     if (Array.isArray(b.errors))
       for (const e of b.errors.slice(0, contract.limits.errors))
         if (e && NAME.test(e.type || '') && LOCATION.test(e.at || '') && int(e.n, 100000) !== null)
-          stmts.push(env.DB.prepare('INSERT INTO errors (day, id, app, type, at, n, dev) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(day, b.id, b.app, e.type, e.at, Math.min(e.n, MAX_COUNT), dev));
+          stmts.push(env.DB.prepare(`INSERT INTO errors (rowid, day, id, app, type, at, n, dev) VALUES (${ANY_ROWID}, ?, ?, ?, ?, ?, ?, ?)`).bind(day, b.id, b.app, e.type, e.at, Math.min(e.n, MAX_COUNT), dev));
     // beta.9 extras, kept as counters of this install-day: minutes per screen, moves between screens, the install's age band,
     // and whether it came from a hosting network (an online scanner, most likely)
     const extra = [];
@@ -556,12 +588,22 @@ export default {
     if (Array.isArray(b.settings))
       for (const s of [...new Set(b.settings)].slice(0, SETTINGS.size)) if (typeof s === 'string' && SETTINGS.has(s)) extra.push([`set_${s}`, 1]);
     for (const [name, n] of extra) {
-      stmts.push(env.DB.prepare('INSERT INTO counts (day, id, name, n, dev) VALUES (?, ?, ?, ?, ?)').bind(day, b.id, name, n, dev));
+      stmts.push(env.DB.prepare(`INSERT INTO counts (rowid, day, id, name, n, dev) VALUES (${ANY_ROWID}, ?, ?, ?, ?, ?)`).bind(day, b.id, name, n, dev));
       countRows += name === 'id_install' ? 2 : 1;
     }
     // pings has two indexes, clicks and errors one, counts two more (countRows): 3 rows for the ping, 2 for each other row, 1 more a
     // count (and one more for id_install). Measured against D1's rows_written in test/orcamentos.test.mjs: never under it
     let cost = 3 + 2 * (stmts.length - 1) + countRows;
+    // 1.2.0: a report with a minute, an account or a click makes the install real for Agora (liveReal's rule): it marks the
+    // install's live row, kept under the ID's key (src/livekey.js), so the dashboard never joins the live table to the reports
+    const real = (int(b.minutes, MAX_MINUTES) ?? 0) >= 1 || (plain(b.counts) && (int(b.counts.accounts, 1000000) ?? 0) >= 1)
+      || clicksKept > 0;
+    const lk = real ? await liveKey(env.LIVE_SALT, b.id) : null;
+    if (lk) {
+      await liveReady(env.DB);
+      stmts.push(env.DB.prepare('UPDATE live SET real = 1 WHERE id = ? AND real = 0').bind(lk));
+      cost += 1;
+    }
     // The heat map, added into the day's totals without the ID. Not from hosting networks: a scanner clicking around isn't a person.
     if (Array.isArray(b.heat) && !hosting)
       for (const h of b.heat.slice(0, contract.limits.heat)) {

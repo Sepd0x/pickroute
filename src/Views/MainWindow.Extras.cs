@@ -107,7 +107,8 @@ public partial class MainWindow
         var where = _kicks.OnValve ? PlayWhere.Matchmaking : _kicks.Server != null ? PlayWhere.Community : PlayWhere.Menu;
         var srv = _kicks.Server is string addr ? _servers.FirstOrDefault(x => x.Key == addr) : null;
         var name = srv == null ? null : !string.IsNullOrWhiteSpace(srv.Label) ? srv.Label : srv.ServerName;
-        return new PresenceState(true, _cs2Since, _protOn, where, _cs2Map ?? srv?.Map, name);
+        // Hide usernames, the streamer mode and the recording build hide where you play and since when on Discord too
+        return new PresenceState(true, _cs2Since, _protOn, where, _cs2Map ?? srv?.Map, name, HideLogins);
     }
 
     /// <summary>The project turned Discord off for now (the Discord page says so).</summary>

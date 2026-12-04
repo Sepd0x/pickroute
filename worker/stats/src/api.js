@@ -792,9 +792,13 @@ export function liveReal(now, t = 'live') {
   };
 }
 
-/** Who has the app open now: installs with a signal in the last 6 minutes, only as counts, and when the last signal came. */
+/**
+ * Who has the app open now: installs with a signal in the last 6 minutes, only as counts, and when the last signal came.
+ * 1.2.0: a live row has no install ID (src/livekey.js): only real ones (real = 1, marked when written, by liveReal's rule) count,
+ * and exclude holds the live keys of the developer's PCs (liveKeys), not their IDs.
+ */
 export async function live(db, { dev, now, exclude = [], peaks = livePeaks }) {
-  const W = who(dev, exclude), R = liveReal(now);
+  const W = who(dev, exclude), R = { sql: 'real = 1', args: [] };
   let rows = [], lastTs = null;
   // The three reads at once, one D1 round trip instead of three in a row
   // Peaks can be the dashboard's kept copy (memo.js), so a poll every minute doesn't read 15 days of samples
@@ -810,7 +814,8 @@ export async function live(db, { dev, now, exclude = [], peaks = livePeaks }) {
   } catch (e) {
     // Only a database without the live table yet counts as nobody: any other error (a broken query, D1 down) goes up, so the
     // page says it couldn't read instead of "0 now".
-    if (!/no such table/i.test(String(e && e.message))) throw e;
+    // A live table from before 1.2.0 (no real column) is nobody too: the stats Worker makes it again at the next signal (livekey.js).
+    if (!/no such table|no such column: real/i.test(String(e && e.message))) throw e;
     rows = []; lastTs = null;
   }
   const count = (get) => { const m = {}; for (const r of rows) { const k = get(r) ?? '?'; m[k] = (m[k] || 0) + 1; } return Object.entries(m).map(([k, n]) => ({ k, n })).sort((a, b) => b.n - a.n); };

@@ -15,7 +15,9 @@ namespace SRT.Core;
 /// field for an IP, a carrier, a region or an account, so none can reach Discord; <see cref="Server"/> is a name from your list, never
 /// the address.
 /// </summary>
-public readonly record struct PresenceState(bool Cs2Running, DateTime? Cs2Since, bool Protected, PlayWhere Where = PlayWhere.Menu, string Map = null, string Server = null);
+/// <para><see cref="Hidden"/>: Hide usernames, the streamer mode or the recording build is on. Discord then gets no map, no server's name,
+/// no time and not "Community server" (DiscordText.Fill), whatever the Discord page says: a stream's viewers could follow you there.</para>
+public readonly record struct PresenceState(bool Cs2Running, DateTime? Cs2Since, bool Protected, PlayWhere Where = PlayWhere.Menu, string Map = null, string Server = null, bool Hidden = false);
 
 /// <summary>
 /// Discord Rich Presence through the Discord app's own local pipe (\\.\pipe\discord-ipc-0 to 9), written here instead of a library:

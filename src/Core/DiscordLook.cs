@@ -107,11 +107,11 @@ public static class DiscordText
         var t = MarkerRx.Replace(template, m => m.Value.ToLowerInvariant() switch
         {
             "{game}" => "Counter-Strike 2",
-            "{mode}" => Mode(s.Where),
-            "{time}" => Played(s.Cs2Since, nowUtc),
+            "{mode}" => s.Hidden && s.Where == PlayWhere.Community ? "" : Mode(s.Where),
+            "{time}" => s.Hidden ? "" : Played(s.Cs2Since, nowUtc),
             "{protected}" => s.Protected ? Loc.T("Protected") : "",   // never "not protected": that would say when the home IP is out
-            "{map}" => look?.ShareMap == true ? MapName(s.Map) ?? "" : "",
-            "{server}" => look?.ShareServer == true ? ServerName(s.Server) ?? "" : "",
+            "{map}" => !s.Hidden && look?.ShareMap == true ? MapName(s.Map) ?? "" : "",
+            "{server}" => !s.Hidden && look?.ShareServer == true ? ServerName(s.Server) ?? "" : "",
             _ => m.Value,
         });
         return Clean(t);
@@ -274,7 +274,7 @@ public static class DiscordText
         var state = Fill(look.State ?? DefaultState, s, look, nowUtc);
         if (details != null) a["details"] = details;
         if (state != null) a["state"] = state;
-        if (look.ShowTime && s.Cs2Since is DateTime since)
+        if (look.ShowTime && !s.Hidden && s.Cs2Since is DateTime since)
             a["timestamps"] = new JsonObject { ["start"] = new DateTimeOffset(DropReset.Utc(since)).ToUnixTimeSeconds() };
         var assets = new JsonObject();
         var large = Large(look.LargeImage);

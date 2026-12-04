@@ -8,9 +8,10 @@
 //   POST /v1/ideas/forget   { v: 1, id, app }         every vote of this ID goes, and its ideas no longer say who wrote them
 //
 // What is kept: the idea's text after cleaning (links, e-mails, IPs and long numbers replaced, see cleanIdea), its state, the
-// app version it came from, when, and for each vote a 16-byte SHA-256 of the sender's ideas ID (one vote per install). That ID is
-// random, made on the PC only when someone first sends or votes, and it is not the usage stats ID, so nothing here can be joined
-// to the usage stats. Never kept: the IP (read only for the rate limit, as in index.js), the country, any name or account.
+// app version it came from, the day (never the time: with the time, votes and ideas could be matched to the
+// stats reports sent just after them), and for each vote a 16-byte SHA-256 of the sender's ideas ID (one vote per install). That ID is
+// random, made on the PC only when someone first sends or votes, and it is not the usage stats ID; the stats don't count the ideas'
+// send, vote and delete buttons (contract.json notCounted), so nothing kept here points at a stats ID. Never kept: the IP (read only for the rate limit, as in index.js), the country, any name or account.
 // Writes have their own daily budget (IDEAS_ROWS, budget row <day>:ideas), so ideas can never use the reports' rows.
 
 import { readCapped } from './index.js';
@@ -192,7 +193,7 @@ async function voteRoom(db, n, now) {
 // A new vote, written only while the idea has room today: the check is in the INSERT itself, inside the batch (one transaction), so votes
 // sent at the same moment can't all pass on the same reading (voteRoom before it only saves the write when the idea is already full)
 const addVote = (db, n, voter, now) => db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM idea_votes WHERE n = ? AND ts >= ?) < ?')
-  .bind(n, voter, now, n, Date.parse(day(now)), VOTES_PER_IDEA_DAY);
+  .bind(n, voter, Date.parse(day(now)), n, Date.parse(day(now)), VOTES_PER_IDEA_DAY);
 
 const recount = (db, n) => db.prepare('UPDATE ideas SET k = (SELECT COUNT(*) FROM idea_votes WHERE n = ?) WHERE n = ?').bind(n, n);
 
@@ -245,8 +246,8 @@ async function submit(request, env, now) {
   // same reading above; nothing written means a cap was reached in between
   const ins = db.prepare('INSERT INTO ideas (ts, t, norm, s, hidden, k, author, app) SELECT ?, ?, ?, \'new\', ?, 1, ?, ? '
     + 'WHERE (SELECT COUNT(*) FROM ideas WHERE author = ? AND ts >= ?) < ? AND (SELECT COUNT(*) FROM ideas WHERE ts >= ?) < ?')
-    .bind(now, c.t, norm, HOLD_NEW ? HELD : 0, voter, app, voter, start, IDEAS_PER_ID, start, IDEAS_PER_DAY);
-  const vote = db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) SELECT n, ?, ? FROM ideas WHERE norm = ?').bind(voter, now, norm);
+    .bind(start, c.t, norm, HOLD_NEW ? HELD : 0, voter, app, voter, start, IDEAS_PER_ID, start, IDEAS_PER_DAY);
+  const vote = db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) SELECT n, ?, ? FROM ideas WHERE norm = ?').bind(voter, start, norm);
   let refused;
   try { refused = await spend(db, now, [ins, vote], 9); } catch (e) {
     if (/unique/i.test(String(e && e.message))) return json({ error: 'later' }, 429);   // the same text at the same moment

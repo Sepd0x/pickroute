@@ -92,6 +92,14 @@ When a part on the fixed list breaks (Idle, Achievements, Discord, Feature ideas
 4. `sign` also wrote the same block to `config/pickroute-config.sig`: commit it and push it to main, for the copies with Count my daily update check off, which read it from GitHub once a day. To take a config away there, delete the file in a commit.
 5. The copies take it at their next daily check and say it in their Log ("Project config 12: Idle turned off").
 
+## Once: the live signal's secret (from 1.2.0)
+
+The live signal (`/v1/live`) is kept under a key made from the install ID with a secret, never the ID (`worker/stats/src/livekey.js`). Both Workers need the same one, and without it the stats Worker keeps no live signal and Agora shows 0.
+
+1. Make a long random value on this PC and give it to both, never to the repo: from `worker/stats`, `npx wrangler secret put LIVE_SALT`, then `npx wrangler secret put LIVE_SALT -c wrangler.dashboard.jsonc` with the same value.
+2. After deploying both Workers, run `migrations/0009-hours-not-times.sql` (after a copy of the database): it rounds the times already kept and drops the old live table, which had the install IDs in it.
+3. Changing the secret later only starts the live rows again (they fill within 5 minutes); nothing else depends on it.
+
 ## The recording build
 
 `dotnet publish src/ServerRouteTool.csproj -c Release -p:Recording=true -o <folder>` gives `Pickroute-Recording.exe`: personal data never reaches the screen, and it never updates itself. It isn't part of the releases.
