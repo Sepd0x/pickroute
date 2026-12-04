@@ -65,6 +65,11 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - The move to the new folder never runs anything from the old `C:\ProgramData\CS2IPChanger` folder. An old ADB still running from there is closed directly, and only when that folder can't be changed by programs without admin rights; otherwise the folder is left as it is.
 - Files the app changes in Steam's folders (CS2 configs, launch options) keep their owner and permissions. They were left owned by Administrators, so on a Steam install where your user can't write to them by default, CS2 could no longer save its config.
 
+### Security
+- The Download buttons on the website, the links in the README and the download in `llms.txt` now point at one version (for example `releases/download/v1.1.1/Pickroute.exe`) instead of "whatever GitHub marks Latest". A release that someone else marks Latest, or an exe swapped on one, no longer changes what you download, and the file you get is the one whose SHA-256 the website shows. The links move to a new version when it comes out.
+- Check your download (README and the website's Is it safe? page, in every language) now shows the full SHA-256 of the exe and a PowerShell line that compares your file with it. Before, the README compared the exe with the `.sha256` file next to it, which a fake download can bring too, and the website showed only the first 12 characters. `gh attestation verify` now also checks that the exe came from the project's Release workflow (`--signer-workflow`).
+- Every 10 minutes the project checks that the release GitHub marks Latest is signed with the project's key and that its exe is the one its `.sha256` names, so a swapped exe is noticed at once.
+
 ## 1.1.2 (not released yet: these changes are in the 1.1.x release branch too)
 
 ### Added

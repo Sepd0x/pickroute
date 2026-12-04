@@ -395,3 +395,27 @@ export function openNow(O, U, series, today) {
       peak: missing ? null : Math.max(0, ...days.filter((x) => !x.today).map((x) => x.peak || 0)) },
   };
 }
+
+// ------------------------------------------------ a release marcada Latest sem a assinatura do projeto
+// O cron (src/release-watch.js) confere a cada 10 minutos a release que o GitHub marca Latest; /api/release-check dá a última
+// resposta. Com ok false, a página põe uma faixa vermelha no topo com o porquê, dito aqui em frases.
+const RELEASE_WHY = {
+  'none': () => 'Nenhuma release está marcada Latest no GitHub.',
+  'no-tag': () => 'A release marcada Latest não tem uma tag de versão.',
+  'no-digest': (t) => `O GitHub não dá o SHA-256 do Pickroute.exe da ${t}.`,
+  'outside': (t) => `Os ficheiros da ${t} apontam para fora da release.`,
+  'big': (t) => `O .sha256 ou o .sig da ${t} passa de 4 KB.`,
+  'swapped': (t) => `O Pickroute.exe da ${t} não é o que o .sha256 diz: pode ter sido trocado.`,
+  'unsigned': (t) => `A ${t} não está assinada com a chave do projeto: a app recusa-a e o exe pode não ser nosso.`,
+};
+/** { title, text } da faixa, ou null quando a release está bem ou ainda não foi conferida. */
+export function releaseAlert(w) {
+  if (!w || w.ok !== false) return null;
+  const t = w.tag || 'release';
+  const why = String(w.why || '');
+  const text = why.startsWith('missing:') ? `A ${t} não tem ${why.slice(8).split(',').join(', ')}.` : (RELEASE_WHY[why] || (() => 'A verificação falhou.'))(t);
+  return {
+    title: 'A release Latest do GitHub não passa na verificação',
+    text: `${text} Os botões do site dão a versão do site/release.json, não esta. Vê a release no GitHub e o registo de segurança da conta; o que fazer está em docs/RELEASING.md.`,
+  };
+}

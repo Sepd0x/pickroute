@@ -82,6 +82,11 @@ body:not(.empty) .welcome, body.empty .board, body.empty .arrive, body.empty .jo
 .bd { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ink3); }
 .banner.warn .bd, .warn > .bd { background: var(--warn); } .banner.bad .bd, .bad > .bd { background: var(--bad); }
 .up > .bd { background: var(--good); } .down > .bd { background: var(--ink3); } .flat > .bd { background: var(--acc); }
+/* a release marcada Latest sem a assinatura do projeto: no topo, antes de tudo */
+.banner.release-alert { display: block; padding: 14px 16px; font-size: 15px; line-height: 1.5; border-width: 2px; border-color: var(--bad); }
+.release-alert[hidden] { display: none; }
+.release-alert h2 { margin: 0 0 4px; font-size: 17px; color: var(--bad); }
+.release-alert p { margin: 0; }
 .sk { background: var(--card2); border-radius: 8px; color: transparent; }
 .sk-h1 { height: 40px; width: min(560px, 90%); } .sk-p { height: 16px; width: 140px; margin-top: 10px; }
 

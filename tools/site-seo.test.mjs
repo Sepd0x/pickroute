@@ -156,3 +156,63 @@ test('SEO: the end of lines gives no page a new date (site-pages.mjs on a copy w
     assert.deepEqual(differ, [], 'these files come out different from a CRLF copy than from an LF one');
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 });
+
+// The first download. The buttons used to point at releases/latest/download/Pickroute.exe, which follows whatever release is
+// marked Latest: anyone who could write to the repository could mark one of their own and every button gave their exe. Now each
+// link has the tag of site/release.json, the same release whose full SHA-256 the site and the README show.
+const pagesOf = (dir, rel = '') => readdirSync(join(dir, rel), { withFileTypes: true })
+  .flatMap((d) => d.isDirectory() ? pagesOf(dir, `${rel}${d.name}/`) : [`${rel}${d.name}`]).filter((f) => /\.(html|txt)$/.test(f));
+const rel = JSON.parse(read('release.json'));
+const readme = () => readFileSync(join(ROOT, 'README.md'), 'utf8');
+
+test('Download: every link to the exe on the site, in llms.txt and in the README has the tag of release.json, none follows Latest', () => {
+  const files = [...pagesOf(SITE).map((f) => [`site/${f}`, read(f)]), ['README.md', readme()]];
+  const exe = `https://github.com/Sepd0x/pickroute/releases/download/${rel.tag}/${rel.asset}`;
+  let n = 0;
+  const bad = [];
+  for (const [f, s] of files) {
+    for (const m of s.matchAll(/https:\/\/github\.com\/Sepd0x\/(?:pickroute|cs2-ip-changer)\/releases\/(?:latest\/download|download)\/[^"'<>)\s]+/g)) {
+      if (m[0] === exe) n++; else bad.push(`${f}: ${m[0]}`);
+    }
+    // the release page (notes and checksums) is that release's too; only the README's stable badge reads GitHub live
+    for (const m of s.matchAll(/https:\/\/github\.com\/Sepd0x\/(?:pickroute|cs2-ip-changer)\/releases\/latest(?![\w/])(?!"><img)/g)) bad.push(`${f}: ${m[0]}`);
+  }
+  assert.deepEqual(bad.slice(0, 8), [], `${bad.length} links don't give the exe of ${rel.tag}`);
+  assert.ok(n >= 600, `only ${n} download links found`);
+  assert.ok(read('llms.txt').includes(`Download: ${exe} `), 'llms.txt: the Download line');
+});
+
+test('Download: a new release.json moves every link and the hash with it (site-pages.mjs on a copy)', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'cs2-site-tag-'));
+  try {
+    const site = join(tmp, 'site');
+    cpSync(SITE, site, { recursive: true, filter: (src) => statSync(src).isDirectory() || /\.(html|js|css|txt|xml|json|svg)$/.test(src) || /[\\/]img[\\/]gp-[^\\/]+\.webp$/.test(src) });
+    cpSync(join(ROOT, 'README.md'), join(tmp, 'README.md'));
+    const next = { ...rel, tag: 'v9.8.7', version: '9.8.7', sha256: 'ab'.repeat(32) };
+    writeFileSync(join(site, 'release.json'), JSON.stringify(next, null, 1) + '\n');
+    const r = spawnSync(process.execPath, [join(ROOT, 'tools/site-pages.mjs'), '--root', tmp], { encoding: 'utf8' });
+    assert.equal(r.status, 0, `site-pages.mjs --root: ${r.stderr}`);
+    const home = readFileSync(join(site, 'index.html'), 'utf8'), md = readFileSync(join(tmp, 'README.md'), 'utf8');
+    const safe = readFileSync(join(site, 'is-it-safe', 'index.html'), 'utf8');
+    for (const [f, s] of [['index.html', home], ['README.md', md], ['is-it-safe', safe], ['404.html', readFileSync(join(site, '404.html'), 'utf8')]]) {
+      assert.ok(!s.includes(`/releases/download/${rel.tag}/`) && !s.includes(`/releases/tag/${rel.tag}"`), `${f} still has ${rel.tag}`);
+    }
+    assert.ok(home.includes('/releases/download/v9.8.7/Pickroute.exe') && md.includes('/releases/download/v9.8.7/Pickroute.exe'), 'the links have the new tag');
+    assert.ok(safe.includes(`<code>${next.sha256}</code>`) && md.includes(`\`${next.sha256}\``) && md.includes(`-eq '${next.sha256}'`), 'the new hash');
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('Check your download: the full SHA-256 of release.json, never a .sha256 that came with the exe, and the attestation from the Release workflow', () => {
+  const md = readme(), check = `(Get-FileHash .\\${rel.asset}).Hash -eq '${rel.sha256}'`;
+  assert.ok(md.includes(`<!--rel:sha-->\`${rel.sha256}\`<!--/rel-->`) && md.includes(check), 'README: the full hash and the line that compares with it');
+  for (const l of LANGS) {
+    const s = plain(read(`${l}is-it-safe/index.html`));
+    assert.ok(s.includes(`<code>${rel.sha256}</code>`) && s.includes(`<code>${check}</code>`), `${l}is-it-safe: the full hash and the PowerShell line`);
+    assert.ok(!/<code>[0-9a-f]{12}…<\/code>/.test(s), `${l}is-it-safe: a hash cut to 12 characters`);
+  }
+  const files = [...pagesOf(SITE).map((f) => [`site/${f}`, plain(read(f))]), ['README.md', md]];
+  const fromFile = files.filter(([, s]) => /Get-Content \.\\Pickroute\.exe\.sha256/.test(s)).map(([f]) => f);
+  assert.deepEqual(fromFile, [], 'a check against the .sha256 that comes with the exe');
+  const loose = files.flatMap(([f, s]) => [...s.matchAll(/gh attestation verify [^<`\n]*/g)].filter((m) => /-R /.test(m[0]) && !m[0].includes('--signer-workflow Sepd0x/pickroute/.github/workflows/release.yml')).map((m) => `${f}: ${m[0]}`));
+  assert.deepEqual(loose, [], 'gh attestation verify without --signer-workflow');
+});

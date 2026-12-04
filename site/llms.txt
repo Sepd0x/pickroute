@@ -4,9 +4,9 @@
 
 Website: https://sepd0x.github.io/pickroute/
 The same pages in Brazilian Portuguese, Spanish (Latin America), Russian and Turkish: https://sepd0x.github.io/pickroute/pt-br/, https://sepd0x.github.io/pickroute/es/, https://sepd0x.github.io/pickroute/ru/, https://sepd0x.github.io/pickroute/tr/ (the app is in English, Brazilian Portuguese, Spanish, Russian and Turkish)
-Source and downloads: https://github.com/Sepd0x/pickroute (latest release: https://github.com/Sepd0x/pickroute/releases/latest)
+Source and downloads: https://github.com/Sepd0x/pickroute (latest release: https://github.com/Sepd0x/pickroute/releases/tag/v1.1.1)
 Also listed on GameBanana (CS2 > Tools): https://gamebanana.com/tools/25148 (the same official exe and screenshots as the latest release). GitHub, the website and GameBanana are the only official places to download it.
-Download: https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe (Pickroute.exe, 64.0 MB, SHA-256 c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c, VirusTotal: flagged by 0 of 66 engines, https://www.virustotal.com/gui/file/c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c/detection)
+Download: https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe (Pickroute.exe, 64.0 MB, SHA-256 c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c, VirusTotal: flagged by 0 of 66 engines, https://www.virustotal.com/gui/file/c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c/detection)
 Status: stable. Latest release 1.1.1 (2026-11-29). Free, no account. Not affiliated with Valve.
 
 ## What people use it for
@@ -104,7 +104,7 @@ Status: stable. Latest release 1.1.1 (2026-11-29). Free, no account. Not affilia
 
 ## Safety and privacy
 
-- Releases are built by GitHub Actions from the public source, with a build attestation and a SHA-256 file.
+- Releases are built by GitHub Actions from the public source, with a build attestation and a SHA-256 file. Check a download against the SHA-256 on the Download line above (also on https://sepd0x.github.io/pickroute/is-it-safe/), never against a .sha256 file that came with it: a fake download can bring its own.
 - Updates install only if the SHA-256 matches and is signed with the project's offline key, which is not on GitHub.
 - The exe is not code-signed, so Windows SmartScreen warns the first time.
 - Usage stats, only if you accept them: the first start asks, with Send stats and Don't send, before anything is sent (closing the question counts as Don't send), and Settings > Send usage stats turns them off any time (no usage stats are sent then, and the app works the same). When the app has been open for 20 seconds, every 30 minutes while it stays open (if something new was counted) and when it closes, plus a short signal every 5 minutes of what is on, with a random ID made for this install, with no name, never from the PC or the user (Delete my stats in Settings deletes it all): versions, country, mode, how the phone is connected, minutes open, button counts, a few counters, list sizes and errors. Nothing is sent and no ID is made before you answer. Never IPs, servers, accounts or names; the server stores no IP. Rows with an install ID are deleted after 90 days; counts with no ID stay.

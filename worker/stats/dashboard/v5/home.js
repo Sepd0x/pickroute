@@ -1,7 +1,7 @@
 // Dashboard v5: desenha a página principal a partir do model.js. Três pedidos (/api/brief, /api/github, /api/live),
 // o ao vivo outra vez a cada minuto e o resto a cada 5. Gráficos em SVG feitos aqui (sem bibliotecas: a CSP só deixa 'self').
 // Os números contam até ao valor ao aparecer (menos com "reduzir movimento"). Nada de jargão: o detalhe está em /data.
-import { buildHome, num, dayPt, NO_REF, hm, halfHour, dayOf } from './model.js';
+import { buildHome, num, dayPt, NO_REF, hm, halfHour, dayOf, releaseAlert } from './model.js';
 import { buildImpact } from './impact.js';
 import { renderImpact, drawImpactCharts } from './impact-view.js';
 
@@ -320,6 +320,16 @@ function drawWindows(host, pts) {
   host._hide = hide;
 }
 
+// A release marcada Latest sem a assinatura do projeto (model.js releaseAlert): pedida à parte, aparece mesmo que os números falhem
+async function renderRelease() {
+  const el = $('#release');
+  if (!el) return;
+  let a;
+  try { a = releaseAlert(await get('/api/release-check')); } catch { return; }   // sem resposta: fica como estava
+  el.hidden = !a;
+  el.innerHTML = a ? `<h2>${esc(a.title)}</h2><p>${esc(a.text)}</p>` : '';
+}
+
 function renderEmpty() {
   $('#welcome').innerHTML = `<h2>Ainda não há números</h2><p>Quando alguém instalar e abrir a app, aparecem aqui:</p>
     <ul><li>quantas pessoas a usam e quantas são novas;</li><li>os downloads e as estrelas no GitHub;</li><li>quantas chegam a jogar com a proteção ligada.</li></ul>
@@ -338,6 +348,7 @@ function render() {
 }
 
 async function load() {
+  renderRelease();
   try {
     const [B, G, L, I] = await Promise.all([get('/api/brief'), get('/api/github').catch(() => null), get('/api/live').catch(() => null), get('/api/impact').catch(() => null)]);
     H = buildHome({ B, G, L });
