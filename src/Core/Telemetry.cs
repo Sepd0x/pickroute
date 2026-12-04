@@ -1045,12 +1045,18 @@ public static class Telemetry
         string id;
         // With the stats off the state is still on the disk (the ID is kept): deleting works the same, it is the user's own request
         lock (Gate) { _st ??= Store.Load(File_, () => new State()); id = _st.Id; }
+        if (!IdShape.IsMatch(id ?? "")) return true;   // never turned on here: no ID, nothing kept on the server or here
+        // A report or signal still on its way with this ID would land after the delete and stay on the server under the old ID.
+        // No new one starts from here on, and the ones on their way are waited for (10 s at most; else nothing changes, try again).
+        Interlocked.Exchange(ref _forgetting, 1);
         try
         {
-            if (!IdShape.IsMatch(id ?? "")) return true;   // never turned on here: no ID, nothing kept on the server or here
+            for (var i = 0; i < ForgetWaitSteps && Volatile.Read(ref _inFlight) > 0; i++) await Task.Delay(100).ConfigureAwait(false);
+            if (Volatile.Read(ref _inFlight) > 0) { Log.Warn("Delete my stats: a report was still on its way after 10 s; nothing was deleted, try again."); return false; }
             if (!await Post(ForgetBody(id), TimeSpan.FromSeconds(8), Url + "/forget", always: true)) return false;
         }
         catch { return false; }
+        finally { Interlocked.Exchange(ref _forgetting, 0); }
         lock (Gate)
         {
             _st.Clicks ??= new(); _st.Counts ??= new(); _st.Errors ??= new(); _st.Heat ??= new(); _st.Screens ??= new(); _st.Paths ??= new();
@@ -1457,7 +1463,25 @@ public static class Telemetry
     {
         url ??= Url;
         if (!_on && !always) return false;   // turned off (or handed over): nothing goes out, whichever path asked
-        if (_idUnsaved && !always && !SaveNewId()) return false;   // the new ID isn't on the disk yet (tried again each time)
+        if (always) return await PostNow(body, timeout, url).ConfigureAwait(false);   // Delete my stats and the crash report carry no stats ID to wait for
+        // Counted on its way before Delete my stats is looked at, so Forget either sees it and waits, or it sees Forget and doesn't go
+        Interlocked.Increment(ref _inFlight);
+        try
+        {
+            if (Volatile.Read(ref _forgetting) == 1) return false;   // Delete my stats is on: nothing under the old ID now
+            if (_idUnsaved && !SaveNewId()) return false;   // the new ID isn't on the disk yet (tried again each time)
+            return await PostNow(body, timeout, url).ConfigureAwait(false);
+        }
+        finally { Interlocked.Decrement(ref _inFlight); }
+    }
+
+    // B7: reports, 5-minute signals and environment reports on their way (they carry the stats ID), and Delete my stats running
+    static int _inFlight, _forgetting;
+    /// <summary>How long Delete my stats waits for those on their way, in steps of 100 ms (the tests shorten it).</summary>
+    static int ForgetWaitSteps = 100;
+
+    static async Task<bool> PostNow(string body, TimeSpan timeout, string url)
+    {
         if (TestSend != null) return await TestSend(url, body).ConfigureAwait(false);
         using var http = new HttpClient { Timeout = timeout };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.Name);

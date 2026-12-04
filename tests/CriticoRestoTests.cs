@@ -4,7 +4,7 @@ using System.IO;
 using SRT.Core;
 
 // 1.2: o resto da revisão crítica de 4 dez. que ficou fora da 1.1.2, cada correção com o seu teste: M6 (a troca de conta só fecha o
-// Steam e o CS2 desta sessão do Windows) e B3 (o owned.json depois de um acerto do relógio).
+// Steam e o CS2 desta sessão do Windows), B3 (o owned.json depois de um acerto do relógio) e B7 (Delete my stats espera pelos envios).
 static class CriticoRestoTests
 {
     public delegate void CheckFn(string name, bool ok, string detail = "");
@@ -15,7 +15,7 @@ static class CriticoRestoTests
     {
         M6(check);
         B3(check);
-        await Task.CompletedTask;
+        await B7(check);
     }
 
     // B3: o owned.json guardava a hora do arranque calculada pelo relógio (UtcNow - TickCount64). Um acerto do relógio de mais de 2 min
@@ -45,6 +45,77 @@ static class CriticoRestoTests
         Store.Save(file, new Guard.OwnedState { Routes = new() { key }, Boot = boot, BootId = bootId + 1 });
         check("B3: e esquece-as depois de reiniciar (outro contador)", !new Guard(file, (_, _) => Task.FromResult(new ProcResult(0, ""))).Owned().Routes.Contains(key));
         check("B3: o owned.json guarda o contador", Src("Core/Network/Guard.cs").Contains("Boot = BootTime, BootId = BootIdNow()"));
+    }
+
+    static readonly System.Reflection.BindingFlags Priv = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+
+    // B7: "Delete my stats" não esperava pelos envios a caminho. Um sinal de 5 min com o ID antigo que chegasse depois do DELETE ficava no
+    // servidor com esse ID.
+    static async Task B7(CheckFn check)
+    {
+        var tmp = Path.Combine(Path.GetTempPath(), "srt-forget-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(tmp);
+        var tf = Path.Combine(tmp, "telemetry.json");
+        var steps = typeof(Telemetry).GetField("ForgetWaitSteps", Priv)!;
+        var oldSteps = steps.GetValue(null);
+        var order = new List<string>();
+        var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var holding = true;
+        Task Live() => (Task)typeof(Telemetry).GetMethod("SendLive", Priv)!.Invoke(null, null)!;
+        try
+        {
+            Telemetry.TestSend = async (url, body) =>
+            {
+                var path = url[url.LastIndexOf('/')..];
+                if (path == "/live" && holding) { started.TrySetResult(); await hold.Task; }
+                lock (order) order.Add(path);
+                return true;
+            };
+            Telemetry.LiveFrom(() => ("servers", false, true, false));
+            Telemetry.Start(false, () => ("cs2open", "usb", new()), true, tf, off: false);
+            var oldId = File.ReadAllText(tf);
+
+            var live = Live();
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var forget = Telemetry.Forget();
+            await Task.Delay(400);
+            check("B7: Delete my stats espera pelo sinal que vai a caminho", !forget.IsCompleted && !order.Contains("/forget"), string.Join(",", order));
+            holding = false;
+            await Live();
+            check("B7: enquanto apaga, não sai nada novo com o ID antigo", !order.Contains("/live"), string.Join(",", order));
+            hold.SetResult();
+            await live;
+            var ok = await forget.WaitAsync(TimeSpan.FromSeconds(10));
+            check("B7: o sinal chega primeiro e só depois o pedido para apagar", ok && order.SequenceEqual(new[] { "/live", "/forget" }), string.Join(",", order));
+            await Live();
+            check("B7: depois de apagar, os envios voltam (com o ID novo)", order.Count(o => o == "/live") == 2 && File.ReadAllText(tf) != oldId, string.Join(",", order));
+
+            // Um envio que não acaba: o Delete desiste, não apaga nada aqui e diz para tentar outra vez
+            steps.SetValue(null, 3);
+            var stuck = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var started2 = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            holding = true;
+            hold = stuck;
+            started = started2;
+            order.Clear();
+            var before = File.ReadAllText(tf);
+            var live2 = Live();
+            await started2.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var gaveUp = await Telemetry.Forget().WaitAsync(TimeSpan.FromSeconds(10));
+            check("B7: com um envio preso, o Delete devolve falso sem pedir ao servidor nem mudar o ID", !gaveUp && !order.Contains("/forget") && File.ReadAllText(tf) == before, string.Join(",", order));
+            holding = false;
+            stuck.SetResult();
+            await live2;
+        }
+        finally
+        {
+            steps.SetValue(null, oldSteps);
+            Telemetry.SetOff(true);
+            Telemetry.TestSend = null;
+            Telemetry.Start(false, () => (null, null, new()), false, Path.Combine(tmp, "reset.json"));
+            try { Directory.Delete(tmp, true); } catch { }
+        }
     }
 
     // M6: GetProcessesByName vê os processos de todas as sessões do Windows (troca rápida de utilizador), e a app como admin consegue
