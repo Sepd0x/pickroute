@@ -4,7 +4,8 @@
 //   node tools/release-key.mjs new [--out <file>]     once: makes the key (asks for a passphrase), writes its public half to src/Core/UpdateKey.cs
 //   node tools/release-key.mjs sign <tag> [--key <file>] [--no-publish]
 //                                                      per release, after the workflow made the draft: checks Pickroute.exe against
-//                                                      its .sha256 and its build attestation, signs the .sha256, uploads
+//                                                      its .sha256 and its build attestation (built from the commit the tag
+//                                                      has in this clone, on main or a release/ branch), signs the .sha256, uploads
 //                                                      Pickroute.exe.sha256.sig, publishes it as a pre-release (the test channel)
 //
 // The private key never goes in the repo or on GitHub (the tool refuses a path inside the repo, and *.pem is in .gitignore).
@@ -64,6 +65,24 @@ function ask(question, hidden) {
   });
 }
 
+function git(args) {
+  const r = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: 'pipe' });
+  if (r.error) fail('git is not installed or not in PATH');
+  return { status: r.status, out: (r.stdout || '').trim(), err: (r.stderr || '').trim() };
+}
+
+/**
+ * The commit the tag points to in this clone, and only if it is on main or a release/* branch here. The signature is tied to that
+ * commit: a tag moved on GitHub to another commit (with its own release.yml) gives a build the attestation check below refuses.
+ */
+function localCommit(tag) {
+  const c = git(['rev-parse', '--verify', '--quiet', `refs/tags/${tag}^{commit}`]);
+  if (c.status !== 0 || !/^[0-9a-f]{40}$/.test(c.out)) fail(`there is no tag ${tag} in this clone. Make it here (or git fetch --tags) and look at it before signing.`);
+  const on = git(['for-each-ref', '--format=%(refname:short)', '--contains', c.out, 'refs/heads/main', 'refs/heads/release']);
+  if (on.status !== 0 || !on.out) fail(`${tag} points to ${c.out}, which is not on main or a release/ branch in this clone`);
+  return { commit: c.out, branches: on.out.split('\n').join(', ') };
+}
+
 function gh(args, { quiet = false } = {}) {
   const r = spawnSync('gh', [...args, '--repo', REPO], { encoding: 'utf8', stdio: quiet ? 'pipe' : ['ignore', 'pipe', 'inherit'] });
   if (r.error) fail('gh is not installed or not in PATH');
@@ -92,6 +111,7 @@ async function sign() {
   if (!tag || !/^v\d+\.\d+\.\d+/.test(tag)) fail('usage: node tools/release-key.mjs sign v1.2.3 [--key <file>] [--no-publish]');
   const pub = publicKeyInRepo();
   if (!pub) fail('the repo has no public key yet: run "node tools/release-key.mjs new" first');
+  const { commit, branches } = localCommit(tag);
 
   const view = gh(['release', 'view', tag, '--json', 'isDraft,tagName']);
   if (view.status !== 0) fail(`no release ${tag} on GitHub yet (did the Release workflow finish?)`);
@@ -112,11 +132,14 @@ async function sign() {
   });
   if (new Set(files.map((f) => f.actual)).size !== 1) fail(`${EXES.join(' and ')} are not the same file`);
 
-  console.log('Checking that the exe was built by this repo\'s Release workflow, from this tag (attestation)…');
+  console.log(`Checking that the exe was built by this repo's Release workflow, from this tag and from commit ${commit} (attestation)…`);
   for (const { name, exe } of files) {
-    const att = gh(['attestation', 'verify', exe, '--signer-workflow', `${REPO}/.github/workflows/release.yml`, '--source-ref', `refs/tags/${tag}`], { quiet: true });
-    if (att.status !== 0) fail(`the attestation of ${name} does not check out:\n` + (att.stderr || att.stdout));
+    // --source-digest and --signer-digest: the build and the workflow that made it both come from the commit this clone has for the tag
+    const att = gh(['attestation', 'verify', exe, '--signer-workflow', `${REPO}/.github/workflows/release.yml`, '--source-ref', `refs/tags/${tag}`,
+      '--source-digest', commit, '--signer-digest', commit], { quiet: true });
+    if (att.status !== 0) fail(`the attestation of ${name} does not check out (or the exe wasn't built from ${commit}):\n` + (att.stderr || att.stdout));
   }
+  console.log(`About to sign ${tag}: commit ${commit} (on ${branches}), SHA-256 ${files[0].actual}.`);
 
   const keyFile = path.resolve(opt('--key') ?? DEFAULT_KEY);
   if (!fs.existsSync(keyFile)) fail(`no key at ${keyFile} (use --key <file>)`);

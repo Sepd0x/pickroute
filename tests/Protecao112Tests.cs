@@ -37,6 +37,29 @@ static class Protecao112Tests
         U4(check);
         P6(check);
         R8(check);
+        U1(check);
+    }
+
+    // U1: o release-key.mjs só conferia a atestação pelo workflow e pelo nome da tag. Com escrita no repo (sem a chave), mover a tag para
+    // outro commit com o release.yml mudado dava um exe que passava e o dono assinava.
+    static void U1(CheckFn check)
+    {
+        var path = Path.Combine(Repo, "tools", "release-key.mjs");
+        var key = File.ReadAllText(path).Replace("\r\n", "\n");
+        var sign = key[key.IndexOf("async function sign()", StringComparison.Ordinal)..];
+        check("U1: o commit é o da tag neste clone, e tem de estar no main ou num ramo release/",
+            key.Contains("git(['rev-parse', '--verify', '--quiet', `refs/tags/${tag}^{commit}`])")
+            && key.Contains("git(['for-each-ref', '--format=%(refname:short)', '--contains', c.out, 'refs/heads/main', 'refs/heads/release'])")
+            && sign.Contains("const { commit, branches } = localCommit(tag);"));
+        check("U1: a atestação tem de ser desse commit (fonte e workflow)", sign.Contains("'--source-digest', commit, '--signer-digest', commit"));
+        var shown = sign.IndexOf("console.log(`About to sign ${tag}: commit ${commit}", StringComparison.Ordinal);
+        check("U1: o commit e o SHA-256 aparecem antes da frase-passe", shown > 0 && shown < sign.IndexOf("ask('Passphrase: ', true)", StringComparison.Ordinal)
+            && sign.IndexOf("localCommit(tag)", StringComparison.Ordinal) < sign.IndexOf("gh(['release', 'download'", StringComparison.Ordinal));
+        var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("node", $"--check \"{path}\"") { UseShellExecute = false, RedirectStandardError = true })!;
+        var err = p.StandardError.ReadToEnd();
+        p.WaitForExit(20000);
+        check("U1: o release-key.mjs continua a ser JavaScript válido", p.ExitCode == 0, err.Trim());
+        check("U1: o RELEASING diz como impedir que as tags v* mudem no GitHub", File.ReadAllText(Path.Combine(Repo, "docs", "RELEASING.md")).Contains("Restrict deletions"));
     }
 
     // R8: o tools\restore.cmd não conhecia o "UsbNcm Host Device" que a app trata como telemóvel: num telemóvel NCM com Save mobile data
