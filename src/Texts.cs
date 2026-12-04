@@ -135,16 +135,16 @@ public static class Texts
     // ------------------------------------------------------------ Regions: what the phone adds (shown once)
 
     public const string RegionsPitch = "Regions works without a phone. Plug your phone in and servers see your carrier's IP instead of your home IP, and Change IP gets you a new one in seconds.";
-    public const string RegionsPitchSetup = "Set up the phone";
+    public const string RegionsPitchSetup = "Phone setup";
     public const string RegionsPitchHide = "Hide";
 
     // ------------------------------------------------------------ The first start's doors, Regions and Phone setup
 
     /// <summary>Regions: the rule's line says it stays when the app is closed, and how to lift it.</summary>
-    public const string RegionsStaysOn = "It stays on after you close the app: Allow all (block off) removes it.";
+    public const string RegionsStaysOn = "It stays on after you close the app: Allow all removes it.";
 
     /// <summary>Connection's top button while no phone was ever checked on this PC: it only opens Phone setup, and blocks nothing.</summary>
-    public const string SetUpPhone = "Set up the phone";
+    public const string SetUpPhone = "Phone setup";
     public const string SetUpPhoneTip = "No phone has been checked on this PC yet. Phone setup walks you through it, then Turn on protection takes its place.";
 
     /// <summary>The first start's two doors (replace the tour opening by itself; the tour stays behind Show me around).</summary>
@@ -195,9 +195,9 @@ public static class Texts
     public static readonly TourStop[] Tour =
     {
         new("Hero", "Status", "What servers see right now. Today that's your home IP. With the phone connected and protection on, they see the phone's IP, and if the phone drops they are blocked instead of seeing your home IP."),
-        new("ChangeIpBtn", "Change IP", "Once the phone is set up, this gets a new IP from your carrier in a few seconds. Change IP and rejoin also takes you back to the server."),
+        new("ChangeIpBtn", "Change IP", "Once the phone is set up, this gets a new IP from your carrier in a few seconds. Change IP & rejoin also takes you back to the server."),
         new("NavRegions", "Regions", "Pick the matchmaking regions CS2 may use. Works with or without the phone."),
-        new("NavAccounts", "Accounts", "Your Steam accounts, one click to log in. New IP + next account at the top does both at once."),
+        new("NavAccounts", "Accounts", "Your Steam accounts, one click to log in. Next account at the top does both at once."),
         new("PhoneGroup", "Phone setup", "The phone is what changes your IP. Plug it in with a USB data cable and open Phone setup: it installs the phone tool and checks each step for you."),
     };
 }

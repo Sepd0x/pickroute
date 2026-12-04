@@ -94,7 +94,7 @@ an exact number: the server refuses a name in a family below that isn't one of i
 | `upd_seen`, `upd_accepted`, `upd_declined`, `upd_failed`, `upd_done` | The update notice: seen, accepted, declined, failed, done |
 | `updfrom_<version>` | After an update, the version it came from (once) |
 | `phone_setup_<step>`, `phone_left_<step>` | Where Phone setup stood when it was opened and when it was closed, by the step's name (like `tetheroff`) |
-| `phone_btn_setup` | Set up the phone was pressed before any phone was set up |
+| `phone_btn_setup` | Connection's first button, Phone setup, was pressed before any phone was set up |
 | `phone_hotspot_ask`, `phone_hotspot_ok` | Use the hotspot was pressed in Phone setup, and a hotspot was confirmed |
 | `adb_auto`, `adb_ok`, `adb_fail` | Phone setup's own download of the phone tool (ADB) started, worked or failed |
 | `tour_door_shown`, `tour_door_<door>` | The first start's question was shown, and what was picked: `regions`, `phone`, `tour`, `later` |

@@ -198,7 +198,7 @@
                             <TextBlock Style="{StaticResource AccBan}" Text="{Binding CooldownText}" Foreground="{StaticResource Warn}" Visibility="{Binding InCooldown, Converter={StaticResource Vis}}"
                                        ToolTip="Cooldown set by you. Right-click to change."/>
                             <TextBlock Style="{StaticResource AccState}" Text="not in rotation" Visibility="{Binding Excluded, Converter={StaticResource Vis}}"
-                                       ToolTip="New IP + next account never picks this account. Tick In rotation on this card to put it back."/>
+                                       ToolTip="Next account never picks this account. Tick In rotation on this card to put it back."/>
                             <TextBlock Style="{StaticResource AccState}" Text="limited" Visibility="{Binding Limited, Converter={StaticResource Vis}}"
                                        ToolTip="Limited Steam account: it has not spent 5 USD on Steam yet, so Steam blocks friend invites and some community features. It can still play."/>
                             <TextBlock Style="{StaticResource AccState}" Text="private" Visibility="{Binding Private, Converter={StaticResource Vis}}"/>
@@ -443,7 +443,7 @@
                     <DockPanel LastChildFill="True" TextElement.FontSize="12" TextElement.FontWeight="Normal" Margin="0,0,10,0">
                         <TextBlock DockPanel.Dock="Left" Text="{Binding Key}" FontFamily="{StaticResource Mono}" FontSize="11.5" Foreground="{StaticResource Faint}" VerticalAlignment="Bottom"/>
                         <TextBlock DockPanel.Dock="Left" Text="{Binding BannedText}" Foreground="{StaticResource Bad}" Margin="8,0,0,0" VerticalAlignment="Bottom"
-                                   Visibility="{Binding HasBans, Converter={StaticResource Vis}}" ToolTip="The account you're logged in with was banned here, or on another server of the same community (they usually share their ban list). New IP + next account skips it here."/>
+                                   Visibility="{Binding HasBans, Converter={StaticResource Vis}}" ToolTip="The account you're logged in with was banned here, or on another server of the same community (they usually share their ban list). Next account skips it here."/>
                         <TextBlock DockPanel.Dock="Left" Text="{Binding FlaggedText}" Foreground="{Binding FlaggedBrush}" Margin="8,0,0,0" MaxWidth="260" TextTrimming="CharacterEllipsis" VerticalAlignment="Bottom"
                                    Visibility="{Binding HasFlagged, Converter={StaticResource Vis}}" ToolTip="{Binding FlaggedText}"/>
                         <TextBlock Text="{Binding LastText}" Foreground="{StaticResource Muted}" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Bottom"
@@ -590,24 +590,12 @@
                                 </DrawingImage>
                             </Image.Source>
                         </Image>
-                        <StackPanel x:Name="SideNavTop" Grid.Row="1" Margin="0,24,0,0">
-                            <RadioButton x:Name="NavNet" Style="{StaticResource Nav}" Tag="&#xEA18;" Content="Connection" IsChecked="True" Checked="Nav_Checked"
-                                         ToolTip="The IP servers see, Change IP and the phone"/>
-                            <RadioButton x:Name="NavServers" Style="{StaticResource Nav}" Tag="&#xE968;" Content="Servers" Checked="Nav_Checked"
-                                         ToolTip="Your servers: players, ping and Join"/>
-                            <RadioButton x:Name="NavRegions" Style="{StaticResource Nav}" Tag="&#xE909;" Content="Regions" Checked="Nav_Checked"
-                                         ToolTip="Pick where CS2 matchmaking can play"/>
-                            <RadioButton x:Name="NavAccounts" Style="{StaticResource Nav}" Tag="&#xE716;" Content="Accounts" Checked="Nav_Checked"
-                                         ToolTip="Switch Steam account with one click"/>
-                            <RadioButton x:Name="NavConfigs" Style="{StaticResource Nav}" Tag="&#xE8F1;" Content="Configs" Checked="Nav_Checked"
-                                         ToolTip="CS2 config copied between your accounts"/>
-                            <RadioButton x:Name="NavProfiles" Style="{StaticResource Nav}" Tag="&#xE77B;" Content="Profiles" Checked="Nav_Checked"
-                                         ToolTip="Change the name, picture and details of your Steam accounts, or make them all look the same"/>
-                        </StackPanel>
+                        <!-- The pages come from src/Core/PageRegistry.cs (MainWindow.Nav.cs draws them): nothing about them is fixed here -->
+                        <ScrollViewer x:Name="SideNavScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                            <StackPanel x:Name="SideNavTop" Margin="0,24,0,0"/>
+                        </ScrollViewer>
                         <StackPanel Grid.Row="2">
-                            <RadioButton x:Name="NavLog" Style="{StaticResource Nav}" Tag="&#xE81C;" Content="Log" Checked="Nav_Checked"
-                                         ToolTip="Everything the app did, with timestamps"/>
-                            <RadioButton x:Name="NavSettings" Style="{StaticResource Nav}" Tag="&#xE713;" Content="Settings" Checked="Nav_Checked" Margin="0,0,0,10"/>
+                            <StackPanel x:Name="SideNavBottom" Margin="0,0,0,10"/>
                             <Button x:Name="UpdateBtn" Style="{StaticResource RowPrimary}" Click="Update_Click" Content="Update" Padding="10,0" Margin="0,0,0,8" FontSize="11"
                                     HorizontalAlignment="Center" Visibility="Collapsed"/>
                             <TextBlock x:Name="VersionText" Foreground="{StaticResource Faint}" FontFamily="{StaticResource Mono}" FontSize="11" HorizontalAlignment="Center"
@@ -635,6 +623,52 @@
                             <TextBlock DockPanel.Dock="Left" Text="Pickroute" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
                             <TextBlock DockPanel.Dock="Left" Text="/" Margin="8,0" Foreground="{StaticResource Faint}" Opacity="0.55" VerticalAlignment="Center"/>
                             <TextBlock DockPanel.Dock="Left" x:Name="PageTitle" Text="Connection" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <!-- Search, Ctrl+K: pages, Quick actions and settings. A 250 x 26 field (Field, 1 px Line, rounded 6) that opens the
+                                 search under it; the result list is the same for the sidebar's list and its tiles (MainWindow.Search.cs) -->
+                            <Border x:Name="SearchOpen" DockPanel.Dock="Left" Width="250" Height="26" Margin="24,0,0,0" CornerRadius="6" Background="{StaticResource Field}"
+                                    BorderBrush="{StaticResource Line}" BorderThickness="1" Cursor="Hand" WindowChrome.IsHitTestVisibleInChrome="True"
+                                    MouseLeftButtonUp="SearchOpen_Click" AutomationProperties.Name="Search pages and actions" ToolTip="Search pages, actions and settings (Ctrl+K)">
+                                <DockPanel Margin="9,0,5,0">
+                                    <TextBlock DockPanel.Dock="Left" Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
+                                    <Border DockPanel.Dock="Right" Height="16" Padding="5,0" CornerRadius="4" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" VerticalAlignment="Center">
+                                        <TextBlock Text="Ctrl+K" FontFamily="{StaticResource Mono}" FontSize="10.5" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="Search pages and actions" Margin="8,0,6,0" FontSize="12.5" Foreground="{StaticResource Faint}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                            </Border>
+                            <Popup x:Name="SearchPop" DockPanel.Dock="Left" PlacementTarget="{Binding ElementName=SearchOpen}" Placement="Bottom" VerticalOffset="6" HorizontalOffset="-1"
+                                   StaysOpen="False" AllowsTransparency="True" Closed="SearchPop_Closed">
+                                <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="10" Padding="6" Width="420">
+                                    <Border.Resources>
+                                        <!-- a result: the icon, the name, what it is on the right in Faint; Lift under the pointer or picked with the arrows (Tag "on") -->
+                                        <Style x:Key="SearchRow" TargetType="Button">
+                                            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                            <Setter Property="Cursor" Value="Hand"/>
+                                            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="10,6">
+                                                            <ContentPresenter/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Lift}"/></Trigger>
+                                                            <Trigger Property="Tag" Value="on"><Setter TargetName="b" Property="Background" Value="{StaticResource Lift}"/></Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </Border.Resources>
+                                    <StackPanel>
+                                        <TextBox x:Name="SearchBox" Style="{StaticResource FieldBox}" Tag="Search pages, actions and settings" Margin="2,2,2,6"
+                                                 TextChanged="SearchBox_Changed" PreviewKeyDown="SearchBox_Key"/>
+                                        <StackPanel x:Name="SearchList"/>
+                                        <TextBlock x:Name="SearchNone" Text="Nothing found. Try another word." Foreground="{StaticResource Faint}" FontSize="12" Margin="10,6,10,8" Visibility="Collapsed"/>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
                             <!-- the command running now (hotkeys and buttons), then how it ended -->
                             <Border x:Name="ActivityPill" HorizontalAlignment="Left" Margin="16,0,0,0" MaxWidth="440" Padding="9,3,11,3" Background="{StaticResource Surface3}"
                                     Visibility="Collapsed" WindowChrome.IsHitTestVisibleInChrome="True" Cursor="Hand" MouseLeftButtonUp="Activity_Click"
@@ -666,17 +700,166 @@
                                     <TextBlock x:Name="SideIp" Text="—" FontFamily="{StaticResource Mono}" Foreground="{StaticResource Info}" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Grid>
-                            <Button x:Name="SideQuick" Style="{StaticResource TopPill}" Click="Quick_Click" Margin="10,0,0,0" WindowChrome.IsHitTestVisibleInChrome="True" ToolTipService.ShowOnDisabled="True"
-                                    ToolTip="New IP + next account (its hotkey works in game too): new IP, next account, back to the last server.">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock x:Name="SideQuickLabel" Text="New IP + next account"/>
-                                    <!-- "atlas" alone read as a word, not an account: the account with a person mark, in the accent -->
-                                    <TextBlock x:Name="SideQuickIcon" Text="&#xE77B;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource Accent}"
-                                               Margin="5,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
-                                    <TextBlock x:Name="SideQuickNext" Text="" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Margin="3,0,0,0" TextTrimming="CharacterEllipsis" MaxWidth="120"/>
-                                    <TextBlock x:Name="SideQuickTail" Text=""/>
-                                </StackPanel>
-                            </Button>
+                            <!-- Quick actions: the main one (Next account and the account it logs in to, in the accent; Change IP & rejoin
+                                 with fewer than 2 accounts), and the arrow with the menu of the three, each with its steps and its key.
+                                 The name never changes with the steps (docs/DESIGN.md, "Settings, or the page?") -->
+                            <StackPanel x:Name="QuickPill" Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <StackPanel.Resources>
+                                    <Style x:Key="QuickHalf" TargetType="ButtonBase">
+                                        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                        <Setter Property="FontSize" Value="12"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Setter Property="Height" Value="26"/>
+                                        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                                        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+                                        <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
+                                    </Style>
+                                </StackPanel.Resources>
+                                <Button x:Name="SideQuick" Click="SideQuick_Click" Padding="11,0,10,0">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource QuickHalf}">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="b" Background="Transparent" BorderBrush="{StaticResource LineStrong}" BorderThickness="1,1,0,1" CornerRadius="13,0,0,13" Padding="{TemplateBinding Padding}">
+                                                            <ContentPresenter VerticalAlignment="Center"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Surface}"/></Trigger>
+                                                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Surface2}"/></Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </Button.Style>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="SideQuickIcon" Text="&#xE945;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource Muted}"
+                                                   Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="SideQuickLabel" Text="Next account" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="SideQuickNext" Text="" Foreground="{StaticResource Accent}" Margin="5,0,0,0" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="120"/>
+                                    </StackPanel>
+                                </Button>
+                                <ToggleButton x:Name="QuickMenuBtn" Width="26" AutomationProperties.Name="Quick actions" ToolTip="Quick actions" Checked="QuickMenu_Opened">
+                                    <ToggleButton.Style>
+                                        <Style TargetType="ToggleButton" BasedOn="{StaticResource QuickHalf}">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ToggleButton">
+                                                        <Border x:Name="b" Background="Transparent" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="0,13,13,0">
+                                                            <Path x:Name="chev" Data="M 0.5,0.5 L 4,4 L 7.5,0.5" Stroke="{StaticResource Muted}" StrokeThickness="1.5" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,1,1,0"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="b" Property="Background" Value="{StaticResource Surface}"/>
+                                                                <Setter TargetName="chev" Property="Stroke" Value="{StaticResource Text}"/>
+                                                            </Trigger>
+                                                            <Trigger Property="IsChecked" Value="True">
+                                                                <Setter TargetName="b" Property="Background" Value="{StaticResource Surface2}"/>
+                                                                <Setter TargetName="chev" Property="Data" Value="M 0.5,4 L 4,0.5 L 7.5,4"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </ToggleButton.Style>
+                                </ToggleButton>
+                                <Popup x:Name="QuickMenu" IsOpen="{Binding IsChecked, ElementName=QuickMenuBtn, Mode=TwoWay}" PlacementTarget="{Binding ElementName=QuickPill}"
+                                       Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True">
+                                    <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="10" Padding="6" Width="420">
+                                        <Border.Resources>
+                                            <!-- a row: the icon, the name over its steps, the key on the right; Lift under the mouse -->
+                                            <Style x:Key="QuickRow" TargetType="Button">
+                                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                                <Setter Property="Cursor" Value="Hand"/>
+                                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="10,7">
+                                                                <ContentPresenter/>
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Lift}"/></Trigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                            <Style x:Key="QuickIcon" TargetType="TextBlock">
+                                                <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
+                                                <Setter Property="FontSize" Value="15"/>
+                                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                                                <Setter Property="Width" Value="28"/>
+                                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                            </Style>
+                                            <Style x:Key="QuickName" TargetType="TextBlock">
+                                                <Setter Property="FontSize" Value="13"/>
+                                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                            </Style>
+                                            <Style x:Key="QuickSteps" TargetType="TextBlock">
+                                                <Setter Property="FontSize" Value="12"/>
+                                                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                                <Setter Property="TextWrapping" Value="Wrap"/>
+                                                <Setter Property="Margin" Value="0,1,0,0"/>
+                                            </Style>
+                                            <Style x:Key="QuickKey" TargetType="Border">
+                                                <Setter Property="BorderBrush" Value="{StaticResource LineStrong}"/>
+                                                <Setter Property="BorderThickness" Value="1"/>
+                                                <Setter Property="CornerRadius" Value="4"/>
+                                                <Setter Property="Padding" Value="6,1"/>
+                                                <Setter Property="Margin" Value="10,0,0,0"/>
+                                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                            </Style>
+                                            <Style x:Key="QuickKeyText" TargetType="TextBlock">
+                                                <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+                                                <Setter Property="FontSize" Value="11.5"/>
+                                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                            </Style>
+                                        </Border.Resources>
+                                        <StackPanel ButtonBase.Click="QuickMenu_Picked">
+                                            <TextBlock x:Name="QuickMenuHead" Text="Quick actions" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Faint}" Margin="10,6,10,6"/>
+                                            <Button x:Name="QaNext" Style="{StaticResource QuickRow}" Click="QaNext_Click">
+                                                <DockPanel>
+                                                    <TextBlock Style="{StaticResource QuickIcon}" Text="&#xE716;" DockPanel.Dock="Left"/>
+                                                    <Border Style="{StaticResource QuickKey}" DockPanel.Dock="Right"><TextBlock x:Name="QaNextKey" Style="{StaticResource QuickKeyText}"/></Border>
+                                                    <StackPanel>
+                                                        <TextBlock x:Name="QaNextName" Style="{StaticResource QuickName}" Text="Next account"/>
+                                                        <TextBlock x:Name="QaNextSteps" Style="{StaticResource QuickSteps}"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Button>
+                                            <Button x:Name="QaRejoin" Style="{StaticResource QuickRow}" Click="QaRejoin_Click">
+                                                <DockPanel>
+                                                    <TextBlock Style="{StaticResource QuickIcon}" Text="&#xE895;" DockPanel.Dock="Left"/>
+                                                    <Border Style="{StaticResource QuickKey}" DockPanel.Dock="Right"><TextBlock x:Name="QaRejoinKey" Style="{StaticResource QuickKeyText}"/></Border>
+                                                    <StackPanel>
+                                                        <TextBlock x:Name="QaRejoinName" Style="{StaticResource QuickName}" Text="Change IP &amp; rejoin"/>
+                                                        <TextBlock x:Name="QaRejoinSteps" Style="{StaticResource QuickSteps}"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Button>
+                                            <Button x:Name="QaChange" Style="{StaticResource QuickRow}" Click="QaChange_Click">
+                                                <DockPanel>
+                                                    <TextBlock Style="{StaticResource QuickIcon}" Text="&#xE72C;" DockPanel.Dock="Left"/>
+                                                    <Border Style="{StaticResource QuickKey}" DockPanel.Dock="Right"><TextBlock x:Name="QaChangeKey" Style="{StaticResource QuickKeyText}" Text="no key"/></Border>
+                                                    <StackPanel>
+                                                        <TextBlock x:Name="QaChangeName" Style="{StaticResource QuickName}" Text="Change IP"/>
+                                                        <TextBlock x:Name="QaChangeSteps" Style="{StaticResource QuickSteps}"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Button>
+                                            <Border Height="1" Background="{StaticResource Line}" Margin="4,6"/>
+                                            <Button Style="{StaticResource LinkBtn}" HorizontalAlignment="Left" Margin="2,0,0,0" Click="SwitchSteps_Click" Content="Steps of Next account…"/>
+                                            <Button Style="{StaticResource LinkBtn}" HorizontalAlignment="Left" Margin="2,0,0,2" Click="QaKeys_Click" Content="Keys: Settings > Hotkeys and sounds"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Popup>
+                            </StackPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="10,0,0,0">
                             <Button Style="{StaticResource Chrome}" Content="&#xE921;" Click="Min_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Minimize"/>
@@ -892,7 +1075,7 @@
                             <!-- the title and its line -->
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Connection" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
-                                <Button Style="{StaticResource PageSettingsLink}" Tag="net" Content="Settings for this page" Click="PageSettingsLink_Click"
+                                <Button Style="{StaticResource PageSettingsLink}" Tag="net" Content="Page settings" Click="PageSettingsLink_Click"
                                         ToolTip="Protection, mobile data, Change IP and the hotkeys"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,3,0,0" TextElement.FontSize="12.5" TextElement.Foreground="{StaticResource Muted}">
@@ -1000,7 +1183,7 @@
                                             </StackPanel>
                                         </Grid>
 
-                                        <!-- the buttons: the main one filled (the code picks it: Change IP, Change IP and rejoin, Turn on protection),
+                                        <!-- the buttons: the main one filled (the code picks it: Change IP, Change IP &amp; rejoin, Turn on protection),
                                              the others outlined, the leak test a word, Turn off protection red on the right -->
                                         <Grid Margin="0,24,0,0">
                                             <DockPanel x:Name="ActionRow" LastChildFill="False">
@@ -1012,7 +1195,7 @@
                                                         ToolTipService.ShowOnDisabled="True"
                                                         ToolTip="Turns the phone's mobile data off and on until the carrier gives a new IP. Needs the phone set up over ADB. If you are on a server, you will drop."/>
                                                 <StackPanel Margin="0,0,8,0" VerticalAlignment="Top">
-                                                    <Button x:Name="RejoinBtn" Click="Rejoin_Click" Padding="13,0" Height="28" Margin="0" Content="Change IP and rejoin"
+                                                    <Button x:Name="RejoinBtn" Click="Rejoin_Click" Padding="13,0" Height="28" Margin="0" Content="Change IP &amp; rejoin"
                                                             ToolTip="Changes the IP, then joins the last server again. Only joins with protection confirmed. In game: the rejoin hotkey (Settings > Hotkeys and sounds)."/>
                                                     <!-- under the button, out of the row's height (the next section's 48 px leave room for it) -->
                                                     <Canvas Height="0">
@@ -1028,7 +1211,7 @@
                                                 <Button x:Name="LeakBtn" Style="{StaticResource LinkBtn}" Click="LeakTest_Click" VerticalAlignment="Top" Content="Run leak test"
                                                         ToolTip="Full test: Firewall, block, each server's route and whether the phone's IP really differs from your home IP."/>
                                                 <Button x:Name="TurnOffBtn" DockPanel.Dock="Right" Style="{StaticResource DangerLink}" Click="Restore_Click" Margin="8,0,-8,0" VerticalAlignment="Top" Content="Turn off protection" Visibility="Collapsed"
-                                                        ToolTip="Removes the block, the routes and the CS2 lock. Use it if your internet stops working. Turn on protection brings it back. Your servers stay saved, and regions you turned off stay off (Regions > Allow all (block off) lifts them)."/>
+                                                        ToolTip="Removes the block, the routes and the CS2 lock. Use it if your internet stops working. Turn on protection brings it back. Your servers stay saved, and regions you turned off stay off (Regions > Allow all lifts them)."/>
                                             </DockPanel>
 
                                             <Grid x:Name="ProgressPanel" VerticalAlignment="Center" Visibility="Collapsed">
@@ -1189,7 +1372,7 @@
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Servers" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
-                                <Button Style="{StaticResource PageSettingsLink}" Tag="servers" Content="Settings for this page" Click="PageSettingsLink_Click"
+                                <Button Style="{StaticResource PageSettingsLink}" Tag="servers" Content="Page settings" Click="PageSettingsLink_Click"
                                         ToolTip="Protection, player flags, the programs that open with CS2, and kicks and bans"/>
                             </StackPanel>
                             <TextBlock x:Name="ServerCount" FontSize="12.5" Foreground="{StaticResource Muted}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
@@ -1580,9 +1763,8 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal">
+                                    <!-- no Page settings here: Regions has no settings of its own (its presets and picks are on the page) -->
                                     <TextBlock Text="Regions" FontSize="22" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
-                                    <Button Style="{StaticResource PageSettingsLink}" Tag="regions" Content="Settings for this page" Click="PageSettingsLink_Click"
-                                            ToolTip="When the app starts and closes, and what stays blocked"/>
                                 </StackPanel>
                                 <TextBlock x:Name="RegionsSummary" FontSize="12.5" Foreground="{StaticResource Muted}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"
                                            ToolTipService.ShowDuration="30000"><Run x:Name="RegionsSummaryCount" FontWeight="SemiBold" Foreground="{StaticResource Text}"/><Run x:Name="RegionsSummaryRest"/></TextBlock>
@@ -1627,7 +1809,7 @@
                             <Border Width="1" Height="18" Background="{StaticResource LineStrong}" Margin="0,0,10,0" VerticalAlignment="Center"/>
                             <Button x:Name="RegionsClosestBtn" Style="{StaticResource Pill}" Margin="0,0,10,0" IsEnabled="False" Click="RegionsClosest_Click" Content="Closest 3" ToolTip="Keeps the 3 regions with the lowest ping and turns the rest off"/>
                             <Button x:Name="RegionsContinentBtn" Style="{StaticResource Pill}" Margin="0,0,10,0" IsEnabled="False" Click="RegionsContinent_Click" Content="Europe only" Visibility="Collapsed" ToolTip="Keeps every region in your continent and turns the rest off"/>
-                            <Button x:Name="RegionsAllowAllBtn" Style="{StaticResource Pill}" Margin="0" IsEnabled="False" Click="RegionsAllowAll_Click" Content="Allow all (block off)" ToolTip="Turns every region back on and removes the Firewall rule. CS2 picks as usual."/>
+                            <Button x:Name="RegionsAllowAllBtn" Style="{StaticResource Pill}" Margin="0" IsEnabled="False" Click="RegionsAllowAll_Click" Content="Allow all" ToolTip="Turns every region back on and removes the Firewall rule. CS2 picks as usual."/>
                         </WrapPanel>
 
                         <!-- Left: Ping under, the list by continent, the warning and the tip -->
@@ -1855,7 +2037,7 @@
 
                     <!-- ======================================== Page: Accounts -->
                     <!-- Accounts: no group boxes. The title and "8 of 8 · 2 banned · nightfall in use"; on
-                         the right On login with its three boxes and Add, whose arrow holds the rest (what New IP + next account does, and the
+                         the right On login with its three boxes and Add, whose arrow holds the rest (what Next account does, and the
                          button itself, which is also in the top bar); then search, the filters in a capsule, cards or rows, the order and
                          Refresh; then the cards, four to a row -->
                     <Grid x:Name="PageAccounts" Grid.Row="1" Margin="24,16,24,0" Visibility="Collapsed" local:Look.Round="True" TextElement.FontSize="13">
@@ -1947,8 +2129,8 @@
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="Accounts" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
-                                    <Button Style="{StaticResource PageSettingsLink}" Tag="accounts" Content="Settings for this page" Click="PageSettingsLink_Click"
-                                            ToolTip="New IP + next account, its hotkey, the Steam API key and hiding usernames"/>
+                                    <Button Style="{StaticResource PageSettingsLink}" Tag="accounts" Content="Page settings" Click="PageSettingsLink_Click"
+                                            ToolTip="Next account, its hotkey, the Steam API key and hiding usernames"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,3,0,0" TextElement.FontSize="12.5" TextElement.Foreground="{StaticResource Muted}">
                                     <TextBlock x:Name="AccCount"/>
@@ -1960,7 +2142,7 @@
                             <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16,0,0,0">
                                 <TextBlock Text="On login" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,14,0"/>
                                 <CheckBox x:Name="OptCs2" Style="{StaticResource Check}" Content="Open CS2" Margin="0,0,14,0" Click="AccOpt_Click" VerticalAlignment="Center"
-                                          ToolTip="After logging in, Steam opens CS2 right away. New IP + next account opens CS2 whatever this is set to, when it logs in to another account or rejoins."/>
+                                          ToolTip="After logging in, Steam opens CS2 right away. Next account opens CS2 whatever this is set to, when it logs in to another account or rejoins."/>
                                 <CheckBox x:Name="OptSilent" Style="{StaticResource Check}" Content="Start Steam minimized" Margin="0,0,14,0" Click="AccOpt_Click" VerticalAlignment="Center"
                                           ToolTip="Steam starts in the tray, without opening its window"/>
                                 <CheckBox x:Name="OptOffline" Style="{StaticResource Check}" Content="Offline mode" Margin="0,0,14,0" Click="AccOpt_Click" VerticalAlignment="Center"
@@ -1985,7 +2167,7 @@
                                         </Button.Template>
                                     </Button>
                                     <ToggleButton x:Name="AccAddMore" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRing}" AutomationProperties.Name="More"
-                                                  ToolTip="Choose what New IP + next account does">
+                                                  ToolTip="Steps of Next account…">
                                         <ToggleButton.Template>
                                             <ControlTemplate TargetType="ToggleButton">
                                                 <Border x:Name="b" Width="30" Height="28" Background="Transparent" BorderBrush="{StaticResource LineStrong}" BorderThickness="0,1,1,1" CornerRadius="0,14,14,0">
@@ -2008,10 +2190,10 @@
                                         <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="8" Padding="12" local:Look.Round="True"
                                                 ButtonBase.Click="AccAddMore_Picked">
                                             <StackPanel>
-                                                <Button x:Name="QuickBtn" Margin="0,0,0,8" HorizontalAlignment="Left" Click="Quick_Click" Content="New IP + next account"
-                                                        ToolTip="New IP + next account (its hotkey works in game too): new IP, next account, back to the last server."/>
+                                                <Button x:Name="QuickBtn" Margin="0,0,0,8" HorizontalAlignment="Left" Click="Quick_Click" Content="Next account"
+                                                        ToolTip="Next account (its hotkey works in game too): new IP, next account, back to the last server."/>
                                                 <Button Style="{StaticResource LinkBtn}" Margin="-8,0,0,0" HorizontalAlignment="Left" Click="SwitchSteps_Click"
-                                                        Content="Choose what New IP + next account does" ToolTip="Choose what New IP + next account does"/>
+                                                        Content="Steps of Next account…" ToolTip="Steps of Next account…"/>
                                             </StackPanel>
                                         </Border>
                                     </Popup>
@@ -2051,14 +2233,14 @@
                                 <WrapPanel Orientation="Horizontal">
                                     <RadioButton x:Name="FAll" Style="{StaticResource AccFilter}" Content="All" IsChecked="True" Checked="AccFilter_Changed"/>
                                     <RadioButton x:Name="FReady" Style="{StaticResource AccFilter}" Content="Ready" Checked="AccFilter_Changed"
-                                                 ToolTip="Accounts New IP + next account can use now: in rotation, no cooldown, no VAC or game ban"/>
+                                                 ToolTip="Accounts Next account can use now: in rotation, no cooldown, no VAC or game ban"/>
                                     <RadioButton x:Name="FFav" Style="{StaticResource AccFilter}" Content="Favorites" Checked="AccFilter_Changed"/>
                                     <RadioButton x:Name="FClean" Style="{StaticResource AccFilter}" Content="No bans" Checked="AccFilter_Changed"
                                                  ToolTip="No Steam bans. Server bans are separate."/>
                                     <RadioButton x:Name="FBan" Style="{StaticResource AccFilter}" Content="Banned" Checked="AccFilter_Changed"/>
                                     <RadioButton x:Name="FCool" Style="{StaticResource AccFilter}" Content="Cooldown" Checked="AccFilter_Changed"/>
                                     <RadioButton x:Name="FOut" Style="{StaticResource AccFilter}" Content="Not in rotation" Checked="AccFilter_Changed"
-                                                 ToolTip="Accounts New IP + next account never picks"/>
+                                                 ToolTip="Accounts Next account never picks"/>
                                 </WrapPanel>
                             </Border>
                         </DockPanel>
@@ -2088,7 +2270,7 @@
                     </Grid>
 
                     <!-- ======================================== Page: Configs (MainWindow.Configs.cs) -->
-                    <!-- Configs: the account list is the page (crosshair, summary, last change, sync status and Gets sync per
+                    <!-- Configs: the account list is the page (crosshair, summary, last change, sync status and Auto-sync per
                          account). Sync is one line under the title; a click on it opens its menu (the four modes, When, What it copies, Sync
                          now, Undo last sync). Copy config… and Compare open side panels; Backups and snapshots fold under the list -->
                     <Grid x:Name="PageConfigs" Grid.Row="1" Visibility="Collapsed" local:Look.Round="True">
@@ -2282,7 +2464,7 @@
                                     </Trigger>
                                 </Style.Triggers>
                             </Style>
-                            <!-- Gets sync: the switch of Settings (32 x 18; on in the accent with a dark 12 px knob, off a RouteOff ring with a
+                            <!-- Auto-sync: the switch of Settings (32 x 18; on in the accent with a dark 12 px knob, off a RouteOff ring with a
                                  Muted 10 px knob), on its own without the option's line -->
                             <Style x:Key="CfgSwitch" TargetType="CheckBox">
                                 <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
@@ -2395,7 +2577,7 @@
                             <StackPanel TextElement.FontSize="13">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="Configs" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
-                                    <Button Style="{StaticResource PageSettingsLink}" Tag="configs" Content="Settings for this page" Click="PageSettingsLink_Click"
+                                    <Button Style="{StaticResource PageSettingsLink}" Tag="configs" Content="Page settings" Click="PageSettingsLink_Click"
                                             ToolTip="CS2's launch options and the programs that open with CS2"/>
                                 </StackPanel>
                                 <!-- The old line under the title ("8 accounts · sync from main account nightfall"): the Sync line and the count
@@ -2467,7 +2649,7 @@
                                                                 <CheckBox x:Name="CfgOnNewBox" Style="{StaticResource Check}" Content="A new account shows up on this PC" Margin="0,0,0,7" Click="CfgWhen_Click"
                                                                           HorizontalAlignment="Left"/>
                                                                 <CheckBox x:Name="CfgOnLoginBox" Style="{StaticResource Check}" Content="Before the app logs in or opens CS2" Click="CfgWhen_Click" HorizontalAlignment="Left"
-                                                                          ToolTip="Log in, New IP + next account, Join"/>
+                                                                          ToolTip="Log in, Next account, Join"/>
                                                             </StackPanel>
                                                         </DockPanel>
                                                         <!-- The same ticks as What to copy in Copy config… (one setting in the app for both): each is bound to its twin there -->
@@ -2540,7 +2722,7 @@
                                         <TextBlock Grid.Column="4" Text="Account" Style="{StaticResource CfgColHead}"/>
                                         <TextBlock Grid.Column="6" Text="Last change" Style="{StaticResource CfgColHead}"/>
                                         <TextBlock Grid.Column="8" Text="Sync status" Style="{StaticResource CfgColHead}"/>
-                                        <TextBlock Grid.Column="10" Grid.ColumnSpan="3" Text="Gets sync" Style="{StaticResource CfgColHead}"
+                                        <TextBlock Grid.Column="10" Grid.ColumnSpan="3" Text="Auto-sync" Style="{StaticResource CfgColHead}"
                                                    ToolTip="Off: the sync never touches that account's config (Copy config… still can)"/>
                                     </Grid>
                                 </Border>
@@ -2645,9 +2827,9 @@
                                                             </TextBlock.Style>
                                                         </TextBlock>
                                                     </DockPanel>
-                                                    <!-- Gets sync: the switch; the main account is the source -->
+                                                    <!-- Auto-sync: the switch; the main account is the source -->
                                                     <Grid Grid.Column="10" VerticalAlignment="Center">
-                                                        <CheckBox IsChecked="{Binding Sync}" Click="CfgOptOut_Click" HorizontalAlignment="Left" AutomationProperties.Name="Gets sync">
+                                                        <CheckBox IsChecked="{Binding Sync}" Click="CfgOptOut_Click" HorizontalAlignment="Left" AutomationProperties.Name="Auto-sync">
                                                             <CheckBox.Style>
                                                                 <Style TargetType="CheckBox" BasedOn="{StaticResource CfgSwitch}">
                                                                     <!-- from the row: a Setter's text is translated once into a local value, which hid the paused one -->
@@ -3058,7 +3240,7 @@
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="Profiles" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
-                                    <Button Style="{StaticResource PageSettingsLink}" Tag="profiles" Content="Settings for this page" Click="PageSettingsLink_Click"
+                                    <Button Style="{StaticResource PageSettingsLink}" Tag="profiles" Content="Page settings" Click="PageSettingsLink_Click"
                                             ToolTip="The Steam API key and hiding usernames"/>
                                 </StackPanel>
                                 <TextBlock Margin="0,3,0,0" FontSize="12.5" Foreground="{StaticResource Muted}" Text="Give your accounts one Steam look in three steps."/>
@@ -3771,7 +3953,7 @@
                                 <Setter Property="LineHeight" Value="16.8"/>
                                 <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
                             </Style>
-                            <!-- a group's own line under its name (New IP + next account, Open with CS2, Player flags): 12 px Muted -->
+                            <!-- a group's own line under its name (Next account, Open with CS2, Player flags): 12 px Muted -->
                             <Style x:Key="SetDesc" TargetType="TextBlock">
                                 <Setter Property="FontSize" Value="12"/>
                                 <Setter Property="Foreground" Value="{StaticResource Muted}"/>
@@ -3915,8 +4097,8 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
-                        <!-- the title, "12 groups" and the list of groups; Remove the app in red. It scrolls when the window is
-                             short (1080p at 200 % leaves 516 px, and Remove the app went under the status bar) -->
+                        <!-- the title, "12 groups" and the list of groups; Remove Pickroute in red. It scrolls when the window is
+                             short (1080p at 200 % leaves 516 px, and Remove Pickroute went under the status bar) -->
                         <ScrollViewer x:Name="SetSide" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Margin="24,16,12,16">
                             <TextBlock Text="Settings" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
@@ -3929,7 +4111,7 @@
                                 <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Protection" IsChecked="True"/>
                                 <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Mobile data"/>
                                 <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Change IP"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="New IP + next account"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Next account"/>
                                 <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Hotkeys and sounds"/>
                                 <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Open with CS2"/>
                                 <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Player flags"/>
@@ -3938,7 +4120,7 @@
                                 <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Pages"/>
                                 <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="App"/>
                                 <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Maintenance"/>
-                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Remove the app" Foreground="{StaticResource Bad}"/>
+                                <RadioButton Style="{StaticResource SetNavItem}" Click="SetNav_Click" Content="Remove Pickroute" Foreground="{StaticResource Bad}"/>
                             </StackPanel>
                         </StackPanel>
                         </ScrollViewer>
@@ -4062,11 +4244,11 @@
                                     </CheckBox>
                                     </StackPanel>
                                 </HeaderedContentControl>
-                                <HeaderedContentControl x:Name="SwitchGroup" Style="{StaticResource Group}" Header="New IP + next account">
+                                <HeaderedContentControl x:Name="SwitchGroup" Style="{StaticResource Group}" Header="Next account">
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource SetDesc}" Background="Transparent"
-                                                   ToolTip="The steps ticked in this group, in order. Both hotkeys work in game. The Change IP and rejoin hotkey is separate: it changes the IP when it can and rejoins with the same account, or with the next one if that account is banned on the last server."
-                                                   Text="What the New IP + next account button and hotkey do, in order."/>
+                                                   ToolTip="The steps ticked in this group, in order. Both hotkeys work in game. The Change IP &amp; rejoin key is separate: it changes the IP when it can and rejoins with the same account, or with the next one if that account is banned on the last server."
+                                                   Text="What the Next account button and hotkey do, in order."/>
                                         <!-- the steps numbered in Faint mono, their lines 18 px in -->
                                         <CheckBox x:Name="SwIpBox" Style="{StaticResource Switch}" Click="SettingChanged">
                                             <StackPanel>
@@ -4101,13 +4283,13 @@
                                         <Border Style="{StaticResource SetRow}">
                                         <WrapPanel>
                                             <StackPanel Margin="0,0,14,0">
-                                                <TextBlock Text="New IP + next account hotkey" Style="{StaticResource SetLabel}"/>
+                                                <TextBlock Text="Next account key" Style="{StaticResource SetLabel}"/>
                                                 <TextBox x:Name="HotkeySwitchBox" Style="{StaticResource FieldBox}" Width="180" FontFamily="{StaticResource Mono}" FontSize="12" IsReadOnly="True" IsReadOnlyCaretVisible="False"
                                                          PreviewKeyDown="HotkeyBox_PreviewKeyDown" GotKeyboardFocus="HotkeyBox_GotFocus" LostKeyboardFocus="HotkeyBox_LostFocus"
                                                          ToolTip="Click here and press the keys. Escape puts back Ctrl+Shift+F9."/>
                                             </StackPanel>
                                             <StackPanel>
-                                                <TextBlock Text="Change IP and rejoin hotkey" Style="{StaticResource SetLabel}"/>
+                                                <TextBlock Text="Change IP &amp; rejoin key" Style="{StaticResource SetLabel}"/>
                                                 <TextBox x:Name="HotkeyRejoinBox" Style="{StaticResource FieldBox}" Width="180" FontFamily="{StaticResource Mono}" FontSize="12" IsReadOnly="True" IsReadOnlyCaretVisible="False"
                                                          PreviewKeyDown="HotkeyBox_PreviewKeyDown" GotKeyboardFocus="HotkeyBox_GotFocus" LostKeyboardFocus="HotkeyBox_LostFocus"
                                                          ToolTip="Click here and press the keys. Escape puts back Ctrl+Shift+F10."/>
@@ -4335,6 +4517,19 @@
                                             </StackPanel>
                                         </CheckBox>
                                         <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <ComboBox x:Name="SideModeBox" DockPanel.Dock="Right" Style="{StaticResource FieldCombo}" Width="200" Margin="24,1,0,0" VerticalAlignment="Top" SelectionChanged="SideModeBox_Changed">
+                                                    <ComboBoxItem Content="Automatic"/>
+                                                    <ComboBoxItem Content="Expanded"/>
+                                                    <ComboBoxItem Content="Compact"/>
+                                                </ComboBox>
+                                                <StackPanel>
+                                                    <TextBlock Text="Sidebar"/>
+                                                    <TextBlock Text="Automatic shows the list with names when the window is wide enough, and tiles when it isn't. Expanded always shows the list, Compact always the tiles." Style="{StaticResource OptSub}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource SetRow}">
                                             <TextBlock Style="{StaticResource OptSub}" Margin="0" TextWrapping="Wrap"
                                                        Text="Regions is always on. A page that is off leaves the sidebar and runs nothing in the background."/>
                                         </Border>
@@ -4355,7 +4550,7 @@
                                             </DockPanel>
                                         </Border>
                                         <CheckBox x:Name="StartWithWindowsBox" Style="{StaticResource Switch}" Click="StartWithWindows_Click" ToolTipService.ShowOnDisabled="True"
-                                                  ToolTip="A scheduled task opens the app in the notification area when you sign in, with its admin rights and without the UAC prompt each time. Protection starts off, unless Settings > Protection > Turn on protection when the app starts is on. Only for the copy the app installed in Program Files. Turning this off or Settings > Remove the app deletes the task.">
+                                                  ToolTip="A scheduled task opens the app in the notification area when you sign in, with its admin rights and without the UAC prompt each time. Protection starts off, unless Settings > Protection > Turn on protection when the app starts is on. Only for the copy the app installed in Program Files. Turning this off or Settings > Remove Pickroute deletes the task.">
                                             <StackPanel>
                                                 <TextBlock Text="Start with Windows"/>
                                                 <TextBlock Text="Opens in the notification area when you sign in. Protection starts as set in Settings > Protection." Style="{StaticResource OptSub}"/>
@@ -4426,7 +4621,7 @@
                                 </HeaderedContentControl>
 
                                 <!-- in red: its name, the line above the row (Bad at 25 %) and the button's outline -->
-                                <HeaderedContentControl Style="{StaticResource Group}" Header="Remove the app" Foreground="{StaticResource Bad}">
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="Remove Pickroute" Foreground="{StaticResource Bad}">
                                     <Border Style="{StaticResource SetRow}" BorderBrush="{StaticResource BadLine}">
                                         <DockPanel>
                                             <Button DockPanel.Dock="Right" Style="{StaticResource Danger}" Margin="24,0,0,0" VerticalAlignment="Center" Click="RemoveAll_Click" Content="Remove Pickroute"
@@ -4447,7 +4642,7 @@
                     <Border x:Name="StatusLine" Grid.Row="2" Height="28" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="24,0">
                         <DockPanel VerticalAlignment="Center" LastChildFill="True">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0">
-                                <TextBlock Text="New IP + next account" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                <TextBlock Text="Next account" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
                                 <Border Margin="8,0,0,0" Padding="6,1,6,2" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="4" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Text, ElementName=HotkeySwitchBox}" FontFamily="{StaticResource Mono}" FontSize="11.5" Foreground="{StaticResource Muted}"/>
                                 </Border>
@@ -4514,7 +4709,7 @@
                             <TextBlock x:Name="SetupFoot" Style="{StaticResource OptSub}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
                             <!-- Ready with protection off ends on Turn on protection, with Close next to it (SetupEnd) -->
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
-                                <Button x:Name="SetupCloseBtn" Content="Close" Click="SetupClose_Click" Margin="0"/>
+                                <Button x:Name="SetupCloseBtn" Content="Close setup" Click="SetupClose_Click" Margin="0"/>
                                 <Button x:Name="SetupTurnOnBtn" Style="{StaticResource Primary}" Content="Turn on protection" Click="SetupTurnOn_Click" Margin="6,0,0,0" Visibility="Collapsed"/>
                             </StackPanel>
                         </Grid>

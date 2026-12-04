@@ -36,9 +36,9 @@ The short version is in the [README](../README.md#features). This page has the d
 
 **Change IP.** Turns mobile data (or airplane mode) off and on over ADB until the carrier hands you a new IP. Old IPs stay in a list so you can see they really changed. With CGNAT the carrier sometimes gives the same IP back, so the app keeps trying (you set how many times). With "Keep changing until the connection is good", a new IP that's too jittery is changed again with airplane mode, so the phone looks for another cell (not on the hotspot).
 
-**Change IP and rejoin.** When a server kicks or bans you, the app plays a sound and offers to get a new IP and join the last server again (only once protection is confirmed). After a ban it also logs into the next account that server hasn't banned, because the ban is on the IP and the account. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> does it from inside the game (you can pick another key in Settings > Hotkeys and sounds). When Steam or VAC refuses the account instead, the app says so and doesn't offer a new IP, because it wouldn't help.
+**Change IP & rejoin.** When a server kicks or bans you, the app plays a sound and offers to get a new IP and join the last server again (only once protection is confirmed). After a ban it also logs into the next account that server hasn't banned, because the ban is on the IP and the account. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> does it from inside the game (you can pick another key in Settings > Hotkeys and sounds). When Steam or VAC refuses the account instead, the app says so and doesn't offer a new IP, because it wouldn't help.
 
-**Kick, ban or something else.** CS2 only gets a reason code from the server, so the app reads that code and what the server said in the half minute before (ban plugins like CS2-SimpleAdmin say the length, VPN blockers say "VPN/Proxy detected"). A ban, with its length if the server said it (the ban mark on that account ends with it), and a VPN or proxy block offer New IP + next account. A kick (AFK, vote, admin) offers a plain rejoin with the same account and IP. A full server, a reserved slot, a timeout or a lost connection say what happened and offer nothing. A map change or leaving yourself say nothing. On Valve's matchmaking servers nothing is shown or counted.
+**Kick, ban or something else.** CS2 only gets a reason code from the server, so the app reads that code and what the server said in the half minute before (ban plugins like CS2-SimpleAdmin say the length, VPN blockers say "VPN/Proxy detected"). A ban, with its length if the server said it (the ban mark on that account ends with it), and a VPN or proxy block offer Next account. A kick (AFK, vote, admin) offers a plain rejoin with the same account and IP. A full server, a reserved slot, a timeout or a lost connection say what happened and offer nothing. A map change or leaving yourself say nothing. On Valve's matchmaking servers nothing is shown or counted.
 
 **New range check.** Tells you if the new IP is in a new /16 or the same one as before, because some admins ban the whole range. Settings > Keep changing until the IP is in a new range makes it keep trying until the range changes.
 
@@ -66,11 +66,11 @@ The short version is in the [README](../README.md#features). This page has the d
   <img src="assets/shots/accounts.png" alt="The Accounts page: saved Steam accounts with ban status and cooldowns" width="100%">
 </picture>
 
-**Account switcher.** Switches between the Steam accounts saved on your PC without typing passwords. **New IP + next account** (the New IP + &lt;account&gt; button in the top bar or on Accounts, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F9</kbd>, even mid-game) gets a new IP, logs into the next account and joins the last server again; in Settings > New IP + next account you pick which of those steps it does. CS2 only opens once Steam is really on the new account; if Steam logs in to another one, the app tells you. A failed switch puts Steam's previous account back.
+**Account switcher.** Switches between the Steam accounts saved on your PC without typing passwords. **Next account** (the New IP + &lt;account&gt; button in the top bar or on Accounts, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F9</kbd>, even mid-game) gets a new IP, logs into the next account and joins the last server again; in Settings > Next account you pick which of those steps it does. CS2 only opens once Steam is really on the new account; if Steam logs in to another one, the app tells you. A failed switch puts Steam's previous account back.
 
-**Bans and cooldowns.** Each account shows VAC, game and trade bans and its cooldown, and New IP + next account skips accounts on cooldown or with a ban mark on that server.
+**Bans and cooldowns.** Each account shows VAC, game and trade bans and its cooldown, and Next account skips accounts on cooldown or with a ban mark on that server.
 
-**In rotation.** Each account card has an In rotation checkbox. Untick it and New IP + next account leaves that account out; it shows as Not in rotation.
+**In rotation.** Each account card has an In rotation checkbox. Untick it and Next account leaves that account out; it shows as Not in rotation.
 
 **Passwords.** It uses the logins Steam already saved on your PC (the accounts where you ticked Remember me). To switch, it tells Steam which saved account to log into and restarts Steam. Switching never asks for your password or your Steam Guard codes.
 
@@ -81,11 +81,11 @@ The short version is in the [README](../README.md#features). This page has the d
   <img src="assets/shots/regions.png" alt="The Regions page: every matchmaking region on a dial (the length of a spoke is its ping, the ring is your limit) and in a list by continent, and the ones turned off blocked for cs2.exe" width="100%">
 </picture>
 
-Pick where CS2 matchmaking (Premier, Competitive, Casual, Deathmatch, Wingman) can put you. Every region is on a dial: the length of a spoke is its ping, the ring is your ping limit, and the lit arc is where CS2 can play; the same regions are in a list by continent next to it, and the mouse on one lights the other. Dota 2 and Deadlock have the same page, each game with its own regions, and a preset keeps a selection under a name (it can be applied when CS2 starts). Each region shows its ping through the phone (your home connection in No phone mode), and you turn regions on or off, or use Only this region, Closest 3, your continent only (Europe only, North America only…, from your lowest ping or your home country), Allow all (block off) or Ping under X ms.
+Pick where CS2 matchmaking (Premier, Competitive, Casual, Deathmatch, Wingman) can put you. Every region is on a dial: the length of a spoke is its ping, the ring is your ping limit, and the lit arc is where CS2 can play; the same regions are in a list by continent next to it, and the mouse on one lights the other. Dota 2 and Deadlock have the same page, each game with its own regions, and a preset keeps a selection under a name (it can be applied when CS2 starts). Each region shows its ping through the phone (your home connection in No phone mode), and you turn regions on or off, or use Only this region, Closest 3, your continent only (Europe only, North America only…, from your lowest ping or your home country), Allow all or Ping under X ms.
 
 Turned-off regions are blocked with one Windows Firewall rule for `cs2.exe` only, on Valve's relay IPs only: Steam, friends and community servers aren't touched. The relay list comes from Valve and is saved for when you're offline, and the rule is rebuilt when Valve changes the list. Changes apply at once; CS2 re-measures the regions on its next start.
 
-Regions don't depend on the phone or on protection: they stay off until you click Allow all (block off), and `--restore` removes the rule too. Blocking too much means long queues or no match.
+Regions don't depend on the phone or on protection: they stay off until you click Allow all, and `--restore` removes the rule too. Blocking too much means long queues or no match.
 
 ## CS2 config manager
 
@@ -97,7 +97,7 @@ Regions don't depend on the phone or on protection: they stay off until you clic
 CS2 keeps each account's settings in `Steam\userdata\<id>\730\local\cfg`: binds in `cs2_user_keys_0_slot0.vcfg`, the crosshair and game settings in `cs2_user_convars_0_slot0.vcfg`, video in `cs2_video.txt`, and HUD, radar and audio in `cs2_machine_convars.vcfg`. The Configs page copies those files between your accounts.
 
 - **Sync modes.** Off (the default), From a main account, From the previous account, or From the account changed last (when CS2 closes, the account you changed last copies its config to the others). Right-click an account > Use as main config is the quick way in.
-- **When.** When a new account shows up on the PC, and right before the app logs in (Log in, New IP + next account) or opens CS2 for a join. Sync now does it by hand. Turn Sync off on an account and the sync never touches it.
+- **When.** When a new account shows up on the PC, and right before the app logs in (Log in, Next account) or opens CS2 for a join. Sync now does it by hand. Turn Sync off on an account and the sync never touches it.
 - **Video stays this PC's.** Copying Video copies the resolution and the graphics settings, but each account keeps this PC's refresh rate and monitor, so a 144 Hz screen doesn't end up at 60 Hz.
 - **Crosshair only.** Crosshair and Game settings are separate: you can copy just the crosshair and keep each account's sensitivity, or the other way round.
 - **Never with CS2 open.** CS2 saves its config when it closes and would undo the copy, so the copy waits and goes in when CS2 closes.
@@ -144,7 +144,7 @@ For this the app only talks to Steam (steamcommunity.com, login.steampowered.com
 
 **Stream friendly.** Hide usernames keeps usernames off screen, also in the Log, and your home IP stays masked in the app. The Steam Web API key is hidden unless you click Show. While OBS Studio or Streamlabs is open, Hide usernames turns on by itself (Settings > Privacy).
 
-**In the background.** An icon next to the clock shows the protection state when you point at it; click it to open the app, right-click it for Turn protection on or off, New IP + next account, Change IP, Regions and Quit. While the window is hidden, the app's notices come as Windows notifications. In Settings > App, all off until you turn them on:
+**In the background.** An icon next to the clock shows the protection state when you point at it; click it to open the app, right-click it for Turn protection on or off, Next account, Change IP, Regions and Quit. While the window is hidden, the app's notices come as Windows notifications. In Settings > App, all off until you turn them on:
 - **Close to the notification area**: the X hides the window and the app keeps running next to the clock, with protection on or off as it was.
 - **Start with Windows**: a scheduled task named "Pickroute" opens the app in the notification area when you sign in, with its admin rights and without a UAC prompt each time. Like any start, protection is off until you turn it on, unless Settings > Protection > Turn on protection when the app starts is ticked. Only the copy in `C:\Program Files\Pickroute` can do this.
 - **Mobile data warning** (Settings > Mobile data): the Phone box on Connection counts what went through the phone's adapter since the app opened and this month, and the app warns once a month at the GB you pick. It counts everything on that adapter, not only CS2, and your carrier's count can differ a little.

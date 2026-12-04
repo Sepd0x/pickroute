@@ -278,9 +278,9 @@ public partial class MainWindow
     {
         string Differ(int n) => (n == 1 ? Loc.T("1 setting differs.") : Loc.F("{0} settings differ.", n)).TrimEnd('.');
         if (isMain) return (Loc.T("Main: the others copy it"), "none");
-        if (linked) return (Loc.T("Left out: CS2 folder is a link"), "off");
+        if (linked) return (Loc.T("Sync off: CS2 folder is a link"), "off");
         if (pending) return (Loc.T("Waiting for CS2 to close"), "warn");
-        if (!sync) return (mode == CfgMode.Main && diffs > 0 ? Loc.T("Left out") + " · " + Differ(diffs.Value) : Loc.T("Left out"), "off");
+        if (!sync) return (mode == CfgMode.Main && diffs > 0 ? Loc.T("Sync off") + " · " + Differ(diffs.Value) : Loc.T("Sync off"), "off");
         if (mode == CfgMode.Off) return (Loc.T("Sync is off"), "off");
         if (empty) return (Loc.T("No CS2 config yet"), "off");
         if (mode == CfgMode.Previous) return (Loc.T("Gets the previous account's config"), "off");
@@ -976,10 +976,10 @@ public sealed class CfgAccountRow : Observable
     public bool Sync { get => _sync; set => Set(ref _sync, value); }
     public bool Selected { get => _selected; set => Set(ref _selected, value); }
     public bool IsMain { get; init; }
-    /// <summary>The page's Sync is off: the Gets sync switch draws off (dimmed, RouteOff ring) whatever it holds, and keeps its value
+    /// <summary>The page's Sync is off: the Auto-sync switch draws off (dimmed, RouteOff ring) whatever it holds, and keeps its value
     /// for when Sync is back (four switches lit in the accent next to "Sync is off").</summary>
     public bool SyncPaused { get; init; }
-    /// <summary>Gets sync's tip: what the switch does, or, with Sync off for the page, that it keeps the choice.</summary>
+    /// <summary>Auto-sync's tip: what the switch does, or, with Sync off for the page, that it keeps the choice.</summary>
     public string SyncTip => SyncPaused ? Loc.T("Sync is off, so no account gets it now. This keeps your choice for when Sync is on again.")
         : Loc.T("Off: the sync never touches this account's config (Copy config… still can)");
     public bool Pending { get; init; }

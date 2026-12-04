@@ -25,6 +25,12 @@ public sealed partial class Settings
     public string StartDoor { get; set; }
     /// <summary>App language: null or "auto" follows Windows, else en, pt-BR, es, ru or tr (Settings > App, Loc.cs).</summary>
     public string Language { get; set; }
+    /// <summary>The sidebar's Pinned pages by id, in order; null = PageRegistry.DefaultPinned. An id whose page is gone stays (it comes back pinned).</summary>
+    public List<string> PinnedPages { get; set; }
+    /// <summary>The sidebar: Automatic (the list from 1336 px wide, else tiles), Expanded (always the list) or Compact (always tiles). Settings > Pages.</summary>
+    public SideMode SideMode { get; set; }
+    /// <summary>The groups folded in the sidebar's list ("Steam"...), so it opens as it was left.</summary>
+    public List<string> NavFolded { get; set; }
     /// <summary>Regions said once what the phone adds (most new users use Regions and never plug in a phone).</summary>
     public bool RegionsPitchSeen { get; set; }
     /// <summary>The phone was last seen as an iPhone (beta.12): a hotspot over Wi-Fi alone can't tell, so this decides there.</summary>
@@ -175,7 +181,7 @@ public sealed partial class Settings
     /// <summary>-condebug -conclearlog in CS2's launch options of every account, added while Steam is closed (Cs2LaunchOptions).</summary>
     public bool Cs2LaunchOptions { get; set; } = true;
     public string HotkeySwitch { get; set; } = DefaultHotkeySwitch;   // global hotkey for Switch (never Ctrl+Alt: that is AltGr)
-    public string HotkeyRejoin { get; set; } = DefaultHotkeyRejoin;   // global hotkey for Change IP and rejoin
+    public string HotkeyRejoin { get; set; } = DefaultHotkeyRejoin;   // global hotkey for Change IP & rejoin
     public const string DefaultHotkeySwitch = "Ctrl+Shift+F9", DefaultHotkeyRejoin = "Ctrl+Shift+F10";
     public bool SwitchIp { get; set; } = true;            // Switch: change the IP first
     public bool SwitchAccount { get; set; } = true;       // Switch: log in to the next account
@@ -592,12 +598,12 @@ public sealed class AccountItem : Observable
     public bool Excluded => Meta.ExcludeQuick;
     public string QuickGlyph => "";
     public Brush QuickBrush => Excluded ? Ui.LineStrong : Ui.Muted;
-    /// <summary>New IP + next account can pick this account (the "In rotation" box on the card).</summary>
+    /// <summary>Next account can pick this account (the "In rotation" box on the card).</summary>
     public bool InRotation => !Excluded && !Meta.Hidden;   // a hidden account is never picked, even while Show hidden has it on the list
-    public string QuickTip => Meta.Hidden ? Loc.T("Hidden: New IP + next account never picks a hidden account. Right-click > Show in list to bring it back.")
+    public string QuickTip => Meta.Hidden ? Loc.T("Hidden: Next account never picks a hidden account. Right-click > Show in list to bring it back.")
         : Excluded
-        ? Loc.T("Not in rotation: New IP + next account never picks this account. Tick to put it back.")
-        : Loc.T("In rotation: New IP + next account can pick this account. Untick to leave it out.");
+        ? Loc.T("Not in rotation: Next account never picks this account. Tick to put it back.")
+        : Loc.T("In rotation: Next account can pick this account. Untick to leave it out.");
     // A hidden account's box shows empty and did the opposite (a click took it out of the rotation for when it came
     // back). While hidden the box and the menu line are off: Show in list is what brings it back, with its own In rotation.
     public bool RotationEditable => !Meta.Hidden;
@@ -636,7 +642,7 @@ public sealed class AccountItem : Observable
     }
     public string ServerBansTip => !HasServerBans ? null
         : Loc.T("Banned by these servers (not a Steam ban):") + "\n" + string.Join("\n", Meta.ServerBans.OrderByDescending(b => b.Value?.At).Select(b => $"• {b.Value?.Name ?? b.Key} ({b.Key}), {Fmt.When(b.Value?.At)}" + (b.Value?.Until is DateTime u ? ", " + Loc.F("until {0}", Fmt.When(u)) : "")))
-          + "\n" + Loc.T("It also counts on servers of the same community (same name tag, or the community name you set on Servers). New IP + next account skips this account there. Right-click > Clear server bans to undo.");
+          + "\n" + Loc.T("It also counts on servers of the same community (same name tag, or the community name you set on Servers). Next account skips this account there. Right-click > Clear server bans to undo.");
 
     public Brush CardBorder => Active ? Ui.Accent : Ui.Line;
 
@@ -660,7 +666,7 @@ public sealed class AccountItem : Observable
             }
             else lines.Add("\n" + Loc.T("No status yet: click \"Refresh\"."));
             if (InCooldown) lines.Add("\n" + Loc.F("Cooldown set by you until {0}", Fmt.When(Meta.CooldownUntil)));
-            if (Excluded) lines.Add(Loc.T("Not in rotation: New IP + next account never picks it."));
+            if (Excluded) lines.Add(Loc.T("Not in rotation: Next account never picks it."));
             if (HasServerBans) lines.Add(Loc.F("Banned on {0} in your list: {1}", Fmt.Count(Meta.ServerBans.Count, "server"), string.Join(", ", Meta.ServerBans.Keys)));
             if (Meta.LastServer != null) lines.Add(Loc.F("Last server: {0} ({1}), {2}", Meta.LastServerName ?? Meta.LastServer, Meta.LastServer, Fmt.When(Meta.LastServerAt)));
             if (HasNote) lines.Add("\n" + Loc.F("Note: {0}", Note));

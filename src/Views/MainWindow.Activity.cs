@@ -51,7 +51,7 @@ public partial class MainWindow
 
     /// <summary>
     /// What Cancel in the top bar does. While a command only waits (your answer, CS2, Steam): it stops now. During an IP change or an
-    /// account switch inside New IP + next account or a rejoin: it stops after that step, which always finishes (never cut in half).
+    /// account switch inside Next account or a rejoin: it stops after that step, which always finishes (never cut in half).
     /// </summary>
     public static CancelKind CancelFor(bool command, bool waiting, bool midStep, bool inSwitch, bool cancelled) =>
         !command || cancelled ? CancelKind.None : waiting && !midStep ? CancelKind.Now : midStep && inSwitch ? CancelKind.AfterStep : CancelKind.None;

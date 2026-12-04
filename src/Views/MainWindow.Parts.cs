@@ -116,7 +116,7 @@ public partial class MainWindow
     public static bool PhoneBarsShown(Parts parts) => parts.Phone;
 
     /// <summary>
-    /// New IP + next account with the parts as they are: with the phone off it is only the account switch (no IP, no rejoin), and only
+    /// Next account with the parts as they are: with the phone off it is only the account switch (no IP, no rejoin), and only
     /// with Accounts on; with Accounts off it has no account step.
     /// </summary>
     public static SwitchSteps PartSteps(SwitchSteps steps, Parts parts) =>
@@ -148,17 +148,14 @@ public partial class MainWindow
     /// <summary>The window follows the parts: the sidebar, a page that went off, the bars and the Settings > Pages switches.</summary>
     void ApplyPartsUi()
     {
-        if (_s == null || NavNet == null) return;
+        if (_s == null || SideNavTop == null) return;
         var p = _s.Parts;
-        var navs = new (System.Windows.Controls.RadioButton Nav, string Page)[]
-            { (NavNet, "Connection"), (NavServers, "Servers"), (NavAccounts, "Accounts"), (NavConfigs, "Configs"), (NavProfiles, "Profiles") };
-        var lost = false;
-        foreach (var (nav, page) in navs)
-        {
-            nav.Visibility = Shown(NavShown(p, page));
-            if (!NavShown(p, page) && nav.IsChecked == true) lost = true;
-        }
-        if (lost) NavRegions.IsChecked = true;   // the page on screen went off: Regions, which is always there
+        // The sidebar is drawn again from the registry with the parts that are on (PageOn); a page on screen that went off
+        // goes to Regions, which is always there
+        var before = _page;
+        if (ActualWidth > 0) _listNow = PageRegistry.ShowList(_s.SideMode, ActualWidth / _zoom, _listNow);   // Settings > Pages > Sidebar, now read
+        BuildNav();
+        if (_page != before) ShowPage(_page);
         SideStatusChip.Visibility = StatusLine.Visibility = Shown(PhoneBarsShown(p));
         PartPhoneBox.IsChecked = p.Phone;
         PartAccountsBox.IsChecked = p.Accounts;

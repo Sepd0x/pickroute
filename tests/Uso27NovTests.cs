@@ -74,7 +74,7 @@ static class Uso27NovTests
             MainWindow.FindSettings("sound", items).First() == 3, string.Join(",", MainWindow.FindSettings("sound", items)));
         check("Find a setting: a palavra procurada tem de começar uma palavra do texto (ban não encontra urban)",
             MainWindow.FindSettings("ban", new List<(string, string, string, string)> { ("Urban map", "App", "", ""), ("Bans", "Accounts", "", "") }).SequenceEqual(new[] { 1 }), "");
-        foreach (var en in new[] { "Start with Windows", "Close to the notification area", "Check for updates", "Hotkeys and sounds", "Remove the app" })
+        foreach (var en in new[] { "Start with Windows", "Close to the notification area", "Check for updates", "Hotkeys and sounds", "Remove Pickroute" })
             check($"Find a setting: '{en}' tem palavras extra para quem não sabe o nome", MainWindow.SettingWords.ContainsKey(en), "");
         var names = new[] { "Privacy", "App", "Steam", "Use the app with protection off", "Hide usernames" };
         check("Find a setting: um aviso com Settings > Privacy aponta para Privacy; o nome mais comprido ganha",
@@ -131,16 +131,17 @@ static class Uso27NovTests
 
         // Para se saber que a opção existe: Settings for this page ao lado do título de cada uma das 6 páginas
         var mw = Src("MainWindow.xaml");
-        var tags = System.Text.RegularExpressions.Regex.Matches(mw, "Style=\"\\{StaticResource PageSettingsLink\\}\" Tag=\"(\\w+)\" Content=\"Settings for this page\" Click=\"PageSettingsLink_Click\"")
+        var tags = System.Text.RegularExpressions.Regex.Matches(mw, "Style=\"\\{StaticResource PageSettingsLink\\}\" Tag=\"(\\w+)\" Content=\"Page settings\" Click=\"PageSettingsLink_Click\"")
             .Select(m => m.Groups[1].Value).ToList();
-        check("Settings for this page: as 6 páginas têm o link, cada uma com o seu Tag, e o Log e as Settings não",
-            tags.SequenceEqual(new[] { "net", "servers", "regions", "accounts", "configs", "profiles" }) && tags.All(MainWindow.PageSettingsGroups.ContainsKey), string.Join(",", tags));
+        check("Page settings: as 5 páginas com definições próprias têm o link, cada uma com o seu Tag; Regions, o Log e as Settings não",
+            tags.SequenceEqual(new[] { "net", "servers", "accounts", "configs", "profiles" }) && tags.All(MainWindow.PageSettingsGroups.ContainsKey)
+            && !MainWindow.PageSettingsGroups.ContainsKey("regions"), string.Join(",", tags));
         var headers = System.Text.RegularExpressions.Regex.Matches(mw, "<HeaderedContentControl (?:x:Name=\"\\w+\" )?Style=\"\\{StaticResource Group\\}\" Header=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToHashSet();
         var unknown = MainWindow.PageSettingsGroups.SelectMany(kv => kv.Value.Where(g => !headers.Contains(g)).Select(g => $"{kv.Key}: {g}")).ToList();
         check("Settings for this page: cada grupo para onde um link aponta existe nas Settings", unknown.Count == 0 && headers.Count == 13 /* + Pages */, string.Join(" | ", unknown) + " / " + headers.Count);
         check("Settings for this page: Connection leva à proteção, aos dados móveis, ao Change IP e às teclas; Accounts ao New IP + next account",
             MainWindow.PageSettingsGroups["net"].SequenceEqual(new[] { "Protection", "Mobile data", "Change IP", "Hotkeys and sounds" })
-            && MainWindow.PageSettingsGroups["accounts"][0] == "New IP + next account", "");
+            && MainWindow.PageSettingsGroups["accounts"][0] == "Next account", "");
         var finder = Src("Views", "MainWindow.SettingsFind.cs");
         check("Settings for this page: a lista da página mostra as opções (não só os grupos), tem All groups e some ao sair das Settings",
             finder.Contains("Loc.F(\"Settings for {0}\"") && finder.Contains("Loc.T(\"All groups\")") && finder.Contains("void PageSettings_VisibleChanged")
@@ -151,7 +152,7 @@ static class Uso27NovTests
         {
             var t = Loc.Load(code);
             check($"Settings for this page: {code} traduz o link, a linha de cima e All groups",
-                t.ContainsKey("Settings for this page") && t.ContainsKey("Settings for {0}") && t.ContainsKey("All groups") && t["Settings for {0}"].Contains("{0}"), "");
+                t.ContainsKey("Page settings") && t.ContainsKey("Settings for {0}") && t.ContainsKey("All groups") && t["Settings for {0}"].Contains("{0}"), "");
         }
 
         // Tamanhos e escalas: a barra lateral numa janela baixa, a lista das Settings, e as Settings numa janela larga

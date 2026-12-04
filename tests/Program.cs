@@ -869,6 +869,18 @@ RedeExtraTests.Run(Check);
 await IdleConquistasTests.Run(Check, Env);
 // A app, os testes e os workflows no .NET 10 LTS, com o exe publicado como era (Dotnet10Tests.cs)
 Dotnet10Tests.Run(Check);
+// Um comando, um nome: Change IP, Change IP & rejoin, Next account, e os textos repetidos (NomesFixosTests.cs)
+NomesFixosTests.Run(Check);
+// Quick actions: a pílula de cima com o menu dos três, a linha dos passos e o passo de fora riscado (QuickActionsTests.cs)
+QuickActionsTests.Run(Check);
+// O registo das páginas: a barra lateral lê dele, nada fixo no XAML (PageRegistryTests.cs)
+PageRegistryTests.Run(Check);
+// A barra lateral A: lista com grupos e fixadas a partir de 1336 px, fichas por baixo, Automatic/Expanded/Compact (BarraLateralTests.cs)
+BarraLateralTests.Run(Check);
+// A procura Ctrl+K na barra de cima: páginas, Quick actions e definições (ProcuraTests.cs)
+ProcuraTests.Run(Check);
+// Page settings abre só as definições da página; Regions não tem (DefinicoesDaPaginaTests.cs)
+DefinicoesDaPaginaTests.Run(Check);
 // O resto da revisão crítica para a 1.2 (CriticoRestoTests.cs)
 await CriticoRestoTests.Run(Check);
 // A Firewall do Guard por comportamento: broker que grava, Firewall em memória, placas de mentira (GuardFirewallTests.cs)
