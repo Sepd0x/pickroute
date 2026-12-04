@@ -36,6 +36,14 @@
     <DefineConstants>$(DefineConstants);PRIVADO</DefineConstants>
     <InformationalVersion>$(Version)+dev</InformationalVersion>
   </PropertyGroup>
+  <!-- -p:NoPrivado=true: what a user gets, with the Privado/ folder there or not (tools/ui-smoke.ps1) -->
+  <PropertyGroup Condition="'$(NoPrivado)'=='true'">
+    <DefineConstants>$(DefineConstants.Replace(';PRIVADO', ''))</DefineConstants>
+    <InformationalVersion>$(Version)</InformationalVersion>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(NoPrivado)'=='true'">
+    <Compile Remove="Privado\**" />
+  </ItemGroup>
 
   <!-- Recording build (dotnet publish -c Release -p:Recording=true): personal data never reaches the screen, see Core/Recording.cs -->
   <PropertyGroup Condition="'$(Recording)'=='true'">
