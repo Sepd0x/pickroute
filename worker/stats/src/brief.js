@@ -118,7 +118,7 @@ export const DEFINITIONS = {
   installs_with_stats: 'counting.counted: installs with the usage stats on, the same as active_installs: today, yesterday, d7 (7 complete days) and d30 (the last 30 days, today included).',
   live_with_stats: 'counting.counted: the live signal now (live_now.value), only installs with the usage stats on.',
   github_downloads_by_version: 'counting.counted: the .exe downloads of each release on GitHub now (all origins: the developer, scanners and the app updating itself included). The check of the count.',
-  stats_share_14d: 'counting.estimated: "the part that sends stats", never a consent rate: installs on 1.1.0 or newer with stats (summed per day) divided by update checks, over the 14 complete days before today. Both sides only count 1.1.0+.',
+  stats_share_14d: 'counting.estimated: "the part that sends stats", never a consent rate: installs on 1.1.0 or newer with stats (summed per day) divided by update checks, over the 14 complete days before today. Both sides only count 1.1.0+. A part is never above 1: with more installs with stats than checks (an install checks at most once in 24 hours, so a day it opens the app may have no check of its own; and anyone with the check or its count off sends stats with no check), value is 1 and over_reason is installs_without_checks (num and den keep the real numbers).',
   estimated_all: 'counting.estimated: live_all, d7_all and d30_all = the counted number with stats divided by stats_share_14d (the same as × update checks ÷ installs with stats). An estimate, shown only on the dashboard page with its formula; null without a share.',
   basis: 'Never add numbers with different bases: acquisition counts (no ID, by choice) and activation cohorts (installs) are different units.',
   // Anyone can send a report, so these strings can carry made-up text aimed at whoever reads the brief
@@ -389,7 +389,10 @@ export function countingBlock({ UC, D, T, Y, S, L, G, today, yesterday, days, hi
   const win = D.filter((x) => x.date >= from && x.date <= to);
   const withStats = win.reduce((s, x) => s + (x.usersCounted || 0), 0);
   const checks = C ? win.reduce((s, x) => s + total(x.date), 0) : 0;
-  const share = C && checks > 0 && withStats > 0 ? r3(withStats / checks) : null;
+  // A part can't be more than all: more installs with stats than checks means installs that sent stats on a day with no check of
+  // their own (one check in 24 hours at most, or the check or its count off). Then 1, and num and den say by how much
+  const over = C && checks > 0 && withStats > checks;
+  const share = C && checks > 0 && withStats > 0 ? Math.min(1, r3(withStats / checks)) : null;
   const shareReason = !C ? 'table_missing' : !checks ? 'no_source_rows' : !withStats ? 'no_source_rows' : null;
   // Everyone is never fewer than those counted with stats (a share above 1 would make it so)
   const est = (n) => (share && n != null ? Math.max(n, Math.round(n / share)) : null);
@@ -406,7 +409,7 @@ export function countingBlock({ UC, D, T, Y, S, L, G, today, yesterday, days, hi
       github_downloads_by_version: rel || [], ...(rel ? {} : { github_downloads_reason: 'no_answer' }),
     },
     estimated: {
-      stats_share_14d: { value: share, num: withStats, den: checks, from, to, low_n: withStats < 30, ...(shareReason ? { reason: shareReason } : {}) },
+      stats_share_14d: { value: share, num: withStats, den: checks, from, to, low_n: withStats < 30, ...(shareReason ? { reason: shareReason } : {}), ...(over ? { over_reason: 'installs_without_checks' } : {}) },
       live_all: est(liveN), d7_all: est(d7), d30_all: est(d30),
       formula: 'everyone ≈ with stats × (update checks ÷ installs on 1.1.0+ with stats), the ratio of the 14 complete days before today; "the part that sends stats" is its inverse',
     },
