@@ -26,6 +26,11 @@ public sealed class HelperConnection : IDisposable
 
     public static readonly TimeSpan AskWait = TimeSpan.FromSeconds(30);
 
+    /// <summary>The app's end of a helper's pipe. The helper may only learn who connected, never act as the app's admin account
+    /// (identification level, not impersonation).</summary>
+    public static NamedPipeClientStream Client(string name) =>
+        new(".", name, PipeDirection.InOut, PipeOptions.Asynchronous, System.Security.Principal.TokenImpersonationLevel.Identification);
+
     HelperConnection(HelperProcess proc, NamedPipeClientStream pipe)
     {
         _proc = proc;
@@ -44,7 +49,7 @@ public sealed class HelperConnection : IDisposable
         NamedPipeClientStream pipe = null;
         try
         {
-            pipe = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
+            pipe = Client(name);
             using (var wait = CancellationTokenSource.CreateLinkedTokenSource(ct))
             {
                 wait.CancelAfter(SteamHelper.ConnectWait);

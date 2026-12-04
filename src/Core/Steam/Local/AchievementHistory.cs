@@ -25,18 +25,26 @@ public sealed class AchievementHistory
 
     public List<HistoryEntry> Entries { get; set; } = new();
 
-    /// <summary>The achievements whose state differs between the two lists, as the state after.</summary>
-    public static List<AchievementChange> Diff(IEnumerable<AchievementState> before, IEnumerable<AchievementState> after)
+    /// <summary>
+    /// The achievements whose state differs between the two lists, as the state after. With <paramref name="asked"/>, only those
+    /// ids count (what else the other side says changed is not the app's change). Empty items are skipped, each id counts once, and
+    /// at most <see cref="HelperProtocol.MaxChanges"/> go in.
+    /// </summary>
+    public static List<AchievementChange> Diff(IEnumerable<AchievementState> before, IEnumerable<AchievementState> after, IEnumerable<string> asked = null)
     {
+        var only = asked == null ? null : new HashSet<string>(asked.Where(id => id != null), StringComparer.Ordinal);
         var was = new Dictionary<string, bool>(StringComparer.Ordinal);
-        foreach (var a in before) was.TryAdd(a.Id, a.Achieved);
-        return after.Where(a => was.TryGetValue(a.Id, out var w) && w != a.Achieved).Select(a => new AchievementChange { Id = a.Id, On = a.Achieved }).ToList();
+        foreach (var a in before ?? []) if (a?.Id != null) was.TryAdd(a.Id, a.Achieved);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        return (after ?? []).Where(a => a?.Id != null && (only == null || only.Contains(a.Id)) && was.TryGetValue(a.Id, out var w) && w != a.Achieved && seen.Add(a.Id))
+            .Take(HelperProtocol.MaxChanges).Select(a => new AchievementChange { Id = a.Id, On = a.Achieved }).ToList();
     }
 
-    /// <summary>Records a change; null when nothing changed (nothing to undo).</summary>
-    public HistoryEntry Add(uint appId, string steamId, string game, string action, IEnumerable<AchievementState> before, IEnumerable<AchievementState> after, DateTime utc)
+    /// <summary>Records a change; null when nothing changed (nothing to undo). <paramref name="asked"/>: the ids the app asked to change.</summary>
+    public HistoryEntry Add(uint appId, string steamId, string game, string action, IEnumerable<AchievementState> before, IEnumerable<AchievementState> after, DateTime utc,
+        IEnumerable<string> asked = null)
     {
-        var changes = Diff(before, after);
+        var changes = Diff(before, after, asked);
         if (changes.Count == 0) return null;
         var e = new HistoryEntry { Id = Guid.NewGuid().ToString("N"), Utc = utc, AppId = appId, Game = game, SteamId = steamId, Action = action, Changes = changes };
         lock (Entries)

@@ -22,6 +22,7 @@ static class IdleConquistasTests
         Argumentos(check);
         Protocolo(check);
         await Linhas(check);
+        await NivelDoPipe(check);
         Schema(check);
         SchemasDestePc(env);
         Plano(check);
@@ -78,6 +79,44 @@ static class IdleConquistasTests
             && HelperProtocol.Read<HelperReply>("{\"ok\":true,\"x\":\"" + new string('a', HelperProtocol.MaxLine) + "\"}") == null, "");
         var deep = new string('[', 50) + new string(']', 50);
         check("Achievements: JSON muito fundo não passa", HelperProtocol.Read<HelperReply>("{\"items\":" + deep + "}") == null, "");
+    }
+
+    // O auxiliar só pode saber quem ligou ao pipe; com o nível por omissão (Impersonation) podia agir como a conta admin da app
+    static async Task NivelDoPipe(Action<string, bool, string> check)
+    {
+        var name = SteamHelper.NewPipeName();
+        System.Security.Principal.TokenImpersonationLevel? nivel = null;
+        var why = "";
+        var passo = "ligar";
+        var prova = Task.Run(async () =>
+        {
+            using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+            var ligado = server.WaitForConnectionAsync();
+            using var client = HelperConnection.Client(name);
+            await client.ConnectAsync(5000);
+            await ligado;
+            // Sem buffer, a escrita só acaba quando o outro lado lê: a leitura começa primeiro
+            passo = "escrever";
+            var lido = server.ReadExactlyAsync(new byte[1]).AsTask();
+            await client.WriteAsync(new byte[] { 1 });
+            passo = "ler";
+            await lido;
+            passo = "personificar";
+            server.RunAsClient(() =>
+            {
+                try
+                {
+                    using var id = System.Security.Principal.WindowsIdentity.GetCurrent(System.Security.Principal.TokenAccessLevels.Query);
+                    nivel = id.ImpersonationLevel;
+                }
+                catch (Exception ex) { why = ex.Message; }
+            });
+            passo = "fim";
+        });
+        try { await prova.WaitAsync(TimeSpan.FromSeconds(10)); }
+        catch (Exception ex) { why = $"{passo}: {ex.GetType().Name} {ex.Message}"; }
+        check("Pipe do auxiliar: o outro lado só sabe quem ligou (Identification), não age como a app",
+            nivel == System.Security.Principal.TokenImpersonationLevel.Identification, nivel?.ToString() ?? why);
     }
 
     static async Task Linhas(Action<string, bool, string> check)
@@ -221,6 +260,17 @@ static class IdleConquistasTests
         var cs2 = SteamGames.ToStop(live, cs2Running: true, activeSteamId: "S1", steamRunning: true);
         check("Idle: o CS2 aberto para só o idle do CS2", cs2.Count == 1 && cs2[0].AppId == 730, string.Join(",", cs2.Select(c => c.AppId)));
         check("Idle: tudo normal não para nada", SteamGames.ToStop(live, false, "S1", true).Count == 0 && SteamGames.ToStop(live, false, null, true).Count == 0, "");
+
+        var sujo = "um\r\ndois\nOK   linha falsa\u0085três\u2028quatro\u202Ecinco\t " + new string('x', 8 * 1024 * 1024);
+        var limpo = SteamGames.OneLine(sujo);
+        check("Idle: o texto do auxiliar fica numa linha, sem caracteres de controlo, e curto",
+            limpo.StartsWith("um dois OK linha falsa três quatro cinco x") && limpo.Length <= SteamGames.MaxWhy
+            && !limpo.Any(c => char.IsControl(c) || c is '\u2028' or '\u202E'), limpo[..Math.Min(60, limpo.Length)]);
+        check("Achievements: desfazer só na conta Steam do histórico",
+            SteamGames.UndoAccountProblem("S1", "S1") == null && SteamGames.UndoAccountProblem("S1", "S2") != null
+            && SteamGames.UndoAccountProblem(null, "S1") != null && SteamGames.UndoAccountProblem("", "S1") != null && SteamGames.UndoAccountProblem("S1", null) != null, "");
+        check("Idle: texto vazio do auxiliar não conta como razão", SteamGames.OneLine(null) == null && SteamGames.OneLine(" \r\n ") == null
+            && SteamGames.OneLine("Steam was closed.") == "Steam was closed.", "");
     }
 
     static void Historico(Action<string, bool, string> check)
@@ -247,6 +297,28 @@ static class IdleConquistasTests
         check("Histórico: guarda-se e lê-se do ficheiro igual", lido.Entries.Count == 1 && lido.Entries[0].Id == e2!.Id && lido.Entries[0].Changes.Count == 2 && lido.Entries[0].Game == "Spacewar"
             && lido.For(480).Count == 1 && lido.For(1).Count == 0, File.ReadAllText(file).Length.ToString());
         check("Histórico: sem ficheiro começa vazio", AchievementHistory.Load(Path.Combine(dir, "nao-existe.json")).Entries.Count == 0, "");
+
+        // O histórico é escrito como admin com o que o auxiliar diz: só os ids pedidos, com limite, e itens vazios não rebentam
+        var muitos = Enumerable.Range(0, HelperProtocol.MaxChanges + 50).Select(i => $"X{i}").ToList();
+        var antes = new List<AchievementState> { null!, new() { Id = null! }, new() { Id = "A" }, new() { Id = "B" } };
+        antes.AddRange(muitos.Select(id => new AchievementState { Id = id }));
+        var depois = new List<AchievementState> { null!, new() { Id = null!, Achieved = true }, new() { Id = "A", Achieved = true }, new() { Id = "A", Achieved = true }, new() { Id = "B", Achieved = true } };
+        depois.AddRange(muitos.Select(id => new AchievementState { Id = id, Achieved = true }));
+        List<AchievementChange>? pedidos = null, todos = null;
+        string erro = "";
+        try
+        {
+            pedidos = AchievementHistory.Diff(antes, depois, new[] { "A", null! });
+            todos = AchievementHistory.Diff(antes, depois);
+        }
+        catch (Exception ex) { erro = ex.GetType().Name; }
+        check("Histórico: só guarda os ids que a app pediu, uma vez cada, e itens vazios não rebentam",
+            pedidos is { Count: 1 } && pedidos[0].Id == "A" && pedidos[0].On, erro);
+        check("Histórico: nunca guarda mais do que o limite de mudanças de uma vez", todos?.Count == HelperProtocol.MaxChanges, todos?.Count.ToString() ?? erro);
+        check("Histórico: listas que não chegaram não rebentam", AchievementHistory.Diff(null!, null!).Count == 0, "");
+        var hp = new AchievementHistory();
+        var ep = hp.Add(480, "S1", "Spacewar", "set", before, after, DateTime.UtcNow, new[] { "A" });
+        check("Histórico: a entrada só leva o que foi pedido", ep != null && ep.Changes.Count == 1 && ep.Changes[0].Id == "A", "");
     }
 
     static void Jogos(Action<string, bool, string> check)
@@ -451,6 +523,17 @@ static class IdleConquistasTests
             var (depoisTudo, _, eTudo) = await games.SetAchievements(480, false, tudo, hist, "Spacewar", "unlock-all");
             check("Processos: desbloquear tudo desbloqueia tudo menos o protegido", depoisTudo.Count(a => a.Achieved) == 4 && !depoisTudo.Single(a => a.Id == "ACH_5").Achieved && eTudo?.Changes.Count == 3, "");
 
+            // Desfazer só na conta Steam em que a mudança foi feita: com outra conta (ou sem conta) nada muda
+            var naOutra = new HistoryEntry { Id = "outra", AppId = 480, SteamId = "76561197960265730", Action = "unlock-all", Changes = eTudo!.Changes };
+            var semConta = new HistoryEntry { Id = "sem", AppId = 480, SteamId = null, Action = "unlock-all", Changes = eTudo.Changes };
+            var recusas = new List<string>();
+            foreach (var e in new[] { naOutra, semConta })
+                try { await games.Undo(e, false, hist); } catch (InvalidOperationException ex) { recusas.Add(ex.Message); }
+            var ficou = await games.Achievements(480, false);
+            check("Processos: desfazer numa conta Steam que não é a do histórico é recusado e não muda nada",
+                recusas.Count == 2 && recusas[0].Contains("another Steam account") && !naOutra.Undone && !semConta.Undone
+                && ficou.Count(a => a.Achieved) == 4 && hist.Entries[0] == eTudo, string.Join(" | ", recusas));
+
             var cs2Bloqueado = false;
             var antes = starter.Starts;
             try { await games.SetAchievements(730, false, new[] { new AchievementChange { Id = "X", On = true } }, hist); } catch (InvalidOperationException) { cs2Bloqueado = true; }
@@ -503,6 +586,16 @@ static class IdleConquistasTests
             using var games = new SteamGames(launcher, fake: "notowned");
             var r = await games.StartIdle(440, false);
             check("Processos: um jogo que a conta não tem não faz idle", r.Result == StartResult.Failed && r.Why!.Contains("doesn't own"), $"{r.Result} {r.Why}");
+        }
+        // O erro do auxiliar vai para o Log e para o ecrã: numa linha só e curto, venha como vier
+        using (var launcher = new HelperLauncher(exe, () => false))
+        {
+            using var games = new SteamGames(launcher, fake: "noisy");
+            var r = await games.StartIdle(440, false);
+            var why = games.Get(440)?.Why ?? "";
+            check("Processos: o erro do auxiliar fica numa linha e curto, no resultado e no jogo",
+                r.Result == StartResult.Failed && why.StartsWith("Steam said no.") && r.Why == why
+                && why.Length <= SteamGames.MaxWhy && !why.Any(c => c is '\r' or '\n'), $"{r.Result} {why.Length}");
         }
 
         // 5. A app a fechar ou a rebentar: fechar o Job acaba com todos os helpers
