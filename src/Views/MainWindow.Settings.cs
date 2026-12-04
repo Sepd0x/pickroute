@@ -223,6 +223,7 @@ public partial class MainWindow
     void SwitchSteps_Click(object sender, RoutedEventArgs e)
     {
         NavSettings.IsChecked = true;
+        AllSettingsGroups();
         Dispatcher.BeginInvoke(() => SettingsGo(SetGroups.Children.IndexOf(SwitchGroup)), DispatcherPriority.Loaded);
     }
 

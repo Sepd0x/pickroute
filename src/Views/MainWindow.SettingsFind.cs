@@ -220,6 +220,7 @@ public partial class MainWindow
     void OpenSettingsAt(string english)
     {
         NavSettings.IsChecked = true;
+        AllSettingsGroups();
         Dispatcher.BeginInvoke(() =>
         {
             var g = SetGroups.Children.OfType<HeaderedContentControl>().ToList().FindIndex(h => Loc.En(h.Header as string) == english);

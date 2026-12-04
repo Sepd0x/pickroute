@@ -37,5 +37,15 @@ static class BarraCorrecoesTests
         check("Barra A5: o título conta os grupos à vista (todos sem página, os da página com ela)",
             MainWindow.GroupsShown(thirteen, null) == 15 && MainWindow.GroupsShown(thirteen, new[] { "Protection", "Steam", "Privacy" }) == 2
             && Regex.Match(find, @"void ShowOnlyGroups[\s\S]*?\n    }").Value.Contains("SetCount.Text = Loc.F(\"{0} groups\", GroupsShown("), "");
+
+        // A4: os links do menu da pílula e o Open Settings das notificações chegam ao grupo mesmo com o Settings filtrado por uma página
+        var search = Src("Views", "MainWindow.Search.cs");
+        var all = Regex.Match(search, @"void AllSettingsGroups\(\)[\s\S]*?\n    }").Value;
+        check("Barra A4: um sítio para mostrar todos os grupos outra vez", all.Contains("ShowOnlyGroups(null);") && all.Contains("SetNav.Visibility = Visibility.Visible;") && all.Contains("SetFound.Children.Clear();"), "");
+        check("Barra A4: Steps of Next account, Keys (OpenSettingsAt), Open Settings e a procura mostram todos os grupos",
+            Regex.Match(Src("Views", "MainWindow.Settings.cs"), @"void SwitchSteps_Click[\s\S]*?\n    }").Value.Contains("AllSettingsGroups();")
+            && Regex.Match(find, @"void OpenSettingsAt[\s\S]*?\n    }").Value.Contains("AllSettingsGroups();")
+            && Regex.Match(search, @"void OpenSetting\(SettingEntry s\)[\s\S]*?\n    }").Value.Contains("AllSettingsGroups();")
+            && Src("Views", "MainWindow.QuickActions.cs").Contains("void QaKeys_Click(object sender, RoutedEventArgs e) => OpenSettingsAt(\"Hotkeys and sounds\");"), "");
     }
 }

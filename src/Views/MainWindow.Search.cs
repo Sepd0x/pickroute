@@ -69,12 +69,21 @@ public partial class MainWindow
     void OpenSetting(SettingEntry s)
     {
         NavSettings.IsChecked = true;
-        // from a page's settings (only its groups showing), every group again: the setting may be in another
+        AllSettingsGroups();
+        Dispatcher.BeginInvoke(() => ShowSetting(s), DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// From a page's settings (only its groups showing), every group again, the list of groups back: what is opened next (a
+    /// setting, a group from a link or a notification) may be in another group.
+    /// </summary>
+    void AllSettingsGroups()
+    {
+        if (SetFind.Text.Length > 0) SetFind.Clear();
         SetFound.Children.Clear();
         SetFound.Visibility = Visibility.Collapsed;
         SetNav.Visibility = Visibility.Visible;
         ShowOnlyGroups(null);
-        Dispatcher.BeginInvoke(() => ShowSetting(s), DispatcherPriority.Loaded);
     }
 
     /// <summary>
