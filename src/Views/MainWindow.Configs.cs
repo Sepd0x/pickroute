@@ -133,12 +133,14 @@ public partial class MainWindow
 
     string CfgName(string steamId) => _accounts.FirstOrDefault(a => a.SteamId == steamId)?.Name ?? Loc.T("an account");
 
-    string CfgSourceLabel(CfgJob j) => j.Snapshot != null ? Loc.F("snapshot {0}", j.Snapshot) : CfgName(j.SourceId);
+    string CfgSourceLabel(CfgJob j) => j.Crosshair != null ? Loc.F("crosshair {0}", j.CrosshairName ?? j.Crosshair)
+        : j.Snapshot != null ? Loc.F("snapshot {0}", j.Snapshot) : CfgName(j.SourceId);
 
     internal static string CfgReasonText(string r) => r switch
     {
         CfgTrigger.New => Loc.T("new account"), CfgTrigger.Login => Loc.T("before login"), CfgTrigger.Cs2 => Loc.T("before CS2 opened"), CfgTrigger.Closed => Loc.T("CS2 closed"),
-        CfgTrigger.Manual => Loc.T("Sync now"), CfgTrigger.Copy => Loc.T("copy"), CfgTrigger.Restore => Loc.T("before a restore"), CfgTrigger.Queued => Loc.T("after CS2 closed"), _ => r,
+        CfgTrigger.Manual => Loc.T("Sync now"), CfgTrigger.Copy => Loc.T("copy"), CfgTrigger.Restore => Loc.T("before a restore"), CfgTrigger.Queued => Loc.T("after CS2 closed"),
+        CfgTrigger.Crosshair => Loc.T("crosshair"), _ => r,
     };
 
     void RunCfgJobs(List<CfgJob> jobs, string why, bool manual)

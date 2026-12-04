@@ -87,6 +87,9 @@ PrivacidadeTests.Run(Check);
 // "--contas-configs": só os de Accounts, Configs e Settings > Steam (ContasConfigsTests.cs)
 if (args is ["--contas-configs"]) { ContasConfigsTests.Run(Check); return fails == 0 ? 0 : 1; }
 ContasConfigsTests.Run(Check);
+// "--miras": só os dos códigos de partilha da mira, da biblioteca e de pôr uma mira em contas (CrosshairsTests.cs)
+if (args is ["--miras"]) { CrosshairsTests.Run(Check); return fails == 0 ? 0 : 1; }
+CrosshairsTests.Run(Check);
 // "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)
 if (args is ["--adb-partida"]) { AdbPartidaTests.Run(Check); return fails == 0 ? 0 : 1; }
 AdbPartidaTests.Run(Check);

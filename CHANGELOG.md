@@ -10,6 +10,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - An installed copy moves there by itself at its first start after this update: your settings, servers, accounts and saved Steam sign-ins (the `SRT_Dados` folder) go with it in one step, and nothing is lost. Start with Windows, the Start menu, desktop and taskbar shortcuts and the Installed apps entry follow it, and the old `C:\Program Files\CS2 IP Changer` and `C:\ProgramData\CS2IPChanger` folders are removed once the new copy is running. If something can't move (a file in use, say), the app puts back what it moved, keeps running from the old folder and tries again at the next start.
 - Settings > Remove everything, Uninstall in Windows Settings and `--restore` also take away what older versions left under the old name (the task, the Installed apps entry, the folders). `tools/restore.cmd` removes both tasks.
 - The diagnostics file is now `Pickroute-diagnostics-<date>.zip`.
+- Configs: copying only the crosshair now also copies the scope dot's size and colour (cl_ironsight_dot_scale and cl_ironsight_usecrosshaircolor), and copying only the game settings no longer does. CS2 shows them with the crosshair and puts them in its crosshair share code.
 
 ## [1.1.1] - 2026-11-29
 
