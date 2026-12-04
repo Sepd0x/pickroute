@@ -277,17 +277,20 @@ public partial class MainWindow
     /// The sidebar's rows for its height (on a 1366x768 laptop at 125 % the window is 576 tall, under the 660 the sidebar
     /// was drawn for, and Profiles went under Log). 66 px rows and 24 px under the logo while they fit; else the gap goes to 8 and
     /// the eight rows share what is left, down to 44 px (48 left Profiles 9 px under Log at 1080p and 200 % with
-    /// Update showing; NavTileFit keeps the icon and the name inside a 44 px row). 74 = the margins and the logo, 25 = the space over
-    /// the version and the version.
+    /// Update showing; NavTileFit keeps the icon and the name inside a 44 px row). SideEnds = the tiles' logo with its margins and the
+    /// space under the version, 25 = the space over the version and the version.
     /// <paramref name="update"/>: the height the Update button takes over the version while it shows (at 574 it
     /// pushed Profiles under Log again).
     /// </summary>
     /// <summary>The tiles' height with the groups (54, the short tile the sidebar already used in small windows).</summary>
     public const double NavTileRow = 54;
 
+    /// <summary>The tiles' logo (32 px, 14 px down) and the 20 px under the version: 66 (74 with the 40 px logo before).</summary>
+    public const double SideEnds = 14 + 32 + 20;
+
     public static (double Row, double Gap) NavFit(double side, double update = 0, int rows = 8)
     {
-        var room = side - 74 - 25 - Math.Max(0, update);
+        var room = side - SideEnds - 25 - Math.Max(0, update);
         rows = Math.Max(1, rows);
         if (room >= rows * 66 + 24) return (66, 24);
         return (Math.Clamp(Math.Floor((room - 8) / rows), 44, 66), 8);

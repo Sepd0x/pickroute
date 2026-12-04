@@ -156,7 +156,7 @@ static class Correcoes27NoiteTests
             {
                 var (row, gap) = MainWindow.NavFit(side, 24 + 8);
                 var (tile, nameGap) = MainWindow.NavTileFit(row);
-                if (74 + gap + 8 * row + 25 + 32 > side || row - 2 * tile < 22 + nameGap + 16) return false;
+                if (MainWindow.SideEnds + gap + 8 * row + 25 + 32 > side || row - 2 * tile < 22 + nameGap + 16) return false;
             }
             return true;
         }, () => MainWindow.NavFit(514, 32).ToString());

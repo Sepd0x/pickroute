@@ -554,19 +554,20 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- ============================================================ Pages (168 px: the logo and the
-                     version centred, the icon over the name, the pages under the logo with a clean gap, and Log and Settings at the
-                     foot). The logo 40 px centred on top, 24 px of air, the six pages you use in 66 px rows; at the foot Log and
-                     Settings, then the version centred. At the 660 px minimum height everything still fits -->
+                <!-- ============================================================ Pages. The list (200 px): the logo (24) and
+                     the name on the top bar's line, then the groups; the tiles (104 px): the logo (32) centred 14 px down. Log and
+                     Settings at the foot, then the version, 20 px over the bottom. MainWindow.Nav.cs (SideLook) sets the two -->
                 <Border x:Name="SideBar" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" SizeChanged="SideBar_SizeChanged">
-                    <Grid Margin="0,14,0,14">
+                    <Grid Margin="0,0,0,20">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        <!-- the logo (its 24 px drawing on a 32 grid), centred on top -->
-                        <Image x:Name="SideLogo" Width="40" Height="40" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,6,0,0"
+                        <TextBlock x:Name="SideName" Text="Pickroute" Visibility="Collapsed" FontFamily="{StaticResource DisplayFont}" FontSize="15" FontWeight="SemiBold"
+                                   Foreground="{StaticResource Text}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="52,9,0,0" IsHitTestVisible="False"/>
+                        <!-- the logo (its 24 px drawing on a 32 grid) -->
+                        <Image x:Name="SideLogo" Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,14,0,0"
                                IsHitTestVisible="False" Focusable="False" AutomationProperties.Name="Pickroute">
                             <Image.Source>
                                 <DrawingImage>
@@ -598,7 +599,7 @@
                             <StackPanel x:Name="SideNavBottom" Margin="0,0,0,10"/>
                             <Button x:Name="UpdateBtn" Style="{StaticResource RowPrimary}" Click="Update_Click" Content="Update" Padding="10,0" Margin="0,0,0,8" FontSize="11"
                                     HorizontalAlignment="Center" Visibility="Collapsed"/>
-                            <TextBlock x:Name="VersionText" Foreground="{StaticResource Faint}" FontFamily="{StaticResource Mono}" FontSize="11" HorizontalAlignment="Center"
+                            <TextBlock x:Name="VersionText" Foreground="{StaticResource Faint}" FontSize="11" HorizontalAlignment="Center"
                                        TextAlignment="Center"/>
                         </StackPanel>
                     </Grid>
@@ -620,8 +621,9 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <DockPanel Margin="24,0,16,0" VerticalAlignment="Center" LastChildFill="True" TextElement.FontSize="13">
-                            <TextBlock DockPanel.Dock="Left" Text="Pickroute" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
-                            <TextBlock DockPanel.Dock="Left" Text="/" Margin="8,0" Foreground="{StaticResource Faint}" Opacity="0.55" VerticalAlignment="Center"/>
+                            <!-- "Pickroute /" only with the tiles: the list has the name in the sidebar beside it (SideLook) -->
+                            <TextBlock DockPanel.Dock="Left" x:Name="CrumbApp" Text="Pickroute" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                            <TextBlock DockPanel.Dock="Left" x:Name="CrumbSep" Text="/" Margin="8,0" Foreground="{StaticResource Faint}" Opacity="0.55" VerticalAlignment="Center"/>
                             <TextBlock DockPanel.Dock="Left" x:Name="PageTitle" Text="Connection" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             <!-- Search, Ctrl+K: pages, Quick actions and settings. A 250 x 26 field (Field, 1 px Line, rounded 6) that opens the
                                  search under it; the result list is the same for the sidebar's list and its tiles (MainWindow.Search.cs) -->

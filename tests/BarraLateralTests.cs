@@ -33,10 +33,31 @@ static class BarraLateralTests
             row.Contains("<Setter Property=\"Height\" Value=\"30\"/>") && row.Contains("FontSize=\"16\" Width=\"16\"") && row.Contains("<Setter Property=\"FontSize\" Value=\"13\"/>")
             && row.Contains("Width=\"3\" Height=\"16\"") && row.Contains("Value=\"{StaticResource Surface2}\"") && row.Contains("CornerRadius=\"8\""), "");
         var head = Style("NavHead");
-        check("Barra A: títulos de grupo 28 px, 11 SemiBold em Faint, a contagem só fechado",
-            head.Contains("<Setter Property=\"Height\" Value=\"28\"/>") && head.Contains("TextBlock.FontSize=\"11\" TextBlock.FontWeight=\"SemiBold\"")
+        check("Barra A: títulos de grupo 34 px, 11 SemiBold em Faint, a contagem só fechado",
+            head.Contains("<Setter Property=\"Height\" Value=\"34\"/>") && head.Contains("TextBlock.FontSize=\"11\" TextBlock.FontWeight=\"SemiBold\"")
             && head.Contains("<Setter Property=\"Foreground\" Value=\"{StaticResource Faint}\"/>") && head.Contains("<Setter TargetName=\"count\" Property=\"Visibility\" Value=\"Visible\"/>"), "");
         check("Barra A: as fichas dos grupos com 54 px e a contagem", Style("NavGroupTile").Contains("<Setter Property=\"Height\" Value=\"54\"/>") && MainWindow.NavTileRow == 54, "");
+
+        // Uma só grelha na lista: logo, títulos, ícones e versão a 24 px, nomes a 52; título junto ao seu grupo; setas e estrelas numa coluna
+        var navCode = Src("Views", "MainWindow.Nav.cs");
+        check("Barra: na lista, títulos e ícones a 24 px e nomes a 52 (ícone 16 + 12)",
+            MainWindow.SideInset == 24 && MainWindow.SideNameAt == 52 && row.Contains("Margin=\"24,0,30,0\"") && row.Contains("FontSize=\"16\" Width=\"16\"")
+            && row.Contains("<ContentPresenter Margin=\"12,0,0,0\"") && head.Contains("<DockPanel Margin=\"24,0,24,4\" VerticalAlignment=\"Bottom\">"), "");
+        check("Barra: a estrela na coluna da seta do título (24 px da borda, ao centro)",
+            Style("NavStar").Contains("<Setter Property=\"Margin\" Value=\"0,0,17,0\"/>") && Style("NavStar").Contains("<Setter Property=\"Width\" Value=\"26\"/>"), "");
+        check("Barra: na lista o logo de 24 e o nome na linha da barra de cima, que deixa de dizer \"Pickroute /\"",
+            navCode.Contains("SideLogo.Width = SideLogo.Height = list ? 24 : 32;") && navCode.Contains("SideLogo.Margin = new Thickness(list ? SideInset - 1 : 0, list ? 8 : 14, 0, 0);")
+            && navCode.Contains("CrumbApp.Visibility = CrumbSep.Visibility = list ? Visibility.Collapsed : Visibility.Visible;")
+            && navCode.Contains("SideName.Visibility = list ? Visibility.Visible : Visibility.Collapsed;") && navCode.Contains("SideLook(_listNow);"), "");
+        check("Barra: a versão à esquerda na lista e ao centro nas fichas, na letra da app",
+            navCode.Contains("VersionText.Margin = new Thickness(list ? SideInset : 0, 0, 0, 0);")
+            && System.Text.RegularExpressions.Regex.Match(Src("MainWindow.xaml"), "<TextBlock x:Name=\"VersionText\"[^>]*>").Value is var vt && vt.Length > 0 && !vt.Contains("Mono"), "");
+        check("Barra: a versão em baixo lê a versão do projeto", File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "ServerRouteTool.csproj")) is var proj
+            && AppInfo.Version.Split('+')[0] == System.Text.RegularExpressions.Regex.Match(proj, "<Version>([^<]+)</Version>").Groups[1].Value
+            && Src("Views", "MainWindow.Dev.cs").Contains("var parts = AppInfo.Version.Split('+');"), AppInfo.Version);
+        check("Barra: nas fichas a contagem e a seta lado a lado no canto (não empilhadas)",
+            Style("NavGroupTile").Contains("<StackPanel Orientation=\"Horizontal\" HorizontalAlignment=\"Right\" VerticalAlignment=\"Top\" Margin=\"0,7,14,0\">"), "");
+        check("Barra: as fichas contam o logo de 32 e os 20 px em baixo", MainWindow.SideEnds == 66 && Src("MainWindow.xaml").Contains("<Grid Margin=\"0,0,0,20\">"), "");
         var nav = Src("Views", "MainWindow.Nav.cs");
         check("Barra A: 200 px a lista, 104 as fichas", nav.Contains("SideColumn.Width = new GridLength(_listNow ? 200 : 104);"), "");
         check("Barra A: um grupo de uma página só é essa ficha", nav.Contains("if (!_listNow && pages.Count == 1) { SideNavTop.Children.Add(NavItem(pages[0], main: true)); continue; }"), "");
