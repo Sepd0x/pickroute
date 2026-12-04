@@ -1164,26 +1164,36 @@ public partial class MainWindow
         return Firewall.OffHint(_otherFirewalls, without);
     }
 
+    /// <summary>
+    /// 1.1.2: the line under the home IP. With Hide usernames on (or OBS or Streamlabs open), and the eye not pressed, the carrier and
+    /// the town of the home connection are left out: next to "Home IP, hidden" they were enough to say where a streamer lives.
+    /// </summary>
+    public static string HomeIspShown(string info, bool cached, bool streamer, bool reveal) =>
+        string.Join("  ·  ", new[] { streamer && !reveal ? null : info, cached ? Loc.T("last confirmed") : null }.Where(x => !string.IsNullOrEmpty(x)));
+
+    /// <summary>The home IP as shown: whole after the eye; otherwise half hidden, all hidden with Hide usernames on (1.1.2).</summary>
+    public static string HomeIpShown(string ip, bool streamer, bool reveal) => ip == null ? "—" : reveal ? ip : Fmt.MaskIp(ip, all: streamer);
+
     void ShowIps()
     {
         var inUse = _last?.Egress != null;
         var isHome = _egressPublic != null && _egressPublic == _homePublic;
-        EgressIp.Text = _egressPublic == null ? "—" : isHome && !_reveal ? Fmt.MaskIp(_egressPublic) : _egressPublic;
+        var streamer = HideLogins;
+        EgressIp.Text = _egressPublic == null ? "—" : isHome ? HomeIpShown(_egressPublic, streamer, _reveal) : _egressPublic;
         // Mid-change the IP shown is the old one (faint); a new one is green for two seconds, next to the toast that announces it.
         EgressIp.Foreground = !inUse || _changingTitle != null || _egressFailSince != null ? Ui.Faint : DateTime.Now < _ipFlashUntil ? Ui.Good : Ui.Text;
         EgressIsp.Text = _egressPublic == null ? (_last?.Candidate != null ? Loc.T("Checking the IP through the phone…") : Loc.T("No phone connection"))
             : !inUse ? Loc.T("Not in use: servers are blocked")
             : _egressFailSince != null ? (_egressFails < 2 ? Loc.T("Checking again through the phone…") : Loc.F("Not confirmed since {0}: weak connection?", $"{_egressFailSince:HH:mm}"))
             : _egressInfo?.Short ?? "";
-        HomeIp.Text = _homePublic == null ? "—" : _reveal ? _homePublic : Fmt.MaskIp(_homePublic);
-        HomeIsp.Text = _homePublic == null ? Loc.T("No home network detected")
-            : (_homeInfo?.Short ?? "") + (_homeCached ? "  ·  " + Loc.T("last confirmed") : "");
+        HomeIp.Text = HomeIpShown(_homePublic, streamer, _reveal);
+        HomeIsp.Text = _homePublic == null ? Loc.T("No home network detected") : HomeIspShown(_homeInfo?.Short, _homeCached, streamer, _reveal);
         HomeLine.Text = HomeLineText(_homePublic != null, _reveal, HomeIsp.Text);
         SideIp.Text = inUse && _changingTitle == null ? _egressPublic ?? "" : "";
         if (_s.NoPhone && _last?.EffectiveMode == "home")
         {
             // No phone: servers see the home IP, so that is what the first box shows (hidden like the home box).
-            EgressIp.Text = _homePublic == null ? "—" : _reveal ? _homePublic : Fmt.MaskIp(_homePublic);
+            EgressIp.Text = HomeIpShown(_homePublic, streamer, _reveal);
             EgressIp.Foreground = Ui.Warn;
             EgressIsp.Text = Loc.T("No phone: your home connection");
         }
@@ -1193,7 +1203,7 @@ public partial class MainWindow
             // a measured IP that isn't trusted may be the home one, so it isn't written there. With the whole PC on the phone (no other
             // connection, or Windows picked it) servers see the phone's IP, so the box shows that.
             var onPhone = _last != null && PcOnPhone(_last) && _egressPublic != null && _egressPublic != _homePublic;
-            EgressIp.Text = onPhone ? _egressPublic : _homePublic == null ? "—" : _reveal ? _homePublic : Fmt.MaskIp(_homePublic);
+            EgressIp.Text = onPhone ? _egressPublic : HomeIpShown(_homePublic, streamer, _reveal);
             EgressIp.Foreground = Ui.Warn;
             EgressIsp.Text = onPhone ? Loc.T("Protection off · the whole PC is using the phone") : OffEgressLine(_egressPublic, PhoneReadyOff(_last));
         }

@@ -40,6 +40,28 @@ static class Critico112Tests
         B6(check);
         B10(check);
         B11(check);
+        Streamer(check);
+    }
+
+    // Pessoa 4 dos utilizadores simulados (streamer): com Hide usernames ligado (ou o OBS aberto), a Connection mostrava metade do IP de
+    // casa e, por baixo, "Home IP, hidden · <operadora> · <terra>". Numa stream chega para saber de onde é.
+    static void Streamer(CheckFn check)
+    {
+        const string ip = "203.0.113.45";
+        check("Streamer: o IP de casa todo tapado", MainWindow.HomeIpShown(ip, streamer: true, reveal: false) == "•••.•••.•••.•••");
+        check("Streamer: sem ele, metade como antes", MainWindow.HomeIpShown(ip, streamer: false, reveal: false) == "203.0.•••.•••");
+        check("Streamer: o olho mostra-o (é a pessoa a pedir)", MainWindow.HomeIpShown(ip, true, true) == ip && MainWindow.HomeIpShown(null, true, false) == "—");
+        var line = MainWindow.HomeIspShown("Operadora Teste · Terra Teste", cached: false, streamer: true, reveal: false);
+        check("Streamer: sem operadora nem terra por baixo", line == "", line);
+        check("Streamer: a linha fica só 'Home IP, hidden'", MainWindow.HomeLineText(true, false, line) == Loc.T("Home IP, hidden"));
+        check("Streamer: 'última confirmação' fica (não diz onde)", MainWindow.HomeIspShown("Operadora Teste · Terra Teste", true, true, false) == Loc.T("last confirmed"));
+        check("Streamer: sem ele, como antes", MainWindow.HomeIspShown("Operadora Teste · Terra Teste", true, false, false) == "Operadora Teste · Terra Teste  ·  " + Loc.T("last confirmed"));
+        var prot = Src("Views/MainWindow.Protection.cs");
+        var show = Body(prot, "void ShowIps()");
+        check("Streamer: a Connection usa as duas regras em todos os sítios do IP de casa", show.Contains("var streamer = HideLogins;") && !show.Contains("Fmt.MaskIp(_homePublic)")
+            && System.Text.RegularExpressions.Regex.Matches(show, @"HomeIpShown\(").Count >= 4 && show.Contains("HomeIspShown(_homeInfo?.Short, _homeCached, streamer, _reveal)"));
+        var rec = Body(Src("Views/MainWindow.Recording.cs"), "void ApplyHideLogins()");
+        check("Streamer: ligar Hide usernames (ou abrir o OBS) redesenha já e tapa o que o olho mostrava", rec.Contains("if (_s != null && HomeIp != null) ShowIps();") && rec.Contains("if (HideLogins && _reveal) { _reveal = false;"));
     }
 
     // B11: um "adb devices" que passava do tempo (código -2) contava como "sem telemóvel", e o bloqueio pelo Wi-Fi ligado do telemóvel

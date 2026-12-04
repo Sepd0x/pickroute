@@ -691,11 +691,12 @@ public static class Fmt
     public static string Initial(string name) =>
         string.IsNullOrEmpty(name) ? "?" : System.Globalization.StringInfo.GetNextTextElement(name).ToUpperInvariant();
 
-    public static string MaskIp(string ip)
+    /// <param name="all">1.1.2: every part hidden (Hide usernames, or OBS or Streamlabs open: half an IP is a region on a stream).</param>
+    public static string MaskIp(string ip, bool all = false)
     {
         if (string.IsNullOrEmpty(ip)) return "—";
         var p = ip.Split('.');
-        return p.Length == 4 ? $"{p[0]}.{p[1]}.•••.•••" : "•••";
+        return p.Length != 4 ? "•••" : all ? "•••.•••.•••.•••" : $"{p[0]}.{p[1]}.•••.•••";
     }
 
     /// <summary>"3d 4h", "21h", "90m" or just hours ("36").</summary>

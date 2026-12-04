@@ -36,6 +36,9 @@ public partial class MainWindow
         if (PageConfigs?.IsVisible == true) ShowConfigs();
         ShowApiKey(false);
         RemaskLog();
+        // 1.1.2: Connection's home IP, its carrier and town follow it at once; turning it on covers an IP the eye had shown
+        if (HideLogins && _reveal) { _reveal = false; RevealBtn.Content = ""; }   // the eye, as in the XAML
+        if (_s != null && HomeIp != null) ShowIps();
     }
 
     void AutoStreamer_Click(object sender, RoutedEventArgs e)
