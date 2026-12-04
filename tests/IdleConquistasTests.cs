@@ -266,6 +266,9 @@ static class IdleConquistasTests
         check("Idle: o texto do auxiliar fica numa linha, sem caracteres de controlo, e curto",
             limpo.StartsWith("um dois OK linha falsa três quatro cinco x") && limpo.Length <= SteamGames.MaxWhy
             && !limpo.Any(c => char.IsControl(c) || c is '\u2028' or '\u202E'), limpo[..Math.Min(60, limpo.Length)]);
+        check("Achievements: desfazer só na conta Steam do histórico",
+            SteamGames.UndoAccountProblem("S1", "S1") == null && SteamGames.UndoAccountProblem("S1", "S2") != null
+            && SteamGames.UndoAccountProblem(null, "S1") != null && SteamGames.UndoAccountProblem("", "S1") != null && SteamGames.UndoAccountProblem("S1", null) != null, "");
         check("Idle: texto vazio do auxiliar não conta como razão", SteamGames.OneLine(null) == null && SteamGames.OneLine(" \r\n ") == null
             && SteamGames.OneLine("Steam was closed.") == "Steam was closed.", "");
     }
@@ -519,6 +522,17 @@ static class IdleConquistasTests
             var tudo = SteamGames.UnlockAll(desfeito);
             var (depoisTudo, _, eTudo) = await games.SetAchievements(480, false, tudo, hist, "Spacewar", "unlock-all");
             check("Processos: desbloquear tudo desbloqueia tudo menos o protegido", depoisTudo.Count(a => a.Achieved) == 4 && !depoisTudo.Single(a => a.Id == "ACH_5").Achieved && eTudo?.Changes.Count == 3, "");
+
+            // Desfazer só na conta Steam em que a mudança foi feita: com outra conta (ou sem conta) nada muda
+            var naOutra = new HistoryEntry { Id = "outra", AppId = 480, SteamId = "76561197960265730", Action = "unlock-all", Changes = eTudo!.Changes };
+            var semConta = new HistoryEntry { Id = "sem", AppId = 480, SteamId = null, Action = "unlock-all", Changes = eTudo.Changes };
+            var recusas = new List<string>();
+            foreach (var e in new[] { naOutra, semConta })
+                try { await games.Undo(e, false, hist); } catch (InvalidOperationException ex) { recusas.Add(ex.Message); }
+            var ficou = await games.Achievements(480, false);
+            check("Processos: desfazer numa conta Steam que não é a do histórico é recusado e não muda nada",
+                recusas.Count == 2 && recusas[0].Contains("another Steam account") && !naOutra.Undone && !semConta.Undone
+                && ficou.Count(a => a.Achieved) == 4 && hist.Entries[0] == eTudo, string.Join(" | ", recusas));
 
             var cs2Bloqueado = false;
             var antes = starter.Starts;

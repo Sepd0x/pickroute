@@ -268,13 +268,15 @@ public sealed class SteamGames : IDisposable
     /// <see cref="AchievementsBlocked"/> games. Returns the list after the change and what Steam or the app refused.
     /// </summary>
     public async Task<(List<AchievementState> Items, List<string> Failed, HistoryEntry Entry)> SetAchievements(uint appId, bool cs2Running,
-        IReadOnlyList<AchievementChange> changes, AchievementHistory history, string gameName = null, string action = "set")
+        IReadOnlyList<AchievementChange> changes, AchievementHistory history, string gameName = null, string action = "set", string onlyAccount = null)
     {
         if (AchievementsBlocked(appId)) throw new InvalidOperationException("The app doesn't change CS2's achievements.");
         if (changes == null || changes.Count == 0) throw new ArgumentException("Nothing to change.");
         if (changes.Count > HelperProtocol.MaxChanges) throw new ArgumentException("Too many changes at once.");
         return await WithGame(appId, cs2Running, async c =>
         {
+            // The account is the one the helper runs on now, checked before anything is changed
+            if (onlyAccount != null && UndoAccountProblem(onlyAccount, Get(appId)?.SteamId) is string other) throw new InvalidOperationException(other);
             var before = await c.Ask(HelperProtocol.OpAchievements).ConfigureAwait(false);
             if (!before.Ok) throw new InvalidOperationException(OneLine(before.Error) ?? "Steam didn't give the achievements.");
             var r = await c.Ask(HelperProtocol.OpSet, changes.ToList()).ConfigureAwait(false);
@@ -289,12 +291,20 @@ public sealed class SteamGames : IDisposable
     public static List<AchievementChange> UnlockAll(IEnumerable<AchievementState> items) =>
         items.Where(a => !a.Protected && !a.Achieved).Select(a => new AchievementChange { Id = a.Id, On = true }).ToList();
 
-    /// <summary>Undoes one entry of the history: the inverse of what it changed, then the entry is marked undone.</summary>
+    /// <summary>Why an undo can't run on the Steam account the helper has now (<paramref name="current"/>): only on the account the
+    /// entry was made on (<paramref name="entryAccount"/>). Null when it can.</summary>
+    public static string UndoAccountProblem(string entryAccount, string current) =>
+        string.IsNullOrEmpty(entryAccount) || string.IsNullOrEmpty(current) ? "The app can't tell which Steam account made this change, so it wasn't undone."
+        : !string.Equals(entryAccount, current, StringComparison.Ordinal) ? "This change was made on another Steam account. Switch Steam to that account to undo it."
+        : null;
+
+    /// <summary>Undoes one entry of the history: the inverse of what it changed, only on the Steam account it was made on, then the
+    /// entry is marked undone.</summary>
     public async Task<(List<AchievementState> Items, List<string> Failed)> Undo(HistoryEntry entry, bool cs2Running, AchievementHistory history)
     {
         var inverse = AchievementHistory.Inverse(entry);
         if (inverse.Count == 0) throw new InvalidOperationException("This change was already undone.");
-        var (items, failed, _) = await SetAchievements(entry.AppId, cs2Running, inverse, history, entry.Game, "undo").ConfigureAwait(false);
+        var (items, failed, _) = await SetAchievements(entry.AppId, cs2Running, inverse, history, entry.Game, "undo", entry.SteamId ?? "").ConfigureAwait(false);
         history.MarkUndone(entry);
         return (items, failed);
     }
