@@ -135,7 +135,7 @@ static class ContagemUTests
         var mw = Read("src", "Views", "MainWindow.Update.cs");
         check("U: \"nada novo\" do Worker não apaga a versão que o GitHub disse", mw.Contains("if (!res.Worker || r != null)"), "");
         check("U: as notas da versão nunca vêm do Worker (FromWorker só lê stable e test)", upd.Contains("p.Name is not (\"stable\" or \"test\")"), "");
-        check("U: a assinatura e o SHA-256 ficam iguais (o Download não mudou de caminho)", upd.Contains("if (!SignedByProject(r.Version, shaFile, await http.GetStringAsync(r.SigUrl, ct)))"), "");
+        check("U: a assinatura e o SHA-256 ficam iguais (o Download não mudou de caminho)", upd.Contains("if (!SignedByProject(r.Version, shaFile, Encoding.UTF8.GetString(await GetSmall(http, r.SigUrl, ct))))"), "");   // 1.1.2: GetSmall (U4)
 
         // ---- a migração: quem já tinha a app e disse Don't send fica desligado; instalação nova e estatísticas ligadas, ligado
         check("U: instalação nova: ligado (mesmo que responda Don't send)", Settings.CountDefault(firstStart: true, statsOn: false), "");

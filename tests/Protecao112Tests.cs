@@ -1,5 +1,6 @@
 #nullable enable
 using System.IO;
+using System.Net.Http;
 using SRT;
 using SRT.Core;
 
@@ -33,6 +34,50 @@ static class Protecao112Tests
         P2(check);
         R2(check);
         S1(check);
+        U4(check);
+    }
+
+    /// <summary>Um corpo sem fim (e sem Content-Length): só pára quem o lê.</summary>
+    sealed class Endless : Stream
+    {
+        public long Served;
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => Served; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) { Array.Fill(buffer, (byte)'a', offset, count); Served += count; return count; }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    sealed class Serve(Func<HttpContent> body) : System.Net.Http.HttpMessageHandler
+    {
+        protected override Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = body() });
+    }
+
+    // U4: o .sha256 e o .sig da release eram lidos inteiros para a memória (até 2 GB) antes de a assinatura ser vista.
+    static void U4(CheckFn check)
+    {
+        const string url = "https://github.com/example/example/releases/download/v1.1.2/Pickroute.exe.sha256";
+        var endless = new Endless();
+        string? why = null;
+        try { using var http = new System.Net.Http.HttpClient(new Serve(() => new StreamContent(endless))); Updater.GetSmall(http, url).GetAwaiter().GetResult(); }
+        catch (InvalidDataException ex) { why = ex.Message; }
+        check("U4: um .sha256 sem fim é recusado sem ser lido inteiro", why != null && endless.Served < 1_000_000, $"{endless.Served} bytes lidos");
+        why = null;
+        try { using var http = new System.Net.Http.HttpClient(new Serve(() => new ByteArrayContent(new byte[Updater.SmallLimit + 1]))); Updater.GetSmall(http, url).GetAwaiter().GetResult(); }
+        catch (InvalidDataException ex) { why = ex.Message; }
+        check("U4: um .sig maior que 4 KB é recusado", why != null);
+        var line = System.Text.Encoding.UTF8.GetBytes(new string('a', 64) + "  Pickroute.exe\n");
+        using (var http = new System.Net.Http.HttpClient(new Serve(() => new ByteArrayContent(line))))
+            check("U4: um .sha256 normal lê-se como antes", Updater.GetSmall(http, url).GetAwaiter().GetResult().AsSpan().SequenceEqual(line));
+        var dl = Body(Src("Core/Updater.cs"), "public static async Task<string> Download(");
+        check("U4: o Update lê os dois pelo GetSmall", dl.Contains("var shaFile = await GetSmall(http, r.ShaUrl, ct);") && dl.Contains("await GetSmall(http, r.SigUrl, ct)")
+            && !dl.Contains("GetByteArrayAsync") && !dl.Contains("GetStringAsync"));
     }
 
     // S1: o Install copiava profiles\sessions para Program Files com a ACL herdada (Users lê). Os .bin são DPAPI do utilizador com
