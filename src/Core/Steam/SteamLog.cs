@@ -30,6 +30,19 @@ public sealed class SteamLogWatcher
     /// </summary>
     public bool? Online { get; private set; }
 
+    /// <summary>Times of the last drops from Valve (the newest last), the first read's included, at most <see cref="KeepDrops"/>.</summary>
+    public IReadOnlyList<DateTime> Drops => _drops;
+    /// <summary>Times of the last refused logons, as <see cref="Drops"/>.</summary>
+    public IReadOnlyList<DateTime> Refusals => _refusals;
+    public const int KeepDrops = 50;
+    readonly List<DateTime> _drops = new(), _refusals = new();
+
+    static void Keep(List<DateTime> list, DateTime t)
+    {
+        list.Add(t);
+        if (list.Count > KeepDrops) list.RemoveAt(0);
+    }
+
     /// <summary>New lines since the last read, already classified. The first read only sets the state.</summary>
     public List<SteamLogEvent> Poll()
     {
@@ -66,6 +79,8 @@ public sealed class SteamLogWatcher
                 if (kind == null) continue;
                 if (kind == "online") { LastLogon = t; Online = true; }
                 if (kind is "dropped" or "offline") { LastDrop = t; Online = false; }
+                if (kind == "dropped") Keep(_drops, t);
+                if (kind == "refused") Keep(_refusals, t);
                 if (!first) events.Add(new SteamLogEvent(t, kind, line[(m.Length)..].Trim()));
             }
         }

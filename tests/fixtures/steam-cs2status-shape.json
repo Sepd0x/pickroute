@@ -1,0 +1,15 @@
+{
+  "result": {
+    "app": { "version": 14078, "timestamp": 1795000000, "time": "12:00:00" },
+    "services": { "SessionsLogon": "normal", "SteamCommunity": "normal", "IEconItems": "normal", "Leaderboards": "normal" },
+    "datacenters": {
+      "EU West": { "capacity": "full", "load": "medium" },
+      "EU North": { "capacity": "full", "load": "high" },
+      "Spain": { "capacity": "full", "load": "low" },
+      "Peru": { "capacity": "low", "load": "surge" },
+      "Chile": { "capacity": "offline", "load": "offline" }
+    },
+    "matchmaking": { "scheduler": "normal", "online_servers": 182340, "online_players": 912345, "searching_players": 14200, "search_seconds_avg": 45 },
+    "perfectworld": { "logon": { "availability": "normal", "latency": "normal" }, "purchase": { "availability": "normal", "latency": "normal" } }
+  }
+}

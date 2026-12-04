@@ -26,7 +26,7 @@ Older copies: beta.11 already leaves the pre-releases out, so it only gets stabl
 0. Colors ([DESIGN.md](DESIGN.md)): `node tools/design-tokens.mjs --check` and `node --test worker/stats/test/`. Then the
    [smoke test](SMOKE.md) on the release candidate, on the real PC with the phone: nothing goes out that broke what worked before.
 1. Bump `<Version>` in `src/ServerRouteTool.csproj`, then `node tools/shots.mjs` (the app's sidebar shows the version, and `tests/DesignSyncTests.cs` fails in CI and in the Release workflow until the captures are of the new one; the 3D renders and `node tools/shots.mjs --renders` too if Connection changed). Turn `[Unreleased]` in the CHANGELOG into `[<version>] - <date>` (a new empty `[Unreleased]` above it), write the release notes in `docs/release-<version>.md` (the Release workflow publishes them; `tests/VersaoTests.cs` fails without them), commit all of it, push the tag `v<version>`.
-2. The Release workflow runs the tests, builds the exe, attests it and puts it on a **draft** release as `Pickroute.exe`, with its `.sha256`. From 1.1.0 that is the only exe on a release (the old name `CS2IPChanger.exe` confused people downloading; 1.0.1 was the last release with both). The installed copy keeps its own name: only the file on GitHub is `Pickroute.exe`. 1.0.0 and newer update from it; the betas up to beta.14 say the release has no `CS2IPChanger.exe`, open the release page, and are updated by downloading `Pickroute.exe` there.
+2. The Release workflow runs the tests, builds the exe, attests it and puts it on a **draft** release as `Pickroute.exe`, with its `.sha256`. From 1.1.0 that is the only exe on a release (1.0.1 was the last release that also had the older `CS2IPChanger.exe`). The build makes `Pickroute.exe` itself, and the installed copy has the same name in `C:\Program Files\Pickroute`; an older installed copy moves there by itself at its first start after the update (`src/Core/Relocate.cs`). 1.0.0 and newer update from it; the betas up to beta.14 say the release has no `CS2IPChanger.exe`, open the release page, and are updated by downloading `Pickroute.exe` there.
 3. On your PC:
 
    ```
@@ -64,4 +64,4 @@ Installed copies only update to the newest stable release (and the newest test o
 
 ## The recording build
 
-`dotnet publish src/ServerRouteTool.csproj -c Release -p:Recording=true -o <folder>` gives `CS2IPChanger-Recording.exe`: personal data never reaches the screen, and it never updates itself. It isn't part of the releases.
+`dotnet publish src/ServerRouteTool.csproj -c Release -p:Recording=true -o <folder>` gives `Pickroute-Recording.exe`: personal data never reaches the screen, and it never updates itself. It isn't part of the releases.

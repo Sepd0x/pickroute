@@ -1,6 +1,10 @@
 ﻿using System.IO;
 using SRT.Core;
 
+// "--steam-app <jogo> <pipe> --fake <modo>": o runner faz de helper da Steam nos testes do Idle e Achievements (IdleConquistasTests.cs)
+if (SteamHelper.IsHelper(args)) return SteamHelper.Run(args);
+// "--steam-local games|idle|ach|set|undo": o motor com a Steam a sério deste PC, sem janela (guião manual do Idle e Achievements)
+if (args.Length > 0 && args[0] == "--steam-local") return await IdleConquistasTests.Cli(args);
 // "--admin <ficheiro>": testes que precisam de admin (só regras e rotas de teste), ver AdminTests.cs
 if (args.Length > 1 && args[0] == "--admin") Environment.Exit(await AdminTests.Run(args[1]));
 // "--dll-search <nome>": processo à parte do teste da pesquisa de DLLs (SecurityTests.cs)
@@ -33,6 +37,37 @@ if (args.Length > 0 && args[0] == "--qualidade-real")
     foreach (var r in regions.OrderBy(r => res.TryGetValue(r.Id, out var q) && !q.NoAnswer ? q.AvgMs : int.MaxValue))
         if (res.TryGetValue(r.Id, out var q)) Console.WriteLine($"  {r.City,-22} {q.Word,-10} média {q.AvgMs,4} ms  jitter {q.JitterMs,3} ms  perda {q.LossPct,3}%  ({q.Sent} ecos)");
     Console.WriteLine($"{res.Count} regiões em {(DateTime.Now - t0).TotalSeconds:0} s: {res.Values.Count(q => q.Level == QualityLevel.Good)} boas, {res.Values.Count(q => q.Level == QualityLevel.Fair)} razoáveis, {res.Values.Count(q => q.Level == QualityLevel.Bad)} fracas, {res.Values.Count(q => q.NoAnswer)} sem resposta");
+    return 0;
+}
+
+// "--bufferbloat-real [MB]": o teste de bufferbloat a sério (a carga vem do Worker do projeto: sem o /v1/load publicado dá "no-load"),
+// pela rota por defeito deste PC, com MB de descarga (3 por defeito) e um
+// terço disso de envio, ao relay da região mais perto. Mostra também o estado da Steam sem chave e o DNS. Só lê.
+if (args.Length > 0 && args[0] == "--bufferbloat-real")
+{
+    var mb = args.Length > 1 && int.TryParse(args[1], out var m) ? Math.Clamp(m, 1, 50) : 3;
+    string local;
+    using (var u = new System.Net.Sockets.UdpClient()) { u.Connect("1.1.1.1", 53); local = ((System.Net.IPEndPoint)u.Client.LocalEndPoint!).Address.ToString(); }
+    var cfg = await Regions.Load(Path.Combine(Path.GetTempPath(), "pickroute-bufferbloat-sdr.json"));
+    if (cfg == null) { Console.WriteLine("sem a lista da Valve"); return 1; }
+    var regions = Regions.Group(cfg);
+    var pings = await Regions.PingAll(regions, local);
+    var relay = Bufferbloat.PickRelay(regions, pings);
+    Console.WriteLine($"relay: {(relay == null ? "nenhum respondeu" : regions.First(r => r.RelayIps.Count > 0 && r.RelayIps[0] == relay).City)}");
+    Console.WriteLine(Diagnosis.Relays(pings).Detail);
+    var dns = new List<DnsProbe>();
+    foreach (var h in Diagnosis.DnsHosts) dns.Add(await Diagnosis.Resolve(h));
+    Console.WriteLine("DNS: " + Diagnosis.Dns(dns).Detail);
+    using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+    http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
+    var web = await SteamStatus.ProbeWeb(http);
+    Console.WriteLine($"Steam: {SteamStatus.Text(SteamStatus.Verdict(web, null, null, 0))} ({web.Status}, {web.Ms} ms)");
+    if (relay == null) return 1;
+    var budget = BloatBudget.Default with { DownBytes = mb * 1_000_000L, UpBytes = mb * 1_000_000L / 3 };
+    Console.WriteLine(Bufferbloat.CostText(budget, phone: false));
+    var res = await Bufferbloat.Run("home", () => Regions.PingFrom(relay, local), SpeedLoad.Download(http, budget.Streams), SpeedLoad.Upload(http, budget.Streams), budget, CancellationToken.None);
+    Console.WriteLine(Bufferbloat.Text(res));
+    Console.WriteLine($"repouso {res.Idle.AvgMs} ms (perda {res.Idle.LossPct}%), descarga {res.Down?.Mbps:0.0} Mbit/s com {res.Down?.Replies.Count} ecos, envio {res.Up?.Mbps:0.0} Mbit/s com {res.Up?.Replies.Count} ecos, gastou {res.BytesUsed / 1e6:0.0} MB");
     return 0;
 }
 
@@ -74,23 +109,38 @@ if (args is ["--atualizacoes"]) { AtualizacoesTests.Run(Check); return fails == 
 if (args is ["--ping-maximo"]) { RegioesPingMaximoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--settings-atualizacoes": só os testes de Settings e atualizações (SettingsAtualizacoesTests.cs)
 if (args is ["--settings-atualizacoes"]) { SettingsAtualizacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--dotnet10": só os testes da passagem para o .NET 10 (Dotnet10Tests.cs)
+if (args is ["--dotnet10"]) { Dotnet10Tests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
 if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--privacidade": só os da privacidade (PrivacidadeTests.cs)
 if (args is ["--privacidade"]) { PrivacidadeTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--regioes-atalhos": só os dos presets, da leitura de hora a hora, da bandeja e do aviso de dados na Regions (RegioesAtalhosTests.cs)
 if (args is ["--regioes-atalhos"]) { RegioesAtalhosTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--rede-extra": só os do estado da Steam, do bufferbloat e do diagnóstico (RedeExtraTests.cs)
+if (args is ["--rede-extra"]) { RedeExtraTests.Run(Check); return fails == 0 ? 0 : 1; }
 ContasDesempenhoTests.Run(Check);
 PrivacidadeTests.Run(Check);
 // "--contas-configs": só os de Accounts, Configs e Settings > Steam (ContasConfigsTests.cs)
 if (args is ["--contas-configs"]) { ContasConfigsTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--idle-conquistas": só os do Idle e Achievements (IdleConquistasTests.cs)
+if (args is ["--idle-conquistas"]) { await IdleConquistasTests.Run(Check, Env); return fails == 0 ? 0 : 1; }
 ContasConfigsTests.Run(Check);
+// "--miras": só os dos códigos de partilha da mira, da biblioteca e de pôr uma mira em contas (CrosshairsTests.cs)
+if (args is ["--miras"]) { CrosshairsTests.Run(Check); return fails == 0 ? 0 : 1; }
+CrosshairsTests.Run(Check);
 // "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)
 if (args is ["--adb-partida"]) { AdbPartidaTests.Run(Check); return fails == 0 ? 0 : 1; }
 AdbPartidaTests.Run(Check);
 // "--ideias": só os das ideias de funções (IdeasTests.cs)
 if (args is ["--ideias"]) { IdeasTests.Run(Check); return fails == 0 ? 0 : 1; }
 IdeasTests.Run(Check);
+// "--nome-dentro": só os do nome Pickroute por dentro e da mudança de uma cópia da pasta antiga (NomeDentroTests.cs)
+if (args is ["--nome-dentro"]) { await NomeDentroTests.Run(Check); return fails == 0 ? 0 : 1; }
+await NomeDentroTests.Run(Check);
+// "--pasta-antiga": só os da pasta de instalação antiga depois da mudança (PastaAntigaTests.cs)
+if (args is ["--pasta-antiga"]) { await PastaAntigaTests.Run(Check); return fails == 0 ? 0 : 1; }
+await PastaAntigaTests.Run(Check);
 
 // Durações dos cooldowns
 Check("21h", Fmt.ParseDuration("21h") == TimeSpan.FromHours(21));
@@ -350,14 +400,15 @@ Check("A mesma versão não é nova", !Updater.IsNewer("0.1.0-alpha.3", "0.1.0-a
 Check("Números enormes não rebentam", Updater.Compare("0.1.0-alpha.99999999999999999999999999999999", "0.1.0-alpha.9") > 0);
 
 const string H = "6c8658ebc2d8b898e0c79355b405809752bc937d21f6fa3c740f0605186b1747";
-Check(".sha256 normal", Updater.ParseSha256(H + "  CS2IPChanger.exe\n") == H);
-Check(".sha256 em maiúsculas e com *", Updater.ParseSha256(H.ToUpperInvariant() + " *CS2IPChanger.exe\r\n") == H);
+Check(".sha256 normal", Updater.ParseSha256(H + "  Pickroute.exe\n") == H);
+Check(".sha256 de uma release antiga, com o nome antigo do exe", Updater.ParseSha256(H + "  CS2IPChanger.exe\n", AppIds.LegacyExeName) == H);
+Check(".sha256 em maiúsculas e com *", Updater.ParseSha256(H.ToUpperInvariant() + " *Pickroute.exe\r\n") == H);
 Check(".sha256 só com o hash", Updater.ParseSha256(H) == H);
 Check(".sha256 de outro ficheiro", Updater.ParseSha256(H + "  outro.exe") == null);
 // Segunda linha com outro hash: o release-key.mjs verificava a 1.ª e a app usava a do exe
-Check(".sha256 com várias linhas é recusado", Updater.ParseSha256(new string('a', 64) + "  outro.zip\n" + H + "  CS2IPChanger.exe\n") == null);
-Check(".sha256 com o exe duas vezes é recusado", Updater.ParseSha256(H + "  CS2IPChanger.exe\n" + new string('b', 64) + "  CS2IPChanger.exe\n") == null);
-Check(".sha256 com BOM e linhas em branco", Updater.ParseSha256("﻿\n" + H + "  CS2IPChanger.exe\r\n\r\n") == H);
+Check(".sha256 com várias linhas é recusado", Updater.ParseSha256(new string('a', 64) + "  outro.zip\n" + H + "  Pickroute.exe\n") == null);
+Check(".sha256 com o exe duas vezes é recusado", Updater.ParseSha256(H + "  Pickroute.exe\n" + new string('b', 64) + "  Pickroute.exe\n") == null);
+Check(".sha256 com BOM e linhas em branco", Updater.ParseSha256("﻿\n" + H + "  Pickroute.exe\r\n\r\n") == H);
 Check(".sha256 curto ou lixo", Updater.ParseSha256(H[..63] + "  CS2IPChanger.exe") == null && Updater.ParseSha256("") == null && Updater.ParseSha256(null) == null);
 
 var relJson = """
@@ -637,7 +688,8 @@ Check("No Steam logon no chat não conta", !Cs2Console.IsNoSteamLogon("[ALL] Bob
     Check("Assinatura lixo recusada", !Updater.SignedByProject("0.1.0-beta.4", shaFile, "lixo", spki));
     var relSig = Updater.PickLatest("""
     [{"tag_name":"v0.1.0-beta.4","draft":false,"html_url":"https://github.com/Sepd0x/cs2-ip-changer/releases/tag/v0.1.0-beta.4",
-      "assets":[{"name":"CS2IPChanger.exe.sha256.sig","browser_download_url":"https://github.com/Sepd0x/cs2-ip-changer/releases/download/v0.1.0-beta.4/CS2IPChanger.exe.sha256.sig"},
+      "assets":[{"name":"CS2IPChanger.exe","browser_download_url":"https://github.com/Sepd0x/cs2-ip-changer/releases/download/v0.1.0-beta.4/CS2IPChanger.exe"},
+                {"name":"CS2IPChanger.exe.sha256.sig","browser_download_url":"https://github.com/Sepd0x/cs2-ip-changer/releases/download/v0.1.0-beta.4/CS2IPChanger.exe.sha256.sig"},
                 {"name":"CS2IPChanger.exe.sha256.sig","browser_download_url":"https://evil.example/x.sig"}]}]
     """);
     Check(".sig da release lido", relSig?.SigUrl == "https://github.com/Sepd0x/cs2-ip-changer/releases/download/v0.1.0-beta.4/CS2IPChanger.exe.sha256.sig", relSig?.SigUrl);
@@ -726,6 +778,8 @@ LocTests.Run(Check);
 TurcoTests.Run(Check);
 // Rede e proteção: "Protected" com o IP de casa, crash em Whole PC, nome das regras com migração (Rede15NovTests.cs)
 await Rede15NovTests.Run(Check);
+// Rede pelo broker: tudo o que muda a rede passa pelo INetworkBroker, ler fica direto; o diário de recuperação (NetworkBrokerTests.cs)
+await NetworkBrokerTests.Run(Check);
 // Textos, idiomas e repo: palavras sem tradução, nomes privados fora do repo, docs que não batem, SMOKE, .gitattributes, avisos de terceiros (Textos15NovTests.cs)
 Textos15NovTests.Run(Check);
 // Repo público: nada do dono, de AIs, de pacotes do plano, de caminhos deste PC nem IPv4 públicos fora da lista (RepoPublicoTests.cs)
@@ -794,6 +848,12 @@ RegioesPingMaximoTests.Run(Check);
 RegioesAtalhosTests.Run(Check);
 // Settings e atualizações (SettingsAtualizacoesTests.cs)
 SettingsAtualizacoesTests.Run(Check);
+// Rede: estado da Steam, bufferbloat e o diagnóstico de um botão (RedeExtraTests.cs)
+RedeExtraTests.Run(Check);
+// Idle e Achievements: regras, schema, protocolo, histórico e os helpers a sério sem a Steam (IdleConquistasTests.cs)
+await IdleConquistasTests.Run(Check, Env);
+// A app, os testes e os workflows no .NET 10 LTS, com o exe publicado como era (Dotnet10Tests.cs)
+Dotnet10Tests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

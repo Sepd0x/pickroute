@@ -236,7 +236,7 @@ test('dashboard: moderation only as JSON from the dashboard\'s own page; the das
 
 test('ideas: schema.sql and the migration make the same tables, indexes and triggers as the Worker', () => {
   const schema = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8');
-  const mig = readFileSync(new URL('../migrations/0005-ideas.sql', import.meta.url), 'utf8');
+  const mig = readFileSync(new URL('../migrations/0006-ideas.sql', import.meta.url), 'utf8');
   for (const s of [...IDEAS_DDL, ...IDEAS_TRIGGERS]) {
     assert.ok(schema.includes(s + ';'), `schema.sql: ${s.slice(0, 60)}`);
     assert.ok(mig.includes(s + ';'), `migration: ${s.slice(0, 60)}`);

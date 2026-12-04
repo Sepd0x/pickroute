@@ -35,12 +35,12 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
       - name: Build the exe
         run: |
           dotnet publish src/ServerRouteTool.csproj -c Release ${{ matrix.variant.args }} -o out
-          echo "SHA=$(sha256sum out/CS2IPChanger.exe | cut -d' ' -f1)" >> "$GITHUB_ENV"
-          ls -l out/CS2IPChanger.exe
+          echo "SHA=$(sha256sum out/Pickroute.exe | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          ls -l out/Pickroute.exe
       - name: Send it to VirusTotal and wait for the result
         run: |
           [ -n "$VT_KEY" ] || { echo "The VT_API_KEY secret is missing."; exit 1; }
@@ -48,7 +48,7 @@ jobs:
           vt() { curl -sS --fail-with-body -H "x-apikey: $VT_KEY" "$@"; }
           if ! vt "$api/files/$SHA" -o known.json 2>/dev/null; then
             url=$(vt "$api/files/upload_url" | jq -r .data)
-            id=$(vt -F "file=@out/CS2IPChanger.exe" "$url" | jq -r .data.id)
+            id=$(vt -F "file=@out/Pickroute.exe" "$url" | jq -r .data.id)
             for i in $(seq 1 60); do
               sleep 30
               status=$(vt "$api/analyses/$id" | jq -r .data.attributes.status)

@@ -199,8 +199,11 @@ public sealed class Guard
 
     public Guard() : this(Paths.File(AppIds.Files.Owned)) { }
 
-    /// <summary>Runs PowerShell for the metric (Save mobile data). The tests pass one that fails, to see what the Guard does then.</summary>
-    readonly Func<string, int, Task<ProcResult>> _powershell;
+    /// <summary>
+    /// Every change the Guard makes in Windows (rules, routes, the metric) goes through here; reading doesn't need admin and stays
+    /// direct. The tests pass a PowerShell that fails, to see what the Guard does then.
+    /// </summary>
+    readonly INetworkBroker _net;
 
     /// <summary>Reads and deletes routes: netsh in the app. The tests pass a table in memory, to see what the Guard deletes and keeps.</summary>
     public sealed record RouteTable(Func<Task<List<Net.Route>>> List, Func<Net.Route, Task<ProcResult>> Delete)
@@ -215,11 +218,15 @@ public sealed class Guard
     /// </summary>
     Adapter _exit;
 
-    /// <summary>With owned.json somewhere else (the admin tests use an admin-only folder).</summary>
-    public Guard(string ownedFile, Func<string, int, Task<ProcResult>> powershell = null, RouteTable routes = null)
+    /// <summary>
+    /// With owned.json somewhere else (the admin tests use an admin-only folder). <paramref name="powershell"/> and
+    /// <paramref name="routes"/>: the tests' own, written through a <see cref="DirectNetworkBroker"/>; <paramref name="net"/>: another
+    /// broker. Without any of them, <see cref="NetworkBroker.Current"/>.
+    /// </summary>
+    public Guard(string ownedFile, Func<string, int, Task<ProcResult>> powershell = null, RouteTable routes = null, INetworkBroker net = null)
     {
-        _powershell = powershell ?? ((args, ms) => Proc.Run("powershell", args, ms));
         _routes = routes ?? RouteTable.Windows;
+        _net = net ?? (powershell == null && routes == null ? NetworkBroker.Current : new DirectNetworkBroker(powershell, _routes.Delete));
         _ownedFile = ownedFile;
         var st = LoadOwned(ownedFile);
         // From before a restart: Windows already dropped those routes, and the interface index may now be another adapter.
@@ -323,7 +330,7 @@ public sealed class Guard
         {
             if (!pick(rt) || !IsOurs(rt, _ownedRoutes, adapters, exit, serverIps, anyHostOnPhone)) continue;
             var key = RouteKey.Of(rt);
-            var r = await _routes.Delete(rt);
+            var r = await _net.DeleteRoute(rt);
             if (!r.Ok && RouteAlreadyGone(r.Output))
             {
                 // The route went with its adapter (an iPhone in Airplane Mode left three "Couldn't delete the route ...:
@@ -521,12 +528,12 @@ public sealed class Guard
                 // Each rule on its own: one failing must not leave the others on an old allowed IP.
                 var errors = new List<string>();
                 void Try(Action a) => TryRule(errors, a);
-                Try(() => Firewall.Apply(Firewall.RuleName, ips, null, allow, "Managed by Pickroute. Servers in the list can only be reached from the local IP of the protected connection."));
-                Try(() => Firewall.Apply(EchoRule(candidate?.LocalIp)));
-                if (cs2 != null) Try(() => Firewall.Apply(Cs2Rule(cs2, allow)));
-                else Firewall.Remove(Firewall.Cs2RuleName);
-                if (full != null) foreach (var r in full) Try(() => Firewall.Apply(r));
-                else foreach (var n in FullModeRuleNames) Firewall.Remove(n);
+                Try(() => _net.ApplyRule(new Firewall.FwRule(Firewall.RuleName, ips, null, allow, "Managed by Pickroute. Servers in the list can only be reached from the local IP of the protected connection.")));
+                Try(() => _net.ApplyRule(EchoRule(candidate?.LocalIp)));
+                if (cs2 != null) Try(() => _net.ApplyRule(Cs2Rule(cs2, allow)));
+                else _net.RemoveRule(Firewall.Cs2RuleName);
+                if (full != null) foreach (var r in full) Try(() => _net.ApplyRule(r));
+                else foreach (var n in FullModeRuleNames) _net.RemoveRule(n);
                 _fwSignature = sig;
                 // Without admin rights every sync (5 s) fails the same way: one line until it changes, and no "blocked" that isn't true.
                 if (FirewallErrorLine(errors, ref _fwErrors) is string line) { if (errors.Count > 0) Log.Error(line); else Log.Ok(line); }
@@ -544,7 +551,7 @@ public sealed class Guard
             // v6/v7/v8 once, and the rules named before 1.0.0 until none is left (LegacyCleaned was already true for anyone on a beta)
             if (!s.LegacyCleaned || !s.RulesRenamed)
             {
-                var (n, left) = Firewall.RemoveLegacy();
+                var (n, left) = _net.RemoveLegacyRules();
                 if (n > 0) Log.Ok($"Removed {n} rules of older versions of the app.");
                 legacyCleaned = left >= 0;
                 rulesRenamed = left == 0;
@@ -589,7 +596,7 @@ public sealed class Guard
             {
                 foreach (var pfx in SplitPrefixes)
                 {
-                    var r = await Net.AddRoute(pfx, egress, 5);
+                    var r = await _net.AddRoute(pfx, egress, 5);
                     if (r.Ok) Own(RouteKey.Of(pfx, egress));
                 }
                 repaired = true;
@@ -671,7 +678,7 @@ public sealed class Guard
             else await RestoreMetric();
         }
         _metricTriedAt = DateTime.Now;
-        var r = await _powershell(PcOffPhoneArgs(phone.Index, true), 20000);
+        var r = await _net.KeepPcOffAdapter(phone.Index, true);
         if (!r.Ok) { if (_warned.Add("metric")) Log.Warn("Couldn't keep the rest of the PC off the phone: " + PsError(r.Output)); return; }
         _warned.Remove("metric");
         _metricAppliedTo = phone.Index;
@@ -723,9 +730,9 @@ public sealed class Guard
         try
         {
             var rules = Firewall.Remaining();
-            foreach (var n in Firewall.WholePcRules) if (rules.Error != null || Firewall.Has(rules, n)) Firewall.Remove(n);
+            foreach (var n in Firewall.WholePcRules) if (rules.Error != null || Firewall.Has(rules, n)) _net.RemoveRule(n);
             // The banned-IP block only holds while the app watches the IP: with the app closed the phone's IP can change under it
-            if (rules.Error != null || rules.Any(Firewall.IsBannedIpRule)) Firewall.Remove(Firewall.BannedIpRuleName);
+            if (rules.Error != null || rules.Any(Firewall.IsBannedIpRule)) _net.RemoveRule(Firewall.BannedIpRuleName);
             if (!cs2Running) await RemoveSplitRoutes(Net.Scan());
             await RestoreMetric();
         }
@@ -735,11 +742,11 @@ public sealed class Guard
     /// <summary>
     /// The app is going down on an error it can't handle: the Whole PC rules go, as with Keep, so the PC
     /// still resolves names once the phone is gone. The kill switch and the CS2 lock stay. Never waits more than <paramref name="limit"/>
-    /// (the process ends right after). True when every rule was removed in time. <paramref name="remove"/>: Firewall.Remove (tests pass their own).
+    /// (the process ends right after). True when every rule was removed in time. <paramref name="remove"/>: the broker's RemoveRule (tests pass their own).
     /// </summary>
     public static bool RemoveOnCrash(TimeSpan limit, Action<string> remove = null)
     {
-        remove ??= Firewall.Remove;
+        remove ??= NetworkBroker.Current.RemoveRule;
         try { return Task.Run(() => { foreach (var n in Firewall.WholePcRules) remove(n); }).Wait(limit); }
         catch { return false; }
     }
@@ -755,7 +762,7 @@ public sealed class Guard
         var work = Task.Run(async () =>
         {
             var got = await _gate.WaitAsync(limit / 2);
-            try { foreach (var n in names) Firewall.Remove(n); }
+            try { foreach (var n in names) _net.RemoveRule(n); }
             finally { if (got) _gate.Release(); }
         });
         try { return work.Wait(limit); } catch { return false; }
@@ -768,7 +775,7 @@ public sealed class Guard
     async Task RestoreMetric()
     {
         if (_metricAppliedTo < 0) return;
-        var r = await _powershell(PcOffPhoneArgs(_metricAppliedTo, false), 20000);
+        var r = await _net.KeepPcOffAdapter(_metricAppliedTo, false);
         if (!r.Ok)
         {
             // Once per adapter: the next start, Turn off and --restore still try, but the Log doesn't say it again each time
@@ -802,7 +809,7 @@ public sealed class Guard
         if (HomeRewriteDue(force, _fwSignature != sig, DateTime.Now, _homeRetryAt))
         {
             var was = _fwSignature;
-            if (fwProblem == null) Firewall.RemoveProtection();
+            if (fwProblem == null) _net.RemoveProtection();
             // Only the routes owned.json says are the app's. A /32 through the phone's gateway may be
             // another program's; --restore still finds the app's routes by their shape when owned.json was lost.
             var routes = await _routes.List();
@@ -824,7 +831,7 @@ public sealed class Guard
             _homeRetryAt = ruleLeft || routeLeft ? DateTime.Now.AddSeconds(60) : default;
             if (off && phone != null && fwProblem == null)
             {
-                TryRule(errors, () => Firewall.Apply(EchoRule(phone.LocalIp)));
+                TryRule(errors, () => _net.ApplyRule(EchoRule(phone.LocalIp)));
                 if (FirewallErrorLine(errors, ref _fwErrors) is string line) { if (errors.Count > 0) Log.Error(line); else Log.Ok(line); }
             }
             // A rule that wasn't written is tried again on the next sync (the Log line above is only said once)
@@ -923,7 +930,7 @@ public sealed class Guard
         var added = 0;
         foreach (var p in missing)
         {
-            var r = await Net.AddRoute(p, via);
+            var r = await _net.AddRoute(p, via);
             if (r.Ok) { Own(RouteKey.Of(p, via)); added++; _warned.Remove("add " + p); }
             else if (RouteAlreadyThere(r.Output)) Own(RouteKey.Of(p, via));   // the same route is there already: it is the app's
             // An adapter on its way out (Airplane Mode, the cable) refuses routes: no news, the drop says it
@@ -1032,14 +1039,14 @@ public sealed class Guard
             // What Windows already dropped is no longer the app's; a route it refused to delete stays (the check below says so)
             foreach (var key in GoneFrom(OwnedKeys(), routes)) _ownedRoutes.Remove(key.ToString());
             SaveOwned();
-            Firewall.RemoveAll(keepRegions);
+            _net.RemoveAll(keepRegions);
             await RestoreMetric();
             var phones = adapters.Where(a => a.IsPhone).Select(a => a.Index).ToList();
             var left = new List<string>();
             // With owned.json lost, this is the only thing that gives the phone back its default route.
             // When it fails the restore isn't done: without another network the PC still has no internet through the phone, so it
             // is said instead of "Network restored".
-            if (!keepRegions && phones.Count > 0 && await _powershell(ResetPhonesArgs(phones), 20000) is { Ok: false } reset)
+            if (!keepRegions && phones.Count > 0 && await _net.ResetPhoneAdapters(phones) is { Ok: false } reset)
             {
                 Log.Warn("Couldn't give the phone adapters their default route back: " + PsError(reset.Output));
                 left.Add("the block on the phone adapter's default route");

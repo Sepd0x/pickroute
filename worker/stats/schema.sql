@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS iday_done (day TEXT PRIMARY KEY);
 -- test tags, from the dashboard Worker's cron. Same text as src/latest.js; made by the Workers if missing.
 CREATE TABLE IF NOT EXISTS update_checks (day TEXT NOT NULL, ch TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, ch)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS release_tags (ch TEXT PRIMARY KEY, tag TEXT, at INTEGER NOT NULL) WITHOUT ROWID;
--- Feature ideas (src/ideas.js, migrations/0005-ideas.sql): the ideas sent from the app, one vote per install (a hash of a random ideas ID,
+-- Feature ideas (src/ideas.js, migrations/0006-ideas.sql): the ideas sent from the app, one vote per install (a hash of a random ideas ID,
 -- not the usage stats ID), and the budget row <day>:ideas capped at IDEAS_ROWS. Same text as src/ideas.js; made by the Stats Worker if missing.
 CREATE TABLE IF NOT EXISTS ideas (n INTEGER PRIMARY KEY, ts INTEGER NOT NULL, t TEXT NOT NULL, norm TEXT NOT NULL, s TEXT NOT NULL DEFAULT 'new', hidden INTEGER NOT NULL DEFAULT 0, merged INTEGER, k INTEGER NOT NULL DEFAULT 0, author TEXT, app TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS ideas_norm ON ideas (norm);

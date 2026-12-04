@@ -52,14 +52,14 @@ Everything is in `SRT_Dados` next to the exe, a folder only admins can change:
 - Profiles sign-ins: a Steam sign-in token per account (never the password), encrypted with DPAPI, in a folder only Administrators and SYSTEM can open, so a program of yours without admin rights can't read it;
 - config backups and snapshots.
 
-`C:\ProgramData\CS2IPChanger` holds the copy of ADB the app runs, the Windows files the exe unpacks, and nothing personal.
+`C:\ProgramData\Pickroute` holds the copy of ADB the app runs, the Windows files the exe unpacks, and nothing personal.
 
 Save bug report writes a `.zip` to your Desktop and sends nothing. It leaves out your current and last home IP, the API key, logins, names, SteamIDs, e-mails, Wi-Fi names and your Windows user. Older log lines can still hold an older home IP: look through the zip before you post it.
 
 ## Why it needs admin, and what it does with it
 
 Routes and firewall rules are system settings that only admins can change. Because it runs as admin, the app:
-- only starts from a folder that programs without admin rights can't change (`C:\Program Files\CS2 IP Changer`); started from Downloads it offers to install itself there and doesn't run;
+- only starts from a folder that programs without admin rights can't change (`C:\Program Files\Pickroute`); started from Downloads it offers to install itself there and doesn't run;
 - loads Windows DLLs only from System32, and runs `netsh`, `powershell`, `schtasks` and `mmc` only from System32;
 - copies ADB to an admin-only folder and runs it only if Google's signature checks out;
 - writes files in folders other programs can change (Steam's `userdata`, your Desktop) by handle, checking where each file really is, so a folder turned into a link while the app writes can't send the write or a delete somewhere else (a Desktop that already is a link is followed, as Windows does: the bug report zip goes where it points);
@@ -79,10 +79,10 @@ Heuristics look at what a program can do, not why. Every sensitive thing the app
 | `OpenProcess` with `PROCESS_QUERY_LIMITED_INFORMATION` only | Finds where `cs2.exe` is installed. The app never reads or writes CS2's memory and never injects anything |
 | `Process.Kill` on `cs2.exe`, `steam.exe` | Closes CS2 or Steam when you switch account or restart Steam through the phone. It asks first |
 | Registry `HKCU\Software\Valve\Steam` (`AutoLoginUser`, `RememberPassword`) | Switches the Steam account, the same keys Steam's login screen sets |
-| `schtasks` (scheduled task "CS2 IP Changer") | Start with Windows, only if you turn it on and only for the installed copy |
+| `schtasks` (scheduled task "Pickroute") | Start with Windows, only if you turn it on and only for the installed copy |
 | `powershell.exe` (System32), once, after Remove | Waits for the app to close, then deletes the files it still used, one by one (never a folder with what is in it) |
 | `MoveFileEx` (delete at restart) | Remove: only a file Windows still holds after that is deleted at the next restart |
-| Registry `HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\CS2IPChanger` | The installed copy's entry in Windows Settings > Installed apps. Remove deletes it |
+| Registry `HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\Pickroute` | The installed copy's entry in Windows Settings > Installed apps. Remove deletes it |
 | `Shell_NotifyIcon` | The icon next to the clock |
 | `RegisterHotKey` | Your hotkeys. Not a keyboard hook and not a keylogger |
 | WMI `root\SecurityCenter2` (read) | Only when Windows Firewall is off: which antivirus firewall took over, to tell you |

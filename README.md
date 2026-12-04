@@ -113,7 +113,7 @@ The app is in English, Brazilian Portuguese, Spanish, Russian and Turkish, and f
 
 Two ways to use it, and you can do both. Either way you need Windows 10 or 11 (64-bit), admin rights and Windows Firewall on.
 
-**Download** [`Pickroute.exe`](https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe) (<!--rel:size-->64.0 MB<!--/rel-->, from the [latest release](https://github.com/Sepd0x/pickroute/releases/latest)). Put it in a folder only admins can change, like `C:\Program Files\CS2 IP Changer`. Started from Downloads or the Desktop, it offers to install itself there in one click.
+**Download** [`Pickroute.exe`](https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe) (<!--rel:size-->64.0 MB<!--/rel-->, from the [latest release](https://github.com/Sepd0x/pickroute/releases/latest)). Put it in a folder only admins can change, like `C:\Program Files\Pickroute`. Started from Downloads or the Desktop, it offers to install itself there in one click.
 
 ### Pick your CS2 regions (no phone)
 
@@ -150,7 +150,7 @@ Every detail of the setup (where the exe can run, the phone, ADB, launch options
 | Windows Firewall rules: the region block and the kill switch | Only admins can add or change them |
 | Windows routes and the phone connection's metric (what goes through the phone) | Only admins can change them |
 | The Start with Windows task | It starts the app with its admin rights, without a UAC prompt each time |
-| The ADB folder in `C:\ProgramData\CS2IPChanger` | Made so only admins can change it, because the app runs ADB as admin |
+| The ADB folder in `C:\ProgramData\Pickroute` | Made so only admins can change it, because the app runs ADB as admin |
 
 Measuring ping, reading Valve's relay list, the usage stats, Configs, Accounts and Profiles don't need admin, but the app is one process, so they run with the same rights. It doesn't split them out today. Before you run it, you can check that the exe was built from this repository's code:
 

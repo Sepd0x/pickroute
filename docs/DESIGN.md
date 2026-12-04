@@ -108,6 +108,7 @@ the mast and its site, the racks, the router) and off the route's line: it picks
 longer stem (44, 76, 112 or 150 px; 30, 62, 98 or 136 on a phone) to clear them (`tools/world-3d.test.mjs`).
 The floor mirrors every object that stands on it, sharper near the camera's eye line and never above 9.5 m (the arc is
 mirrored only where it comes down); the racks' lights are rows of short dashes with a halo of their own, not the bloom's. The loading screen is `--t-bg` with the top line, the name and a 2 px `--t-top` bar on a `--t-line` track, only on the home on a PC (a mouse). On a touch screen, and on every guide and the 404, there is no screen: the page shows at once over the poster, input is free, the same bar fills as a 3 px line at the very top (`html.ldp`), and the live scene fades in over the poster at `worldready` (on a phone the screen had held the page 4 to 9 s).
+The 3D has three levels, and full is everyone's unless a device shows it cannot keep up (`site/assets/src/world.js`, `tools/site-3d-tiers.test.mjs`): full; lite, the same scene, shots, colours and glow with fewer pixels (at most 1.25 per CSS pixel on a phone and 1 on a PC, the floor's mirror and the bloom's render at a third); and none, the page's poster, as without WebGL. WebGL drawn in software gets none from the start; the oldest GPUs and a Chromium device with 2 GB or 2 cores start at lite. Then the first 2 s of motion decide: a median frame over 22 ms (or one in five over 34 ms) drops full to lite, over 45 ms drops lite to none, and the canvas fades back to the poster. The level is kept for the tab only; reduced motion measures nothing. `?3d=full|lite|off` or `localStorage cs2-3d` sets it by hand.
 
 ### Where they differ, and what was aligned
 
@@ -586,7 +587,7 @@ boxes, things cut, the spacing of the 01s, the borders, the guides). So, under 7
 - **One name for the button that sends the page to the PC**: "Send to PC" in the header, on the cover, in the
   bar at the bottom, on the close, on the 404 and in the guides (it was Send to PC, Send the link to my PC and Send to my PC),
   with the line "It's a Windows app: open this page on your PC." under the cover's. The old name, CS2 IP Changer, is shown
-  nowhere on the site but in the install folder's path; it stays for machines in the JSON-LD `alternateName` and `llms.txt`.
+  nowhere on the site; it stays for machines in the JSON-LD `alternateName` and `llms.txt`.
 - **Other languages:** nothing is cut or shortened for them; a long word may run past a heading's measure (the close's
   11ch), never past the screen (`overflow-wrap: normal` there). Checked at 360 px in the five languages by
   `tools/site-direcao-d.test.mjs`.

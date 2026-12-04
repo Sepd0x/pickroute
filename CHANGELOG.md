@@ -7,6 +7,15 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 ### Added
 - Log > Feature ideas: see what others would like the app to do next, vote for the ones you want, or write your own, with no account. The most voted go first, and each idea shows whether it is new, planned, done or won't be done. It works with the usage stats off. The list is asked only when you open it, and an idea or a vote goes only when you press its button, with a random ID made only for ideas (not the usage stats one) so each PC votes once. Links, e-mails, IPs and long numbers in an idea are taken out before it is sent. Delete my votes in the same panel takes your votes back. README > Telemetry > Feature ideas says what is sent and kept.
 
+### Changed
+- The app now runs on .NET 10, the version of .NET that Microsoft supports until November 2028. .NET 8, which the app used before, stopped getting security fixes on 10 November 2026. .NET is still inside Pickroute.exe, so you don't need to install anything, and the app looks and works the same. The download is about 4.5 MB smaller (about 60 MB instead of 64 MB), and the window opens about a second sooner.
+- The app is now called Pickroute on your PC too. The installed exe is `Pickroute.exe` in `C:\Program Files\Pickroute`, its admin-only files are in `C:\ProgramData\Pickroute`, and the Start with Windows task and the entry in Windows Settings > Installed apps are named Pickroute.
+- An installed copy moves there by itself at its first start after this update: your settings, servers, accounts and saved Steam sign-ins (the `SRT_Dados` folder) go with it in one step, and nothing is lost. Start with Windows, the Start menu, desktop and taskbar shortcuts and the Installed apps entry follow it, and the old `C:\Program Files\CS2 IP Changer` and `C:\ProgramData\CS2IPChanger` folders are removed once the new copy is running. If something can't move (a file in use, say), the app puts back what it moved, keeps running from the old folder and tries again at the next start.
+- Settings > Remove everything, Uninstall in Windows Settings and `--restore` also take away what older versions left under the old name (the task, the Installed apps entry, the folders). `tools/restore.cmd` removes both tasks.
+- The diagnostics file is now `Pickroute-diagnostics-<date>.zip`.
+- Configs: copying only the crosshair now also copies the scope dot's size and colour (cl_ironsight_dot_scale and cl_ironsight_usecrosshaircolor), and copying only the game settings no longer does. CS2 shows them with the crosshair and puts them in its crosshair share code.
+- Website: the 3D scene now fits the device. Everyone starts with the full scene; a phone or PC that can't keep up with it in the first seconds gets a lighter one (the same scene with fewer pixels), and one that can't keep up with that either gets the still picture instead, as browsers without 3D already did. A browser with no graphics card for 3D gets the still picture from the start. With reduced motion nothing changes.
+
 ## [1.1.1] - 2026-11-29
 
 ### Added
