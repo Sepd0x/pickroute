@@ -359,7 +359,31 @@ public static class Crash
         catch { }
     }
 
-    public static void Ended() { try { System.IO.File.Delete(Paths.NoLink(Marker)); } catch { } }
+    /// <summary>
+    /// The session closes normally: the marker goes. Only this process's own marker (by its pid): after an update the new copy may already
+    /// have written its own, and a crash of that one must still be seen. Called before the single-instance lock is let go for an update
+    /// (MainWindow.PrepareExitForUpdate), so the new copy doesn't find this one's marker and ask about a crash that never happened.
+    /// </summary>
+    public static void Ended() => Ended(Marker, Environment.ProcessId);
+
+    public static void Ended(string marker, int pid)
+    {
+        try
+        {
+            var path = Paths.NoLink(marker);
+            if (System.IO.File.Exists(path) && ReadMarker(System.IO.File.ReadAllText(path)).Pid is int other && other != pid) return;
+            _marked = false;   // no state change writes it back while the app closes
+            System.IO.File.Delete(path);
+        }
+        catch { }
+    }
+
+    /// <summary>The update couldn't start the new copy and this one keeps running: its marker goes back.</summary>
+    public static void Resume()
+    {
+        if (_start == default) return;
+        try { System.IO.File.WriteAllText(Paths.NoLink(Marker), MarkerText(_start, Environment.ProcessId, AppInfo.Version, _written)); _marked = true; } catch { }
+    }
 }
 
 public enum LogLevel { Info, Ok, Warn, Error }

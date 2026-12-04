@@ -91,6 +91,9 @@ AdbPartidaTests.Run(Check);
 // "--crash-report": só os do relatório de crash da 1.1.2 (CrashReportTests.cs)
 if (args is ["--crash-report"]) { CrashReportTests.Run(Check); return fails == 0 ? 0 : 1; }
 CrashReportTests.Run(Check);
+// "--critico-112": só as correções da revisão crítica que entram na 1.1.2 (Critico112Tests.cs)
+if (args is ["--critico-112"]) { Critico112Tests.Run(Check); return fails == 0 ? 0 : 1; }
+Critico112Tests.Run(Check);
 
 // Durações dos cooldowns
 Check("21h", Fmt.ParseDuration("21h") == TimeSpan.FromHours(21));

@@ -221,7 +221,7 @@ public partial class MainWindow
             Log.Error("Update: " + ex.Message);
             Telemetry.Count("upd_failed");
             Toast(Loc.F("Update failed: {0}", ex.Message), Tone.Error);
-            if (_closingDone) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); }
+            if (_closingDone) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); Crash.Resume(); }
         }
         finally { HideProgress(); _updating = false; UpdateBtn.IsEnabled = true; }
     }
@@ -242,6 +242,9 @@ public partial class MainWindow
     {
         _closingDone = true;
         UnregisterHotkeys();
+        // 1.1.2: the marker goes before the lock: the new copy takes the lock at once, and must not find this one's marker (it would
+        // say the last session didn't close normally, and ask about a crash)
+        Crash.Ended();
         App.ReleaseSingleInstance();
     }
 
