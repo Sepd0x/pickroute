@@ -132,11 +132,9 @@ public partial class MainWindow
         NtShowAllBtn.Visibility = Shown(items != null);
         NtShowAllBtn.Content = _ntShowAll ? Loc.T("Show less") : Loc.F("Show all {0}", items?.Count ?? 0);
         NtEvidenceAll.Visibility = Shown(_ntShowAll && items != null);
-        NtEvidenceAll.ItemsSource = items?.Select(i => new NtLineRow
-        {
-            Brush = NtBrush(i.Level), Title = i.Title,
-            Detail = string.Join(" ", new[] { i.Detail, i.Fix }.Where(s => !string.IsNullOrEmpty(s))),
-        }).ToList();
+        var hide = HideLogins;
+        var networks = hide ? NetworkNames().ToList() : null;
+        NtEvidenceAll.ItemsSource = items?.Select(i => new NtLineRow { Brush = NtBrush(i.Level), Title = i.Title, Detail = NtLineDetail(i, hide, networks) }).ToList();
 
         // Earlier runs
         NtRunsList.ItemsSource = h.Runs.Select(r => new NtRunRow
@@ -172,6 +170,10 @@ public partial class MainWindow
         }).ToList();
         NtSteamNote.Text = NetworkTest.SteamNote(last, now);
     }
+
+    /// <summary>A line of Show all: what was found and what to do. With Hide usernames, the local IP and the hotspot's name as ••• (as in Checks).</summary>
+    public static string NtLineDetail(DiagItem i, bool hide, IEnumerable<string> networks) =>
+        ChecksView.Hidden(string.Join(" ", new[] { i.Detail, i.Fix }.Where(s => !string.IsNullOrEmpty(s))), hide, networks);
 
     /// <summary>A grade's colour: A+ and A good, B and C to watch, D and F bad.</summary>
     static Brush NtGradeBrush(NetLoad l) => l?.Grade switch
@@ -232,7 +234,7 @@ public partial class MainWindow
             {
                 try { items.Add(Diagnosis.Phone(await ReadSetupState(), false)); }
                 catch (Exception ex) { Log.Warn("Network test: the phone setup couldn't be read (" + ex.Message + ")."); }
-                items.AddRange(Diagnosis.FromChecks(_checks.Select(c => new DiagCheckRow(NtCheckKey(c), c.Title, c.Ok, c.Waiting, c.Chosen, c.Detail)).ToList(), items.Count > 0));
+                items.AddRange(Diagnosis.FromChecks(_checks.Select(c => new DiagCheckRow(NtCheckKey(c), c.Title, c.Ok, c.Waiting, c.Chosen, c.FullDetail)).ToList(), items.Count > 0));
             }
             // Names, the relays and Steam at once
             var key = _s.SteamApiKey;
