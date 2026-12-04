@@ -77,6 +77,9 @@ test('estimate: everyone is never estimated below those counted with stats', () 
   const d = { date: y, users: 2, usersCounted: 2 };
   const c = countingBlock({ UC: [{ day: y, ch: 'stable', n: 1 }], D: [d], T: d, Y: d, S: { windows: { c7: { active: 2 }, d30: { active: 3 } } }, L: { now: 2 }, G: null,
     today: ymd(NOW), yesterday: y, days: [y], historical: false });
-  assert.equal(c.estimated.stats_share_14d.value, 2);   // more installs with stats than checks: the share says so, as it is
+  // more installs with stats than checks: the part stops at 1 (100 %), says why, and keeps the real numbers
+  assert.equal(c.estimated.stats_share_14d.value, 1);
+  assert.equal(c.estimated.stats_share_14d.over_reason, 'installs_without_checks');
+  assert.deepEqual([c.estimated.stats_share_14d.num, c.estimated.stats_share_14d.den], [2, 1]);
   assert.ok(c.estimated.live_all >= 2 && c.estimated.d7_all >= 2 && c.estimated.d30_all >= 3, JSON.stringify(c.estimated));
 });

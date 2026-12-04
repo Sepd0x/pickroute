@@ -65,9 +65,15 @@ public static class Ideas
     static readonly Regex Url = new(@"\b(?:[a-z][a-z0-9+.-]{1,15}://|www\.)\S+", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     static readonly Regex Ipv4 = new(@"\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[0-9]{1,5})?\b", RegexOptions.Compiled);
     static readonly Regex Ipv6 = new(@"(?<![\w:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?![\w:])", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-    const string Tld = "com|net|org|io|gg|me|co|tv|ru|br|pt|es|de|uk|fr|it|pl|tr|cn|ua|info|xyz|app|dev|link|ly|to|cc|biz|online|site|store|shop|club|top|live|pro|eu|us|ca|au|in|jp|kr|nl|se|no|fi|dk|cz|ar|mx|cl|ch|at|be|gl|gd|sh|ws|tk|ml|ga|cf|gq|ai|so|su|kz|by|lt|lv|ee|ro|hu|gr|bg|sk|si|hr|rs";
+    const string Tld = "com|net|org|io|gg|me|co|tv|ru|br|pt|es|de|uk|fr|it|pl|tr|cn|ua|info|xyz|app|dev|link|ly|to|cc|biz|online|site|store|shop|club|top|live|pro|eu|us|ca|au|in|jp|kr|nl|se|no|fi|dk|cz|ar|mx|cl|ch|at|be|gl|gd|sh|ws|tk|ml|ga|cf|gq|ai|so|su|kz|by|lt|lv|ee|ro|hu|gr|bg|sk|si|hr|rs"
+        + "|lol|vip|icu|win|bet|fun|cfd|sbs|buzz|rest|cyou|skin|skins|gift|gifts|trade|market|monster";
     static readonly Regex Domain = new(@"\b(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?\.)+(?:" + Tld + @")\b(?:/\S*)?", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-    static readonly Regex Number = new(@"\+?[0-9][0-9\s().-]{7,}[0-9]", RegexOptions.Compiled);
+    // The dot written another way: [.] (.) [dot] (dot), or the word dot between spaces
+    const string Dot = @"(?:\s*(?:\[\.\]|\(\.\)|\[dot\]|\(dot\))\s*|\s+dot\s+)";
+    static readonly Regex DomainDot = new(@"\b[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?" + Dot + "(?:" + Tld + @")\b(?:/\S*)?", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    static readonly Regex Ipv4Dot = new(@"\b[0-9]{1,3}(?:(?:" + Dot + @"|\.\s+)[0-9]{1,3}){3}\b", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    static readonly Regex Discord = new(@"\bdiscord\s*\.?\s*gg\s*/\s*\S+", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    static readonly Regex Number = new(@"\+?[0-9][0-9\s().,/_-]{7,}[0-9]", RegexOptions.Compiled);
     static readonly Regex Spaces = new(@"\s+", RegexOptions.Compiled);
     static readonly Regex BeforePunct = new(@" ([.,;:!?)])", RegexOptions.Compiled);
     static readonly Regex Tokens = new(@"\[(?:link|e-mail|IP|number)\]", RegexOptions.Compiled);
@@ -83,14 +89,18 @@ public static class Ideas
         if (raw == null) return ("", "short", false);
         if (raw.Length > Max * 2) return ("", "long", false);
         string t;
-        try { t = raw.Normalize(NormalizationForm.FormC); } catch (ArgumentException) { t = raw; }   // a lone surrogate: kept as it is
+        // NFKC, not NFC: full-width digits and dots become the plain ones the patterns know. A lone surrogate: kept as it is
+        try { t = raw.Normalize(NormalizationForm.FormKC); } catch (ArgumentException) { t = raw; }
         t = Hidden.Replace(t, " ");
         var before = t;
         t = Email.Replace(t, " [e-mail] ");
         t = Url.Replace(t, " [link] ");
         t = Ipv4.Replace(t, " [IP] ");
+        t = Ipv4Dot.Replace(t, " [IP] ");
         t = Ipv6.Replace(t, m => IsIpv6(m.Value) ? " [IP] " : m.Value);
         t = Domain.Replace(t, " [link] ");
+        t = DomainDot.Replace(t, " [link] ");
+        t = Discord.Replace(t, " [link] ");
         t = Number.Replace(t, m => m.Value.Count(char.IsAsciiDigit) >= 9 ? " [number] " : m.Value);
         var removed = t != before;
         t = BeforePunct.Replace(Spaces.Replace(t, " "), "$1").Trim();
@@ -159,8 +169,12 @@ public static class Ideas
         return list;
     }
 
-    /// <summary>A send's outcome: the idea's number and votes, Dup when it was already on the list (the send became a vote), or an error word.</summary>
-    public sealed record Sent(int N, int K, bool Dup, string Error, string Text = null);
+    /// <summary>
+    /// A send's outcome: the idea's number and votes, Dup when it was already on the list (the send became a vote), or an error word.
+    /// Held: the idea waits for the developer before it is listed (new ideas are checked first on the server, HOLD_NEW in
+    /// worker/stats/src/ideas.js).
+    /// </summary>
+    public sealed record Sent(int N, int K, bool Dup, string Error, string Text = null, bool Held = false);
 
     public static async Task<Sent> Send(string text)
     {
@@ -182,7 +196,8 @@ public static class Ideas
                     if (!dup && !l.Mine.Contains(num)) l.Mine.Add(num);
                     Save(l);
                 }
-                return new Sent(num, Int(root, "k") ?? 1, dup, null, c.Text);
+                var held = Has(root, "held", out var h) && h.ValueKind == JsonValueKind.True;
+                return new Sent(num, Int(root, "k") ?? 1, dup, null, c.Text, held);
             }
             var err = Str(root, "error");
             return new Sent(0, 0, false, err is "short" or "long" or "limit" or "full" or "closed" ? err : status == 429 ? "busy" : "server");

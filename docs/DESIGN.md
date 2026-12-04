@@ -187,8 +187,9 @@ there.
   Profiles never goes under Log.
 - The pages come from `src/Core/PageRegistry.cs` (id, name, icon, group, order, the module that brings it), never from the
   XAML; a page that isn't on (its part or module off, or not made yet) isn't drawn. They show in groups: Network (Connection,
-  Servers, Regions), Steam (Accounts, Profiles, Idle and Achievements with Idle and Achievements on), CS2 (Configs, Crosshairs), Automation; Log and Settings at the foot (Modules joins them
-  when it exists, with Suggestions as its tab). Pinned on top: Connection, Regions and Servers to start with; each one pins
+  Servers, Regions, Network test), Steam (Accounts, Profiles, Idle and Achievements with Idle and Achievements on), CS2
+  (Configs, Crosshairs), Automation; Log and Settings at the foot (Modules joins them
+  when it exists, with Suggestions as its tab). Pinned on top: Connection, Regions and Accounts to start with; each one pins
   its own. A pinned page shows in Pinned and in its group, lit in both.
 - From 1336 px of window (in DIP, at the window's zoom: the page is never narrower than at 1240 with the tiles) the sidebar
   is a 200 px list, and stays one down to 1312 so dragging the edge doesn't make it jump (`PageRegistry.ShowList`). A page:
@@ -199,10 +200,10 @@ there.
   row pins or unpins it (`NavStar`, 12 px, `Faint`, `Accent` when pinned): it shows under the pointer, and on the page on
   screen while it is pinned. The logo stays where it was, centred on the first 104 px.
 - Under 1336 px the sidebar keeps its 104 px of tiles, 54 px tall (`NavTileRow`): a small star and PINNED (10 px SemiBold
-  capitals, `Faint`, 22 px), the pinned pages, then one tile per group (its icon over its name, how many pages in 10 px mono
-  top right, a chevron on the right; `NavGroupTile`): a click opens it in place, its pages under it, the tile in `Surface`.
+  capitals, `Faint`, 22 px), the pinned pages, a line under them (1 px `Line`, 48 px wide, 8 px over and under it; its room comes off the height, it is not a row), then one tile per group (its icon over its name, how many pages in 10 px mono
+  top right, a chevron on the right; `NavGroupTile`): a click opens it in place, its pages under it, the tile in `Surface`; it stays open or closed between starts (`NavTilesOpen`).
   A group of one page is that page's tile. The page on screen inside a closed group that Pinned doesn't show puts the
-  `NavMark` on the group's tile. Settings > Pages > Sidebar: Automatic (by default), Expanded (always the list), Compact
+  `NavMark` on the group's tile and lights it as the page picked is (`Surface2`, the icon in `Accent`, the name white SemiBold). Settings > Pages > Sidebar: Automatic (by default), Expanded (always the list), Compact
   (always the tiles). When the pages don't fit the height, they scroll; Log and Settings stay at the foot.
 - The keyboard focus ring (`FocusRing`, 1 px `Accent`, 2 px out) shows only after Tab or an arrow key, and goes at the next
   click or when the window is activated again (otherwise a blue rectangle stayed on the sidebar after Alt+Tab; WPF

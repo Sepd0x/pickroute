@@ -31,6 +31,8 @@ public sealed partial class Settings
     public SideMode SideMode { get; set; }
     /// <summary>The groups folded in the sidebar's list ("Steam"...), so it opens as it was left.</summary>
     public List<string> NavFolded { get; set; }
+    /// <summary>The groups opened in the sidebar's tiles ("Steam"...), so they open as they were left.</summary>
+    public List<string> NavTilesOpen { get; set; }
     /// <summary>Regions said once what the phone adds (most new users use Regions and never plug in a phone).</summary>
     public bool RegionsPitchSeen { get; set; }
     /// <summary>The phone was last seen as an iPhone (beta.12): a hotspot over Wi-Fi alone can't tell, so this decides there.</summary>

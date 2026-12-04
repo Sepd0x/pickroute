@@ -242,7 +242,7 @@ function renderCounting() {
       </div>
       <div class="ct-c ct-e"><h3 class="grp">Estimado</h3>
         ${s ? `<div class="ct-s"><span class="ps-n">${esc(c.pct)}</span><span class="ps-l">Parte que manda estatísticas</span>
-          <span class="ps-s">${num(s.num)} instalações com estatísticas em ${num(s.den)} procuras, de ${dayPt(s.from)} a ${dayPt(s.to)}${s.low ? ' (ainda poucas: a estimativa mexe muito)' : ''}</span></div>
+          <span class="ps-s">${num(s.num)} instalações com estatísticas em ${num(s.den)} procuras, de ${dayPt(s.from)} a ${dayPt(s.to)}${s.low ? ' (ainda poucas: a estimativa mexe muito)' : ''}</span>${s.over ? `<span class="ps-s">Há mais instalações com estatísticas do que procuras, por isso fica em 100 %: uma instalação procura no máximo uma vez em 24 horas (num dia em que abre a app pode não procurar) e quem desliga a procura ou a contagem manda estatísticas sem procura. As estimativas de todos ficam iguais às contadas.</span>` : ''}</div>
         <div class="pr ct-r">${est(c.est.live, 'Ao vivo, todos')}${est(c.est.d7, 'Últimos 7 dias, todos')}${est(c.est.d30, 'Últimos 30 dias, todos')}</div>`
     : '<p class="none">Ainda sem estimativa: aparece quando houver procuras e instalações 1.1.0 com estatísticas nos 14 dias completos antes de hoje.</p>'}
         <p class="ct-f"><b>A conta:</b> todos ≈ com estatísticas × (procuras ÷ instalações 1.1.0 ou mais nova com estatísticas), com a razão dos 14 dias completos antes de hoje, nunca a do próprio dia. A parte que manda estatísticas é o inverso dessa razão.</p>

@@ -162,7 +162,9 @@ public partial class MainWindow
         SetFound.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         SetNav.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
         if (!on) return;
-        var index = SettingsIndex().Where(s => s.Target.IsVisible).ToList();
+        // after a page's settings (only its groups showing) the search still looks in every group, and shows them all again
+        ShowOnlyGroups(null);
+        var index = SettingsIndex().Where(s => ShownInSettings(s.Target)).ToList();
         var hits = FindSettings(q, index.Select(s => (s.Title, s.Group, s.Text, s.Words)).ToList());
         if (hits.Count == 0)
         {
@@ -218,6 +220,7 @@ public partial class MainWindow
     void OpenSettingsAt(string english)
     {
         NavSettings.IsChecked = true;
+        AllSettingsGroups();
         Dispatcher.BeginInvoke(() =>
         {
             var g = SetGroups.Children.OfType<HeaderedContentControl>().ToList().FindIndex(h => Loc.En(h.Header as string) == english);
@@ -234,7 +237,8 @@ public partial class MainWindow
     public static readonly Dictionary<string, string[]> PageSettingsGroups = new()
     {
         ["net"] = ["Protection", "Mobile data", "Change IP", "Hotkeys and sounds"],
-        ["servers"] = ["Player flags", "Open with CS2", "Steam"],
+        // Protection first, as on the page before (CS2 only through the phone, Use the app with protection off, on and off with CS2)
+        ["servers"] = ["Protection", "Player flags", "Open with CS2", "Steam"],
         ["accounts"] = ["Next account", "Hotkeys and sounds", "Steam", "Privacy"],
         ["configs"] = ["Steam", "Open with CS2"],
         ["networktest"] = ["Steam", "Mobile data"],
@@ -308,12 +312,18 @@ public partial class MainWindow
     /// <summary>Settings shows only these groups (by their English name), or every group again with null.</summary>
     void ShowOnlyGroups(string[] groups)
     {
-        foreach (var h in SetGroups.Children.OfType<HeaderedContentControl>())
+        var names = SetGroups.Children.OfType<HeaderedContentControl>().ToList();
+        foreach (var h in names)
             h.Visibility = GroupShown(Loc.En(h.Header as string), groups) ? Visibility.Visible : Visibility.Collapsed;
+        // the title counts the groups that show ("4 groups" for a page, not the 13 of the whole page)
+        SetCount.Text = Loc.F("{0} groups", GroupsShown(names.Select(h => Loc.En(h.Header as string)), groups));
     }
 
     /// <summary>A Settings group shows: every one with no page picked, else only the page's own.</summary>
     public static bool GroupShown(string group, string[] pageGroups) => pageGroups == null || pageGroups.Contains(group);
+
+    /// <summary>How many of Settings' groups show, for its title.</summary>
+    public static int GroupsShown(IEnumerable<string> groups, string[] pageGroups) => groups.Count(g => GroupShown(g, pageGroups));
 
     /// <summary>The English names a notification can point at: the groups and every setting on the page.</summary>
     IEnumerable<string> SettingsNames() =>

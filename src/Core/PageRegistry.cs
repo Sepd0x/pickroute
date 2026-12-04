@@ -44,8 +44,11 @@ public static class PageRegistry
         new("Settings", Loc.Key("Settings"), "", NavGroup.Bottom, 2, null, null, "NavSettings"),
     ];
 
-    /// <summary>Pinned from the start: the network is what the app is for. Each one pins its own after.</summary>
-    public static readonly string[] DefaultPinned = ["Connection", "Regions", "Servers"];
+    /// <summary>
+    /// Pinned from the start: the network is what the app is for, and Accounts (switched every day) stays one click away as it
+    /// was before the groups. Each one pins its own after; a list someone made stays theirs.
+    /// </summary>
+    public static readonly string[] DefaultPinned = ["Connection", "Regions", "Accounts"];
 
     /// <summary>The longest name a module's page can have (the list's 200 px row and the 88 px tile).</summary>
     public const int MaxName = 24;
