@@ -113,6 +113,8 @@ if (args is ["--settings-atualizacoes"]) { SettingsAtualizacoesTests.Run(Check);
 if (args is ["--dotnet10"]) { Dotnet10Tests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--critico-resto": só os do resto da revisão crítica (CriticoRestoTests.cs), para os correr antes e depois
 if (args is ["--critico-resto"]) { await CriticoRestoTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--guard-firewall": só os da Firewall do Guard por comportamento (GuardFirewallTests.cs)
+if (args is ["--guard-firewall"]) { await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
 if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--privacidade": só os da privacidade (PrivacidadeTests.cs)
@@ -864,6 +866,8 @@ await IdleConquistasTests.Run(Check, Env);
 Dotnet10Tests.Run(Check);
 // O resto da revisão crítica para a 1.2 (CriticoRestoTests.cs)
 await CriticoRestoTests.Run(Check);
+// A Firewall do Guard por comportamento: broker que grava, Firewall em memória, placas de mentira (GuardFirewallTests.cs)
+await GuardFirewallTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

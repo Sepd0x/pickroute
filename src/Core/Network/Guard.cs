@@ -242,6 +242,19 @@ public sealed class Guard
     readonly RouteTable _routes;
 
     /// <summary>
+    /// Reads the Firewall (COM in the app): whether it is on, whether a rule reads back as written, and which of the app's rules are
+    /// there. Writing goes through the broker. The tests pass a Firewall in memory that the broker writes to.
+    /// </summary>
+    public sealed record FirewallView(Func<string> CheckEnabled, Func<Firewall.FwRule, bool> Verify, Func<FirewallRules> Remaining)
+    {
+        public static readonly FirewallView Windows = new(Firewall.CheckEnabled, Firewall.Verify, Firewall.Remaining);
+    }
+    readonly FirewallView _fw;
+
+    /// <summary>The adapters as Windows lists them now (<see cref="Net.Scan"/>); the tests pass their own.</summary>
+    readonly Func<List<Adapter>> _scan;
+
+    /// <summary>
     /// The phone's connection of the last sync (the candidate: protected or still being checked), so the app's routes on a hotspot
     /// or a USB network are found too, not only those on a phone adapter. Null = none, or not synced yet (--restore).
     /// </summary>
@@ -250,10 +263,14 @@ public sealed class Guard
     /// <summary>
     /// With owned.json somewhere else (the admin tests use an admin-only folder). <paramref name="powershell"/> and
     /// <paramref name="routes"/>: the tests' own, written through a <see cref="DirectNetworkBroker"/>; <paramref name="net"/>: another
-    /// broker. Without any of them, <see cref="NetworkBroker.Current"/>.
+    /// broker. Without any of them, <see cref="NetworkBroker.Current"/>. <paramref name="firewall"/> and <paramref name="scan"/>: what
+    /// the Guard reads, the tests' own (by default the Windows Firewall and <see cref="Net.Scan"/>).
     /// </summary>
-    public Guard(string ownedFile, Func<string, int, Task<ProcResult>> powershell = null, RouteTable routes = null, INetworkBroker net = null)
+    public Guard(string ownedFile, Func<string, int, Task<ProcResult>> powershell = null, RouteTable routes = null, INetworkBroker net = null,
+        FirewallView firewall = null, Func<List<Adapter>> scan = null)
     {
+        _fw = firewall ?? FirewallView.Windows;
+        _scan = scan ?? Net.Scan;
         _routes = routes ?? RouteTable.Windows;
         _net = net ?? (powershell == null && routes == null ? NetworkBroker.Current : new DirectNetworkBroker(powershell, _routes.Delete));
         _ownedFile = ownedFile;
@@ -511,7 +528,7 @@ public sealed class Guard
 
     async Task<GuardReport> SyncCore(Settings s, List<string> ips, bool force, Distrust distrust, bool cs2Running, string verifiedKey, bool on, bool phonePart = true)
     {
-        var adapters = Net.Scan();
+        var adapters = _scan();
         var candidate = Net.PickEgress(adapters, s.EgressAdapterId, s.EgressSsid, out var problem);
         _exit = candidate;
         // A new connection (another adapter or local IP) is only trusted after its public IP is measured.
@@ -523,7 +540,7 @@ public sealed class Guard
         // Off and No phone block nothing, so "Servers blocked" would be false there; back on protection the problem is said again.
         if (Problems.Next(mode is "home" or "off", problem, distrust) is string blocked) Log.Warn(blocked);
         if (mode is "home" or "off") _killLine = null;   // back on protection the kill switch line is said again
-        var fwProblem = Firewall.CheckEnabled();
+        var fwProblem = _fw.CheckEnabled();
         if (mode is "home" or "off") return await HomeMode(s, ips, adapters, HomePhone(phonePart, candidate), fwProblem, force, mode, distrust);
         var cs2 = s.LockCs2 && (s.PhoneSeen || egress != null) ? Steam.FindCs2(s.Cs2Path) : null;
         var legacyCleaned = false;
@@ -543,11 +560,11 @@ public sealed class Guard
             // Every rule read back once per sync (and again only after they are rewritten).
             void ReadBack()
             {
-                killOk = Firewall.Verify(Firewall.RuleName, ips, allow);
-                echoOk = Firewall.Verify(EchoRule(candidate?.LocalIp));
-                cs2Ok = cs2 != null ? Firewall.Verify(Cs2Rule(cs2, allow)) : null;
-                dnsOk = full != null ? Firewall.Verify(full[0]) && Firewall.Verify(full[1]) : null;
-                ipv6Ok = full != null ? Firewall.Verify(full[2]) : null;
+                killOk = _fw.Verify(new Firewall.FwRule(Firewall.RuleName, ips, null, allow, null));
+                echoOk = _fw.Verify(EchoRule(candidate?.LocalIp));
+                cs2Ok = cs2 != null ? _fw.Verify(Cs2Rule(cs2, allow)) : null;
+                dnsOk = full != null ? _fw.Verify(full[0]) && _fw.Verify(full[1]) : null;
+                ipv6Ok = full != null ? _fw.Verify(full[2]) : null;
             }
             ReadBack();
             var repaired = !killOk || !echoOk || cs2Ok == false || dnsOk == false || ipv6Ok == false;
@@ -760,11 +777,11 @@ public sealed class Guard
         await _gate.WaitAsync();
         try
         {
-            var rules = Firewall.Remaining();
+            var rules = _fw.Remaining();
             foreach (var n in Firewall.WholePcRules) if (rules.Error != null || Firewall.Has(rules, n)) _net.RemoveRule(n);
             // The banned-IP block only holds while the app watches the IP: with the app closed the phone's IP can change under it
             if (rules.Error != null || rules.Any(Firewall.IsBannedIpRule)) _net.RemoveRule(Firewall.BannedIpRuleName);
-            if (!cs2Running) await RemoveSplitRoutes(Net.Scan());
+            if (!cs2Running) await RemoveSplitRoutes(_scan());
             await RestoreMetric();
         }
         finally { _gate.Release(); }
@@ -859,7 +876,7 @@ public sealed class Guard
             var errors = new List<string>();
             // A rule Windows didn't remove (the Firewall busy for a moment) is tried again, once a minute, and said once
             var ruleLeft = false;
-            if (fwProblem == null && Firewall.BlockLeft(Firewall.Remaining(), unreadableCounts: false))
+            if (fwProblem == null && Firewall.BlockLeft(_fw.Remaining(), unreadableCounts: false))
             {
                 errors.Add("a protection rule is still there");
                 ruleLeft = true;
@@ -1031,7 +1048,7 @@ public sealed class Guard
         try
         {
             var set = ips.ToHashSet();
-            await DeleteOurs(await _routes.List(), Net.Scan(), rt => rt.Prefix.EndsWith("/32", StringComparison.Ordinal) && set.Contains(rt.Prefix[..^3]), set);
+            await DeleteOurs(await _routes.List(), _scan(), rt => rt.Prefix.EndsWith("/32", StringComparison.Ordinal) && set.Contains(rt.Prefix[..^3]), set);
             _fwSignature = null;
         }
         finally { _gate.Release(); }
@@ -1070,7 +1087,7 @@ public sealed class Guard
         await _gate.WaitAsync();
         try
         {
-            var adapters = Net.Scan();
+            var adapters = _scan();
             var set = ips.Append(Net.EchoIp).ToHashSet();
             var routes = await _routes.List();
             await DeleteOurs(routes, adapters, _ => true, set);
@@ -1092,13 +1109,13 @@ public sealed class Guard
             _fwSignature = null;
 
             // Reads everything back: the restore only counts if nothing of ours is left.
-            adapters = Net.Scan();
+            adapters = _scan();
             var exit = ExitIndex(_exit, adapters);
             // A table that couldn't be read isn't "no routes left" either
             if (await _routes.List() is not { } after) left.Add("routes (could not read the route table)");
             else foreach (var rt in after)
                 if (IsOurs(rt, _ownedRoutes, adapters, exit, set)) left.Add("route " + rt.Prefix);
-            var rules = Firewall.Remaining();
+            var rules = _fw.Remaining();
             // A Firewall that couldn't be read isn't "nothing left": the restore isn't confirmed
             if (rules.Error != null) left.Add("rule \"" + rules.ErrorText + "\"");
             left.AddRange(rules.Where(n => !keepRegions || !Firewall.IsRegionRule(n)).Select(n => "rule \"" + n + "\""));

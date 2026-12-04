@@ -108,7 +108,7 @@ static class RevisaoETests
         check("Sem nada a sobrar, como antes (muda, reescreve; pedido, reescreve)",
             Guard.HomeRewriteDue(false, true, t0, default) && !Guard.HomeRewriteDue(false, false, t0, default) && Guard.HomeRewriteDue(true, false, t0, t0.AddSeconds(60)), "");
         check("A assinatura do modo desligado só fica sem bloqueio a sobrar (lido, sem contar um Firewall ilegível)",
-            Body(guard, "async Task<GuardReport> HomeMode(").Contains("if (fwProblem == null && Firewall.BlockLeft(Firewall.Remaining(), unreadableCounts: false))")
+            Body(guard, "async Task<GuardReport> HomeMode(").Contains("if (fwProblem == null && Firewall.BlockLeft(_fw.Remaining(), unreadableCounts: false))")   // _fw: a Firewall do Windows (GuardFirewallTests)
             && Body(guard, "async Task<GuardReport> HomeMode(").Contains("errors.Add(\"a protection rule is still there\");"), "");
 
         // Ao acordar do sono o telemóvel é medido outra vez
@@ -159,7 +159,7 @@ static class RevisaoETests
             && keep.Contains("await _guard.KeepOnClose(Steam.Cs2Running);"), "");
         check("O Keep tira o DNS e o IPv6 e as rotas 0/1 e 128/1 só com o CS2 fechado (o jogo aberto precisa delas)",
             onClose.Contains("foreach (var n in Firewall.WholePcRules) if (rules.Error != null || Firewall.Has(rules, n)) _net.RemoveRule(n);")
-            && onClose.Contains("if (!cs2Running) await RemoveSplitRoutes(Net.Scan());") && onClose.Contains("await RestoreMetric();")
+            && onClose.Contains("if (!cs2Running) await RemoveSplitRoutes(_scan());") && onClose.Contains("await RestoreMetric();")   // _scan: Net.Scan (GuardFirewallTests passa as suas)
             && !onClose.Contains("RemoveRule(Firewall.RuleName)") && !onClose.Contains("RemoveAll("), "");
         check("O kill switch que fica ainda mantém o jogo no arranque seguinte com o CS2 aberto",
             Guard.OnAtStart(false, Array.Empty<string>(), false, leftOn: Firewall.BlockLeft(new[] { Firewall.RuleName }), cs2Running: true, noPhone: false), "");
