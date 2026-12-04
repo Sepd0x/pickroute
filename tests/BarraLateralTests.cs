@@ -42,6 +42,8 @@ static class BarraLateralTests
         check("Barra A: um grupo de uma página só é essa ficha", nav.Contains("if (!_listNow && pages.Count == 1) { SideNavTop.Children.Add(NavItem(pages[0], main: true)); continue; }"), "");
         check("Barra A: um grupo fechado guarda os botões (o código abre a página na mesma)", nav.Contains("foreach (var i in items) i.Visibility = folded ? Visibility.Collapsed : Visibility.Visible;"), "");
         check("Barra A: a estrela à vista com o rato ou na página aberta fixada", nav.Contains("bool StarShown(RadioButton b) => _stars.TryGetValue(b, out var s) && s.Pinned && b.IsChecked == true;"), "");
+        check("Barra A: o nome antigo (NavRegions) fica na cópia sempre à vista, a fixada, para o teste real e a visita",
+            nav.Contains("var holdsName = main ? !_pinnedIds.Contains(p.Id) : true;") && nav.Contains("holdsName ? p.AutomationId ?? \"Nav_\" + p.Id : \"Grp_\" + p.Id"), "");
         check("Barra A: Log e Settings em baixo, sem estrela", nav.Contains("if (!_listNow || p.Group == NavGroup.Bottom) return b;"), "");
 
         // Settings > Pages > Sidebar

@@ -21,6 +21,9 @@ public partial class MainWindow
     /// <summary>The page on screen.</summary>
     string _page = "Connection";
 
+    /// <summary>The pages Pinned shows now (their pinned copy carries the page's old name).</summary>
+    HashSet<string> _pinnedIds = new();
+
     /// <summary>The sidebar is the list now (else the tiles).</summary>
     bool _listNow;
 
@@ -90,6 +93,7 @@ public partial class MainWindow
 
         var shown = PageRegistry.Shown(PageOn).ToList();
         var pinned = PageRegistry.PinnedShown(Pinned, PageOn).ToList();
+        _pinnedIds = pinned.Select(p => p.Id).ToHashSet();
         if (pinned.Count > 0)
         {
             var (pinHead, pinItems) = (_listNow ? NavHead(PinnedKey, Loc.T("Pinned"), pinned.Count) : PinnedLabel(), new List<FrameworkElement>());
@@ -172,7 +176,8 @@ public partial class MainWindow
 
     /// <summary>
     /// A page in the sidebar: a row with its star (the list) or a tile (the tiles). The main one (in its group) is the one FindName
-    /// and UI Automation know by the page's old name (NavNet...); the pinned copy is Pin_&lt;id&gt;.
+    /// and UI Automation know by the page's old name (NavNet...), unless the page is pinned: then the pinned copy has it and this
+    /// one is Grp_&lt;id&gt;.
     /// </summary>
     FrameworkElement NavItem(PageEntry p, bool main)
     {
@@ -182,12 +187,15 @@ public partial class MainWindow
             GroupName = "nav-" + _navId.Count,   // each its own: MarkNav keeps one page checked, in Pinned and in its group
         };
         if (!_listNow) b.Height = 54;
-        if (main && p.AutomationId is string aid && FindName(aid) == null)
+        // The page's old name (NavNet...), for FindName (the tour) and UI Automation (the real-PC test), goes on the copy that is
+        // always in view: the pinned one when the page is pinned (its group may be closed), else the one in its group
+        var holdsName = main ? !_pinnedIds.Contains(p.Id) : true;
+        if (holdsName && p.AutomationId is string aid && FindName(aid) == null)
         {
             b.Name = aid;
             RegisterName(aid, b);
         }
-        AutomationProperties.SetAutomationId(b, main ? p.AutomationId ?? "Nav_" + p.Id : "Pin_" + p.Id);
+        AutomationProperties.SetAutomationId(b, holdsName ? p.AutomationId ?? "Nav_" + p.Id : "Grp_" + p.Id);
         b.Checked += Nav_Checked;
         _navId[b] = p.Id;
         (_navs.TryGetValue(p.Id, out var l) ? l : _navs[p.Id] = new()).Add(b);
