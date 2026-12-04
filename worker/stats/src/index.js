@@ -14,6 +14,7 @@ import contract from '../contract.json' with { type: 'json' };
 export { contract };
 import { IDAY_DDL } from './roll.js';
 import { latest } from './latest.js';
+import { ideasRoute, IDEAS_PATHS } from './ideas.js';
 
 const MAX_BODY = contract.limits.bodyBytes;
 // Rows written a day, index updates included (D1 counts them). Well under D1's free 100,000: the per-install limit below is keyed
@@ -383,6 +384,8 @@ export default {
       if (request.method !== 'GET') return new Response('GET only', { status: 405, headers: { allow: 'GET' } });
       return latest(url, env, { counted: await ipAllowed(request, env.RL_LATEST) });
     }
+    // Feature ideas (src/ideas.js): the list, a new idea, a vote, Delete my votes; the same per-IP limit as the app's other routes
+    if (IDEAS_PATHS.includes(url.pathname)) return await ipAllowed(request, env.RL_APP) ? ideasRoute(request, env, url) : slowDown();
     if (request.method !== 'POST') return new Response('Pickroute stats. See the README.', { status: 404 });
     if (['/v1', '/v1/live', '/v1/env', '/v1/forget'].includes(url.pathname) && !await ipAllowed(request, env.RL_APP)) return slowDown();
     if (request.method === 'POST' && url.pathname === '/v1/live') return live(request, env);

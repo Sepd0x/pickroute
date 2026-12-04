@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.1.1",
- "ui": "2aa1a6720fc33cc1b49feec7c45cafc65684ad5359dedbe12756934c037e5db9",
+ "ui": "120e2a7e9eaefe629bde675d116b8c2b0534425e771a0199107e142ce12b96d4",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -9,7 +9,7 @@
   "src/Views/NoticeWindow.xaml",
   "src/Views/SteamLoginWindow.xaml"
  ],
- "made": "2026-11-29",
+ "made": "2026-12-04",
  "scale": 2,
  "base": [
   1240,
@@ -282,7 +282,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/log.png",
-   "sha256": "338030f860785dfa2af82925010a1b281d4dc14bb90ecc220897f0d08862ef91",
+   "sha256": "15a9420ed2a182f93037d2c4f94cf3c569cb08f1e6766597a90445b5158ad86b",
    "size": [
     1240,
     800

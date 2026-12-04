@@ -1,0 +1,316 @@
+// Feature ideas: in the app (Log > Ideas), people write an idea, see everyone else's and vote, with no account. The developer
+// moderates them on the dashboard (/sugestoes): hides one, merges duplicates, sets the state (new, planned, done, wont).
+//
+// Endpoints on the stats Worker (index.js routes /v1/ideas* here, behind the same per-IP limit as the app's other routes, RL_APP):
+//   GET  /v1/ideas          the visible ideas, most votes first: [{ n, t, s, k }] (number, text, state, votes). No ID is sent.
+//   POST /v1/ideas          { v: 1, id, app, t }      a new idea (the sender's vote comes with it); the same text again is a vote
+//   POST /v1/ideas/vote     { v: 1, id, app, n, on }  a vote, or taking it back
+//   POST /v1/ideas/forget   { v: 1, id, app }         every vote of this ID goes, and its ideas no longer say who wrote them
+//
+// What is kept: the idea's text after cleaning (links, e-mails, IPs and long numbers replaced, see cleanIdea), its state, the
+// app version it came from, when, and for each vote a 16-byte SHA-256 of the sender's ideas ID (one vote per install). That ID is
+// random, made on the PC only when someone first sends or votes, and it is not the usage stats ID, so nothing here can be joined
+// to the usage stats. Never kept: the IP (read only for the rate limit, as in index.js), the country, any name or account.
+// Writes have their own daily budget (IDEAS_ROWS, budget row <day>:ideas), so ideas can never use the reports' rows.
+
+import { readCapped } from './index.js';
+
+export const IDEA_MIN = 10;          // letters and digits at least, links and the like not counted
+export const IDEA_MAX = 300;         // characters, after cleaning
+export const IDEAS_ROWS = 5000;      // writes a day, index updates and the budget row included
+export const IDEAS_PER_ID = 3;       // new ideas a day from one install
+export const IDEAS_PER_DAY = 60;     // new ideas a day from everyone, so the list can't be flooded
+export const IDEAS_LIST = 200;       // the most the app is sent
+export const IDEAS_FORGET_MAX = 500; // votes one forget deletes (an install with more asks again)
+export const STATES = ['new', 'planned', 'done', 'wont'];
+// New ideas are listed at once. True keeps them hidden until the dashboard shows them (moderation before, not after).
+export const HOLD_NEW = false;
+
+export const IDEAS_DDL = [
+  'CREATE TABLE IF NOT EXISTS ideas (n INTEGER PRIMARY KEY, ts INTEGER NOT NULL, t TEXT NOT NULL, norm TEXT NOT NULL, s TEXT NOT NULL DEFAULT \'new\', hidden INTEGER NOT NULL DEFAULT 0, merged INTEGER, k INTEGER NOT NULL DEFAULT 0, author TEXT, app TEXT)',
+  'CREATE UNIQUE INDEX IF NOT EXISTS ideas_norm ON ideas (norm)',
+  'CREATE INDEX IF NOT EXISTS ideas_ts ON ideas (ts)',
+  'CREATE INDEX IF NOT EXISTS ideas_author ON ideas (author)',
+  'CREATE TABLE IF NOT EXISTS idea_votes (n INTEGER NOT NULL, voter TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (n, voter)) WITHOUT ROWID',
+  'CREATE INDEX IF NOT EXISTS idea_votes_voter ON idea_votes (voter)',
+];
+// The cap inside the database, as the site's (index.js BUDGET_TRIGGERS): requests at the same moment can't all pass on one reading
+export const IDEAS_TRIGGERS = ['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_ideas_${op.toLowerCase()} BEFORE ${op} ON budget `
+  + `WHEN NEW.day LIKE '%:ideas' AND NEW.rows > ${IDEAS_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`);
+
+const ID = /^[0-9a-f]{32}$/;
+const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]{1,30})?$/;
+const MAX_BODY = 4096;
+
+// ------------------------------------------------------------------ the text
+// Control characters, zero-width ones and the ones that turn text around (a name could hide in them): the same classes in .NET
+const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
+const URL_ = /\b(?:[a-z][a-z0-9+.-]{1,15}:\/\/|www\.)\S+/gi;
+const IPV4 = /\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b/g;
+const IPV6 = /(?<![\w:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?![\w:])/gi;
+// A name with a dot and a known ending: example.com, discord.gg/x, steamcommunity.com/id/x
+const TLD = 'com|net|org|io|gg|me|co|tv|ru|br|pt|es|de|uk|fr|it|pl|tr|cn|ua|info|xyz|app|dev|link|ly|to|cc|biz|online|site|store|shop|club|top|live|pro|eu|us|ca|au|in|jp|kr|nl|se|no|fi|dk|cz|ar|mx|cl|ch|at|be|gl|gd|sh|ws|tk|ml|ga|cf|gq|ai|so|su|kz|by|lt|lv|ee|ro|hu|gr|bg|sk|si|hr|rs';
+const DOMAIN = new RegExp(`\\b(?:[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]{0,61}[\\p{L}\\p{N}])?\\.)+(?:${TLD})\\b(?:/\\S*)?`, 'giu');
+// 9 digits or more, with spaces or dashes between: a phone number, a Steam ID, a card
+const NUMBER = /\+?\d[\d\s().-]{7,}\d/g;
+
+/** An IPv6-looking match that really is one: with "::", or 4 colons or more, or a hex letter (so 10:20:30 stays a time). */
+const ipv6 = (m) => m.includes('::') || (m.match(/:/g) || []).length >= 4 || /[a-f]/i.test(m.replace(/:/g, ''));
+
+/**
+ * The idea as it is kept and shown: hidden characters out, links, e-mails, IPs and long numbers replaced by [link], [e-mail],
+ * [IP] and [number], spaces collapsed, at most IDEA_MAX characters. { t, ok, why, removed }: ok false with why 'short' when what
+ * is left has fewer than IDEA_MIN letters and digits, 'long' when the text sent was over twice the limit. The app does the same
+ * (src/Core/Ideas.cs Clean) to say it before sending; tests/IdeasTests.cs and test/ideas.test.mjs share their cases.
+ */
+export function cleanIdea(raw) {
+  if (typeof raw !== 'string') return { t: '', ok: false, why: 'short', removed: false };
+  if (raw.length > IDEA_MAX * 2) return { t: '', ok: false, why: 'long', removed: false };
+  let t = raw.normalize('NFC').replace(HIDDEN, ' ');
+  const before = t;
+  t = t.replace(EMAIL, ' [e-mail] ')
+    .replace(URL_, ' [link] ')
+    .replace(IPV4, ' [IP] ')
+    .replace(IPV6, (m) => (ipv6(m) ? ' [IP] ' : m))
+    .replace(DOMAIN, ' [link] ')
+    .replace(NUMBER, (m) => ((m.match(/\d/g) || []).length >= 9 ? ' [number] ' : m));
+  const removed = t !== before;
+  t = t.replace(/\s+/g, ' ').replace(/ ([.,;:!?)])/g, '$1').trim();
+  if (t.length > IDEA_MAX) t = t.slice(0, IDEA_MAX).trimEnd();
+  const letters = t.replace(/\[(?:link|e-mail|IP|number)\]/g, '').replace(/[^\p{L}\p{N}]/gu, '').length;
+  return letters < IDEA_MIN ? { t, ok: false, why: 'short', removed } : { t, ok: true, why: null, removed };
+}
+
+/** The same idea in other words of case, accents and punctuation: the key for duplicates. */
+export function normIdea(t) {
+  return String(t).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+/** The voter kept for an install's ideas ID: 16 bytes of SHA-256, never the ID itself. */
+export async function voterOf(id) {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pickroute-ideas|' + id)));
+  return Array.from(hash.slice(0, 16), (x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+// ------------------------------------------------------------------ the tables, the budget, the list kept in the isolate
+const ready = new WeakSet();
+const noTable = (e) => /no such table/i.test(String(e && e.message));
+const overBudget = (e) => /over budget/i.test(String(e && e.message));
+
+/** The tables, indexes and budget triggers, once per database (a no-op where schema.sql or the migration made them). */
+export async function ensureIdeas(db) {
+  if (ready.has(db)) return;
+  await db.prepare('CREATE TABLE IF NOT EXISTS budget (day TEXT PRIMARY KEY, rows INTEGER NOT NULL)').run();
+  for (const s of IDEAS_DDL) await db.prepare(s).run();
+  try { await db.batch(IDEAS_TRIGGERS.map((s) => db.prepare(s))); } catch { /* the read check below still holds */ }
+  ready.add(db);
+}
+
+let listMemo = { at: 0, v: null, db: null };
+export const LIST_MEMO_MS = 60_000;
+export function forgetIdeasMemo() { listMemo = { at: 0, v: null, db: null }; }
+
+const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+const day = (now) => new Date(now).toISOString().slice(0, 10);
+
+/** Writes the statements inside the day's ideas budget. cost = rows written, index updates included. A Response when refused. */
+async function spend(db, now, stmts, cost) {
+  const key = `${day(now)}:ideas`;
+  cost += 2;   // the budget row
+  const used = (await db.prepare('SELECT rows FROM budget WHERE day = ?').bind(key).first())?.rows || 0;
+  if (used + cost > IDEAS_ROWS) return json({ error: 'later' }, 429);
+  stmts.unshift(db.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(key, cost));
+  try { await db.batch(stmts); } catch (e) { if (overBudget(e)) return json({ error: 'later' }, 429); throw e; }
+  forgetIdeasMemo();
+  return null;
+}
+
+/** The visible ideas, most votes first (then the oldest first), at most IDEAS_LIST. */
+export async function visibleIdeas(db, now = Date.now()) {
+  if (listMemo.db === db && listMemo.v && now - listMemo.at < LIST_MEMO_MS) return listMemo.v;
+  let rows = [];
+  try {
+    rows = (await db.prepare(`SELECT n, t, s, k FROM ideas WHERE hidden = 0 AND merged IS NULL ORDER BY k DESC, n ASC LIMIT ${IDEAS_LIST}`).all()).results ?? [];
+  } catch (e) { if (!noTable(e)) throw e; }
+  const v = rows.map((r) => ({ n: r.n, t: r.t, s: r.s, k: r.k }));
+  listMemo = { at: now, v, db };
+  return v;
+}
+
+/** The idea a vote goes to: a merged one sends it on to the one it was merged into. Null when there is none. */
+async function target(db, n) {
+  let row = await db.prepare('SELECT n, s, hidden, merged FROM ideas WHERE n = ?').bind(n).first();
+  for (let i = 0; row && row.merged != null && i < 5; i++) row = await db.prepare('SELECT n, s, hidden, merged FROM ideas WHERE n = ?').bind(row.merged).first();
+  return row && row.merged == null ? row : null;
+}
+
+const recount = (db, n) => db.prepare('UPDATE ideas SET k = (SELECT COUNT(*) FROM idea_votes WHERE n = ?) WHERE n = ?').bind(n, n);
+
+/** The JSON body of an app request, or a Response: { v: 1, id, app } at least. */
+async function appBody(request) {
+  if (!/^application\/json\s*(;|$)/i.test(request.headers.get('content-type') || '')) return json({ error: 'json only' }, 415);
+  if (Number(request.headers.get('content-length') || 0) > MAX_BODY) return json({ error: 'too big' }, 413);
+  let b;
+  try {
+    const text = await readCapped(request, MAX_BODY);
+    if (text === null) return json({ error: 'too big' }, 413);
+    b = JSON.parse(text);
+  } catch { return json({ error: 'bad json' }, 400); }
+  if (!b || typeof b !== 'object' || Array.isArray(b) || b.v !== 1 || !ID.test(b.id) || !VERSION.test(b.app)) return json({ error: 'bad' }, 400);
+  return b;
+}
+
+// ------------------------------------------------------------------ the app's requests
+async function submit(request, env, now) {
+  const b = await appBody(request);
+  if (b instanceof Response) return b;
+  const c = cleanIdea(b.t);
+  if (!c.ok) return json({ error: c.why }, 400);
+  const db = env.DB;
+  await ensureIdeas(db);
+  const voter = await voterOf(b.id);
+  const norm = normIdea(c.t);
+  const same = await db.prepare('SELECT n FROM ideas WHERE norm = ?').bind(norm).first();
+  if (same) {
+    // The same idea again is a vote for it (or for the one it was merged into)
+    const to = await target(db, same.n);
+    if (!to || to.hidden) return json({ error: 'closed' }, 409);
+    const had = await db.prepare('SELECT 1 AS y FROM idea_votes WHERE n = ? AND voter = ?').bind(to.n, voter).first();
+    if (!had && ['new', 'planned'].includes(to.s)) {
+      const refused = await spend(db, now, [db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) VALUES (?, ?, ?)').bind(to.n, voter, now), recount(db, to.n)], 4);
+      if (refused) return refused;
+    }
+    const k = (await db.prepare('SELECT k FROM ideas WHERE n = ?').bind(to.n).first())?.k ?? 0;
+    return json({ n: to.n, dup: true, k, s: to.s });
+  }
+  const start = Date.parse(day(now));
+  const mine = await db.prepare('SELECT COUNT(*) AS c FROM ideas WHERE author = ? AND ts >= ?').bind(voter, start).first();
+  if ((mine?.c || 0) >= IDEAS_PER_ID) return json({ error: 'limit' }, 429);
+  const all = await db.prepare('SELECT COUNT(*) AS c FROM ideas WHERE ts >= ?').bind(start).first();
+  if ((all?.c || 0) >= IDEAS_PER_DAY) return json({ error: 'full' }, 429);
+  const app = b.app.split('-')[0];
+  const ins = db.prepare('INSERT INTO ideas (ts, t, norm, s, hidden, k, author, app) VALUES (?, ?, ?, \'new\', ?, 1, ?, ?)').bind(now, c.t, norm, HOLD_NEW ? 1 : 0, voter, app);
+  const vote = db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) SELECT n, ?, ? FROM ideas WHERE norm = ?').bind(voter, now, norm);
+  let refused;
+  try { refused = await spend(db, now, [ins, vote], 9); } catch (e) {
+    if (/unique/i.test(String(e && e.message))) return json({ error: 'later' }, 429);   // the same text at the same moment
+    throw e;
+  }
+  if (refused) return refused;
+  const row = await db.prepare('SELECT n, k, s, hidden FROM ideas WHERE norm = ?').bind(norm).first();
+  return json({ n: row.n, dup: false, k: row.k, s: row.s, held: !!row.hidden, t: c.t, removed: c.removed }, 201);
+}
+
+async function vote(request, env, now) {
+  const b = await appBody(request);
+  if (b instanceof Response) return b;
+  if (!Number.isInteger(b.n) || b.n < 1 || typeof b.on !== 'boolean') return json({ error: 'bad' }, 400);
+  const db = env.DB;
+  await ensureIdeas(db);
+  const to = await target(db, b.n);
+  if (!to || to.hidden) return json({ error: 'gone' }, 404);
+  if (!['new', 'planned'].includes(to.s)) return json({ error: 'closed', s: to.s }, 409);
+  const voter = await voterOf(b.id);
+  const had = !!(await db.prepare('SELECT 1 AS y FROM idea_votes WHERE n = ? AND voter = ?').bind(to.n, voter).first());
+  if (had !== b.on) {
+    const change = b.on ? db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) VALUES (?, ?, ?)').bind(to.n, voter, now)
+      : db.prepare('DELETE FROM idea_votes WHERE n = ? AND voter = ?').bind(to.n, voter);
+    const refused = await spend(db, now, [change, recount(db, to.n)], 4);
+    if (refused) return refused;
+  }
+  const k = (await db.prepare('SELECT k FROM ideas WHERE n = ?').bind(to.n).first())?.k ?? 0;
+  return json({ n: to.n, k, on: b.on });
+}
+
+/** Delete my votes: this ID's votes go (the counts follow) and its ideas no longer say who wrote them. The text stays. */
+async function forget(request, env, now) {
+  const b = await appBody(request);
+  if (b instanceof Response) return b;
+  const db = env.DB;
+  await ensureIdeas(db);
+  const voter = await voterOf(b.id);
+  const votes = ((await db.prepare(`SELECT n FROM idea_votes WHERE voter = ? LIMIT ${IDEAS_FORGET_MAX}`).bind(voter).all()).results ?? []).map((r) => r.n);
+  const authored = await db.prepare('SELECT COUNT(*) AS c FROM ideas WHERE author = ?').bind(voter).first();
+  if (!votes.length && !(authored?.c)) return new Response(null, { status: 204 });
+  const stmts = votes.map((n) => db.prepare('DELETE FROM idea_votes WHERE n = ? AND voter = ?').bind(n, voter));
+  stmts.push(...votes.map((n) => recount(db, n)));
+  stmts.push(db.prepare('UPDATE ideas SET author = NULL WHERE author = ?').bind(voter));
+  // Its own share of the day (index.js FORGET_ROWS, budget row <day>:forget): a flood of ideas can't stop it
+  const key = `${day(now)}:forget`, cost = 3 * votes.length + 2 * (authored?.c || 0) + 2;
+  stmts.unshift(db.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(key, cost));
+  try { await db.batch(stmts); } catch (e) { if (overBudget(e)) return json({ error: 'later' }, 429); throw e; }
+  forgetIdeasMemo();
+  return new Response(null, { status: 204 });
+}
+
+export const IDEAS_PATHS = ['/v1/ideas', '/v1/ideas/vote', '/v1/ideas/forget'];
+
+/** The app's ideas requests (index.js has checked the per-IP limit). */
+export async function ideasRoute(request, env, url, now = Date.now()) {
+  if (url.pathname === '/v1/ideas' && (request.method === 'GET' || request.method === 'HEAD')) {
+    if ([...url.searchParams.keys()].length) return json({ error: 'bad' }, 400);
+    const ideas = await visibleIdeas(env.DB, now);
+    return request.method === 'HEAD' ? new Response(null, { headers: { 'cache-control': 'no-store' } }) : json({ v: 1, ideas, min: IDEA_MIN, max: IDEA_MAX });
+  }
+  if (request.method !== 'POST') return new Response('GET or POST', { status: 405, headers: { allow: 'GET, POST' } });
+  if (url.pathname === '/v1/ideas') return submit(request, env, now);
+  if (url.pathname === '/v1/ideas/vote') return vote(request, env, now);
+  return forget(request, env, now);
+}
+
+// ------------------------------------------------------------------ the dashboard (dashboard.js /api/ideas, behind Access)
+/** Every idea, the hidden and merged ones too, for the dashboard: with its votes of the last 7 days. No voter or author goes out. */
+export async function allIdeas(db, now = Date.now()) {
+  await ensureIdeas(db);
+  const week = now - 7 * 864e5, start = Date.parse(day(now));
+  const rows = (await db.prepare('SELECT i.n, i.ts, i.t, i.s, i.hidden, i.merged, i.k, i.app, (SELECT COUNT(*) FROM idea_votes v WHERE v.n = i.n AND v.ts >= ?) AS k7 '
+    + 'FROM ideas i ORDER BY i.k DESC, i.n ASC LIMIT 2000').bind(week).all()).results ?? [];
+  const used = (await db.prepare('SELECT rows FROM budget WHERE day = ?').bind(`${day(now)}:ideas`).first())?.rows || 0;
+  return {
+    ideas: rows.map((r) => ({ n: r.n, ts: r.ts, t: r.t, s: r.s, hidden: !!r.hidden, merged: r.merged, k: r.k, k7: r.k7, app: r.app })),
+    today: { added: rows.filter((r) => r.ts >= start).length, budget: used, cap: IDEAS_ROWS, perDay: IDEAS_PER_DAY },
+    states: STATES, hold: HOLD_NEW,
+  };
+}
+
+/**
+ * One moderation step: { op: 'state', n, s } | { op: 'hide', n, on } | { op: 'merge', n, into } | { op: 'edit', n, t }.
+ * Merging moves the votes to the other idea (one per voter) and hides this one; it can't be undone. Returns null or { error, status }.
+ */
+export async function moderate(db, b, now = Date.now()) {
+  await ensureIdeas(db);
+  if (!b || typeof b !== 'object' || !Number.isInteger(b.n)) return { error: 'bad', status: 400 };
+  const row = await db.prepare('SELECT n, merged FROM ideas WHERE n = ?').bind(b.n).first();
+  if (!row) return { error: 'no such idea', status: 404 };
+  const stmts = [];
+  if (b.op === 'state') {
+    if (!STATES.includes(b.s)) return { error: 'bad state', status: 400 };
+    stmts.push(db.prepare('UPDATE ideas SET s = ? WHERE n = ?').bind(b.s, b.n));
+  } else if (b.op === 'hide') {
+    if (typeof b.on !== 'boolean') return { error: 'bad', status: 400 };
+    if (!b.on && row.merged != null) return { error: 'merged ideas stay hidden', status: 409 };
+    stmts.push(db.prepare('UPDATE ideas SET hidden = ? WHERE n = ?').bind(b.on ? 1 : 0, b.n));
+  } else if (b.op === 'merge') {
+    if (!Number.isInteger(b.into) || b.into === b.n) return { error: 'bad', status: 400 };
+    if (row.merged != null) return { error: 'already merged', status: 409 };
+    const into = await target(db, b.into);
+    if (!into || into.n === b.n) return { error: 'no such idea to merge into', status: 404 };
+    stmts.push(db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) SELECT ?, voter, ts FROM idea_votes WHERE n = ?').bind(into.n, b.n));
+    stmts.push(db.prepare('DELETE FROM idea_votes WHERE n = ?').bind(b.n));
+    stmts.push(db.prepare('UPDATE ideas SET merged = ?, hidden = 1, k = 0 WHERE n = ?').bind(into.n, b.n));
+    // Ideas merged into this one before follow it
+    stmts.push(db.prepare('UPDATE ideas SET merged = ? WHERE merged = ?').bind(into.n, b.n));
+    stmts.push(recount(db, into.n));
+  } else if (b.op === 'edit') {
+    const c = cleanIdea(b.t);
+    if (!c.ok) return { error: c.why, status: 400 };
+    const norm = normIdea(c.t);
+    const other = await db.prepare('SELECT n FROM ideas WHERE norm = ? AND n <> ?').bind(norm, b.n).first();
+    if (other) return { error: `the same as idea ${other.n}: merge them instead`, status: 409 };
+    stmts.push(db.prepare('UPDATE ideas SET t = ?, norm = ? WHERE n = ?').bind(c.t, norm, b.n));
+  } else return { error: 'bad op', status: 400 };
+  await db.batch(stmts);
+  forgetIdeasMemo();
+  return null;
+}

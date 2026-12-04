@@ -31,6 +31,8 @@ public static class Contacts
             "The daily update check, counted per day and channel with no ID and no IP kept (Settings > Count my daily update check).", s => s.CheckUpdates && s.CountUpdates),
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
             "Usage stats, only with Settings > Send usage stats on.", s => s.Stats),
+        new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
+            "Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button.", _ => true),
         new("GitHub", ["api.github.com", "github.com"],
             "The update check when the count is off, once a week, by hand or when our server doesn't answer, and the download of an update you accept.", s => s.CheckUpdates,
             ["*.githubusercontent.com"]),   // github.com/.../releases/download/... answers with a redirect to GitHub's file servers

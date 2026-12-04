@@ -4,6 +4,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+- Log > Feature ideas: see what others would like the app to do next, vote for the ones you want, or write your own, with no account. The most voted go first, and each idea shows whether it is new, planned, done or won't be done. It works with the usage stats off. The list is asked only when you open it, and an idea or a vote goes only when you press its button, with a random ID made only for ideas (not the usage stats one) so each PC votes once. Links, e-mails, IPs and long numbers in an idea are taken out before it is sent. Delete my votes in the same panel takes your votes back. README > Telemetry > Feature ideas says what is sent and kept.
+
 ## [1.1.1] - 2026-11-29
 
 ### Added

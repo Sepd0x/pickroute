@@ -100,7 +100,7 @@ static class ContatosVTests
         var on = MainWindow.ContactLines(tudo).ToList();
         var off = MainWindow.ContactLines(nada).ToList();
         check("What the app contacts: diz ligado ou desligado com as definições de agora", on.Count == Contacts.All.Length && on.All(l => l.On == "On now")
-            && off.Count(l => l.On == "On now") == 2 && off.Where(l => l.On == "On now").All(l => l.Name is "Steam" or "Valve's relays"), string.Join("; ", off.Select(l => l.Name + "=" + l.On)));
+            && off.Count(l => l.On == "On now") == 3 && off.Where(l => l.On == "On now").All(l => l.Name is "Steam" or "Valve's relays" || l.What.StartsWith("Feature ideas", StringComparison.Ordinal)), string.Join("; ", off.Select(l => l.Name + "=" + l.On)));
         check("What the app contacts: sem o telemóvel, os sites do IP, o ipwho.is e o Google ficam desligados", MainWindow.ContactLines(tudo with { Phone = false })
             .Where(l => l.Hosts.Contains("ipify") || l.Hosts.Contains("ipwho.is") || l.Hosts.Contains("dl.google.com")).All(l => l.On == "Off now"), "");
         var privacy = xaml[xaml.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal)..xaml.IndexOf("Header=\"App\"", StringComparison.Ordinal)];

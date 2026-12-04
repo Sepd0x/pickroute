@@ -17,6 +17,7 @@ import { ASSETS } from './assets.js';
 import { buildBrief, renderMd } from './brief.js';
 import { annotations } from './annotations.js';
 import { refreshTags, readChecks } from './latest.js';
+import { ideasApi } from './ideas-admin.js';
 
 export { compareVersions };
 
@@ -87,6 +88,8 @@ export default {
     if (!gate.ok) return text('Forbidden', 403);
     // v4: a service token (the agent) reads the brief and nothing else
     if (gate.service && url.pathname !== '/api/brief') return text('Forbidden', 403);
+    // Feature ideas (ideas-admin.js): the list and the moderation, the only route here that takes a POST
+    if (url.pathname === '/api/ideas') return ideasApi(request, env, url);
     if (request.method !== 'GET' && request.method !== 'HEAD') return text('Method not allowed', 405);
     if (url.pathname === '/') return new Response(null, { status: 302, headers: { location: '/dashboard' } });
     // beta.9: the new dashboard (worker/stats/dashboard, packed into assets.js) and its JSON. The old page stays at /classic.
@@ -130,7 +133,7 @@ export default {
     // v5: two pages. /dashboard is the main page (v5/: a few big numbers, one chart, plain sentences); /data (and
     // /dados) is the developer's page with every detail (the v4, its files under /d/v4/, now opening on the brief). The v3 (/v3),
     // the v2 (/v2) and /classic still answer by address, but no page links to them any more.
-    const PAGES = { '/dashboard': 'v5/index.html', '/data': 'v4/index.html', '/dados': 'v4/index.html', '/v3': 'index.html', '/v2': 'v2/index.html' };
+    const PAGES = { '/sugestoes': 'sug/index.html', '/dashboard': 'v5/index.html', '/data': 'v4/index.html', '/dados': 'v4/index.html', '/v3': 'index.html', '/v2': 'v2/index.html' };
     const asset = Object.hasOwn(PAGES, url.pathname) ? file(PAGES[url.pathname]) : url.pathname.startsWith('/d/') ? file(url.pathname.slice(3))
       : url.pathname.startsWith('/ui/') ? file(url.pathname.slice(1)) : null;
     if (asset) return serveAsset(request, asset, url);
