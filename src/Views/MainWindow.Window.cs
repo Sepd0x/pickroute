@@ -18,29 +18,31 @@ public partial class MainWindow
 {
     void Nav_Checked(object sender, RoutedEventArgs e)
     {
-        if (PageNet == null) return;
-        var map = new (RadioButton nav, FrameworkElement page, string title)[]
-        {
-            (NavNet, PageNet, "Connection"), (NavServers, PageServers, "Servers"), (NavRegions, PageRegions, "Regions"), (NavAccounts, PageAccounts, "Accounts"),
-            (NavConfigs, PageConfigs, "Configs"), (NavProfiles, PageProfiles, "Profiles"), (NavLog, PageLog, "Log"), (NavSettings, PageSettings, "Settings"),
-        };
-        foreach (var (nav, page, title) in map)
-        {
-            page.Visibility = nav.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-            if (nav.IsChecked == true) PageTitle.Text = Loc.T(title);
-            // Opening a part's page turns that part on, without a restart
-            if (nav.IsChecked == true && PartOfPage(title) is AppPart part) PartWanted(part, title + " opened");
-        }
+        if (_marking || PageNet == null || sender is not RadioButton b || !_navId.TryGetValue(b, out var id)) return;
+        ShowPage(id);
+    }
+
+    /// <summary>Opens a page of the sidebar by its id: its element shows, the others go, its buttons are checked (Pinned and its group).</summary>
+    void ShowPage(string id)
+    {
+        if (PageRegistry.Find(id) is not PageEntry entry) return;
+        _page = id;
+        MarkNav();
+        foreach (var p in PageRegistry.All)
+            if (PageOf(p.Id) is FrameworkElement el) el.Visibility = p.Id == id ? Visibility.Visible : Visibility.Collapsed;
+        PageTitle.Text = PageText(entry, entry.Name);
+        // Opening a part's page turns that part on, without a restart
+        if (PartOfPage(id) is AppPart part) PartWanted(part, id + " opened");
         if (IsVisible) Telemetry.Screen(TelemetryScreen());
-        if (NavAccounts.IsChecked == true && !_demo)
+        if (id == "Accounts" && !_demo)
         {
             var stale = _accounts.Where(a => a.Meta.Profile == null || Fmt.Stale(a.Meta.Profile.Checked, TimeSpan.FromHours(12))).ToList();
             if (stale.Count > 0) _ = RefreshAccounts(stale);
         }
-        if (NavLog.IsChecked == true) UpdateDiagInfo();
-        if (NavConfigs.IsChecked == true) ShowConfigs();
-        if (NavSettings.IsChecked == true) ShowLaunchOptions();
-        if (NavRegions.IsChecked == true) ShowRegionsPitch();
+        if (id == "Log") UpdateDiagInfo();
+        if (id == "Configs") ShowConfigs();
+        if (id == "Settings") ShowLaunchOptions();
+        if (id == "Regions") ShowRegionsPitch();
     }
 
     void LogCopy_Click(object sender, RoutedEventArgs e)
@@ -264,11 +266,12 @@ public partial class MainWindow
     /// <paramref name="update"/>: the height the Update button takes over the version while it shows (at 574 it
     /// pushed Profiles under Log again).
     /// </summary>
-    public static (double Row, double Gap) NavFit(double side, double update = 0)
+    public static (double Row, double Gap) NavFit(double side, double update = 0, int rows = 8)
     {
         var room = side - 74 - 25 - Math.Max(0, update);
-        if (room >= 8 * 66 + 24) return (66, 24);
-        return (Math.Clamp(Math.Floor((room - 8) / 8), 44, 66), 8);
+        rows = Math.Max(1, rows);
+        if (room >= rows * 66 + 24) return (66, 24);
+        return (Math.Clamp(Math.Floor((room - 8) / rows), 44, 66), 8);
     }
 
     /// <summary>The Update button's height with its 8 px under it, 0 while it is hidden (its RowPrimary minimum before it is measured).</summary>
@@ -284,8 +287,8 @@ public partial class MainWindow
     void FitSideNav()
     {
         if (SideBar.ActualHeight <= 0) return;
-        var (row, gap) = NavFit(SideBar.ActualHeight, UpdateBtnRoom());
-        foreach (var nav in new[] { NavNet, NavServers, NavRegions, NavAccounts, NavConfigs, NavProfiles, NavLog, NavSettings }) nav.Height = row;
+        var (row, gap) = NavFit(SideBar.ActualHeight, UpdateBtnRoom(), _navId.Count);
+        foreach (var nav in _navId.Keys) nav.Height = row;
         SideNavTop.Margin = new Thickness(0, gap, 0, 0);
         var (tile, nameGap) = NavTileFit(row);
         SideBar.Resources["NavTile"] = new Thickness(8, tile, 8, tile);

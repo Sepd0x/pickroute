@@ -142,17 +142,13 @@ public partial class MainWindow
     /// <summary>The window follows the parts: the sidebar, a page that went off, the bars and the Settings > Pages switches.</summary>
     void ApplyPartsUi()
     {
-        if (_s == null || NavNet == null) return;
+        if (_s == null || SideNavTop == null) return;
         var p = _s.Parts;
-        var navs = new (System.Windows.Controls.RadioButton Nav, string Page)[]
-            { (NavNet, "Connection"), (NavServers, "Servers"), (NavAccounts, "Accounts"), (NavConfigs, "Configs"), (NavProfiles, "Profiles") };
-        var lost = false;
-        foreach (var (nav, page) in navs)
-        {
-            nav.Visibility = Shown(NavShown(p, page));
-            if (!NavShown(p, page) && nav.IsChecked == true) lost = true;
-        }
-        if (lost) NavRegions.IsChecked = true;   // the page on screen went off: Regions, which is always there
+        // The sidebar is drawn again from the registry with the parts that are on (PageOn); a page on screen that went off
+        // goes to Regions, which is always there
+        var before = _page;
+        BuildNav();
+        if (_page != before) ShowPage(_page);
         SideStatusChip.Visibility = StatusLine.Visibility = Shown(PhoneBarsShown(p));
         PartPhoneBox.IsChecked = p.Phone;
         PartAccountsBox.IsChecked = p.Accounts;

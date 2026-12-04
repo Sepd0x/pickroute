@@ -194,10 +194,10 @@ there.
   halves on a 1 px `LineStrong`: a lightning mark in `Muted`, the main command SemiBold in `Text` (Next account, then the
   account it logs in to in `Accent`; Change IP & rejoin with fewer than 2 accounts), then a 26 px arrow that opens the
   Quick actions menu) and the window buttons (`Chrome`).
-- The Quick actions menu: `Surface2`, 1 px `LineStrong`, rounded 8, 340 wide, under the pill. A small `Faint` title in
-  capitals, then one row per command (Next account, Change IP & rejoin, Change IP; rounded 6, `Surface3` under the mouse):
-  a 14 px icon in `Muted`, the name in 13 px `Text` over its line of steps in 11 px `Faint` (" › " between steps), and
-  the key in a mono box with a 1 px `LineStrong` outline on the right ("no key" when it has none). A step left out is
+- The Quick actions menu: `Surface`, 1 px `LineStrong`, rounded 10, 420 wide, under the pill. A 10.5 px `Faint` title in
+  capitals, then one row per command (Next account, Change IP & rejoin, Change IP; rounded 8, `Lift` under the mouse):
+  a 15 px icon in `Muted`, the name in 13 px `Text` over its line of steps in 12 px `Faint` (" › " between steps), and
+  the key in an 11.5 px mono box with a 1 px `LineStrong` outline on the right ("no key" when it has none). A step left out is
   struck through, and why follows in `Warn` ("new IP off: iPhone"); a command that can't run has its name in `Faint` and
   the line says what it needs in `Warn` ("Needs Phone setup · a click opens it"). Under a hairline: Steps of Next
   account… and Keys: Settings > Hotkeys and sounds (`LinkBtn`).

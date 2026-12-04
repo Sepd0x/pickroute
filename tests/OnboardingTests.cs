@@ -109,8 +109,10 @@ static class OnboardingTests
             !MainWindow.TourDue(true, false, false) && !MainWindow.TourDue(false, true, false) && !MainWindow.TourDue(false, false, true), "");
         check("Onboarding visita: 4 a 6 paragens", Texts.Tour.Length is >= 4 and <= 6, Texts.Tour.Length.ToString());
         var xaml = Src("MainWindow.xaml");
-        check("Onboarding visita: cada paragem aponta para um controlo real da janela", Texts.Tour.All(s => xaml.Contains($"x:Name=\"{s.Target}\"")),
-            string.Join(",", Texts.Tour.Where(s => !xaml.Contains($"x:Name=\"{s.Target}\"")).Select(s => s.Target)));
+        // um controlo do XAML, ou uma página da barra lateral (o registo dá-lhe o nome que o FindName encontra)
+        bool Real(string id) => xaml.Contains($"x:Name=\"{id}\"") || SRT.Core.PageRegistry.All.Any(p => p.AutomationId == id);
+        check("Onboarding visita: cada paragem aponta para um controlo real da janela", Texts.Tour.All(s => Real(s.Target)),
+            string.Join(",", Texts.Tour.Where(s => !Real(s.Target)).Select(s => s.Target)));
         check("Onboarding visita: acaba no Phone setup", Texts.Tour.Last().Target == "PhoneGroup", "");
         check("Onboarding visita: as contas ao fechar", MainWindow.TourCounts(MainWindow.TourEnd.Skip, 1).SequenceEqual(new[] { "tour_skip_2" })
             && MainWindow.TourCounts(MainWindow.TourEnd.Later, 4).SequenceEqual(new[] { "tour_done" })

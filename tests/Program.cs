@@ -858,6 +858,8 @@ Dotnet10Tests.Run(Check);
 NomesFixosTests.Run(Check);
 // Quick actions: a pílula de cima com o menu dos três, a linha dos passos e o passo de fora riscado (QuickActionsTests.cs)
 QuickActionsTests.Run(Check);
+// O registo das páginas: a barra lateral lê dele, nada fixo no XAML (PageRegistryTests.cs)
+PageRegistryTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;
