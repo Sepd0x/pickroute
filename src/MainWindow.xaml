@@ -2045,7 +2045,7 @@
                                                     <TextBlock x:Name="city" Grid.Column="3" Text="{Binding City}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}"/>
                                                     <TextBlock Grid.Column="4" Text="{Binding Country}" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" local:Look.TrimTip="True"/>
                                                     <!-- the ping as a bar on the 0 to 200 ms scale, the tick at Ping under -->
-                                                    <Grid Grid.Column="5" Width="104" Height="10" VerticalAlignment="Center">
+                                                    <Grid x:Name="bar" Grid.Column="5" Width="104" Height="10" VerticalAlignment="Center">
                                                         <Grid.Style>
                                                             <Style TargetType="Grid">
                                                                 <Style.Triggers>
@@ -2074,7 +2074,7 @@
                                                                 Margin="{Binding Value, ElementName=RegionsMaxPing, Converter={StaticResource RegionBarLength}}"/>
                                                     </Grid>
                                                     <!-- After Test the connection, the word (good, fair, weak, no answer), the jitter and the loss in place of the bar -->
-                                                    <TextBlock Grid.Column="5" VerticalAlignment="Center" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding QualityTip}">
+                                                    <TextBlock x:Name="qual" Grid.Column="5" VerticalAlignment="Center" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding QualityTip}">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
                                                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -2102,7 +2102,7 @@
                                                     <!-- beta.10: the same words on 30 rows were noise; it shows on the row under the pointer (or with the keyboard on it) -->
                                                     <Button Grid.Column="5" Style="{StaticResource RegionOnlyLink}" HorizontalAlignment="Right" Click="RegionOnly_Click" Content="Only this region"
                                                             ToolTip="Turns every other region off. Queues can get long, mostly outside peak hours."/>
-                                                    <TextBlock Grid.Column="6" Text="{Binding PingText}" FontFamily="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center" TextAlignment="Right" Margin="0,0,8,0">
+                                                    <TextBlock x:Name="ping" Grid.Column="6" Text="{Binding PingText}" FontFamily="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center" TextAlignment="Right" Margin="0,0,8,0">
                                                         <TextBlock.Foreground>
                                                             <MultiBinding Converter="{StaticResource RegionPingBrush}">
                                                                 <Binding Path="PingMs"/>
@@ -2118,6 +2118,29 @@
                                                         <Setter TargetName="city" Property="Foreground" Value="{StaticResource Text}"/>
                                                         <Setter TargetName="city" Property="FontWeight" Value="SemiBold"/>
                                                     </DataTrigger>
+                                                    <!-- no answer: the words take the bar's room too (cut in the ping's 56 px, longer in other languages) -->
+                                                    <DataTrigger Binding="{Binding NoPing}" Value="True">
+                                                        <Setter TargetName="ping" Property="Grid.Column" Value="5"/>
+                                                        <Setter TargetName="ping" Property="Grid.ColumnSpan" Value="2"/>
+                                                        <Setter TargetName="ping" Property="FontFamily" Value="{StaticResource UiFont}"/>
+                                                        <Setter TargetName="bar" Property="Visibility" Value="Hidden"/>
+                                                        <Setter TargetName="qual" Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                    <!-- and under the pointer it makes room for Only this region -->
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding NoPing}" Value="True"/>
+                                                            <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"/>
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter TargetName="ping" Property="Visibility" Value="Hidden"/>
+                                                    </MultiDataTrigger>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding NoPing}" Value="True"/>
+                                                            <Condition Binding="{Binding Hot}" Value="True"/>
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter TargetName="ping" Property="Visibility" Value="Hidden"/>
+                                                    </MultiDataTrigger>
                                                 </DataTemplate.Triggers>
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>

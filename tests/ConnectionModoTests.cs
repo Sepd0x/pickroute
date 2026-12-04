@@ -74,6 +74,12 @@ static class ConnectionModoTests
         var blocked = Src("Views", "MainWindow.Blocked.cs");
         check("Bloqueado: vem da linha de ligação do console.log e, bloqueado, não diz 'You joined'",
             kick.Contains("if (!NoteBlocked(_consoleServer)) OfferAddJoined(_consoleServer);"), "");
+        // Regions: "no answer" was cut in the ping's 56 px (and is longer in pt-BR, es, ru); it takes the bar's room too
+        check("Regions: 'no answer' ocupa também o sítio da barra, a barra e a palavra do teste saem, e por baixo do rato dá lugar ao Only this region",
+            new RegionItem { PingMs = -1 }.NoPing && !new RegionItem { PingMs = 24 }.NoPing && !new RegionItem { PingMs = -2 }.NoPing
+            && Regex.IsMatch(xaml, "<DataTrigger Binding=\"\\{Binding NoPing\\}\" Value=\"True\">\\s*<Setter TargetName=\"ping\" Property=\"Grid.Column\" Value=\"5\"/>\\s*<Setter TargetName=\"ping\" Property=\"Grid.ColumnSpan\" Value=\"2\"/>")
+            && xaml.Contains("<Setter TargetName=\"bar\" Property=\"Visibility\" Value=\"Hidden\"/>") && xaml.Contains("<Setter TargetName=\"qual\" Property=\"Visibility\" Value=\"Collapsed\"/>")
+            && Regex.Matches(xaml, "<Condition Binding=\"\\{Binding NoPing\\}\" Value=\"True\"/>").Count == 2, "");
         check("Bloqueado: nada se junta sozinho; depois do Add diz que a rota está pronta",
             Regex.Matches(blocked, "AddFromText\\(").Count == 1 && Regex.IsMatch(blocked, "void BlockedAdd_Click[\\s\\S]*?await AddFromText\\(server\\);")
             && blocked.Contains("Loc.T(\"The route is ready: join it again in CS2.\")"), "");

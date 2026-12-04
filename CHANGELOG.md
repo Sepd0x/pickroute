@@ -35,6 +35,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Website: the 3D scene now fits the device. Everyone starts with the full scene; a phone or PC that can't keep up with it in the first seconds gets a lighter one (the same scene with fewer pixels), and one that can't keep up with that either gets the still picture instead, as browsers without 3D already did. A browser with no graphics card for 3D gets the still picture from the start. With reduced motion nothing changes.
 
 ### Fixed
+- Regions: "no answer" in a region's ping is no longer cut short. It takes the room of the bar too, which is empty anyway, so it fits in every language.
 - Spanish: the Network group in the sidebar no longer reads "Rojo". A word the app had already translated was translated a second time when it was also another English word.
 - Switching Steam accounts no longer closes the Steam and CS2 of another Windows user signed in on the same PC (fast user switching). The app only sees, waits for and closes the ones in your own Windows session.
 - Turn protection off removes the app's routes again after Windows set its clock in the same session (a PC that also runs Linux, or a weak clock battery). The app forgot which routes were its own when the clock moved more than 2 minutes, and the PC kept going through the phone until a restart.
