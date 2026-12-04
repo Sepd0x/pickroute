@@ -134,6 +134,8 @@ if (args is ["--idle-conquistas"]) { await IdleConquistasTests.Run(Check, Env); 
 ContasConfigsTests.Run(Check);
 // "--miras": só os dos códigos de partilha da mira, da biblioteca e de pôr uma mira em contas (CrosshairsTests.cs)
 if (args is ["--miras"]) { CrosshairsTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--modulos": só os das páginas dos módulos e das peças comuns (PaginasModulosTests.cs)
+if (args is ["--modulos"]) { PaginasModulosTests.Run(Check); return fails == 0 ? 0 : 1; }
 CrosshairsTests.Run(Check);
 // "--extras": só os dos drops semanais, cópia e restauro, Discord e centro de avisos (FuncoesNovasTests.cs)
 if (args is ["--extras"]) { FuncoesNovasTests.Run(Check); return fails == 0 ? 0 : 1; }
@@ -881,6 +883,8 @@ BarraLateralTests.Run(Check);
 ProcuraTests.Run(Check);
 // Page settings abre só as definições da página; Regions não tem (DefinicoesDaPaginaTests.cs)
 DefinicoesDaPaginaTests.Run(Check);
+// As páginas dos módulos (Crosshairs) e as peças comuns: zona, erro, vazio, pergunta no ecrã (PaginasModulosTests.cs)
+PaginasModulosTests.Run(Check);
 // O resto da revisão crítica para a 1.2 (CriticoRestoTests.cs)
 await CriticoRestoTests.Run(Check);
 // A Firewall do Guard por comportamento: broker que grava, Firewall em memória, placas de mentira (GuardFirewallTests.cs)

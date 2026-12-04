@@ -2853,6 +2853,8 @@
                                                             <ContextMenu>
                                                                 <MenuItem Header="Copy config from this account…" Tag="&#xE8C8;" Click="CfgRowCopy_Click"/>
                                                                 <MenuItem Header="Compare with another account" Tag="&#xE8B9;" Click="CfgRowCompare_Click"/>
+                                                                <MenuItem Header="Save crosshair to library" Tag="&#xE710;" Click="CfgRowSaveXh_Click"/>
+                                                                <MenuItem Header="Copy crosshair code" Tag="&#xE8C8;" Click="CfgRowCopyXh_Click"/>
                                                             </ContextMenu>
                                                         </Button.ContextMenu>
                                                         <StackPanel Orientation="Horizontal">
@@ -3707,6 +3709,412 @@
                                 </Grid>
                             </StackPanel>
                         </ScrollViewer>
+                    </Grid>
+
+                    <!-- ======================================== Page: Crosshairs (MainWindow.Crosshairs.cs) -->
+                    <!-- Crosshairs: the crosshairs saved by name (Core/Steam/CrosshairLibrary.cs), put on accounts in one go. The line under
+                         the title says how many, the accounts and whether CS2 is open; Add crosshair opens the paste box under it; the bar
+                         has the search, From an account… and ⋯ (Import a list…, Export the list…); a row is the crosshair drawn at 36 px,
+                         its name, its line in mono, its code cut, Copy and ⋯. A click on a row opens Apply to accounts from the right,
+                         over the page dimmed, as Configs' Copy config…; empty, the three ways in, centred -->
+                    <Grid x:Name="PageCrosshairs" Grid.Row="1" Visibility="Collapsed" local:Look.Round="True">
+                        <Grid.Resources>
+                            <!-- The page's colours that the theme has no brush for: the crosshair's box and the dim under Apply to accounts -->
+                            <SolidColorBrush x:Key="XhBoxBg" Color="#0E0E10"/>
+                            <SolidColorBrush x:Key="XhDimBrush" Color="#80000000"/>
+                            <!-- The crosshair's box: 36 px in the list, 22 in the panel's rows; rounded 6, XhBoxBg with LineStrong round it -->
+                            <Style x:Key="XhBox" TargetType="Border">
+                                <Setter Property="CornerRadius" Value="6"/>
+                                <Setter Property="Background" Value="{StaticResource XhBoxBg}"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource LineStrong}"/>
+                                <Setter Property="BorderThickness" Value="1"/>
+                            </Style>
+                            <Style x:Key="XhColHead" TargetType="TextBlock">
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                            </Style>
+                            <!-- A group's title in Apply to accounts: 12 px Faint, its count in mono 6 px after it -->
+                            <Style x:Key="XhGroupHead" TargetType="TextBlock">
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                            </Style>
+                            <!-- Copy, More (…) and Close (×): a 28 px square rounded 6, the white at 6 % under the pointer -->
+                            <Style x:Key="XhSq" TargetType="Button">
+                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Setter Property="Width" Value="28"/>
+                                <Setter Property="Height" Value="28"/>
+                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="b" Background="Transparent" CornerRadius="6">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="b" Property="Background" Value="{StaticResource InfoSoft}"/>
+                                                    <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                            <!-- A row of the list: 54 px, 8 px in, LineSoft under it; under the pointer or picked Lift, rounded 8, no line -->
+                            <Style x:Key="XhRowBox" TargetType="Border">
+                                <Setter Property="Height" Value="54"/>
+                                <Setter Property="Padding" Value="8,0"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource LineSoft}"/>
+                                <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource Lift}"/>
+                                        <Setter Property="BorderBrush" Value="Transparent"/>
+                                        <Setter Property="CornerRadius" Value="8"/>
+                                    </Trigger>
+                                    <DataTrigger Binding="{Binding Selected}" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource Lift}"/>
+                                        <Setter Property="BorderBrush" Value="Transparent"/>
+                                        <Setter Property="CornerRadius" Value="8"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                            <!-- An account in Apply to accounts: 36 px, LineSoft under it -->
+                            <Style x:Key="XhAccBox" TargetType="Border">
+                                <Setter Property="Height" Value="36"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource LineSoft}"/>
+                                <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                            </Style>
+                            <!-- An account that the crosshair doesn't change: no tick, its name in Muted -->
+                            <DataTemplate x:Key="XhAccPlain">
+                                <Border Style="{StaticResource XhAccBox}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="30"/>
+                                            <ColumnDefinition Width="22"/>
+                                            <ColumnDefinition Width="14"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid Grid.Column="1" Width="22" Height="22" VerticalAlignment="Center">
+                                            <Border Style="{StaticResource XhBox}" CornerRadius="4"/>
+                                            <Image Source="{Binding Image}" Width="22" Height="22" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                        </Grid>
+                                        <TextBlock Grid.Column="3" Text="{Binding Name}" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="4" Text="{Binding Note}" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </Grid.Resources>
+                        <ScrollViewer x:Name="XhScroll" Padding="24,16,24,18" VerticalScrollBarVisibility="Auto">
+                            <StackPanel TextElement.FontSize="13">
+                                <!-- The title, Page settings, and Add crosshair on the right (the page's one filled button; not while it is empty) -->
+                                <Grid MinHeight="32">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Crosshairs" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
+                                        <Button Style="{StaticResource PageSettingsLink}" Tag="crosshairs" Content="Page settings" Click="PageSettingsLink_Click"
+                                                ToolTip="CS2's launch options and the programs that open with CS2"/>
+                                    </StackPanel>
+                                    <Button x:Name="XhAddBtn" Grid.Column="1" Style="{StaticResource PrimaryFill}" Margin="0" Click="XhAdd_Click" VerticalAlignment="Center"
+                                            ToolTip="Paste a crosshair code, or the whole message with it" AutomationProperties.Name="Add crosshair">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE710;" FontFamily="{StaticResource Icons}" FontSize="11" VerticalAlignment="Center" Margin="0,1,6,0"/>
+                                            <TextBlock Text="Add crosshair" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <!-- "6 saved · 6 accounts · CS2 closed" (MainWindow.Crosshairs.cs fills it; CS2 open in Warn) -->
+                                <TextBlock x:Name="XhSummary" Margin="0,4,0,0" FontSize="12.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+
+                                <!-- Add crosshair: the code (or the whole message) in a box under the title. A good code is drawn at once; an old
+                                     one says it was turned into a CS2 one; a code cut short or not a crosshair says why in red under the field -->
+                                <Border x:Name="XhPasteBox" Margin="0,16,0,0" Padding="14,12" Background="{StaticResource Field}" BorderBrush="{StaticResource LineStrong}"
+                                        BorderThickness="1" CornerRadius="8" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Grid Width="420">
+                                                <TextBox x:Name="XhPasteText" Style="{StaticResource FieldBox}" Background="{StaticResource Bg}" FontSize="13"
+                                                         Tag="Paste a crosshair code, or the whole message with it" TextChanged="XhPaste_Changed" KeyDown="XhPaste_KeyDown"/>
+                                                <Border x:Name="XhPasteEdge" BorderBrush="{StaticResource BadDim}" BorderThickness="1" CornerRadius="6" IsHitTestVisible="False" Visibility="Collapsed"/>
+                                            </Grid>
+                                            <Button x:Name="XhPasteSave" Style="{StaticResource Pill}" Content="Save" Margin="8,0,0,0" IsEnabled="False" Click="XhPasteSave_Click"
+                                                    ToolTip="Saves it in the list"/>
+                                            <Button Style="{StaticResource LinkBtn}" Content="Cancel" Margin="4,0,0,0" Click="XhPasteCancel_Click"/>
+                                        </StackPanel>
+                                        <DockPanel x:Name="XhPasteErr" Margin="0,9,0,0" Visibility="Collapsed">
+                                            <local:StatusMark DockPanel.Dock="Left" Brush="{StaticResource Bad}" Margin="0,0,8,0"/>
+                                            <TextBlock x:Name="XhPasteErrText" FontSize="12.5" Foreground="{StaticResource Bad}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                        <DockPanel x:Name="XhPasteOk" Margin="0,9,0,0" Visibility="Collapsed">
+                                            <Grid DockPanel.Dock="Left" Width="22" Height="22" Margin="0,0,10,0">
+                                                <Border Style="{StaticResource XhBox}" CornerRadius="4"/>
+                                                <Image x:Name="XhPasteImg" Width="22" Height="22" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                            </Grid>
+                                            <TextBlock x:Name="XhPasteNote" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center" Margin="10,0,0,0"
+                                                       Text="Old CSGO code: turned into a CS2 one."/>
+                                            <TextBlock x:Name="XhPasteSum" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- The bar: the search (200 px), From an account… and ⋯ -->
+                                <StackPanel x:Name="XhBar" Orientation="Horizontal" Margin="0,18,0,0">
+                                    <Grid Width="200">
+                                        <TextBox x:Name="XhSearch" Style="{StaticResource FieldBox}" Padding="26,0,8,0" Tag="Search crosshairs" TextChanged="XhSearch_Changed"
+                                                 ToolTip="Name, its line or its code"/>
+                                        <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" Margin="10,0,0,0"
+                                                   HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                    </Grid>
+                                    <Button x:Name="XhFromBtn" Style="{StaticResource Pill}" Content="From an account…" Margin="8,0,0,0" Click="XhFrom_Click"
+                                            ToolTip="Saves the crosshair an account uses now"/>
+                                    <Button x:Name="XhMoreBtn" Style="{StaticResource Pill}" Width="28" Padding="0" Margin="8,0,0,0" Click="XhListMore_Click" ToolTip="More"
+                                            AutomationProperties.Name="More">
+                                        <Button.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="Import a list…" Tag="&#xE8B5;" Click="XhImport_Click"/>
+                                                <MenuItem Header="Export the list…" Tag="&#xEDE1;" Click="XhExport_Click"/>
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                        <TextBlock Text="&#xE712;" FontFamily="{StaticResource Icons}" FontSize="13"/>
+                                    </Button>
+                                </StackPanel>
+
+                                <!-- The columns: crosshair 50 | name and its line | code 220 | copy 36 | more 30 -->
+                                <Border x:Name="XhHead" Height="26" Margin="0,14,0,0" Padding="8,0" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="50"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="220"/>
+                                            <ColumnDefinition Width="36"/>
+                                            <ColumnDefinition Width="30"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="1" Text="Crosshair" Style="{StaticResource XhColHead}"/>
+                                        <TextBlock Grid.Column="2" Text="Code" Style="{StaticResource XhColHead}"/>
+                                    </Grid>
+                                </Border>
+                                <ItemsControl x:Name="XhList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource XhRowBox}" MouseLeftButtonUp="XhRow_Click" ToolTip="Apply to accounts">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="50"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="220"/>
+                                                        <ColumnDefinition Width="36"/>
+                                                        <ColumnDefinition Width="30"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                        <Border Style="{StaticResource XhBox}"/>
+                                                        <Image Source="{Binding Image}" Width="36" Height="36" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                                    </Grid>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Summary}" Margin="0,2,0,0" FontFamily="{StaticResource Mono}" FontSize="12.5" Foreground="{StaticResource Muted}"
+                                                                   TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="2" Text="{Binding Code}" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Muted}"
+                                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" ToolTip="{Binding Code}"/>
+                                                    <Button Grid.Column="3" Style="{StaticResource XhSq}" Click="XhRowCopy_Click" ToolTip="Copy code" AutomationProperties.Name="Copy code"
+                                                            HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                        <TextBlock Text="&#xE8C8;" FontFamily="{StaticResource Icons}" FontSize="13"/>
+                                                    </Button>
+                                                    <Button Grid.Column="4" Style="{StaticResource XhSq}" Click="XhRowMore_Click" ToolTip="More" AutomationProperties.Name="More"
+                                                            Foreground="{StaticResource Faint}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                        <Button.ContextMenu>
+                                                            <ContextMenu>
+                                                                <MenuItem Header="Apply to accounts…" Tag="&#xE77B;" Click="XhRowApply_Click"/>
+                                                                <MenuItem Header="Rename…" Tag="&#xE8AC;" Click="XhRowRename_Click"/>
+                                                                <MenuItem Header="Copy code" Tag="&#xE8C8;" Click="XhRowCopy_Click"/>
+                                                                <MenuItem Header="Copy console commands" Tag="&#xE756;" Click="XhRowConsole_Click"/>
+                                                                <Separator/>
+                                                                <MenuItem Header="Remove" Tag="&#xE74D;" Click="XhRowRemove_Click"/>
+                                                            </ContextMenu>
+                                                        </Button.ContextMenu>
+                                                        <TextBlock Text="&#xE712;" FontFamily="{StaticResource Icons}" FontSize="14"/>
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="XhNoMatch" Text="No crosshair matches the search." FontSize="12" Foreground="{StaticResource Faint}" Margin="8,14,0,0" Visibility="Collapsed"/>
+
+                                <!-- CS2 open: Apply to accounts waits for it (Cs2ConfigStore queues each account until CS2 closes) -->
+                                <DockPanel x:Name="XhCs2Note" Margin="0,14,0,0" Visibility="Collapsed">
+                                    <local:StatusMark DockPanel.Dock="Left" Brush="{StaticResource Warn}" VerticalAlignment="Top" Margin="0,6,10,0"/>
+                                    <StackPanel>
+                                        <TextBlock Text="CS2 is open" FontFamily="{StaticResource DisplayFont}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Warn}"/>
+                                        <TextBlock Text="Apply to accounts waits until CS2 closes, then applies by itself." Margin="0,3,0,0" FontSize="12.5" Foreground="{StaticResource Muted}"
+                                                   TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <!-- Empty: one sentence and the three ways in (EmptyCentre, EmptyOpts) -->
+                                <StackPanel x:Name="XhEmpty" Style="{StaticResource EmptyCentre}" Width="520" Visibility="Collapsed">
+                                    <TextBlock Text="No crosshairs yet." Style="{StaticResource EmptyTitle}"/>
+                                    <TextBlock Text="Save the ones you use and put them on any account in one go." Style="{StaticResource EmptyText}"/>
+                                    <Border Style="{StaticResource EmptyOpts}" Margin="0,6,0,0">
+                                        <StackPanel>
+                                            <Border Style="{StaticResource EmptyOpt}">
+                                                <StackPanel>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="150"/>
+                                                            <ColumnDefinition Width="14"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="Paste a code" Foreground="{StaticResource Text}" VerticalAlignment="Center"/>
+                                                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                                            <Grid Width="220">
+                                                                <TextBox x:Name="XhEmptyPaste" Style="{StaticResource FieldBox}" FontSize="13" Tag="CSGO-xxxxx-xxxxx-…" KeyDown="XhEmptyPaste_KeyDown"
+                                                                         TextChanged="XhEmptyPaste_Changed" ToolTip="A crosshair code, or the whole message with it"/>
+                                                                <Border x:Name="XhEmptyEdge" BorderBrush="{StaticResource BadDim}" BorderThickness="1" CornerRadius="6" IsHitTestVisible="False" Visibility="Collapsed"/>
+                                                            </Grid>
+                                                            <Button Style="{StaticResource PrimaryFill}" Content="Add" Margin="8,0,0,0" Click="XhEmptyAdd_Click"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                    <DockPanel x:Name="XhEmptyErr" Margin="164,8,0,0" Visibility="Collapsed">
+                                                        <local:StatusMark DockPanel.Dock="Left" Brush="{StaticResource Bad}" Margin="0,0,8,0"/>
+                                                        <TextBlock x:Name="XhEmptyErrText" Foreground="{StaticResource Bad}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                                    </DockPanel>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Style="{StaticResource EmptyOpt}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="150"/>
+                                                        <ColumnDefinition Width="14"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Button Style="{StaticResource Pill}" Content="From an account…" HorizontalAlignment="Left" Click="XhFrom_Click"/>
+                                                    <TextBlock Grid.Column="2" Text="Saves the crosshair an account uses now." VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                </Grid>
+                                            </Border>
+                                            <Border Style="{StaticResource EmptyOpt}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="150"/>
+                                                        <ColumnDefinition Width="14"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Button Style="{StaticResource Pill}" Content="Import a list…" HorizontalAlignment="Left" Click="XhImport_Click"/>
+                                                    <TextBlock Grid.Column="2" Text="A list exported from Pickroute on another PC." VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                </Grid>
+                                            </Border>
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock Text="Old CSGO codes are turned into CS2 ones." FontSize="12" Foreground="{StaticResource Faint}" TextAlignment="Center" Margin="0,12,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- Apply to accounts: the page dimmed under it, a click there closes it -->
+                        <Border x:Name="XhDim" Background="{StaticResource XhDimBrush}" Visibility="Collapsed" MouseLeftButtonDown="XhDim_MouseDown"/>
+                        <!-- The accounts in three groups: Can change (ticked), Already has it, Needs one CS2 launch (no CS2 settings file yet);
+                             at the foot how many change, the backup and Undo last sync, and Apply to N accounts, the panel's one filled button -->
+                        <Grid x:Name="XhApplyPanel" Width="440" HorizontalAlignment="Right" Visibility="Collapsed" TextElement.FontSize="13">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Border Grid.RowSpan="3" Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1,0,0,0">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="48" ShadowDepth="24" Direction="180" Opacity="0.45" Color="Black"/>
+                                </Border.Effect>
+                            </Border>
+                            <StackPanel Margin="22,18,22,0">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource XhSq}" Margin="0,-4,-8,-4" Click="XhPanelClose_Click" ToolTip="Close" AutomationProperties.Name="Close">
+                                        <TextBlock Text="&#xE8BB;" FontFamily="{StaticResource Icons}" FontSize="11"/>
+                                    </Button>
+                                    <TextBlock Text="Apply to accounts" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,14,0,0">
+                                    <Grid DockPanel.Dock="Left" Width="36" Height="36" Margin="0,0,12,0">
+                                        <Border Style="{StaticResource XhBox}"/>
+                                        <Image x:Name="XhApplyImg" Width="36" Height="36" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                    </Grid>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="XhApplyName" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="XhApplySum" Margin="0,2,0,0" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </StackPanel>
+                            <ScrollViewer Grid.Row="1" Padding="22,0" VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <StackPanel x:Name="XhCanGroup">
+                                        <DockPanel Margin="0,16,0,4" MinHeight="17">
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Content="None" Height="24" MinHeight="24" FontSize="12.5" Margin="0,-4,-8,-4"
+                                                    Click="XhNone_Click" ToolTip="Unticks every account"/>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Content="All" Height="24" MinHeight="24" FontSize="12.5" Margin="0,-4,0,-4" Click="XhAll_Click"
+                                                    ToolTip="Ticks every account that can change"/>
+                                            <TextBlock Text="Can change" Style="{StaticResource XhGroupHead}"/>
+                                            <TextBlock x:Name="XhCanCount" Style="{StaticResource XhGroupHead}" FontFamily="{StaticResource Mono}" Margin="6,0,0,0"/>
+                                        </DockPanel>
+                                        <ItemsControl x:Name="XhCanList">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Style="{StaticResource XhAccBox}">
+                                                        <CheckBox Style="{StaticResource Check}" IsChecked="{Binding Tick}" FontSize="13" Click="XhTick_Click">
+                                                            <Grid Margin="8,0,0,0">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="22"/>
+                                                                    <ColumnDefinition Width="14"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <Grid Width="22" Height="22" VerticalAlignment="Center">
+                                                                    <Border Style="{StaticResource XhBox}" CornerRadius="4"/>
+                                                                    <Image Source="{Binding Image}" Width="22" Height="22" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                                                </Grid>
+                                                                <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock Grid.Column="3" Text="{Binding Note}" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                                            </Grid>
+                                                        </CheckBox>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                    <StackPanel x:Name="XhHasGroup">
+                                        <DockPanel Margin="0,16,0,4" MinHeight="17">
+                                            <TextBlock Text="Already has it" Style="{StaticResource XhGroupHead}"/>
+                                            <TextBlock x:Name="XhHasCount" Style="{StaticResource XhGroupHead}" FontFamily="{StaticResource Mono}" Margin="6,0,0,0"/>
+                                        </DockPanel>
+                                        <ItemsControl x:Name="XhHasList" ItemTemplate="{StaticResource XhAccPlain}"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="XhLaunchGroup">
+                                        <DockPanel Margin="0,16,0,4" MinHeight="17">
+                                            <TextBlock Text="Needs one CS2 launch" Style="{StaticResource XhGroupHead}"/>
+                                            <TextBlock x:Name="XhLaunchCount" Style="{StaticResource XhGroupHead}" FontFamily="{StaticResource Mono}" Margin="6,0,0,0"/>
+                                        </DockPanel>
+                                        <ItemsControl x:Name="XhLaunchList" ItemTemplate="{StaticResource XhAccPlain}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </ScrollViewer>
+                            <Border Grid.Row="2" Margin="22,14,22,18" Padding="0,14,0,0" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+                                <StackPanel>
+                                    <TextBlock x:Name="XhApplyFoot" FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,0,0,12" LineHeight="16.8"
+                                               LineStackingStrategy="BlockLineHeight"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="XhApplyBtn" Style="{StaticResource PrimaryFill}" Content="Apply" Margin="0" Click="XhApply_Click"/>
+                                        <Button Style="{StaticResource LinkBtn}" Content="Cancel" Margin="4,0,0,0" Click="XhPanelClose_Click"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
                     </Grid>
 
                     <!-- ======================================== Page: Log -->

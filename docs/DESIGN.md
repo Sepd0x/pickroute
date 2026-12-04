@@ -187,7 +187,7 @@ there.
   Profiles never goes under Log.
 - The pages come from `src/Core/PageRegistry.cs` (id, name, icon, group, order, the module that brings it), never from the
   XAML; a page that isn't on (its part or module off, or not made yet) isn't drawn. They show in groups: Network (Connection,
-  Servers, Regions), Steam (Accounts, Profiles), CS2 (Configs), Automation; Log and Settings at the foot (Modules joins them
+  Servers, Regions), Steam (Accounts, Profiles), CS2 (Configs, Crosshairs), Automation; Log and Settings at the foot (Modules joins them
   when it exists, with Suggestions as its tab). Pinned on top: Connection, Regions and Servers to start with; each one pins
   its own. A pinned page shows in Pinned and in its group, lit in both.
 - From 1336 px of window (in DIP, at the window's zoom: the page is never narrower than at 1240 with the tiles) the sidebar
@@ -304,10 +304,28 @@ there.
 - Fields are `FieldBox`, `FieldCombo` and `FieldPwd` (28 px, `Field`, rounded 6), ticks `Check` (a 14 px square) or
   `RoundCheck` (Regions), switches the Settings `Switch` (32 x 18), tabs `Tabs` (the game tabs on Regions), filters a capsule of
   radio buttons (the one picked in `Surface3`, SemiBold).
+- The module pages (Crosshairs, and Idle, Achievements and Network test after it) share four parts, styles in `Theme.xaml`, so
+  each page says the same thing the same way:
+  - **A zone is** one part of a page's list that does its own thing (Idle: Running now, Needs your OK, Library): its title
+    (`ZoneTitle`, 14 px Display SemiBold), how many in 11.5 px mono `Faint` 8 px after it (`ZoneCount`), its words on the right,
+    and a 1 px `Line` under it; 28 px, 20 px over it (`Zone`). Its rows follow it with no box.
+  - **An error on a page is** one block, the same on every page (`ErrorBlock`: `Field`, 1 px `BadLine`, the red at 35 %, rounded
+    8, 16,14 inside): a red `StatusMark`, the title in `Bad` (`ErrorTitle`, 14 px Display SemiBold) that says what went wrong,
+    one line in `Muted` (`ErrorText`) that says what it means for you, then the way out: the main button (`PrimaryFill`), a
+    word (`LinkBtn`) and Copy details on the right. A field that is wrong says it in a red line under itself instead (a mark and
+    the sentence in `Bad`, the field's edge `BadDim`), as Crosshairs' paste box does.
+  - **An empty page is** centred (`EmptyCentre`: at most 520 px, 110 px under the title's line): one sentence
+    (`EmptyTitle`, 16 px Display SemiBold), one line (`EmptyText`, 13 px `Muted`), the button that starts it and a second way
+    in; more ways in are a list under a `Line` (`EmptyOpts`), each a row with a `LineSoft` under it (`EmptyOpt`: its button or
+    name in a 150 px column, what it does in 12.5 px `Muted`). The line under the title says it too ("None saved yet").
+  - **A question asked on the page** (not a dialog) sits where the thing it asks about is: `Field`, 1 px `LineStrong`,
+    rounded 8, 12,10 inside (`Ask`); the question in `Text`, what it means in `Muted`, the buttons on the right. One that
+    can't be undone the same way (Achievements' Lock all) has the red at 50 % round it (`AskDanger`, `BadAskLine`) and its
+    button is the red one.
 
 ### Four page shapes
 
-1. **List** (Servers, Regions, Accounts, Configs, Log): the title, a bar, then the list down to the bottom. What you do
+1. **List** (Servers, Regions, Accounts, Configs, Crosshairs, Log): the title, a bar, then the list down to the bottom. What you do
    before the list sits on the title's line or in the bar (Add, Paste and Import on Servers; On login and Add on
    Accounts; the game tabs, Preset and the quick picks on Regions; the Sync line on Configs). The bar: search first, then
    filters, the count, view and order, then the actions on the whole list, the red one last. Regions has its dial on the
@@ -348,7 +366,7 @@ there.
   with its mark, cut with an ellipsis 8 px before Join; the ping in mono coloured against Regions > Ping under). A wider window
   puts its extra room between Route and Join, so the numbers stay next to their server; "—" (nothing yet) in
   Map, Players and Ping is the same mono dash.
-- **Searches:** 200 px on every page (Servers, Accounts, Configs, Log).
+- **Searches:** 200 px on every page (Servers, Accounts, Configs, Crosshairs, Log).
 - **Regions:** the title's line counts (8 allowed · best 24 ms · block on), the list's source and Refresh on its right;
   the bar with the game tabs, Preset (a pill that opens the presets; the preset's name in a 96 px slot, so the pills after
   it never move) and the pills Closest 3, Europe only and Allow all
@@ -371,7 +389,22 @@ there.
   What it copies, Sync now, Undo last sync); the bar with the search (from 8 accounts), the count, Compare and Copy
   config…; the table Account (up to 600, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Auto-sync (54 px rows, the crosshair in a 36 px box, … for more;
   a custom crosshair colour said as a word, the box draws it; with Sync off every Auto-sync switch draws off at 40 % and keeps
-  its value); Backups and snapshots folded under it (Backups, then Snapshots folded inside).
+  its value); Backups and snapshots folded under it (Backups, then Snapshots folded inside). An account's … also has Save
+  crosshair to library and Copy crosshair code.
+- **Crosshairs:** the title's line counts ("6 saved · 6 accounts · CS2 closed", CS2 open in `Warn`); Add crosshair on its
+  right, the page's one filled button, opens the paste box under it (`Field`, `LineStrong`, rounded 8: a 420 px field on `Bg`
+  that takes the code or the whole message with it, Save and Cancel; a good code is drawn at once with its line in mono, an
+  old CSGO code says it was turned into a CS2 one, a code cut short says so in a red line under the field). The bar: the
+  search (200 px, a 12 px magnifier in it), From an account… (the accounts with a crosshair, a click saves it under the
+  account's name) and … (Import a list…, Export the list…). The table: the crosshair drawn in a 36 px box (`#0E0E10`,
+  `LineStrong`, rounded 6), the name over its line in 12.5 px mono `Muted` (as Configs says a crosshair), the code in 12 px mono
+  cut with "...", Copy and … (Apply to accounts…, Rename…, Copy code, Copy console commands, then Remove under a line); 54 px
+  rows with `LineSoft` under them, the row under the pointer or picked in `Lift`, rounded 8. A click on a row opens Apply to
+  accounts as a 440 px panel from the right over the page dimmed at 50 %, like Configs' Copy config…: the crosshair, then the
+  accounts in three groups, Can change (ticked; All and None), Already has it and Needs one CS2 launch (no CS2 settings file
+  yet), each a 36 px row with its own crosshair at 22 px; at its foot "3 accounts will change." in `Text`, the backup and Undo
+  last sync, and Apply to N accounts. With CS2 open a `Warn` state under the list says Apply to accounts waits until CS2
+  closes. Empty: No crosshairs yet. with its three ways in (paste a code with Add, From an account…, Import a list…).
 - **Profiles:** 1 The look (the template and its fields, the picture, Privacy; Copy the look of an account…), 2 Accounts
   (Pick All, Signed in, None and the count on the step's line; two columns of accounts with Sign in), 3 Review and apply
   (Fields to change, Now, After and Status for the accounts picked, Use this template on new accounts, Apply; Restore
@@ -437,6 +470,7 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Regions | `PageRegions` | list | `24,16,24,0` | `RegionList` | | |
 | Accounts | `PageAccounts` | list | `24,16,24,0` | `AccountsPanel` | | |
 | Configs | `PageConfigs` | list | `24,16,24,18` | `CfgAccountsList` | Backups and snapshots, Snapshots | |
+| Crosshairs | `PageCrosshairs` | list | `24,16,24,18` | `XhList` | | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |
 | Log | `PageLog` | list | `24,16,24,18` | `LogList` | | |
 | Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, Privacy, Pages, App, Maintenance, Remove Pickroute | |
