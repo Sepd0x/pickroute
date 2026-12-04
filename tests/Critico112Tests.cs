@@ -37,6 +37,22 @@ static class Critico112Tests
         M1(check);
         M2(check);
         M3(check);
+        B6(check);
+    }
+
+    // B6: depois de um 429, do orçamento cheio ou do servidor em baixo, o relatório tentava outra vez a cada 5 min (o LastSent só anda
+    // quando um vai), e o Retry-After era ignorado.
+    static void B6(CheckFn check)
+    {
+        check("B6: depois de uma falha espera 30 min", Telemetry.Backoff(null) == TimeSpan.FromMinutes(30) && Telemetry.Backoff(TimeSpan.FromSeconds(60)) == TimeSpan.FromMinutes(30));
+        check("B6: ou o que o servidor pediu, se for mais (até um dia)", Telemetry.Backoff(TimeSpan.FromHours(2)) == TimeSpan.FromHours(2) && Telemetry.Backoff(TimeSpan.FromDays(5)) == TimeSpan.FromDays(1));
+        var now = new DateTime(2026, 12, 4, 12, 0, 0, DateTimeKind.Utc);
+        check("B6: dentro da espera não envia, depois dela sim", !Telemetry.PeriodicNow(true, now, now.AddMinutes(25)) && Telemetry.PeriodicNow(true, now, now.AddMinutes(-1))
+            && !Telemetry.PeriodicNow(false, now, DateTime.MinValue));
+        var t = Src("Core/Telemetry.cs");
+        check("B6: o tique de 5 min respeita a espera", Body(t, "static void OnTick()").Contains("PeriodicNow(Periodic(_st.LastSent, DateTime.UtcNow, PendingMinutes(), _st.Clicks.Count, _st.Counts.Count), DateTime.UtcNow, _retryAt)"));
+        check("B6: um relatório que não vai marca a espera (com o Retry-After lido da resposta)", Body(t, "static async Task Send()").Contains("_retryAt = ok ? DateTime.MinValue : DateTime.UtcNow + Backoff(_serverWait);")
+            && Body(t, "static async Task<bool> Post(").Contains("resp.Headers.RetryAfter"));
     }
 
     // M3: "--demo" na build pública saltava o mutex, o marcador e a limpeza do crash, e a janela (que não tem demo fora da build de

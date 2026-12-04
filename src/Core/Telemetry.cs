@@ -1431,6 +1431,9 @@ public static class Telemetry
         http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.Name);
         using var resp = await http.PostAsync(url, new StringContent(body, Encoding.UTF8, "application/json")).ConfigureAwait(false);
         if (resp.IsSuccessStatusCode) { SentOk(url); return true; }
+        // B6 (1.1.2): how long the server asked to wait (Retry-After: seconds or a date), for the report's next try
+        var ra = resp.Headers.RetryAfter;
+        _serverWait = ra?.Delta ?? (ra?.Date is DateTimeOffset at ? at - DateTimeOffset.UtcNow : null);
         if (!NotYet((int)resp.StatusCode)) NotSent(url, "the server answered " + (int)resp.StatusCode);
         return false;   // kept for the next try
     }
@@ -1496,15 +1499,34 @@ public static class Telemetry
     static async Task Send()
     {
         if (!_on || !Begin()) return;
+        var ok = false;
+        _serverWait = null;
         try
         {
             var s = Build();
             // beta.13: not back on the window's thread, so BeforeRestart can wait for it there
-            if (await Post(s.Body, TimeSpan.FromSeconds(8)).ConfigureAwait(false)) Sent(s);
+            if (ok = await Post(s.Body, TimeSpan.FromSeconds(8)).ConfigureAwait(false)) Sent(s);
         }
         catch (Exception ex) { NotSent(Url, Kind(ex)); }
-        finally { End(); }
+        finally
+        {
+            // B6 (1.1.2): a report that didn't go (429, the server's budget full, the server or the network down) waits 30 minutes, or what
+            // the server asked, before the periodic report tries again. It was every 5 minutes: LastSent only moves on a report that went
+            _retryAt = ok ? DateTime.MinValue : DateTime.UtcNow + Backoff(_serverWait);
+            End();
+        }
     }
+
+    static TimeSpan? _serverWait;
+    static DateTime _retryAt = DateTime.MinValue;
+
+    /// <summary>B6: the wait before the periodic report tries again after one that didn't go: 30 minutes, or longer when the server's
+    /// Retry-After says so (at most a day).</summary>
+    public static TimeSpan Backoff(TimeSpan? retryAfter) =>
+        retryAfter is TimeSpan t && t > Every ? (t > TimeSpan.FromDays(1) ? TimeSpan.FromDays(1) : t) : Every;
+
+    /// <summary>B6: the periodic report is due and not inside the wait after a failed one.</summary>
+    public static bool PeriodicNow(bool due, DateTime nowUtc, DateTime retryAtUtc) => due && nowUtc >= retryAtUtc;
 
     /// <summary>The minutes waiting to go: those saved and the ones since the last save.</summary>
     static double PendingMinutes() => _st.Minutes + (DateTime.UtcNow - _since).TotalMinutes;
@@ -1518,7 +1540,7 @@ public static class Telemetry
         {
             if (_st == null) return;
             MarkActive(_st, DateTime.UtcNow);
-            due = Periodic(_st.LastSent, DateTime.UtcNow, PendingMinutes(), _st.Clicks.Count, _st.Counts.Count);
+            due = PeriodicNow(Periodic(_st.LastSent, DateTime.UtcNow, PendingMinutes(), _st.Clicks.Count, _st.Counts.Count), DateTime.UtcNow, _retryAt);
         }
         if (due) _ = Send();
         if (++_ticks % 12 == 0) { if (!due) Save(); _ = SendEnv(late: true); }
