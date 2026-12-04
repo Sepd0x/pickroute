@@ -2555,5 +2555,10 @@
  "Your stats were deleted on the server, but the new stats ID couldn't be saved on this PC. Nothing is sent until it is; check that SRT_Dados can be written.": "Ваша статистика удалена на сервере, но новый ID статистики не удалось сохранить на этом ПК. Ничего не отправляется, пока он не сохранится; проверьте, что в SRT_Dados можно записывать.",
  "Couldn't open the data folder: {0}": "Не удалось открыть папку данных: {0}",
  "Couldn't open the browser ({0}). The link is copied: paste it into your browser.": "Не удалось открыть браузер ({0}). Ссылка скопирована: вставьте её в браузер.",
- "Couldn't open the browser ({0}) or copy the link. Open {1} by hand.": "Не удалось открыть браузер ({0}) или скопировать ссылку. Откройте {1} вручную."
+ "Couldn't open the browser ({0}) or copy the link. Open {1} by hand.": "Не удалось открыть браузер ({0}) или скопировать ссылку. Откройте {1} вручную.",
+ "Pickroute closed by itself last time": "В прошлый раз Pickroute закрылся сам",
+ "Send the report? It helps fix what went wrong. Below is everything it contains: your Windows user, accounts, Steam names and IPs are taken out. Nothing is sent unless you press Send.": "Отправить отчёт? Он поможет исправить ошибку. Ниже всё, что в нём есть: пользователь Windows, аккаунты, имена в Steam и IP-адреса убраны. Ничего не отправляется, пока вы не нажмёте «Отправить».",
+ "Send": "Отправить",
+ "Report sent. Thank you.": "Отчёт отправлен. Спасибо.",
+ "Couldn't send the report. It stays on this PC: Log > Save bug report includes it.": "Не удалось отправить отчёт. Он остаётся на этом ПК: его включает Журнал > Сохранить отчёт об ошибке."
 }

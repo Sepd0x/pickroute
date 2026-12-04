@@ -62,6 +62,8 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, a) =>
         {
             Crash.Write(a.ExceptionObject as Exception, "fatal");
+            // 1.1.2: the report the next start asks to send (type, message, the whole stack, the errors inside; cleaned)
+            if (!args.Contains(AppIds.Args.Demo)) CrashReport.Fatal(a.ExceptionObject as Exception);
             // Whole PC's DNS and IPv6 rules would leave the PC without names once the phone is gone (2 s at most; kill switch and CS2 lock stay)
             if (Adb.Elevated && !args.Contains(AppIds.Args.Demo)) Guard.RemoveOnCrash(TimeSpan.FromSeconds(2));
             Telemetry.Fatal(a.ExceptionObject as Exception);

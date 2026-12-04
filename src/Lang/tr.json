@@ -2555,5 +2555,10 @@
  "Your stats were deleted on the server, but the new stats ID couldn't be saved on this PC. Nothing is sent until it is; check that SRT_Dados can be written.": "İstatistiklerin sunucuda silindi, ama yeni istatistik ID'si bu bilgisayara kaydedilemedi. Kaydedilene kadar hiçbir şey gönderilmez; SRT_Dados klasörüne yazılabildiğini kontrol et.",
  "Couldn't open the data folder: {0}": "Veri klasörü açılamadı: {0}",
  "Couldn't open the browser ({0}). The link is copied: paste it into your browser.": "Tarayıcı açılamadı ({0}). Bağlantı kopyalandı: tarayıcına yapıştır.",
- "Couldn't open the browser ({0}) or copy the link. Open {1} by hand.": "Tarayıcı açılamadı ({0}) ve bağlantı kopyalanamadı. {1} adresini elle aç."
+ "Couldn't open the browser ({0}) or copy the link. Open {1} by hand.": "Tarayıcı açılamadı ({0}) ve bağlantı kopyalanamadı. {1} adresini elle aç.",
+ "Pickroute closed by itself last time": "Pickroute geçen sefer kendiliğinden kapandı",
+ "Send the report? It helps fix what went wrong. Below is everything it contains: your Windows user, accounts, Steam names and IPs are taken out. Nothing is sent unless you press Send.": "Rapor gönderilsin mi? Sorunun düzeltilmesine yardımcı olur. İçerdiği her şey aşağıda: Windows kullanıcı adınız, hesaplar, Steam adları ve IP'ler çıkarıldı. Gönder'e basmadıkça hiçbir şey gönderilmez.",
+ "Send": "Gönder",
+ "Report sent. Thank you.": "Rapor gönderildi. Teşekkürler.",
+ "Couldn't send the report. It stays on this PC: Log > Save bug report includes it.": "Rapor gönderilemedi. Bu bilgisayarda kalıyor: Günlük > Hata raporunu kaydet onu da içerir."
 }

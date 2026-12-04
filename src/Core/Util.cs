@@ -282,14 +282,79 @@ public static class Crash
     /// <summary>The session before this one didn't close normally (a crash, a forced close or a power loss). For the stats (unclean_exit).</summary>
     public static bool LastUnclean { get; private set; }
 
+    /// <summary>1.1.2: what the marker says about a session: its start (local time), process ID, version and the window's state as last seen.</summary>
+    public sealed record Session(DateTime? Start, int? Pid, string Version, CrashReport.Context Context);
+
+    /// <summary>1.1.2: the session that didn't close, as its marker says (null when the last one closed normally).</summary>
+    public static Session Last { get; private set; }
+
+    static DateTime _start;
+    static CrashReport.Context _written;
+
     public static void Started()
     {
         try
         {
             LastUnclean = System.IO.File.Exists(Marker);
             if (LastUnclean)
+            {
+                try { Last = ReadMarker(System.IO.File.ReadAllText(Paths.NoLink(Marker))); } catch { Last = new Session(null, null, null, null); }
                 Log.Warn("The last session didn't close normally (a crash, a forced close or a power loss). If something looks wrong, Save bug report on the Log page has the details.");
-            System.IO.File.WriteAllText(Paths.NoLink(Marker), DateTime.Now.ToString("O"));
+            }
+            _start = DateTime.Now;
+            System.IO.File.WriteAllText(Paths.NoLink(Marker), MarkerText(_start, Environment.ProcessId, AppInfo.Version, null));
+            _marked = true;
+        }
+        catch { }
+    }
+
+    static bool _marked;
+
+    /// <summary>
+    /// 1.1.2: the window's state changed (screen, CS2, protection): written into the marker, so a crash that leaves nothing else still
+    /// says where the app was. Only on a change, from the window's thread (<see cref="CrashReport.Refresh"/>).
+    /// </summary>
+    public static void Mark(CrashReport.Context c)
+    {
+        if (!_marked || c == null || c == _written) return;
+        _written = c;
+        try { System.IO.File.WriteAllText(Paths.NoLink(Marker), MarkerText(_start, Environment.ProcessId, AppInfo.Version, c)); } catch { }
+    }
+
+    /// <summary>The marker: the start time (round-trip format, as before 1.1.2), then the process ID, the version and the window's state.</summary>
+    public static string MarkerText(DateTime start, int pid, string version, CrashReport.Context c) =>
+        start.ToString("O") + "\n" + pid.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\n" + (version ?? "") + "\n"
+        + (c == null ? "" : $"{c.Screen}|{(c.Cs2 ? 1 : 0)}|{(c.Protected ? 1 : 0)}");
+
+    /// <summary>What a marker says; one from before 1.1.2 has only the time.</summary>
+    public static Session ReadMarker(string text)
+    {
+        var lines = (text ?? "").Replace("\r", "").Split('\n');
+        string Line(int i) => i < lines.Length ? lines[i].Trim() : "";
+        DateTime? start = DateTime.TryParse(Line(0), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out var t) ? t : null;
+        if (start is DateTime s && s.Kind == DateTimeKind.Utc) start = s.ToLocalTime();
+        int? pid = int.TryParse(Line(1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var p) && p > 0 ? p : null;
+        var version = System.Text.RegularExpressions.Regex.IsMatch(Line(2), @"^[0-9A-Za-z.+-]{1,40}$") ? Line(2) : null;
+        CrashReport.Context ctx = null;
+        if (Line(3).Split('|') is [var screen, var cs2, var prot] && (cs2 is "0" or "1") && (prot is "0" or "1"))
+            ctx = new CrashReport.Context(System.Text.RegularExpressions.Regex.IsMatch(screen, "^[a-z]{1,12}$") ? screen : null, cs2 == "1", prot == "1");
+        return new Session(start, pid, version, ctx);
+    }
+
+    /// <summary>1.1.2: a crash report's text, kept in crash.txt too (the Log page's Save bug report takes that file).</summary>
+    public static void Note(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        try
+        {
+            lock (Lock)
+            {
+                var path = Paths.NoLink(Paths.File("crash.txt"));
+                var old = System.IO.File.Exists(path) ? System.IO.File.ReadAllText(path) : "";
+                var all = old + $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} [report] {AppInfo.Version}{Environment.NewLine}{text.Replace("\n", Environment.NewLine)}{Environment.NewLine}{Environment.NewLine}";
+                if (all.Length > 64_000) all = all[^64_000..];
+                System.IO.File.WriteAllText(path, all);
+            }
         }
         catch { }
     }

@@ -88,6 +88,9 @@ Astra3ContasTests.Run(Check);
 // "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)
 if (args is ["--adb-partida"]) { AdbPartidaTests.Run(Check); return fails == 0 ? 0 : 1; }
 AdbPartidaTests.Run(Check);
+// "--crash-report": só os do relatório de crash da 1.1.2 (CrashReportTests.cs)
+if (args is ["--crash-report"]) { CrashReportTests.Run(Check); return fails == 0 ? 0 : 1; }
+CrashReportTests.Run(Check);
 
 // Durações dos cooldowns
 Check("21h", Fmt.ParseDuration("21h") == TimeSpan.FromHours(21));

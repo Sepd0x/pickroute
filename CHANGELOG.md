@@ -4,6 +4,16 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+Being prepared as 1.1.2.
+
+### Added
+- When Pickroute closed by itself, the next start says so and shows the report, with Send and Don't send. The report says what happened: an error in the app (with where it happened), a crash in a DLL that Windows recorded (which file failed and the error code), or a window that stopped responding (which page and what it was doing). It also has the app and Windows versions, the page that was open, how long the app had been open, and whether CS2 was open and protection was on. Your Windows user, accounts, Steam names, IPs and IDs are taken out before you see it, and nothing is sent unless you press Send. Either answer removes it; a copy stays in crash.txt for Log > Save bug report.
+- The app notices when its window stops responding for more than 5 seconds and writes down where, in the Log. It never closes anything.
+- After a session that didn't close normally, the Log says what Windows recorded: a power cut, a Windows restart or shutdown, a blue screen, or nothing (the app was ended from outside, like Task Manager).
+
+### Changed
+- Usage stats: an error about a missing DLL now includes the DLL's file name (never its folder), and the start after the app closed by itself counts the crash report's type and place. docs/TELEMETRY.md lists them.
+
 ## [1.1.1] - 2026-11-29
 
 ### Added

@@ -299,7 +299,8 @@ static class EstatisticasGTests
         var srcs = Directory.GetFiles(Path.Combine(Repo, "src"), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "Privado" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
             .Where(f => File.ReadAllText(f).Contains("even: true")).Select(Path.GetFileName).ToList();
-        check("G1: só o aviso das estatísticas tem os dois botões iguais", srcs.SequenceEqual(new[] { "App.xaml.cs" }), string.Join(", ", srcs));
+        // 1.1.2: a pergunta do relatório de crash também é um envio que a pessoa autoriza, com Send e Don't send do mesmo peso
+        check("G1: só o aviso das estatísticas e a pergunta do relatório de crash têm os dois botões iguais", srcs.OrderBy(x => x).SequenceEqual(new[] { "App.xaml.cs", "MainWindow.CrashReport.cs" }), string.Join(", ", srcs));
 
         var cs = Read("src", "Views", "NoticeWindow.xaml.cs");
         var xaml = Read("src", "Views", "NoticeWindow.xaml");

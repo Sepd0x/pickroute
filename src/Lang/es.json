@@ -2558,5 +2558,10 @@
  "Your stats were deleted on the server, but the new stats ID couldn't be saved on this PC. Nothing is sent until it is; check that SRT_Dados can be written.": "Tus estadísticas se borraron en el servidor, pero el nuevo ID de estadísticas no se pudo guardar en este PC. No se envía nada hasta que se guarde; comprueba que se puede escribir en SRT_Dados.",
  "Couldn't open the data folder: {0}": "No se pudo abrir la carpeta de datos: {0}",
  "Couldn't open the browser ({0}). The link is copied: paste it into your browser.": "No se pudo abrir el navegador ({0}). El enlace está copiado: pégalo en tu navegador.",
- "Couldn't open the browser ({0}) or copy the link. Open {1} by hand.": "No se pudo abrir el navegador ({0}) ni copiar el enlace. Abre {1} a mano."
+ "Couldn't open the browser ({0}) or copy the link. Open {1} by hand.": "No se pudo abrir el navegador ({0}) ni copiar el enlace. Abre {1} a mano.",
+ "Pickroute closed by itself last time": "Pickroute se cerró solo la última vez",
+ "Send the report? It helps fix what went wrong. Below is everything it contains: your Windows user, accounts, Steam names and IPs are taken out. Nothing is sent unless you press Send.": "¿Enviar el informe? Ayuda a corregir lo que falló. Abajo está todo lo que contiene: se quitaron tu usuario de Windows, las cuentas, los nombres de Steam y las IP. No se envía nada si no pulsas Enviar.",
+ "Send": "Enviar",
+ "Report sent. Thank you.": "Informe enviado. Gracias.",
+ "Couldn't send the report. It stays on this PC: Log > Save bug report includes it.": "No se pudo enviar el informe. Queda en este PC: Log > Guardar informe de error lo incluye."
 }

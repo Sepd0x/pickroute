@@ -1072,13 +1072,38 @@ public static class Telemetry
     static void Error(Exception ex, string prefix)
     {
         if (!_on || ex == null) return;
+        var (type, where) = ErrorKey(ex, prefix);
+        Summary(type, where);
+    }
+
+    /// <summary>
+    /// An error's type and place as the stats keep them: the type of the innermost exception and the first method of the app's own code
+    /// ("unknown" without one), never the message. 1.1.2: a DLL that couldn't load adds its file name, without a folder
+    /// ("unknown|wpfgfx_cor3.dll"), so the dashboard says which one.
+    /// </summary>
+    public static (string Type, string At) ErrorKey(Exception ex, string prefix = "")
+    {
+        var dll = CrashReport.DllName(ex);
         ex = ex.GetBaseException();
         var at = new StackTrace(ex).GetFrames()?.Select(f => f.GetMethod())
             .FirstOrDefault(m => m?.DeclaringType?.Namespace?.StartsWith("SRT", StringComparison.Ordinal) == true);
-        var where = at == null ? "unknown" : Regex.Replace($"{at.DeclaringType!.Name}.{at.Name}", @"[^A-Za-z0-9_.<>`|+-]", "");
-        var type = prefix + Regex.Replace(ex.GetType().Name, @"[^A-Za-z0-9_]", "");
+        var where = at == null ? "unknown" : $"{at.DeclaringType!.Name}.{at.Name}";
+        if (dll != null) where += "|" + dll;
+        return (prefix + ex.GetType().Name, where);
+    }
+
+    /// <summary>
+    /// 1.1.2: one more of an error, a crash or a stuck window, by type and place (made safe here: letters, digits and a few signs;
+    /// 48 and 120 at most). Only the summary of a crash report goes this way, never its text.
+    /// </summary>
+    public static void Summary(string type, string where)
+    {
+        if (!_on || string.IsNullOrEmpty(type)) return;
+        type = Regex.Replace(type, @"[^A-Za-z0-9_]", "");
+        where = Regex.Replace(string.IsNullOrEmpty(where) ? "unknown" : where, @"[^A-Za-z0-9_.<>`|+-]", "");
         if (type.Length > 48) type = type[..48];
         if (where.Length > 120) where = where[..120];
+        if (type.Length == 0 || where.Length == 0) return;
         lock (Gate)
         {
             if (_st == null) return;
@@ -1383,6 +1408,16 @@ public static class Telemetry
         var report = Compose(st, input, false, st.Minutes, st.Screens, utc).Body;
         return new Preview(true, report, LiveBody(st.Id, mode, link, "settings", false, true, false, false),
             EnvBody(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, 1240, 1, Environment.OSVersion.Version.Build, null, false), st.LastSent);
+    }
+
+    /// <summary>
+    /// 1.1.2: a crash report the person chose to send (Send on the question at the start), to POST /v1/crash. It goes whether the usage
+    /// stats are on or off (the person just said yes to this one), with no install ID. False when it didn't get there.
+    /// </summary>
+    public static async Task<bool> SendCrash(string body)
+    {
+        try { return await Post(body, TimeSpan.FromSeconds(20), Url + "/crash", always: true).ConfigureAwait(false); }
+        catch (Exception ex) { Log.Warn("The crash report couldn't be sent: " + ex.Message); return false; }
     }
 
     /// <summary>No await comes back to the window's thread, so the close can wait for it.</summary>

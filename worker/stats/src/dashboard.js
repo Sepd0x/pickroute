@@ -17,6 +17,7 @@ import { ASSETS } from './assets.js';
 import { buildBrief, renderMd } from './brief.js';
 import { annotations } from './annotations.js';
 import { refreshTags, readChecks } from './latest.js';
+import { listCrashes, crashesPage } from './crash.js';
 
 export { compareVersions };
 
@@ -124,6 +125,20 @@ export default {
       const [gh, history] = await Promise.all([github(env, fetch, now0), cachedGithubHistory(env.DB, now0, now0).catch((e) => ({ days: [], error: String(e?.message || e) }))]);
       // v4: the markers of the time series (videos, posts, incidents; the releases come with GitHub's answer)
       return json({ ...gh, history, annotations: annotations() });
+    }
+    // 1.1.2 (crash.js): the crash reports people chose to send, newest first: a page with each whole text, and the same as JSON
+    if (url.pathname === '/crashes' || url.pathname === '/api/crashes') {
+      try {
+        const rows = await listCrashes(env.DB, { limit: 100 });
+        if (url.pathname === '/api/crashes') return json({ reports: rows });
+        return new Response(request.method === 'HEAD' ? null : crashesPage(rows, now0), {
+          headers: {
+            'content-type': 'text/html; charset=utf-8',
+            'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            ...SAFE,
+          },
+        });
+      } catch (e) { return json({ error: String(e?.message || e) }, 500); }
     }
     // Only the packed files: a name like __proto__ or toString is not one of them (Object.hasOwn)
     const file = (name) => (Object.hasOwn(ASSETS, name) ? ASSETS[name] : null);
