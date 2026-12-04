@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.1.2",
- "ui": "56b641813c6865db40ee0dc089a9d1d54af7c9fec312e46b16c232455b964724",
+ "ui": "cac4b483fc129276f688f5c0fd7200dea003844cb7006b6af787e209f5288475",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -290,10 +290,10 @@
   },
   {
    "file": "worker/stats/dashboard/ui/discord.png",
-   "sha256": "43d986f640a5c8185c2ec159e9a0fbbe9031d089a6df3bc97a4fd89dee997249",
+   "sha256": "24234053449718de3b4af1b59f9cf05a8a0b6d53e83dbc98e49822093c10c004",
    "size": [
     1240,
-    1171
+    1066
    ]
   },
   {

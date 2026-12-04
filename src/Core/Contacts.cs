@@ -11,8 +11,10 @@ public static class Contacts
     /// <summary>
     /// The settings that decide whether a service is asked now. <paramref name="Following"/>: the phone features are on and a player is
     /// followed on Servers, whose Steam profile is read every 2 minutes. <paramref name="SteamGames"/>: Idle and Achievements are on.
+    /// <paramref name="DiscordOwnApp"/>: an own Discord Application ID is typed in, so the Discord page asks for its name.
     /// </summary>
-    public sealed record State(bool CheckUpdates, bool CountUpdates, bool Stats, bool Phone, bool Accounts, bool Profiles, bool Following = false, bool SteamGames = false);
+    public sealed record State(bool CheckUpdates, bool CountUpdates, bool Stats, bool Phone, bool Accounts, bool Profiles, bool Following = false, bool SteamGames = false,
+        bool DiscordOwnApp = false);
 
     /// <summary>
     /// One line: the addresses (none for Valve's relays and your servers, which come from lists), what for and when, and whether it is on
@@ -53,6 +55,8 @@ public static class Contacts
             "The carrier and city of your home IP and of the phone's IP, each asked through its own connection, only with the phone features on.", s => s.Phone),
         new("Google", ["dl.google.com"],
             "The ADB phone tool, when Phone setup or Install downloads it.", s => s.Phone),
+        new("Discord", ["discord.com"],
+            "The public name of the Discord application whose ID you typed under Discord > Advanced, once, so the preview shows the name Discord will show; nothing about you goes with it.", s => s.DiscordOwnApp),
         new("Valve's relays", [],
             "Their IPs from Valve's list: the ping and Test the connection on the Regions page (ICMP).", _ => true),
         new("Your servers", [],
@@ -60,11 +64,10 @@ public static class Contacts
     };
 
     /// <summary>
-    /// Addresses in the code that the app only opens in your browser (or that aren't addresses at all, like XAML's namespaces). Discord:
-    /// the Developer Portal opens in the browser, and the Discord page's images are addresses the app hands to Discord, which Discord
-    /// fetches (the app draws its own copies).
+    /// Addresses in the code that the app only opens in your browser (or that aren't addresses at all, like XAML's namespaces). The
+    /// Discord page's images are addresses the app hands to Discord, which Discord fetches (the app draws its own copies).
     /// </summary>
-    public static readonly string[] BrowserOnly = { "leetify.com", "csstats.gg", "schemas.microsoft.com", "discord.com", "sepd0x.github.io" };
+    public static readonly string[] BrowserOnly = { "leetify.com", "csstats.gg", "schemas.microsoft.com", "sepd0x.github.io" };
 
     /// <summary>Every address of the list that the code writes out, once.</summary>
     public static IEnumerable<string> Hosts => All.SelectMany(c => c.Hosts).Distinct(StringComparer.OrdinalIgnoreCase);

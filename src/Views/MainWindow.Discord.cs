@@ -39,6 +39,7 @@ public partial class MainWindow
             DcMapBox.IsChecked = l.ShareMap;
             DcServerBox.IsChecked = l.ShareServer;
             DcAppIdBox.Text = l.OwnAppId ?? "";
+            DcShowAdvanced(!string.IsNullOrWhiteSpace(l.OwnAppId));
             if (DcSampleBox.SelectedIndex < 0) DcSampleBox.SelectedIndex = 0;
         }
         finally { _dcFilling = false; }
@@ -90,6 +91,7 @@ public partial class MainWindow
         DcCount(DcStateCount, DiscordText.Fill(l.State ?? DiscordText.DefaultState, sample, l, now));
         DcMarkerTips(sample, l, now);
         DcCardBox.Opacity = _s.DiscordPresence ? 1 : 0.5;
+        DcPvOffNote.Visibility = _s.DiscordPresence ? Visibility.Collapsed : Visibility.Visible;
         DcShowProblem(DcB1Problem, DcB1Label.Text, DcB1Url.Text);
         DcShowProblem(DcB2Problem, DcB2Label.Text, DcB2Url.Text);
         var idProblem = DiscordText.AppIdProblem(DcAppIdBox.Text);
@@ -122,6 +124,8 @@ public partial class MainWindow
                 : m == "{server}" && !l.ShareServer ? Loc.T("Empty: Share the server's name is off")
                 : Loc.T("Empty in this example");
             b.ToolTip = Loc.T(_dcTips[b]) + "\n" + why;
+            // {map} and {server} faded while their switch is off: they write nothing then
+            b.Opacity = m == "{map}" && !l.ShareMap || m == "{server}" && !l.ShareServer ? 0.45 : 1;
         }
     }
 
@@ -136,7 +140,7 @@ public partial class MainWindow
     void DcDraw(JsonObject a, DiscordLook l)
     {
         DcPvTop.Text = l.Competing ? Loc.T("Competing in") : Loc.T("Playing");
-        DcPvName.Text = DiscordPresence.IsId(DiscordText.AppIdFor(l)) && DiscordText.AppIdFor(l) != DiscordPresence.ApplicationId ? Loc.T("Your application's name") : "Pickroute";
+        DcPvName.Text = DcAppName(l);
         DcSetLine(DcPvDetails, (string)a?["details"]);
         DcSetLine(DcPvState, (string)a?["state"]);
         var start = a?["timestamps"]?["start"] is JsonNode s ? (long?)s : null;
@@ -159,6 +163,41 @@ public partial class MainWindow
         DcPvB1.Visibility = buttons?.Count >= 1 ? Visibility.Visible : Visibility.Collapsed;
         DcPvB2.Visibility = buttons?.Count >= 2 ? Visibility.Visible : Visibility.Collapsed;
         DcPvButtons.Visibility = buttons?.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    string _dcAsked;
+
+    /// <summary>
+    /// The name on top: Pickroute, or the real name of an own application as Discord has it (asked once, the preview and the line under
+    /// the ID follow when it comes). Until it comes, or when Discord doesn't know the ID, the ID itself shows, never a made-up name.
+    /// </summary>
+    string DcAppName(DiscordLook l)
+    {
+        var id = DiscordText.AppIdFor(l);
+        var own = DiscordPresence.IsId(id) && id != DiscordPresence.ApplicationId;
+        string line = null;
+        string name = "Pickroute";
+        if (own)
+        {
+            var known = DiscordApps.Known(id);
+            name = known ?? Loc.F("Application {0}", id);
+            line = known != null ? Loc.F("Discord shows it as {0}.", known) : _dcAsked == id + ":none" ? Loc.T("Discord doesn't know this Application ID.") : Loc.T("Asking Discord for its name…");
+            if (known == null && _dcAsked != id && _dcAsked != id + ":none" && !_demo)
+            {
+                _dcAsked = id;
+                _ = DcAskName(id);
+            }
+        }
+        DcAppIdName.Text = line ?? "";
+        DcAppIdName.Visibility = line == null ? Visibility.Collapsed : Visibility.Visible;
+        return name;
+    }
+
+    async Task DcAskName(string id)
+    {
+        var name = await DiscordApps.Name(id);
+        if (name == null && _dcAsked == id) _dcAsked = id + ":none";
+        if (IsLoaded) DcRefresh();
     }
 
     static void DcSetLine(TextBlock t, string text)
@@ -242,6 +281,16 @@ public partial class MainWindow
         box.Focus();
         box.CaretIndex = at + add.Length;
     }
+
+    /// <summary>Advanced folds: open with an own Application ID, closed otherwise; Show and Hide on its title's line.</summary>
+    void DcShowAdvanced(bool open)
+    {
+        DcAdvancedBody.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        DcAdvancedBtn.Content = open ? Loc.T("Hide") : Loc.T("Show");
+        System.Windows.Automation.AutomationProperties.SetName(DcAdvancedBtn, open ? Loc.T("Hide Advanced") : Loc.T("Show Advanced"));
+    }
+
+    void DcAdvanced_Click(object sender, RoutedEventArgs e) => DcShowAdvanced(DcAdvancedBody.Visibility != Visibility.Visible);
 
     void DcPortal_Click(object sender, RoutedEventArgs e) => OpenUrl("https://discord.com/developers/applications");
 

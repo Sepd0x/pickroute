@@ -10,7 +10,8 @@ namespace SRT.Core;
 
 /// <summary>
 /// What Discord may show: whether CS2 is open, since when, whether the connection is protected, menu, matchmaking or community, and the
-/// map and the name you gave the server (each only with its switch on in <see cref="DiscordLook"/>, and cleaned first). There is no
+/// map and the server's name (yours, else the one it answers with; each only with its switch on in <see cref="DiscordLook"/>, links
+/// and IPs taken out first). There is no
 /// field for an IP, a carrier, a region or an account, so none can reach Discord; <see cref="Server"/> is a name from your list, never
 /// the address.
 /// </summary>

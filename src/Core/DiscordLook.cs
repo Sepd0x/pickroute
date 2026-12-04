@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net.Http;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -34,7 +35,7 @@ public sealed class DiscordLook
     public List<DiscordButton> Buttons { get; set; } = [];
     /// <summary>{map} shows the map. Off: it is always empty.</summary>
     public bool ShareMap { get; set; }
-    /// <summary>{server} shows the name you gave the server (never its IP). Off: it is always empty.</summary>
+    /// <summary>{server} shows the server's name: yours from Servers, else the one it answers with, links taken out (never its IP). Off: always empty.</summary>
     public bool ShareServer { get; set; }
     /// <summary>Someone's own Discord application, for another name than Pickroute on top. Empty: Pickroute's.</summary>
     public string OwnAppId { get; set; }
@@ -148,13 +149,23 @@ public static class DiscordText
         return name.Length >= MinText && !LooksPrivate(name) ? name : null;
     }
 
-    /// <summary>The name someone gave a server, cleaned and cut; null if nothing is left.</summary>
+    /// <summary>
+    /// A server's name for {server}: yours from Servers, or the one the server answers with (A2S, written by whoever runs it). Links,
+    /// domains, e-mails, discord.gg invites and long numbers are taken out the way feature ideas are (<see cref="Ideas.Clean"/>), so
+    /// "FREE KNIFE >> skins-drop.gg/claim" never reaches a profile as a link; then cleaned and cut. Null if nothing is left.
+    /// </summary>
     public static string ServerName(string name)
     {
-        var n = Clean(name);
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        var n = Clean(Unlinked(name));
         if (n == null) return null;
         return n.Length > MaxName ? Cut(n, MaxName).TrimEnd() : n;
     }
+
+    static readonly Regex IdeaTokens = new(@"\[(?:link|e-mail|IP|number)\]", RegexOptions.CultureInvariant);
+
+    /// <summary>The text with links, domains, e-mails, IPs, invites and long numbers taken out (the feature ideas' cleaning, tokens dropped).</summary>
+    public static string Unlinked(string s) => string.IsNullOrEmpty(s) ? s : IdeaTokens.Replace(Ideas.Clean(Cut(s, 2 * Ideas.Max)).Text, " ");
 
     // ------------------------------------------------------------ Cleaning
 
@@ -277,5 +288,62 @@ public static class DiscordText
         if (buttons.Count > 0)
             a["buttons"] = new JsonArray(buttons.Select(b => (JsonNode)new JsonObject { ["label"] = b.Label, ["url"] = b.Url }).ToArray());
         return a;
+    }
+}
+
+/// <summary>
+/// The name Discord writes on top for an application ID: the preview shows it, so an ID that came from somewhere else can't hide
+/// whose application it is. Asked from Discord's public application endpoint (no token, no account: the same thing Discord itself
+/// shows), only for an own ID, once per ID while the app runs. Nothing about the person goes with it.
+/// </summary>
+public static class DiscordApps
+{
+    public const int MaxName = 64;
+    const int MaxBody = 64 * 1024;
+    static readonly HttpClient Http = MakeHttp();
+    static readonly Dictionary<string, string> _names = new();
+
+    static HttpClient MakeHttp()
+    {
+        var h = new HttpClient { Timeout = TimeSpan.FromSeconds(6) };
+        h.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
+        return h;
+    }
+
+    public static string Url(string id) => "https://discord.com/api/v10/applications/" + id + "/rpc";
+
+    /// <summary>The name in Discord's answer, cleaned (no IP, link or control characters) and cut; null if there is none.</summary>
+    public static string NameIn(string json)
+    {
+        try
+        {
+            return JsonNode.Parse(json) is JsonObject o && o["name"] is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.String
+                ? DiscordText.Cut(DiscordText.Clean((string)v), MaxName) : null;
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or ArgumentException) { return null; }
+    }
+
+    /// <summary>Known already (null: not asked yet or no answer).</summary>
+    public static string Known(string id) { lock (_names) return id != null && _names.TryGetValue(id, out var n) ? n : null; }
+
+    /// <summary>Asks Discord for the name of <paramref name="id"/> (a valid ID only); null when it doesn't answer or doesn't know it.</summary>
+    public static async Task<string> Name(string id)
+    {
+        if (!DiscordPresence.IsId(id)) return null;
+        if (Known(id) is string known) return known;
+        try
+        {
+            using var r = await Http.GetAsync(Url(id), HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+            if (!r.IsSuccessStatusCode || r.Content.Headers.ContentLength > MaxBody) return null;
+            var body = await r.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (body.Length > MaxBody || NameIn(body) is not string name) return null;
+            lock (_names) _names[id] = name;
+            return name;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
+        {
+            Log.WarnOnce("discord-app-name", "Couldn't read the Discord application's name (" + ex.Message + ").");
+            return null;
+        }
     }
 }

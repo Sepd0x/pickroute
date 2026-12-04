@@ -71,6 +71,12 @@ static class DiscordPersonalizadoTests
             && !DiscordText.LooksPrivate("Dust2 · 12:30") && !DiscordText.LooksPrivate("CS2 1.2.0"), "");
         var invisiveis = "a" + (char)0 + "b" + (char)0x202E + "c" + (char)10 + "d" + (char)0x200B + "e";
         check("Discord à medida: caracteres de controlo e invisíveis viram espaço", DiscordText.Clean(invisiveis) == "a b c d e", DiscordText.Clean(invisiveis));
+        // A10: o nome que o servidor responde (A2S) é escrito por quem o gere: sem links, domínios nem convites
+        var share = new DiscordLook { ShareServer = true, State = "{server}" };
+        var nomes = new[] { "FREE KNIFE >> skins-drop.gg/claim", "Retakes | discord.gg/abc123", "Join https://example.com/x now", "Best " + string.Concat("scam.gg".Select(c => c == '.' ? (char)0xFF0E : (char)(c - 'a' + 0xFF41))) + " server" };
+        var passou = nomes.Select(n => (string)DiscordText.Activity(Comunidade with { Server = n }, share, U(21))!["state"]).Where(s => s != null && Regex.IsMatch(s, @"\.gg|https?:|\.com|discord", RegexOptions.IgnoreCase)).ToList();
+        check("Discord à medida: {server} com o nome A2S não leva links, domínios nem convites", passou.Count == 0
+            && (string)DiscordText.Activity(Comunidade with { Server = "FREE KNIFE >> skins-drop.gg/claim" }, share, U(21))!["state"]! == "FREE KNIFE >>", string.Join(" | ", passou));
         check("Discord à medida: o nome do servidor sem o IP e cortado a 40", DiscordText.ServerName("198.51.100.7:27015 Retakes") == "Retakes"
             && DiscordText.ServerName(new string('x', 60))!.Length == DiscordText.MaxName && DiscordText.ServerName("198.51.100.7") == null, "");
     }
@@ -113,6 +119,16 @@ static class DiscordPersonalizadoTests
 
     static void IdProprio(Action<string, bool, string> check)
     {
+        // A9: a pré-visualização mostra o nome verdadeiro da aplicação, lido do Discord e limpo
+        check("Discord à medida: o nome da aplicação vem do endereço público do Discord, limpo e cortado",
+            DiscordApps.Url("123456789012345678") == "https://discord.com/api/v10/applications/123456789012345678/rpc"
+            && DiscordApps.NameIn("{\"id\":\"1\",\"name\":\"Minecraft\"}") == "Minecraft"
+            && DiscordApps.NameIn("{\"name\":\"Free skins 203.0.113.5\"}") == "Free skins"
+            && DiscordApps.NameIn("{\"name\":\"" + new string('x', 200) + "\"}")!.Length == DiscordApps.MaxName
+            && DiscordApps.NameIn("{\"name\":5}") == null && DiscordApps.NameIn("nope") == null && DiscordApps.NameIn("{\"message\":\"Unknown Application\"}") == null, "");
+        var dc = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Discord.cs"));
+        check("Discord à medida: com um ID próprio a pré-visualização escreve o nome real (ou o ID), nunca um nome inventado",
+            dc.Contains("DcPvName.Text = DcAppName(l);") && dc.Contains("DiscordApps.Known(id)") && !dc.Contains("Your application's name"), "");
         check("Discord à medida: o ID próprio vazio é o da Pickroute", DiscordText.AppIdProblem("") == null && DiscordText.AppIdProblem(null) == null
             && DiscordText.AppIdFor(new DiscordLook()) == DiscordPresence.ApplicationId, "");
         check("Discord à medida: um ID próprio são só números", DiscordText.AppIdProblem("123456789012345678") == null && DiscordText.AppIdProblem(" 123456789012345678 ") == null
@@ -208,5 +224,10 @@ static class DiscordPersonalizadoTests
         check("Discord à medida: o servidor que vai é o nome da lista, nunca o endereço", ext.Contains("srv.Label") && ext.Contains("srv.ServerName")
             && !Regex.IsMatch(ext, @"new PresenceState\([^)]*_kicks\.Server\b"), "");
         check("Discord à medida: outro ID de aplicação faz uma ligação nova", ext.Contains("_discord.ClientId != id"), "");
+        var xaml = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml"));
+        int At(string s) => xaml.IndexOf(s, StringComparison.Ordinal);
+        check("Discord à medida: na página, What it shares vem antes das imagens, Advanced recolhido e a pré-visualização diz quando é só pré-visualização",
+            At("Text=\"What it shares\"") > At("x:Name=\"PageDiscord\"") && At("Text=\"What it shares\"") < At("Text=\"Images\" Style")
+            && Regex.IsMatch(xaml, @"x:Name=""DcAdvancedBody""[^>]*Visibility=""Collapsed""") && xaml.Contains("Text=\"Preview only · not on Discord\""), "");
     }
 }

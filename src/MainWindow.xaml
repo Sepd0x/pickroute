@@ -3940,6 +3940,24 @@
                                             </StackPanel>
                                         </CheckBox>
 
+                                        <!-- What it shares, right under the lines: what can go out to everyone is decided before the looks -->
+                                        <Border Style="{StaticResource Zone}">
+                                            <TextBlock Text="What it shares" Style="{StaticResource ZoneTitle}"/>
+                                        </Border>
+                                        <CheckBox x:Name="DcMapBox" Style="{StaticResource DcSwitch}" BorderThickness="0" Click="DcPick_Click">
+                                            <StackPanel>
+                                                <TextBlock Text="Share the map"/>
+                                                <TextBlock Text="{}{map} shows the map of a server in your Servers list. Everyone who sees your profile sees it." Style="{StaticResource DcSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="DcServerBox" Style="{StaticResource DcSwitch}" Click="DcPick_Click">
+                                            <StackPanel>
+                                                <TextBlock Text="Share the server's name"/>
+                                                <TextBlock Text="{}{server} shows the name of the server you're on: yours from Servers, else the one it answers with, links taken out. Never its IP. People can find that server and join you there."
+                                                           Style="{StaticResource DcSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+
                                         <Border Style="{StaticResource Zone}">
                                             <TextBlock Text="Images" Style="{StaticResource ZoneTitle}"/>
                                         </Border>
@@ -3991,27 +4009,15 @@
                                             </StackPanel>
                                         </Border>
 
+                                        <!-- Advanced: folded unless an own Application ID is set; Show opens it -->
                                         <Border Style="{StaticResource Zone}">
-                                            <TextBlock Text="What it shares" Style="{StaticResource ZoneTitle}"/>
+                                            <DockPanel>
+                                                <Button x:Name="DcAdvancedBtn" DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Content="Show" Foreground="{StaticResource Muted}"
+                                                        VerticalAlignment="Center" Click="DcAdvanced_Click" AutomationProperties.Name="Show Advanced"/>
+                                                <TextBlock Text="Advanced" Style="{StaticResource ZoneTitle}"/>
+                                            </DockPanel>
                                         </Border>
-                                        <CheckBox x:Name="DcMapBox" Style="{StaticResource DcSwitch}" BorderThickness="0" Click="DcPick_Click">
-                                            <StackPanel>
-                                                <TextBlock Text="Share the map"/>
-                                                <TextBlock Text="{}{map} shows the map of a server in your Servers list. Everyone who sees your profile sees it." Style="{StaticResource DcSub}"/>
-                                            </StackPanel>
-                                        </CheckBox>
-                                        <CheckBox x:Name="DcServerBox" Style="{StaticResource DcSwitch}" Click="DcPick_Click">
-                                            <StackPanel>
-                                                <TextBlock Text="Share the server's name"/>
-                                                <TextBlock Text="{}{server} shows the name of the server you're on, from your Servers list, never its IP. People can find that server and join you there."
-                                                           Style="{StaticResource DcSub}"/>
-                                            </StackPanel>
-                                        </CheckBox>
-
-                                        <Border Style="{StaticResource Zone}">
-                                            <TextBlock Text="Advanced" Style="{StaticResource ZoneTitle}"/>
-                                        </Border>
-                                        <Border Style="{StaticResource DcRow}" BorderThickness="0">
+                                        <Border x:Name="DcAdvancedBody" Style="{StaticResource DcRow}" BorderThickness="0" Visibility="Collapsed">
                                             <StackPanel>
                                                 <TextBlock Text="Use my own Application ID" Style="{StaticResource DcLabel}" Foreground="{StaticResource Text}" FontSize="13"/>
                                                 <TextBlock Style="{StaticResource DcSub}" Margin="0,0,0,8"
@@ -4023,6 +4029,8 @@
                                                              AutomationProperties.Name="Application ID"/>
                                                 </DockPanel>
                                                 <TextBlock x:Name="DcAppIdProblem" Style="{StaticResource DcProblem}"/>
+                                                <!-- "Discord shows it as …": the real name of that application, so an ID from somewhere else can't hide whose it is -->
+                                                <TextBlock x:Name="DcAppIdName" Style="{StaticResource DcSub}" Foreground="{StaticResource Muted}" Margin="0,5,0,0" Visibility="Collapsed"/>
                                             </StackPanel>
                                         </Border>
                                         <Border Style="{StaticResource DcRow}">
@@ -4037,7 +4045,12 @@
                                     <!-- ============ Right: the preview, as Discord draws it, and Discord's state -->
                                     <StackPanel Grid.Column="2">
                                         <Border Style="{StaticResource Zone}">
-                                            <TextBlock Text="Preview" Style="{StaticResource ZoneTitle}"/>
+                                            <DockPanel>
+                                                <!-- With the switch off: the card is only a preview, and says so -->
+                                                <TextBlock x:Name="DcPvOffNote" DockPanel.Dock="Right" Text="Preview only · not on Discord" FontSize="12" Foreground="{StaticResource Faint}"
+                                                           VerticalAlignment="Center" Visibility="Collapsed"/>
+                                                <TextBlock Text="Preview" Style="{StaticResource ZoneTitle}"/>
+                                            </DockPanel>
                                         </Border>
                                         <Border x:Name="DcCardBox" Margin="0,12,0,0" Background="{StaticResource DcCard}" CornerRadius="8" Padding="16,14,16,16">
                                             <StackPanel>
