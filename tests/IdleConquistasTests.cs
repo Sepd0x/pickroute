@@ -22,6 +22,7 @@ static class IdleConquistasTests
         Argumentos(check);
         Protocolo(check);
         await Linhas(check);
+        await NivelDoPipe(check);
         Schema(check);
         SchemasDestePc(env);
         Plano(check);
@@ -78,6 +79,44 @@ static class IdleConquistasTests
             && HelperProtocol.Read<HelperReply>("{\"ok\":true,\"x\":\"" + new string('a', HelperProtocol.MaxLine) + "\"}") == null, "");
         var deep = new string('[', 50) + new string(']', 50);
         check("Achievements: JSON muito fundo não passa", HelperProtocol.Read<HelperReply>("{\"items\":" + deep + "}") == null, "");
+    }
+
+    // O auxiliar só pode saber quem ligou ao pipe; com o nível por omissão (Impersonation) podia agir como a conta admin da app
+    static async Task NivelDoPipe(Action<string, bool, string> check)
+    {
+        var name = SteamHelper.NewPipeName();
+        System.Security.Principal.TokenImpersonationLevel? nivel = null;
+        var why = "";
+        var passo = "ligar";
+        var prova = Task.Run(async () =>
+        {
+            using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+            var ligado = server.WaitForConnectionAsync();
+            using var client = HelperConnection.Client(name);
+            await client.ConnectAsync(5000);
+            await ligado;
+            // Sem buffer, a escrita só acaba quando o outro lado lê: a leitura começa primeiro
+            passo = "escrever";
+            var lido = server.ReadExactlyAsync(new byte[1]).AsTask();
+            await client.WriteAsync(new byte[] { 1 });
+            passo = "ler";
+            await lido;
+            passo = "personificar";
+            server.RunAsClient(() =>
+            {
+                try
+                {
+                    using var id = System.Security.Principal.WindowsIdentity.GetCurrent(System.Security.Principal.TokenAccessLevels.Query);
+                    nivel = id.ImpersonationLevel;
+                }
+                catch (Exception ex) { why = ex.Message; }
+            });
+            passo = "fim";
+        });
+        try { await prova.WaitAsync(TimeSpan.FromSeconds(10)); }
+        catch (Exception ex) { why = $"{passo}: {ex.GetType().Name} {ex.Message}"; }
+        check("Pipe do auxiliar: o outro lado só sabe quem ligou (Identification), não age como a app",
+            nivel == System.Security.Principal.TokenImpersonationLevel.Identification, nivel?.ToString() ?? why);
     }
 
     static async Task Linhas(Action<string, bool, string> check)
