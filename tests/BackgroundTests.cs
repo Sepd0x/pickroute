@@ -69,7 +69,7 @@ static class BackgroundTests
             var menu = MainWindow.TrayLayout("Protection off", on: false, phone: false);
             var keys = menu.Where(l => l.Key != null).Select(l => l.Key).ToList();
             check("Bandeja: menu com estado, Open, Turn on, New IP, Change IP, Regions, Quit",
-                keys.SequenceEqual(new[] { "state", "open", "on", "switch", "changeip", "regions", "quit" }) && menu[0].Text == "Protection off" && !menu[0].Enabled);
+                keys.SequenceEqual(new[] { "state", "open", "on", "switch", "rejoin", "changeip", "regions", "quit" }) && menu[0].Text == "Protection off" && !menu[0].Enabled);
             check("Bandeja: com a proteção ligada a linha desliga-a", MainWindow.TrayLayout("x", true, true).Any(l => l.Key == "off" && l.Text == "Turn off protection" && l.Enabled)
                 && MainWindow.TrayLayout("x", true, true).All(l => l.Key != "on"));
             check("Bandeja: Turn on e Change IP cinzentos sem telemóvel (No phone mode)",

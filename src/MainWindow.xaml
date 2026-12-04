@@ -666,17 +666,167 @@
                                     <TextBlock x:Name="SideIp" Text="—" FontFamily="{StaticResource Mono}" Foreground="{StaticResource Info}" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Grid>
-                            <Button x:Name="SideQuick" Style="{StaticResource TopPill}" Click="Quick_Click" Margin="10,0,0,0" WindowChrome.IsHitTestVisibleInChrome="True" ToolTipService.ShowOnDisabled="True"
-                                    ToolTip="Next account (its hotkey works in game too): new IP, next account, back to the last server.">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock x:Name="SideQuickLabel" Text="Next account"/>
-                                    <!-- "atlas" alone read as a word, not an account: the account with a person mark, in the accent -->
-                                    <TextBlock x:Name="SideQuickIcon" Text="&#xE77B;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource Accent}"
-                                               Margin="5,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
-                                    <TextBlock x:Name="SideQuickNext" Text="" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Margin="3,0,0,0" TextTrimming="CharacterEllipsis" MaxWidth="120"/>
-                                    <TextBlock x:Name="SideQuickTail" Text=""/>
-                                </StackPanel>
-                            </Button>
+                            <!-- Quick actions: the main one (Next account and the account it logs in to, in the accent; Change IP & rejoin
+                                 with fewer than 2 accounts), and the arrow with the menu of the three, each with its steps and its key.
+                                 The name never changes with the steps (docs/DESIGN.md, "Settings, or the page?") -->
+                            <StackPanel x:Name="QuickPill" Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <StackPanel.Resources>
+                                    <Style x:Key="QuickHalf" TargetType="ButtonBase">
+                                        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                        <Setter Property="FontSize" Value="12"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Setter Property="Height" Value="26"/>
+                                        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                                        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+                                        <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
+                                    </Style>
+                                </StackPanel.Resources>
+                                <Button x:Name="SideQuick" Click="SideQuick_Click" Padding="11,0,10,0">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource QuickHalf}">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="b" Background="Transparent" BorderBrush="{StaticResource LineStrong}" BorderThickness="1,1,0,1" CornerRadius="13,0,0,13" Padding="{TemplateBinding Padding}">
+                                                            <ContentPresenter VerticalAlignment="Center"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Surface}"/></Trigger>
+                                                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Surface2}"/></Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </Button.Style>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="SideQuickIcon" Text="&#xE945;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource Muted}"
+                                                   Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="SideQuickLabel" Text="Next account" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="SideQuickNext" Text="" Foreground="{StaticResource Accent}" Margin="5,0,0,0" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="120"/>
+                                    </StackPanel>
+                                </Button>
+                                <ToggleButton x:Name="QuickMenuBtn" Width="26" AutomationProperties.Name="Quick actions" ToolTip="Quick actions" Checked="QuickMenu_Opened">
+                                    <ToggleButton.Style>
+                                        <Style TargetType="ToggleButton" BasedOn="{StaticResource QuickHalf}">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ToggleButton">
+                                                        <Border x:Name="b" Background="Transparent" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="0,13,13,0">
+                                                            <Path x:Name="chev" Data="M 0.5,0.5 L 4,4 L 7.5,0.5" Stroke="{StaticResource Muted}" StrokeThickness="1.5" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,1,1,0"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="b" Property="Background" Value="{StaticResource Surface}"/>
+                                                                <Setter TargetName="chev" Property="Stroke" Value="{StaticResource Text}"/>
+                                                            </Trigger>
+                                                            <Trigger Property="IsChecked" Value="True">
+                                                                <Setter TargetName="b" Property="Background" Value="{StaticResource Surface2}"/>
+                                                                <Setter TargetName="chev" Property="Data" Value="M 0.5,4 L 4,0.5 L 7.5,4"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </ToggleButton.Style>
+                                </ToggleButton>
+                                <Popup x:Name="QuickMenu" IsOpen="{Binding IsChecked, ElementName=QuickMenuBtn, Mode=TwoWay}" PlacementTarget="{Binding ElementName=QuickPill}"
+                                       Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True">
+                                    <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="8" Padding="6" Width="340">
+                                        <Border.Resources>
+                                            <!-- a row: the icon, the name over its steps, the key on the right; Surface3 under the mouse -->
+                                            <Style x:Key="QuickRow" TargetType="Button">
+                                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                                <Setter Property="Cursor" Value="Hand"/>
+                                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="10,7">
+                                                                <ContentPresenter/>
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Surface3}"/></Trigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                            <Style x:Key="QuickIcon" TargetType="TextBlock">
+                                                <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
+                                                <Setter Property="FontSize" Value="14"/>
+                                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                                                <Setter Property="Width" Value="26"/>
+                                                <Setter Property="Margin" Value="0,2,0,0"/>
+                                                <Setter Property="VerticalAlignment" Value="Top"/>
+                                            </Style>
+                                            <Style x:Key="QuickName" TargetType="TextBlock">
+                                                <Setter Property="FontSize" Value="13"/>
+                                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                            </Style>
+                                            <Style x:Key="QuickSteps" TargetType="TextBlock">
+                                                <Setter Property="FontSize" Value="11"/>
+                                                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                                <Setter Property="TextWrapping" Value="Wrap"/>
+                                                <Setter Property="Margin" Value="0,1,0,0"/>
+                                            </Style>
+                                            <Style x:Key="QuickKey" TargetType="Border">
+                                                <Setter Property="BorderBrush" Value="{StaticResource LineStrong}"/>
+                                                <Setter Property="BorderThickness" Value="1"/>
+                                                <Setter Property="CornerRadius" Value="4"/>
+                                                <Setter Property="Padding" Value="6,1"/>
+                                                <Setter Property="Margin" Value="10,2,0,0"/>
+                                                <Setter Property="VerticalAlignment" Value="Top"/>
+                                            </Style>
+                                            <Style x:Key="QuickKeyText" TargetType="TextBlock">
+                                                <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+                                                <Setter Property="FontSize" Value="11"/>
+                                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                                            </Style>
+                                        </Border.Resources>
+                                        <StackPanel ButtonBase.Click="QuickMenu_Picked">
+                                            <TextBlock x:Name="QuickMenuHead" Text="Quick actions" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Faint}" Margin="10,4,10,6"/>
+                                            <Button x:Name="QaNext" Style="{StaticResource QuickRow}" Click="QaNext_Click">
+                                                <DockPanel>
+                                                    <TextBlock Style="{StaticResource QuickIcon}" Text="&#xE716;" DockPanel.Dock="Left"/>
+                                                    <Border Style="{StaticResource QuickKey}" DockPanel.Dock="Right"><TextBlock x:Name="QaNextKey" Style="{StaticResource QuickKeyText}"/></Border>
+                                                    <StackPanel>
+                                                        <TextBlock x:Name="QaNextName" Style="{StaticResource QuickName}" Text="Next account"/>
+                                                        <TextBlock x:Name="QaNextSteps" Style="{StaticResource QuickSteps}"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Button>
+                                            <Button x:Name="QaRejoin" Style="{StaticResource QuickRow}" Click="QaRejoin_Click">
+                                                <DockPanel>
+                                                    <TextBlock Style="{StaticResource QuickIcon}" Text="&#xE895;" DockPanel.Dock="Left"/>
+                                                    <Border Style="{StaticResource QuickKey}" DockPanel.Dock="Right"><TextBlock x:Name="QaRejoinKey" Style="{StaticResource QuickKeyText}"/></Border>
+                                                    <StackPanel>
+                                                        <TextBlock x:Name="QaRejoinName" Style="{StaticResource QuickName}" Text="Change IP &amp; rejoin"/>
+                                                        <TextBlock x:Name="QaRejoinSteps" Style="{StaticResource QuickSteps}"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Button>
+                                            <Button x:Name="QaChange" Style="{StaticResource QuickRow}" Click="QaChange_Click">
+                                                <DockPanel>
+                                                    <TextBlock Style="{StaticResource QuickIcon}" Text="&#xE72C;" DockPanel.Dock="Left"/>
+                                                    <Border Style="{StaticResource QuickKey}" DockPanel.Dock="Right"><TextBlock x:Name="QaChangeKey" Style="{StaticResource QuickKeyText}" Text="no key"/></Border>
+                                                    <StackPanel>
+                                                        <TextBlock x:Name="QaChangeName" Style="{StaticResource QuickName}" Text="Change IP"/>
+                                                        <TextBlock x:Name="QaChangeSteps" Style="{StaticResource QuickSteps}"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Button>
+                                            <Border Height="1" Background="{StaticResource Line}" Margin="4,6"/>
+                                            <Button Style="{StaticResource LinkBtn}" HorizontalAlignment="Left" Margin="2,0,0,0" Click="SwitchSteps_Click" Content="Steps of Next account…"/>
+                                            <Button Style="{StaticResource LinkBtn}" HorizontalAlignment="Left" Margin="2,0,0,2" Click="QaKeys_Click" Content="Keys: Settings > Hotkeys and sounds"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Popup>
+                            </StackPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="10,0,0,0">
                             <Button Style="{StaticResource Chrome}" Content="&#xE921;" Click="Min_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Minimize"/>

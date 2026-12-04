@@ -856,6 +856,8 @@ await IdleConquistasTests.Run(Check, Env);
 Dotnet10Tests.Run(Check);
 // Um comando, um nome: Change IP, Change IP & rejoin, Next account, e os textos repetidos (NomesFixosTests.cs)
 NomesFixosTests.Run(Check);
+// Quick actions: a pílula de cima com o menu dos três, a linha dos passos e o passo de fora riscado (QuickActionsTests.cs)
+QuickActionsTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

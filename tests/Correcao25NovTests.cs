@@ -484,7 +484,7 @@ static class Correcao25NovTests
         check("Bandeja: sem telemóvel visto, a linha do menu diz Set up the phone (abria o Phone setup a dizer Turn on protection)",
             noPhoneYet.Any(l => l.Key == "setup" && l.Text == Texts.SetUpPhone && l.Enabled) && noPhoneYet.All(l => l.Text != "Turn on protection"), "");
         var keys = noPhoneYet.Where(l => l.Key != null).Select(l => l.Key).ToList();
-        check("Bandeja: no mesmo sítio do menu, logo a seguir ao Open", keys.SequenceEqual(new[] { "state", "open", "setup", "switch", "changeip", "regions", "quit" }), string.Join(",", keys));
+        check("Bandeja: no mesmo sítio do menu, logo a seguir ao Open", keys.SequenceEqual(new[] { "state", "open", "setup", "switch", "rejoin", "changeip", "regions", "quit" }), string.Join(",", keys));
         check("Bandeja: com telemóvel visto, Turn on protection como antes",
             MainWindow.TrayLayout("x", false, true, phoneKnown: true).Any(l => l.Key == "on" && l.Text == "Turn on protection" && l.Enabled), "");
         check("Bandeja: com a proteção ligada desliga-a, com ou sem telemóvel visto",
@@ -496,7 +496,7 @@ static class Correcao25NovTests
         check("Bandeja: a linha corre o comando setup, que abre o Phone setup", ran.SequenceEqual(new[] { "setup" }) && MainWindow.TrayDoes("setup", false) == "setup", string.Join(",", ran));
         check("Bandeja: o texto da linha está nas 4 línguas", Langs.All(c => Loc.Load(c).ContainsKey(Texts.SetUpPhone)), "");
         check("Bandeja: o menu lê se já houve telemóvel de cada vez que abre",
-            Src("Views", "MainWindow.Tray.cs").Contains("return TrayItems(SideState.Text, _protOn && !_s.NoPhone, !_s.NoPhone, TrayCommand, _quickName, PhoneKnown"), "");
+            Src("Views", "MainWindow.Tray.cs").Contains("return TrayItems(SideState.Text, _protOn && !_s.NoPhone, !_s.NoPhone, TrayCommand, _quickWho, PhoneKnown"), "");
 
         var design = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "docs", "DESIGN.md"));
         check("Bandeja: o DESIGN.md tem a regra do fim do Phone setup (Close cinzento e Turn on protection azul)",

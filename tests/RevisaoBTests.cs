@@ -64,8 +64,8 @@ static class RevisaoBTests
 
         // O nome do comando no topo e no Log é o do botão; o rejoin sem IP chama-se Rejoin
         check("O switch corre com o nome do botão", acc.Contains("return RunCommand(_quickName, Loc.T(\"starting…\")") && !acc.Contains("RunCommand(\"Next account\""), "");
-        check("O nome inteiro, sem o corte do botão", acc.Contains("_quickName = head + (who ?? \"\") + tail;"), "");
-        check("Rejoin pela ligação de casa chama-se Rejoin", MainWindow.RejoinName(noPhone: false, protOn: false, useWithOff: true) == "Rejoin", "");
+        check("O nome é sempre Next account", acc.Contains("_quickName = Loc.T(\"Next account\");") && !acc.Contains("_quickName = head"), "");
+        check("Rejoin pela ligação de casa também se chama Change IP & rejoin", MainWindow.RejoinName(noPhone: false, protOn: false, useWithOff: true) == "Change IP & rejoin", "");
         check("Com a proteção ligada é Change IP & rejoin", MainWindow.RejoinName(false, true, true) == "Change IP & rejoin" && MainWindow.RejoinName(false, false, false) == "Change IP & rejoin", "");
         check("O Change IP & rejoin usa esse nome", kick.Contains("RunCommand(Loc.T(RejoinName(_s.NoPhone, _protOn, _s.UseWithProtectionOff)), Loc.T(\"starting…\")") && !kick.Contains("RunCommand(\"Change IP & rejoin\""), "");
         check("Com menos de 2 contas, o aviso não fala do New IP", acc.Contains("\"Switching account needs at least 2 saved accounts. Add one on Accounts.\"")
@@ -78,8 +78,8 @@ static class RevisaoBTests
         check("O tooltip em casa não diz que muda o IP", homeTip.StartsWith("Joins 1.2.3.4:27015 again on your home connection") && !homeTip.Contains("Changes the IP"), homeTip);
         check("Com a proteção ligada, o tooltip de sempre", MainWindow.RejoinTip(false, "1.2.3.4:27015", true, true, true, "F10").StartsWith("Changes the IP, then joins 1.2.3.4:27015 again"), "");
         check("Depois de um ban em casa, o botão segue as regras do clique", kick.Contains("OnHome && !BannedOnLast()"), "");
-        // O botão de Status chama-se Rejoin em casa de propósito
-        check("Em casa com a opção, o botão chama-se Rejoin", MainWindow.RejoinBtnText(noPhone: false, protOn: false, useWithOff: true, bannedOnLast: false) == "Rejoin", "");
+        // O botão da Connection tem um nome só, também em casa (o passo do IP sai riscado na linha das Quick actions)
+        check("Em casa com a opção, o botão continua Change IP & rejoin", MainWindow.RejoinBtnText(noPhone: false, protOn: false, useWithOff: true, bannedOnLast: false) == "Change IP & rejoin", "");
         check("Com a proteção ligada, ou depois de um ban, Change IP & rejoin",
             MainWindow.RejoinBtnText(false, true, true, false) == "Change IP & rejoin" && MainWindow.RejoinBtnText(false, false, true, bannedOnLast: true) == "Change IP & rejoin"
             && MainWindow.RejoinBtnText(false, false, false, false) == "Change IP & rejoin" && MainWindow.RejoinBtnText(true, false, false, false) == "Change IP & rejoin", "");
@@ -93,7 +93,8 @@ static class RevisaoBTests
         check("Change IP & rejoin procura o servidor antes de começar",
             cir.IndexOf("if (!_servers.Any(x => x.Key == _s.LastServer))") is var i5 && i5 > 0 && i5 < cir.IndexOf("RunCommand("), "");
         check("O switch com o IP e sem servidor continua a trocar o IP", kick.Contains("if (!steps.Ip && !steps.Account) { Toast(why, false); return false; }"), "");
-        check("O tooltip do switch só promete o rejoin com servidor", acc.Contains("if (rejoin) steps.Add(Loc.F(\"joins {0} again\", _s.LastServer));") && !acc.Contains("if (c.Rejoin) steps.Add("), "");
+        check("O tooltip do switch só promete o rejoin com servidor", MainWindow.NextLine(true, null, true, "a", 4, true, false).Steps.All(s => !s.Text.Contains("rejoin"))
+            && acc.Contains("var line = NextLine(SwitchChoice.Ip && _s.Parts.Phone, ipOff, c.Account, who, _accounts.Count, c.Rejoin, rejoin);"), "");
         check("O porquê do rejoin que não há", MainWindow.NoRejoinWhy(null).StartsWith("No last server yet") && MainWindow.NoRejoinWhy("x:1") == "The last server (x:1) is no longer in your list.", "");
 
         // Log in com o CS2: com a proteção desligada (sem a opção) não abre, esteja o CS2 lock ligado ou não
@@ -184,12 +185,12 @@ static class RevisaoBTests
         var cut = MainWindow.ShortName("abcdefgh😀xyz");
         check("O nome curto não acaba em meio emoji", !char.IsSurrogate(cut[^2]) || char.IsSurrogatePair(cut[^3], cut[^2]), cut);
         check("Corta por letras que se veem", cut == "abcdefgh😀…" && MainWindow.ShortName("abcdefghij") == "abcdefghij" && MainWindow.ShortName("abcdefghijk") == "abcdefghi…", cut);
-        check("O botão usa o nome curto", acc.Contains("QuickBtn.Content = head + (who == null ? \"\" : ShortName(who)) + tail;"), "");
+        check("O botão usa o nome curto", acc.Contains("QuickBtn.Content = Loc.T(\"Next account\") + (who == null ? \"\" : \" · \" + ShortName(who));"), "");
 
-        // O menu do ícone usa o nome do botão
-        var tray = MainWindow.TrayLayout("x", false, false, "Log in to atlas + rejoin");
-        check("O menu do ícone diz o nome do botão", tray.Any(l => l.Key == "switch" && l.Text == "Log in to atlas + rejoin" && l.Enabled), "");
-        check("Sem nome, o de sempre", MainWindow.TrayLayout("x", false, false).Any(l => l.Key == "switch" && l.Text == "Next account"), "");
-        check("O menu lê o nome de agora", Src("Views", "MainWindow.Tray.cs").Contains("return TrayItems(SideState.Text, _protOn && !_s.NoPhone, !_s.NoPhone, TrayCommand, _quickName, PhoneKnown"), "");
+        // O menu do ícone: o mesmo nome, com a conta entre parênteses
+        var tray = MainWindow.TrayLayout("x", false, false, "atlas");
+        check("O menu do ícone diz Next account (atlas)", tray.Any(l => l.Key == "switch" && l.Text == "Next account (atlas)" && l.Enabled), "");
+        check("Sem conta, só o nome", MainWindow.TrayLayout("x", false, false).Any(l => l.Key == "switch" && l.Text == "Next account"), "");
+        check("O menu lê a conta de agora", Src("Views", "MainWindow.Tray.cs").Contains("return TrayItems(SideState.Text, _protOn && !_s.NoPhone, !_s.NoPhone, TrayCommand, _quickWho, PhoneKnown"), "");
     }
 }

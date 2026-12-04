@@ -27,11 +27,11 @@ public partial class MainWindow
     /// <summary>
     /// The menu, top to bottom: the state (not clickable), Open, the commands, Quit. Key null = separator. <paramref name="on"/>: protection
     /// is on, so the line turns it off; off, it turns it on (greyed in No phone mode, where there is nothing to turn on). <paramref name="quick"/>:
-    /// the switch's name as its button says it now ("Log in to atlas + rejoin" when the IP doesn't change). <paramref name="phoneKnown"/>
+    /// the account Next account logs in to now, shown after its one name ("Next account (atlas)"), or null. <paramref name="phoneKnown"/>
     /// false while no phone was ever checked on this PC; the line then says what it does, "Phone setup", as
     /// Connection's top button (TurnOnLook), with its own key (and usage count, Tray_setup).
     /// </summary>
-    public static List<(string Text, string Key, bool Enabled)> TrayLayout(string state, bool on, bool phone, string quick = "Next account", bool phoneKnown = true,
+    public static List<(string Text, string Key, bool Enabled)> TrayLayout(string state, bool on, bool phone, string quick = null, bool phoneKnown = true,
         TrayRegions regions = null)
     {
         var menu = new List<(string Text, string Key, bool Enabled)>
@@ -42,7 +42,8 @@ public partial class MainWindow
             on ? (Loc.T("Turn off protection"), "off", true)
                 : phone && !phoneKnown ? (Loc.T(Texts.SetUpPhone), "setup", true)
                 : (Loc.T("Turn on protection"), "on", phone),
-            (string.IsNullOrWhiteSpace(quick) ? Loc.T("Next account") : Loc.T(quick), "switch", true),
+            (string.IsNullOrWhiteSpace(quick) ? Loc.T("Next account") : Loc.F("Next account ({0})", quick), "switch", true),
+            (Loc.T("Change IP & rejoin"), "rejoin", phone),
             (Loc.T("Change IP"), "changeip", phone),
         };
         if (regions != null)
@@ -109,15 +110,15 @@ public partial class MainWindow
         total > 0 ? RegionsTitle(total - off, total, failed, noGame, oldRule) : loading ? Loc.T("Loading regions…") : Loc.T("Couldn't load the regions");
 
     /// <summary>Built each time the menu opens, from the state of that moment. The state lines have no command, so they are greyed.</summary>
-    public static List<Tray.Item> TrayItems(string state, bool on, bool phone, Action<string> command, string quick = "Next account", bool phoneKnown = true,
+    public static List<Tray.Item> TrayItems(string state, bool on, bool phone, Action<string> command, string quick = null, bool phoneKnown = true,
         TrayRegions regions = null) =>
         TrayLayout(state, on, phone, quick, phoneKnown, regions).Select(l => l.Text == null ? new Tray.Item(null)
             : new Tray.Item(l.Text, l.Key is "state" or "regionsstate" ? null : () => command(l.Key), l.Enabled, l.Key == "open")).ToList();
 
     IReadOnlyList<Tray.Item> TrayMenu()
     {
-        UpdateQuickInfo();   // the switch's name as of now
-        return TrayItems(SideState.Text, _protOn && !_s.NoPhone, !_s.NoPhone, TrayCommand, _quickName, PhoneKnown, TrayRegionsNow());
+        UpdateQuickInfo();   // the account Next account logs in to, as of now
+        return TrayItems(SideState.Text, _protOn && !_s.NoPhone, !_s.NoPhone, TrayCommand, _quickWho, PhoneKnown, TrayRegionsNow());
     }
 
     /// <summary>CS2's regions as of now, for the menu (null before the Regions page started: no region lines).</summary>
@@ -197,6 +198,7 @@ public partial class MainWindow
         {
             case "open": ShowFromTray(); break;
             case "switch": _ = QuickSwitch("Tray"); break;
+            case "rejoin": _ = RejoinFromHotkey("Tray"); break;
             case "changeip": _ = RunCommand(Loc.T("Change IP"), Loc.T("starting…"), () => ChangeIp(confirm: true)); break;
             case "regions": ShowFromTray(); NavRegions.IsChecked = true; break;
             case "off": ShowFromTray(); Restore_Click(this, new RoutedEventArgs()); break;

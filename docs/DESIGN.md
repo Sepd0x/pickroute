@@ -190,8 +190,17 @@ there.
   draws it whenever the last input was a key, Alt included). `FocusRingShown` in `Theme.xaml` holds it for every ring.
 - The top bar, 40 px: "Pickroute / Page" in 13 px (`Muted`, the "/" in `Faint`, the page in `Text`), the activity pill
   while something runs, then on the right the state chip (24 px, rounded, a 10 % wash of the state's colour, its
-  `StatusMark`, the state SemiBold and the IP in mono; a click goes to Connection), the quick switch (`TopPill`, 26 px:
-  Next account and the next account's name after a person mark, both in `Accent`) and the window buttons (`Chrome`).
+  `StatusMark`, the state SemiBold and the IP in mono; a click goes to Connection), Quick actions (26 px, one pill in two
+  halves on a 1 px `LineStrong`: a lightning mark in `Muted`, the main command SemiBold in `Text` (Next account, then the
+  account it logs in to in `Accent`; Change IP & rejoin with fewer than 2 accounts), then a 26 px arrow that opens the
+  Quick actions menu) and the window buttons (`Chrome`).
+- The Quick actions menu: `Surface2`, 1 px `LineStrong`, rounded 8, 340 wide, under the pill. A small `Faint` title in
+  capitals, then one row per command (Next account, Change IP & rejoin, Change IP; rounded 6, `Surface3` under the mouse):
+  a 14 px icon in `Muted`, the name in 13 px `Text` over its line of steps in 11 px `Faint` (" › " between steps), and
+  the key in a mono box with a 1 px `LineStrong` outline on the right ("no key" when it has none). A step left out is
+  struck through, and why follows in `Warn` ("new IP off: iPhone"); a command that can't run has its name in `Faint` and
+  the line says what it needs in `Warn` ("Needs Phone setup · a click opens it"). Under a hairline: Steps of Next
+  account… and Keys: Settings > Hotkeys and sounds (`LinkBtn`).
   A dialog covers the page, not this bar (`Dialog`, Phone setup's `SetupPane` and the doors' `StartPane`, all 40 px from
   the top, so the bar keeps its colours and the window buttons stay clickable). A dialog box (`DialogGroup`: a question, Phone
   setup, the two doors, the tour) is square, `Surface` with the `Edge` rim and a `LineStrong` line inside it, its title inside
@@ -452,7 +461,7 @@ To move or add an option: change it here and in `MainWindow.xaml` in the same st
 - **Pages that are off** (`MainWindow.Parts.cs`): a part turned off in Settings > Pages (or by Pick my regions)
   leaves the sidebar, and the rows under it move up; Regions, Log and Settings never leave. A page on screen that goes off
   goes to Regions. With the phone off the top bar has no state chip and the status line under the page goes (all of it is
-  the phone's); the quick switch stays only as the account switch ("Log in to atlas"), and only with Accounts on.
+  the phone's); Quick actions keep only Next account (its line has only the account step), and only with Accounts on.
 - **The page the window opens on:** Connection, but Regions while no phone was ever checked on this PC (unless the phone door
   was picked). Until then Connection's first button is "Phone setup" in grey, and Phone setup (on the title's line of
   Connection > Phone) is the page's filled button; the notification area menu says "Phone setup" on that line too.

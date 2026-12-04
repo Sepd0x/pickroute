@@ -29,13 +29,13 @@ static class BandejaRegioesTests
         var pe = MainWindow.PresetKey + eu.Id.ToString("N");
         var pn = MainWindow.PresetKey + night.Id.ToString("N");
         check("Bandeja: o menu tem o estado das regiões, Closest 3, o continente, os presets guardados, Allow all e Regions, antes de Quit",
-            keys.SequenceEqual(new[] { "state", "open", "on", "switch", "changeip", "regionsstate", "closest", MainWindow.ContinentKey + "Europe", pe, pn, "allowall", "regions", "quit" }), string.Join(",", keys));
+            keys.SequenceEqual(new[] { "state", "open", "on", "switch", "rejoin", "changeip", "regionsstate", "closest", MainWindow.ContinentKey + "Europe", pe, pn, "allowall", "regions", "quit" }), string.Join(",", keys));
         check("Bandeja: a linha do estado diz o título da página e não se clica", menu.Any(l => l.Key == "regionsstate" && l.Text == "CS2 can play in 22 of 30 regions" && !l.Enabled), "");
         check("Bandeja: os nomes são os dos botões da página", menu.First(l => l.Key == "closest").Text == "Closest 3" && menu.First(l => l.Key == MainWindow.ContinentKey + "Europe").Text == "Europe only"
             && menu.First(l => l.Key == "allowall").Text == "Allow all" && menu.First(l => l.Key == pe).Text == "EU & Dubai", "");
         check("Bandeja: três separadores (as regiões num grupo seu)", menu.Count(l => l.Text == null) == 3, "");
         check("Bandeja: sem o estado das regiões o menu é o de antes", MainWindow.TrayLayout("x", false, false).Where(l => l.Key != null).Select(l => l.Key)
-            .SequenceEqual(new[] { "state", "open", "on", "switch", "changeip", "regions", "quit" }), "");
+            .SequenceEqual(new[] { "state", "open", "on", "switch", "rejoin", "changeip", "regions", "quit" }), "");
 
         // A lista ainda não carregou: como os botões da página, os atalhos e os presets ficam cinzentos; Allow all segue AllowAllEnabled
         var loading = new MainWindow.TrayRegions(MainWindow.TrayRegionLine(0, 0, false, false, loading: true), false, null, new[] { eu }, MainWindow.AllowAllEnabled(false, false, 8, false));
@@ -88,7 +88,7 @@ static class BandejaRegioesTests
             && Body(regions, "async Task<bool> Closest3(").Contains("ClosestText(pick.Measured, pick.Valid, MeasureFirst)"), "");
         check("Bandeja: as estatísticas contam Tray_preset, nunca o id nem o nome do preset",
             Body(trayCs, "void TrayCommand(string key)").Contains("key = TrayPresetId(line) != null ? \"preset\" : TrayContinent(line) != null ? \"continent\" : line;"), "");
-        check("Bandeja: o menu lê as regiões de cada vez que abre", trayCs.Contains("_quickName, PhoneKnown, TrayRegionsNow());"), "");
+        check("Bandeja: o menu lê as regiões de cada vez que abre", trayCs.Contains("_quickWho, PhoneKnown, TrayRegionsNow());"), "");
         check("Bandeja: os textos do menu estão nas 4 línguas", Langs.All(c => Loc.Load(c) is var t && new[] { "Closest 3", "{0} only", "Allow all", "Loading regions…", "Couldn't load the regions", "Europe" }.All(t.ContainsKey)), "");
     }
 }

@@ -13,7 +13,7 @@ const UI = {
     { id: 'connection', name: 'Connection', img: 'ui/connection.png', icon: 'shield',
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [256,58,104,24] },
-        { id: 'Quick', label: 'New IP + atlas', r: [928,8,169,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
         { id: 'CopyEgressIp', label: 'Copy IP', r: [448,217,28,28] },
         { id: 'Reveal', label: 'Show home IP', r: [223,343,22,18] },
         { id: 'ChangeIp', label: 'Change IP', r: [129,420,83,28] },
@@ -41,7 +41,7 @@ const UI = {
     { id: 'servers', name: 'Servers', img: 'ui/servers.png', icon: 'server',
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [213,58,104,24] },
-        { id: 'Quick', label: 'New IP + atlas', r: [928,8,169,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
         { id: 'AddServers', label: 'Add', r: [945,117,53,28] },
         { id: 'PasteServers', label: 'Paste', r: [1006,117,44,28] },
         { id: 'ImportServers', label: 'Import', r: [1058,117,52,28] },
@@ -67,7 +67,7 @@ const UI = {
     { id: 'regions', name: 'Regions', img: 'ui/regions.png', icon: 'globe',
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [218,58,104,24] },
-        { id: 'Quick', label: 'New IP + atlas', r: [928,8,169,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
         { id: 'RegionsTest', label: 'Test the connection', r: [1039,75,119,28], note: '28 nov.: 20 ecos ICMP por região permitida; a correr diz Stop the test' },
         { id: 'RegionsRefresh', label: 'Refresh', r: [1168,75,55,28] },
         { id: 'RegionsClosest', label: 'Closest 3', r: [542,118,77,28] },
@@ -87,7 +87,7 @@ const UI = {
     { id: 'accounts', name: 'Accounts', img: 'ui/accounts.png', icon: 'users',
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [234,58,104,24] },
-        { id: 'Quick', label: 'New IP + atlas', r: [928,8,169,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
         { id: 'AccView', label: 'Cartões ou linhas', r: [847,119,66,30], more: [[1113,174,89,35],[1001,174,104,35]] },
         { id: 'AccOpt', label: 'Opções ao entrar', r: [760,81,77,17], more: [[851,81,146,17],[1011,81,94,17]] },
         { id: 'AccAdd', label: 'Add', r: [1134,75,51,28] },
@@ -105,7 +105,7 @@ const UI = {
     { id: 'configs', name: 'Configs', img: 'ui/configs.png', icon: 'books',
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [217,58,104,24] },
-        { id: 'Quick', label: 'New IP + atlas', r: [928,8,169,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
         { id: 'CfgCompareOpen', label: 'Compare', r: [1020,129,78,28], note: '26 nov.: abre o painel Compare' },
         { id: 'CfgCopyOpen', label: 'Copy config…', r: [1114,129,101,28], note: '26 nov.: abre o painel Copy config…' },
         { id: 'CfgMore', label: 'More (…) de uma conta', r: [1179,210,28,28], more: [[1179,318,28,28],[1179,372,28,28],[1179,426,28,28]], note: '26 nov.: o menu da linha' },
@@ -133,7 +133,7 @@ const UI = {
     { id: 'profiles', name: 'Profiles', img: 'ui/profiles.png', icon: 'person',
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [214,58,104,24] },
-        { id: 'Quick', label: 'New IP + atlas', r: [928,8,169,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
         { id: 'TplNew', label: 'Novo modelo', r: [539,165,28,28] },
         { id: 'TplCopyFrom', label: 'Duplicar modelo', r: [1018,125,191,28] },
         { id: 'TplDelete', label: 'Apagar modelo', r: [573,165,28,28] },
@@ -163,7 +163,7 @@ const UI = {
       ] },
     { id: 'log', name: 'Log', img: 'ui/log.png', icon: 'clock',
       buttons: [
-        { id: 'Quick', label: 'New IP + atlas', r: [928,8,169,26] },
+        { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26] },
         { id: 'LogCopy', label: 'Copy all', r: [129,725,74,28] },
         { id: 'AppChanges', label: 'What the app changed', r: [211,725,154,28] },
         { id: 'ExportReport', label: 'Save bug report', r: [373,725,117,28] },
@@ -173,7 +173,7 @@ const UI = {
       ] },
     { id: 'settings', name: 'Settings', img: 'ui/settings.png', icon: 'gear',
       buttons: [
-        { id: 'Quick', label: 'New IP + atlas', r: [928,8,169,26] },
+        { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26] },
         { id: 'SettingChanged', label: 'Opções (ligar/desligar)', r: [321,88,886,58], more: [[321,146,886,58],[321,294,886,58],[321,352,886,58],[321,469,886,58],[321,527,886,58],[321,774,886,58],[321,832,886,58],[321,969,886,59],[321,1028,886,59],[321,1087,886,75],[321,1163,886,59],[321,1379,886,58],[321,1984,886,58],[321,2160,886,58]] },
         { id: 'SetNav', label: 'Índice dos grupos (Protection … Remove Pickroute)', r: [129,156,160,28], more: [[129,185,160,28],[129,214,160,28],[129,243,160,28],[129,272,160,28],[129,301,160,28],[129,330,160,28],[129,359,160,28],[129,388,160,28],[129,417,160,28],[129,446,160,28],[129,475,160,28],[129,504,160,28]], note: '26 nov.: salta para o grupo' },
         { id: 'UseOff', label: 'Use the app with protection off', r: [321,204,886,58] },

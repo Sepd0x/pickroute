@@ -162,7 +162,7 @@
     return { byDay, covered: byDay.size, downloads: byDay.size ? [...byDay.values()].reduce((s, v) => s + v, 0) : null, stars, hist };
   }
   const SHADES = ['#2b74c2', '#6fb2f2', '#3f6f9f', '#c6e2fb', '#1f3346', '#8fa3b6', '#4b5a69'];
-  const NOT_RARE = new Set(['ClearHistory', 'CfgUndo', 'ResetAll', 'LogClear', 'RemoveServers', 'TplClearAvatar', 'ProfRestoreSelected', 'CfgRestore', 'TplNew', 'TplCopyFrom', 'TplDelete', 'ProfForgetAll', 'Restore', 'CfgSnapUse', 'CfgSnapExport', 'CfgSnapDelete', 'DeleteStats', 'ReportProblem', 'Quick']);
+  const NOT_RARE = new Set(['ClearHistory', 'CfgUndo', 'ResetAll', 'LogClear', 'RemoveServers', 'TplClearAvatar', 'ProfRestoreSelected', 'CfgRestore', 'TplNew', 'TplCopyFrom', 'TplDelete', 'ProfForgetAll', 'Restore', 'CfgSnapUse', 'CfgSnapExport', 'CfgSnapDelete', 'DeleteStats', 'ReportProblem', 'Quick', 'SideQuick']);
   // Nomes dos contadores sem bloco próprio (os outros têm o seu sítio numa página)
   const SHOWN = /^(ip_changed|ip_same|ip_no_network|app_start|crash|first_start|min_prot|min_cs2|cs2_start|kick_seen|vpn_seen|ban_seen|rej_try|rej_back|rej_wait|leak_ok|leak_bad|unclean_exit|cable_hint|(m|ping|jit|jitd|late|loss|sess|st|tp|start|upd|updfrom|phone_setup|chg|chgt|chga|chgq|drop|data|scl|fs)_.*)$/;
   const CNAMES = { log_error: 'Erros escritos no Log', ip_home_back: 'O IP voltou a ser o de casa' };

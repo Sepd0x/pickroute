@@ -850,13 +850,14 @@ public partial class MainWindow
         return RejoinAfterBan(from);
     }
 
-    /// <summary>The rejoin's name in the top bar and the Log: just "Rejoin" when the IP step is left out (protection off with the option).</summary>
-    public static string RejoinName(bool noPhone, bool protOn, bool useWithOff) =>
-        !noPhone && IpStep(protOn, useWithOff) == IpWhenOff.Skip ? "Rejoin" : "Change IP & rejoin";
+    /// <summary>
+    /// The rejoin's name in the top bar and the Log: always "Change IP &amp; rejoin" (one name, docs/DESIGN.md). With protection off
+    /// and the option the IP step is left out; the button's tooltip and the Quick actions line say so, the name stays.
+    /// </summary>
+    public static string RejoinName(bool noPhone, bool protOn, bool useWithOff) => "Change IP & rejoin";
 
-    /// <summary>The button in Status: the rejoin's name, but "Change IP & rejoin" after a ban there (the click gets a new IP first).</summary>
-    public static string RejoinBtnText(bool noPhone, bool protOn, bool useWithOff, bool bannedOnLast) =>
-        Loc.T(bannedOnLast ? "Change IP & rejoin" : RejoinName(noPhone, protOn, useWithOff));
+    /// <summary>The button on Connection: the same name in every state (after a ban too).</summary>
+    public static string RejoinBtnText(bool noPhone, bool protOn, bool useWithOff, bool bannedOnLast) => Loc.T(RejoinName(noPhone, protOn, useWithOff));
 
     /// <summary>
     /// The rejoin hotkey on an iPhone, where the click would change the IP: refused, because the iPhone's Change IP is guided in the app

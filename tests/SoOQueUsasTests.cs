@@ -281,7 +281,7 @@ static class SoOQueUsasTests
         check("Partes na janela: a janela abre em Regions quando Connection está desligada",
             Body(Src("Views", "MainWindow.Start.cs"), "void PickStartPage()").Contains("if (!NavShown(_s.Parts, \"Connection\")) NavRegions.IsChecked = true;"), "");
         check("Partes na janela: o atalho de cima passa pelas partes", Src("Views", "MainWindow.Kick.cs").Contains("SwitchSteps QuickChoice => PartSteps(QuickSteps(")
-            && Src("Views", "MainWindow.Accounts.cs").Contains("&& QuickShown(_s.Parts, c);"), "");
+            && Src("Views", "MainWindow.Accounts.cs").Contains("&& QuickShown(_s.Parts, c) ?") && Src("Views", "MainWindow.QuickActions.cs").Contains("parts.Phone ? QuickAction.Rejoin : QuickAction.None"), "");
         check("Partes na janela: Find a setting encontra Pages por sidebar e hide", MainWindow.SettingWords.TryGetValue("Pages", out var w) && w.Contains("sidebar") && w.Contains("hide"), "");
     }
 }

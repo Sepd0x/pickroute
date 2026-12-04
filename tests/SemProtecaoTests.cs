@@ -53,7 +53,8 @@ static class SemProtecaoTests
         check("Lógica: o relatório de rede em casa não fala do telemóvel", kick.Contains("var via = home ? \"home connection\""), "");
         check("Lógica: rede que não volta não diz que a operadora deu o mesmo IP", Src("Views", "MainWindow.Phone.cs").Contains("else if (got != null && got == first)"), "");
         check("Lógica: a troca de conta não escreve com o Steam ainda aberto", Src("Core", "Steam", "SteamAccounts.cs").Contains("if (!SteamClosedNow()) throw new InvalidOperationException(Loc.T(\"Steam didn't close"), "");
-        check("Switch: o nome do botão tira o New IP quando o IP não muda", Src("Views", "MainWindow.Accounts.cs").Contains("IpStep(_protOn, _s.UseWithProtectionOff) == IpWhenOff.Skip)) c = c with { Ip = false }"), "");
+        check("Switch: a linha dos passos risca o New IP quando o IP não muda", Src("Views", "MainWindow.Accounts.cs").Contains("if (ipOff != null) c = c with { Ip = false };")
+            && Src("Views", "MainWindow.QuickActions.cs").Contains("IpStep(_protOn, _s.UseWithProtectionOff) == IpWhenOff.Skip ? Loc.T(\"protection is off\") : null"), "");
         check("Switch: o botão atualiza quando a proteção muda", Src("Views", "MainWindow.Protection.cs").Contains("UpdateQuickInfo();     // Next account"), "");
 
         // Cancel no switch: para depois do passo, nunca a meio
