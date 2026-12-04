@@ -96,6 +96,15 @@ static class BarraCorrecoesTests
         check("Barra C2: a linha não conta como uma linha de 54 px; a sua altura sai do espaço, e as fichas ficam com 54 a 1240 x 800",
             win.Contains("if (rule > 0) others--;") && win.Contains("NavFit(SideBar.ActualHeight, UpdateBtnRoom() + rule, tiles.Count + others)")
             && Math.Min(MainWindow.NavFit(750, 17, 9).Row, MainWindow.NavTileRow) == 54, "");
+        // C5: a ficha do grupo fechado com a página aberta fica acesa como a página escolhida (como na 1.1.1)
+        var light = Regex.Match(nav, @"void LightGroupTile[\s\S]*?\n    }").Value;
+        check("Barra C5: a ficha do grupo com a página aberta acende: Surface2, ícone em Accent, nome branco SemiBold",
+            nav.Contains("var lit = g == group && head.IsChecked != true && !litInPinned;") && nav.Contains("LightGroupTile(head, lit);")
+            && light.Contains("icon.Foreground = Ui.Accent;") && light.Contains("b.Background = (System.Windows.Media.Brush)FindResource(\"Surface2\");")
+            && light.Contains("head.Foreground = System.Windows.Media.Brushes.White;") && light.Contains("head.FontWeight = FontWeights.SemiBold;"), "");
+        check("Barra C5: apagada, volta ao seu aspeto (o rato e o aberto continuam a mudar a ficha)",
+            light.Contains("icon.ClearValue(TextBlock.ForegroundProperty);") && light.Contains("b.ClearValue(Border.BackgroundProperty);")
+            && light.Contains("head.ClearValue(ForegroundProperty);") && light.Contains("head.ClearValue(FontWeightProperty);"), "");
         check("Barra C7: abrir a procura (Ctrl+K) fecha o menu das Quick actions",
             Regex.Match(Src("Views", "MainWindow.Search.cs"), @"void OpenSearch\(\)[\s\S]*?\n    }").Value.Contains("QuickMenuBtn.IsChecked = false;"), "");
     }

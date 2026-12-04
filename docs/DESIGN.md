@@ -202,7 +202,7 @@ there.
   capitals, `Faint`, 22 px), the pinned pages, a line under them (1 px `Line`, 48 px wide, 8 px over and under it; its room comes off the height, it is not a row), then one tile per group (its icon over its name, how many pages in 10 px mono
   top right, a chevron on the right; `NavGroupTile`): a click opens it in place, its pages under it, the tile in `Surface`; it stays open or closed between starts (`NavTilesOpen`).
   A group of one page is that page's tile. The page on screen inside a closed group that Pinned doesn't show puts the
-  `NavMark` on the group's tile. Settings > Pages > Sidebar: Automatic (by default), Expanded (always the list), Compact
+  `NavMark` on the group's tile and lights it as the page picked is (`Surface2`, the icon in `Accent`, the name white SemiBold). Settings > Pages > Sidebar: Automatic (by default), Expanded (always the list), Compact
   (always the tiles). When the pages don't fit the height, they scroll; Log and Settings stay at the foot.
 - The keyboard focus ring (`FocusRing`, 1 px `Accent`, 2 px out) shows only after Tab or an arrow key, and goes at the next
   click or when the window is activated again (otherwise a blue rectangle stayed on the sidebar after Alt+Tab; WPF

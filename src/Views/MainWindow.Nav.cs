@@ -310,8 +310,34 @@ public partial class MainWindow
         {
             if (_listNow) continue;
             head.ApplyTemplate();
-            if (head.Template.FindName("bar", head) is Border bar)
-                bar.Visibility = g == group && head.IsChecked != true && !litInPinned ? Visibility.Visible : Visibility.Hidden;
+            var lit = g == group && head.IsChecked != true && !litInPinned;
+            if (head.Template.FindName("bar", head) is Border bar) bar.Visibility = lit ? Visibility.Visible : Visibility.Hidden;
+            // and the tile is lit as a page picked is (Surface2, the icon in Accent, the name white SemiBold): on Profiles with
+            // Steam closed no tile was lit, only the 3 px mark showed where you are
+            LightGroupTile(head, lit);
+        }
+    }
+
+    /// <summary>A closed group's tile lit like the page picked (the Nav tile's IsChecked look), or back to its own look.</summary>
+    void LightGroupTile(ToggleButton head, bool lit)
+    {
+        if (head.Template.FindName("icon", head) is TextBlock icon)
+        {
+            if (lit) icon.Foreground = Ui.Accent; else icon.ClearValue(TextBlock.ForegroundProperty);
+        }
+        if (head.Template.FindName("b", head) is Border b)
+        {
+            if (lit) b.Background = (System.Windows.Media.Brush)FindResource("Surface2"); else b.ClearValue(Border.BackgroundProperty);
+        }
+        if (lit)
+        {
+            head.Foreground = System.Windows.Media.Brushes.White;
+            head.FontWeight = FontWeights.SemiBold;
+        }
+        else
+        {
+            head.ClearValue(ForegroundProperty);
+            head.ClearValue(FontWeightProperty);
         }
     }
 
