@@ -20,7 +20,10 @@ function shown(i) {
   const q = $('#q').value.trim().toLowerCase();
   if (q && !i.t.toLowerCase().includes(q) && String(i.n) !== q.replace(/^#/, '')) return false;
   if (filter === 'all') return true;
-  if (filter === 'hidden') return i.hidden;
+  // one waiting for you shows under Abertas, Novas and À espera, so it is seen
+  if (filter === 'held') return i.held;
+  if (filter === 'hidden') return i.hidden && !i.held;
+  if (i.held) return filter === 'open' || filter === 'new';
   if (i.hidden) return false;
   return filter === 'open' ? ['new', 'planned'].includes(i.s) : i.s === filter;
 }
@@ -45,6 +48,7 @@ function row(i) {
   const tools = el('div', { class: 'i-tools' }, sel,
     i.merged != null ? el('span', { class: 'i-merged', text: `junta à #${i.merged}` })
       : el('button', { class: 'b', text: i.hidden ? 'Mostrar' : 'Esconder', onclick: () => act({ op: 'hide', n: i.n, on: !i.hidden }) }),
+    i.held ? el('button', { class: 'b', text: 'Esconder', onclick: () => act({ op: 'hide', n: i.n, on: true }) }) : null,
     i.merged != null ? null : el('button', { class: 'b', text: 'Juntar a…', onclick: () => {
       const into = Number(prompt(`Juntar a #${i.n} a que sugestão? (o número)`, ''));
       if (Number.isInteger(into) && into > 0 && confirm(`Juntar a #${i.n} à #${into}? Os votos passam para a #${into} e isto não se desfaz.`)) act({ op: 'merge', n: i.n, into });
@@ -53,11 +57,11 @@ function row(i) {
       const t = prompt('O texto que a app mostra (links, e-mails e IPs voltam a ser trocados):', i.t);
       if (t != null && t.trim() && t !== i.t) act({ op: 'edit', n: i.n, t });
     } }));
-  return el('li', { class: `idea s-${i.s}${i.hidden ? ' hid' : ''}` },
+  return el('li', { class: `idea s-${i.s}${i.held ? ' held' : i.hidden ? ' hid' : ''}` },
     el('div', { class: 'i-k', title: `${i.k} votos, ${i.k7} nos últimos 7 dias` }, el('b', { text: String(i.k) }), el('span', { text: i.k7 ? `+${i.k7} 7d` : '' })),
     el('div', { class: 'i-b' },
       el('p', { class: 'i-t', text: i.t }),
-      el('p', { class: 'i-m' }, el('span', { class: `chip st-${i.s}`, text: STATE[i.s] || i.s }), i.hidden ? el('span', { class: 'chip hid', text: 'Escondida' }) : null,
+      el('p', { class: 'i-m' }, el('span', { class: `chip st-${i.s}`, text: STATE[i.s] || i.s }), i.held ? el('span', { class: 'chip held', text: 'À espera' }) : i.hidden ? el('span', { class: 'chip hid', text: 'Escondida' }) : null,
         el('span', { text: `#${i.n} · ${when(i.ts)}${i.app ? ` · ${i.app}` : ''}` }))),
     tools);
 }
@@ -68,7 +72,7 @@ function draw() {
   list.replaceChildren(...(items.length ? items.map(row) : [el('li', { class: 'none', text: data.ideas.length ? 'Nenhuma sugestão com este filtro.' : 'Ainda não há sugestões.' })]));
   const open = data.ideas.filter((i) => !i.hidden && ['new', 'planned'].includes(i.s)).length;
   const t = data.today;
-  $('#today').textContent = `${data.ideas.length} sugestões, ${open} abertas. Hoje: ${t.added} novas (máximo ${t.perDay}), ${t.budget} de ${t.cap} escritas do orçamento diário.${data.hold ? ' As novas ficam escondidas até as mostrares.' : ''}`;
+  $('#today').textContent = `${data.ideas.length} sugestões, ${open} abertas. Hoje: ${t.added} novas (máximo ${t.perDay}), ${t.budget} de ${t.cap} escritas do orçamento diário.${data.hold ? ` As novas ficam à espera até as mostrares (${t.held} à espera).` : ''}`;
   $('#pill').textContent = `${open} abertas`;
   for (const b of document.querySelectorAll('#filter button')) b.setAttribute('aria-pressed', String(b.dataset.f === filter));
 }
@@ -84,4 +88,7 @@ async function load() {
 
 $('#filter').addEventListener('click', (e) => { const f = e.target.closest('button')?.dataset.f; if (f && data) { filter = f; draw(); } });
 $('#q').addEventListener('input', () => data && draw());
+$('#hide-today').addEventListener('click', () => {
+  if (data && confirm('Esconder todas as sugestões de hoje (UTC), as que estão na app e as que estão à espera? Cada uma volta com Mostrar.')) act({ op: 'hide-today' });
+});
 load();
