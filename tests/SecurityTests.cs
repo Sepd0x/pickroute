@@ -163,7 +163,10 @@ static class SecurityTests
                 var asked = 0;
                 var go = App.StatsGate(Array.Empty<string>(), () => { asked++; return false; }, Path.Combine(fresh, "settings.json"));
                 check("Telemetria: Turn off (ou Escape) abre a app, sem enviar nem criar nada, e fica guardado como desligado", go is { Go: true, JustAccepted: true, Off: true } && asked == 1 && !Directory.Exists(Path.GetDirectoryName(fresh)!) && !Telemetry.Running);
-                check("Telemetria: o demo não pergunta", App.StatsGate(new[] { "--demo" }, () => { asked++; return false; }, Path.Combine(fresh, "settings.json")).Go && asked == 1);
+                // 1.1.2 (M3): só a build de desenvolvimento tem demo; na pública o --demo não muda nada e o aviso aparece
+                var demoAsked = 0;
+                var demoGo = App.StatsGate(new[] { "--demo" }, () => { demoAsked++; return false; }, Path.Combine(fresh, "settings.json")).Go;
+                check("Telemetria: o demo não pergunta (e na build pública não há demo: pergunta)", demoGo && demoAsked == (AppIds.Args.IsDemo(new[] { "--demo" }) ? 0 : 1) && asked == 1);
                 // Quem vem da beta.7 (sem campo) e da beta.8 de teste (UsageStats sim ou não) vê o aviso; quem aceitou não volta a ver
                 foreach (var (name, json) in new[] { ("b7", "{ \"Mode\": \"servers\" }"), ("b8-sim", "{ \"UsageStats\": true }"), ("b8-nao", "{ \"UsageStats\": false }"), ("estragado", "{ nao é json") })
                     check($"Telemetria: settings {name} vê o aviso", !App.StatsAcceptedIn(WriteJson(tmp, $"s-{name}.json", json)) && !Store.Load(Path.Combine(tmp, $"s-{name}.json"), () => new Settings()).StatsAccepted);

@@ -166,7 +166,10 @@ static class Estatisticas1_0Tests
         check("Estatísticas 1.0: desligar sobrevive a reiniciar e o aviso não volta", again.StatsOff && again.StatsAccepted && next.Go && asked == 0 && !next.JustAccepted, "");
         check("Estatísticas 1.0: quem aceitou na beta não tem o campo, e isso lê-se como ligado (o aviso 5 pergunta-lhe uma vez)",!Store.Load(WriteJson(tmp, "beta.json", "{ \"StatsAccepted\": true, \"StatsNotice\": 4 }"), () => new Settings()).StatsOff
             && !new Settings().StatsOff, "");
-        check("Estatísticas 1.0: o demo não pergunta nem desliga", App.StatsGate(new[] { "--demo" }, () => { asked++; return false; }, Path.Combine(tmp, "x.json")) is { Go: true, Off: false } && asked == 0, "");
+        // 1.1.2 (M3): só a build de desenvolvimento tem demo; na pública o --demo não muda nada (pergunta, e Don't send desliga)
+        var demo = App.StatsGate(new[] { "--demo" }, () => { asked++; return false; }, Path.Combine(tmp, "x.json"));
+        check("Estatísticas 1.0: o demo não pergunta nem desliga (na build pública não há demo)", AppIds.Args.IsDemo(new[] { "--demo" })
+            ? demo is { Go: true, Off: false } && asked == 0 : demo is { Go: true, Off: true, JustAccepted: true } && asked == 1, "");
     }
 
     static string WriteJson(string dir, string name, string json) { var p = Path.Combine(dir, name); File.WriteAllText(p, json); return p; }

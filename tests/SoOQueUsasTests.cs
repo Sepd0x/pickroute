@@ -169,7 +169,8 @@ static class SoOQueUsasTests
         check("F1: a leitura de 2 s num jogo passa pelo PhoneInMatch",
             main.Contains("if (PhoneInMatch(_s.Parts, _demo, _changingIp, _adb != null, DateTime.Now.Second, Steam.Cs2Running, _phone?.Ready == true)) _ = RefreshPhone(wifiOnly: true);"), "");
         check("F1: o porteiro segue a definição guardada logo a seguir a ler as definições",
-            main.Contains("_s = _demo ? new Settings() : Store.Load(Paths.File(AppIds.Files.Settings), () => new Settings());\n        ApplyPartsAtStart();"), "");
+            // 1.1.2 (M4): as listas a null passam pelo FillLists
+            main.Contains("_s = _demo ? new Settings() : Store.FillLists(Store.Load(Paths.File(AppIds.Files.Settings), () => new Settings()));   // M4: no null lists\n        ApplyPartsAtStart();"), "");
         check("F1: as três entradas do telemóvel param com ele desligado (mudança de rede, volta do repouso e Change IP também passam por aqui)",
             Body(Src("Views", "MainWindow.Phone.cs"), "async Task RefreshPhone(").Contains("if (_demo || _phoneBusy || !_s.PartPhone) return;")
             && Body(Src("Views", "MainWindow.Protection.cs"), "async Task RefreshPublicIps()").Contains("if (!_s.PartPhone) return;")
