@@ -32,6 +32,35 @@ static class Critico112Tests
         B1(check);
         B2(check);
         M4(check);
+        A1(check);
+    }
+
+    // A1: um adb.exe sozinho (sem AdbWinApi.dll nem AdbWinUsbApi.dll) era copiado e corria como admin; o Windows procurava as DLLs no
+    // System32 e depois no PATH herdado, com pastas do utilizador. Agora: os três ou nenhum, e o adb corre na sua pasta com PATH = System32.
+    static void A1(CheckFn check)
+    {
+        var dir = Tmp("adb");
+        try
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "adb.exe"), "x");
+            check("A1: só o adb.exe: falta a AdbWinApi.dll", Adb.MissingFile(dir) == "AdbWinApi.dll", Adb.MissingFile(dir) ?? "null");
+            File.WriteAllText(Path.Combine(dir, "AdbWinApi.dll"), "x");
+            check("A1: falta a AdbWinUsbApi.dll", Adb.MissingFile(dir) == "AdbWinUsbApi.dll");
+            File.WriteAllText(Path.Combine(dir, "AdbWinUsbApi.dll"), "x");
+            check("A1: os três: nada em falta", Adb.MissingFile(dir) == null);
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+        var psi = new System.Diagnostics.ProcessStartInfo(@"C:\ProgramData\CS2IPChanger\adb\adb.exe", "devices");
+        Adb.StartIn(psi, @"C:\ProgramData\CS2IPChanger\adb\adb.exe");
+        check("A1: o adb corre na sua pasta", psi.WorkingDirectory == @"C:\ProgramData\CS2IPChanger\adb", psi.WorkingDirectory);
+        check("A1: com PATH só com o System32", psi.Environment["PATH"] == Environment.SystemDirectory, psi.Environment["PATH"] ?? "null");
+        var adb = Src("Core/Phone/Adb.cs");
+        var secure = Body(adb, "static string Secure(string adb)");
+        check("A1: a cópia segura recusa uma origem sem os três e confirma os três no destino", secure.Contains("if (MissingFile(from) is string gone) throw new InvalidDataException(")
+            && secure.Contains("var missing = MissingFile(dir);") && secure.IndexOf("MissingFile(from)", StringComparison.Ordinal) < secure.IndexOf("SafeDir(root);", StringComparison.Ordinal));
+        check("A1: a procura salta um adb.exe sem as DLLs e tenta o seguinte", adb.Contains("if (Elevated && MissingFile(Path.GetDirectoryName(c)!) is string gone)"));
+        check("A1: o adb arranca pelo StartIn", Body(adb, "static async Task<ProcResult> Run(string adb, string args").Contains("Proc.Run(adb, args, timeout, setup: psi => StartIn(psi, adb))"));
     }
 
     // M4: "IpHistory": null no settings.json (ou [null] no flags.json) rebentava ao fazer a janela; o erro era engolido e ficava um processo

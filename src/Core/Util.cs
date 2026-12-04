@@ -589,7 +589,8 @@ public static class Proc
     }
 
     /// <summary>Runs a program with no window and without blocking the UI.</summary>
-    public static async Task<ProcResult> Run(string file, string args, int timeoutMs = 15000, CancellationToken ct = default)
+    /// <param name="setup">1.1.2: changes to the start before it runs (adb: its folder and PATH, Adb.StartIn).</param>
+    public static async Task<ProcResult> Run(string file, string args, int timeoutMs = 15000, CancellationToken ct = default, Action<ProcessStartInfo> setup = null)
     {
         var psi = new ProcessStartInfo(Resolve(file), args)
         {
@@ -598,6 +599,7 @@ public static class Proc
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
+        setup?.Invoke(psi);
         using var p = new Process { StartInfo = psi, EnableRaisingEvents = true };
         var sb = new StringBuilder();
         var outDone = new TaskCompletionSource();
