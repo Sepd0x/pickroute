@@ -198,6 +198,8 @@ static class Textos15NovTests
         // o que o aviso diz que está no repo existe
         foreach (var f in new[] { "site/assets/js/lenis.min.js", "site/assets/js/gsap.min.js", "src/Assets/Sounds/LICENSE-kenney.txt", "site/fonts/OFL-funnel-display.txt" })
             check("Avisos de terceiros: existe " + f, File.Exists(Path.Combine(SecurityTests.Repo(), f)), "");
-        check("Avisos de terceiros: o csproj usa mesmo o ProtectedData 8.0.0", Repo("src", "ServerRouteTool.csproj").Contains("System.Security.Cryptography.ProtectedData\" Version=\"8.0.0\""), "");
+        // .NET 10: o ProtectedData vem com o runtime do Windows Desktop (o pacote 8.0.0 dava NU1510); o aviso diz isso
+        check("Avisos de terceiros: o ProtectedData vem com o .NET 10 e o aviso diz isso", !Repo("src", "ServerRouteTool.csproj").Contains("PackageReference Include=\"System.Security.Cryptography.ProtectedData\"")
+            && n.Contains("System.Security.Cryptography.ProtectedData (part of .NET 10)") && n.Contains("inside Pickroute.exe, with the rest of .NET"), "");
     }
 }

@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -66,9 +66,7 @@
     <EmbeddedResource Include="Lang\*.json" LogicalName="Lang.%(Filename).json" />
   </ItemGroup>
 
-  <!-- Profiles page: DPAPI for the saved Steam sign-ins (Microsoft, part of .NET) -->
-  <ItemGroup>
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
-  </ItemGroup>
+  <!-- Profiles page and the Steam Web API key: DPAPI (System.Security.Cryptography.ProtectedData) comes with .NET's Windows Desktop
+       runtime (UseWPF), so there is no NuGet package for it. The 8.0.0 package was dropped with .NET 10: NuGet prunes it (NU1510). -->
 
 </Project>

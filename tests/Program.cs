@@ -74,6 +74,8 @@ if (args is ["--atualizacoes"]) { AtualizacoesTests.Run(Check); return fails == 
 if (args is ["--ping-maximo"]) { RegioesPingMaximoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--settings-atualizacoes": só os testes de Settings e atualizações (SettingsAtualizacoesTests.cs)
 if (args is ["--settings-atualizacoes"]) { SettingsAtualizacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--dotnet10": só os testes da passagem para o .NET 10 (Dotnet10Tests.cs)
+if (args is ["--dotnet10"]) { Dotnet10Tests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
 if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--privacidade": só os da privacidade (PrivacidadeTests.cs)
@@ -796,6 +798,8 @@ RegioesPingMaximoTests.Run(Check);
 RegioesAtalhosTests.Run(Check);
 // Settings e atualizações (SettingsAtualizacoesTests.cs)
 SettingsAtualizacoesTests.Run(Check);
+// A app, os testes e os workflows no .NET 10 LTS, com o exe publicado como era (Dotnet10Tests.cs)
+Dotnet10Tests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

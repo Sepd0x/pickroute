@@ -26,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const MANIFEST = 'docs/assets/shots.json';
-const EXE = join(ROOT, 'src/bin/Debug/net8.0-windows/win-x64/Pickroute.exe');
+const EXE = join(ROOT, 'src/bin/Debug/net10.0-windows/win-x64/Pickroute.exe');
 
 // capture name -> the demo's page; the site and the README have the first six, the dashboard all eight
 export const PAGES = { connection: 'net', servers: 'servers', regions: 'regions', accounts: 'accounts', configs: 'configs', profiles: 'profiles', log: 'log', settings: 'settings' };
