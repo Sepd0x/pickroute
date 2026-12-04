@@ -73,6 +73,10 @@ CREATE TABLE IF NOT EXISTS release_tags (ch TEXT PRIMARY KEY, tag TEXT, at INTEG
 -- open_windows: requests per 30-minute UTC window (at: its start, in ms) and channel, a number only (no IP, country, version or ID),
 -- stopped at OPEN_CAP. Windows older than 90 days are deleted by the dashboard Worker's daily cron. Same text as src/latest.js; made by the Worker if missing.
 CREATE TABLE IF NOT EXISTS open_windows (at INTEGER NOT NULL, ch TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (at, ch)) WITHOUT ROWID;
+-- 1.2.0 (src/release-watch.js, migrations/0009-release-watch.sql): one row, the last check of the release GitHub marks Latest by the
+-- dashboard Worker's cron: fp (what was checked: the release and its three files), ok (signed with the project's key), tag, why
+-- (when not), at (when it was checked). No user data. Same text as src/release-watch.js; made by the Worker if missing.
+CREATE TABLE IF NOT EXISTS release_watch (id INTEGER PRIMARY KEY CHECK (id = 1), fp TEXT NOT NULL, ok INTEGER NOT NULL, tag TEXT, why TEXT, at INTEGER NOT NULL) WITHOUT ROWID;
 -- 4 Dec. 2026 (1.1.2, src/crash.js, migrations/0005-crash-reports.sql): crash reports people chose to send (POST /v1/crash). No install ID,
 -- no IP, no country: the version, the kind (dotnet, native, hang), the summary (type@place) and the text the app cleaned. Kept 90 days
 -- (deleted with each new report). crash_day: reports per UTC day, stopped at CRASH_CAP by its triggers. Same text as src/crash.js; made by the Worker if missing.

@@ -16,7 +16,7 @@ In the repository's settings on GitHub, under Rules, Rulesets, make a new tag ru
 
 ## Two channels
 
-- **Stable**: the release GitHub marks **Latest**. The Download links of the site and the README (`releases/latest/download`) give it, and the app's update offers it by default.
+- **Stable**: the release GitHub marks **Latest**. The app's update offers it by default. The Download links of the site, the README and `llms.txt` give the release in `site/release.json`, with its tag in the address (`releases/download/v<version>/Pickroute.exe`), never `releases/latest/download`: a release someone else marks Latest, or an exe swapped on it, doesn't change what the buttons give, and the file a button gives is the one whose full SHA-256 the site and the README show. They move to a new version only with `site-pages.mjs --release` (step 6).
 - **Test**: a release marked **pre-release**. The app only offers it to people who turned on Settings > App > Get test versions (from beta.12 on). Off, as it comes and in an older settings file, the app only sees the stable releases.
 
 The rule: a version of fixes and small updates goes straight out as stable, once the test suite and the audit pass. Only a version that brings something new to try goes out first as a pre-release (test), and becomes stable after the test rounds on a real PC with a phone.
@@ -47,7 +47,9 @@ Older copies: beta.11 already leaves the pre-releases out, so it only gets stabl
    gh release edit v<version> --prerelease=false --latest
    ```
 
-   Now it is Latest: every copy is offered it, and the Download links give it. Then `node tools/site-pages.mjs --release v<version> --vt <flagged>/<engines>` updates `site/release.json` and every version line on the site and in the README.
+   Now it is Latest: every copy is offered it. Then `node tools/site-pages.mjs --release v<version> --vt <flagged>/<engines>` updates `site/release.json`, every Download link (with the new tag), the full SHA-256 in Check your download, and every version line on the site, in `llms.txt` and in the README. Until that is committed and on `main`, the Download links still give the previous version. The release notes say to check the download against the hash on the site (`is-it-safe`), never against the `.sha256` next to the exe: whoever makes a fake exe makes its `.sha256` too.
+
+   The dashboard checks the release marked Latest every 10 minutes: its `Pickroute.exe.sha256.sig` has to be signed with the project's key, and its `.sha256` and GitHub's own digest of `Pickroute.exe` have to agree. If not, a red band says so at the top of the dashboard (see [If the dashboard says the Latest release isn't signed](#if-the-dashboard-says-the-latest-release-isnt-signed)).
 
 ## If a release breaks something
 
@@ -66,6 +68,19 @@ Installed copies only update to the newest stable release (and the newest test o
 1. Take the broken release back without deleting it: `gh release edit v<version> --draft=true`. A draft is left out by every copy's update check, in both channels and in every version of the app, and by the Download links. Marking it pre-release is not a way back any more: that is the test channel, so the copies with Get test versions on would still get it. If it was stable, the previous stable release becomes Latest again.
 2. Users who already updated: the fix goes out as the next version (`-beta.N+1`). The updater never offers an older version, so a step back is not possible from inside the app; tell them in the release notes and the issue to download the previous exe by hand if they need it now.
 3. The site and the README show `site/release.json`: run `node tools/site-pages.mjs --release v<previous> --vt <its result>` so the download lines match the release that is Latest again.
+
+## If the dashboard says the Latest release isn't signed
+
+The dashboard Worker's cron (`worker/stats/src/release-watch.js`) reads the release GitHub marks Latest every 10 minutes. It downloads the release's `.sha256` and `.sig` again only when the release or one of its three files changes, and checks them with the public key only: the `.sha256` has to name GitHub's own digest of `Pickroute.exe`, and the `.sig` has to be the project's signature of that `.sha256` for that version. When one doesn't hold, a red band at the top of the dashboard says which.
+
+Installed copies refuse such a release by themselves, and the Download links of the site and the README keep giving the release in `site/release.json`. What can still reach people is GitHub's release page. So:
+
+1. Don't publish anything and don't run `site-pages.mjs --release` until you know what happened.
+2. Make the right release Latest again: `gh release edit v<last good> --latest`. A release that isn't yours: take it back with `gh release edit <tag> --draft=true` (or delete it, with its tag, once you've kept a copy of what it had).
+3. Look at who did it: the account's security log on GitHub (`github.com/settings/security-log`) and the repository's settings (collaborators, deploy keys, the tokens and apps that have access). Change what let them in before anything else.
+4. A new version, if one is needed, goes out by the steps above, signed on your PC.
+
+A release only becomes Latest after `release-key.mjs sign` (step 3, then step 6), so a band never comes from the normal steps. It goes away by itself at the first run after the Latest release passes again.
 
 ## Turning a part off without a release (project config, from 1.2.0)
 

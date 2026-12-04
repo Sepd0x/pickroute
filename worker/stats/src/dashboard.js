@@ -5,7 +5,8 @@
 // public API (stars and downloads, never the traffic). No scripts and no outside files on the /classic page.
 // The cron (scheduled below, triggers in wrangler.dashboard.jsonc): every 10 minutes the live signal is counted into
 // live_hourly; once a day a picture of GitHub's public numbers goes into gh_daily and rows with an install ID older than
-// RETAIN_DAYS are deleted (added-up counts with no ID stay). The cron is the only thing here that writes report data; the
+// RETAIN_DAYS are deleted (added-up counts with no ID stay). Every 10 minutes it also checks that the release GitHub marks Latest
+// is signed with the project's key (release-watch.js). The cron is the only thing here that writes report data; the
 // pages also keep their added-up answers in the memo table (memo.js), to stay inside D1's free reads.
 
 import { verifyAccess } from './access.js';
@@ -20,6 +21,7 @@ import { refreshTags, readChecks, readOpen, pruneOpen, windowOf, OPEN_WINDOW_MS 
 import { ideasApi } from './ideas-admin.js';
 import { listCrashes, listCrashSeen, crashesPage } from './crash.js';
 import { impact } from './impact.js';
+import { watchRelease, readReleaseWatch } from './release-watch.js';
 
 export { compareVersions };
 
@@ -77,6 +79,8 @@ export default {
     await sampleLive(env.DB, { now, exclude });
     // 1.1.0 (latest.js): the newest release tags for the stats Worker's /v1/latest, so a request there never asks GitHub
     await refreshTags(env.DB, env, fetch, now, repoOf(env)).catch(() => false);
+    // 1.2.0 (release-watch.js): the release marked Latest has to carry the project's signature; if not, a red band on the dashboard
+    await watchRelease(env.DB, env, fetch, now, repoOf(env)).catch(() => null);
     await rollMissing(env.DB, now, 1);   // one day a run until the days that have ended are written; after that one read
     // The daily picture failed (GitHub's public API has a small limit per address): tried again once an hour until there is one
     if (new Date(now).getUTCMinutes() < 10 && new Date(now).getUTCHours() >= 4) {
@@ -127,6 +131,10 @@ export default {
     }
     // The Impact block (impact.js): active per day, 7 and 30 days with the period before, new and returning, the peaks, versions
     // and countries. Counts only; kept in the memo table like the summary
+    // 1.2.0: the last check of the release marked Latest (release-watch.js), for the red band at the top of /dashboard
+    if (url.pathname === '/api/release-check') {
+      try { return json(await readReleaseWatch(env.DB)); } catch (e) { return json({ error: String(e?.message || e) }, 500); }
+    }
     if (url.pathname === '/api/impact') {
       try { return json(await cachedImpact(env.DB, { now: now0, dev: url.searchParams.get('dev') === '1', exclude: excludeIds(env.EXCLUDE_IDS) })); }
       catch (e) { return json({ error: String(e?.message || e) }, 500); }
