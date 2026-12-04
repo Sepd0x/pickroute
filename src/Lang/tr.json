@@ -173,7 +173,7 @@
  "Ask to join when a followed player moves": "Takip edilen oyuncu sunucu değiştirince katılmak için sor",
  "Asking Steam for a code…": "Steam'den kod isteniyor…",
  "Asks GitHub now for the newest version on the channel above. Nothing installs without your OK.": "Yukarıdaki kanaldaki en yeni sürümü şimdi GitHub'a sorar. Onayınız olmadan hiçbir şey kurulmaz.",
- "Asks first. Also in Windows Settings > Apps > Installed apps, for the copy in C:\\Program Files\\CS2 IP Changer.": "Önce sorar. C:\\Program Files\\CS2 IP Changer içindeki kopya için Windows Ayarlar > Uygulamalar > Yüklü uygulamalar'da da var.",
+ "Asks first. Also in Windows Settings > Apps > Installed apps, for the copy in C:\\Program Files\\Pickroute.": "Önce sorar. C:\\Program Files\\Pickroute içindeki kopya için Windows Ayarlar > Uygulamalar > Yüklü uygulamalar'da da var.",
  "Asks the marked servers, or all the ones shown when none is marked, for their name, map, players and ping. With protection on, only through the phone, never the home network. Click a marked server again, or press Escape, to unmark it.": "İşaretli sunuculardan, hiçbiri işaretli değilse gösterilen tüm sunuculardan ad, harita, oyuncu ve ping ister. Koruma açıkken yalnızca telefondan gider, ev ağından asla. İşareti kaldırmak için işaretli sunucuya tekrar tıkla ya da Escape'e bas.",
  "Asks the phone to turn on USB tethering and waits up to 30 s for Windows to see it. On some models you have to turn it on by hand.": "Telefondan USB bağlantı paylaşımını açmasını ister ve Windows görene kadar en fazla 30 sn bekler. Bazı modellerde elle açman gerekir.",
  "Aspect ratio": "En boy oranı",
@@ -520,7 +520,7 @@
  "Delete template": "Şablonu sil",
  "Delete the saved sign-in for {0}? The app can't change this profile again until you sign in.": "{0} için kayıtlı giriş silinsin mi? Tekrar giriş yapana kadar uygulama bu profili değiştiremez.",
  "Delete this template": "Bu şablonu sil",
- "Deletes every sign-in the app saved. To end them on Steam's side too: Steam > Settings > Security > Authorized devices (they're named Pickroute, or CS2 IP Changer before 1.0.0).": "Uygulamanın kaydettiği tüm girişleri siler. Steam tarafında da sonlandırmak için: Steam > Ayarlar > Güvenlik > Yetkili cihazlar (adları Pickroute ya da 1.0.0 öncesinde CS2 IP Changer).",
+ "Deletes every sign-in the app saved. To end them on Steam's side too: Steam > Settings > Security > Authorized devices (they're named Pickroute; older versions used an older name).": "Uygulamanın kaydettiği tüm girişleri siler. Steam tarafında da sonlandırmak için: Steam > Ayarlar > Güvenlik > Yetkili cihazlar (adları Pickroute; önceki sürümler başka bir ad kullanıyordu).",
  "Deletes everything the stats server keeps under this install's ID, then the app starts over with a new ID.": "İstatistik sunucusunun bu kurulumun kimliği altında tuttuğu her şeyi siler, sonra uygulama yeni bir kimlikle baştan başlar.",
  "Deletes registo.log, its older copy and crash.txt from SRT_Dados. They hold your home IP, Steam names and servers. Save bug report won't have them afterwards.": "registo.log dosyasını, eski kopyasını ve crash.txt dosyasını SRT_Dados klasöründen siler. İçlerinde ev IP'n, Steam adların ve sunucuların var. Sonrasında Hata raporunu kaydet bunları içermez.",
  "Deletes the log files in SRT_Dados (they hold your home IP, Steam names and servers). The log keeps about 14 days on its own.": "SRT_Dados içindeki günlük dosyalarını siler (ev IP'ni, Steam adlarını ve sunucuları içerirler). Günlük kendiliğinden yaklaşık 14 gün tutulur.",
@@ -1695,7 +1695,7 @@
  "The PC's Wi-Fi moved to another network meanwhile. Check the name in the row and try again.": "PC'nin Wi-Fi'si bu arada başka bir ağa geçti. Satırdaki adı kontrol et ve tekrar dene.",
  "The PC's traffic and DNS go out through the phone, and IPv6 is blocked. CS2 and your servers only see the phone's IP.": "PC'nin trafiği ve DNS'i telefondan çıkar, IPv6 engellenir. CS2 ve sunucuların yalnızca telefonun IP'sini görür.",
  "The SRT_Dados already there was kept.": "Orada zaten bulunan SRT_Dados korundu.",
- "The Start with Windows task wasn't removed: {0}. Open the app and turn off Settings > App > Start with Windows, or delete the task \"CS2 IP Changer\" in Task Scheduler.": "Windows ile başlat görevi kaldırılmadı: {0}. Uygulamayı aç ve Ayarlar > Uygulama > Windows ile başlat'ı kapat veya Görev Zamanlayıcı'daki \"CS2 IP Changer\" görevini sil.",
+ "The Start with Windows task wasn't removed: {0}. Open the app and turn off Settings > App > Start with Windows, or delete the task \"Pickroute\" in Task Scheduler.": "Windows ile başlat görevi kaldırılmadı: {0}. Uygulamayı aç ve Ayarlar > Uygulama > Windows ile başlat'ı kapat veya Görev Zamanlayıcı'daki \"Pickroute\" görevini sil.",
  "The Steam API key and hiding usernames": "Steam API anahtarı ve kullanıcı adlarını gizleme",
  "The X hides the window and the app keeps running in the notification area (next to the clock). Click the icon to open it; right-click it for its menu, Quit included.": "X pencereyi gizler ve uygulama bildirim alanında (saatin yanında) çalışmaya devam eder. Açmak için simgeye tıkla; menüsü için sağ tıkla, Çık da orada.",
  "The X hides the window. Quit is in the icon's menu.": "X pencereyi gizler. Çık, simgenin menüsünde.",
@@ -2555,5 +2555,7 @@
  "Your stats were deleted on the server, but the new stats ID couldn't be saved on this PC. Nothing is sent until it is; check that SRT_Dados can be written.": "İstatistiklerin sunucuda silindi, ama yeni istatistik ID'si bu bilgisayara kaydedilemedi. Kaydedilene kadar hiçbir şey gönderilmez; SRT_Dados klasörüne yazılabildiğini kontrol et.",
  "Couldn't open the data folder: {0}": "Veri klasörü açılamadı: {0}",
  "Couldn't open the browser ({0}). The link is copied: paste it into your browser.": "Tarayıcı açılamadı ({0}). Bağlantı kopyalandı: tarayıcına yapıştır.",
- "Couldn't open the browser ({0}) or copy the link. Open {1} by hand.": "Tarayıcı açılamadı ({0}) ve bağlantı kopyalanamadı. {1} adresini elle aç."
+ "Couldn't open the browser ({0}) or copy the link. Open {1} by hand.": "Tarayıcı açılamadı ({0}) ve bağlantı kopyalanamadı. {1} adresini elle aç.",
+ "Pickroute couldn't move its settings from {0} to {1}: {2}": "Pickroute ayarlarını {0} konumundan {1} konumuna taşıyamadı: {2}",
+ "Pickroute couldn't move to {0}: {1}": "Pickroute {0} konumuna geçemedi: {1}"
 }

@@ -173,7 +173,7 @@
  "Ask to join when a followed player moves": "Perguntar se quer entrar quando um jogador seguido mudar de servidor",
  "Asking Steam for a code…": "Pedindo um código ao Steam…",
  "Asks GitHub now for the newest version on the channel above. Nothing installs without your OK.": "Pergunta agora ao GitHub pela versão mais nova no canal acima. Nada é instalado sem o seu OK.",
- "Asks first. Also in Windows Settings > Apps > Installed apps, for the copy in C:\\Program Files\\CS2 IP Changer.": "Pergunta antes. Também em Configurações do Windows > Aplicativos > Aplicativos instalados, para a cópia em C:\\Program Files\\CS2 IP Changer.",
+ "Asks first. Also in Windows Settings > Apps > Installed apps, for the copy in C:\\Program Files\\Pickroute.": "Pergunta antes. Também em Configurações do Windows > Aplicativos > Aplicativos instalados, para a cópia em C:\\Program Files\\Pickroute.",
  "Asks the marked servers, or all the ones shown when none is marked, for their name, map, players and ping. With protection on, only through the phone, never the home network. Click a marked server again, or press Escape, to unmark it.": "Pede aos servidores marcados, ou a todos os exibidos se nenhum estiver marcado, o nome, o mapa, os jogadores e o ping. Com a proteção ligada, só pelo celular, nunca pela rede de casa. Clique de novo num servidor marcado, ou aperte Escape, para desmarcá-lo.",
  "Asks the phone to turn on USB tethering and waits up to 30 s for Windows to see it. On some models you have to turn it on by hand.": "Pede ao celular para ativar o modem USB e espera até 30 s para o Windows vê-lo. Em alguns modelos você precisa ativar à mão.",
  "Aspect ratio": "Proporção da tela",
@@ -520,7 +520,7 @@
  "Delete template": "Excluir modelo",
  "Delete the saved sign-in for {0}? The app can't change this profile again until you sign in.": "Excluir o login salvo de {0}? O app não poderá mais mudar esse perfil até você fazer login.",
  "Delete this template": "Excluir este modelo",
- "Deletes every sign-in the app saved. To end them on Steam's side too: Steam > Settings > Security > Authorized devices (they're named Pickroute, or CS2 IP Changer before 1.0.0).": "Apaga todos os logins que o app salvou. Para encerrá-los também no lado da Steam: Steam > Configurações > Segurança > Dispositivos autorizados (têm o nome Pickroute, ou CS2 IP Changer antes da 1.0.0).",
+ "Deletes every sign-in the app saved. To end them on Steam's side too: Steam > Settings > Security > Authorized devices (they're named Pickroute; older versions used an older name).": "Apaga todos os logins que o app salvou. Para encerrá-los também no lado da Steam: Steam > Configurações > Segurança > Dispositivos autorizados (têm o nome Pickroute; versões anteriores usavam outro nome).",
  "Deletes everything the stats server keeps under this install's ID, then the app starts over with a new ID.": "Apaga tudo o que o servidor de estatísticas guarda com o ID desta instalação, e o app recomeça com um ID novo.",
  "Deletes registo.log, its older copy and crash.txt from SRT_Dados. They hold your home IP, Steam names and servers. Save bug report won't have them afterwards.": "Apaga o registo.log, a cópia mais antiga dele e o crash.txt da SRT_Dados. Eles guardam seu IP de casa, nomes da Steam e servidores. Depois disso, Salvar relatório de erro não vai tê-los.",
  "Deletes the log files in SRT_Dados (they hold your home IP, Steam names and servers). The log keeps about 14 days on its own.": "Apaga os arquivos de log em SRT_Dados (eles guardam seu IP de casa, nomes da Steam e servidores). O log guarda cerca de 14 dias sozinho.",
@@ -1695,7 +1695,7 @@
  "The PC's Wi-Fi moved to another network meanwhile. Check the name in the row and try again.": "O Wi-Fi do PC mudou para outra rede entretanto. Confira o nome na linha e tente de novo.",
  "The PC's traffic and DNS go out through the phone, and IPv6 is blocked. CS2 and your servers only see the phone's IP.": "O tráfego e o DNS do PC saem pelo celular, e o IPv6 fica bloqueado. O CS2 e os seus servidores só veem o IP do celular.",
  "The SRT_Dados already there was kept.": "A SRT_Dados que já estava lá foi mantida.",
- "The Start with Windows task wasn't removed: {0}. Open the app and turn off Settings > App > Start with Windows, or delete the task \"CS2 IP Changer\" in Task Scheduler.": "A tarefa de iniciar com o Windows não foi removida: {0}. Abra o app e desative Configurações > App > Iniciar com o Windows, ou apague a tarefa \"CS2 IP Changer\" no Agendador de Tarefas.",
+ "The Start with Windows task wasn't removed: {0}. Open the app and turn off Settings > App > Start with Windows, or delete the task \"Pickroute\" in Task Scheduler.": "A tarefa de iniciar com o Windows não foi removida: {0}. Abra o app e desative Configurações > App > Iniciar com o Windows, ou apague a tarefa \"Pickroute\" no Agendador de Tarefas.",
  "The Steam API key and hiding usernames": "A chave da API da Steam e ocultar nomes de usuário",
  "The X hides the window and the app keeps running in the notification area (next to the clock). Click the icon to open it; right-click it for its menu, Quit included.": "O X oculta a janela e o app continua rodando na área de notificação (ao lado do relógio). Clique no ícone para abrir; clique com o botão direito para ver o menu, com Sair incluído.",
  "The X hides the window. Quit is in the icon's menu.": "O X oculta a janela. Sair está no menu do ícone.",
@@ -2558,5 +2558,7 @@
  "Your stats were deleted on the server, but the new stats ID couldn't be saved on this PC. Nothing is sent until it is; check that SRT_Dados can be written.": "Suas estatísticas foram apagadas no servidor, mas o novo ID de estatísticas não pôde ser salvo neste PC. Nada é enviado até ele ser salvo; confira se dá para gravar na SRT_Dados.",
  "Couldn't open the data folder: {0}": "Não foi possível abrir a pasta de dados: {0}",
  "Couldn't open the browser ({0}). The link is copied: paste it into your browser.": "Não foi possível abrir o navegador ({0}). O link está copiado: cole no seu navegador.",
- "Couldn't open the browser ({0}) or copy the link. Open {1} by hand.": "Não foi possível abrir o navegador ({0}) nem copiar o link. Abra {1} à mão."
+ "Couldn't open the browser ({0}) or copy the link. Open {1} by hand.": "Não foi possível abrir o navegador ({0}) nem copiar o link. Abra {1} à mão.",
+ "Pickroute couldn't move its settings from {0} to {1}: {2}": "O Pickroute não conseguiu mover as configurações de {0} para {1}: {2}",
+ "Pickroute couldn't move to {0}: {1}": "O Pickroute não conseguiu passar para {0}: {1}"
 }

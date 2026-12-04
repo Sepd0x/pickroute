@@ -254,7 +254,7 @@ static class Untangle12Tests
         check("Uma só regra: as mesmas regras nos sítios que leem ids", PlayerMatch.ParseProfile("76561198000000001").SteamId == "76561198000000001"
             && ProfileLink.Path("76561198000000001") == "/profiles/76561198000000001" && Steam.ShownName("76561198000000001") == null && Steam.ShownName("Ana") == "Ana"
             && Steam.Cs2FriendCode("1234") == null && Steam.Cs2FriendCode("76561198000000001") != null, "");
-        check("Uma só regra: o User-Agent da app vai no fim dos dois do Steam", SteamWeb.UserAgent.EndsWith(" CS2IPChanger/0.1") && Steam.ProfileUserAgent == "Mozilla/5.0 (Windows NT 10.0; Win64; x64) CS2IPChanger/0.1", "");
+        check("Uma só regra: o User-Agent da app vai no fim dos dois do Steam", SteamWeb.UserAgent.EndsWith(" Pickroute/0.1") && Steam.ProfileUserAgent == "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Pickroute/0.1", "");
 
         var tmp = Path.Combine(Path.GetTempPath(), "srt-b8-" + Guid.NewGuid().ToString("N")[..8]);
         var real = Path.Combine(tmp, "real");
@@ -549,7 +549,7 @@ static class Untangle12Tests
         var names = System.Text.RegularExpressions.Regex.Matches(csproj, "<AssemblyName>([^<]+)</AssemblyName>").Select(m => m.Groups[1].Value).ToList();
         check("Nomes da app: o exe publicado chama-se como o AssemblyName do csproj", names.Count > 0 && names[0] + ".exe" == AppIds.ExeName, string.Join(", ", names));
         check("Nomes da app: o build Recording tem outro nome e não se atualiza sozinho", names.Skip(1).All(n => n != AppIds.Name) && names.Contains(AppIds.Name + "-Recording"), string.Join(", ", names));
-        check("Nomes da app: o update usa .new.exe e .old com o mesmo nome", AppIds.NewExeName == "CS2IPChanger.new.exe" && AppIds.ExeName + AppIds.OldSuffix == "CS2IPChanger.exe.old", "");
+        check("Nomes da app: o update usa .new.exe e .old com o mesmo nome", AppIds.NewExeName == "Pickroute.new.exe" && AppIds.ExeName + AppIds.OldSuffix == "Pickroute.exe.old", "");
 
         var cmd = File.ReadAllText(Path.Combine(repo, "tools", "restore.cmd"));
         // O prefixo novo e os de antes da 1.0.0, todos no restore.cmd
@@ -565,12 +565,12 @@ static class Untangle12Tests
         check("Nomes da app: um estado que a cópia nova não conhece não passa", AppIds.Args.ForUpdate(null) == "--updated" && AppIds.Args.ForUpdate("--demo") == "--updated", "");
         check("Nomes da app: --restore conta escrito à mão em qualquer caixa, os outros não",
             AppIds.Args.IsRestore(new[] { "--RESTORE" }) && !AppIds.Args.IsRestore(new[] { "--demo", "restore" }) && SRT.Program.DllSearchProblem(false, true, new[] { "--Restore" }) == null, "");
-        check("Nomes da app: o comando de desfazer é o exe com --restore", AppChanges.RestoreCommand(@"C:\x\" + AppIds.ExeName) == "\"C:\\x\\CS2IPChanger.exe\" --restore", "");
+        check("Nomes da app: o comando de desfazer é o exe com --restore", AppChanges.RestoreCommand(@"C:\x\" + AppIds.ExeName) == "\"C:\\x\\Pickroute.exe\" --restore", "");
         check("Nomes da app: a pasta de instalação é a do Installer, em Program Files",
-            Installer.Target == AppIds.InstallDir && AppIds.InstallDir.EndsWith(@"\CS2 IP Changer")
-            && SRT.Program.FolderProblem(Path.GetTempPath(), Path.GetTempPath())?.Contains($"create the folder {AppIds.InstallDir}, copy CS2IPChanger.exe into it") == true, "");
+            Installer.Target == AppIds.InstallDir && AppIds.InstallDir.EndsWith(@"\Pickroute")
+            && SRT.Program.FolderProblem(Path.GetTempPath(), Path.GetTempPath())?.Contains($"create the folder {AppIds.InstallDir}, copy Pickroute.exe into it") == true, "");
         check("Nomes da app: a pasta do ProgramData é a mesma para o Uninstall e o Install", Uninstall.Root == AppIds.ProgramDataDir && Installer.StageDir == Path.Combine(AppIds.ProgramDataDir, "install"), "");
-        check("Nomes da app: os pedidos da app levam o User-Agent de sempre", AppIds.UserAgent == "CS2IPChanger/0.1", "");
+        check("Nomes da app: os pedidos da app levam o User-Agent de sempre", AppIds.UserAgent == "Pickroute/0.1", "");
 
         // O Install deixa de fora o que o Store deixa ao lado de um ficheiro estragado ou a meio
         var dir = Path.Combine(Path.GetTempPath(), "srt-b3-" + Guid.NewGuid().ToString("N")[..8]);

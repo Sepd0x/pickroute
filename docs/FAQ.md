@@ -37,7 +37,7 @@ Yes, the protection does: an iPhone's USB tethering (Personal Hotspot) shows up 
 It runs as admin, changes network settings and isn't code-signed, which is what some heuristics look for. Every release is built by GitHub Actions from this source and attested, and [Privacy and security](PRIVACY-AND-SECURITY.md) lists every Windows function it uses with admin rights and why. [Check your download](../README.md#check-your-download) before you run it.
 
 **Can it run in the background or start with Windows?**<br>
-Yes. Settings > App: the X can hide the window next to the clock, and the copy installed in `C:\Program Files\CS2 IP Changer` can start with Windows, in the notification area, without a UAC prompt each time. Both are off until you turn them on.
+Yes. Settings > App: the X can hide the window next to the clock, and the copy installed in `C:\Program Files\Pickroute` can start with Windows, in the notification area, without a UAC prompt each time. Both are off until you turn them on.
 
 **How much mobile data does it use?**<br>
 CS2 itself uses little next to a download, but Steam's downloads also go through the phone while it's connected. The Phone box on the Connection page counts what went through the phone this session and this month, and Settings > Mobile data warns you at a limit you pick.
@@ -93,4 +93,4 @@ Routes and firewall rules are system settings, and Windows only lets admins chan
 `-condebug` makes CS2 write its console to `console.log`, which is how the app sees a kick or a ban. `-conclearlog` empties that file each time CS2 starts, so it doesn't grow forever. The app adds both when it opens CS2. If you start CS2 from Steam, add them to the launch options (CS2 > Properties).
 
 **What happens when I close the app?**<br>
-Protection stays on, so closing the app can't leak your IP. If you'd rather have it turn off, there's a setting for that. Until a phone has been connected once, CS2 isn't locked, so trying the app without a phone never leaves CS2 unable to connect at home. If the app is ended in Task Manager or the PC loses power while Whole PC is on, websites may stop loading once the phone is unplugged: open the app once (or run `CS2IPChanger.exe --restore`) and it puts that back.
+Protection stays on, so closing the app can't leak your IP. If you'd rather have it turn off, there's a setting for that. Until a phone has been connected once, CS2 isn't locked, so trying the app without a phone never leaves CS2 unable to connect at home. If the app is ended in Task Manager or the PC loses power while Whole PC is on, websites may stop loading once the phone is unplugged: open the app once (or run `Pickroute.exe --restore`) and it puts that back.
