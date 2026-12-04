@@ -32,9 +32,15 @@ public static class Relocate
     /// the folder that just moved).</summary>
     public const string NoteFile = "relocate.log";
 
-    /// <summary>The files an older copy leaves in its install folder: its exe and an update's leftovers. Nothing else there is deleted.</summary>
+    /// <summary>
+    /// The files an older copy leaves in its install folder: its exe and an update's leftovers, also those of an update made while this
+    /// version still ran from there (Pickroute.new.exe). Nothing else there is deleted. The .old goes before the exe: an update asked
+    /// Windows to rename .old to the exe's name at the next start of the PC when that name is free, so with the exe gone and the .old
+    /// still held, a restart would bring the older version back.
+    /// </summary>
     public static readonly string[] OldFiles =
-        [AppIds.LegacyExeName, AppIds.LegacyExeName + AppIds.OldSuffix, AppIds.LegacyName + ".new.exe", AppIds.LegacyName + ".new.exe.part", AppIds.LegacyExeName + ".tmp"];
+        [AppIds.LegacyExeName + AppIds.OldSuffix, AppIds.LegacyExeName, AppIds.LegacyName + ".new.exe", AppIds.LegacyName + ".new.exe.part",
+         AppIds.NewExeName, AppIds.NewExeName + ".part", AppIds.LegacyExeName + ".tmp"];
 
     /// <summary>How long the new copy runs before the older install folder goes: a copy that doesn't start well leaves it.</summary>
     public static readonly TimeSpan Settle = TimeSpan.FromSeconds(30);
@@ -383,11 +389,24 @@ public static class Relocate
         return true;
     }
 
-    /// <summary>The adb server started from the older folder holds it: asked to stop.</summary>
+    /// <summary>The adb server started from the older folder holds it: asked to stop, only when an adb runs from there. kill-server
+    /// stops whichever server listens, so without that check it would stop the one this copy started from the new folder.</summary>
     static void StopAdb(string adb)
     {
-        if (!Adb.Elevated || !Adb.IsGoogleSigned(adb)) return;
+        if (!Adb.Elevated || !AdbRunsFrom(adb, AdbPaths()) || !Adb.IsGoogleSigned(adb)) return;
         System.Threading.Tasks.Task.Run(() => Proc.Run(adb, "kill-server", 3000)).Wait(4000);
+    }
+
+    /// <summary>One of the running adb processes (<paramref name="running"/>, their exe paths) is <paramref name="adb"/>.</summary>
+    public static bool AdbRunsFrom(string adb, IEnumerable<string> running) => running.Any(r => Shortcuts.SameFile(r, adb));
+
+    static List<string> AdbPaths()
+    {
+        var list = new List<string>();
+        foreach (var p in System.Diagnostics.Process.GetProcessesByName("adb"))
+            using (p)
+                try { if (p.MainModule?.FileName is string f) list.Add(f); } catch { }
+        return list;
     }
 
     /// <summary>

@@ -32,7 +32,7 @@ static class Dotnet10Tests
             check(".NET 10: o csproj continua com " + keep, app.Contains(keep), "");
         var release = Repo(".github", "workflows", "release.yml");
         check(".NET 10: o Release publica Pickroute.exe sem renomear e atesta-o", release.Contains("dotnet publish src/ServerRouteTool.csproj -c Release -o out")
-            && !release.Contains("Move-Item") && !release.Contains("CS2IPChanger.exe") && release.Contains("actions/attest@") && release.Contains("subject-path: out/Pickroute.exe"), "");
+            && !release.Contains("Move-Item") && !release.Contains("out/CS2IPChanger") && release.Contains("actions/attest@") && release.Contains("subject-path: out/Pickroute.exe"), "");
         var vt = Repo(".github", "workflows", "virustotal-test.yml");
         check(".NET 10: o teste do VirusTotal envia o exe que o publish faz (out/Pickroute.exe)", vt.Contains("sha256sum out/Pickroute.exe") && vt.Contains("file=@out/Pickroute.exe")
             && !vt.Contains("CS2IPChanger"), "");
