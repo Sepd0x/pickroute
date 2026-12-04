@@ -1544,3 +1544,25 @@ test('ideas: the dashboard lists and moderates the feature ideas only with Acces
   assert.match(page, /<title>Pickroute · Sugestões<\/title>/);
   assert.doesNotMatch(ASSETS['sug/sug.js'].body, /innerHTML|insertAdjacentHTML|outerHTML/, 'what people wrote only ever goes in as text');
 });
+
+test('site: a referrer that is an IP or a name with no public ending (an intranet, a router) is kept as other; real sites stay', async () => {
+  const DB = fakeD1();
+  for (const r of ['203.0.113.5', '198.51.100.20', 'jira.corp.internal', 'nas.local', 'router.lan', 'wiki.home', 'x.localdomain', 'svc.test', 'a.b.c.d.example'])
+    assert.equal((await ingest.fetch(siteReq({ v: 1, p: '/', r, e: 'view' }), { DB })).status, 204, r);
+  for (const r of ['reddit.com', 'www.youtube.com', 'old.reddit.com', 'news.ycombinator.com', 'steamcommunity.com'])
+    await ingest.fetch(siteReq({ v: 1, p: '/', r, e: 'view' }), { DB });
+  const refs = siteRows(DB).map((x) => [x.ref, x.n]).sort();
+  assert.deepEqual(refs, [['news.ycombinator.com', 1], ['old.reddit.com', 1], ['other', 9], ['reddit.com', 1], ['steamcommunity.com', 1], ['youtube.com', 1]]);
+  const dump = JSON.stringify(DB.raw.prepare('SELECT * FROM site').all());
+  for (const x of ['203.0.113.5', '198.51.100', 'corp', 'jira']) assert.ok(!dump.includes(x), x);
+});
+
+test('deploy: each Worker\'s entry module exports only its handler (the Workers runtime refuses to start on a named constant export)', async () => {
+  for (const [cfg, entry, handler] of [['wrangler.jsonc', 'src/main.js', '../src/index.js'], ['wrangler.dashboard.jsonc', 'src/dashboard-main.js', '../src/dashboard.js']]) {
+    const text = readFileSync(new URL(`../${cfg}`, import.meta.url), 'utf8');
+    assert.match(text, new RegExp(`"main": "${entry.replace('.', '\.')}"`), cfg);
+    const mod = await import(new URL(`../${entry}`, import.meta.url));
+    assert.deepEqual(Object.keys(mod), ['default'], entry);
+    assert.equal(mod.default, (await import(new URL(handler, import.meta.url))).default, entry);
+  }
+});

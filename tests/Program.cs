@@ -11,6 +11,8 @@ if (args.Length > 1 && args[0] == "--admin") Environment.Exit(await AdminTests.R
 if (args.Length > 1 && args[0] == "--dll-search") return SecurityTests.DllSearchChild(args[1]);
 // "--cultura <nome>": processo à parte com o formato regional do Windows trocado desde o arranque (CulturaTests.cs)
 if (args.Length > 1 && args[0] == "--cultura") return CulturaTests.Child(args[1]);
+// "--ui-smoke": o smoke test da UI a sério (tools/ui-smoke.ps1, abre a build Debug sem UAC); "--ui-smoke --proof": a prova dele
+if (args is ["--ui-smoke"] or ["--ui-smoke", "--proof"]) return UiSmokeTests.Smoke(args.Length > 1);
 
 // "--a2s <ip> <porta> <ip local>": pergunta a um servidor real (pelo telemóvel) e mostra os jogadores
 if (args.Length > 3 && args[0] == "--a2s")
@@ -78,6 +80,8 @@ void Check(string name, bool ok, string detail = "")
     Console.WriteLine($"{(ok ? "OK  " : "FALHA")} {name} {detail}");
     if (!ok) fails++;
 }
+// "--marcadores": só a procura de marcadores de conflito deixados por um merge (MarcadoresConflitoTests.cs)
+if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails == 0 ? 0 : 1; }
 RegionPresetsTests.Run(Check);
 if (args is ["--region-presets"]) return fails == 0 ? 0 : 1;
 RegionGamesTests.Run(Check);
@@ -156,6 +160,8 @@ CrashReportTests.Run(Check);
 // "--critico-112": só as correções da revisão crítica que entram na 1.1.2 (Critico112Tests.cs)
 if (args is ["--critico-112"]) { Critico112Tests.Run(Check); return fails == 0 ? 0 : 1; }
 Critico112Tests.Run(Check);
+UiSmokeTests.Run(Check);
+MarcadoresConflitoTests.Run(Check);
 // "--protecao-112": só as correções de segurança da 1.1.2 (Protecao112Tests.cs)
 if (args is ["--protecao-112"]) { Protecao112Tests.Run(Check); return fails == 0 ? 0 : 1; }
 Protecao112Tests.Run(Check);

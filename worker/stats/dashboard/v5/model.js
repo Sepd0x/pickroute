@@ -337,7 +337,7 @@ export function counting(C, today, L = null) {
     live: liveNow,
     installs: { today: I.today ?? null, yesterday: I.yesterday ?? null, d7: I.d7 ?? null, d30: I.d30 ?? null },
     downloads: (C.counted.github_downloads_by_version || []).map((r) => ({ name: relName(r.version), date: r.date, n: r.exe || 0 })),
-    share: share ? { value: share, num: S.num, den: S.den, from: S.from, to: S.to, low: !!S.low_n } : null,
+    share: share ? { value: share, num: S.num, den: S.den, from: S.from, to: S.to, low: !!S.low_n, over: S.over_reason === 'installs_without_checks' } : null,
     // o ao vivo de todos pela mesma razão, com o número de agora (o /api/live, que a página lê a cada minuto)
     est: { live: est(liveNow), d7: E.d7_all ?? est(I.d7), d30: E.d30_all ?? est(I.d30) },
     pct: share ? pct(share) : null,

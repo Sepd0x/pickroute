@@ -167,3 +167,23 @@ test('docs facts: README, the privacy page, llms.txt and the safety guide say wh
   const app = read('src/App.xaml.cs');
   assert.match(app, /var on = ask\(\);\n\s*return new\(true, JustAccepted: true, AskedAgain: had > 0, Off: !on\);/);
 });
+
+// 1.1.2 sends a crash report when the person presses Send. Where the README says so, the site's privacy text (in every language)
+// and llms.txt say it too: what it carries, that the person sees all of it, and that nothing goes without Send.
+test('docs facts: the crash report is told on the site (every language) and in llms.txt, as the README tells it', () => {
+  assert.match(read('README.md'), /Crash reports only with Send/);
+  const llms = read('site/llms.txt');
+  assert.match(llms, /^- Crash report \(since 1\.1\.2\): .*shows the whole report, with Send and Don't send, and it is sent only if the person presses Send/m);
+  assert.match(llms, /taken out before it is shown/);
+  const says = {
+    '': [/the whole crash report/, /only if you press Send/, /taken out before you see it/],
+    'pt-br/': [/relatório de falha inteiro/, /só é enviado se você apertar Send/, /tirados antes de você ver/],
+    'es/': [/informe de fallo completo/, /Solo se envía si pulsas Send/, /se quitan antes de que lo veas/],
+    'ru/': [/весь записанный отчёт о сбое/, /только если нажать Send/, /убираются до того, как вы его увидите/],
+    'tr/': [/çökme raporunun tamamını/, /yalnızca Send'e basarsanız gönderilir/, /siz görmeden önce çıkarılır/],
+  };
+  for (const [l, res] of Object.entries(says)) {
+    const page = read(`site/${l}is-it-safe/index.html`).replace(/&#39;|&apos;/g, "'");
+    for (const re of res) assert.match(page, re, `site/${l}is-it-safe`);
+  }
+});

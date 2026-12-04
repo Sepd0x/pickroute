@@ -41,6 +41,9 @@ CREATE TRIGGER IF NOT EXISTS budget_site_update BEFORE UPDATE ON budget WHEN NEW
 -- installs already here keep the rest even through a flood of made-up reports. Made by the Worker if missing.
 CREATE TRIGGER IF NOT EXISTS budget_new_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:new' AND NEW.rows > 30000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS budget_new_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:new' AND NEW.rows > 30000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+-- Delete my stats from IDs with nothing before today: at most FORGET_NEW_ROWS of FORGET_ROWS (src/index.js); the Worker makes it if missing
+CREATE TRIGGER IF NOT EXISTS budget_forgetnew_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:forget-new' AND NEW.rows > 500 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS budget_forgetnew_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:forget-new' AND NEW.rows > 500 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 -- Written by the dashboard Worker's cron (src/dashboard.js scheduled), no ID in either. gh_daily: once a day a picture of
 -- GitHub's public numbers (kind repo: stars, forks, watchers, issues; kind asset: tag/file and its download count), so downloads
 -- and stars per day are the difference between two days. live_hourly: every 10 minutes the live signal is counted and the
@@ -71,13 +74,19 @@ CREATE INDEX IF NOT EXISTS crash_reports_day ON crash_reports (day);
 CREATE TABLE IF NOT EXISTS crash_day (day TEXT PRIMARY KEY, n INTEGER NOT NULL) WITHOUT ROWID;
 CREATE TRIGGER IF NOT EXISTS crash_cap_insert BEFORE INSERT ON crash_day WHEN NEW.n > 100 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS crash_cap_update BEFORE UPDATE ON crash_day WHEN NEW.n > 100 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TABLE IF NOT EXISTS crash_seen (day TEXT NOT NULL, app TEXT NOT NULL, kind TEXT NOT NULL, summary TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, app, kind, summary)) WITHOUT ROWID;
 -- Feature ideas (src/ideas.js, migrations/0006-ideas.sql): the ideas sent from the app, one vote per install (a hash of a random ideas ID,
--- not the usage stats ID), and the budget row <day>:ideas capped at IDEAS_ROWS. Same text as src/ideas.js; made by the Stats Worker if missing.
+-- not the usage stats ID), and the budget row <day>:ideas capped at IDEAS_ROWS (votes' share <day>:ivotes at IDEAS_VOTE_ROWS). Same text as src/ideas.js; made by the Stats Worker if missing.
 CREATE TABLE IF NOT EXISTS ideas (n INTEGER PRIMARY KEY, ts INTEGER NOT NULL, t TEXT NOT NULL, norm TEXT NOT NULL, s TEXT NOT NULL DEFAULT 'new', hidden INTEGER NOT NULL DEFAULT 0, merged INTEGER, k INTEGER NOT NULL DEFAULT 0, author TEXT, app TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS ideas_norm ON ideas (norm);
 CREATE INDEX IF NOT EXISTS ideas_ts ON ideas (ts);
 CREATE INDEX IF NOT EXISTS ideas_author ON ideas (author);
+CREATE INDEX IF NOT EXISTS ideas_list ON ideas (k DESC, n) WHERE hidden = 0 AND merged IS NULL;
 CREATE TABLE IF NOT EXISTS idea_votes (n INTEGER NOT NULL, voter TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (n, voter)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS idea_votes_voter ON idea_votes (voter);
 CREATE TRIGGER IF NOT EXISTS budget_ideas_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:ideas' AND NEW.rows > 5000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS budget_ideas_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:ideas' AND NEW.rows > 5000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS budget_ivotes_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:ivotes' AND NEW.rows > 3000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS budget_ivotes_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:ivotes' AND NEW.rows > 3000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS budget_iforget_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:iforget' AND NEW.rows > 2000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS budget_iforget_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:iforget' AND NEW.rows > 2000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;

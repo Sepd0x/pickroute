@@ -140,8 +140,13 @@ public partial class MainWindow
         IdeaInput.Clear();
         if (await Ideas.List() is ({ } fresh, null)) _ideas = fresh;
         else if (!_ideas.Any(i => i.N == r.N)) _ideas.Add(new Ideas.Idea(r.N, r.Text, "new", r.K));
-        ShowIdeas(Loc.T(r.Dup ? "Someone had this idea already: your vote went to it." : "Thanks. Your idea is on the list."));
+        ShowIdeas(SentText(r));
     }
+
+    /// <summary>What the panel says after a send the server took: a new idea or a vote for one, listed now or once it's checked.</summary>
+    public static string SentText(Ideas.Sent r) => Loc.T(r.Held
+        ? r.Dup ? "Someone sent this idea already: your vote went to it. It will be on the list once it's checked." : "Thanks. Your idea will be on the list once it's checked."
+        : r.Dup ? "Someone had this idea already: your vote went to it." : "Thanks. Your idea is on the list.");
 
     void IdeaInput_TextChanged(object sender, TextChangedEventArgs e)
     {
