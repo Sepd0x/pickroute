@@ -30,6 +30,16 @@ static class GuardFirewallTests
             }
         }
         public void RemoveRule(string name) { lock (Rules) { Calls.Add("remove " + name); Rules.Remove(name); } }
+        public int BlockEverySource(string name)
+        {
+            lock (Rules)
+            {
+                Calls.Add("block-all " + name);
+                if (!Rules.TryGetValue(name, out var r)) return 0;
+                Rules[name] = r with { AllowLocalIp = null, LocalAddresses = "*" };
+                return 1;
+            }
+        }
         public void RemoveBannedIpExcept(IEnumerable<string> keep) { lock (Rules) Calls.Add("banned-except"); }
         public (int Removed, int Left) RemoveLegacyRules() { lock (Rules) Calls.Add("legacy"); return (0, 0); }
         public Task<ProcResult> AddRoute(string prefix, Adapter via, int metric = 1) { lock (Rules) Calls.Add($"route {prefix}"); return Task.FromResult(new ProcResult(0, "")); }
@@ -275,6 +285,16 @@ static class GuardFirewallTests
         check("Guard Firewall: fechar com Keep deixa o kill switch e a regra do IP",
             fw.Has(Firewall.RuleName) && fw.Has(Firewall.EchoRuleName), string.Join(" | ", fw.Calls));
         check("Guard Firewall: e tira o PC inteiro e o bloqueio dos IPs banidos", Firewall.WholePcRules.All(n => !fw.Has(n)) && !fw.Has(Firewall.BannedIpRuleName));
+        check("Guard Firewall: com o CS2 fechado o kill switch passa a bloquear de todas as ligações, pelo broker, antes de tirar o resto",
+            fw.Rules[Firewall.RuleName].LocalAddresses == "*" && fw.Rules[Firewall.RuleName].AllowLocalIp == null
+            && fw.Calls.IndexOf("block-all " + Firewall.RuleName) is >= 0 and var b && b < fw.Calls.IndexOf("remove " + Firewall.WholePcRules[0]), string.Join(" | ", fw.Calls));
+
+        var (g3, fw3) = Make();
+        await g3.Sync(S("all"), Trusted());
+        var kill = fw3.Rules[Firewall.RuleName];
+        await g3.KeepOnClose(cs2Running: true);
+        check("Guard Firewall: com o CS2 aberto o kill switch fica como estava (o jogo segue pelo telemóvel)",
+            fw3.Rules[Firewall.RuleName] == kill && !fw3.Calls.Any(c => c.StartsWith("block-all ", StringComparison.Ordinal)), string.Join(" | ", fw3.Calls));
 
         var (g2, fw2) = Make();
         await g2.Sync(S("all"), Trusted());

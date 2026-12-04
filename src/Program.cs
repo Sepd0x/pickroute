@@ -46,12 +46,17 @@ public static class Program
         // the way out before deleting the folder.
         string folderWhy = null;
         var appDirUnsafe = false;
+        var dataUnsafe = false;
 #if !DEBUG
         if (Adb.Elevated && !AppIds.Args.IsRestore(args)) folderWhy = FolderProblem(Paths.AppDir, Paths.Data);
         appDirUnsafe = Adb.Elevated && Adb.UsersCanWrite(Paths.AppDir);   // --restore from Downloads too
+        // P6 (1.1.2): --restore skips FolderProblem, so an SRT_Dados others can change (moved there instead of copied) would get its log
+        // written by an admin
+        dataUnsafe = RestoreDataUnsafe(Adb.Elevated, AppIds.Args.IsRestore(args), Directory.Exists(Paths.Data),
+            () => Paths.IsLink(Paths.Data) || Adb.UsersCanWrite(Paths.Data));
 #endif
         var staged = Installer.SameDir(Paths.AppDir, Installer.StageDir);
-        if (folderWhy != null || staged || appDirUnsafe) Paths.ReadOnly = true;
+        if (folderWhy != null || staged || appDirUnsafe || dataUnsafe) Paths.ReadOnly = true;
         // Single file (no path for the assembly), as admin, and the DLLs came out somewhere else
 #pragma warning disable IL3000
         var singleFile = string.IsNullOrEmpty(typeof(Program).Assembly.Location);
@@ -403,6 +408,13 @@ public static class Program
     /// Why the app can't run as admin from here (null = it can): the exe's folder, or the SRT_Dados next to it, can be changed by
     /// programs without admin rights.
     /// </summary>
+    /// <summary>
+    /// P6 (1.1.2): --restore as admin with an SRT_Dados that programs without admin rights can change (or a link): nothing is written in
+    /// it (Paths.ReadOnly), the restore itself still runs. <paramref name="unsafeData"/> is only asked when the rest holds.
+    /// </summary>
+    public static bool RestoreDataUnsafe(bool elevated, bool restore, bool dataExists, Func<bool> unsafeData) =>
+        elevated && restore && dataExists && unsafeData();
+
     public static string FolderProblem(string appDir, string dataDir)
     {
         appDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(appDir));

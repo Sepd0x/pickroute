@@ -428,13 +428,31 @@ public static partial class Updater
         }
     }
 
+    /// <summary>The most a release's .sha256 or .sig may be (the real ones are about 100 bytes).</summary>
+    public const int SmallLimit = 4096;
+
+    /// <summary>
+    /// U4 (1.1.2): a release's .sha256 or .sig, refused past <see cref="SmallLimit"/> bytes while it is still coming (never read whole
+    /// into memory first), and after 30 s without a byte.
+    /// </summary>
+    public static async Task<byte[]> GetSmall(HttpClient http, string url, CancellationToken ct = default)
+    {
+        using var resp = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+        resp.EnsureSuccessStatusCode();
+        if (resp.Content.Headers.ContentLength > SmallLimit) throw new InvalidDataException(Loc.T("the file is too big"));
+        using var src = await resp.Content.ReadAsStreamAsync(ct);
+        using var ms = new MemoryStream();
+        await CopyWithIdle(src, ms, DownloadIdle, SmallLimit, null, ct);
+        return ms.ToArray();
+    }
+
     /// <summary>Downloads the exe as Pickroute.new.exe next to the app. Returns its SHA-256, already checked.</summary>
     public static async Task<string> Download(Release r, IProgress<string> progress, CancellationToken ct = default)
     {
         using var http = Http(600);
         if (r.SigUrl == null) throw new InvalidDataException(Loc.T("the release isn't signed, so nothing was installed"));
-        var shaFile = await http.GetByteArrayAsync(r.ShaUrl, ct);
-        if (!SignedByProject(r.Version, shaFile, await http.GetStringAsync(r.SigUrl, ct)))
+        var shaFile = await GetSmall(http, r.ShaUrl, ct);
+        if (!SignedByProject(r.Version, shaFile, Encoding.UTF8.GetString(await GetSmall(http, r.SigUrl, ct))))
             throw new InvalidDataException(Loc.T("the release isn't signed with the project's key, so nothing was installed"));
         var want = ParseSha256(Encoding.UTF8.GetString(shaFile), r.Asset ?? ExeName)
             ?? throw new InvalidDataException(Loc.F("the release's .sha256 file has no hash for {0}", r.Asset ?? ExeName));

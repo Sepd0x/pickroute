@@ -10,6 +10,10 @@ node tools/release-key.mjs new
 
 It asks for a passphrase, saves the private key encrypted in your user folder (`--out <file>` to pick another place, never inside the repo) and writes the public half to `src/Core/UpdateKey.cs`. Commit that file. Keep a copy of the `.pem` offline: without it the installed apps can't update by themselves any more. The tests fail while `UpdateKey.cs` has no key, so no release goes out without one.
 
+## Once: tags can't move
+
+In the repository's settings on GitHub, under Rules, Rulesets, make a new tag ruleset: target the tags `v*`, enforcement Active, and turn on **Restrict deletions** and **Block force pushes** (and **Restrict updates**). A release tag then always points to the commit it was pushed with.
+
 ## Two channels
 
 - **Stable**: the release GitHub marks **Latest**. The Download links of the site and the README (`releases/latest/download`) give it, and the app's update offers it by default.
@@ -33,6 +37,7 @@ Older copies: beta.11 already leaves the pre-releases out, so it only gets stabl
    node tools/release-key.mjs sign v<version>
    ```
 
+   Run it in the clone where you made the tag. It refuses a tag this clone doesn't have, or one whose commit isn't on `main` or a `release/` branch here, and the attestation has to say the exe was built from that same commit (`--source-digest` and `--signer-digest`): a tag moved on GitHub to another commit doesn't get signed. It prints the commit and the SHA-256 before the passphrase.
    It downloads `Pickroute.exe` and its `.sha256`, checks they match and that its attestation comes from this repo's Release workflow, asks for the passphrase, signs it, uploads `Pickroute.exe.sha256.sig` and publishes the draft as a **pre-release** (`gh release edit v<version> --draft=false --prerelease`): a test version. For a version of fixes, make it stable right after: `gh release edit v<version> --prerelease=false --latest` (step 6). `--no-publish` leaves it as a draft. On GitHub, check that the release says Pre-release and that the one marked Latest is still the previous stable version.
 4. Publishing starts the VirusTotal workflow (needs the `VT_API_KEY` repository secret): it sends the exe and writes "N of M engines flag it" with the link in the run's summary. Put that line in `README.md` (Safety), `site/is-it-safe` (in `tools/site-pages.mjs`) and the release notes. Again by hand: `gh workflow run virustotal.yml -f tag=v<version>`.
 5. The test rounds: the copies with Get test versions on (the maintainer's first) update to it. Each round is a real PC with a phone, the [smoke test](SMOKE.md) and what changed in this version. A problem found here is fixed in a new version (`-beta.N+1`), which goes out as a pre-release again from step 1; the one with the problem goes back to a draft (step 1 of [If a release breaks something](#if-a-release-breaks-something)).

@@ -12,6 +12,11 @@ public interface INetworkBroker
     void ApplyRule(Firewall.FwRule rule);
     /// <summary>Removes a rule under its name now and from before, with leftovers; never throws (<see cref="Firewall.Remove"/>).</summary>
     void RemoveRule(string name);
+    /// <summary>
+    /// The rule <paramref name="name"/> blocks from every local IP, the phone's too, changed in place (<see cref="Firewall.BlockEverySource"/>):
+    /// for when nothing will watch the phone's connection (closing with Keep and CS2 closed, a crash). Never throws. Returns how many changed.
+    /// </summary>
+    int BlockEverySource(string name);
     /// <summary>Removes the banned-IP rules of the ports not in <paramref name="keep"/>.</summary>
     void RemoveBannedIpExcept(IEnumerable<string> keep);
     /// <summary>Removes the rules of older versions. Left: rules named before 1.0.0 still there (-1: not read).</summary>
@@ -76,6 +81,7 @@ public sealed class DirectNetworkBroker : INetworkBroker
 
     public void ApplyRule(Firewall.FwRule rule) => Firewall.Apply(rule);
     public void RemoveRule(string name) => Firewall.Remove(name);
+    public int BlockEverySource(string name) => Firewall.BlockEverySource(name);
     public void RemoveBannedIpExcept(IEnumerable<string> keep) => Firewall.RemoveBannedIpExcept(keep);
     public (int Removed, int Left) RemoveLegacyRules() => Firewall.RemoveLegacy();
 

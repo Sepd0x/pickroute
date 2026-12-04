@@ -97,8 +97,36 @@ public static class CrashReport
             var d = dir?.TrimEnd('\\', '/');
             if (!string.IsNullOrEmpty(d) && d.Length > 3) text = text.Replace(d, name, StringComparison.OrdinalIgnoreCase);
         }
-        var words = (personal ?? Enumerable.Empty<string>()).Concat(new[] { Environment.UserName, Environment.MachineName, Environment.UserDomainName });
+        text = Extra.Replace(text, Rec.Mask);
+        // K1 (1.1.2): the profile folder's own name (it isn't always the user name: joao.silva, joao_000, a profile outside \Users) and the
+        // network domain the PC is in
+        var words = (personal ?? Enumerable.Empty<string>()).Concat(new[] { Environment.UserName, Environment.MachineName, Environment.UserDomainName,
+            ProfileFolderName(), DnsDomain() });
         return Rec.Scrub(text, words.ToList());
+    }
+
+    /// <summary>
+    /// K1 (1.1.2): what else in a real error points to the person or the place: a company's OneDrive folder name, the Windows user in a
+    /// file:/// path, a network share's server, a Windows account SID, a user name and password in a URL, and a PC's or server's name on a
+    /// home or company network (.local, .lan, .home, .internal, .localdomain, .corp).
+    /// </summary>
+    static readonly Regex Extra = new(
+        @"(?<=OneDrive - )[^\\/\r\n""']+" +
+        @"|(?<=[/]Users/)[^/""'\r\n]+" +
+        @"|(?<=(?<![\w\\])\\\\)(?![?.]\\)[^\\/\s""']+" +
+        @"|S-1-5-21(?:-\d+){3,4}" +
+        @"|(?<=://)[^/\s:@]+:[^/\s@]+(?=@)" +
+        @"|(?<![\w.-])[\w-]+(?:\.[\w-]+)*\.(?:local|lan|home|internal|localdomain|corp)(?![\w.-])",
+        RegexOptions.CultureInvariant);
+
+    static string ProfileFolderName()
+    {
+        try { return Path.GetFileName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd('\\', '/')); } catch { return null; }
+    }
+
+    static string DnsDomain()
+    {
+        try { return System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().DomainName; } catch { return null; }
     }
 
     static string SafeAppDir() { try { return Paths.AppDir; } catch { return null; } }
@@ -189,6 +217,69 @@ public static class CrashReport
     public static void Forget(string file = null)
     {
         try { System.IO.File.Delete(Paths.NoLink(file ?? PendingFile)); } catch { }
+    }
+
+    // ---------------------------------------------------------------- Sent only once it gets there (A7, 1.1.2)
+
+    /// <summary>A report the person chose to Send: exactly what they saw, kept until the server has it.</summary>
+    public sealed class Outgoing
+    {
+        public string Body { get; set; }
+        public int Tries { get; set; }
+        public DateTime Time { get; set; }
+    }
+
+    /// <summary>How many times a report is tried (the Send itself and the next starts), and for how long after the Send.</summary>
+    public const int MaxTries = 3;
+    public static readonly TimeSpan MaxAge = TimeSpan.FromDays(7);
+
+    static string OutboxFile => Paths.File(AppIds.Files.CrashOutbox);
+
+    /// <summary>
+    /// Send: the report is kept in SRT_Dados before it goes (one at a time: a newer Send replaces it). False when it couldn't be kept
+    /// (a folder the app writes nothing in): then it is sent once, as before.
+    /// </summary>
+    public static bool Queue(string body, DateTime now, string file = null)
+    {
+        if (file == null && Paths.ReadOnly) return false;
+        try { WriteOutgoing(new Outgoing { Body = body, Time = now }, file ?? OutboxFile); return true; }
+        catch { return false; }
+    }
+
+    static void WriteOutgoing(Outgoing o, string file) =>
+        System.IO.File.WriteAllText(Paths.NoLink(file), JsonSerializer.Serialize(o, Json), new UTF8Encoding(false));
+
+    public static Outgoing LoadOutgoing(string file = null)
+    {
+        file ??= OutboxFile;
+        try { return System.IO.File.Exists(file) ? JsonSerializer.Deserialize<Outgoing>(System.IO.File.ReadAllText(file)) : null; } catch { return null; }
+    }
+
+    /// <summary>Still worth a try: fewer than <see cref="MaxTries"/> tries and less than <see cref="MaxAge"/> since the Send.</summary>
+    public static bool RetryDue(Outgoing o, DateTime now) =>
+        o != null && !string.IsNullOrEmpty(o.Body) && o.Tries < MaxTries && now - o.Time < MaxAge && now >= o.Time.AddMinutes(-5);
+
+    /// <summary>
+    /// Sends the kept report (right after Send, and once at each start): gone from SRT_Dados when the server has it, or when it ran out
+    /// of tries or time. True: sent now. False: not sent (kept for the next start while it is still due). Null: nothing was kept.
+    /// </summary>
+    public static async Task<bool?> SendQueued(Func<string, Task<bool>> send, DateTime now, string file = null)
+    {
+        file ??= OutboxFile;
+        var o = LoadOutgoing(file);
+        if (o == null) { if (System.IO.File.Exists(file)) ForgetOutgoing(file); return null; }
+        if (!RetryDue(o, now)) { ForgetOutgoing(file); return false; }
+        o.Tries++;
+        try { WriteOutgoing(o, file); } catch { }   // counted before it goes: a crash while sending still uses up a try
+        bool ok;
+        try { ok = await send(o.Body).ConfigureAwait(false); } catch { ok = false; }
+        if (ok || !RetryDue(o, now)) ForgetOutgoing(file);
+        return ok;
+    }
+
+    static void ForgetOutgoing(string file)
+    {
+        try { System.IO.File.Delete(Paths.NoLink(file)); } catch { }
     }
 
     // ---------------------------------------------------------------- Windows' records
