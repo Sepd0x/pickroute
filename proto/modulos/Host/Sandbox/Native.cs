@@ -151,10 +151,13 @@ static class Native
 
     [DllImport("kernel32.dll", SetLastError = true)] public static extern bool GetExitCodeProcess(IntPtr process, out uint code);
 
-    /// <summary>The process runs elevated (TokenElevation).</summary>
-    public static bool Elevated()
+    /// <summary>This process runs elevated (TokenElevation).</summary>
+    public static bool Elevated() => Elevated(GetCurrentProcess());
+
+    /// <summary>A process runs elevated (TokenElevation); a token that can't be read counts as elevated.</summary>
+    public static bool Elevated(IntPtr process)
     {
-        if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, out var tok)) return false;
+        if (!OpenProcessToken(process, TOKEN_QUERY, out var tok)) return true;
         var buf = Marshal.AllocHGlobal(4);
         try { return GetTokenInformation(tok, 20, buf, 4, out _) && Marshal.ReadInt32(buf) != 0; }
         finally { Marshal.FreeHGlobal(buf); CloseHandle(tok); }

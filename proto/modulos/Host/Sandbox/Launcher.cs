@@ -92,6 +92,9 @@ static class Launcher
                 if (pid == 0) throw new InvalidOperationException("no shell window (Explorer isn't running)");
                 parent = Native.OpenProcess(Native.PROCESS_CREATE_PROCESS | Native.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
                 if (parent == IntPtr.Zero) throw Native.Fail("OpenProcess(Explorer)");
+                // UAC off, or Explorer run as admin: its token is elevated and the module would be too. Refused, as the app's
+                // Steam helper does (src/Core/Steam/Local/HelperLauncher.cs)
+                if (Native.Elevated(parent)) throw new InvalidOperationException("Explorer itself runs as admin (UAC is off?), so a module can't start without admin");
                 var p = Alloc(IntPtr.Size);
                 Marshal.WriteIntPtr(p, parent);
                 Add(Native.PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, p, IntPtr.Size);
