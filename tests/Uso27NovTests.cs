@@ -126,8 +126,8 @@ static class Uso27NovTests
         var program = Src("Program.cs");
         check("Atalhos: o arranque da cópia instalada refaz o link, Install põe os dois e diz que põe, Remove tira-os",
             app.Contains("Shortcuts.KeepStartMenu(Environment.ProcessPath)") && program.Contains("Shortcuts.AddDesktop(r.Exe)")
-            && SRT.Program.InstallText(@"C:\Users\x\Downloads", @"C:\Program Files\CS2 IP Changer", false).Contains("Start menu")
-            && Src("Core", "Uninstall.cs").Contains("if (installed) Shortcuts.RemoveAll(exe);"), "");
+            && SRT.Program.InstallText(@"C:\Users\x\Downloads", @"C:\Program Files\Pickroute", false).Contains("Start menu")
+            && Src("Core", "Uninstall.cs").Contains("if (installed) { Shortcuts.RemoveAll(exe); Shortcuts.RemoveAll(Relocate.LegacyExe(Relocate.Real)); }"), "");
 
         // Para se saber que a opção existe: Settings for this page ao lado do título de cada uma das 6 páginas
         var mw = Src("MainWindow.xaml");
@@ -189,7 +189,8 @@ static class Uso27NovTests
             redirect is { Version: "1.0.1", Asset: "Pickroute.exe" } && redirect.ExeUrl == "https://github.com/Sepd0x/pickroute/releases/download/v1.0.1/Pickroute.exe"
             && Updater.FromLatestRedirect(new Uri("https://github.com/Other/pickroute/releases/tag/v1.0.1")) == null, redirect?.ToString() ?? "");
         check("Repo novo: o .sha256 lê-se com o nome do exe escolhido",
-            Updater.ParseSha256(new string('a', 64) + "  Pickroute.exe", "Pickroute.exe") == new string('a', 64) && Updater.ParseSha256(new string('a', 64) + "  Pickroute.exe") == null, "");
+            Updater.ParseSha256(new string('a', 64) + "  Pickroute.exe", "Pickroute.exe") == new string('a', 64) && Updater.ParseSha256(new string('a', 64) + "  CS2IPChanger.exe") == null
+            && Updater.ParseSha256(new string('a', 64) + "  CS2IPChanger.exe", "CS2IPChanger.exe") == new string('a', 64), "");
     }
 
     static int Count(string s, string part) { var n = 0; for (var i = s.IndexOf(part); i >= 0; i = s.IndexOf(part, i + part.Length)) n++; return n; }

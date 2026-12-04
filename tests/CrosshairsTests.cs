@@ -4,7 +4,7 @@ using SRT.Core;
 
 // Códigos de partilha da mira do CS2 (src/Core/Steam/CrosshairCodes.cs), a biblioteca (CrosshairLibrary.cs) e pôr uma mira em
 // contas (Cs2ConfigStore.ApplyCrosshair). Os códigos são os da suite do csgo-sharecode 7.0.0 (MIT): os "cs2-v1" foram gerados pelo
-// próprio CS2 1.41.8.8, menos os dois marcados como feitos à mão. Pastas temporárias com um userdata inventado.
+// próprio CS2 da atualização de 30 set. 2026, menos os dois marcados como feitos à mão. Pastas temporárias com um userdata inventado.
 static class CrosshairsTests
 {
     const string A = "76561198000000011", B = "76561198000000012", N = "76561198000000013";
@@ -51,7 +51,7 @@ static class CrosshairsTests
         ("CSGO-hLbCn-69VT6-Bok83-9MOqW-SWzwQ", Px(L3, 4, false, 0, false, false, 50, 250, 50, 255, 4, 8, 2, 255, 7, 1, 0.4, 0.3, 1080)),
         ("CSGO-G8oAC-RyvWc-Hi3CZ-voSwn-QJbfE", Px(L4, 8, false, 1, true, false, 124, 57, 57, 255, 25, 7, 20, 181, 3, 1, 0.35, 0, 768)),
         ("CSGO-sP6xU-TSyN9-sZcO5-2D48M-UppkP", Px(L4, 2, true, 0, true, false, 255, 0, 0, 255, 0, 5, 1, 255, 3, 1, 0.3, 0, 768)),
-        // Gerados pelo CS2 1.41.8.8: o mesmo, com a mira na cor do ponto da mira telescópica, e com o ponto a 0.55
+        // Gerados pelo CS2 de 30 set. 2026: o mesmo, com a mira na cor do ponto da mira telescópica, e com o ponto a 0.55
         ("CSvbPubOq37zTGqtsPTP5QTrp5CB4xFXiKRLfzJsm49ZRe", Cs(2, false, true, false, 0, 255, 0, 0, 255, 0, 0, 0, 255, 0, 5, 1, 181, 3, 1, 0.35, 0, 768, 1, false)),
         ("CSoYQNXCQtL5b44fPZKwPPZZCUpsywopyvJW3koh75uFih", Cs(2, false, true, false, 0, 255, 0, 0, 255, 0, 0, 0, 255, 0, 5, 1, 181, 3, 1, 0.35, 0, 768, 1, true)),
         ("CSHt3ObzKS3ikGJLRBVrKjPUrhOCikyke53na8cJFtNZKa", Cs(2, false, true, false, 0, 255, 0, 0, 255, 0, 0, 0, 255, 0, 5, 1, 181, 3, 1, 0.35, 0, 768, 0.55, true)),

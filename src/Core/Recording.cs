@@ -9,7 +9,7 @@ using System.Windows.Threading;
 namespace SRT.Core;
 
 /// <summary>
-/// Recording build ("dotnet build -p:Recording=true", exe CS2IPChanger-Recording.exe): nothing that identifies you reaches the screen.
+/// Recording build ("dotnet build -p:Recording=true", exe Pickroute-Recording.exe): nothing that identifies you reaches the screen.
 /// Before each frame is drawn, every TextBlock in every window, tooltip and menu is filtered: any IP (the phone's and made-up ones too),
 /// MAC, SteamID, e-mail, API key, the Windows user in paths, and the words the window knows are personal (logins, Steam names,
 /// players, carrier, city, phone, SSIDs). A TextBox whose text would need filtering is drawn invisible.

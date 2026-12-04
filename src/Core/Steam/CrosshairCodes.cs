@@ -12,7 +12,7 @@ namespace SRT.Core;
 /// <summary>
 /// The layout of a share code. <see cref="LegacyV1"/>, <see cref="LegacyV3"/> and <see cref="LegacyV4"/> are the
 /// CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx codes (CS:GO era, CS2 of 23 Sep 2026, CS2 of 24 Sep 2026); <see cref="Cs2V1"/> is
-/// the CS + 44 characters code CS2 makes since its update of 30 Sep 2026 (build 1.41.8.8).
+/// the CS + 44 characters code CS2 makes since its update of 30 Sep 2026.
 /// </summary>
 public enum XhFormat { LegacyV1, LegacyV3, LegacyV4, Cs2V1 }
 

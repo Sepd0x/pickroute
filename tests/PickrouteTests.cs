@@ -9,15 +9,8 @@ using SRT.Core;
 // teste) são lidas e tiradas como as "ServerRouteTool v9".
 static class PickrouteTests
 {
-    // os únicos textos que se veem com o nome antigo: o que tem mesmo esse nome no PC (a tarefa, a pasta, os dispositivos da Steam
-    // feitos antes). A linha "Formerly CS2 IP Changer" das Settings saiu; o nome antigo fica só no que não se lê
-    static readonly string[] Allowed =
-    {
-        // A dica de Start with Windows já não diz o nome da tarefa nem a pasta
-        "task \"CS2 IP Changer\"",
-        "C:\\Program Files\\CS2 IP Changer",
-        "or CS2 IP Changer before 1.0.0",
-    };
+    // Nenhum texto que se vê tem o nome antigo: a pasta, a tarefa e a entrada também se chamam Pickroute (NomeDentroTests.cs)
+    static readonly string[] Allowed = [];
 
     public static void Run(Action<string, bool, string> check)
     {
@@ -40,16 +33,17 @@ static class PickrouteTests
         check("Pickroute: em turco os sufixos seguem o nome novo ('u, 'un, nunca 'ı ou 'ın)",
             tr.Values.Any(v => v.Contains("Pickroute'u")) && !tr.Values.Any(v => v.Contains("Pickroute'ı") || v.Contains("Pickroute'ın")), "");
 
-        check("Pickroute: o que é interno fica (exe, pasta, ProgramData, tarefa, User-Agent)",
-            AppIds.Name == "CS2IPChanger" && AppIds.ExeName == "CS2IPChanger.exe" && AppIds.InstallFolder == "CS2 IP Changer"
-            && Autostart.TaskName == "CS2 IP Changer" && AppIds.UserAgent == "CS2IPChanger/0.1" && AppIds.DataFolder == "SRT_Dados", "");
+        check("Pickroute: o exe, a pasta, a ProgramData, a tarefa e o User-Agent também têm o nome novo; o SRT_Dados fica",
+            AppIds.Name == "Pickroute" && AppIds.ExeName == "Pickroute.exe" && AppIds.InstallFolder == "Pickroute"
+            && Autostart.TaskName == "Pickroute" && AppIds.UserAgent == "Pickroute/0.1" && AppIds.DataFolder == "SRT_Dados", "");
         var util = Src(repo, "Core", "Util.cs");
         check("Pickroute: as chaves de cifra e o endereço das estatísticas não mudam",
-            util.Contains("\"CS2IPChanger/Secret/v1/\"") && Src(repo, "Core", "Steam", "ProfileSwitcher.cs").Contains("\"CS2IPChanger/ProfileSession/v1/\"")
+            AppIds.SecretPrefix == "CS2IPChanger" && util.Contains("AppIds.SecretPrefix + \"/Secret/v1/\"")
+            && Src(repo, "Core", "Steam", "ProfileSwitcher.cs").Contains("AppIds.SecretPrefix + \"/ProfileSession/v1/\"")
             && Src(repo, "Core", "Telemetry.cs").Contains("https://stats.cs2ipchanger.workers.dev/v1"), "");
         check("Pickroute: Installed apps, a Steam e a bandeja dizem o nome novo",
             SteamAuth.DeviceName == "Pickroute" && MainWindow.TrayTip(null) == "Pickroute"
-            && Installer.UninstallEntry(@"C:\Program Files\CS2 IP Changer\CS2IPChanger.exe", "1.0.0", 1, DateTime.Today).Any(e => e.Name == "DisplayName" && (string)e.Value == "Pickroute"), "");
+            && Installer.UninstallEntry(@"C:\Program Files\Pickroute\Pickroute.exe", "1.0.0", 1, DateTime.Today).Any(e => e.Name == "DisplayName" && (string)e.Value == "Pickroute"), "");
 
         // as regras: prefixo novo, e as "CS2 IP Changer - ..." lidas como antigas
         check("Pickroute: as regras começam por Pickroute e o grupo também", Firewall.RuleName == "Pickroute - kill switch" && AppIds.RulePrefix == "Pickroute", "");

@@ -209,7 +209,7 @@ static class AdminTests
             Check("adb: pasta nova nasce só de admins", Adb.AdminOnly(fresh));
             var adb = Adb.Find();
             if (adb != null)
-                Check("adb: corre da cópia segura", adb.StartsWith(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "CS2IPChanger", "adb"), StringComparison.OrdinalIgnoreCase)
+                Check("adb: corre da cópia segura", adb.StartsWith(Path.Combine(AppIds.ProgramDataDir, "adb") + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
                     && Adb.AdminOnly(Path.GetDirectoryName(adb)!), adb);
         }
         finally
