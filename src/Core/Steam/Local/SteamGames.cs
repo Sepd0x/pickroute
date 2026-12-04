@@ -264,7 +264,7 @@ public sealed class SteamGames : IDisposable
             if (!before.Ok) throw new InvalidOperationException(before.Error ?? "Steam didn't give the achievements.");
             var r = await c.Ask(HelperProtocol.OpSet, changes.ToList()).ConfigureAwait(false);
             var after = r.Items ?? before.Items;
-            var entry = history?.Add(appId, Get(appId)?.SteamId, gameName, action, before.Items ?? new(), after ?? new(), DateTime.UtcNow);
+            var entry = history?.Add(appId, Get(appId)?.SteamId, gameName, action, before.Items ?? new(), after ?? new(), DateTime.UtcNow, changes.Select(x => x?.Id));
             if (!r.Ok) throw new InvalidOperationException((r.Error ?? "Steam refused the change.") + (entry != null ? " (What did change is in the history.)" : ""));
             return (after, r.Failed ?? new List<string>(), entry);
         }).ConfigureAwait(false);

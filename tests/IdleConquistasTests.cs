@@ -286,6 +286,28 @@ static class IdleConquistasTests
         check("Histórico: guarda-se e lê-se do ficheiro igual", lido.Entries.Count == 1 && lido.Entries[0].Id == e2!.Id && lido.Entries[0].Changes.Count == 2 && lido.Entries[0].Game == "Spacewar"
             && lido.For(480).Count == 1 && lido.For(1).Count == 0, File.ReadAllText(file).Length.ToString());
         check("Histórico: sem ficheiro começa vazio", AchievementHistory.Load(Path.Combine(dir, "nao-existe.json")).Entries.Count == 0, "");
+
+        // O histórico é escrito como admin com o que o auxiliar diz: só os ids pedidos, com limite, e itens vazios não rebentam
+        var muitos = Enumerable.Range(0, HelperProtocol.MaxChanges + 50).Select(i => $"X{i}").ToList();
+        var antes = new List<AchievementState> { null!, new() { Id = null! }, new() { Id = "A" }, new() { Id = "B" } };
+        antes.AddRange(muitos.Select(id => new AchievementState { Id = id }));
+        var depois = new List<AchievementState> { null!, new() { Id = null!, Achieved = true }, new() { Id = "A", Achieved = true }, new() { Id = "A", Achieved = true }, new() { Id = "B", Achieved = true } };
+        depois.AddRange(muitos.Select(id => new AchievementState { Id = id, Achieved = true }));
+        List<AchievementChange>? pedidos = null, todos = null;
+        string erro = "";
+        try
+        {
+            pedidos = AchievementHistory.Diff(antes, depois, new[] { "A", null! });
+            todos = AchievementHistory.Diff(antes, depois);
+        }
+        catch (Exception ex) { erro = ex.GetType().Name; }
+        check("Histórico: só guarda os ids que a app pediu, uma vez cada, e itens vazios não rebentam",
+            pedidos is { Count: 1 } && pedidos[0].Id == "A" && pedidos[0].On, erro);
+        check("Histórico: nunca guarda mais do que o limite de mudanças de uma vez", todos?.Count == HelperProtocol.MaxChanges, todos?.Count.ToString() ?? erro);
+        check("Histórico: listas que não chegaram não rebentam", AchievementHistory.Diff(null!, null!).Count == 0, "");
+        var hp = new AchievementHistory();
+        var ep = hp.Add(480, "S1", "Spacewar", "set", before, after, DateTime.UtcNow, new[] { "A" });
+        check("Histórico: a entrada só leva o que foi pedido", ep != null && ep.Changes.Count == 1 && ep.Changes[0].Id == "A", "");
     }
 
     static void Jogos(Action<string, bool, string> check)
