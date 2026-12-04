@@ -6,7 +6,8 @@ namespace SRT;
 
 // 1.1.2: the crash report (Core/CrashReport.cs, Core/HangWatch.cs). The window gives its state for a report (screen, CS2, protection),
 // starts the stuck-window watch, and when the last session closed by itself asks once it is on screen: the whole report in view,
-// Send or Don't send, the same weight. Nothing goes without Send; either answer removes the report from SRT_Dados (crash.txt keeps it).
+// Send or Don't send, the same weight. Nothing goes without Send; either answer removes the question from SRT_Dados (crash.txt keeps
+// it), and a report sent with Send stays in crash-send.json until it gets there (A7).
 public partial class MainWindow
 {
     void CrashReportHook()
@@ -15,6 +16,7 @@ public partial class MainWindow
         // The screen only while the window is on screen (in the notification area there is none)
         CrashReport.ContextFrom(() => new CrashReport.Context(IsVisible && WindowState != WindowState.Minimized ? TelemetryScreen() : null, Steam.Cs2Running, _heroWanted.Kind == "good"));
         HangWatch.Start(Dispatcher);
+        SendKeptCrashReport();
         var unclean = Crash.LastUnclean;
         var last = Crash.Last;
         // The Event Log is read off the window's thread; the question waits for the window to be on screen
@@ -51,17 +53,28 @@ public partial class MainWindow
         var text = CrashReport.Clean(p.Text, PersonalWords().ToList());
         // The question in the app's language; the report under it stays in English (it is read by whoever fixes the bug)
         var send = CrashAskWindow(text).ShowAndWait();
-        CrashReport.Forget();
+        CrashReport.Forget();   // the question is answered
         if (!send) { Log.Info("Crash report not sent (Don't send). It stays in crash.txt on this PC."); return; }
-        if (await Telemetry.SendCrash(CrashReport.Body(p, text)))
+        // A7 (1.1.2): what the person saw is kept until it gets there; a failed send is tried again at the next starts
+        var body = CrashReport.Body(p, text);
+        var sent = CrashReport.Queue(body, DateTime.Now)
+            ? await CrashReport.SendQueued(Telemetry.SendCrash, DateTime.Now) == true
+            : await Telemetry.SendCrash(body);
+        if (sent)
         {
             Log.Ok("Crash report sent.");
             Toast(Loc.T("Report sent. Thank you."), true);
         }
         else
         {
-            Log.Warn("The crash report couldn't be sent. It stays in crash.txt (Log > Save bug report takes it).");
-            Toast(Loc.T("Couldn't send the report. It stays on this PC: Log > Save bug report includes it."), Tone.Warn);
+            Log.Warn("The crash report couldn't be sent. The app tries again at the next start (up to 3 times in 7 days); it also stays in crash.txt.");
+            Toast(Loc.T("Couldn't send the report. The app tries again the next time it starts."), Tone.Warn);
         }
     }
+
+    /// <summary>A7 (1.1.2): at each start, off the window: a report the person chose to Send that didn't get there goes again (no question).</summary>
+    static void SendKeptCrashReport() => Task.Run(async () =>
+    {
+        if (await CrashReport.SendQueued(Telemetry.SendCrash, DateTime.Now) == true) Log.Ok("The crash report you chose to send last time got there now.");
+    });
 }

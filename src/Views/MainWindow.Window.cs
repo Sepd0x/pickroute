@@ -228,10 +228,21 @@ public partial class MainWindow
     }
 
     /// <summary>The first close with protection on. How the next start goes follows Turn on protection when the app starts (Guard.OnAtStart).</summary>
-    public static string CloseKeepText(string blocked, bool protectOnStart) =>
-        Loc.F("{0} stay blocked outside the phone after you close the app. Without the phone they can't connect until you open the app again {1}", blocked,
+    /// <param name="cs2Open">R2 (1.1.2): CS2 is open, so its way through the phone stays open after the app closes (<see cref="Cs2KeepWarning"/>).</param>
+    public static string CloseKeepText(string blocked, bool protectOnStart, bool cs2Open = false) =>
+        Loc.F("{0} stay blocked after you close the app, through the phone too, because nothing watches the phone's connection while the app is closed. They can connect again when you open the app {1}", blocked,
             protectOnStart ? Loc.T("(it starts with protection on: Settings > Protection).") : Loc.T("(it starts with protection off, unless CS2 is still open)."))
+        + (cs2Open ? "\n\n" + Cs2KeepWarning : "")
         + "\n\n" + Loc.T("The app remembers your answer. To change it: Settings > Protection > Turn off protection when closing the app.");
+
+    /// <summary>
+    /// R2 (1.1.2): closing with protection kept while CS2 is open leaves CS2's way through the phone open (a match must not be cut), and
+    /// once the app is closed nothing notices the phone joining a Wi-Fi network (Guard.ClosedRules).
+    /// </summary>
+    public static string Cs2KeepWarning => Loc.T("CS2 is still open, so its way through the phone stays open after the app closes, and nothing watches the phone's connection: if the phone joins a Wi-Fi network, CS2 goes out through that network until you open the app again. To avoid it, close the app after the match.");
+
+    /// <summary>The CS2 warning was in the question already on screen for this close: not asked twice.</summary>
+    bool _cs2KeepWarned;
 
     /// <summary>Windows is shutting down or signing out: closing goes through without questions.</summary>
     bool _sessionEnding, _closeAsking;
@@ -432,7 +443,9 @@ public partial class MainWindow
             try
             {
                 await AfterCancelledClose();
-                keep = await Ask(Loc.T("Close the app"), CloseKeepText(Blocked(_last), _s.ProtectOnStart), Loc.T("Keep and close"), Loc.T("Turn off and close"));
+                var cs2Open = Steam.Cs2Running;
+                keep = await Ask(Loc.T("Close the app"), CloseKeepText(Blocked(_last), _s.ProtectOnStart, cs2Open), Loc.T("Keep and close"), Loc.T("Turn off and close"));
+                _cs2KeepWarned = cs2Open;
             }
             finally { _closeAsking = false; }
             if (!keep && !_dialogCancelClicked) { _quitting = false; return; }   // Escape, or another question came up: the app stays open
@@ -450,6 +463,19 @@ public partial class MainWindow
         if (!_s.CleanupOnExit && _protOn)
         {
             e.Cancel = true;
+            // R2 (1.1.2): with CS2 open the phone's way stays open and nothing watches it once the app is closed: said before it closes
+            if (Steam.Cs2Running && !_cs2KeepWarned && !_sessionEnding && _last?.Unprotected != true)
+            {
+                _closeAsking = true;
+                bool go;
+                try
+                {
+                    await AfterCancelledClose();
+                    go = await Ask(Loc.T("CS2 is still open"), Cs2KeepWarning, Loc.T("Close anyway"));
+                }
+                finally { _closeAsking = false; }
+                if (!go) { _quitting = false; return; }
+            }
             await KeepAndClose();
             return;
         }
@@ -462,7 +488,8 @@ public partial class MainWindow
             if (!_sessionEnding)
             {
                 await AfterCancelledClose();
-                if (!await Ask(Loc.T("CS2 is still open"), Loc.T("Turning protection off now would send CS2's traffic through your home connection. Close CS2 first, or close the app and keep protection on this time."), Loc.T("Keep protection and close"))) { _quitting = false; return; }
+                if (!await Ask(Loc.T("CS2 is still open"), Loc.T("Turning protection off now would send CS2's traffic through your home connection. Close CS2 first, or close the app and keep protection on this time.")
+                    + "\n\n" + Cs2KeepWarning, Loc.T("Keep protection and close"))) { _quitting = false; return; }
             }
             await KeepAndClose();
             return;

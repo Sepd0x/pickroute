@@ -255,7 +255,7 @@ More answers (bans and range bans, CGNAT, hotspots and dongles, root, mobile dat
 <a id="setup"></a>
 ## If something goes wrong
 
-The firewall rules stay in place when you close the app, on purpose, so your IP can't leak while it's closed. To undo everything:
+The firewall rules stay in place when you close the app, on purpose. Nothing watches the phone's connection while the app is closed, so with CS2 closed they block your servers and CS2's game traffic from every connection, the phone's too, until the app opens again (with CS2 still open the app tells you first, see the [FAQ](docs/FAQ.md)). To undo everything:
 
 - **The app is open:** press **Turn off protection**, on Connection or in the icon's menu next to the clock. Regions you turned off stay off: **Allow all** on Regions lifts them.
 - **The window won't open:** run `Pickroute.exe --restore`. It removes everything, the region block too.
