@@ -39,6 +39,21 @@ public enum StartResult { Started, AlreadyRunning, NeedsRefundOk, Refused, Faile
 public sealed class SteamGames : IDisposable
 {
     public const int MaxGames = 32;
+    public const int MaxWhy = 300;
+
+    /// <summary>
+    /// What a helper says (its errors, why it stopped) as the app shows and logs it: one line (line breaks, control and format
+    /// characters become spaces), at most <see cref="MaxWhy"/> characters. Null when nothing is left.
+    /// </summary>
+    public static string OneLine(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        if (text.Length > MaxWhy * 4) text = text[..(MaxWhy * 4)];
+        var t = new string(text.Select(c => char.IsControl(c) || char.GetUnicodeCategory(c) is UnicodeCategory.LineSeparator
+            or UnicodeCategory.ParagraphSeparator or UnicodeCategory.Format ? ' ' : c).ToArray()).Trim();
+        while (t.Contains("  ")) t = t.Replace("  ", " ");
+        return t.Length > MaxWhy ? t[..(MaxWhy - 1)].TrimEnd() + "…" : t;
+    }
     public const uint Cs2AppId = 730;
     public static readonly TimeSpan RefundWindow = TimeSpan.FromDays(14);
 
@@ -117,7 +132,7 @@ public sealed class SteamGames : IDisposable
         {
             c = await HelperConnection.Open(_starter, appId, _fake).ConfigureAwait(false);
             var hello = await c.Ask(HelperProtocol.OpHello).ConfigureAwait(false);
-            if (!hello.Ok) throw new InvalidOperationException(hello.Error ?? "Steam couldn't take the game.");
+            if (!hello.Ok) throw new InvalidOperationException(OneLine(hello.Error) ?? "Steam couldn't take the game.");
             if (hello.AppId != appId) throw new InvalidOperationException($"Steam took the helper as game {hello.AppId}, not {appId}.");
             if (!hello.Owned) throw new InvalidOperationException("This Steam account doesn't own the game.");
             if (idle && !refundOk && InRefundWindow(hello.Purchased, DateTime.UtcNow))
@@ -159,7 +174,7 @@ public sealed class SteamGames : IDisposable
         {
             if (g.State is GameRunState.Stopped or GameRunState.Failed) return;
             g.State = state;
-            g.Why = why;
+            g.Why = OneLine(why);
             g.StoppedUtc = DateTime.UtcNow;
         }
         Changed?.Invoke(g);
@@ -244,7 +259,7 @@ public sealed class SteamGames : IDisposable
     public Task<List<AchievementState>> Achievements(uint appId, bool cs2Running) => WithGame(appId, cs2Running, async c =>
     {
         var r = await c.Ask(HelperProtocol.OpAchievements).ConfigureAwait(false);
-        if (!r.Ok) throw new InvalidOperationException(r.Error ?? "Steam didn't give the achievements.");
+        if (!r.Ok) throw new InvalidOperationException(OneLine(r.Error) ?? "Steam didn't give the achievements.");
         return r.Items ?? new List<AchievementState>();
     });
 
@@ -261,11 +276,11 @@ public sealed class SteamGames : IDisposable
         return await WithGame(appId, cs2Running, async c =>
         {
             var before = await c.Ask(HelperProtocol.OpAchievements).ConfigureAwait(false);
-            if (!before.Ok) throw new InvalidOperationException(before.Error ?? "Steam didn't give the achievements.");
+            if (!before.Ok) throw new InvalidOperationException(OneLine(before.Error) ?? "Steam didn't give the achievements.");
             var r = await c.Ask(HelperProtocol.OpSet, changes.ToList()).ConfigureAwait(false);
             var after = r.Items ?? before.Items;
             var entry = history?.Add(appId, Get(appId)?.SteamId, gameName, action, before.Items ?? new(), after ?? new(), DateTime.UtcNow, changes.Select(x => x?.Id));
-            if (!r.Ok) throw new InvalidOperationException((r.Error ?? "Steam refused the change.") + (entry != null ? " (What did change is in the history.)" : ""));
+            if (!r.Ok) throw new InvalidOperationException((OneLine(r.Error) ?? "Steam refused the change.") + (entry != null ? " (What did change is in the history.)" : ""));
             return (after, r.Failed ?? new List<string>(), entry);
         }).ConfigureAwait(false);
     }

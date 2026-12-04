@@ -260,6 +260,14 @@ static class IdleConquistasTests
         var cs2 = SteamGames.ToStop(live, cs2Running: true, activeSteamId: "S1", steamRunning: true);
         check("Idle: o CS2 aberto para só o idle do CS2", cs2.Count == 1 && cs2[0].AppId == 730, string.Join(",", cs2.Select(c => c.AppId)));
         check("Idle: tudo normal não para nada", SteamGames.ToStop(live, false, "S1", true).Count == 0 && SteamGames.ToStop(live, false, null, true).Count == 0, "");
+
+        var sujo = "um\r\ndois\nOK   linha falsa\u0085três\u2028quatro\u202Ecinco\t " + new string('x', 8 * 1024 * 1024);
+        var limpo = SteamGames.OneLine(sujo);
+        check("Idle: o texto do auxiliar fica numa linha, sem caracteres de controlo, e curto",
+            limpo.StartsWith("um dois OK linha falsa três quatro cinco x") && limpo.Length <= SteamGames.MaxWhy
+            && !limpo.Any(c => char.IsControl(c) || c is '\u2028' or '\u202E'), limpo[..Math.Min(60, limpo.Length)]);
+        check("Idle: texto vazio do auxiliar não conta como razão", SteamGames.OneLine(null) == null && SteamGames.OneLine(" \r\n ") == null
+            && SteamGames.OneLine("Steam was closed.") == "Steam was closed.", "");
     }
 
     static void Historico(Action<string, bool, string> check)
@@ -564,6 +572,16 @@ static class IdleConquistasTests
             using var games = new SteamGames(launcher, fake: "notowned");
             var r = await games.StartIdle(440, false);
             check("Processos: um jogo que a conta não tem não faz idle", r.Result == StartResult.Failed && r.Why!.Contains("doesn't own"), $"{r.Result} {r.Why}");
+        }
+        // O erro do auxiliar vai para o Log e para o ecrã: numa linha só e curto, venha como vier
+        using (var launcher = new HelperLauncher(exe, () => false))
+        {
+            using var games = new SteamGames(launcher, fake: "noisy");
+            var r = await games.StartIdle(440, false);
+            var why = games.Get(440)?.Why ?? "";
+            check("Processos: o erro do auxiliar fica numa linha e curto, no resultado e no jogo",
+                r.Result == StartResult.Failed && why.StartsWith("Steam said no.") && r.Why == why
+                && why.Length <= SteamGames.MaxWhy && !why.Any(c => c is '\r' or '\n'), $"{r.Result} {why.Length}");
         }
 
         // 5. A app a fechar ou a rebentar: fechar o Job acaba com todos os helpers
