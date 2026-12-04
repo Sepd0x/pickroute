@@ -119,10 +119,28 @@ public static class Adb
     /// A1 (1.1.2): how adb.exe is started. The app's DLL search lock doesn't pass to its children, so adb runs from its own folder (its
     /// two DLLs are there) with PATH holding only System32: no folder of the user's from the inherited PATH can hand it a DLL.
     /// </summary>
-    public static void StartIn(System.Diagnostics.ProcessStartInfo psi, string adb)
+    /// <param name="temp">Its TEMP and TMP (tests). Null: as admin, a "tmp" folder inside adb's own folder, only admins can change it.</param>
+    public static void StartIn(System.Diagnostics.ProcessStartInfo psi, string adb, string temp = null)
     {
         psi.WorkingDirectory = Path.GetDirectoryName(Path.GetFullPath(adb))!;
         psi.Environment["PATH"] = Environment.SystemDirectory;
+        // Your own environment variables (any program of yours can set them) reach an app started as admin. adb reads ANDROID_* and ADB_*
+        // (where its server writes its log, its port, its home folder) and writes its log in TEMP: none of them comes from there.
+        foreach (var k in psi.Environment.Keys.Where(OwnVariable).ToList()) psi.Environment.Remove(k);
+        temp ??= Elevated ? AdminTemp(psi.WorkingDirectory) : null;
+        if (temp != null) { psi.Environment["TEMP"] = temp; psi.Environment["TMP"] = temp; }
+    }
+
+    /// <summary>An ANDROID_ or ADB_ variable: never passed on to adb.</summary>
+    public static bool OwnVariable(string name) =>
+        name.StartsWith("ANDROID_", StringComparison.OrdinalIgnoreCase) || name.StartsWith("ADB_", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>adb's TEMP as admin: "tmp" in its own folder (only admins can change it), made the same way. Its folder when that fails.</summary>
+    static string AdminTemp(string adbDir)
+    {
+        var tmp = Path.Combine(adbDir, "tmp");
+        try { SafeDir(tmp); return tmp; }
+        catch (Exception ex) { Log.WarnOnce("adb-tmp|", "adb's temporary folder couldn't be made, so it uses its own folder: " + ex.Message); return adbDir; }
     }
 
     internal static bool Elevated
