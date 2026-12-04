@@ -189,7 +189,9 @@ What the report holds, depending on what happened:
 
 Before it is saved, shown or sent, the text is cleaned: your user folder becomes `%USERPROFILE%` and the app's folder `<app folder>`,
 and every IP (v4 and v6), MAC address, SteamID, e-mail, API key, sign-in token, Windows user name, PC name, Steam login and name,
-player name, carrier, city and Wi-Fi name the app knows becomes `•••`. You see the text exactly as it would go.
+player name, carrier, city and Wi-Fi name the app knows becomes `•••`. So do a company's name in a OneDrive folder, a network
+share's server, a Windows account ID (SID), a user name and password in a link, and a PC or server name on a home or company network.
+You see the text exactly as it would go.
 
 | Field | What it is | Example |
 |---|---|---|

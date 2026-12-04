@@ -38,6 +38,43 @@ static class Protecao112Tests
         P6(check);
         R8(check);
         U1(check);
+        K1(check);
+    }
+
+    // K1: a limpeza do relatório de crash deixava passar o nome da empresa no OneDrive, perfis fora de \Users, o servidor de uma partilha,
+    // o nome da máquina com o domínio, o SID do Windows e uma password num URL. A pessoa vê o texto todo antes de mandar, mas não devia lá estar.
+    const string FakePass = "Exemplo" + "123";
+
+    static void K1(CheckFn check)
+    {
+        (string Name, string Text, string Gone)[] bad =
+        [
+            ("OneDrive da empresa", @"Could not find a part of the path 'C:\Users\Example\OneDrive - Exemplo Construcoes Lda\Desktop\bug.txt'", "Exemplo Construcoes"),
+            ("perfil num caminho file:///", "file:///C:/Users/Nome%20Exemplo/Desktop/cfg.json", "Nome%20Exemplo"),
+            ("servidor de uma partilha (UNC)", @"Access to the path '\\NAS-FAMILIA-EXEMPLO\partilha\pickroute.json' is denied.", "FAMILIA-EXEMPLO"),
+            ("máquina com o domínio", "Host desktop-ab12.exemplo-lda.local not found", "exemplo-lda"),
+            ("servidor da rede de casa (.lan)", "No such host is known. (nas.exemplo.lan:443)", "exemplo"),
+            ("SID do Windows", @"HKEY_USERS\S-1-5-21-1111111111-2222222222-3333333333-1001\Software", "1111111111"),
+            ("utilizador e password num URL", "GET http://" + "admin:" + FakePass + "@router:8080/ failed", FakePass),   // montado aqui: não é uma password a sério
+        ];
+        foreach (var (name, text, gone) in bad)
+        {
+            var clean = CrashReport.Clean(text);
+            check("K1: o relatório de crash tapa " + name, !clean.Contains(gone, StringComparison.OrdinalIgnoreCase) && clean.Contains(Rec.Mask), clean);
+        }
+        (string Name, string Text)[] keep =
+        [
+            ("um caminho longo do Windows", @"\\?\C:\Program Files\Pickroute\x.dll"),
+            ("um pipe", @"\\.\pipe\pickroute"),
+            ("uma pilha de .NET", "   at SRT.Core.Network.Guard.KeepOnClose(Boolean cs2Running) in Guard.cs:line 742"),
+            ("o OneDrive pessoal", @"%USERPROFILE%\OneDrive\Desktop\x"),
+            ("um URL sem utilizador", "GET https://api.github.com/repos/example/example/releases failed: 403"),
+            ("a pasta Local da AppData", @"%USERPROFILE%\AppData\Local\Temp\x.tmp"),
+        ];
+        foreach (var (name, text) in keep)
+            check("K1: e deixa como está " + name, CrashReport.Clean(text) == text, CrashReport.Clean(text));
+        var src = Body(Src("Core/CrashReport.cs"), "public static string Clean(");
+        check("K1: a pasta do perfil e o domínio da rede também contam como palavras pessoais", src.Contains("ProfileFolderName(), DnsDomain()") && src.Contains("text = Extra.Replace(text, Rec.Mask);"));
     }
 
     // U1: o release-key.mjs só conferia a atestação pelo workflow e pelo nome da tag. Com escrita no repo (sem a chave), mover a tag para

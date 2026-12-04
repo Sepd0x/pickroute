@@ -29,6 +29,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - --restore no longer writes in an SRT_Dados folder that programs without admin rights can change (one moved instead of copied). It still removes the rules and routes.
 - tools/restore.cmd now also gives the default route back to phones Windows lists as "UsbNcm Host Device", like the app does.
 - A release is only signed when its exe was built from the exact commit tagged for that version (docs/RELEASING.md).
+- The crash report also takes out a company's name in a OneDrive folder, a network share's server, a Windows account ID, a user name and password in a link, and a PC or server name on a home or company network (docs/TELEMETRY.md).
 - Windows shutting down while the app was checking its rules could leave the Whole PC rules (DNS and IPv6) in place after the restart.
 - Copy config to with the other account's CS2 files in use no longer leaves only the copied part (losing its sensitivity and the rest). It now says it couldn't read them and changes nothing.
 - --demo no longer does anything in the released app (it skipped the checks that stop two copies from running).

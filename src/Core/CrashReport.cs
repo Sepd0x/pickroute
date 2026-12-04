@@ -97,8 +97,36 @@ public static class CrashReport
             var d = dir?.TrimEnd('\\', '/');
             if (!string.IsNullOrEmpty(d) && d.Length > 3) text = text.Replace(d, name, StringComparison.OrdinalIgnoreCase);
         }
-        var words = (personal ?? Enumerable.Empty<string>()).Concat(new[] { Environment.UserName, Environment.MachineName, Environment.UserDomainName });
+        text = Extra.Replace(text, Rec.Mask);
+        // K1 (1.1.2): the profile folder's own name (it isn't always the user name: joao.silva, joao_000, a profile outside \Users) and the
+        // network domain the PC is in
+        var words = (personal ?? Enumerable.Empty<string>()).Concat(new[] { Environment.UserName, Environment.MachineName, Environment.UserDomainName,
+            ProfileFolderName(), DnsDomain() });
         return Rec.Scrub(text, words.ToList());
+    }
+
+    /// <summary>
+    /// K1 (1.1.2): what else in a real error points to the person or the place: a company's OneDrive folder name, the Windows user in a
+    /// file:/// path, a network share's server, a Windows account SID, a user name and password in a URL, and a PC's or server's name on a
+    /// home or company network (.local, .lan, .home, .internal, .localdomain, .corp).
+    /// </summary>
+    static readonly Regex Extra = new(
+        @"(?<=OneDrive - )[^\\/\r\n""']+" +
+        @"|(?<=[/]Users/)[^/""'\r\n]+" +
+        @"|(?<=(?<![\w\\])\\\\)(?![?.]\\)[^\\/\s""']+" +
+        @"|S-1-5-21(?:-\d+){3,4}" +
+        @"|(?<=://)[^/\s:@]+:[^/\s@]+(?=@)" +
+        @"|(?<![\w.-])[\w-]+(?:\.[\w-]+)*\.(?:local|lan|home|internal|localdomain|corp)(?![\w.-])",
+        RegexOptions.CultureInvariant);
+
+    static string ProfileFolderName()
+    {
+        try { return Path.GetFileName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd('\\', '/')); } catch { return null; }
+    }
+
+    static string DnsDomain()
+    {
+        try { return System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().DomainName; } catch { return null; }
     }
 
     static string SafeAppDir() { try { return Paths.AppDir; } catch { return null; } }
