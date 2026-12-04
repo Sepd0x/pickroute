@@ -241,12 +241,17 @@ public partial class MainWindow
         ["servers"] = ["Protection", "Player flags", "Open with CS2", "Steam"],
         ["accounts"] = ["Next account", "Hotkeys and sounds", "Steam", "Privacy"],
         ["configs"] = ["Steam", "Open with CS2"],
+        // the pages that show an account's or a network's name also open Privacy (Hide usernames)
+        ["networktest"] = ["Steam", "Mobile data", "Privacy"],
+        ["crosshairs"] = ["Steam", "Open with CS2"],
+        ["idle"] = ["Steam", "Pages", "Privacy"],
+        ["achievements"] = ["Steam", "Pages", "Privacy"],
         ["profiles"] = ["Steam", "Privacy"],
     };
 
     static readonly Dictionary<string, string> PageTitles = new()
     {
-        ["net"] = "Connection", ["servers"] = "Servers", ["accounts"] = "Accounts", ["configs"] = "Configs", ["profiles"] = "Profiles",
+        ["net"] = "Connection", ["servers"] = "Servers", ["networktest"] = "Network test", ["accounts"] = "Accounts", ["configs"] = "Configs", ["crosshairs"] = "Crosshairs", ["idle"] = "Idle", ["achievements"] = "Achievements", ["profiles"] = "Profiles",
     };
 
     void PageSettingsLink_Click(object sender, RoutedEventArgs e)

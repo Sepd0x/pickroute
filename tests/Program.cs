@@ -138,6 +138,8 @@ if (args is ["--idle-conquistas"]) { await IdleConquistasTests.Run(Check, Env); 
 ContasConfigsTests.Run(Check);
 // "--miras": só os dos códigos de partilha da mira, da biblioteca e de pôr uma mira em contas (CrosshairsTests.cs)
 if (args is ["--miras"]) { CrosshairsTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--modulos": só os das páginas dos módulos e das peças comuns (PaginasModulosTests.cs)
+if (args is ["--modulos"]) { PaginasModulosTests.Run(Check); return fails == 0 ? 0 : 1; }
 CrosshairsTests.Run(Check);
 // "--extras": só os dos drops semanais, cópia e restauro, Discord e centro de avisos (FuncoesNovasTests.cs)
 if (args is ["--extras"]) { FuncoesNovasTests.Run(Check); return fails == 0 ? 0 : 1; }
@@ -890,6 +892,8 @@ BarraLateralTests.Run(Check);
 ProcuraTests.Run(Check);
 // Page settings abre só as definições da página; a roda da Regions abre a faixa na página (DefinicoesDaPaginaTests.cs)
 DefinicoesDaPaginaTests.Run(Check);
+// As páginas dos módulos (Crosshairs) e as peças comuns: zona, erro, vazio, pergunta no ecrã (PaginasModulosTests.cs)
+PaginasModulosTests.Run(Check);
 // Correções da barra lateral depois da crítica contra a 1.1.1: fixadas, grupos guardados, teclado e UI Automation (BarraCorrecoesTests.cs)
 BarraCorrecoesTests.Run(Check);
 // Reorganizar sem tirar: Steam through the phone junto dos modos, a vista das Accounts sozinha (ReorganizarTests.cs)

@@ -25,7 +25,7 @@ using System.Xml.Linq;
 static class OrganizacaoTests
 {
     static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
-    static readonly string[] PageNames = { "Connection", "Servers", "Regions", "Accounts", "Configs", "Profiles", "Log", "Settings" };
+    static readonly string[] PageNames = { "Connection", "Servers", "Regions", "Network test", "Accounts", "Configs", "Crosshairs", "Achievements", "Idle", "Profiles", "Log", "Settings" };
     static readonly HashSet<string> Inputs = new() { "CheckBox", "RadioButton", "TextBox", "PasswordBox", "ComboBox", "Slider" };
     static readonly HashSet<string> Doers = new() { "Button", "ToggleButton", "CheckBox", "RadioButton", "TextBox", "PasswordBox", "ComboBox", "Slider", "ItemsControl", "ListBox" };
     // Expanders que não são secções: a pílula que abre um painel (Regions > Preset) e a linha de uma nota (o aviso e a dica de Regions)
@@ -54,7 +54,7 @@ static class OrganizacaoTests
         var pages = Table(sec.Groups[1].Value, "Page");
         var options = Table(sec.Groups[1].Value, "Group");
         var external = Regex.Matches(Regex.Match(sec.Groups[1].Value, @"Outside the app[^\n]*(\n[^\n-][^\n]*)*").Value, "`([^`]+)`").Select(m => m.Groups[1].Value).ToList();
-        check("Organização: as tabelas Pages e Settings leem-se do DESIGN.md", pages.Count == 8 && pages.All(r => r.Count >= 6) && options.Count >= 10 && external.Count > 0,
+        check("Organização: as tabelas Pages e Settings leem-se do DESIGN.md", pages.Count == PageNames.Length && pages.All(r => r.Count >= 6) && options.Count >= 10 && external.Count > 0,
             $"{pages.Count} páginas, {options.Count} grupos, {external.Count} externos");
         if (pages.Any(r => r.Count < 6)) return;
 

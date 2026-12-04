@@ -50,10 +50,10 @@ public sealed partial class Settings
     public bool RequireGoodLink { get; set; }            // Change IP keeps trying while the new connection's jitter is too high
     public bool CheckUpdates { get; set; } = true;
     /// <summary>
-    /// Idle and Achievements before they have a page (Core/Steam/Local): off by default and only in settings.json. Off, the app never
-    /// starts a Steam helper; on, it stops them when it closes, before it closes Steam and when Steam's account changes.
+    /// The line on Idle and Achievements ("You use these at your own risk") was closed with Got it: one flag for both pages. Which
+    /// of them show is Settings.PartSteamGames.
     /// </summary>
-    public bool SteamGamesPreview { get; set; }
+    public bool SteamGamesNoticeSeen { get; set; }
     /// <summary>Connection > Checks shows every row, not only the ones that need you (beta.11).</summary>
     public bool ChecksShowAll { get; set; }
     /// <summary>
@@ -540,7 +540,9 @@ public sealed class AccountItem : Observable
     /// else the login. A bare SteamID64 is skipped: a profile that was never set up shows that instead of a name.
     /// With Hide usernames on, that last step is the hidden login (the title showed the login the line under it hid).
     /// </summary>
-    public string Name => Steam.ShownName(Steam.WebText(Meta.Profile?.Persona)) ?? Steam.ShownName(Local.PersonaName) ?? LoginShown;
+    public string Name => SteamName ?? LoginShown;
+    /// <summary>The Steam name alone (null when the account has none): never the login, whatever Hide usernames says.</summary>
+    public string SteamName => Steam.ShownName(Steam.WebText(Meta.Profile?.Persona)) ?? Steam.ShownName(Local.PersonaName);
     public string Initial => Rec.On ? "?" : Fmt.Initial(Name);
 
     public bool Active { get => _active; set { if (Set(ref _active, value)) { Raise(nameof(CardBorder)); Raise(nameof(LoginText)); } } }

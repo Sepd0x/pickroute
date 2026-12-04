@@ -33,9 +33,13 @@ public static class PageRegistry
         new("Connection", Loc.Key("Connection"), "", NavGroup.Network, 0, Loc.Key("The IP servers see, Change IP and the phone"), "pickroute.phone", "NavNet"),
         new("Servers", Loc.Key("Servers"), "", NavGroup.Network, 1, Loc.Key("Your servers: players, ping and Join"), "pickroute.phone", "NavServers"),
         new("Regions", Loc.Key("Regions"), "", NavGroup.Network, 2, Loc.Key("Pick where CS2 matchmaking can play"), "pickroute.regions", "NavRegions"),
+        new("NetworkTest", Loc.Key("Network test"), "", NavGroup.Network, 3, Loc.Key("Can you play, and what to fix first"), "pickroute.network-test", "NavNetworkTest"),
         new("Accounts", Loc.Key("Accounts"), "", NavGroup.Steam, 0, Loc.Key("Switch Steam account with one click"), "pickroute.accounts", "NavAccounts"),
         new("Profiles", Loc.Key("Profiles"), "", NavGroup.Steam, 1, Loc.Key("Change the name, picture and details of your Steam accounts, or make them all look the same"), "pickroute.profiles", "NavProfiles"),
+        new("Idle", Loc.Key("Idle"), "", NavGroup.Steam, 2, Loc.Key("Count hours in your Steam games while you do something else"), "pickroute.steam-games", "NavIdle"),
+        new("Achievements", Loc.Key("Achievements"), "", NavGroup.Steam, 3, Loc.Key("A game's achievements with their dates: unlock or lock them, and undo"), "pickroute.steam-games", "NavAchievements"),
         new("Configs", Loc.Key("Configs"), "", NavGroup.CS2, 0, Loc.Key("CS2 config copied between your accounts"), "pickroute.configs", "NavConfigs"),
+        new("Crosshairs", Loc.Key("Crosshairs"), "", NavGroup.CS2, 1, Loc.Key("Saved crosshairs, put on any account in one go"), "pickroute.crosshairs", "NavCrosshairs"),
         new("Log", Loc.Key("Log"), "", NavGroup.Bottom, 1, Loc.Key("Everything the app did, with timestamps"), null, "NavLog"),
         new("Settings", Loc.Key("Settings"), "", NavGroup.Bottom, 2, null, null, "NavSettings"),
     ];

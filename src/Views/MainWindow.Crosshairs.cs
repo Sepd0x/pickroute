@@ -1,0 +1,606 @@
+using System.Collections.ObjectModel;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using SRT.Core;
+
+namespace SRT;
+
+// Crosshairs: the crosshairs saved by name (Core/Steam/CrosshairLibrary.cs, crosshairs.json next to the Configs store) and put on
+// accounts in one go (Cs2ConfigStore.ApplyCrosshair: a backup first, only the crosshair keys, queued while CS2 is open, Undo last sync).
+public partial class MainWindow
+{
+    CrosshairLibrary _xhLib;
+    string _xhLibRoot;
+    readonly ObservableCollection<XhRow> _xhRows = new();
+    /// <summary>The row picked last (its panel opened): it stays lit when the page is filled again.</summary>
+    string _xhPicked;
+    /// <summary>The crosshair Apply to accounts is open for.</summary>
+    XhRow _xhApplying;
+    readonly List<XhAccRow> _xhCan = new();
+    /// <summary>The control Apply to accounts was opened from (the row's ⋯): the keyboard goes back to it when the panel closes.</summary>
+    IInputElement _xhOpener;
+    bool _xhCountQueued;
+
+    /// <summary>The library, next to the Configs store (made again when the store is, as in the demo).</summary>
+    CrosshairLibrary XhLib => _xhLib != null && _xhLibRoot == Cfg.Root ? _xhLib : _xhLib = new CrosshairLibrary(_xhLibRoot = Cfg.Root);
+
+    bool XhCs2Open() { try { return Cfg.Cs2Running(); } catch { return false; } }
+
+    // ------------------------------------------------------------ Texts (static, so the tests read them without a window)
+
+    /// <summary>The line under the title: "6 saved", "6 accounts", "CS2 closed" (or "None saved yet" and the accounts when empty).</summary>
+    public static List<string> XhSummaryParts(int saved, int accounts, bool cs2Open)
+    {
+        var parts = new List<string> { saved == 0 ? Loc.T("None saved yet") : Loc.F("{0} saved", saved), Fmt.Count(accounts, "account") };
+        if (saved > 0) parts.Add(cs2Open ? Loc.T("CS2 open") : Loc.T("CS2 closed"));
+        return parts;
+    }
+
+    /// <summary>
+    /// What a paste holds: the code to save (in the format CS2 imports today), or why not. A whole message works: the code is found in
+    /// it. An old CSGO code is turned into a CS2 one (<see cref="CrosshairCode.ToCs2"/>), and <c>Converted</c> says so.
+    /// </summary>
+    public static (string Code, string Error, bool Converted) XhPasteCheck(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return (null, null, false);
+        if (CrosshairCode.Find(text) is string found)
+        {
+            if (!CrosshairCode.TryDecode(found, out var x)) return (null, Loc.T("This isn't a crosshair code: a match share code looks the same."), false);
+            return x.Format == XhFormat.Cs2V1 ? (found, null, false) : (CrosshairCode.Encode(CrosshairCode.ToCs2(x)), null, true);
+        }
+        var tok = XhToken.Match(text).Value;
+        if (tok.StartsWith("CSGO-", StringComparison.Ordinal))
+            return (null, tok.Replace("-", "").Length < 29 ? Loc.T("This old CSGO code is cut short: it is CSGO- and five groups of 5 letters.")
+                : Loc.T("This isn't a crosshair code. Check it was copied whole."), false);
+        if (tok.Length > 0)
+            return (null, tok.Length < 46 ? Loc.T("This code is cut short: a CS2 crosshair code is CS and 44 letters.")
+                : Loc.T("This isn't a crosshair code. Check it was copied whole."), false);
+        return (null, Loc.T("No crosshair code in this text. It starts with CS or CSGO-."), false);
+    }
+
+    static readonly Regex XhToken = new(@"CSGO-[-A-Za-z0-9]*|\bCS[A-Za-z0-9]{6,}", RegexOptions.Compiled);
+
+    /// <summary>A name from the words around the code ("k1ng's crosshair: CSGO-…" is "k1ng's crosshair"), else "Crosshair".</summary>
+    public static string XhNameFrom(string text, string code)
+    {
+        var line = (text ?? "").Split('\n').FirstOrDefault(l => code != null && l.Contains(code)) ?? text ?? "";
+        var name = (code == null ? line : line.Replace(code, " ")).Trim(' ', '\t', '\r', ':', '-', '–', '—', '"', '\'', '.', ',');
+        name = Regex.Replace(name, @"\s+", " ");
+        return name.Length is 0 or > 40 ? Loc.T("Crosshair") : name;
+    }
+
+    /// <summary>Where an account stands for a crosshair: it can change, it already has it, or it has no CS2 settings file yet.</summary>
+    public enum XhFit { Can, Has, NeedsLaunch }
+
+    /// <summary>
+    /// The account's group in Apply to accounts. "Already has it" is what a copy would find (the file with the crosshair put in is the
+    /// same settings as now); no user convars file yet needs one CS2 launch first (Cs2ConfigStore skips it).
+    /// </summary>
+    public static XhFit XhFitOf(CfgSet set, ShareCrosshair x)
+    {
+        if (set?.Get(CfgPart.Convars) is not string mine) return XhFit.NeedsLaunch;
+        return CrosshairCode.Apply(mine, x) is string put && Cs2Config.SameSettings(CfgPart.Convars, put, mine) ? XhFit.Has : XhFit.Can;
+    }
+
+    /// <summary>The panel's foot: how many change, the backup and Undo last sync (the first sentence in Text).</summary>
+    public static (string Lead, string Tail) XhApplyHint(int n, bool cs2Open) =>
+        n == 0 ? (Loc.T("No account ticked."), " " + Loc.T("Tick the accounts that get it."))
+        : (n == 1 ? Loc.T("1 account will change.") : Loc.F("{0} accounts will change.", n),
+           " " + (cs2Open ? Loc.T("CS2 is open, so they change when it closes. A backup is made first; Undo last sync takes it back.")
+                          : Loc.T("A backup is made first; Undo last sync takes it back.")));
+
+    public static string XhApplyButton(int n) => n == 0 ? Loc.T("Apply") : Loc.F("Apply to {0}", Fmt.Count(n, "account"));
+
+    /// <summary>The toast after Apply to accounts.</summary>
+    public static string XhAppliedText(string name, int copied, int queued, int failed) =>
+        failed > 0 ? Loc.T("Some accounts weren't changed. Details are in the Log.")
+        : queued > 0 ? Loc.F("CS2 is open: {0} goes on when it closes.", name)
+        : copied > 0 ? Loc.F("{0} is on {1}. Undo last sync takes it back.", name, Fmt.Count(copied, "account"))
+        : Loc.T("Those accounts already have it.");
+
+    /// <summary>A row passes the search: its name, its line or its code.</summary>
+    public static bool XhMatches(XhRow r, string q) => string.IsNullOrWhiteSpace(q)
+        || new[] { r.Name, r.Summary, r.Code }.Any(s => (s ?? "").Contains(q.Trim(), StringComparison.CurrentCultureIgnoreCase));
+
+    /// <summary>
+    /// The crosshairs in a file: the list Export the list… writes (JSON: name and code), or any text with one code per line (the words
+    /// on its line are its name). Only codes that decode.
+    /// </summary>
+    public static List<(string Name, string Code)> XhParseList(string text)
+    {
+        var res = new List<(string, string)>();
+        var t = (text ?? "").TrimStart((char)0xFEFF).Trim();   // a byte order mark at the start of a file saved by Notepad
+        if (t.Length == 0) return res;
+        if (t.StartsWith('['))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(t);
+                foreach (var e in doc.RootElement.EnumerateArray())
+                {
+                    if (e.ValueKind != JsonValueKind.Object) continue;
+                    string Get(string k) => e.EnumerateObject().FirstOrDefault(p => p.Name.Equals(k, StringComparison.OrdinalIgnoreCase)).Value is { ValueKind: JsonValueKind.String } v ? v.GetString() : null;
+                    if (CrosshairCode.Find(Get("code")) is string code && CrosshairCode.TryDecode(code, out _)) res.Add((Get("name") ?? Loc.T("Crosshair"), code));
+                }
+                return res;
+            }
+            catch (JsonException) { }
+        }
+        foreach (var line in t.Split('\n'))
+            if (CrosshairCode.Find(line) is string code && CrosshairCode.TryDecode(code, out _)) res.Add((XhNameFrom(line, code), code));
+        return res;
+    }
+
+    /// <summary>
+    /// The name a crosshair saved from an account gets: the account's Steam name when it has one, else "Crosshair" (the list makes it
+    /// "Crosshair 2"…). Never the login: it would stay in crosshairs.json, on the page with Hide usernames on, and in Export the list….
+    /// </summary>
+    public static string XhNameForAccount(string steamName) =>
+        CfgAccountRow.ShownName(steamName) is var n && !string.IsNullOrWhiteSpace(steamName) && n != Loc.T("this account") ? n : Loc.T("Crosshair");
+
+    /// <summary>The file Export the list… writes: name and code of each, nothing about the accounts.</summary>
+    public static string XhListJson(IEnumerable<SavedCrosshair> items) =>
+        JsonSerializer.Serialize(items.Select(i => new { name = i.Name, code = i.Code }), new JsonSerializerOptions { WriteIndented = true });
+
+    /// <summary>The code CS2 imports today for a saved one (a code saved by an older version may still be a CSGO one).</summary>
+    static string XhCurrent(string code) => CrosshairCode.ToCurrent(code) ?? code;
+
+    // ------------------------------------------------------------ The page
+
+    void ShowCrosshairs()
+    {
+        _xhLib = null;   // read again: a settings restore or another window may have changed the file
+        List<XhRow> rows;
+        try { rows = XhLib.Items.Select(XhRowOf).Where(r => r != null).ToList(); }
+        catch (Exception ex) { Log.Warn("Crosshairs page: " + Cs2ConfigStore.Why(ex)); return; }
+        _xhRows.Clear();
+        foreach (var r in rows) { r.Selected = r.Name == _xhPicked; _xhRows.Add(r); }
+        ShowXhList();
+        var cs2 = XhCs2Open();
+        var parts = XhSummaryParts(rows.Count, _accounts.Count, cs2);
+        XhSummary.Inlines.Clear();
+        for (var i = 0; i < parts.Count; i++)
+        {
+            if (i > 0) XhSummary.Inlines.Add(new Run("  ·  ") { Foreground = Ui.Faint });
+            XhSummary.Inlines.Add(new Run(parts[i]) { Foreground = cs2 && i == 2 ? Ui.Warn : Ui.Muted });
+        }
+        var empty = rows.Count == 0;
+        XhEmpty.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var el in new FrameworkElement[] { XhAddBtn, XhBar, XhHead, XhList }) el.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+        if (empty) XhPasteBox.Visibility = Visibility.Collapsed;
+        XhCs2Note.Visibility = cs2 && !empty ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    XhRow XhRowOf(SavedCrosshair s)
+    {
+        if (!CrosshairCode.TryDecode(s.Code, out var x)) return null;
+        var c = CrosshairCode.Preview(x);
+        return new XhRow { Name = s.Name, Code = s.Code, Summary = Cs2Config.CrosshairSummary(c), Image = CrosshairImage(c, 36), Small = CrosshairImage(c, 22) };
+    }
+
+    void ShowXhList()
+    {
+        var q = XhSearch.Text;
+        var shown = _xhRows.Where(r => XhMatches(r, q)).ToList();
+        XhList.ItemsSource = shown;
+        XhNoMatch.Visibility = _xhRows.Count > 0 && shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void XhSearch_Changed(object sender, TextChangedEventArgs e) { if (XhList != null) ShowXhList(); }
+
+    static XhRow XhOf(object sender) => (sender as FrameworkElement)?.DataContext as XhRow;
+
+    // ------------------------------------------------------------ Add crosshair (the paste box)
+
+    void XhAdd_Click(object sender, RoutedEventArgs e)
+    {
+        var open = XhPasteBox.Visibility != Visibility.Visible;
+        XhPasteBox.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        if (!open) return;
+        // A code already on the clipboard goes in by itself
+        try { if (XhPasteText.Text.Length == 0 && Clipboard.ContainsText() && CrosshairCode.Find(Clipboard.GetText()) != null) XhPasteText.Text = Clipboard.GetText(); } catch { }
+        XhPasteText.Focus();
+        XhPasteText.SelectAll();
+    }
+
+    void XhPasteCancel_Click(object sender, RoutedEventArgs e)
+    {
+        XhPasteText.Clear();
+        XhPasteBox.Visibility = Visibility.Collapsed;
+        FocusLater(XhAddBtn, XhSearch);   // the box goes with the focus in it: back to Add crosshair
+    }
+
+    void XhPaste_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (XhPasteSave == null) return;
+        var (code, err, converted) = XhPasteCheck(XhPasteText.Text);
+        XhPasteSave.IsEnabled = code != null;
+        XhPasteEdge.Visibility = XhPasteErr.Visibility = err != null ? Visibility.Visible : Visibility.Collapsed;
+        XhPasteErrText.Text = err ?? "";
+        XhPasteOk.Visibility = code != null ? Visibility.Visible : Visibility.Collapsed;
+        XhPasteNote.Visibility = converted ? Visibility.Visible : Visibility.Collapsed;
+        if (code != null && CrosshairCode.TryDecode(code, out var x))
+        {
+            var c = CrosshairCode.Preview(x);
+            XhPasteImg.Source = CrosshairImage(c, 22);
+            XhPasteSum.Text = Cs2Config.CrosshairSummary(c);
+        }
+    }
+
+    void XhPaste_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && XhPasteSave.IsEnabled) { e.Handled = true; XhPasteSave_Click(sender, e); }
+        else if (e.Key == Key.Escape) { e.Handled = true; XhPasteCancel_Click(sender, e); }
+    }
+
+    void XhPasteSave_Click(object sender, RoutedEventArgs e)
+    {
+        if (XhSave(XhPasteText.Text) != null) XhPasteCancel_Click(sender, e);
+    }
+
+    /// <summary>Saves the code in a paste under the name its words give. Null (and a toast) when it can't.</summary>
+    SavedCrosshair XhSave(string text)
+    {
+        var (code, err, _) = XhPasteCheck(text);
+        if (code == null) { if (err != null) Toast(err, false); return null; }
+        try
+        {
+            if (XhLib.Items.FirstOrDefault(i => XhCurrent(i.Code) == code) is SavedCrosshair had)
+            {
+                _xhPicked = had.Name;
+                ShowCrosshairs();
+                Toast(Loc.F("Already saved as \"{0}\".", had.Name), true);
+                return had;
+            }
+            var raw = CrosshairCode.Find(text) ?? text.Trim();
+            if (XhLib.Add(XhNameFrom(text, raw), code) is not SavedCrosshair it) { Toast(Loc.F("The list is full ({0} crosshairs). Remove one first.", CrosshairLibrary.MaxItems), false); return null; }
+            Log.Info($"Crosshairs: saved \"{it.Name}\".");
+            _xhPicked = it.Name;
+            ShowCrosshairs();
+            Toast(Loc.F("Saved as \"{0}\". Rename it from its ⋯.", it.Name), true);
+            return it;
+        }
+        catch (Exception ex) { Log.Error("Crosshairs: " + Cs2ConfigStore.Why(ex)); Toast(Loc.T("Couldn't save: ") + Cs2ConfigStore.WhyText(ex), Tone.Error); return null; }
+    }
+
+    // The empty page's own paste field
+    void XhEmptyAdd_Click(object sender, RoutedEventArgs e)
+    {
+        var (code, err, _) = XhPasteCheck(XhEmptyPaste.Text);
+        XhEmptyEdge.Visibility = XhEmptyErr.Visibility = code == null ? Visibility.Visible : Visibility.Collapsed;
+        XhEmptyErrText.Text = err ?? Loc.T("Paste a crosshair code first.");
+        if (code != null && XhSave(XhEmptyPaste.Text) != null) { XhEmptyPaste.Clear(); FocusIfLost(PageCrosshairs, XhAddBtn); }
+    }
+
+    void XhEmptyPaste_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (XhEmptyEdge != null) XhEmptyEdge.Visibility = XhEmptyErr.Visibility = Visibility.Collapsed;
+    }
+
+    void XhEmptyPaste_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) { e.Handled = true; XhEmptyAdd_Click(sender, e); }
+    }
+
+    // ------------------------------------------------------------ From an account…, Import a list…, Export the list…
+
+    /// <summary>A menu of the accounts with crosshair settings: a click saves that account's crosshair under its name.</summary>
+    void XhFrom_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = sender as UIElement, Placement = PlacementMode.Bottom, LayoutTransform = ZoomTransform(_zoom) };
+        foreach (var a in _accounts.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase))
+        {
+            CfgSet set;
+            try { if (Cfg.IsLinked(a.SteamId)) continue; set = Cfg.Read(a.SteamId); } catch { continue; }
+            if (Cs2Config.CrosshairSummary(set) is not string line) continue;
+            var mi = new MenuItem { Header = CfgAccountRow.ShownName(a.Name), Tag = "", ToolTip = line };
+            var id = a.SteamId;
+            mi.Click += (_, _) => XhSaveFromAccount(id);
+            menu.Items.Add(mi);
+        }
+        if (menu.Items.Count == 0) { Toast(Loc.T("No account has crosshair settings yet: open CS2 once with it."), false); return; }
+        menu.IsOpen = true;
+    }
+
+    void XhSaveFromAccount(string steamId)
+    {
+        // the toasts say the account as it shows now (its login hidden with Hide usernames); the crosshair never keeps the login
+        var name = CfgAccountRow.ShownName(CfgName(steamId));
+        var label = XhNameForAccount(_accounts.FirstOrDefault(a => a.SteamId == steamId)?.SteamName);
+        try
+        {
+            var set = Cfg.Read(steamId);
+            var code = CrosshairCode.FromAccount(set);
+            if (code == null) { Toast(Loc.F("{0} has no crosshair settings yet.", name), false); return; }
+            if (XhLib.Items.FirstOrDefault(i => XhCurrent(i.Code) == code) is SavedCrosshair had)
+            {
+                _xhPicked = had.Name;
+                if (PageCrosshairs.IsVisible) ShowCrosshairs();
+                Toast(Loc.F("Already saved as \"{0}\".", had.Name), true);
+                return;
+            }
+            if (XhLib.AddFromAccount(label, set, null) is not SavedCrosshair it) { Toast(Loc.F("The list is full ({0} crosshairs). Remove one first.", CrosshairLibrary.MaxItems), false); return; }
+            Log.Info("Crosshairs: saved the crosshair of an account.");
+            _xhPicked = it.Name;
+            if (PageCrosshairs.IsVisible) ShowCrosshairs();
+            Toast(Loc.F("{0}'s crosshair saved in Crosshairs.", name), true);
+        }
+        catch (Exception ex) { Log.Error("Crosshairs: " + Cs2ConfigStore.Why(ex)); Toast(Loc.T("Couldn't save: ") + Cs2ConfigStore.WhyText(ex), Tone.Error); }
+    }
+
+    void XhListMore_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button b || b.ContextMenu is not ContextMenu m) return;
+        m.PlacementTarget = b;
+        m.Placement = PlacementMode.Bottom;
+        m.IsOpen = true;
+    }
+
+    void XhImport_Click(object sender, RoutedEventArgs e)
+    {
+        if (Rec.On) { Toast(Loc.T("Off in the recording build: Windows' file window isn't filtered. Use the normal app to import."), false); return; }
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = Loc.T("Crosshair list") + " (*.json;*.txt)|*.json;*.txt", Title = Loc.T("Import a list") };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            if (new FileInfo(dlg.FileName).Length > 1024 * 1024) { Toast(Loc.T("That file is too big for a crosshair list."), false); return; }
+            var found = XhParseList(File.ReadAllText(dlg.FileName));
+            if (found.Count == 0) { Toast(Loc.T("No crosshair codes in that file."), false); return; }
+            var have = XhLib.Items.Select(i => XhCurrent(i.Code)).ToHashSet();
+            var added = 0;
+            foreach (var (name, code) in found)
+            {
+                var cur = XhCurrent(code);
+                if (!have.Add(cur)) continue;
+                if (XhLib.Add(name, cur) == null) break;   // full
+                added++;
+            }
+            Log.Info($"Crosshairs: imported {Fmt.CountEn(added, "crosshair")} from a list.");
+            ShowCrosshairs();
+            Toast(added == 0 ? Loc.T("Every crosshair in that list is saved already.") : added == 1 ? Loc.T("Imported 1 crosshair.") : Loc.F("Imported {0} crosshairs.", added), added > 0);
+        }
+        catch (Exception ex) { Log.Warn("Crosshairs import: " + Cs2ConfigStore.Why(ex)); Toast(Loc.T("Couldn't import: ") + Cs2ConfigStore.WhyText(ex), false); }
+    }
+
+    void XhExport_Click(object sender, RoutedEventArgs e)
+    {
+        if (Rec.On) { Toast(Loc.T("Off in the recording build: Windows' file window isn't filtered. Use the normal app to export."), false); return; }
+        if (XhLib.Items.Count == 0) { Toast(Loc.T("Nothing to export yet."), false); return; }
+        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = Loc.T("Crosshair list") + " (*.json)|*.json", FileName = "Pickroute crosshairs.json", Title = Loc.T("Export the list") };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            File.WriteAllText(dlg.FileName, XhListJson(XhLib.Items));
+            Log.Ok($"Crosshairs: exported {Fmt.CountEn(XhLib.Items.Count, "crosshair")}.");
+            Toast(Loc.F("Exported to {0}. It has each crosshair's name and code, nothing else.", dlg.FileName), true);
+        }
+        catch (Exception ex) { Log.Error("Crosshairs export: " + Cs2ConfigStore.Why(ex)); Toast(Loc.T("Couldn't export: ") + Cs2ConfigStore.WhyText(ex), Tone.Error); }
+    }
+
+    // ------------------------------------------------------------ A row: Copy and ⋯
+
+    void XhRowCopy_Click(object sender, RoutedEventArgs e)
+    {
+        if (XhOf(sender) is not XhRow r) return;
+        try { Clipboard.SetText(r.Code); Toast(Loc.T("Code copied."), true); }
+        catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
+    }
+
+    void XhRowConsole_Click(object sender, RoutedEventArgs e)
+    {
+        if (XhOf(sender) is not XhRow r || !CrosshairCode.TryDecode(r.Code, out var x)) return;
+        try { Clipboard.SetText(CrosshairCode.ConsoleText(CrosshairCode.ToCs2(x))); Toast(Loc.T("Console commands copied. Paste them in CS2's console."), true); }
+        catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
+    }
+
+    void XhRowMore_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button b || b.ContextMenu is not ContextMenu m) return;
+        m.DataContext = b.DataContext;
+        m.PlacementTarget = b;
+        m.Placement = PlacementMode.Bottom;
+        m.IsOpen = true;
+    }
+
+    async void XhRowRename_Click(object sender, RoutedEventArgs e)
+    {
+        if (XhOf(sender) is not XhRow r) return;
+        DialogInput.Text = r.Name;
+        DialogInput.Tag = Loc.T("E.g. Main, Practice, AWP");
+        if (!await Ask(Loc.T("Rename crosshair"), Loc.T("The name it has in this list. Only on this PC."), Loc.T("Rename"), Loc.T("Cancel"), inputs: 1, label1: Loc.T("Name"))) return;
+        try
+        {
+            if (XhLib.Rename(r.Name, DialogInput.Text) is not string now) return;
+            _xhPicked = now;
+            ShowCrosshairs();
+        }
+        catch (Exception ex) { Toast(Loc.T("Couldn't rename: ") + Cs2ConfigStore.WhyText(ex), false); }
+    }
+
+    async void XhRowRemove_Click(object sender, RoutedEventArgs e)
+    {
+        if (XhOf(sender) is not XhRow r) return;
+        if (!await Ask(Loc.T("Remove crosshair"), Loc.F("Remove \"{0}\" from the list? Accounts that have it keep it.", r.Name), Loc.T("Remove"), danger: true)) return;
+        try { if (XhLib.Remove(r.Name)) Log.Info($"Crosshairs: removed \"{r.Name}\"."); ShowCrosshairs(); }
+        catch (Exception ex) { Toast(Loc.T("Couldn't remove: ") + Cs2ConfigStore.WhyText(ex), false); }
+    }
+
+    // ------------------------------------------------------------ Apply to accounts (the panel on the right)
+
+    /// <summary>A click on a row (not on its buttons) opens Apply to accounts for it.</summary>
+    void XhRow_Click(object sender, MouseButtonEventArgs e)
+    {
+        for (var d = e.OriginalSource as DependencyObject; d != null && d != sender; d = VisualTreeHelper.GetParent(d))
+            if (d is ButtonBase) return;
+        if (XhOf(sender) is XhRow r) { _xhOpener = null; OpenXhApply(r); }
+    }
+
+    void XhRowApply_Click(object sender, RoutedEventArgs e) { if (XhOf(sender) is XhRow r) { _xhOpener = OpenerOf(sender); OpenXhApply(r); } }
+
+    void OpenXhApply(XhRow r, bool focus = true)
+    {
+        if (!CrosshairCode.TryDecode(r.Code, out var x)) return;
+        _xhPicked = r.Name;
+        foreach (var row in _xhRows) row.Selected = row == r;
+        _xhApplying = r;
+        XhApplyImg.Source = r.Image;
+        XhApplyName.Text = r.Name;
+        XhApplySum.Text = r.Summary;
+        var mainId = _s.ConfigMode == CfgMode.Main ? _s.ConfigMainId : null;
+        var has = new List<XhAccRow>();
+        var launch = new List<XhAccRow>();
+        _xhCan.Clear();
+        foreach (var a in _accounts.OrderByDescending(a => a.SteamId == mainId).ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase))
+        {
+            CfgSet set;
+            try { if (Cfg.IsLinked(a.SteamId)) continue; set = Cfg.Read(a.SteamId); }   // a folder that is a link is never written
+            catch { continue; }
+            var fit = XhFitOf(set, x);
+            var acc = new XhAccRow
+            {
+                SteamId = a.SteamId, Name = CfgAccountRow.ShownName(a.Name), Tick = true,
+                Image = fit == XhFit.NeedsLaunch ? null : CrosshairImage(Cs2Config.ReadCrosshair(set), 22),
+                Note = fit == XhFit.NeedsLaunch ? Loc.T("no CS2 settings file yet") : a.SteamId == mainId ? Loc.T("main") : "",
+                Ticked = XhTicked,
+            };
+            (fit == XhFit.Can ? _xhCan : fit == XhFit.Has ? has : launch).Add(acc);
+        }
+        XhCanList.ItemsSource = _xhCan.ToList();
+        XhHasList.ItemsSource = has;
+        XhLaunchList.ItemsSource = launch;
+        XhCanCount.Text = _xhCan.Count.ToString();
+        XhHasCount.Text = has.Count.ToString();
+        XhLaunchCount.Text = launch.Count.ToString();
+        XhCanGroup.Visibility = _xhCan.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        XhHasGroup.Visibility = has.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        XhLaunchGroup.Visibility = launch.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ShowXhApplyCount();
+        ShowXhPanel(true, focus);
+    }
+
+    /// <summary>Opens or closes Apply to accounts. Opened, the keyboard goes into it (Tab stays inside, Esc closes it); closed, back to where it came from.</summary>
+    void ShowXhPanel(bool open, bool focus = true)
+    {
+        XhApplyPanel.Visibility = XhDim.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        if (!open) _xhApplying = null;
+        if (!focus) return;
+        if (open) FocusLater(XhCloseBtn);
+        else FocusLater(_xhOpener, XhAddBtn, XhSearch);
+    }
+
+    /// <summary>Esc closes Apply to accounts.</summary>
+    void PageCrosshairs_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && XhApplyPanel.Visibility == Visibility.Visible) { ShowXhPanel(false); e.Handled = true; }
+    }
+
+    /// <summary>Hide usernames changed with the panel open: the accounts' names again, the ticks as they were.</summary>
+    void XhRefreshNames()
+    {
+        if (_xhApplying is not XhRow r || XhApplyPanel.Visibility != Visibility.Visible) return;
+        var ticks = _xhCan.ToDictionary(a => a.SteamId, a => a.Tick);
+        OpenXhApply(r, focus: false);
+        foreach (var a in _xhCan) if (ticks.TryGetValue(a.SteamId, out var t)) a.Tick = t;
+        ShowXhApplyCount();
+    }
+
+    void ShowXhApplyCount()
+    {
+        var n = _xhCan.Count(a => a.Tick);
+        var (lead, rest) = XhApplyHint(n, XhCs2Open());
+        XhApplyFoot.Inlines.Clear();
+        XhApplyFoot.Inlines.Add(new Run(lead) { Foreground = Ui.Text });
+        XhApplyFoot.Inlines.Add(new Run(rest));
+        XhApplyBtn.Content = XhApplyButton(n);
+        XhApplyBtn.IsEnabled = n > 0;
+    }
+
+    /// <summary>An account's tick changed (a click, the keyboard, or a screen reader's Toggle, which never raises Click): the foot and Apply to N once.</summary>
+    void XhTicked(XhAccRow a)
+    {
+        if (_xhCountQueued) return;
+        _xhCountQueued = true;
+        Dispatcher.BeginInvoke(() => { _xhCountQueued = false; ShowXhApplyCount(); }, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    void XhAll_Click(object sender, RoutedEventArgs e) { foreach (var a in _xhCan) a.Tick = true; ShowXhApplyCount(); }
+
+    void XhNone_Click(object sender, RoutedEventArgs e) { foreach (var a in _xhCan) a.Tick = false; ShowXhApplyCount(); }
+
+    void XhPanelClose_Click(object sender, RoutedEventArgs e) => ShowXhPanel(false);
+
+    void XhDim_MouseDown(object sender, MouseButtonEventArgs e) => ShowXhPanel(false);
+
+    void XhApply_Click(object sender, RoutedEventArgs e)
+    {
+        if (_xhApplying is not XhRow r) return;
+        var targets = _xhCan.Where(a => a.Tick).Select(a => a.SteamId).ToList();
+        if (targets.Count == 0) { Toast(Loc.T("Tick the accounts that get it."), false); return; }
+        List<CfgResult> results;
+        try { results = Cfg.ApplyCrosshair(r.Code, targets, NewSyncId(), r.Name); }
+        catch (Exception ex) { Log.Error("Crosshairs: " + Cs2ConfigStore.Why(ex)); Toast(Loc.T("Couldn't apply: ") + Cs2ConfigStore.WhyText(ex), Tone.Error); return; }
+        var jobs = targets.Select(t => new CfgJob { Target = t, Crosshair = r.Code, CrosshairName = r.Name }).ToList();
+        ReportCfg(results, CfgTrigger.Crosshair, false, jobs);
+        int copied = results.Count(x => x.Outcome == CfgOutcome.Copied), queued = results.Count(x => x.Outcome == CfgOutcome.Queued),
+            failed = results.Count(x => x.Outcome is CfgOutcome.Failed or CfgOutcome.Skipped);
+        Toast(XhAppliedText(r.Name, copied, queued, failed), failed == 0);
+        ShowXhPanel(false);
+        ShowCrosshairs();
+    }
+
+    // ------------------------------------------------------------ Configs: an account's ⋯ (Save crosshair to library, Copy crosshair code)
+
+    void CfgRowSaveXh_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is CfgAccountRow r) XhSaveFromAccount(r.SteamId);
+    }
+
+    void CfgRowCopyXh_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not CfgAccountRow r) return;
+        try
+        {
+            if (CrosshairCode.FromAccount(Cfg.Read(r.SteamId)) is not string code) { Toast(Loc.F("{0} has no crosshair settings yet.", r.Name), false); return; }
+            Clipboard.SetText(code);
+            Toast(Loc.T("Code copied."), true);
+        }
+        catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
+    }
+}
+
+/// <summary>A saved crosshair on the Crosshairs page.</summary>
+public sealed class XhRow : Observable
+{
+    bool _selected;
+    public string Name { get; init; }
+    public string Code { get; init; }
+    /// <summary>"length 6 · gap 1 · thick 1 · green", as Configs says an account's crosshair.</summary>
+    public string Summary { get; init; }
+    public ImageSource Image { get; init; }
+    public ImageSource Small { get; init; }
+    /// <summary>The row picked last: Lift, as the row under the pointer.</summary>
+    public bool Selected { get => _selected; set => Set(ref _selected, value); }
+    /// <summary>The row's two buttons for a screen reader: which crosshair.</summary>
+    public string CopyName => Loc.F("Copy the code of {0}", Name);
+    public string MoreName => Loc.F("More: {0}", Name);
+}
+
+/// <summary>An account in Apply to accounts.</summary>
+public sealed class XhAccRow : Observable
+{
+    bool _tick;
+    public string SteamId { get; init; }
+    public string Name { get; init; }
+    public string Note { get; init; }
+    public ImageSource Image { get; init; }
+    /// <summary>The tick. A change, however it comes (a click, the keyboard, a screen reader's Toggle), calls <see cref="Ticked"/>.</summary>
+    public bool Tick { get => _tick; set { if (Set(ref _tick, value)) Ticked?.Invoke(this); } }
+    /// <summary>The page's handler for a changed tick (set last when the row is made, so making it calls nothing).</summary>
+    public Action<XhAccRow> Ticked { get; init; }
+}

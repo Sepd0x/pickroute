@@ -507,9 +507,11 @@ public static class Cs2Config
     }
 
     /// <summary>"size 1 · gap -4 · thick 1 · cyan · dot off", or null without crosshair settings.</summary>
-    public static string CrosshairSummary(CfgSet s)
+    public static string CrosshairSummary(CfgSet s) => CrosshairSummary(ReadCrosshair(s));
+
+    /// <summary>The same line for a crosshair already read (a saved one on the Crosshairs page, from <see cref="CrosshairCode.Preview"/>).</summary>
+    public static string CrosshairSummary(Crosshair c)
     {
-        var c = ReadCrosshair(s);
         if (c == null) return null;
         string N(double? v) => v?.ToString("0.##", CultureInfo.InvariantCulture) ?? "?";
         var color = c.Color >= 0 && c.Color < ColorNames.Length - 1 ? Loc.T(ColorNames[c.Color]) : ColorWord(c.R, c.G, c.B);

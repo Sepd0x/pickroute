@@ -14,7 +14,7 @@ public partial class MainWindow
     /// A followed player's Steam profile is read every 2 minutes while Servers asks its servers.
     /// </summary>
     Contacts.State ContactsNow => new(_s.CheckUpdates, _s.CountUpdateCheck == true, !_s.StatsOff && (_s.StatsAccepted || _demo), _s.PartPhone, _s.PartAccounts, _s.PartProfiles,
-        _s.PartPhone && _flags.Any(f => f.Follow));
+        _s.PartPhone && _flags.Any(f => f.Follow), _s.PartSteamGames);
 
     void ShowContacts()
     {

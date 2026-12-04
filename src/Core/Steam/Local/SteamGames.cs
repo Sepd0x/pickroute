@@ -17,6 +17,8 @@ public sealed class GameSession
     public string SteamId { get; internal set; }
     /// <summary>Started for the idle (true) or only to read or change achievements (false: it stops when that's done).</summary>
     public bool Idle { get; internal set; }
+    /// <summary>When the account first bought the game, Unix seconds, as Steam said when the helper connected (0 = not known).</summary>
+    public uint Purchased { get; internal set; }
     internal HelperConnection Conn { get; set; }
     public TimeSpan Elapsed(DateTime nowUtc) => (StoppedUtc ?? nowUtc) - StartedUtc;
 }
@@ -135,6 +137,7 @@ public sealed class SteamGames : IDisposable
             if (!hello.Ok) throw new InvalidOperationException(OneLine(hello.Error) ?? "Steam couldn't take the game.");
             if (hello.AppId != appId) throw new InvalidOperationException($"Steam took the helper as game {hello.AppId}, not {appId}.");
             if (!hello.Owned) throw new InvalidOperationException("This Steam account doesn't own the game.");
+            g.Purchased = hello.Purchased;
             if (idle && !refundOk && InRefundWindow(hello.Purchased, DateTime.UtcNow))
             {
                 await c.Stop("Waiting for your answer about the refund window.").ConfigureAwait(false);
