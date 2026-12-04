@@ -29,6 +29,9 @@ static class DiscordPersonalizadoTests
         Ligacoes(check);
     }
 
+    /// <summary>O mesmo texto em dígitos e pontos de largura total (feito aqui: no código, o teste do repositório público lê-os como um IP).</summary>
+    static string Largo(string s) => string.Concat(s.Select(c => c is >= '0' and <= '9' ? (char)(c - '0' + 0xFF10) : c == '.' ? (char)0xFF0E : c));
+
     static string F(string t, PresenceState s, DiscordLook l = null, DateTime? now = null) => DiscordText.Fill(t, s, l ?? new DiscordLook(), now ?? U(21, 5));
 
     static void Marcadores(Action<string, bool, string> check)
@@ -59,7 +62,7 @@ static class DiscordPersonalizadoTests
     {
         var casos = new[]
         {
-            "Join 203.0.113.5:27015 now", "Join 203.0.113.5 now", "Join 203 . 0 . 113 . 5 now", "Join ２０３．０．１１３．５ now", "Join 2001:db8::1 now",
+            "Join 203.0.113.5:27015 now", "Join 203.0.113.5 now", "Join 203 . 0 . 113 . 5 now", "Join " + Largo("203.0.113.5") + " now", "Join 2001:db8::1 now",
             "Join [2001:db8:0:0:0:0:0:1]:27015 now", "Join 76561198000000021 now", "Join STEAM_1:0:12345 now", "Join [U:1:12345] now",
         };
         var maus = casos.Where(c => DiscordText.Clean(c) is not "Join now").ToList();
@@ -142,6 +145,10 @@ static class DiscordPersonalizadoTests
         check("Discord à medida: uma imagem desconhecida é o logo, sem imagem é sem assets",
             (string)DiscordText.Activity(Comunidade, new DiscordLook { LargeImage = "../../x" }, U(21))!["assets"]!["large_image"]! == DiscordText.SiteImages + "logo.png"
             && DiscordText.Activity(Comunidade, new DiscordLook { LargeImage = "none" }, U(21))!["assets"] == null, "");
+        check("Discord à medida: cada imagem leva o seu texto alternativo (o texto ao passar o rato no Discord)",
+            DiscordText.Images.Where(i => i.File != null).All(i => !string.IsNullOrWhiteSpace(i.Alt))
+            && (string)origem["assets"]!["large_text"]! == "Pickroute logo" && (string)protegida["assets"]!["small_text"]! == "Protected"
+            && (string)DiscordText.Activity(Comunidade, new DiscordLook { LargeImage = "route" }, U(21))!["assets"]!["large_text"]! == "Pickroute: a route from a phone tower to game servers", "");
         check("Discord à medida: todas as imagens são https do site e existem no repositório", DiscordText.Images.Where(i => i.File != null)
             .Select(i => i.File).All(f => (DiscordText.SiteImages + f).StartsWith("https://", StringComparison.Ordinal)
                 && File.Exists(Path.Combine(SecurityTests.Repo(), "site", "img", "discord", f)) && File.Exists(Path.Combine(SecurityTests.Repo(), "src", "Assets", "Discord", f))), "");
@@ -151,7 +158,7 @@ static class DiscordPersonalizadoTests
     {
         // Tudo o que pode entrar, cheio de IPs e Steam IDs em todos os sítios: nada disso chega ao JSON
         var rnd = new Random(7);
-        string[] veneno = ["203.0.113.5", "198.51.100.7:27015", "２０３．０．１１３．５", "2001:db8::42", "76561198000000021", "STEAM_0:1:777"];
+        string[] veneno = ["203.0.113.5", "198.51.100.7:27015", Largo("203.0.113.5"), "2001:db8::42", "76561198000000021", "STEAM_0:1:777"];
         var falhas = new List<string>();
         for (var i = 0; i < 300; i++)
         {

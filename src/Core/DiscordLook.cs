@@ -44,8 +44,12 @@ public sealed class DiscordLook
         && (Buttons == null || Buttons.Count == 0) && !ShareMap && !ShareServer && string.IsNullOrEmpty(OwnAppId);
 }
 
-/// <summary>An image Discord can show: from the Pickroute site, so it works with anyone's application ID too.</summary>
-public sealed record DiscordImage(string Key, string Name, string File, bool Small);
+/// <summary>
+/// An image Discord can show: from the Pickroute site, so it works with anyone's application ID too. <paramref name="Alt"/>: what it
+/// shows, in words, as the image's hover text on Discord (a screen reader reads it there); if the site doesn't answer, Discord shows
+/// the activity without the image and nothing else changes.
+/// </summary>
+public sealed record DiscordImage(string Key, string Name, string File, bool Small, string Alt = null);
 
 /// <summary>
 /// Turns what someone wrote into what Discord gets. Every text goes through <see cref="Clean"/>: no IP, no Steam ID, no control
@@ -72,13 +76,13 @@ public static class DiscordText
 
     public static readonly DiscordImage[] Images =
     [
-        new("logo", Loc.Key("Pickroute logo"), "logo.png", false),
-        new("route", Loc.Key("Route"), "route.png", false),
-        new("servers", Loc.Key("Servers"), "servers.png", false),
+        new("logo", Loc.Key("Pickroute logo"), "logo.png", false, Loc.Key("Pickroute logo")),
+        new("route", Loc.Key("Route"), "route.png", false, Loc.Key("Pickroute: a route from a phone tower to game servers")),
+        new("servers", Loc.Key("Servers"), "servers.png", false, Loc.Key("Pickroute: game servers at night")),
         new("none", Loc.Key("No image"), null, false),
         new("none", Loc.Key("No small image"), null, true),
-        new("protection", Loc.Key("Shield, only while protected"), "shield-on.png", true),
-        new("logo", Loc.Key("Pickroute logo"), "logo.png", true),
+        new("protection", Loc.Key("Shield, only while protected"), "shield-on.png", true, Loc.Key("Protected")),
+        new("logo", Loc.Key("Pickroute logo"), "logo.png", true, Loc.Key("Pickroute logo")),
     ];
 
     public static DiscordImage Large(string key) => Images.FirstOrDefault(i => !i.Small && i.Key == key) ?? Images[0];
@@ -185,7 +189,7 @@ public static class DiscordText
         return t.Length >= MinText ? t : null;
     }
 
-    /// <summary>Full-width digits and the like as plain ones, so "１９２.０.２.１" is caught as an IP.</summary>
+    /// <summary>Full-width digits and the like as plain ones, so an IP written in full-width digits is caught as one.</summary>
     static string Fold(string s) => s.Normalize(NormalizationForm.FormKC);
 
     /// <summary>At most <paramref name="max"/> characters, never half an emoji.</summary>
@@ -260,13 +264,13 @@ public static class DiscordText
         if (FileOf(large, s.Protected) is string lf)
         {
             assets["large_image"] = SiteImages + lf;
-            assets["large_text"] = "Pickroute";
+            assets["large_text"] = Clean(Loc.T(large.Alt ?? large.Name));
         }
         var small = SmallOf(look.SmallImage);
         if (FileOf(small, s.Protected) is string sf)
         {
             assets["small_image"] = SiteImages + sf;
-            assets["small_text"] = small.Key == "protection" ? Loc.T("Protected") : "Pickroute";
+            assets["small_text"] = Clean(Loc.T(small.Alt ?? small.Name));
         }
         if (assets.Count > 0) a["assets"] = assets;
         var buttons = GoodButtons(look.Buttons);

@@ -149,6 +149,7 @@ public partial class MainWindow
         var large = (string)a?["assets"]?["large_image"];
         var small = (string)a?["assets"]?["small_image"];
         DcPvLarge.ImageSource = DcImage(large);
+        DcPvImages.ToolTip = (string)a?["assets"]?["large_text"];   // as Discord shows it on hover
         DcPvImages.Visibility = large == null ? Visibility.Collapsed : Visibility.Visible;
         DcPvSmall.ImageSource = DcImage(small);
         DcPvSmallRing.Visibility = DcPvSmallImg.Visibility = small == null ? Visibility.Collapsed : Visibility.Visible;
