@@ -13,6 +13,20 @@ Being prepared as 1.1.2.
 
 ### Changed
 - Usage stats: an error about a missing DLL now includes the DLL's file name (never its folder), and the start after the app closed by itself counts the crash report's type and place. docs/TELEMETRY.md lists them.
+- With Hide usernames on (or OBS or Streamlabs open), Connection hides the whole home IP and no longer shows its carrier and town. The eye button still shows the IP when you press it.
+- With protection on, CS2 open and a phone the app can't watch over USB debugging (an iPhone, or an Android without it), the phone's IP is checked every 5 seconds instead of every 15, so a phone that joins your home Wi-Fi by itself is caught sooner.
+
+### Fixed
+- After an update, the app no longer says the last session didn't close normally.
+- An app still closing after an update could lose some of its files to the new version's cleanup and close with an error. The cleanup now waits for the next start and removes a folder only when nothing uses it.
+- A settings file with an empty list written by hand (or by another version) no longer leaves the app running with no window, saying it is already open at every start. If the window can't be made, the app says why and closes.
+- ADB only runs when its two DLLs are next to it, from its own folder and without your PATH, so no file in a folder you can change is loaded with admin rights.
+- Windows shutting down while the app was checking its rules could leave the Whole PC rules (DNS and IPv6) in place after the restart.
+- Copy config to with the other account's CS2 files in use no longer leaves only the copied part (losing its sensitivity and the rest). It now says it couldn't read them and changes nothing.
+- --demo no longer does anything in the released app (it skipped the checks that stop two copies from running).
+- Usage stats that couldn't be sent wait 30 minutes (or what the server asks) before trying again, instead of 5.
+- With an Android emulator open, the app no longer takes it for your phone.
+- ADB taking too long to answer no longer counts as "no phone", which let traffic through while the phone's Wi-Fi was on.
 
 ## [1.1.1] - 2026-11-29
 
