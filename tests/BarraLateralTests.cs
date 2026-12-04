@@ -19,7 +19,7 @@ static class BarraLateralTests
         check("Barra A: a largura mede-se com o zoom da janela", Src("Views", "MainWindow.Nav.cs").Contains("PageRegistry.ShowList(_s?.SideMode ?? SideMode.Automatic, ActualWidth / _zoom, _listNow)"), "");
 
         // Fixadas
-        check("Barra A: fixar junta no fim, desafixar tira", MainWindow.PinToggled(null, "Accounts").SequenceEqual(new[] { "Connection", "Regions", "Servers", "Accounts" })
+        check("Barra A: fixar junta no fim, desafixar tira", MainWindow.PinToggled(null, "Servers").SequenceEqual(new[] { "Connection", "Regions", "Accounts", "Servers" })
             && MainWindow.PinToggled(new[] { "Connection", "Regions", "Servers" }, "Regions").SequenceEqual(new[] { "Connection", "Servers" }), "");
         var models = Src("Models.cs");
         check("Barra A: as fixadas, os grupos fechados e o modo guardam-se", models.Contains("public List<string> PinnedPages { get; set; }")

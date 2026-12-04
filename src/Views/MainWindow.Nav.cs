@@ -27,8 +27,16 @@ public partial class MainWindow
     /// <summary>The sidebar is the list now (else the tiles).</summary>
     bool _listNow;
 
-    /// <summary>The groups opened in the tiles (Compact): they start closed and aren't kept.</summary>
-    readonly HashSet<NavGroup> _tilesOpen = new();
+    /// <summary>A group opened in the tiles (Compact): they start closed, and stay as they were left (kept).</summary>
+    bool TileOpen(NavGroup g) => _s?.NavTilesOpen?.Contains(g.ToString()) == true;
+
+    /// <summary>The tiles' open groups with <paramref name="g"/> opened or closed.</summary>
+    public static List<string> TilesToggled(IEnumerable<string> open, NavGroup g, bool isOpen)
+    {
+        var list = (open ?? []).Where(k => k != g.ToString()).ToList();
+        if (isOpen) list.Add(g.ToString());
+        return list;
+    }
 
     /// <summary>Pinned's key among the folded groups (the list's Pinned title folds too).</summary>
     const string PinnedKey = "Pinned";
@@ -112,7 +120,7 @@ public partial class MainWindow
             SideNavTop.Children.Add(head);
             foreach (var p in pages) SideNavTop.Children.Add(Track(items, NavItem(p, main: true)));
             _navGroups[g.Key] = (head, items);
-            Fold(head, items, _listNow ? Folded(g.Key.ToString()) : !_tilesOpen.Contains(g.Key));
+            Fold(head, items, _listNow ? Folded(g.Key.ToString()) : !TileOpen(g.Key));
         }
         foreach (var p in shown.Where(p => p.Group == NavGroup.Bottom)) SideNavBottom.Children.Add(NavItem(p, main: true));
 
@@ -160,7 +168,7 @@ public partial class MainWindow
         return s;
     }
 
-    /// <summary>A group's tile (under 1336 px): its icon, its name and its count; a click opens it in place (not kept).</summary>
+    /// <summary>A group's tile (under 1336 px): its icon, its name and its count; a click opens it in place (kept).</summary>
     ToggleButton GroupTile(NavGroup g, string name, string glyph, int count)
     {
         var t = new ToggleButton { Style = (Style)FindResource("NavGroupTile"), Content = name, Tag = glyph, Uid = count.ToString(), ToolTip = name };
@@ -168,7 +176,8 @@ public partial class MainWindow
         AutomationProperties.SetAutomationId(t, "NavGroup_" + g);
         t.Click += (_, _) =>
         {
-            if (t.IsChecked == true) _tilesOpen.Add(g); else _tilesOpen.Remove(g);
+            _s.NavTilesOpen = TilesToggled(_s.NavTilesOpen, g, t.IsChecked == true);
+            SaveSettings();
             BuildNav();
         };
         return t;
