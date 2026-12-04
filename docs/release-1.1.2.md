@@ -1,6 +1,6 @@
 ## Pickroute 1.1.2
 
-Fixes after 1.1.1: a crash report you can read and choose to send, a home IP that stays hidden on stream, and a round of fixes for updates, ADB and the Whole PC rules. Nothing to do when you update: your settings, regions, accounts and presets carry over.
+Fixes after 1.1.1: a crash report you can read and choose to send, a home IP that stays hidden on stream, a round of fixes for updates, ADB and the Whole PC rules, and a stricter block while the app is closed. Nothing to do when you update: your settings, regions, accounts and presets carry over.
 
 ### When the app closes by itself
 - **The next start says so and shows the report**, with Send and Don't send. It says what happened: an error in the app (and where), a crash in a DLL that Windows recorded (which file and the error code), or a window that stopped responding (which page and what it was doing). It also has the app and Windows versions, the page that was open, how long the app had been open, and whether CS2 was open and protection was on.
@@ -16,6 +16,18 @@ Fixes after 1.1.1: a crash report you can read and choose to send, a home IP tha
 - With an Android emulator open, the app no longer takes it for your phone.
 - ADB taking too long to answer no longer counts as "no phone", which let traffic through while the phone's Wi-Fi was on.
 - ADB only runs when its two DLLs are next to it, from its own folder and without your PATH, so no file in a folder you can change is loaded with admin rights.
+
+### When you close the app
+- While the app is closed nothing watches the phone's connection, and an Android phone can join your home Wi-Fi by itself. So closing with protection kept, with CS2 closed, now blocks your servers and CS2's game traffic from every connection, the phone's too, until you open the app again. The same happens when the app closes by itself on an error.
+- With CS2 still open, the app tells you before it closes that CS2 keeps its way through the phone with nothing watching it, so you can close the app after the match instead.
+
+### Safer
+- ADB no longer takes its settings or temporary folder from your Windows user's environment, and PowerShell started by the app only loads Windows' own modules.
+- Install keeps your saved Steam sign-ins (Profiles) in a folder only admins can open.
+- --restore no longer writes in an SRT_Dados folder that other programs can change.
+- Update refuses a hash or signature file that is much bigger than it should be, and a release is only signed when its exe was built from the exact commit tagged for that version.
+- The crash report also takes out a company's name in a OneDrive folder, a network share's server, a Windows account ID, a password in a link and PC names on a home or company network.
+- tools/restore.cmd also gives the default route back to phones Windows lists as "UsbNcm Host Device".
 
 ### Fixed
 - After an update, the app no longer says the last session didn't close normally.
