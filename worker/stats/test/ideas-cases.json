@@ -20,6 +20,22 @@
     { "in": "ok", "out": "ok", "why": "short" },
     { "in": "https://example.com/a-very-long-path", "out": "[link]", "why": "short" },
     { "in": "see 198.51.100.7 !", "out": "see [IP]!", "why": "short" },
-    { "in": "", "out": "", "why": "short" }
+    { "in": "", "out": "", "why": "short" },
+    { "in": "add me ７６５６１１９７９６０２６５７２８ please", "out": "add me [number] please", "why": null },
+    { "in": "my ip is １９２．１６８．１．２０ help", "out": "my ip is [IP] help", "why": null },
+    { "in": "free skins on cs2drop．com today", "out": "free skins on [link] today", "why": null },
+    { "in": "my ip is 85. 24. 1. 7 help me", "out": "my ip is [IP] help me", "why": null },
+    { "in": "my server 203[.]0[.]113[.]5 lags", "out": "my server [IP] lags", "why": null },
+    { "in": "my ip 85 dot 240 dot 12 dot 7 lags a lot", "out": "my ip [IP] lags a lot", "why": null },
+    { "in": "free skins on cs2-skins.lol and csdrop.vip", "out": "free skins on [link] and [link]", "why": null },
+    { "in": "free skins at csdrop dot com today", "out": "free skins at [link] today", "why": null },
+    { "in": "visit csdrop[.]com or csdrop(dot)gg for skins", "out": "visit [link] or [link] for skins", "why": null },
+    { "in": "write to joe at gmail dot com thanks", "out": "write to joe at [link] thanks", "why": null },
+    { "in": "join discord gg/abcdef for free skins", "out": "join [link] for free skins", "why": null },
+    { "in": "add me 76561198,00000000,0 thanks", "out": "add me [number] thanks", "why": null },
+    { "in": "steam 7656/1198/0000/0000 thanks", "out": "steam [number] thanks", "why": null },
+    { "in": "a dot crosshair would be nice to have", "out": "a dot crosshair would be nice to have", "why": null },
+    { "in": "fps drops from 300 to 120 on 1.1.2", "out": "fps drops from 300 to 120 on 1.1.2", "why": null },
+    { "in": "Ｄａｒｋ ｍｏｄｅ for the Regions page", "out": "Dark mode for the Regions page", "why": null }
   ]
 }

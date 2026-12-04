@@ -61,10 +61,19 @@ const URL_ = /\b(?:[a-z][a-z0-9+.-]{1,15}:\/\/|www\.)\S+/gi;
 const IPV4 = /\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b/g;
 const IPV6 = /(?<![\w:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?![\w:])/gi;
 // A name with a dot and a known ending: example.com, discord.gg/x, steamcommunity.com/id/x
-const TLD = 'com|net|org|io|gg|me|co|tv|ru|br|pt|es|de|uk|fr|it|pl|tr|cn|ua|info|xyz|app|dev|link|ly|to|cc|biz|online|site|store|shop|club|top|live|pro|eu|us|ca|au|in|jp|kr|nl|se|no|fi|dk|cz|ar|mx|cl|ch|at|be|gl|gd|sh|ws|tk|ml|ga|cf|gq|ai|so|su|kz|by|lt|lv|ee|ro|hu|gr|bg|sk|si|hr|rs';
+// (the endings skin scams use most come after the country ones)
+const TLD = 'com|net|org|io|gg|me|co|tv|ru|br|pt|es|de|uk|fr|it|pl|tr|cn|ua|info|xyz|app|dev|link|ly|to|cc|biz|online|site|store|shop|club|top|live|pro|eu|us|ca|au|in|jp|kr|nl|se|no|fi|dk|cz|ar|mx|cl|ch|at|be|gl|gd|sh|ws|tk|ml|ga|cf|gq|ai|so|su|kz|by|lt|lv|ee|ro|hu|gr|bg|sk|si|hr|rs'
+  + '|lol|vip|icu|win|bet|fun|cfd|sbs|buzz|rest|cyou|skin|skins|gift|gifts|trade|market|monster';
 const DOMAIN = new RegExp(`\\b(?:[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]{0,61}[\\p{L}\\p{N}])?\\.)+(?:${TLD})\\b(?:/\\S*)?`, 'giu');
-// 9 digits or more, with spaces or dashes between: a phone number, a Steam ID, a card
-const NUMBER = /\+?\d[\d\s().-]{7,}\d/g;
+// The dot written another way: [.] (.) [dot] (dot), or the word dot between spaces (example dot com, 85 dot 24 dot 1 dot 7)
+const DOT = String.raw`(?:\s*(?:\[\.\]|\(\.\)|\[dot\]|\(dot\))\s*|\s+dot\s+)`;
+const DOMAIN_DOT = new RegExp(String.raw`\b[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?${DOT}(?:${TLD})\b(?:/\S*)?`, 'giu');
+// An IPv4 with its dots written another way, or with spaces after them (85. 24. 1. 7)
+const IPV4_DOT = new RegExp(String.raw`\b\d{1,3}(?:(?:${DOT}|\.\s+)\d{1,3}){3}\b`, 'gi');
+// discord gg/invite, with a space or nothing for the dot
+const DISCORD = /\bdiscord\s*\.?\s*gg\s*\/\s*\S+/gi;
+// 9 digits or more, with spaces, dashes, commas, slashes or underscores between: a phone number, a Steam ID, a card
+const NUMBER = /\+?\d[\d\s().,/_-]{7,}\d/g;
 
 /** An IPv6-looking match that really is one: with "::", or 4 colons or more, or a hex letter (so 10:20:30 stays a time). */
 const ipv6 = (m) => m.includes('::') || (m.match(/:/g) || []).length >= 4 || /[a-f]/i.test(m.replace(/:/g, ''));
@@ -78,13 +87,17 @@ const ipv6 = (m) => m.includes('::') || (m.match(/:/g) || []).length >= 4 || /[a
 export function cleanIdea(raw) {
   if (typeof raw !== 'string') return { t: '', ok: false, why: 'short', removed: false };
   if (raw.length > IDEA_MAX * 2) return { t: '', ok: false, why: 'long', removed: false };
-  let t = raw.normalize('NFC').replace(HIDDEN, ' ');
+  // NFKC, not NFC: full-width digits and dots (７６５６１…, １９２．１６８…, example．com) become the plain ones the patterns know
+  let t = raw.normalize('NFKC').replace(HIDDEN, ' ');
   const before = t;
   t = t.replace(EMAIL, ' [e-mail] ')
     .replace(URL_, ' [link] ')
     .replace(IPV4, ' [IP] ')
+    .replace(IPV4_DOT, ' [IP] ')
     .replace(IPV6, (m) => (ipv6(m) ? ' [IP] ' : m))
     .replace(DOMAIN, ' [link] ')
+    .replace(DOMAIN_DOT, ' [link] ')
+    .replace(DISCORD, ' [link] ')
     .replace(NUMBER, (m) => ((m.match(/\d/g) || []).length >= 9 ? ' [number] ' : m));
   const removed = t !== before;
   t = t.replace(/\s+/g, ' ').replace(/ ([.,;:!?)])/g, '$1').trim();
