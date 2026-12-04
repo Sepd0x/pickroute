@@ -9,7 +9,7 @@ namespace SRT;
 // The sidebar, drawn from PageRegistry: the app's pages and, later, the modules' ones. Nothing about the pages is in the XAML.
 // From 1336 px of window (in DIP, at the window's zoom) it is a 200 px list: Pinned on top (a star pins a page), then each group
 // under a title that folds it, Log and Settings at the foot. Under that, 104 px of tiles: Pinned, then a tile per group that opens
-// in place, the foot. Settings > Pages > Sidebar picks Automatic, Expanded (the list) or Compact (the tiles). docs/DESIGN.md.
+// in place, the foot. Settings > Appearance > Sidebar picks Automatic, Expanded (the list) or Compact (the tiles). docs/DESIGN.md.
 public partial class MainWindow
 {
     /// <summary>Every button of a page in the sidebar, by the page's id (a pinned page has two: in Pinned and in its group).</summary>
@@ -366,7 +366,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Settings > Pages > Sidebar: Automatic, Expanded or Compact.</summary>
+    /// <summary>Settings > Appearance > Sidebar: Automatic, Expanded or Compact.</summary>
     void SideModeBox_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_s == null || SideModeBox.SelectedIndex < 0) return;

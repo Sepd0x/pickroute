@@ -141,6 +141,28 @@ static class EscalaListasTests
             prof.Contains("ProfReview.ItemsSource = _profPicked;") && Regex.IsMatch(prof, @"var picked = _profRows\.Where\(r => r\.Selected\)\.ToList\(\);\s*\n\s*SyncList\(_profPicked, picked\);")
             && !xaml.Contains("ItemsSource=\"{Binding ItemsSource, ElementName=ProfList}\""), "");
         check("Listas: o passo 2 em linhas de duas, refeitas quando as contas mudam", prof.Contains("ProfList.ItemsSource = _profLines;") && prof.Contains("Lines(_profLines, _profRows, 2);"), "");
+
+        // Servers > Page settings > Player flags: com 20 000 marcas fazia um cartão por marca (38 s e 2 GB a abrir)
+        check("Listas: FlagList faz só as linhas à vista, com altura máxima e a roda a passar para a página nas pontas",
+            Virt(Tag("FlagList")) && Own("FlagList") && Tag("FlagList").Contains("MaxHeight=\"540\"") && Tag("FlagList").Contains("local:Look.WheelOut=\"True\""), Tag("FlagList"));
+        var players = Src("Views", "MainWindow.Players.cs");
+        check("Listas: FlagList mostra uma vista da lista (a pesquisa filtra a vista, a lista fica inteira para encontrar os jogadores)",
+            players.Contains("FlagList.ItemsSource = _flagView;") && players.Contains("_flagView = new System.Windows.Data.ListCollectionView(_flags);")
+            && players.Contains("PlayerMatch.Index(_flags,"), "");
+        var who = new PlayerFlag { Name = "kestrel", Persona = "Kes.CS", Label = "Staff", SteamId = "76561198000000042" };
+        check("Marcados: a pesquisa encontra pelo nome, pelo nome da Steam, pela etiqueta e pelo SteamID, sem maiúsculas",
+            MainWindow.FlagMatches(who, "KEST") && MainWindow.FlagMatches(who, "kes.cs") && MainWindow.FlagMatches(who, " staff ")
+            && MainWindow.FlagMatches(who, "0000042") && !MainWindow.FlagMatches(who, "orbit") && MainWindow.FlagMatches(who, "")
+            && !MainWindow.FlagMatches(null!, "x") && MainWindow.FlagMatches(new PlayerFlag { Name = "a" }, "a"), "");
+        var en = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+        var all = MainWindow.FlagCountText(20_000, 20_000, false);
+        var some = MainWindow.FlagCountText(12, 20_000, true);
+        System.Globalization.CultureInfo.CurrentCulture = en;
+        check("Marcados: o número por cima da lista diz quantas há, e com pesquisa quantas encontrou", all == "20,000 flags" && some == "12 of 20,000", all + " | " + some);
+        check("Marcados: a pesquisa e o número só aparecem a partir de 12 marcas (ou com uma pesquisa escrita)", MainWindow.FlagSearchFrom == 12
+            && players.Contains("FlagSearchRow.Visibility = _flags.Count >= FlagSearchFrom || searching ? Visibility.Visible : Visibility.Collapsed;")
+            && xaml.Contains("<DockPanel x:Name=\"FlagSearchRow\" Margin=\"0,0,0,8\" Visibility=\"Collapsed\">"), "");
     }
 
     // ---------------- Idle: uma visita que não muda nada não refaz a biblioteca

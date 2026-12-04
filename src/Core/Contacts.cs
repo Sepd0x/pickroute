@@ -71,7 +71,7 @@ public static class Contacts
     /// Addresses in the code that the app only opens in your browser (or that aren't addresses at all, like XAML's namespaces). The
     /// Discord page's images are addresses the app hands to Discord, which Discord fetches (the app draws its own copies).
     /// </summary>
-    public static readonly string[] BrowserOnly = { "leetify.com", "csstats.gg", "schemas.microsoft.com", "sepd0x.github.io" };
+    public static readonly string[] BrowserOnly = { "leetify.com", "csstats.gg", "schemas.microsoft.com", "sepd0x.github.io", "www.virustotal.com" };
 
     /// <summary>Every address of the list that the code writes out, once.</summary>
     public static IEnumerable<string> Hosts => All.SelectMany(c => c.Hosts).Distinct(StringComparer.OrdinalIgnoreCase);

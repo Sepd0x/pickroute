@@ -921,6 +921,10 @@ PaginasModulosTests.Run(Check);
 BarraCorrecoesTests.Run(Check);
 // Reorganizar sem tirar: Steam through the phone junto dos modos, a vista das Accounts sozinha (ReorganizarTests.cs)
 ReorganizarTests.Run(Check);
+// Settings em três níveis: a app numa secção de cada vez, a página no seu painel, os módulos à parte (SettingsNiveisTests.cs)
+SettingsNiveisTests.Run(Check);
+// Connection: o modo de ligação à parte da proteção, e o servidor que o Game only bloqueou (ConnectionModoTests.cs)
+ConnectionModoTests.Run(Check);
 // O resto da revisão crítica para a 1.2 (CriticoRestoTests.cs)
 await CriticoRestoTests.Run(Check);
 // Kicks e bans vistos também em contas novas: localconfig.vdf mudado numa linha, a Steam a fechar, o CS2 pela linha de comandos (ConsolaBansTests.cs)

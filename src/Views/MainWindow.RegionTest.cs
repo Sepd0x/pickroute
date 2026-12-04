@@ -86,6 +86,6 @@ public partial class MainWindow
     /// </summary>
     public static string TestSourceText(bool testing, int done, int total, DateTime testedAt, DateTime pingedAt, string path = "") =>
         testing ? Loc.F(" · testing {0} of {1}…", done, total)
-        : testedAt != default && testedAt >= pingedAt ? Loc.F(" · tested {0}{1} (ICMP, not the game's ping)", Fmt.Ago(testedAt), path ?? "")
+        : testedAt != default && testedAt >= pingedAt ? Loc.F(" · tested {0}{1} (estimated ping, not the game's own ping)", Fmt.Ago(testedAt), path ?? "")
         : null;
 }

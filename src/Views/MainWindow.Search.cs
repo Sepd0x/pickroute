@@ -61,31 +61,17 @@ public partial class MainWindow
     /// <summary>A setting that shows in Settings now: nothing between it and its group is hidden (a part that is off, a developer option).</summary>
     bool ShownInSettings(FrameworkElement t)
     {
-        for (DependencyObject d = t; d != null && d != SetGroups; d = LogicalTreeHelper.GetParent(d) ?? System.Windows.Media.VisualTreeHelper.GetParent(d))
-            // a whole group hidden by a page's settings (ShowOnlyGroups) still counts: picking it shows every group again
-            if (d is UIElement { Visibility: Visibility.Collapsed } && !(d is HeaderedContentControl && LogicalTreeHelper.GetParent(d) == SetGroups)) return false;
+        for (DependencyObject d = t; d != null && d != SetGroups && d != PagePanelGroups; d = LogicalTreeHelper.GetParent(d) ?? System.Windows.Media.VisualTreeHelper.GetParent(d))
+            // a whole group hidden because another section or page shows (ShowSection, the panel) still counts: picking it shows it
+            if (d is UIElement { Visibility: Visibility.Collapsed } && !(d is HeaderedContentControl && LogicalTreeHelper.GetParent(d) is var p && (p == SetGroups || p == PagePanelGroups))) return false;
         return true;
     }
 
-    /// <summary>A setting picked: Settings opens, scrolls to it and blinks it (as Find a setting does).</summary>
+    /// <summary>A setting picked: its section of Settings, or its page with the panel, opens; it scrolls to it and blinks (as Find a setting does).</summary>
     void OpenSetting(SettingEntry s)
     {
-        NavSettings.IsChecked = true;
-        AllSettingsGroups();
+        if (!InPagePanel(s.Target)) NavSettings.IsChecked = true;
         Dispatcher.BeginInvoke(() => ShowSetting(s), DispatcherPriority.Loaded);
-    }
-
-    /// <summary>
-    /// From a page's settings (only its groups showing), every group again, the list of groups back: what is opened next (a
-    /// setting, a group from a link or a notification) may be in another group.
-    /// </summary>
-    void AllSettingsGroups()
-    {
-        if (SetFind.Text.Length > 0) SetFind.Clear();
-        SetFound.Children.Clear();
-        SetFound.Visibility = Visibility.Collapsed;
-        SetNav.Visibility = Visibility.Visible;
-        ShowOnlyGroups(null);
     }
 
     /// <summary>

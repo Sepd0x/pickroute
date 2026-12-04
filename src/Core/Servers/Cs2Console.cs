@@ -226,6 +226,21 @@ public static class Cs2Console
     /// <summary>"[Client] CL:  Connected to '1.2.3.4:27015'" (loopback, local maps and Valve's servers return null).</summary>
     public static string ConnectedServer(string line) => ConnectedTo(line) is string to && Address.IsMatch(to) ? to : null;
 
+    // A try at a community server, whether or not it got in: "Connecting to 1.2.3.4:27015", and the Steam connection to it closing
+    // ("Closing Steam Net Connection on socket 'client' to 1.2.3.4:27015, handle #…", the line CS2 writes when any join ends).
+    // Only the engine's own lines, right after the date and its [Client] or [NetSteamConn] tag: never chat, which a player can type.
+    static readonly Regex Tried = new(@"^(?:\d\d/\d\d \d\d:\d\d:\d\d )?(?:\[Client\] (?:CL:\s+)?Connecting to '?|\[NetSteamConn\] Closing Steam Net Connection on socket 'client' to )(\d{1,3}(?:\.\d{1,3}){3}:\d{1,5})(?!\d)", O);
+
+    /// <summary>
+    /// The server ("IP:port") of a try CS2 wrote before or after "Connected to": a server a firewall rule keeps away may never get as
+    /// far as "Connected to", so the blocked-server check also looks at these. Null on other lines, loopback and Valve's relays.
+    /// </summary>
+    public static string TriedServer(string line)
+    {
+        var m = Tried.Match(line ?? "");
+        return m.Success ? m.Groups[1].Value : null;
+    }
+
     /// <summary>Any "[Client] CL:  Connected to '…'": a server, the main menu (loopback) or a Valve relay. CS2 is somewhere else now.</summary>
     public static bool IsConnectLine(string line) => ConnectedTo(line) != null;
 
