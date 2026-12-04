@@ -238,6 +238,8 @@ public static class Relocate
         public IReadOnlyList<string> LinkFolders { get; init; }
         public Func<string, bool> Unsafe { get; init; }
         public Action<string> StopAdb { get; init; }
+        /// <summary>The older ProgramData folder can be changed by programs without admin rights (<see cref="OldProgramDataUnsafe"/>).</summary>
+        public Func<string, bool> UnsafeProgramData { get; init; }
         public TimeSpan? Settle { get; init; }
         public TimeSpan? FileWait { get; init; }
         public Action<string> Log { get; init; }
@@ -441,10 +443,23 @@ public static class Relocate
     static bool RemoveOldProgramData(Places p, Hooks h, Action<string> log)
     {
         if (!Directory.Exists(p.OldProgramData)) return true;
+        // The folder is checked before anything in it is touched: anyone can make this name in ProgramData
+        if ((h.UnsafeProgramData ?? OldProgramDataUnsafe)(p.OldProgramData))
+        {
+            log($"{p.OldProgramData} can be changed by programs without admin rights, so it stays.");
+            return false;
+        }
         var adb = Path.Combine(p.OldProgramData, "adb", "adb.exe");
         if (File.Exists(adb))
         {
             try { (h.StopAdb ?? StopAdb)(adb); } catch { }
+        }
+        // 1.1.2: right after an update the older copy may still be closing from its unpacked folder and load a DLL late (PenImc,
+        // D3DCompiler): each unpacked folder goes whole or not at all, and with one in use the rest waits for a later start
+        if (OldUnpackedInUse(p.OldProgramData))
+        {
+            log($"{p.OldProgramData} is still in use by an older copy; it goes on a later start.");
+            return false;
         }
         var left = new Uninstall.Leftovers();
         if (!Uninstall.RemoveTree(p.OldProgramData, left))
@@ -461,25 +476,53 @@ public static class Relocate
         return true;
     }
 
-    /// <summary>The adb server started from the older folder holds it: asked to stop, only when an adb runs from there. kill-server
-    /// stops whichever server listens, so without that check it would stop the one this copy started from the new folder.</summary>
+    /// <summary>
+    /// The older ProgramData's unpacked folders (net\&lt;app&gt;\&lt;id&gt;), each deleted whole or not at all with
+    /// <see cref="SRT.Program.DeleteTreeIfFree"/>. True when any is still in use: nothing of that one was deleted. Links are left to
+    /// <see cref="Uninstall.RemoveTree"/>, which removes only the link.
+    /// </summary>
+    public static bool OldUnpackedInUse(string oldProgramData)
+    {
+        var net = Path.Combine(oldProgramData, "net");
+        if (!Directory.Exists(net) || Paths.IsLink(net)) return false;
+        var busy = false;
+        foreach (var app in Directory.GetDirectories(net))
+        {
+            if (Paths.IsLink(app)) continue;
+            foreach (var v in Directory.GetDirectories(app)) if (!Paths.IsLink(v) && !SRT.Program.DeleteTreeIfFree(v)) busy = true;
+        }
+        return busy;
+    }
+
+    /// <summary>The older ProgramData can't be trusted: a link, or (as admin) not admin-only. Then nothing in it is stopped or removed.</summary>
+    public static bool OldProgramDataUnsafe(string dir) => Paths.IsLink(dir) || (Adb.Elevated && !Adb.AdminOnly(dir));
+
+    /// <summary>
+    /// The adb server started from the older folder holds it: each adb process that runs from that very file is ended by its process
+    /// id. Nothing in the older folder is ever run (asking it to stop would start that adb.exe as admin, with the DLLs next to it),
+    /// and an adb from any other folder, the one this copy started included, is left alone.
+    /// </summary>
     static void StopAdb(string adb)
     {
-        if (!Adb.Elevated || !AdbRunsFrom(adb, AdbPaths()) || !Adb.IsGoogleSigned(adb)) return;
-        System.Threading.Tasks.Task.Run(() => Proc.Run(adb, "kill-server", 3000)).Wait(4000);
+        var adminOnly = Adb.AdminOnly(Path.GetDirectoryName(adb)!);
+        foreach (var p in System.Diagnostics.Process.GetProcessesByName("adb"))
+            using (p)
+                try
+                {
+                    if (!StopsOldAdb(Adb.Elevated, adminOnly, p.MainModule?.FileName, adb)) continue;
+                    p.Kill();
+                    p.WaitForExit(3000);
+                }
+                catch { }
     }
+
+    /// <summary>An adb process running from <paramref name="runsFrom"/> is ended: only as admin, only when the older adb folder is
+    /// admin-only, and only when it is the older <paramref name="adb"/> itself.</summary>
+    public static bool StopsOldAdb(bool elevated, bool adminOnlyDir, string runsFrom, string adb) =>
+        elevated && adminOnlyDir && Shortcuts.SameFile(runsFrom, adb);
 
     /// <summary>One of the running adb processes (<paramref name="running"/>, their exe paths) is <paramref name="adb"/>.</summary>
     public static bool AdbRunsFrom(string adb, IEnumerable<string> running) => running.Any(r => Shortcuts.SameFile(r, adb));
-
-    static List<string> AdbPaths()
-    {
-        var list = new List<string>();
-        foreach (var p in System.Diagnostics.Process.GetProcessesByName("adb"))
-            using (p)
-                try { if (p.MainModule?.FileName is string f) list.Add(f); } catch { }
-        return list;
-    }
 
     /// <summary>
     /// The older install folder: only the files an older copy leaves there (<see cref="OldFiles"/>, the exe waited for while the

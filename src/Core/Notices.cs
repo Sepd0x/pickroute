@@ -1,0 +1,144 @@
+namespace SRT.Core;
+
+/// <summary>Where a notice came from: the page or part of the app it is about.</summary>
+public enum NoticeArea { App, Connection, Servers, Regions, Accounts, Configs, Profiles, Settings, Update, Drops }
+
+public enum NoticeLevel { Info, Ok, Warn, Error }
+
+/// <summary>One notice in the notice center. The text is kept in English, as the Log keeps it, and shown in the app's language.</summary>
+public sealed class Notice
+{
+    public long Id { get; set; }
+    public DateTime At { get; set; }
+    public NoticeArea Area { get; set; }
+    public NoticeLevel Level { get; set; }
+    public string Text { get; set; }
+    /// <summary>The same notice again: counted here instead of a new row.</summary>
+    public int Times { get; set; } = 1;
+    public bool Read { get; set; }
+}
+
+/// <summary>
+/// The notice center: one list of what the app told you, from every page, with read and unread. Each notice the app shows (the toast
+/// at the top of the window, the Windows notification from the tray, a reminder) goes in through <see cref="Add"/>. The same text
+/// again within <see cref="Merge"/> is counted on the row it already has (and is unread again), so a failure every few seconds is one
+/// row. Kept in notices.json, newest first, at most <see cref="Max"/> and <see cref="Keep"/> old. Never in a bug report or a backup:
+/// it can hold an IP or a server, as the Log can.
+/// </summary>
+public sealed class NoticeCenter
+{
+    public const string FileName = "notices.json";
+    public const int Max = 200, MaxText = 500;
+    public static readonly TimeSpan Keep = TimeSpan.FromDays(14);
+    public static readonly TimeSpan Merge = TimeSpan.FromMinutes(10);
+
+    readonly object _lock = new();
+    readonly string _path;
+    List<Notice> _items;
+
+    /// <summary>Something was added or read: the badge and the list redraw.</summary>
+    public event Action Changed;
+
+    /// <param name="path">notices.json, or null to keep the list in memory only (tests, a copy that writes nothing).</param>
+    public NoticeCenter(string path)
+    {
+        _path = path;
+        _items = path == null ? new() : (Store.Load(path, () => new List<Notice>()) ?? new());
+        _items.RemoveAll(n => n == null || string.IsNullOrWhiteSpace(n.Text));
+        Trim(AppClock.Now);
+    }
+
+    /// <summary>Newest first.</summary>
+    public IReadOnlyList<Notice> Items { get { lock (_lock) return _items.ToList(); } }
+
+    public int Unread { get { lock (_lock) return _items.Count(n => !n.Read); } }
+
+    /// <summary>
+    /// Adds a notice, or counts it on the same unread-or-read row from the last <see cref="Merge"/> (same area, level and text). Returns
+    /// the row. Empty text adds nothing.
+    /// </summary>
+    public Notice Add(NoticeArea area, NoticeLevel level, string text, DateTime? at = null)
+    {
+        text = Clean(text);
+        if (text == null) return null;
+        var now = at ?? AppClock.Now;
+        Notice n;
+        lock (_lock)
+        {
+            n = _items.FirstOrDefault(x => x.Area == area && x.Level == level && x.Text == text && now - x.At < Merge && now >= x.At);
+            if (n != null)
+            {
+                n.Times++;
+                n.At = now;
+                n.Read = false;
+                _items.Remove(n);
+                _items.Insert(0, n);
+            }
+            else
+            {
+                n = new Notice { Id = (_items.Count == 0 ? 0 : _items.Max(x => x.Id)) + 1, At = now, Area = area, Level = level, Text = text };
+                _items.Insert(0, n);
+            }
+            Trim(now);
+        }
+        Save();
+        Changed?.Invoke();
+        return n;
+    }
+
+    public void MarkRead(long id)
+    {
+        lock (_lock) { if (_items.FirstOrDefault(n => n.Id == id) is not { Read: false } n) return; n.Read = true; }
+        Save();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Marks every notice read, or only one area's (the page you opened).</summary>
+    public void MarkAllRead(NoticeArea? area = null)
+    {
+        lock (_lock)
+        {
+            var any = false;
+            foreach (var n in _items.Where(n => !n.Read && (area == null || n.Area == area))) { n.Read = true; any = true; }
+            if (!any) return;
+        }
+        Save();
+        Changed?.Invoke();
+    }
+
+    public void Clear()
+    {
+        lock (_lock) { if (_items.Count == 0) return; _items.Clear(); }
+        Save();
+        Changed?.Invoke();
+    }
+
+    /// <summary>One line, no control characters, at most <see cref="MaxText"/>; null when nothing is left.</summary>
+    public static string Clean(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var t = new string(text.Select(c => char.IsControl(c) ? ' ' : c).ToArray()).Trim();
+        while (t.Contains("  ")) t = t.Replace("  ", " ");
+        if (t.Length > MaxText) t = t[..(MaxText - 1)].TrimEnd() + "…";
+        return t.Length == 0 ? null : t;
+    }
+
+    void Trim(DateTime now)
+    {
+        _items.RemoveAll(n => now - n.At > Keep);
+        if (_items.Count > Max) _items.RemoveRange(Max, _items.Count - Max);
+    }
+
+    void Save()
+    {
+        if (_path == null) return;
+        try { lock (_lock) Store.Save(_path, _items); }
+        catch (Exception ex) { Log.WarnOnce("notices-save", "Couldn't save the notice center (" + ex.Message + ")."); }
+    }
+
+    /// <summary>The window's toast tones, as notice levels.</summary>
+    public static NoticeLevel LevelOf(string tone) => tone switch { "Ok" => NoticeLevel.Ok, "Error" => NoticeLevel.Error, "Info" => NoticeLevel.Info, _ => NoticeLevel.Warn };
+
+    /// <summary>The area of a page, by the title the window gives it ("Connection", "Servers"…); App for anything else.</summary>
+    public static NoticeArea AreaOf(string page) => Enum.TryParse<NoticeArea>(page, true, out var a) && a != NoticeArea.Drops && a != NoticeArea.Update ? a : NoticeArea.App;
+}

@@ -76,7 +76,7 @@ static class Rede15NovTests
         var handler = app[app.IndexOf("AppDomain.CurrentDomain.UnhandledException", StringComparison.Ordinal)..];
         handler = handler[..handler.IndexOf("};", StringComparison.Ordinal)];
         check("O handler do crash tira as regras do Whole PC com limite de 2 s, só como admin e fora do demo",
-            handler.Contains("Guard.RemoveOnCrash(TimeSpan.FromSeconds(2))") && handler.Contains("Adb.Elevated") && handler.Contains("AppIds.Args.Demo")
+            handler.Contains("Guard.RemoveOnCrash(TimeSpan.FromSeconds(2))") && handler.Contains("Adb.Elevated") && handler.Contains("AppIds.Args.IsDemo(args)")
             && handler.IndexOf("Crash.Write", StringComparison.Ordinal) < handler.IndexOf("RemoveOnCrash", StringComparison.Ordinal), handler);
         check("O FAQ diz o que fazer depois de matar a app no Gestor de Tarefas ou de uma falta de luz",
             Repo("docs", "FAQ.md").Contains("ended in Task Manager or the PC loses power while Whole PC is on"), "");

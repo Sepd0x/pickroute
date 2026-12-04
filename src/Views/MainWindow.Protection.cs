@@ -172,6 +172,46 @@ public partial class MainWindow
         return true;
     }
 
+    public enum OffStep { Nothing, Ask, Go }
+
+    /// <summary>
+    /// What Turn off protection does first: nothing when it is off already or still being turned off, else the question (with
+    /// <paramref name="ask"/>) or straight on.
+    /// </summary>
+    public static OffStep TurnOffStep(bool protOn, bool turningOff, bool ask) =>
+        !protOn || turningOff ? OffStep.Nothing : ask ? OffStep.Ask : OffStep.Go;
+
+    /// <summary>
+    /// Protection off: the kill switch, the routes and the CS2 lock go and are read back (the Regions rule stays: regions don't
+    /// depend on protection); then the sync goes on with protection off, so the phone and accounts keep being watched. With
+    /// <paramref name="ask"/> the question comes first (Connection's button and the tray). True when protection is off now (a rule
+    /// or route Windows didn't remove is said in a toast); false when nothing changed (it was off, being turned off, or "no").
+    /// </summary>
+    async Task<bool> TurnProtectionOff(bool ask)
+    {
+        var step = TurnOffStep(_protOn, _turningOff, ask);
+        if (step == OffStep.Nothing) return false;
+        if (step == OffStep.Ask && !await Ask(Loc.T("Turn off protection?"), TurnOffAsk(!_demo && Steam.Cs2Running), Loc.T("Turn off protection"), danger: true)) return false;
+        _protOn = false;
+        if (_demo) { DemoProtection(false); return true; }
+        // Turn on waits until this is done (_turningOff), so the toast below never says "off" over protection you just turned on again.
+        _turningOff = true;
+        string left;
+        try
+        {
+            left = await _guard.RestoreAll(_servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: true);
+            await SyncNow(force: true);
+        }
+        finally { _turningOff = false; }
+        // RestoreAll took the banned-IP block off with the rest; with protection off the home IP decides it again
+        _bannedIpSig = "?";
+        ApplyBannedIpBlock();
+        ShowRegionsStatus();
+        if (left == null) Toast(Loc.T("Protection is off and checked. Turn on protection (Connection or the tray icon) brings it back."), true);
+        else Toast(Loc.F("Couldn't remove: {0}. Restart the PC to clear the routes, or run the app with --restore.", left), Tone.Error);
+        return true;
+    }
+
     /// <summary>
     /// The question of Turn on protection with CS2 open. "Or blocks it" only when the CS2 lock is armed with no phone: that needs the
     /// option on and a phone checked once on this PC (Guard), or CS2 keeps going out from home.
@@ -836,20 +876,62 @@ public partial class MainWindow
         if (_uiLock) return;
         var mode = ModeAll.IsChecked == true ? "all" : ModeHome.IsChecked == true ? "home" : "servers";
         var game = ModeGame.IsChecked == true;
-        if (mode == _s.Mode && (mode != "servers" || game == _s.GameMode)) return;
-        if (mode == "home" && !_demo && !await Ask(Loc.T("No phone"), NoPhoneAsk(Steam.Cs2Running && _protOn), Loc.T("Use my home connection")))
+        if (ModeChangeStep(mode, game, _s.Mode, _s.GameMode, ask: true, _demo) == ModeStep.Same) return;
+        // "No" to the No phone question: the buttons go back to the mode you had
+        if (!await SetMode(mode, game, ask: true)) ApplySettingsToUi();
+    }
+
+    public enum ModeStep { Same, AskNoPhone, Refuse, Go }
+
+    /// <summary>
+    /// What picking <paramref name="mode"/> does first: nothing when it is the mode already (Whole PC while CS2 is open counts only in
+    /// Game only), the No phone question (not in the demo), or straight on. Without <paramref name="ask"/> No phone is refused: it
+    /// turns protection off, so only you pick it, with its question.
+    /// </summary>
+    public static ModeStep ModeChangeStep(string mode, bool game, string current, bool currentGame, bool ask, bool demo) =>
+        mode == current && (mode != "servers" || game == currentGame) ? ModeStep.Same
+        : mode != "home" ? ModeStep.Go
+        : !ask ? ModeStep.Refuse
+        : demo ? ModeStep.Go : ModeStep.AskNoPhone;
+
+    /// <summary>
+    /// The settings after a mode is picked, and protection: No phone protects nothing (Guard), so protection is off there for real,
+    /// never hidden; leaving it doesn't turn it on by itself. The no phone mode keeps the Whole PC choice for when you come back, and
+    /// your choice wins over a mode the app dropped because of a weak connection. Returns protection now and whether it was No phone.
+    /// </summary>
+    public static (bool ProtOn, bool WasHome) ApplyMode(Settings s, bool protOn, string mode, bool game)
+    {
+        var wasHome = s.NoPhone;
+        protOn = ProtOnAfterMode(protOn, mode);
+        s.Mode = mode;
+        if (mode == "servers") s.GameMode = game;
+        s.WholePcBeforeWeak = null;
+        return (protOn, wasHome);
+    }
+
+    /// <summary>Back from No phone with protection off, the question offers to turn it on; only when you picked the mode (<paramref name="ask"/>), never in the demo.</summary>
+    public static bool AskTurnOnAfterMode(bool wasHome, bool noPhoneNow, bool protOn, bool demo, bool ask) => ask && wasHome && !noPhoneNow && !protOn && !demo;
+
+    /// <summary>
+    /// What goes through the phone: "all" (Whole PC, always), "servers" (Game only; <paramref name="game"/>: Whole PC while CS2 is
+    /// open) or "home" (No phone). The mode buttons, and later what needs no click, go through here. With <paramref name="ask"/> No
+    /// phone asks first, and leaving it asks whether to turn protection on. True when the mode changed.
+    /// </summary>
+    async Task<bool> SetMode(string mode, bool game, bool ask)
+    {
+        switch (ModeChangeStep(mode, game, _s.Mode, _s.GameMode, ask, _demo))
         {
-            ApplySettingsToUi();
-            return;
+            case ModeStep.Same: return false;
+            case ModeStep.Refuse:
+                Log.Warn("No phone wasn't picked: it turns protection off, so it is only picked by you, with its question.");
+                return false;
+            case ModeStep.AskNoPhone:
+                if (!await Ask(Loc.T("No phone"), NoPhoneAsk(Steam.Cs2Running && _protOn), Loc.T("Use my home connection"))) return false;
+                break;
         }
-        var wasHome = _s.NoPhone;
-        // No phone protects nothing (Guard), so protection is off there for real, never hidden: leaving it doesn't turn it on by itself
         var protWas = _protOn;
-        _protOn = ProtOnAfterMode(_protOn, mode);
+        (_protOn, var wasHome) = ApplyMode(_s, _protOn, mode, game);
         if (protWas && !_protOn) Log.Info("Protection is off: No phone mode.");
-        _s.Mode = mode;
-        if (mode == "servers") _s.GameMode = game;   // the no phone mode keeps the Whole PC choice for when you come back
-        _s.WholePcBeforeWeak = null;   // your choice wins over a mode the app dropped because of a weak connection
         SaveSettings();
         if (wasHome) { _verifiedKey = null; _distrust = false; }   // back on the phone: its IP is checked again before anything goes through
         Log.Info(mode == "all" ? "Whole PC, always: the whole PC goes out through the phone."
@@ -863,12 +945,13 @@ public partial class MainWindow
         ShowRegionsStatus();
         // Back from No phone: protection is off and shown as off, and one question offers to turn it on (with CS2 open, the one
         // Turn on protection asks, since a match drops)
-        if (wasHome && !_s.NoPhone && !_protOn && !_demo)
+        if (AskTurnOnAfterMode(wasHome, _s.NoPhone, _protOn, _demo, ask))
         {
             if (await Ask(Loc.T("Turn on protection now?"), LeaveNoPhoneAsk(Steam.Cs2Running, _s.LockCs2 && PhoneKnown), Loc.T("Turn on"), Loc.T("Not now")))
                 await RunCommand(Loc.T("Turn on protection"), Loc.T("turning on…"), () => TurnProtectionOn(ask: false));
             else Log.Info("Protection is off. Turn it on in Connection when you want to play through the phone.");
         }
+        return true;
     }
 
     /// <summary>The question before No phone. Protection goes off with it, and coming back doesn't turn it on by itself.</summary>
@@ -1164,26 +1247,36 @@ public partial class MainWindow
         return Firewall.OffHint(_otherFirewalls, without);
     }
 
+    /// <summary>
+    /// 1.1.2: the line under the home IP. With Hide usernames on (or OBS or Streamlabs open), and the eye not pressed, the carrier and
+    /// the town of the home connection are left out: next to "Home IP, hidden" they were enough to say where a streamer lives.
+    /// </summary>
+    public static string HomeIspShown(string info, bool cached, bool streamer, bool reveal) =>
+        string.Join("  ·  ", new[] { streamer && !reveal ? null : info, cached ? Loc.T("last confirmed") : null }.Where(x => !string.IsNullOrEmpty(x)));
+
+    /// <summary>The home IP as shown: whole after the eye; otherwise half hidden, all hidden with Hide usernames on (1.1.2).</summary>
+    public static string HomeIpShown(string ip, bool streamer, bool reveal) => ip == null ? "—" : reveal ? ip : Fmt.MaskIp(ip, all: streamer);
+
     void ShowIps()
     {
         var inUse = _last?.Egress != null;
         var isHome = _egressPublic != null && _egressPublic == _homePublic;
-        EgressIp.Text = _egressPublic == null ? "—" : isHome && !_reveal ? Fmt.MaskIp(_egressPublic) : _egressPublic;
+        var streamer = HideLogins;
+        EgressIp.Text = _egressPublic == null ? "—" : isHome ? HomeIpShown(_egressPublic, streamer, _reveal) : _egressPublic;
         // Mid-change the IP shown is the old one (faint); a new one is green for two seconds, next to the toast that announces it.
         EgressIp.Foreground = !inUse || _changingTitle != null || _egressFailSince != null ? Ui.Faint : DateTime.Now < _ipFlashUntil ? Ui.Good : Ui.Text;
         EgressIsp.Text = _egressPublic == null ? (_last?.Candidate != null ? Loc.T("Checking the IP through the phone…") : Loc.T("No phone connection"))
             : !inUse ? Loc.T("Not in use: servers are blocked")
             : _egressFailSince != null ? (_egressFails < 2 ? Loc.T("Checking again through the phone…") : Loc.F("Not confirmed since {0}: weak connection?", $"{_egressFailSince:HH:mm}"))
             : _egressInfo?.Short ?? "";
-        HomeIp.Text = _homePublic == null ? "—" : _reveal ? _homePublic : Fmt.MaskIp(_homePublic);
-        HomeIsp.Text = _homePublic == null ? Loc.T("No home network detected")
-            : (_homeInfo?.Short ?? "") + (_homeCached ? "  ·  " + Loc.T("last confirmed") : "");
+        HomeIp.Text = HomeIpShown(_homePublic, streamer, _reveal);
+        HomeIsp.Text = _homePublic == null ? Loc.T("No home network detected") : HomeIspShown(_homeInfo?.Short, _homeCached, streamer, _reveal);
         HomeLine.Text = HomeLineText(_homePublic != null, _reveal, HomeIsp.Text);
         SideIp.Text = inUse && _changingTitle == null ? _egressPublic ?? "" : "";
         if (_s.NoPhone && _last?.EffectiveMode == "home")
         {
             // No phone: servers see the home IP, so that is what the first box shows (hidden like the home box).
-            EgressIp.Text = _homePublic == null ? "—" : _reveal ? _homePublic : Fmt.MaskIp(_homePublic);
+            EgressIp.Text = HomeIpShown(_homePublic, streamer, _reveal);
             EgressIp.Foreground = Ui.Warn;
             EgressIsp.Text = Loc.T("No phone: your home connection");
         }
@@ -1193,7 +1286,7 @@ public partial class MainWindow
             // a measured IP that isn't trusted may be the home one, so it isn't written there. With the whole PC on the phone (no other
             // connection, or Windows picked it) servers see the phone's IP, so the box shows that.
             var onPhone = _last != null && PcOnPhone(_last) && _egressPublic != null && _egressPublic != _homePublic;
-            EgressIp.Text = onPhone ? _egressPublic : _homePublic == null ? "—" : _reveal ? _homePublic : Fmt.MaskIp(_homePublic);
+            EgressIp.Text = onPhone ? _egressPublic : HomeIpShown(_homePublic, streamer, _reveal);
             EgressIp.Foreground = Ui.Warn;
             EgressIsp.Text = onPhone ? Loc.T("Protection off · the whole PC is using the phone") : OffEgressLine(_egressPublic, PhoneReadyOff(_last));
         }

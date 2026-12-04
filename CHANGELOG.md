@@ -25,6 +25,37 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Website: the 3D scene now fits the device. Everyone starts with the full scene; a phone or PC that can't keep up with it in the first seconds gets a lighter one (the same scene with fewer pixels), and one that can't keep up with that either gets the still picture instead, as browsers without 3D already did. A browser with no graphics card for 3D gets the still picture from the start. With reduced motion nothing changes.
 >>>>>>> main
 
+### Fixed
+- Switching Steam accounts no longer closes the Steam and CS2 of another Windows user signed in on the same PC (fast user switching). The app only sees, waits for and closes the ones in your own Windows session.
+- Turn protection off removes the app's routes again after Windows set its clock in the same session (a PC that also runs Linux, or a weak clock battery). The app forgot which routes were its own when the clock moved more than 2 minutes, and the PC kept going through the phone until a restart.
+- Delete my stats waits for a report or signal that is already on its way before asking the server to delete, so nothing arrives under the old ID after the delete. If one is still on its way after 10 seconds, nothing is deleted and you can try again.
+- The move to the new folder never runs anything from the old `C:\ProgramData\CS2IPChanger` folder. An old ADB still running from there is closed directly, and only when that folder can't be changed by programs without admin rights; otherwise the folder is left as it is.
+- Files the app changes in Steam's folders (CS2 configs, launch options) keep their owner and permissions. They were left owned by Administrators, so on a Steam install where your user can't write to them by default, CS2 could no longer save its config.
+
+## 1.1.2 (not released yet: these changes are in the 1.1.x release branch too)
+
+### Added
+- When Pickroute closed by itself, the next start says so and shows the report, with Send and Don't send. The report says what happened: an error in the app (with where it happened), a crash in a DLL that Windows recorded (which file failed and the error code), or a window that stopped responding (which page and what it was doing). It also has the app and Windows versions, the page that was open, how long the app had been open, and whether CS2 was open and protection was on. Your Windows user, accounts, Steam names, IPs and IDs are taken out before you see it, and nothing is sent unless you press Send. Either answer removes it; a copy stays in crash.txt for Log > Save bug report.
+- The app notices when its window stops responding for more than 5 seconds and writes down where, in the Log. It never closes anything.
+- After a session that didn't close normally, the Log says what Windows recorded: a power cut, a Windows restart or shutdown, a blue screen, or nothing (the app was ended from outside, like Task Manager).
+
+### Changed
+- Usage stats: an error about a missing DLL now includes the DLL's file name (never its folder), and the start after the app closed by itself counts the crash report's type and place. docs/TELEMETRY.md lists them.
+- With Hide usernames on (or OBS or Streamlabs open), Connection hides the whole home IP and no longer shows its carrier and town. The eye button still shows the IP when you press it.
+- With protection on, CS2 open and a phone the app can't watch over USB debugging (an iPhone, or an Android without it), the phone's IP is checked every 5 seconds instead of every 15, so a phone that joins your home Wi-Fi by itself is caught sooner.
+
+### Fixed
+- After an update, the app no longer says the last session didn't close normally.
+- An app still closing after an update could lose some of its files to the new version's cleanup and close with an error. The cleanup now waits for the next start and removes a folder only when nothing uses it.
+- A settings file with an empty list written by hand (or by another version) no longer leaves the app running with no window, saying it is already open at every start. If the window can't be made, the app says why and closes.
+- ADB only runs when its two DLLs are next to it, from its own folder and without your PATH, so no file in a folder you can change is loaded with admin rights.
+- Windows shutting down while the app was checking its rules could leave the Whole PC rules (DNS and IPv6) in place after the restart.
+- Copy config to with the other account's CS2 files in use no longer leaves only the copied part (losing its sensitivity and the rest). It now says it couldn't read them and changes nothing.
+- --demo no longer does anything in the released app (it skipped the checks that stop two copies from running).
+- Usage stats that couldn't be sent wait 30 minutes (or what the server asks) before trying again, instead of 5.
+- With an Android emulator open, the app no longer takes it for your phone.
+- ADB taking too long to answer no longer counts as "no phone", which let traffic through while the phone's Wi-Fi was on.
+
 ## [1.1.1] - 2026-11-29
 
 ### Added

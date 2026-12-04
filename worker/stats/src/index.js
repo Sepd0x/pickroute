@@ -16,6 +16,7 @@ import { IDAY_DDL } from './roll.js';
 import { latest } from './latest.js';
 import { ideasRoute, IDEAS_PATHS } from './ideas.js';
 import { loadDown, loadUp } from './load.js';
+import { crashReport } from './crash.js';
 
 const MAX_BODY = contract.limits.bodyBytes;
 // Rows written a day, index updates included (D1 counts them). Well under D1's free 100,000: the per-install limit below is keyed
@@ -395,6 +396,8 @@ export default {
       return down ? loadDown(url) : loadUp(request);
     }
     if (request.method !== 'POST') return new Response('Pickroute stats. See the README.', { status: 404 });
+    // 1.1.2 (src/crash.js): a crash report the person chose to send. Its own day budget, outside the reports'; the same per-IP limit
+    if (url.pathname === '/v1/crash') return crashReport(request, env, { allowed: await ipAllowed(request, env.RL_APP) });
     if (['/v1', '/v1/live', '/v1/env', '/v1/forget'].includes(url.pathname) && !await ipAllowed(request, env.RL_APP)) return slowDown();
     if (request.method === 'POST' && url.pathname === '/v1/live') return live(request, env);
     if (request.method === 'POST' && url.pathname === '/v1/env') return envReport(request, env);

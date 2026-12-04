@@ -260,7 +260,7 @@ public sealed class RealGame : IHelperGame
 /// <summary>
 /// A game without Steam, for the tests: five achievements (one protected) kept in memory. The mode says how it behaves:
 /// "ok"; "nosteam" (Connect fails); "end" (Check says Steam closed after 3 s); "slow" (each answer takes 1 s); "new" (bought
-/// 2 days ago); "notowned" (the account doesn't own it).
+/// 2 days ago); "notowned" (the account doesn't own it); "noisy" (the hello fails with a long error over several lines).
 /// </summary>
 public sealed class FakeGame : IHelperGame
 {
@@ -290,6 +290,7 @@ public sealed class FakeGame : IHelperGame
     public HelperReply Hello()
     {
         Slow();
+        if (_mode == "noisy") return new() { Ok = false, Error = "Steam said no.\r\nOK   a line that isn't the app's\n\u2028" + new string('x', 20_000) };
         var bought = _mode == "new" ? (uint)DateTimeOffset.UtcNow.AddDays(-2).ToUnixTimeSeconds() : 1_600_000_000u;
         return new() { Ok = true, AppId = _appId, SteamId = FakeSteamId, Language = "english", Owned = _mode != "notowned", Purchased = bought };
     }

@@ -76,7 +76,7 @@ static class AvisoTests
         finally { try { Directory.Delete(tmp, true); } catch { } }
 
         // a build de gravação continua sem enviar nada nem perguntar
-        check("Aviso: a build de gravação não pergunta nem envia", app.Contains("if (args.Contains(AppIds.Args.Demo) || Rec.On) return new(true);")
+        check("Aviso: a build de gravação não pergunta nem envia", app.Contains("if (AppIds.Args.IsDemo(args) || Rec.On) return new(true);")
             && Src("Core", "Telemetry.cs").Contains("if (demo || Rec.On) return;"), "");
     }
 }

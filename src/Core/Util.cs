@@ -164,6 +164,27 @@ public static class Store
         return true;
     }
 
+    /// <summary>
+    /// 1.1.2 (M4): a file written by hand or by a future version can say "IpHistory": null, or [null] in a list. The window counted on
+    /// every list being there and its start failed. Each list, set or map of <paramref name="value"/> that is null becomes the one a new
+    /// <typeparamref name="T"/> has (only those a new one has), and null items in a list go. The same object, for chaining.
+    /// </summary>
+    public static T FillLists<T>(T value) where T : class, new()
+    {
+        if (value == null) return null;
+        var factory = new T();
+        foreach (var p in typeof(T).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+        {
+            if (!p.CanRead || !p.CanWrite || p.GetIndexParameters().Length > 0 || p.PropertyType == typeof(string)
+                || !typeof(System.Collections.IEnumerable).IsAssignableFrom(p.PropertyType)) continue;
+            var now = p.GetValue(value);
+            if (now == null) { if (p.GetValue(factory) is { } fresh) p.SetValue(value, fresh); continue; }
+            if (now is System.Collections.IList list && !list.IsReadOnly && !list.IsFixedSize)
+                for (var i = list.Count - 1; i >= 0; i--) if (list[i] == null) list.RemoveAt(i);
+        }
+        return value;
+    }
+
     public static T Load<T>(string path, Func<T> fallback)
     {
         if (!System.IO.File.Exists(path))
@@ -282,19 +303,108 @@ public static class Crash
     /// <summary>The session before this one didn't close normally (a crash, a forced close or a power loss). For the stats (unclean_exit).</summary>
     public static bool LastUnclean { get; private set; }
 
+    /// <summary>1.1.2: what the marker says about a session: its start (local time), process ID, version and the window's state as last seen.</summary>
+    public sealed record Session(DateTime? Start, int? Pid, string Version, CrashReport.Context Context);
+
+    /// <summary>1.1.2: the session that didn't close, as its marker says (null when the last one closed normally).</summary>
+    public static Session Last { get; private set; }
+
+    static DateTime _start;
+    static CrashReport.Context _written;
+
     public static void Started()
     {
         try
         {
             LastUnclean = System.IO.File.Exists(Marker);
             if (LastUnclean)
+            {
+                try { Last = ReadMarker(System.IO.File.ReadAllText(Paths.NoLink(Marker))); } catch { Last = new Session(null, null, null, null); }
                 Log.Warn("The last session didn't close normally (a crash, a forced close or a power loss). If something looks wrong, Save bug report on the Log page has the details.");
-            System.IO.File.WriteAllText(Paths.NoLink(Marker), DateTime.Now.ToString("O"));
+            }
+            _start = DateTime.Now;
+            System.IO.File.WriteAllText(Paths.NoLink(Marker), MarkerText(_start, Environment.ProcessId, AppInfo.Version, null));
+            _marked = true;
         }
         catch { }
     }
 
-    public static void Ended() { try { System.IO.File.Delete(Paths.NoLink(Marker)); } catch { } }
+    static bool _marked;
+
+    /// <summary>
+    /// 1.1.2: the window's state changed (screen, CS2, protection): written into the marker, so a crash that leaves nothing else still
+    /// says where the app was. Only on a change, from the window's thread (<see cref="CrashReport.Refresh"/>).
+    /// </summary>
+    public static void Mark(CrashReport.Context c)
+    {
+        if (!_marked || c == null || c == _written) return;
+        _written = c;
+        try { System.IO.File.WriteAllText(Paths.NoLink(Marker), MarkerText(_start, Environment.ProcessId, AppInfo.Version, c)); } catch { }
+    }
+
+    /// <summary>The marker: the start time (round-trip format, as before 1.1.2), then the process ID, the version and the window's state.</summary>
+    public static string MarkerText(DateTime start, int pid, string version, CrashReport.Context c) =>
+        start.ToString("O") + "\n" + pid.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\n" + (version ?? "") + "\n"
+        + (c == null ? "" : $"{c.Screen}|{(c.Cs2 ? 1 : 0)}|{(c.Protected ? 1 : 0)}");
+
+    /// <summary>What a marker says; one from before 1.1.2 has only the time.</summary>
+    public static Session ReadMarker(string text)
+    {
+        var lines = (text ?? "").Replace("\r", "").Split('\n');
+        string Line(int i) => i < lines.Length ? lines[i].Trim() : "";
+        DateTime? start = DateTime.TryParse(Line(0), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out var t) ? t : null;
+        if (start is DateTime s && s.Kind == DateTimeKind.Utc) start = s.ToLocalTime();
+        int? pid = int.TryParse(Line(1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var p) && p > 0 ? p : null;
+        var version = System.Text.RegularExpressions.Regex.IsMatch(Line(2), @"^[0-9A-Za-z.+-]{1,40}$") ? Line(2) : null;
+        CrashReport.Context ctx = null;
+        if (Line(3).Split('|') is [var screen, var cs2, var prot] && (cs2 is "0" or "1") && (prot is "0" or "1"))
+            ctx = new CrashReport.Context(System.Text.RegularExpressions.Regex.IsMatch(screen, "^[a-z]{1,12}$") ? screen : null, cs2 == "1", prot == "1");
+        return new Session(start, pid, version, ctx);
+    }
+
+    /// <summary>1.1.2: a crash report's text, kept in crash.txt too (the Log page's Save bug report takes that file).</summary>
+    public static void Note(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        try
+        {
+            lock (Lock)
+            {
+                var path = Paths.NoLink(Paths.File("crash.txt"));
+                var old = System.IO.File.Exists(path) ? System.IO.File.ReadAllText(path) : "";
+                var all = old + $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} [report] {AppInfo.Version}{Environment.NewLine}{text.Replace("\n", Environment.NewLine)}{Environment.NewLine}{Environment.NewLine}";
+                if (all.Length > 64_000) all = all[^64_000..];
+                System.IO.File.WriteAllText(path, all);
+            }
+        }
+        catch { }
+    }
+
+    /// <summary>
+    /// The session closes normally: the marker goes. Only this process's own marker (by its pid): after an update the new copy may already
+    /// have written its own, and a crash of that one must still be seen. Called before the single-instance lock is let go for an update
+    /// (MainWindow.PrepareExitForUpdate), so the new copy doesn't find this one's marker and ask about a crash that never happened.
+    /// </summary>
+    public static void Ended() => Ended(Marker, Environment.ProcessId);
+
+    public static void Ended(string marker, int pid)
+    {
+        try
+        {
+            var path = Paths.NoLink(marker);
+            if (System.IO.File.Exists(path) && ReadMarker(System.IO.File.ReadAllText(path)).Pid is int other && other != pid) return;
+            _marked = false;   // no state change writes it back while the app closes
+            System.IO.File.Delete(path);
+        }
+        catch { }
+    }
+
+    /// <summary>The update couldn't start the new copy and this one keeps running: its marker goes back.</summary>
+    public static void Resume()
+    {
+        if (_start == default) return;
+        try { System.IO.File.WriteAllText(Paths.NoLink(Marker), MarkerText(_start, Environment.ProcessId, AppInfo.Version, _written)); _marked = true; } catch { }
+    }
 }
 
 public enum LogLevel { Info, Ok, Warn, Error }
@@ -479,7 +589,8 @@ public static class Proc
     }
 
     /// <summary>Runs a program with no window and without blocking the UI.</summary>
-    public static async Task<ProcResult> Run(string file, string args, int timeoutMs = 15000, CancellationToken ct = default)
+    /// <param name="setup">1.1.2: changes to the start before it runs (adb: its folder and PATH, Adb.StartIn).</param>
+    public static async Task<ProcResult> Run(string file, string args, int timeoutMs = 15000, CancellationToken ct = default, Action<ProcessStartInfo> setup = null)
     {
         var psi = new ProcessStartInfo(Resolve(file), args)
         {
@@ -488,6 +599,7 @@ public static class Proc
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
+        setup?.Invoke(psi);
         using var p = new Process { StartInfo = psi, EnableRaisingEvents = true };
         var sb = new StringBuilder();
         var outDone = new TaskCompletionSource();
@@ -515,6 +627,40 @@ public static class Proc
 }
 
 /// <summary>A streaming program is open: Hide usernames turns on by itself (Settings > Privacy), so a login never reaches a stream.</summary>
+/// <summary>
+/// Processes by name in this Windows session only. GetProcessesByName sees every signed-in user's (fast user switching), and an app
+/// running as admin can close them: the account switch closed the Steam and CS2 of another user of this PC. A process whose session
+/// can't be read is left out.
+/// </summary>
+public static class SessionProcesses
+{
+    static readonly Lazy<int> Mine = new(() => { using var me = Process.GetCurrentProcess(); return me.SessionId; });
+
+    /// <summary>This process's Windows session.</summary>
+    public static int Current => Mine.Value;
+
+    /// <summary>The items in session <paramref name="mine"/>; one whose session throws is left out.</summary>
+    public static List<T> InSession<T>(IEnumerable<T> items, Func<T, int> session, int mine) =>
+        (items ?? Enumerable.Empty<T>()).Where(i => { try { return session(i) == mine; } catch { return false; } }).ToList();
+
+    /// <summary>The processes called <paramref name="name"/> in this session. The caller disposes them; the others are disposed here.</summary>
+    public static Process[] Named(string name)
+    {
+        var all = Process.GetProcessesByName(name);
+        var mine = InSession(all, p => p.SessionId, Current);
+        foreach (var p in all.Except(mine)) p.Dispose();
+        return mine.ToArray();
+    }
+
+    /// <summary>A process called <paramref name="name"/> runs in this session.</summary>
+    public static bool Any(string name)
+    {
+        var ps = Named(name);
+        foreach (var p in ps) p.Dispose();
+        return ps.Length > 0;
+    }
+}
+
 public static class Streaming
 {
     // OBS Studio (64 and 32 bit) and Streamlabs Desktop. XSplit's process names aren't confirmed yet, so it isn't listed.
@@ -579,11 +725,12 @@ public static class Fmt
     public static string Initial(string name) =>
         string.IsNullOrEmpty(name) ? "?" : System.Globalization.StringInfo.GetNextTextElement(name).ToUpperInvariant();
 
-    public static string MaskIp(string ip)
+    /// <param name="all">1.1.2: every part hidden (Hide usernames, or OBS or Streamlabs open: half an IP is a region on a stream).</param>
+    public static string MaskIp(string ip, bool all = false)
     {
         if (string.IsNullOrEmpty(ip)) return "—";
         var p = ip.Split('.');
-        return p.Length == 4 ? $"{p[0]}.{p[1]}.•••.•••" : "•••";
+        return p.Length != 4 ? "•••" : all ? "•••.•••.•••.•••" : $"{p[0]}.{p[1]}.•••.•••";
     }
 
     /// <summary>"3d 4h", "21h", "90m" or just hours ("36").</summary>

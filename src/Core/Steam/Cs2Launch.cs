@@ -26,7 +26,8 @@ public sealed class Cs2Launch
     /// <summary>How long after the app closed CS2 its exit still counts as the app's.</summary>
     public static readonly TimeSpan ClosedWindow = TimeSpan.FromSeconds(60);
 
-    public static Process[] Processes() => Process.GetProcessesByName(ProcessName);
+    /// <summary>The cs2.exe processes in this Windows session (another user's CS2 is never watched or closed).</summary>
+    public static Process[] Processes() => SessionProcesses.Named(ProcessName);
 
     public static bool Running
     {

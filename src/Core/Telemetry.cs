@@ -1045,12 +1045,18 @@ public static class Telemetry
         string id;
         // With the stats off the state is still on the disk (the ID is kept): deleting works the same, it is the user's own request
         lock (Gate) { _st ??= Store.Load(File_, () => new State()); id = _st.Id; }
+        if (!IdShape.IsMatch(id ?? "")) return true;   // never turned on here: no ID, nothing kept on the server or here
+        // A report or signal still on its way with this ID would land after the delete and stay on the server under the old ID.
+        // No new one starts from here on, and the ones on their way are waited for (10 s at most; else nothing changes, try again).
+        Interlocked.Exchange(ref _forgetting, 1);
         try
         {
-            if (!IdShape.IsMatch(id ?? "")) return true;   // never turned on here: no ID, nothing kept on the server or here
+            for (var i = 0; i < ForgetWaitSteps && Volatile.Read(ref _inFlight) > 0; i++) await Task.Delay(100).ConfigureAwait(false);
+            if (Volatile.Read(ref _inFlight) > 0) { Log.Warn("Delete my stats: a report was still on its way after 10 s; nothing was deleted, try again."); return false; }
             if (!await Post(ForgetBody(id), TimeSpan.FromSeconds(8), Url + "/forget", always: true)) return false;
         }
         catch { return false; }
+        finally { Interlocked.Exchange(ref _forgetting, 0); }
         lock (Gate)
         {
             _st.Clicks ??= new(); _st.Counts ??= new(); _st.Errors ??= new(); _st.Heat ??= new(); _st.Screens ??= new(); _st.Paths ??= new();
@@ -1104,13 +1110,38 @@ public static class Telemetry
     static void Error(Exception ex, string prefix)
     {
         if (!_on || ex == null) return;
+        var (type, where) = ErrorKey(ex, prefix);
+        Summary(type, where);
+    }
+
+    /// <summary>
+    /// An error's type and place as the stats keep them: the type of the innermost exception and the first method of the app's own code
+    /// ("unknown" without one), never the message. 1.1.2: a DLL that couldn't load adds its file name, without a folder
+    /// ("unknown|wpfgfx_cor3.dll"), so the dashboard says which one.
+    /// </summary>
+    public static (string Type, string At) ErrorKey(Exception ex, string prefix = "")
+    {
+        var dll = CrashReport.DllName(ex);
         ex = ex.GetBaseException();
         var at = new StackTrace(ex).GetFrames()?.Select(f => f.GetMethod())
             .FirstOrDefault(m => m?.DeclaringType?.Namespace?.StartsWith("SRT", StringComparison.Ordinal) == true);
-        var where = at == null ? "unknown" : Regex.Replace($"{at.DeclaringType!.Name}.{at.Name}", @"[^A-Za-z0-9_.<>`|+-]", "");
-        var type = prefix + Regex.Replace(ex.GetType().Name, @"[^A-Za-z0-9_]", "");
+        var where = at == null ? "unknown" : $"{at.DeclaringType!.Name}.{at.Name}";
+        if (dll != null) where += "|" + dll;
+        return (prefix + ex.GetType().Name, where);
+    }
+
+    /// <summary>
+    /// 1.1.2: one more of an error, a crash or a stuck window, by type and place (made safe here: letters, digits and a few signs;
+    /// 48 and 120 at most). Only the summary of a crash report goes this way, never its text.
+    /// </summary>
+    public static void Summary(string type, string where)
+    {
+        if (!_on || string.IsNullOrEmpty(type)) return;
+        type = Regex.Replace(type, @"[^A-Za-z0-9_]", "");
+        where = Regex.Replace(string.IsNullOrEmpty(where) ? "unknown" : where, @"[^A-Za-z0-9_.<>`|+-]", "");
         if (type.Length > 48) type = type[..48];
         if (where.Length > 120) where = where[..120];
+        if (type.Length == 0 || where.Length == 0) return;
         lock (Gate)
         {
             if (_st == null) return;
@@ -1417,17 +1448,48 @@ public static class Telemetry
             EnvBody(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, 1240, 1, Environment.OSVersion.Version.Build, null, false), st.LastSent);
     }
 
+    /// <summary>
+    /// 1.1.2: a crash report the person chose to send (Send on the question at the start), to POST /v1/crash. It goes whether the usage
+    /// stats are on or off (the person just said yes to this one), with no install ID. False when it didn't get there.
+    /// </summary>
+    public static async Task<bool> SendCrash(string body)
+    {
+        try { return await Post(body, TimeSpan.FromSeconds(20), Url + "/crash", always: true).ConfigureAwait(false); }
+        catch (Exception ex) { Log.Warn("The crash report couldn't be sent: " + ex.Message); return false; }
+    }
+
     /// <summary>No await comes back to the window's thread, so the close can wait for it.</summary>
     static async Task<bool> Post(string body, TimeSpan timeout, string url = null, bool always = false)
     {
         url ??= Url;
         if (!_on && !always) return false;   // turned off (or handed over): nothing goes out, whichever path asked
-        if (_idUnsaved && !always && !SaveNewId()) return false;   // the new ID isn't on the disk yet (tried again each time)
+        if (always) return await PostNow(body, timeout, url).ConfigureAwait(false);   // Delete my stats and the crash report carry no stats ID to wait for
+        // Counted on its way before Delete my stats is looked at, so Forget either sees it and waits, or it sees Forget and doesn't go
+        Interlocked.Increment(ref _inFlight);
+        try
+        {
+            if (Volatile.Read(ref _forgetting) == 1) return false;   // Delete my stats is on: nothing under the old ID now
+            if (_idUnsaved && !SaveNewId()) return false;   // the new ID isn't on the disk yet (tried again each time)
+            return await PostNow(body, timeout, url).ConfigureAwait(false);
+        }
+        finally { Interlocked.Decrement(ref _inFlight); }
+    }
+
+    // B7: reports, 5-minute signals and environment reports on their way (they carry the stats ID), and Delete my stats running
+    static int _inFlight, _forgetting;
+    /// <summary>How long Delete my stats waits for those on their way, in steps of 100 ms (the tests shorten it).</summary>
+    static int ForgetWaitSteps = 100;
+
+    static async Task<bool> PostNow(string body, TimeSpan timeout, string url)
+    {
         if (TestSend != null) return await TestSend(url, body).ConfigureAwait(false);
         using var http = new HttpClient { Timeout = timeout };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.Name);
         using var resp = await http.PostAsync(url, new StringContent(body, Encoding.UTF8, "application/json")).ConfigureAwait(false);
         if (resp.IsSuccessStatusCode) { SentOk(url); return true; }
+        // B6 (1.1.2): how long the server asked to wait (Retry-After: seconds or a date), for the report's next try
+        var ra = resp.Headers.RetryAfter;
+        _serverWait = ra?.Delta ?? (ra?.Date is DateTimeOffset at ? at - DateTimeOffset.UtcNow : null);
         if (!NotYet((int)resp.StatusCode)) NotSent(url, "the server answered " + (int)resp.StatusCode);
         return false;   // kept for the next try
     }
@@ -1493,15 +1555,34 @@ public static class Telemetry
     static async Task Send()
     {
         if (!_on || !Begin()) return;
+        var ok = false;
+        _serverWait = null;
         try
         {
             var s = Build();
             // beta.13: not back on the window's thread, so BeforeRestart can wait for it there
-            if (await Post(s.Body, TimeSpan.FromSeconds(8)).ConfigureAwait(false)) Sent(s);
+            if (ok = await Post(s.Body, TimeSpan.FromSeconds(8)).ConfigureAwait(false)) Sent(s);
         }
         catch (Exception ex) { NotSent(Url, Kind(ex)); }
-        finally { End(); }
+        finally
+        {
+            // B6 (1.1.2): a report that didn't go (429, the server's budget full, the server or the network down) waits 30 minutes, or what
+            // the server asked, before the periodic report tries again. It was every 5 minutes: LastSent only moves on a report that went
+            _retryAt = ok ? DateTime.MinValue : DateTime.UtcNow + Backoff(_serverWait);
+            End();
+        }
     }
+
+    static TimeSpan? _serverWait;
+    static DateTime _retryAt = DateTime.MinValue;
+
+    /// <summary>B6: the wait before the periodic report tries again after one that didn't go: 30 minutes, or longer when the server's
+    /// Retry-After says so (at most a day).</summary>
+    public static TimeSpan Backoff(TimeSpan? retryAfter) =>
+        retryAfter is TimeSpan t && t > Every ? (t > TimeSpan.FromDays(1) ? TimeSpan.FromDays(1) : t) : Every;
+
+    /// <summary>B6: the periodic report is due and not inside the wait after a failed one.</summary>
+    public static bool PeriodicNow(bool due, DateTime nowUtc, DateTime retryAtUtc) => due && nowUtc >= retryAtUtc;
 
     /// <summary>The minutes waiting to go: those saved and the ones since the last save.</summary>
     static double PendingMinutes() => _st.Minutes + (DateTime.UtcNow - _since).TotalMinutes;
@@ -1515,7 +1596,7 @@ public static class Telemetry
         {
             if (_st == null) return;
             MarkActive(_st, DateTime.UtcNow);
-            due = Periodic(_st.LastSent, DateTime.UtcNow, PendingMinutes(), _st.Clicks.Count, _st.Counts.Count);
+            due = PeriodicNow(Periodic(_st.LastSent, DateTime.UtcNow, PendingMinutes(), _st.Clicks.Count, _st.Counts.Count), DateTime.UtcNow, _retryAt);
         }
         if (due) _ = Send();
         if (++_ticks % 12 == 0) { if (!due) Save(); _ = SendEnv(late: true); }

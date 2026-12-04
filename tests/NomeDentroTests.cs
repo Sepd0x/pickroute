@@ -33,6 +33,8 @@ static class NomeDentroTests
         await PastaAntiga(check);
         await RemoveETiraAsDuas(check);
         await PontaAPonta(check);
+        await ExtraidaEmUso(check);
+        await AdbDePastaAlheia(check);
         await CorteAMeio(check);
     }
 
@@ -361,6 +363,7 @@ static class NomeDentroTests
         Shortcuts.Make(link, t.OldExe);
         var stopped = new List<string>();
         var log = new List<string>();
+        var order = new List<string>();
 
         // A cópia da pasta antiga (o exe novo que a atualização da 1.1.1 lá pôs) arranca: passo 1, e o Program arranca o novo
         Relocate.Moved m;
@@ -369,7 +372,8 @@ static class NomeDentroTests
         // A cópia nova arranca: passo 2 não corre (os dados já lá estão), escreve a sua entrada e faz o passo 3
         var adopt = Relocate.ShouldAdopt(t.P.NewDir, t.P);
         var entry = Installer.KeepRegistered(Relocate.NewExe(t.P), "1.1.2", t.Reg, Installer.UninstallKey, t.P.NewDir);
-        var f = await Relocate.Finish(t.P, Relocate.NewExe(t.P), entry == null, t.Hooks(s, stopped.Add, log.Add));
+        var f = await Relocate.Finish(t.P, Relocate.NewExe(t.P), entry == null, t.Hooks(s, a => { order.Add("stop"); stopped.Add(a); }, log.Add,
+            d => { order.Add("check"); return Relocate.OldProgramDataUnsafe(d); }));
 
         string where;
         using (var k = t.Reg.OpenSubKey(Installer.UninstallKey)) where = k?.GetValue("InstallLocation") as string;
@@ -381,8 +385,9 @@ static class NomeDentroTests
         check("1.1.1 para esta: Start with Windows é a tarefa Pickroute para o exe novo; a antiga saiu", f.Task
             && s.Tasks.TryGetValue(Autostart.TaskName, out var x) && Shortcuts.SameFile(Autostart.CommandIn(x), Relocate.NewExe(t.P)) && !s.Tasks.ContainsKey(Autostart.LegacyTaskName));
         check("1.1.1 para esta: o atalho abre o exe novo", f.Links && Shortcuts.SameFile(Shortcuts.Target(link), Relocate.NewExe(t.P)));
-        check("1.1.1 para esta: a ProgramData antiga saiu, com o servidor do adb antigo parado primeiro",
-            f.ProgramData && !Directory.Exists(t.P.OldProgramData) && stopped.Count == 1 && stopped[0].EndsWith(@"adb\adb.exe"));
+        check("1.1.1 para esta: a ProgramData antiga saiu, vista primeiro e com o servidor do adb antigo parado antes de sair",
+            f.ProgramData && !Directory.Exists(t.P.OldProgramData) && stopped.Count == 1 && stopped[0].EndsWith(@"adb\adb.exe")
+            && order.SequenceEqual(["check", "stop"]), string.Join(",", order));
         check("1.1.1 para esta: a pasta antiga saiu", f.OldDir && !Directory.Exists(t.P.OldDir));
         var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         check("1.1.1 para esta: cada passo tem a sua linha no Log, e nenhuma com a pasta do utilizador",
@@ -392,6 +397,67 @@ static class NomeDentroTests
             && log.All(l => !t.Links.StartsWith(profile, StringComparison.OrdinalIgnoreCase) || !l.Contains(t.Links)), string.Join(" | ", log));
         var again = await Relocate.Finish(t.P, Relocate.NewExe(t.P), true, t.Hooks(s, stopped.Add, log.Add));
         check("1.1.1 para esta: o arranque seguinte já não tem nada a fazer", !again.Ran && s.Tasks.Count == 1 && stopped.Count == 1);
+    }
+
+    // Logo a seguir a uma atualização a cópia antiga ainda pode estar a fechar a partir da sua pasta extraída e carregar uma DLL
+    // tarde: a ProgramData antiga sai pasta extraída a pasta extraída, inteira ou nada, como a limpeza das versões antigas (1.1.2)
+    static async Task ExtraidaEmUso(Chk check)
+    {
+        using var t = new Tree();
+        var v1 = Path.Combine(t.P.OldProgramData, "net", "CS2IPChanger", "x1");
+        var v2 = Path.Combine(t.P.OldProgramData, "net", "CS2IPChanger", "x2");
+        Directory.CreateDirectory(v1);
+        Directory.CreateDirectory(v2);
+        foreach (var n in new[] { "D3DCompiler_47_cor3.dll", "PenImc_cor3.dll", "wpfgfx_cor3.dll" }) File.WriteAllText(Path.Combine(v1, n), "x");
+        File.WriteAllText(Path.Combine(v2, "wpfgfx_cor3.dll"), "x");
+        using (var self = File.OpenRead(t.OldExe)) Relocate.Move(self, "1.1.2", t.P, LinkOnly);
+        var log = new List<string>();
+        Relocate.Finished f;
+        // wpfgfx aberto como o carregador o abre (leitura, partilha de leitura e de apagar)
+        using (new FileStream(Path.Combine(v1, "wpfgfx_cor3.dll"), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+            f = await Relocate.Finish(t.P, Relocate.NewExe(t.P), true, t.Hooks(new Scheduler(), null, log.Add));
+        check("Pasta extraída em uso: a ProgramData antiga fica, e a pasta em uso não perde nenhuma DLL",
+            !f.ProgramData && File.Exists(Path.Combine(v1, "D3DCompiler_47_cor3.dll")) && File.Exists(Path.Combine(v1, "PenImc_cor3.dll"))
+            && log.Any(l => l.Contains("still in use by an older copy")), string.Join(" | ", log));
+        check("Pasta extraída em uso: a que estava livre já saiu", !Directory.Exists(v2));
+        var again = await Relocate.Finish(t.P, Relocate.NewExe(t.P), true, t.Hooks(new Scheduler(), null, log.Add));
+        check("Pasta extraída em uso: no arranque seguinte, já livre, a ProgramData antiga sai", again.ProgramData && !Directory.Exists(t.P.OldProgramData));
+        var relocate = Root() is string root ? File.ReadAllText(Path.Combine(root, "src", "Core", "Relocate.cs")) : "";
+        check("Pasta extraída em uso: o Relocate usa o tudo ou nada antes de apagar",
+            relocate.Contains("if (OldUnpackedInUse(p.OldProgramData))") && relocate.Contains("!SRT.Program.DeleteTreeIfFree(v)"));
+    }
+
+    // Qualquer programa sem admin pode criar a ProgramData antiga e pôr lá um adb.exe: a pasta é vista antes de tudo, e o adb
+    // antigo nunca corre (é parado pelo número do processo, nunca com kill-server)
+    static async Task AdbDePastaAlheia(Chk check)
+    {
+        using var t = new Tree();
+        var adb = Path.Combine(t.P.OldProgramData, "adb", "adb.exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(adb)!);
+        File.WriteAllText(adb, "x");
+        File.WriteAllText(Path.Combine(t.P.OldProgramData, "adb", "AdbWinApi.dll"), "x");
+        using (var self = File.OpenRead(t.OldExe)) Relocate.Move(self, "1.1.2", t.P, LinkOnly);
+        var stopped = new List<string>();
+        var log = new List<string>();
+        var f = await Relocate.Finish(t.P, Relocate.NewExe(t.P), true, t.Hooks(new Scheduler(), stopped.Add, log.Add, _ => true));
+        check("ProgramData antiga feita sem admin: o adb de lá nunca é tocado, e a pasta fica como está",
+            !f.ProgramData && stopped.Count == 0 && File.Exists(adb) && File.Exists(Path.Combine(t.P.OldProgramData, "adb", "AdbWinApi.dll"))
+            && log.Any(l => l.Contains("can be changed by programs without admin rights, so it stays")), string.Join(" | ", log));
+
+        var other = Path.Combine(t.P.NewProgramData, "adb", "adb.exe");
+        check("adb antigo: só se para como admin, com a pasta só de admins, e só o processo desse ficheiro",
+            Relocate.StopsOldAdb(true, true, adb.ToUpperInvariant(), adb)
+            && !Relocate.StopsOldAdb(true, false, adb, adb) && !Relocate.StopsOldAdb(false, true, adb, adb)
+            && !Relocate.StopsOldAdb(true, true, other, adb) && !Relocate.StopsOldAdb(true, true, null, adb));
+
+        var src = Root() is string root ? File.ReadAllText(Path.Combine(root, "src", "Core", "Relocate.cs")) : "";
+        var i = src.IndexOf("static bool RemoveOldProgramData(");
+        var body = i < 0 ? "" : src[i..src.IndexOf("\n    }", i)];
+        var stop = src.IndexOf("static void StopAdb(");
+        var stopBody = stop < 0 ? "" : src[stop..src.IndexOf("\n    }", stop)];
+        check("adb antigo: nada da pasta antiga corre (sem kill-server nem Proc.Run), e a pasta é vista antes do adb",
+            body.Length > 0 && stopBody.Length > 0 && !src.Contains("kill-server") && !stopBody.Contains("Proc.") && !stopBody.Contains("Process.Start")
+            && stopBody.Contains(".Kill()") && body.IndexOf("OldProgramDataUnsafe") >= 0 && body.IndexOf("OldProgramDataUnsafe") < body.IndexOf("StopAdb"));
     }
 
     // Um corte a meio (a luz vai abaixo) entre os passos: o arranque seguinte acaba o que ficou
@@ -492,9 +558,10 @@ static class NomeDentroTests
             k.SetValue("UninstallString", $"\"{Path.Combine(where, "CS2IPChanger.exe")}\" --uninstall");
         }
 
-        public Relocate.Hooks Hooks(Scheduler s, Action<string> stopAdb = null, Action<string> log = null) => new()
+        public Relocate.Hooks Hooks(Scheduler s, Action<string> stopAdb = null, Action<string> log = null, Func<string, bool> unsafeProgramData = null) => new()
         {
             Root = Reg, Schtasks = s.Run, MakeTask = s.Make, LinkFolders = [Links], Unsafe = LinkOnly, StopAdb = stopAdb ?? (_ => { }),
+            UnsafeProgramData = unsafeProgramData,
             Settle = TimeSpan.Zero, FileWait = TimeSpan.FromSeconds(1), Log = log ?? (_ => { }), SameUser = () => true,
         };
 

@@ -111,6 +111,12 @@ if (args is ["--ping-maximo"]) { RegioesPingMaximoTests.Run(Check); return fails
 if (args is ["--settings-atualizacoes"]) { SettingsAtualizacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--dotnet10": só os testes da passagem para o .NET 10 (Dotnet10Tests.cs)
 if (args is ["--dotnet10"]) { Dotnet10Tests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--critico-resto": só os do resto da revisão crítica (CriticoRestoTests.cs), para os correr antes e depois
+if (args is ["--critico-resto"]) { await CriticoRestoTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--guard-firewall": só os da Firewall do Guard por comportamento (GuardFirewallTests.cs)
+if (args is ["--guard-firewall"]) { await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--protecao-modo": só os do TurnProtectionOff e do SetMode (ProtecaoModoTests.cs)
+if (args is ["--protecao-modo"]) { ProtecaoModoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
 if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--privacidade": só os da privacidade (PrivacidadeTests.cs)
@@ -129,6 +135,9 @@ ContasConfigsTests.Run(Check);
 // "--miras": só os dos códigos de partilha da mira, da biblioteca e de pôr uma mira em contas (CrosshairsTests.cs)
 if (args is ["--miras"]) { CrosshairsTests.Run(Check); return fails == 0 ? 0 : 1; }
 CrosshairsTests.Run(Check);
+// "--extras": só os dos drops semanais, cópia e restauro, Discord e centro de avisos (FuncoesNovasTests.cs)
+if (args is ["--extras"]) { FuncoesNovasTests.Run(Check); return fails == 0 ? 0 : 1; }
+FuncoesNovasTests.Run(Check);
 // "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)
 if (args is ["--adb-partida"]) { AdbPartidaTests.Run(Check); return fails == 0 ? 0 : 1; }
 AdbPartidaTests.Run(Check);
@@ -141,6 +150,12 @@ await NomeDentroTests.Run(Check);
 // "--pasta-antiga": só os da pasta de instalação antiga depois da mudança (PastaAntigaTests.cs)
 if (args is ["--pasta-antiga"]) { await PastaAntigaTests.Run(Check); return fails == 0 ? 0 : 1; }
 await PastaAntigaTests.Run(Check);
+// "--crash-report": só os do relatório de crash da 1.1.2 (CrashReportTests.cs)
+if (args is ["--crash-report"]) { CrashReportTests.Run(Check); return fails == 0 ? 0 : 1; }
+CrashReportTests.Run(Check);
+// "--critico-112": só as correções da revisão crítica que entram na 1.1.2 (Critico112Tests.cs)
+if (args is ["--critico-112"]) { Critico112Tests.Run(Check); return fails == 0 ? 0 : 1; }
+Critico112Tests.Run(Check);
 
 // Durações dos cooldowns
 Check("21h", Fmt.ParseDuration("21h") == TimeSpan.FromHours(21));
@@ -866,6 +881,12 @@ BarraLateralTests.Run(Check);
 ProcuraTests.Run(Check);
 // Page settings abre só as definições da página; Regions não tem (DefinicoesDaPaginaTests.cs)
 DefinicoesDaPaginaTests.Run(Check);
+// O resto da revisão crítica para a 1.2 (CriticoRestoTests.cs)
+await CriticoRestoTests.Run(Check);
+// A Firewall do Guard por comportamento: broker que grava, Firewall em memória, placas de mentira (GuardFirewallTests.cs)
+await GuardFirewallTests.Run(Check);
+// Desligar a proteção e mudar o modo sem um clique: TurnProtectionOff e SetMode (ProtecaoModoTests.cs)
+ProtecaoModoTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

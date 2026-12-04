@@ -19,6 +19,8 @@ public sealed class CfgSet
     public Dictionary<CfgPart, string> Files { get; } = new();
     public string Get(CfgPart p) => Files.TryGetValue(p, out var t) ? t : null;
     public bool Empty => Files.Count == 0;
+    /// <summary>M2 (1.1.2): the account's files are there but couldn't be read (one in use or locked): empty, but not "no config".</summary>
+    public bool ReadFailed { get; set; }
 }
 
 /// <summary>The sync modes, as saved in settings.json (ConfigMode) and as the Tags of the Sync choices on the Configs page.</summary>
@@ -644,7 +646,7 @@ public sealed class Cs2ConfigStore
             bool first;
             lock (WarnedLinked) first = WarnedLinked.Add(steamId);   // the Configs page reads off the UI thread
             if (first) Log.Warn("Config: an account's CS2 folder goes through a link or junction, so it was not read.");
-            return set;
+            return set;   // (a copy into it is refused when it writes, with its own reason: SafeFile.SteamLinked)
         }
         // Many accounts: what an earlier read found, while no file of it changed since (see ReadStamp)
         var writes = Volatile.Read(ref _ownWrites);
@@ -676,6 +678,7 @@ public sealed class Cs2ConfigStore
             // A file in use or locked is not "no file": nothing is read rather than half a config (a copy from it would leave a part out).
             // Otherwise the page only says "No CS2 config" with no reason. Once per account until a read works again (pages read often).
             set.Files.Clear();
+            set.ReadFailed = true;
             bool first;
             lock (WarnedRead) first = WarnedRead.Add(steamId);
             if (first) Log.Warn($"Config: an account's CS2 config couldn't be read ({Why(ex)}), so it shows as having none.");
@@ -877,6 +880,9 @@ public sealed class Cs2ConfigStore
         var done = new List<string>();
         var clouded = File.Exists(Path.Combine(dir, "remotecache.vdf"));   // Steam already syncs this account's cloud files on this PC
         var current = Read(job.Target);
+        // M2 (1.1.2): a target that couldn't be read is not an empty one. Copy only the crosshair (or game) merges into what it has: with
+        // nothing read, the merge wrote the crosshair alone and the rest of its settings (sensitivity, viewmodel...) were gone
+        if (current.ReadFailed) return new CfgResult(CfgOutcome.Failed, job.Target, cats, "its CS2 config couldn't be read (a file in use or locked), so nothing was written");
         CfgResult skipped = null;   // why nothing was written, when it isn't "already the same"
         bool Put(CfgPart p, string text)
         {

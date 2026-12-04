@@ -83,7 +83,7 @@ public partial class MainWindow : Window
             while (_log.Count > 600) _log.RemoveAt(_log.Count - 1);
         });
 
-        _s = _demo ? new Settings() : Store.Load(Paths.File(AppIds.Files.Settings), () => new Settings());
+        _s = _demo ? new Settings() : Store.FillLists(Store.Load(Paths.File(AppIds.Files.Settings), () => new Settings()));   // M4: no null lists
         ApplyPartsAtStart();   // with the phone part off, nothing reaches the phone, the IP sites or ipwho.is
         // Before beta.6 there was no PhoneSeen: an IP history means a phone was already checked on this PC
         if (!_s.PhoneSeen && _s.IpHistory.Count > 0) _s.PhoneSeen = true;
@@ -119,6 +119,7 @@ public partial class MainWindow : Window
         // The page the window opens on, before it is on screen and before the stats read the screen that is open
         PickStartPage();
         TelemetryHook();
+        CrashReportHook();   // 1.1.2: after the stats are set up, so the last session's summary is counted
         // The day the notice was accepted: the dashboard's "new users" (also once for someone coming from beta.7, who sees it once;
         // not for an older notice accepted again, that's no first start)
         if (stats.FirstStart && !_demo) { Telemetry.Count("first_start"); Telemetry.FirstRunNow(); }   // 1.1.0: the clock of tr_ starts here
@@ -273,10 +274,13 @@ public partial class MainWindow : Window
         DiagTick();
         WatchCs2Console();
         WatchSteamGames();
+        WatchExtras();
         CountData();
         WatchStreaming();
         // With every part on, the same conditions as before (MainWindow.Parts.cs); with the phone off, none of the three
-        var jobs = JobsAt(_s.Parts, _changingIp, _ipRunning, (DateTime.Now - _lastIpCheck).TotalSeconds, Steam.Cs2Running, DateTime.Now.Second);
+        // A2 (1.1.2): with protection on and no phone watched on adb, every tick with CS2 open
+        var jobs = JobsAt(_s.Parts, _changingIp, _ipRunning, (DateTime.Now - _lastIpCheck).TotalSeconds, Steam.Cs2Running, DateTime.Now.Second,
+            unwatched: _protOn && !(_adb != null && _phone?.Ready == true));
         if (jobs.Quality) _ = WatchQuality();
         if (!_checkingUpdate && _s.CheckUpdates && AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)) _ = CheckForUpdates();   // the same rule as CheckForUpdates
         if (jobs.Phone) _ = RefreshPhone();

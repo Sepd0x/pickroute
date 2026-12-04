@@ -18,6 +18,8 @@ import { buildBrief, renderMd } from './brief.js';
 import { annotations } from './annotations.js';
 import { refreshTags, readChecks } from './latest.js';
 import { ideasApi } from './ideas-admin.js';
+import { listCrashes, crashesPage } from './crash.js';
+import { impact } from './impact.js';
 
 export { compareVersions };
 
@@ -120,6 +122,12 @@ export default {
         return new Response(request.method === 'HEAD' ? null : JSON.stringify(b), { headers: { 'content-type': 'application/json; charset=utf-8', ...head } });
       } catch (e) { return json({ error: String(e?.message || e) }, 500); }
     }
+    // The Impact block (impact.js): active per day, 7 and 30 days with the period before, new and returning, the peaks, versions
+    // and countries. Counts only; kept in the memo table like the summary
+    if (url.pathname === '/api/impact') {
+      try { return json(await cachedImpact(env.DB, { now: now0, dev: url.searchParams.get('dev') === '1', exclude: excludeIds(env.EXCLUDE_IDS) })); }
+      catch (e) { return json({ error: String(e?.message || e) }, 500); }
+    }
     if (url.pathname === '/api/github') {
       // The daily pictures (gh_daily): downloads and stars per day. GitHub's answer is cached in the isolate; the
       // pictures are kept in the memo table for an hour (forgotten when the cron takes a new one).
@@ -127,6 +135,20 @@ export default {
       const [gh, history] = await Promise.all([github(env, fetch, now0), cachedGithubHistory(env.DB, now0, now0).catch((e) => ({ days: [], error: String(e?.message || e) }))]);
       // v4: the markers of the time series (videos, posts, incidents; the releases come with GitHub's answer)
       return json({ ...gh, history, annotations: annotations() });
+    }
+    // 1.1.2 (crash.js): the crash reports people chose to send, newest first: a page with each whole text, and the same as JSON
+    if (url.pathname === '/crashes' || url.pathname === '/api/crashes') {
+      try {
+        const rows = await listCrashes(env.DB, { limit: 100 });
+        if (url.pathname === '/api/crashes') return json({ reports: rows });
+        return new Response(request.method === 'HEAD' ? null : crashesPage(rows, now0), {
+          headers: {
+            'content-type': 'text/html; charset=utf-8',
+            'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            ...SAFE,
+          },
+        });
+      } catch (e) { return json({ error: String(e?.message || e) }, 500); }
     }
     // Only the packed files: a name like __proto__ or toString is not one of them (Object.hasOwn)
     const file = (name) => (Object.hasOwn(ASSETS, name) ? ASSETS[name] : null);
@@ -280,6 +302,11 @@ export function cachedSummary(db, opt, clock = opt.now) {
     return r;
   };
   return memo(db, { key, now: clock, maxAge: opt.until ? 6 * 3600_000 : SUMMARY_MAX_AGE, maxStale: SUMMARY_MAX_STALE, stamp, compute });
+}
+/** impact() through the memo: one read of the kept pings, worked out again every SUMMARY_MAX_AGE (or a new UTC day). */
+export function cachedImpact(db, { now, dev = false, exclude = [] }) {
+  const key = ['impact', ymd(now), dev ? 1 : 0, exclude.length ? fnv(exclude.join(',')) : ''].join('|');
+  return memo(db, { key, now, maxAge: SUMMARY_MAX_AGE, compute: () => impact(db, { now, dev, exclude }) });
 }
 /** livePeaks() through the memo: the cron adds a sample every 10 minutes, the pages ask every minute. */
 export function cachedPeaks(clock) {

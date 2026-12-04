@@ -318,27 +318,27 @@
   "files": [
    {
     "file": "site/img/poster-1280.webp",
-    "sha256": "38e88f8795f23fec21d12f142dd75d225b2eef3cc314eeaf30e81c7d3acfaef6"
+    "sha256": "aad4a09f227967584b12484f4fc3ffe2753b85566e44350cd35ba333a5914a4d"
    },
    {
     "file": "site/img/poster-1366.webp",
-    "sha256": "0b819b0fcdfee536beda4b53d5b3edac7b46f455cf493f4bbe9a6364b0d51ee4"
+    "sha256": "217bde7294c90bf8f29f20aad1dded7c9121da4ae1a4e318e15eb180c0d260e2"
    },
    {
     "file": "site/img/poster-1440.webp",
-    "sha256": "61063ad74667cd23477a320139d928d12aac0583ef9c98512d7d7235f781a281"
+    "sha256": "e5d8da43dd9931a4ad0c889dac69440e0f26c1347e65f47daa5ff32bc29828fe"
    },
    {
     "file": "site/img/poster-1536.webp",
-    "sha256": "c9f7fb046f0f782e41dd4bcc72b1e8e2dad52a09a051cea28d71ae3f31896839"
+    "sha256": "a9f8ee6094666031530c0d73e77402b8e4aa1f86f1bfccf851ae2f9fbd58ffa8"
    },
    {
     "file": "site/img/poster-1920.webp",
-    "sha256": "f6e917041993ede838ca908217679cdbc2ef3d8880203f35e82f92ed8308f3f3"
+    "sha256": "bcd79f2ae139d6d4632a5a5b971731a5364c55ea227dcc887a157bd52a56a051"
    },
    {
     "file": "site/img/poster-390.webp",
-    "sha256": "e9e5b13bc4a24f5d25075d640eecfd3bf7e426e17a189165d65d304139006bc6"
+    "sha256": "b25b10e0e118084aa16316ff3e8a58a01694a07fa9fa0af135e41d1edc15d655"
    },
    {
     "file": "site/img/world-tower.webp",

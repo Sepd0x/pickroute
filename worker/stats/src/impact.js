@@ -1,0 +1,102 @@
+// The dashboard's "Impact" block (/api/impact): how many people use the app, said the usual ways (active per day, per 7 days and
+// per 30 days, each against the period before), new against returning, the highest number at the same time today and ever, the
+// versions in use and the countries of the people who use it. Only counts leave here: never an install ID, never a list of them.
+// UTC days, like the brief (day_basis utc). Read from the kept days only (keptFrom), the developer's PCs left out (who).
+
+import { who } from './api.js';
+import { keptFrom } from './retain.js';
+
+const ymd = (t) => new Date(t).toISOString().slice(0, 10);
+const addD = (d, n) => ymd(Date.parse(d + 'T00:00:00Z') + n * 864e5);
+const noTable = (e) => /no such table/i.test(String(e && e.message));
+// The daily series the page draws: the last SERIES_DAYS complete days and today
+export const SERIES_DAYS = 60;
+
+/**
+ * Everything the block needs, worked out from one read of pings (one row per install and day), one of the first starts and one of
+ * the live samples. now = the time it is for; clock = the real time (which days are still kept).
+ */
+export async function impact(db, { now, dev = false, exclude = [], clock = now }) {
+  const W = who(dev, exclude);
+  const today = ymd(now), kept = keptFrom(clock);
+  const all = async (sql, args) => { try { return (await db.prepare(sql).bind(...args).all()).results ?? []; } catch (e) { if (noTable(e)) return []; throw e; } };
+  const [days, firsts, acc, clk, peak] = await Promise.all([
+    // One row per install-day: the newest report of the day gives its version and country (SQLite: the bare columns come from MAX's row)
+    all(`SELECT day, id, MAX(ts) AS ts, app, country, MIN(COALESCE(SUM(minutes), 0), 1440) AS m FROM pings WHERE ${W.sql} AND day >= ? AND day <= ? GROUP BY day, id`, [...W.args, kept, today]),
+    all(`SELECT day, id FROM counts WHERE ${W.sql} AND name = 'first_start' AND n > 0 AND day >= ? AND day <= ? GROUP BY day, id`, [...W.args, kept, today]),
+    // What makes an install-day real, as the summary has it (api.js): an account, a click or a minute
+    all(`SELECT DISTINCT day, id FROM counts WHERE ${W.sql} AND name = 'accounts' AND n >= 1 AND day >= ? AND day <= ?`, [...W.args, kept, today]),
+    all(`SELECT DISTINCT day, id FROM clicks WHERE ${W.sql} AND day >= ? AND day <= ?`, [...W.args, kept, today]),
+    all('SELECT hour, n, game, prot FROM live_hourly WHERE dev = ? ORDER BY n DESC, hour DESC LIMIT 1', [dev ? 1 : 0]),
+  ]);
+  const k = (r) => `${r.day}|${r.id}`;
+  const other = new Set([...acc.map(k), ...clk.map(k)]);
+  const rows = days.filter((r) => r.m >= 1 || other.has(k(r)));
+  return impactFrom({ rows, firsts, peak: peak[0] || null, today, kept });
+}
+
+/** The same from rows already read (the tests give them straight). Pure. */
+export function impactFrom({ rows, firsts, peak = null, today, kept }) {
+  const byDay = new Map();   // day -> Set of ids
+  for (const r of rows) { if (!byDay.has(r.day)) byDay.set(r.day, new Set()); byDay.get(r.day).add(r.id); }
+  const firstDay = new Map();   // id -> the day of its first start (the earliest one kept)
+  for (const f of firsts) if (!firstDay.has(f.id) || f.day < firstDay.get(f.id)) firstDay.set(f.id, f.day);
+  const dataFrom = [...byDay.keys()].sort()[0] || null;
+  // Distinct installs from day a to day b (both in)
+  const distinct = (a, b) => { const s = new Set(); for (const [d, ids] of byDay) if (d >= a && d <= b) for (const id of ids) s.add(id); return s; };
+  const yesterday = addD(today, -1);
+  // A window and the one before it, both complete days; covered = how many of the days before had data kept (a period before
+  // the first report is not "0 people", it is not measured)
+  const period = (len) => {
+    const b = yesterday, a = addD(b, -(len - 1)), pb = addD(a, -1), pa = addD(pb, -(len - 1));
+    const cur = distinct(a, b), prev = distinct(pa, pb);
+    const from = dataFrom && dataFrom > kept ? dataFrom : kept;
+    const covered = Math.max(0, Math.min(len, daysBetween(from > pa ? from : pa, pb) + 1));
+    let fresh = 0;
+    for (const id of cur) { const f = firstDay.get(id); if (f && f >= a && f <= b) fresh++; }
+    return { from: a, to: b, n: cur.size, prev: prev.size, prevFrom: pa, prevTo: pb, prevCovered: covered, prevComplete: covered === len, new: fresh, returning: cur.size - fresh };
+  };
+  // Active per day, as the average of the 7 complete days (one day is too few to compare), and yesterday on its own
+  const avg = (a, b) => { let s = 0, k = 0; for (let d = a; d <= b; d = addD(d, 1)) { s += byDay.get(d)?.size || 0; k++; } return k ? s / k : 0; };
+  const w7 = period(7), w30 = period(30);
+  const dau = { yesterday: byDay.get(yesterday)?.size || 0, avg7: round1(avg(w7.from, w7.to)), prevAvg7: round1(avg(w7.prevFrom, w7.prevTo)), prevComplete: w7.prevComplete, today: byDay.get(today)?.size || 0 };
+
+  // The series: per day, active, new (first start that day), returning, and the distinct installs of the 7 and 30 days to it
+  const series = { days: [], active: [], new: [], returning: [], wau: [], mau: [] };
+  const start = addD(today, -SERIES_DAYS);
+  for (let d = start; d <= today; d = addD(d, 1)) {
+    const ids = byDay.get(d) || new Set();
+    let fresh = 0;
+    for (const id of ids) if (firstDay.get(id) === d) fresh++;
+    const measured = !dataFrom || d >= dataFrom;
+    series.days.push(d);
+    series.active.push(measured ? ids.size : null);
+    series.new.push(measured ? fresh : null);
+    series.returning.push(measured ? ids.size - fresh : null);
+    // A rolling window that reaches before the first report is only partly measured: null, so it never reads as growth
+    series.wau.push(dataFrom && addD(d, -6) >= dataFrom ? distinct(addD(d, -6), d).size : null);
+    series.mau.push(dataFrom && addD(d, -29) >= dataFrom ? distinct(addD(d, -29), d).size : null);
+  }
+  // The highest active day kept (complete days only)
+  let best = null;
+  for (const [d, ids] of byDay) if (d < today && (!best || ids.size > best.n || (ids.size === best.n && d > best.day))) best = { day: d, n: ids.size };
+
+  // Versions in use and countries: each install once, by its newest report of the last 7 days (versions) and 30 days (countries)
+  const newest = (a) => { const m = new Map(); for (const r of rows) if (r.day >= a && r.day <= today && (!m.has(r.id) || r.ts > m.get(r.id).ts)) m.set(r.id, r); return [...m.values()]; };
+  const tally = (list, key) => { const m = new Map(); for (const r of list) { const k = key(r) || '?'; m.set(k, (m.get(k) || 0) + 1); } return [...m].map(([name, n]) => ({ name, n })).sort((x, y) => y.n - x.n || String(x.name).localeCompare(String(y.name))); };
+  const v7 = newest(addD(today, -6)), c30 = newest(addD(today, -29));
+  return {
+    today, yesterday, dataFrom,
+    dau, wau: w7, mau: w30,
+    stickiness: w30.n ? { value: round3(dau.avg7 / w30.n), avg7: dau.avg7, mau: w30.n } : null,
+    bestDay: best,
+    peakEver: peak && peak.n > 0 ? { n: peak.n, inGame: peak.game, protectedN: peak.prot, at: new Date(peak.hour * 3600_000).toISOString() } : null,
+    versions: { from: addD(today, -6), to: today, of: v7.length, list: tally(v7, (r) => r.app) },
+    countries: { from: addD(today, -29), to: today, of: c30.length, list: tally(c30, (r) => r.country) },
+    series,
+  };
+}
+
+const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
+const round1 = (x) => Math.round(x * 10) / 10;
+const round3 = (x) => Math.round(x * 1000) / 1000;

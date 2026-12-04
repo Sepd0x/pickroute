@@ -1,0 +1,19 @@
+{
+  "id": "example.weekly-drop",
+  "name": "Weekly drop",
+  "version": "0.1.0",
+  "api": 1,
+  "author": "Pickroute",
+  "description": "Counts down to the weekly drop reset and remembers which weeks you claimed.",
+  "kind": "Isolated",
+  "entry": "WeeklyDrop.exe",
+  "permissions": ["notify"],
+  "pages": [{ "title": "Weekly drop", "icon": "", "category": "CS2" }],
+  "triggers": [
+    { "id": "reset", "title": "The weekly drop reset" },
+    { "id": "unclaimed", "title": "A few hours left and this week isn't claimed" }
+  ],
+  "actions": [
+    { "id": "mark-claimed", "title": "Mark this week as claimed" }
+  ]
+}

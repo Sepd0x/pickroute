@@ -304,29 +304,8 @@ public partial class MainWindow
 
     void SaveSettings() { if (!_demo) Store.Save(Paths.File(AppIds.Files.Settings), _s); }
 
-    async void Restore_Click(object sender, RoutedEventArgs e)
-    {
-        if (!_protOn || _turningOff || !await Ask(Loc.T("Turn off protection?"), TurnOffAsk(!_demo && Steam.Cs2Running), Loc.T("Turn off protection"), danger: true)) return;
-        _protOn = false;
-        if (_demo) { DemoProtection(false); return; }
-        // Everything of protection goes and is read back (the Regions rule stays: regions don't depend on protection); then the
-        // sync goes on with protection off, so the phone and accounts keep being watched (the tick no longer stops). Turn on waits
-        // until this is done (_turningOff), so the toast below never says "off" over protection you just turned on again.
-        _turningOff = true;
-        string left;
-        try
-        {
-            left = await _guard.RestoreAll(_servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: true);
-            await SyncNow(force: true);
-        }
-        finally { _turningOff = false; }
-        // RestoreAll took the banned-IP block off with the rest; with protection off the home IP decides it again
-        _bannedIpSig = "?";
-        ApplyBannedIpBlock();
-        ShowRegionsStatus();
-        if (left == null) Toast(Loc.T("Protection is off and checked. Turn on protection (Connection or the tray icon) brings it back."), true);
-        else Toast(Loc.F("Couldn't remove: {0}. Restart the PC to clear the routes, or run the app with --restore.", left), Tone.Error);
-    }
+    // Connection's Turn off protection and the tray's (TrayCommand "off"): always with the question (TurnProtectionOff)
+    async void Restore_Click(object sender, RoutedEventArgs e) => await TurnProtectionOff(ask: true);
 
     static string TurnOffText => Loc.T("Turns off the kill switch, the routes and the CS2 lock. Until you click Turn on protection (in Connection, or the tray icon), servers see your home IP. " +
         "Your servers stay saved, and the regions you turned off stay off (Regions > Allow all lifts them).");
