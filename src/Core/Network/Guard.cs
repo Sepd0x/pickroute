@@ -517,6 +517,9 @@ public sealed class Guard
             }
             ReadBack();
             var repaired = !killOk || !echoOk || cs2Ok == false || dnsOk == false || ipv6Ok == false;
+            // M1 (1.1.2): Windows signing out while this sync read the rules back (seconds with many rules): RemoveRulesNow took them off
+            // without the gate, and nothing may be written after it (the whole PC's DNS and IPv6 rules would outlive the restart)
+            if (_released) return new GuardReport { Error = Loc.T("The app is closing.") };
             if (force || sig != _fwSignature || repaired)
             {
                 // Each rule on its own: one failing must not leave the others on an old allowed IP.
@@ -526,7 +529,7 @@ public sealed class Guard
                 Try(() => Firewall.Apply(EchoRule(candidate?.LocalIp)));
                 if (cs2 != null) Try(() => Firewall.Apply(Cs2Rule(cs2, allow)));
                 else Firewall.Remove(Firewall.Cs2RuleName);
-                if (full != null) foreach (var r in full) Try(() => Firewall.Apply(r));
+                if (full != null) foreach (var r in full) { if (_released) break; Try(() => Firewall.Apply(r)); }   // M1: not after a release
                 else foreach (var n in FullModeRuleNames) Firewall.Remove(n);
                 _fwSignature = sig;
                 // Without admin rights every sync (5 s) fails the same way: one line until it changes, and no "blocked" that isn't true.
@@ -758,6 +761,13 @@ public sealed class Guard
             var got = await _gate.WaitAsync(limit / 2);
             try { foreach (var n in names) Firewall.Remove(n); }
             finally { if (got) _gate.Release(); }
+            // M1 (1.1.2): a sync held the gate, and may have written a rule back between its check and ours: once it ends (within the
+            // time left), they go again
+            if (!got && await _gate.WaitAsync(limit / 3))
+            {
+                try { foreach (var n in names) Firewall.Remove(n); }
+                finally { _gate.Release(); }
+            }
         });
         try { return work.Wait(limit); } catch { return false; }
     }

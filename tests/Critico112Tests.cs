@@ -34,6 +34,22 @@ static class Critico112Tests
         M4(check);
         A1(check);
         A2(check);
+        M1(check);
+    }
+
+    // M1: o Windows a encerrar a meio de uma sync: o RemoveRulesNow tirava as regras sem o _gate, e a sync (que já tinha passado a
+    // verificação do _released à entrada) voltava a escrever as do PC inteiro (DNS e IPv6), que ficavam depois de reiniciar.
+    // A Firewall do Guard não tem ponto de injeção (fica para a 1.2, com o serviço): confirma-se no código.
+    static void M1(CheckFn check)
+    {
+        var g = Src("Core/Network/Guard.cs");
+        var write = g.IndexOf("if (force || sig != _fwSignature || repaired)", StringComparison.Ordinal);
+        var stop = g.LastIndexOf("if (_released) return new GuardReport", write, StringComparison.Ordinal);
+        check("M1: a sync volta a ver o _released depois de ler as regras e antes de as escrever", stop > 0 && write > stop && g.LastIndexOf("ReadBack();", write, StringComparison.Ordinal) < stop);
+        check("M1: e antes de cada regra do PC inteiro", g.Contains("foreach (var r in full) { if (_released) break; Try(() => Firewall.Apply(r)); }"));
+        var now = Body(g, "public bool RemoveRulesNow(");
+        check("M1: sem o _gate, tira as regras outra vez quando a sync acaba (dentro do limite)", now.Contains("if (!got && await _gate.WaitAsync(limit / 3))")
+            && now.IndexOf("_released = true;", StringComparison.Ordinal) < now.IndexOf("Task.Run", StringComparison.Ordinal));
     }
 
     // A2: Android sem depuração USB (ou iPhone), proteção ligada, CS2 aberto: se o telemóvel se ligar sozinho ao Wi-Fi de casa, só a
