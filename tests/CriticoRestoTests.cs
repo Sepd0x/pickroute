@@ -4,7 +4,8 @@ using System.IO;
 using SRT.Core;
 
 // 1.2: o resto da revisão crítica de 4 dez. que ficou fora da 1.1.2, cada correção com o seu teste: M6 (a troca de conta só fecha o
-// Steam e o CS2 desta sessão do Windows), B3 (o owned.json depois de um acerto do relógio) e B7 (Delete my stats espera pelos envios).
+// Steam e o CS2 desta sessão do Windows), B3 (o owned.json depois de um acerto do relógio), B7 (Delete my stats espera pelos envios)
+// e B12 (os ficheiros trocados mantêm o proprietário e as permissões).
 static class CriticoRestoTests
 {
     public delegate void CheckFn(string name, bool ok, string detail = "");
@@ -16,6 +17,7 @@ static class CriticoRestoTests
         M6(check);
         B3(check);
         await B7(check);
+        B12(check);
     }
 
     // B3: o owned.json guardava a hora do arranque calculada pelo relógio (UtcNow - TickCount64). Um acerto do relógio de mais de 2 min
@@ -116,6 +118,49 @@ static class CriticoRestoTests
             Telemetry.Start(false, () => (null, null, new()), false, Path.Combine(tmp, "reset.json"));
             try { Directory.Delete(tmp, true); } catch { }
         }
+    }
+
+    // B12: SafeFile.Write escreve um ficheiro novo e troca-o pelo antigo. Feito como admin, ficava com o proprietário Administradores e sem as
+    // permissões próprias do antigo: onde o Steam não dá escrita a Users, o CS2 deixava de gravar a config.
+    static void B12(CheckFn check)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "srt-acl-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var file = Path.Combine(dir, "config.cfg");
+            File.WriteAllText(file, "old");
+            var fi = new FileInfo(file);
+            var users = new System.Security.Principal.SecurityIdentifier("S-1-5-32-545");   // BUILTIN\Users
+            var acl = fi.GetAccessControl();
+            acl.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(users, System.Security.AccessControl.FileSystemRights.Modify, System.Security.AccessControl.AccessControlType.Allow));
+            fi.SetAccessControl(acl);
+            var ownerBefore = fi.GetAccessControl().GetOwner(typeof(System.Security.Principal.SecurityIdentifier));
+
+            SafeFile.Write(file, System.Text.Encoding.UTF8.GetBytes("new"));
+            var after = new FileInfo(file).GetAccessControl();
+            var explicitRules = after.GetAccessRules(true, false, typeof(System.Security.Principal.SecurityIdentifier)).Cast<System.Security.AccessControl.FileSystemAccessRule>().ToList();
+            check("B12: o ficheiro trocado tem o conteúdo novo", File.ReadAllText(file) == "new");
+            check("B12: e mantém as permissões próprias do antigo", explicitRules.Any(r => r.IdentityReference.Equals(users) && (r.FileSystemRights & System.Security.AccessControl.FileSystemRights.Modify) == System.Security.AccessControl.FileSystemRights.Modify),
+                string.Join(";", explicitRules.Select(r => r.IdentityReference + ":" + r.FileSystemRights)));
+            check("B12: e o mesmo proprietário",Equals(after.GetOwner(typeof(System.Security.Principal.SecurityIdentifier)), ownerBefore));
+
+            // Herança cortada no antigo fica cortada no novo
+            acl = new FileInfo(file).GetAccessControl();
+            acl.SetAccessRuleProtection(true, true);
+            new FileInfo(file).SetAccessControl(acl);
+            SafeFile.Write(file, System.Text.Encoding.UTF8.GetBytes("again"));
+            check("B12: a herança cortada no antigo fica cortada", new FileInfo(file).GetAccessControl().AreAccessRulesProtected && File.ReadAllText(file) == "again");
+
+            // Um ficheiro novo fica como o Windows o faz (herda da pasta)
+            var fresh = Path.Combine(dir, "fresh.cfg");
+            SafeFile.Write(fresh, new byte[] { 1 });
+            var freshAcl = new FileInfo(fresh).GetAccessControl();
+            check("B12: um ficheiro novo herda da pasta, como antes", !freshAcl.AreAccessRulesProtected
+                && freshAcl.GetAccessRules(true, false, typeof(System.Security.Principal.SecurityIdentifier)).Count == 0);
+            check("B12: nenhum .srt-tmp fica para trás", !Directory.EnumerateFiles(dir, "*.srt-tmp").Any());
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
     }
 
     // M6: GetProcessesByName vê os processos de todas as sessões do Windows (troca rápida de utilizador), e a app como admin consegue
