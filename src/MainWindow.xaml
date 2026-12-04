@@ -6293,6 +6293,15 @@
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
+                                        <!-- The project's news notices (Core/RemoteConfig.cs), next to the update check they come with; its security
+                                             notices show either way. Here and not in App, which already has its 7 things -->
+                                        <CheckBox x:Name="ProjectNewsBox" Style="{StaticResource Switch}" Click="ProjectNews_Click"
+                                                  ToolTip="News from the project in a band at the top of the window: one a week at most, never while CS2 is open, and Got it puts each away for good. Security notices can't be turned off.">
+                                            <StackPanel>
+                                                <TextBlock Text="Project news"/>
+                                                <TextBlock Text="One a week at most, never while CS2 is open. Security notices always show." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
                                         <Border Style="{StaticResource SetRow}">
                                             <StackPanel Orientation="Horizontal">
                                                 <Button Click="OpenData_Click" Margin="0,0,8,0" Content="Open data folder" ToolTip="Opens the SRT_Dados folder, next to the .exe"/>

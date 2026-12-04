@@ -215,6 +215,36 @@ static class ConfigRemotaTests
             check("Config: com a verificação de atualizações desligada não pede nada", nada == null && desligada.Seen.Count == 0, "");
         }
         finally { RemoteConfig.Received -= Took; }
+        // ---------------------------------------------------------------- Com a contagem desligada: o mesmo bloco, do GitHub, uma vez por dia
+        check("Config: o ficheiro do GitHub é o do repositório, em main", RemoteConfig.GithubUrl == "https://raw.githubusercontent.com/Sepd0x/pickroute/main/config/pickroute-config.sig", RemoteConfig.GithubUrl);
+        check("Config: GitHub só com a verificação ligada e a contagem desligada (com a contagem, vem na resposta do Worker)",
+            RemoteConfig.GithubDue(true, false, null, now) && RemoteConfig.GithubDue(true, null, null, now)
+            && !RemoteConfig.GithubDue(true, true, null, now) && !RemoteConfig.GithubDue(false, false, null, now) && !RemoteConfig.GithubDue(false, true, null, now), "");
+        check("Config: GitHub no máximo uma vez por dia (e um relógio posto para trás não o prende)",
+            !RemoteConfig.GithubDue(true, false, now.AddHours(-23), now) && RemoteConfig.GithubDue(true, false, now.AddHours(-24), now) && RemoteConfig.GithubDue(true, false, now.AddDays(2), now), "");
+        var gh = new FakeWorker { Answer = () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(header + "\n", Encoding.ASCII, "text/plain") } };
+        var lido = await RemoteConfig.FromGithub(RemoteConfig.GithubUrl, gh);
+        var greq = gh.Seen.Single();
+        check("Config: do GitHub só se pede o ficheiro (GET, só o User-Agent, sem corpo nem nada da cópia)",
+            greq.Method == HttpMethod.Get && greq.RequestUri.AbsoluteUri == RemoteConfig.GithubUrl && greq.Headers.Select(h => h.Key).SequenceEqual(new[] { "User-Agent" })
+            && greq.Content == null && greq.Headers.UserAgent.ToString() == AppIds.UserAgent, greq.RequestUri.ToString());
+        check("Config: o bloco do GitHub passa pelas mesmas regras (assinatura e número)", lido == header
+            && new ProjectConfig(null, pub).Offer(lido, v, now).Outcome == ProjectConfig.Outcome.Taken, lido?.Length.ToString());
+        var g404 = new FakeWorker { Answer = () => new HttpResponseMessage(HttpStatusCode.NotFound) };
+        check("Config: sem ficheiro publicado (404) não há configuração e não é erro", await RemoteConfig.FromGithub(RemoteConfig.GithubUrl, g404) == null, "");
+        var gBig = new FakeWorker { Answer = () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(new string('A', RemoteConfig.MaxHeader + 100)) } };
+        var grande2 = false;
+        try { await RemoteConfig.FromGithub(RemoteConfig.GithubUrl, gBig); } catch (InvalidDataException) { grande2 = true; }
+        check("Config: um ficheiro grande demais do GitHub é recusado", grande2, "");
+        var g500 = new FakeWorker { Answer = () => new HttpResponseMessage(HttpStatusCode.InternalServerError) };
+        var falhou = false;
+        try { await RemoteConfig.FromGithub(RemoteConfig.GithubUrl, g500); } catch (HttpRequestException) { falhou = true; }
+        check("Config: outra resposta do GitHub é falha (tenta outra vez mais tarde), não configuração", falhou, "");
+        var winSrc = Read("src", "Views", "MainWindow.ProjectConfig.cs");
+        check("Config: a janela só lê o GitHub quando GithubDue diz (verificação ligada, contagem desligada, uma vez por dia)",
+            winSrc.Contains("RemoteConfig.GithubDue(_s.CheckUpdates, _s.CountUpdateCheck, _s.LastProjectConfigFetch, DateTime.Now)")
+            && winSrc.Split('\n').Count(l => l.Contains("FromGithub(")) == 1, "");
+
         check("Config: o Updater só lê o cabeçalho da resposta (uma linha)", Read("src", "Core", "Updater.cs").Split('\n').Count(l => l.Contains("RemoteConfig.")) == 1, "");
 
         // ---------------------------------------------------------------- Avisos (secção 3.2)
@@ -258,6 +288,13 @@ static class ConfigRemotaTests
         check("Config: a faixa está descrita no DESIGN", Read("docs", "DESIGN.md").Contains("The project's notice band"), "");
         var models = Read("src", "Models.Extras.cs");
         check("Config: Project news ligado por omissão", new Settings().ProjectNews && models.Contains("public bool ProjectNews { get; set; } = true;"), "");
+        var xaml = Read("src", "MainWindow.xaml");
+        var iCheck = xaml.IndexOf("x:Name=\"CheckUpdatesBox\"", StringComparison.Ordinal);
+        var iNews = xaml.IndexOf("x:Name=\"ProjectNewsBox\"", StringComparison.Ordinal);
+        check("Config: o interruptor Project news está em Settings > Maintenance, logo a seguir a Check now (a App já tem as suas 7 coisas)", iNews > iCheck && iCheck > 0
+            && xaml[iCheck..iNews].Contains("x:Name=\"TestVersionsBox\"") && xaml[iCheck..iNews].Contains("x:Name=\"CheckNowBtn\"") && xaml.Contains("Click=\"ProjectNews_Click\"")
+            && Read("src", "Views", "MainWindow.Settings.cs").Contains("ProjectNewsBox.IsChecked = _s.ProjectNews;"), "");
+        check("Config: as notícias com a cor Info, as de segurança com Warn", win.Contains("FindResource(security ? \"Warn\" : \"Info\")"), "");
         check("Config: a configuração lê-se antes da pergunta do relatório de crash", Read("src", "MainWindow.xaml.cs").IndexOf("StartProjectConfig();") is int i1 && i1 > 0
             && i1 < Read("src", "MainWindow.xaml.cs").IndexOf("CrashReportHook();"), "");
         foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })

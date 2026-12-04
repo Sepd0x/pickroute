@@ -3112,5 +3112,9 @@
  "The phone was connected and dropped off USB. A call, or the phone changing its USB mode, can do this. Try in this order:\n1. Unplug the cable and plug it back in.\n2. On the phone, tap the USB notification and pick USB tethering.\n3. In Developer options, turn USB debugging off and on again.\n4. Still nothing? Restart the phone.": "Telefon bağlıydı ve USB'den düştü. Bir arama ya da telefonun USB modunu değiştirmesi buna yol açabilir. Bu sırayla deneyin:\n1. Kabloyu çıkarıp yeniden takın.\n2. Telefonda USB bildirimine dokunun ve USB tethering'i seçin.\n3. Geliştirici seçeneklerinde USB hata ayıklamayı kapatıp yeniden açın.\n4. Hâlâ bir şey yok mu? Telefonu yeniden başlatın.",
  "Turned off by the project: {0}. It comes back with an update.": "Proje tarafından kapatıldı: {0}. Bir güncellemeyle geri gelir.",
  "Security notice": "Güvenlik bildirimi",
- "Project notice": "Proje bildirimi"
+ "Project notice": "Proje bildirimi",
+ "Project news": "Proje haberleri",
+ "One a week at most, never while CS2 is open. Security notices always show.": "Haftada en fazla bir kez, CS2 açıkken asla. Güvenlik bildirimleri her zaman görünür.",
+ "News from the project in a band at the top of the window: one a week at most, never while CS2 is open, and Got it puts each away for good. Security notices can't be turned off.": "Proje haberleri pencerenin üstünde bir şeritte: haftada en fazla bir kez, CS2 açıkken asla, ve Got it her birini kalıcı olarak kaldırır. Güvenlik bildirimleri kapatılamaz.",
+ "The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer).": "Proje yapılandırması, günde bir kez, yalnızca güncelleme kontrolü açık ve sayımı kapalıyken (sayım açıkken sunucumuzun yanıtıyla gelir)."
 }

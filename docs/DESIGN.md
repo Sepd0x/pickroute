@@ -241,7 +241,7 @@ there.
   on the border and a square OK read as a Windows group box).
 - The project's notice band (`MainWindow.ProjectConfig.cs`, only while the project config has a notice to show; otherwise the
   window is as without it): a row of its own under the top bar, over the page, never covering it. `Surface`, a 1 px `Line`
-  under it, 16 px in and 10 px over and under: a 3 px strip on the left (`Warn` for a security notice, `Accent` for news), 12 px
+  under it, 16 px in and 10 px over and under: a 3 px strip on the left (`Warn` for a security notice, `Info` for news), 12 px
   after it the text in `Text`, wrapping, and on the right Update (`RowPrimary`, only when the notice asks for it and a newer
   version is known) and Got it (`RowBtn`). One notice at a time. Never a dialog or a Windows notification.
 - The status bar, 28 px, `Side` with a 1 px `Line` above it, 24 px in: the phone as Connection > Phone shows it (its mark,
@@ -580,7 +580,7 @@ programs) and the buttons are not named here.
 | Privacy | `OptStreamer`, `AutoStreamerBox`, `StatsBox`, `StatsPreviewText`, `ContactsText` |
 | Pages | `PartPhoneBox`, `PartAccountsBox`, `PartConfigsBox`, `PartProfilesBox`, `PartSteamGamesBox`, `SideModeBox` |
 | App | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox`, `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox` |
-| Maintenance | `CheckNowBtn` |
+| Maintenance | `CheckNowBtn`, `ProjectNewsBox` |
 | Remove Pickroute | |
 
 To move or add an option: change it here and in `MainWindow.xaml` in the same step, and the texts that point to it
