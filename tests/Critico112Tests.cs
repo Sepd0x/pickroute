@@ -35,6 +35,36 @@ static class Critico112Tests
         A1(check);
         A2(check);
         M1(check);
+        M2(check);
+    }
+
+    // M2: copiar só a mira para uma conta com o convars preso: o Read do destino vinha vazio, a junção escrevia só a mira e o resto das
+    // definições do destino (sensibilidade, viewmodel...) desaparecia, com "Copied".
+    static void M2(CheckFn check)
+    {
+        const string A = "76561198000000041", B = "76561198000000042";
+        const string ConvRel = @"local\cfg\cs2_user_convars_0_slot0.vcfg";
+        var src = Cs2Config.Crlf("\"config\"\n{\n\t\"convars\"\n\t{\n\t\t\"cl_crosshairsize\"\t\t\"2\"\n\t\t\"sensitivity\"\t\t\"1\"\n\t}\n}\n");
+        var dst = Cs2Config.Crlf("\"config\"\n{\n\t\"convars\"\n\t{\n\t\t\"cl_crosshairsize\"\t\t\"5\"\n\t\t\"sensitivity\"\t\t\"3.5\"\n\t\t\"viewmodel_fov\"\t\t\"68\"\n\t}\n}\n");
+        var tmp = Tmp("cfg");
+        var ud = Path.Combine(tmp, "Steam", "userdata");
+        string P(string id) => Path.Combine(ud, Cs2Config.Id32(id), "730", ConvRel);
+        try
+        {
+            foreach (var (id, t) in new[] { (A, src), (B, dst) }) { Directory.CreateDirectory(Path.GetDirectoryName(P(id))!); File.WriteAllText(P(id), t); }
+            var store = new Cs2ConfigStore(ud, Path.Combine(tmp, "configs")) { Cs2Running = () => false };
+            var before = File.ReadAllBytes(P(B));
+            CfgResult r;
+            using (new FileStream(P(B), FileMode.Open, FileAccess.Read, FileShare.None))
+                r = store.Push(new CfgJob { SourceId = A, Target = B, Categories = new() { "crosshair" }, Reason = CfgTrigger.Copy }, "m2");
+            check("M2: com o destino preso a cópia falha e diz porquê", r.Outcome == CfgOutcome.Failed && r.Detail?.Contains("couldn't be read") == true, $"{r.Outcome} {r.Detail}");
+            check("M2: e o ficheiro do destino fica igual, byte a byte", File.ReadAllBytes(P(B)).SequenceEqual(before));
+            var ok = store.Push(new CfgJob { SourceId = A, Target = B, Categories = new() { "crosshair" }, Reason = CfgTrigger.Copy }, "m2b");
+            var after = File.ReadAllText(P(B));
+            check("M2: solto, copia só a mira e guarda o resto do destino", ok.Outcome == CfgOutcome.Copied && after.Contains("\"sensitivity\"\t\t\"3.5\"") && after.Contains("viewmodel_fov")
+                && after.Contains("\"cl_crosshairsize\"\t\t\"2\""), $"{ok.Outcome} {ok.Detail}");
+        }
+        finally { try { Directory.Delete(tmp, true); } catch { } }
     }
 
     // M1: o Windows a encerrar a meio de uma sync: o RemoveRulesNow tirava as regras sem o _gate, e a sync (que já tinha passado a
