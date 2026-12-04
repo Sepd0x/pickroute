@@ -494,11 +494,40 @@ public static class Program
         {
             if (!Adb.Elevated || !Directory.Exists(SafeBase) || !Adb.AdminOnly(SafeBase)) return;
             var stale = StaleUnpacked(SafeBase, CurrentUnpacked());
-            var removed = stale.Count(DeleteTree);
+            // 1.1.2: all or nothing per folder, so a copy of that version still open never loses a DLL it loads late (PenImc, D3DCompiler)
+            var removed = stale.Count(DeleteTreeIfFree);
             if (removed > 0) Log.Info($"Removed {Fmt.CountEn(removed, "unpacked folder")} of older versions from {SafeBase}.");
             if (removed < stale.Count) Log.Info($"{stale.Count - removed} older unpacked folder(s) in {SafeBase} are still in use; they go on a later start.");
         }
         catch (Exception ex) { Log.Warn("Cleaning up older unpacked versions: " + ex.Message); }
+    }
+
+    /// <summary>
+    /// 1.1.2: a folder deleted whole or not at all. Every file in it (and below, never through a link) is opened first so that nobody else
+    /// can read it; if any is in use (a DLL loaded by a copy of that version still open: one closing after an update, an Install or
+    /// --restore window), nothing is deleted. DeleteTree went file by file in name order, so D3DCompiler_47_cor3.dll and PenImc_cor3.dll
+    /// went before it stopped at the first DLL in use, and that copy failed with DllNotFoundException when it loaded them later.
+    /// </summary>
+    public static bool DeleteTreeIfFree(string dir)
+    {
+        var held = new List<FileStream>();
+        try
+        {
+            if (IsLink(dir)) { Directory.Delete(dir); return true; }
+            var files = new List<string>();
+            void Walk(string d)
+            {
+                files.AddRange(Directory.GetFiles(d));
+                foreach (var sub in Directory.GetDirectories(d)) if (!IsLink(sub)) Walk(sub);
+            }
+            Walk(dir);
+            // Read access and only delete shared: fails if anyone has it open (a loaded DLL), and nobody can open it while it is held
+            foreach (var f in files) held.Add(new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.Delete));
+            foreach (var f in files) { File.SetAttributes(f, FileAttributes.Normal); File.Delete(f); }
+        }
+        catch { return false; }
+        finally { foreach (var h in held) h.Dispose(); }
+        return DeleteTree(dir);   // only empty folders (and links) are left
     }
 
     /// <summary>Deletes a folder's files and folders without ever going through a link (a link inside is removed, not what it points to).</summary>

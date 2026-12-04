@@ -52,6 +52,12 @@ public static class Adb
         // The app runs as admin: only an adb.exe signed by Google is ever started, and only from a copy in a folder only admins can change.
         foreach (var c in candidates.Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase))
         {
+            // A1: an adb.exe without its two DLLs next to it is never used (the next place may have the whole set)
+            if (Elevated && MissingFile(Path.GetDirectoryName(c)!) is string gone)
+            {
+                if (Skipped.Add(c)) Log.Warn($"Ignored {c}: {gone} isn't next to it.");
+                continue;
+            }
             if (IsGoogleSigned(c))
             {
                 try { return Secure(c); }
@@ -76,6 +82,9 @@ public static class Adb
     {
         if (!Elevated) return adb;
         var from = Path.GetDirectoryName(adb)!;
+        // A1 (1.1.2): all three or none. An adb.exe alone (planted, or a copy someone moved) started as admin would look for its DLLs
+        // in System32 and then in the PATH it inherited, which has folders the user can write to
+        if (MissingFile(from) is string gone) throw new InvalidDataException(gone + " missing next to " + adb);
         var root = AppIds.ProgramDataDir;
         var dir = Path.Combine(root, "adb");
         SafeDir(root);
@@ -84,7 +93,7 @@ public static class Adb
         {
             var src = Path.Combine(from, name);
             var dst = Path.Combine(dir, name);
-            if (!File.Exists(src)) continue;
+            if (!File.Exists(src)) throw new InvalidDataException(name + " missing next to " + adb);
             if (File.Exists(dst) && Same(src, dst)) continue;
             var tmp = dst + ".new";
             // The source folder is yours to change: read as itself, never through a link (a file only admins can read must not be
@@ -97,9 +106,23 @@ public static class Adb
         if (!AdminOnly(root) || !AdminOnly(dir)) throw new UnauthorizedAccessException(dir + " can be changed by programs without admin rights");
         var bad = AdbFiles.Select(n => Path.Combine(dir, n)).Where(f => File.Exists(f) && !IsGoogleSigned(f)).ToList();
         foreach (var f in bad) { try { File.Delete(f); } catch { } }   // not left behind where everyone can read it
-        if (bad.Count > 0 || !File.Exists(Path.Combine(dir, "adb.exe")))
-            throw new InvalidDataException(bad.Count > 0 ? "not signed by Google: " + string.Join(", ", bad.Select(Path.GetFileName)) : "adb.exe missing");
+        var missing = MissingFile(dir);
+        if (bad.Count > 0 || missing != null)
+            throw new InvalidDataException(bad.Count > 0 ? "not signed by Google: " + string.Join(", ", bad.Select(Path.GetFileName)) : missing + " missing");
         return Path.Combine(dir, "adb.exe");
+    }
+
+    /// <summary>A1 (1.1.2): the first of adb.exe and its two DLLs missing in <paramref name="folder"/>, or null when all three are there.</summary>
+    public static string MissingFile(string folder) => AdbFiles.FirstOrDefault(n => !File.Exists(Path.Combine(folder, n)));
+
+    /// <summary>
+    /// A1 (1.1.2): how adb.exe is started. The app's DLL search lock doesn't pass to its children, so adb runs from its own folder (its
+    /// two DLLs are there) with PATH holding only System32: no folder of the user's from the inherited PATH can hand it a DLL.
+    /// </summary>
+    public static void StartIn(System.Diagnostics.ProcessStartInfo psi, string adb)
+    {
+        psi.WorkingDirectory = Path.GetDirectoryName(Path.GetFullPath(adb))!;
+        psi.Environment["PATH"] = Environment.SystemDirectory;
     }
 
     internal static bool Elevated
@@ -422,7 +445,7 @@ public static class Adb
         if (Elevated && !AdminOnly(Path.GetDirectoryName(adb)!))
             return new ProcResult(-1, "The ADB folder can be changed by programs without admin rights, so adb didn't run. Restart the app.");
         _used = adb;
-        var r = await Proc.Run(adb, args, timeout);
+        var r = await Proc.Run(adb, args, timeout, setup: psi => StartIn(psi, adb));
         return r with { Output = MaskSerial(r.Output, args) };
     }
 
@@ -530,18 +553,32 @@ public static class Adb
         return r.Code == 0 ? ParseAddresses(r.Output) : new();
     }
 
-    public static async Task<PhoneInfo> Status(string adb)
+    /// <summary>
+    /// B10 (1.1.2): the phone among "adb devices"' lines: a device ready ("device") first, then one in any other state (unauthorized,
+    /// offline), never an emulator (Android Studio's "emulator-5554" can't share a connection with the PC; with one listed first, the app
+    /// read its Wi-Fi and sent Change IP's commands to it). Null when there is none. The serial must be letters, digits and . : - _ only.
+    /// </summary>
+    public static (string Serial, string State)? PickDevice(string output)
+    {
+        var found = (output ?? "").Split('\n').Select(l => l.Trim())
+            .Where(l => l.Contains('\t') && !l.StartsWith("List of", StringComparison.Ordinal))
+            .Select(l => l.Split('\t')).Where(p => p.Length >= 2)
+            .Select(p => (Serial: p[0].Trim(), State: p[1].Trim()))
+            .Where(d => System.Text.RegularExpressions.Regex.IsMatch(d.Serial, @"^[\w.:-]+$") && !d.Serial.StartsWith("emulator-", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        return found.Count == 0 ? null : found.FirstOrDefault(d => d.State == "device") is { Serial: not null } ready ? ready : found[0];
+    }
+
+    /// <param name="before">B11 (1.1.2): the last read. When "adb devices" times out (an adb server that hangs), nothing is known: the
+    /// last read stays instead of "no phone", which lifted the block that the phone's Wi-Fi being on had put in place.</param>
+    public static async Task<PhoneInfo> Status(string adb, PhoneInfo before = null)
     {
         var r = await Run(adb, "devices", 15000);
         if (r.Code == -1) return null;
-        var line = r.Output.Split('\n').Select(l => l.Trim())
-            .FirstOrDefault(l => l.Contains('\t') && !l.StartsWith("List of", StringComparison.Ordinal));
-        if (line == null) return new PhoneInfo(null, "none", null, null, null, null);
-        var parts = line.Split('\t');
-        var serial = parts[0];
-        // The serial comes from the device and goes into command lines: letters, digits and . : - _ only.
-        if (!System.Text.RegularExpressions.Regex.IsMatch(serial, @"^[\w.:-]+$")) return new PhoneInfo(null, "none", null, null, null, null);
-        var state = parts[1].Trim();
+        if (r.Code == -2 && before != null) return before;
+        var pick = PickDevice(r.Output);
+        if (pick == null) return new PhoneInfo(null, "none", null, null, null, null);
+        var (serial, state) = pick.Value;
         if (state != "device") return new PhoneInfo(serial, state, null, null, null, null);
 
         // One shell for everything (every 10 s; in a match the 2 s check reads only the Wi-Fi, WifiOnly): model, carrier, network, brand, Android version, battery | Wi-Fi on,
@@ -569,7 +606,7 @@ public static class Adb
     /// otherwise or when the light one got no answer. Full says which one it was.
     /// </summary>
     public static async Task<(PhoneInfo Info, bool Full)> Read(string adb, PhoneInfo before, bool wifiOnly) =>
-        wifiOnly && await WifiOnly(adb, before) is { } light ? (light, false) : (await Status(adb), true);
+        wifiOnly && await WifiOnly(adb, before) is { } light ? (light, false) : (await Status(adb, before), true);
 
     /// <summary>
     /// The status shell's answer. With no "---" it isn't the answer (an adb error, a timeout: the cable came out between "adb devices"

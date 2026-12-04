@@ -446,6 +446,18 @@ public static class Relocate
         {
             try { (h.StopAdb ?? StopAdb)(adb); } catch { }
         }
+        if (Paths.IsLink(p.OldProgramData) || (Adb.Elevated && !Adb.AdminOnly(p.OldProgramData)))
+        {
+            log($"{p.OldProgramData} can be changed by programs without admin rights, so it stays.");
+            return false;
+        }
+        // 1.1.2: right after an update the older copy may still be closing from its unpacked folder and load a DLL late (PenImc,
+        // D3DCompiler): each unpacked folder goes whole or not at all, and with one in use the rest waits for a later start
+        if (OldUnpackedInUse(p.OldProgramData))
+        {
+            log($"{p.OldProgramData} is still in use by an older copy; it goes on a later start.");
+            return false;
+        }
         var left = new Uninstall.Leftovers();
         if (!Uninstall.RemoveTree(p.OldProgramData, left))
         {
@@ -459,6 +471,24 @@ public static class Relocate
         }
         log($"Removed {p.OldProgramData}.");
         return true;
+    }
+
+    /// <summary>
+    /// The older ProgramData's unpacked folders (net\&lt;app&gt;\&lt;id&gt;), each deleted whole or not at all with
+    /// <see cref="SRT.Program.DeleteTreeIfFree"/>. True when any is still in use: nothing of that one was deleted. Links are left to
+    /// <see cref="Uninstall.RemoveTree"/>, which removes only the link.
+    /// </summary>
+    public static bool OldUnpackedInUse(string oldProgramData)
+    {
+        var net = Path.Combine(oldProgramData, "net");
+        if (!Directory.Exists(net) || Paths.IsLink(net)) return false;
+        var busy = false;
+        foreach (var app in Directory.GetDirectories(net))
+        {
+            if (Paths.IsLink(app)) continue;
+            foreach (var v in Directory.GetDirectories(app)) if (!Paths.IsLink(v) && !SRT.Program.DeleteTreeIfFree(v)) busy = true;
+        }
+        return busy;
     }
 
     /// <summary>The adb server started from the older folder holds it: asked to stop, only when an adb runs from there. kill-server

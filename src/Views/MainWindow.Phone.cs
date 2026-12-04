@@ -737,7 +737,7 @@ public partial class MainWindow
     async Task<PhoneSetupState> ReadSetupState()
     {
         _adb ??= Adb.Find();
-        var info = _adb == null ? null : Adb.SteadyWifi(await Adb.Status(_adb), _phone, ref _wifiOnReads);
+        var info = _adb == null ? null : Adb.SteadyWifi(await Adb.Status(_adb, _phone), _phone, ref _wifiOnReads);
         if (info != null) _phone = info;
         var usb = info?.Ready == true ? PhoneUsbState.None : await Task.Run(PhoneUsb.Scan);
         // The phone's own addresses first: an adapter Windows names in a way the app doesn't know is still found by its gateway

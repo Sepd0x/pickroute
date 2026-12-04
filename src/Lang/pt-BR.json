@@ -2642,5 +2642,13 @@
  "Pickroute's server is busy. Try again in a minute.": "O servidor do Pickroute está ocupado. Tente daqui a um minuto.",
  "Couldn't reach Pickroute's server. Check the connection and try again.": "Não deu para falar com o servidor do Pickroute. Verifique a conexão e tente de novo.",
  "Pickroute's server didn't take it. Try again later.": "O servidor do Pickroute não aceitou. Tente mais tarde.",
- "Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button.": "Ideias de funções: a lista quando você abre Log > Ideias de funções, e uma ideia ou um voto só quando você aperta o botão."
+ "Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button.": "Ideias de funções: a lista quando você abre Log > Ideias de funções, e uma ideia ou um voto só quando você aperta o botão.",
+ "Pickroute closed by itself last time": "O Pickroute fechou sozinho da última vez",
+ "Send the report? It helps fix what went wrong. Below is everything it contains: your Windows user, accounts, Steam names and IPs are taken out. Nothing is sent unless you press Send.": "Enviar o relatório? Ele ajuda a corrigir o que deu errado. Abaixo está tudo o que ele contém: seu usuário do Windows, contas, nomes Steam e IPs foram retirados. Nada é enviado se você não clicar em Enviar.",
+ "Send": "Enviar",
+ "Report sent. Thank you.": "Relatório enviado. Obrigado.",
+ "Couldn't send the report. It stays on this PC: Log > Save bug report includes it.": "Não foi possível enviar o relatório. Ele fica neste PC: Registro > Salvar relatório de bug o inclui.",
+ "Pickroute couldn't open": "O Pickroute não conseguiu abrir",
+ "Its window couldn't be made: {0}": "Não foi possível criar a janela dele: {0}",
+ "The details are in crash.txt, in the SRT_Dados folder next to the app. The next start offers to send them.": "Os detalhes estão no crash.txt, na pasta SRT_Dados ao lado do app. O próximo início oferece enviá-los."
 }
