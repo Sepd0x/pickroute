@@ -4148,6 +4148,481 @@
                         </Grid>
                     </Grid>
 
+                    <!-- ======================================== Page: Achievements (MainWindow.Achievements.cs) -->
+                    <!-- Achievements: one game's achievements with the date each was unlocked. The line under the title is the game (its
+                         picker, as Configs' Sync line), the Steam account, how many are unlocked and the changes waiting; Discard and Apply N
+                         changes on the right only with changes. The first time, a grey line says they are used at your own risk. The bar:
+                         the search, All / Unlocked / Locked in a capsule with their counts, … (Unlock all, Refresh, History, Lock all… in red
+                         under a line). A tick only marks: the row says Unlocks on Apply or Locks on Apply. One the game's servers set has a
+                         lock and no tick. Lock all asks on the page (AskDanger). Empty: pick a game and the recent ones; an error: ErrorBlock -->
+                    <Grid x:Name="PageAchievements" Grid.Row="1" Visibility="Collapsed" local:Look.Round="True">
+                        <Grid.Resources>
+                            <!-- The page's colours that the theme has no brush for: a locked picture's flag, the red button's text and hover,
+                                 the dim under History -->
+                            <SolidColorBrush x:Key="AchFlagOff" Color="#5D5F64"/>
+                            <SolidColorBrush x:Key="AchOnBad" Color="#1D0807"/>
+                            <SolidColorBrush x:Key="AchBadHover" Color="#F27D7A"/>
+                            <SolidColorBrush x:Key="AchDimBrush" Color="#80000000"/>
+                            <Style x:Key="AchColHead" TargetType="TextBlock">
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                            </Style>
+                            <!-- A row: 52 px, 8 px in, LineSoft under it; under the pointer Lift, rounded 8, no line -->
+                            <Style x:Key="AchRowBox" TargetType="Border">
+                                <Setter Property="Height" Value="52"/>
+                                <Setter Property="Padding" Value="8,0"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource LineSoft}"/>
+                                <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource Lift}"/>
+                                        <Setter Property="BorderBrush" Value="Transparent"/>
+                                        <Setter Property="CornerRadius" Value="8"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                            <!-- The picture's box: 32 px rounded 4; unlocked Surface3 with the flag in Text, locked Field with a Line round it
+                                 and the flag dimmed -->
+                            <Style x:Key="AchIconBox" TargetType="Border">
+                                <Setter Property="Width" Value="32"/>
+                                <Setter Property="Height" Value="32"/>
+                                <Setter Property="CornerRadius" Value="4"/>
+                                <Setter Property="HorizontalAlignment" Value="Left"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Background" Value="{StaticResource Field}"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+                                <Setter Property="BorderThickness" Value="1"/>
+                                <Setter Property="TextElement.Foreground" Value="{StaticResource AchFlagOff}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Lit}" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource Surface3}"/>
+                                        <Setter Property="BorderThickness" Value="0"/>
+                                        <Setter Property="TextElement.Foreground" Value="{StaticResource Text}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                            <!-- The Unlocked column: the date in mono Info, Locked in Faint, the change waiting in Accent or Warn -->
+                            <Style x:Key="AchState" TargetType="TextBlock">
+                                <Setter Property="FontSize" Value="12.5"/>
+                                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Show}" Value="Date">
+                                        <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+                                        <Setter Property="Foreground" Value="{StaticResource Info}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Show}" Value="Unlocks">
+                                        <Setter Property="FontSize" Value="12"/>
+                                        <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Show}" Value="Locks">
+                                        <Setter Property="FontSize" Value="12"/>
+                                        <Setter Property="Foreground" Value="{StaticResource Warn}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                            <!-- A filter in the capsule: 22 px rounded 12, 12 px Muted; the one picked Surface3, SemiBold Text; its count in
+                                 11 px mono Faint 6 px after it (Muted when picked) -->
+                            <Style x:Key="AchFilterBtn" TargetType="RadioButton">
+                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Setter Property="GroupName" Value="achf"/>
+                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="RadioButton">
+                                            <Border x:Name="b" Background="Transparent" Padding="11,0" CornerRadius="12">
+                                                <ContentPresenter VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                                </Trigger>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter TargetName="b" Property="Background" Value="{StaticResource Surface3}"/>
+                                                    <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                            <Style x:Key="AchFilterCount" TargetType="TextBlock">
+                                <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+                                <Setter Property="FontSize" Value="11"/>
+                                <Setter Property="FontWeight" Value="Normal"/>
+                                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                <Setter Property="Margin" Value="6,0,0,0"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                            <!-- The game on the line under the title: its name SemiBold Text and a small chevron; Field under the pointer -->
+                            <Style x:Key="AchGamePick" TargetType="Button">
+                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Setter Property="Margin" Value="-4,-1,0,-1"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="b" Padding="4,1" Background="Transparent" CornerRadius="4">
+                                                <ContentPresenter VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="b" Property="Background" Value="{StaticResource Field}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                            <!-- Lock N: PrimaryFill in red, its text dark -->
+                            <Style x:Key="AchDangerFill" TargetType="Button" BasedOn="{StaticResource PrimaryFill}">
+                                <Setter Property="Foreground" Value="{StaticResource AchOnBad}"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="b" Background="{StaticResource Bad}" CornerRadius="14" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="b" Property="Background" Value="{StaticResource AchBadHover}"/>
+                                                </Trigger>
+                                                <Trigger Property="IsEnabled" Value="False">
+                                                    <Setter TargetName="b" Property="Opacity" Value="0.45"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                            <!-- Close (×) of History: a 28 px square rounded 6 -->
+                            <Style x:Key="AchSq" TargetType="Button">
+                                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Setter Property="Width" Value="28"/>
+                                <Setter Property="Height" Value="28"/>
+                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="b" Background="Transparent" CornerRadius="6">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="b" Property="Background" Value="{StaticResource InfoSoft}"/>
+                                                    <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </Grid.Resources>
+                        <ScrollViewer x:Name="AchScroll" Padding="24,16,24,18" VerticalScrollBarVisibility="Auto">
+                            <StackPanel TextElement.FontSize="13">
+                                <!-- The title, Page settings, and Discard and Apply N changes on the right (only with changes waiting) -->
+                                <Grid MinHeight="32">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Achievements" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
+                                        <Button Style="{StaticResource PageSettingsLink}" Tag="achievements" Content="Page settings" Click="PageSettingsLink_Click"
+                                                ToolTip="The Steam settings, and which pages show"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="AchChangesBox" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                                        <Button Style="{StaticResource LinkBtn}" Content="Discard" Foreground="{StaticResource Text}" Margin="0,0,4,0" Click="AchDiscard_Click"
+                                                ToolTip="Puts every tick back as Steam has it"/>
+                                        <Button x:Name="AchApplyBtn" Style="{StaticResource PrimaryFill}" Content="Apply" Margin="0" Click="AchApply_Click"
+                                                ToolTip="Sends the changes to Steam. History can undo them."/>
+                                    </StackPanel>
+                                </Grid>
+                                <!-- "Portal 2 ⌄ · Steam: atlas · 31 of 51 unlocked · 1 set by the game's servers · 3 changes: 2 to unlock, 1 to lock"
+                                     (MainWindow.Achievements.cs fills it; the changes in Text); the game's name opens the picker -->
+                                <DockPanel Margin="0,4,0,0">
+                                    <Button x:Name="AchGameBtn" DockPanel.Dock="Left" Style="{StaticResource AchGamePick}" Click="AchGame_Click" Visibility="Collapsed"
+                                            ToolTip="Pick another game" AutomationProperties.Name="Pick a game">
+                                        <StackPanel Orientation="Horizontal" TextElement.FontSize="12.5">
+                                            <TextBlock x:Name="AchGameName" FontWeight="SemiBold" Foreground="{StaticResource Text}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="&#xE70D;" FontFamily="{StaticResource Icons}" FontSize="9" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="5,2,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <TextBlock x:Name="AchSummary" FontSize="12.5" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+
+                                <!-- The first time only: a grey line, and Got it (Settings.SteamGamesNoticeSeen, one for Idle and Achievements) -->
+                                <DockPanel x:Name="AchNotice" Margin="0,12,0,0" Visibility="Collapsed" HorizontalAlignment="Left">
+                                    <TextBlock DockPanel.Dock="Left" Text="&#xE946;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center" Margin="0,1,8,0"/>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Content="Got it" FontSize="12" Foreground="{StaticResource Text}" Height="22" MinHeight="22"
+                                            Padding="6,0" Margin="2,-3,0,-3" Click="AchGotIt_Click"/>
+                                    <TextBlock Text="You use these at your own risk; Pickroute isn't responsible." FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center"
+                                               TextWrapping="Wrap"/>
+                                </DockPanel>
+
+                                <!-- The error (ErrorBlock): what went wrong, what it means, Try again, Open Steam and Copy details -->
+                                <Border x:Name="AchErrorBox" Style="{StaticResource ErrorBlock}" Visibility="Collapsed">
+                                    <DockPanel>
+                                        <Grid DockPanel.Dock="Left" Width="16" Margin="0,0,10,0">
+                                            <local:StatusMark Brush="{StaticResource Bad}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,5,0,0"/>
+                                        </Grid>
+                                        <StackPanel>
+                                            <TextBlock x:Name="AchErrorTitle" Style="{StaticResource ErrorTitle}"/>
+                                            <TextBlock x:Name="AchErrorText" Style="{StaticResource ErrorText}"/>
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Content="Copy details" Foreground="{StaticResource Muted}" Click="AchCopyDetails_Click"
+                                                        ToolTip="The game, the app's version and the error, to paste in a bug report"/>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button Style="{StaticResource PrimaryFill}" Content="Try again" Margin="0" Click="AchTryAgain_Click"/>
+                                                    <Button Style="{StaticResource LinkBtn}" Content="Open Steam" Foreground="{StaticResource Text}" Margin="4,0,0,0" Click="AchOpenSteam_Click"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+
+                                <!-- The bar: the search (200 px), All / Unlocked / Locked with their counts, and … -->
+                                <WrapPanel x:Name="AchBar" Orientation="Horizontal" Margin="0,18,0,0" Visibility="Collapsed">
+                                    <Grid Width="200" Margin="0,0,8,0">
+                                        <TextBox x:Name="AchSearch" Style="{StaticResource FieldBox}" Padding="26,0,8,0" Tag="Search achievements" TextChanged="AchSearch_Changed"
+                                                 ToolTip="Its name or its line"/>
+                                        <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" Margin="10,0,0,0"
+                                                   HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                    </Grid>
+                                    <Border Height="28" Padding="2" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="14" Margin="0,0,8,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="AchFAll" Style="{StaticResource AchFilterBtn}" IsChecked="True" Checked="AchFilter_Changed">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="All"/>
+                                                    <TextBlock x:Name="AchCountAll" Style="{StaticResource AchFilterCount}"/>
+                                                </StackPanel>
+                                            </RadioButton>
+                                            <RadioButton x:Name="AchFUnlocked" Style="{StaticResource AchFilterBtn}" Checked="AchFilter_Changed">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="Unlocked"/>
+                                                    <TextBlock x:Name="AchCountUnlocked" Style="{StaticResource AchFilterCount}"/>
+                                                </StackPanel>
+                                            </RadioButton>
+                                            <RadioButton x:Name="AchFLocked" Style="{StaticResource AchFilterBtn}" Checked="AchFilter_Changed">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="Locked"/>
+                                                    <TextBlock x:Name="AchCountLocked" Style="{StaticResource AchFilterCount}"/>
+                                                </StackPanel>
+                                            </RadioButton>
+                                        </StackPanel>
+                                    </Border>
+                                    <Button x:Name="AchMoreBtn" Style="{StaticResource Pill}" Width="28" Padding="0" Click="AchMore_Click" ToolTip="More" AutomationProperties.Name="More">
+                                        <Button.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem x:Name="AchUnlockAllItem" Header="Unlock all" Tag="&#xE73A;" Click="AchUnlockAll_Click"/>
+                                                <MenuItem x:Name="AchRefreshItem" Header="Refresh" Tag="&#xE72C;" Click="AchRefresh_Click"/>
+                                                <MenuItem Header="History" Tag="&#xE81C;" Click="AchHistory_Click"/>
+                                                <Separator/>
+                                                <MenuItem x:Name="AchLockAllItem" Header="Lock all…" Tag="&#xE72E;" Foreground="{StaticResource Bad}" Click="AchLockAll_Click"/>
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                        <TextBlock Text="&#xE712;" FontFamily="{StaticResource Icons}" FontSize="13"/>
+                                    </Button>
+                                </WrapPanel>
+
+                                <!-- Lock all, asked on the page (AskDanger): what it does, what Undo does, Lock N in red and Cancel -->
+                                <Border x:Name="AchAsk" Style="{StaticResource AskDanger}" Margin="0,12,0,0" Visibility="Collapsed">
+                                    <DockPanel>
+                                        <local:StatusMark DockPanel.Dock="Left" Brush="{StaticResource Bad}" Margin="0,0,10,0"/>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center">
+                                            <Button x:Name="AchAskBtn" Style="{StaticResource AchDangerFill}" Content="Lock" Margin="0" Height="26" MinHeight="26" Click="AchLockNow_Click"/>
+                                            <Button x:Name="AchAskCancel" Style="{StaticResource LinkBtn}" Content="Cancel" Foreground="{StaticResource Text}" Margin="4,0,0,0" Height="26" MinHeight="26"
+                                                    Click="AchAskCancel_Click"/>
+                                        </StackPanel>
+                                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
+                                            <Run x:Name="AchAskLead" Foreground="{StaticResource Text}"/>
+                                            <Run x:Name="AchAskTail" Foreground="{StaticResource Muted}"/>
+                                        </TextBlock>
+                                    </DockPanel>
+                                </Border>
+
+                                <!-- The columns: picture 44 | name and its line | Unlocked 190 | tick 40 -->
+                                <Border x:Name="AchHead" Height="26" Margin="0,14,0,0" Padding="8,0" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Visibility="Collapsed">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="44"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="190"/>
+                                            <ColumnDefinition Width="40"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="1" Text="Achievement" Style="{StaticResource AchColHead}"/>
+                                        <TextBlock Grid.Column="2" Text="Unlocked" Style="{StaticResource AchColHead}"/>
+                                    </Grid>
+                                </Border>
+                                <ItemsControl x:Name="AchList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource AchRowBox}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="44"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="190"/>
+                                                        <ColumnDefinition Width="40"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Style="{StaticResource AchIconBox}">
+                                                        <Grid>
+                                                            <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                            <Image Source="{Binding Icon}" Width="32" Height="32" Stretch="UniformToFill"/>
+                                                        </Grid>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Desc}" Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                    <DockPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                        <TextBlock DockPanel.Dock="Left" Text="&#xE72E;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}"
+                                                                   VerticalAlignment="Center" Margin="0,0,6,0">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Protected}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                        <TextBlock Text="{Binding StateText}" Style="{StaticResource AchState}"/>
+                                                    </DockPanel>
+                                                    <CheckBox Grid.Column="3" IsChecked="{Binding Target}" Click="AchTick_Click" HorizontalAlignment="Left"
+                                                              VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}">
+                                                        <CheckBox.ToolTip>
+                                                            <ToolTip Content="Unlocked after Apply"/>
+                                                        </CheckBox.ToolTip>
+                                                        <CheckBox.Style>
+                                                            <Style TargetType="CheckBox" BasedOn="{StaticResource Check}">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Protected}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </CheckBox.Style>
+                                                    </CheckBox>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="AchNoMatch" Text="No achievement matches the search." FontSize="12" Foreground="{StaticResource Faint}" Margin="8,14,0,0" Visibility="Collapsed"/>
+                                <TextBlock x:Name="AchLoadingText" Text="Asking Steam for the game's achievements…" FontSize="12" Foreground="{StaticResource Faint}" Margin="8,14,0,0" Visibility="Collapsed"/>
+
+                                <!-- Empty: no game picked. Pick a game, and the games played last (Steam's own list) -->
+                                <StackPanel x:Name="AchEmpty" Style="{StaticResource EmptyCentre}" Width="520">
+                                    <TextBlock Text="Pick a game to see its achievements." Style="{StaticResource EmptyTitle}"/>
+                                    <TextBlock Text="Each one with the date it was unlocked. Unlock or lock them, then undo from History." Style="{StaticResource EmptyText}"/>
+                                    <Button Style="{StaticResource PrimaryFill}" Content="Pick a game" HorizontalAlignment="Center" Margin="0" Click="AchGame_Click"/>
+                                    <Border x:Name="AchRecentRow" Style="{StaticResource EmptyOpts}">
+                                        <Border Style="{StaticResource EmptyOpt}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="150"/>
+                                                    <ColumnDefinition Width="14"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="Recent" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
+                                                <ItemsControl x:Name="AchRecentList" Grid.Column="2">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Button Style="{StaticResource LinkBtn}" Foreground="{StaticResource Text}" FontSize="13" Height="20" MinHeight="20" Padding="4,0"
+                                                                    Margin="0,0,4,0" Click="AchRecent_Click">
+                                                                <TextBlock Text="{Binding Name}"/>
+                                                            </Button>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Grid>
+                                        </Border>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- History: the page dimmed under it, a click there closes it -->
+                        <Border x:Name="AchDim" Background="{StaticResource AchDimBrush}" Visibility="Collapsed" MouseLeftButtonDown="AchDim_MouseDown"/>
+                        <!-- The game's changes, newest first, each with Undo (only on the Steam account it was made on) -->
+                        <Grid x:Name="AchHistoryPanel" Width="440" HorizontalAlignment="Right" Visibility="Collapsed" TextElement.FontSize="13">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Border Grid.RowSpan="3" Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1,0,0,0">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="48" ShadowDepth="24" Direction="180" Opacity="0.45" Color="Black"/>
+                                </Border.Effect>
+                            </Border>
+                            <StackPanel Margin="22,18,22,0">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource AchSq}" Margin="0,-4,-8,-4" Click="AchHistoryClose_Click" ToolTip="Close" AutomationProperties.Name="Close">
+                                        <TextBlock Text="&#xE8BB;" FontFamily="{StaticResource Icons}" FontSize="11"/>
+                                    </Button>
+                                    <TextBlock Text="History" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <TextBlock x:Name="AchHistoryGame" Margin="0,4,0,0" FontSize="12.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                            <ScrollViewer Grid.Row="1" Padding="22,10,22,0" VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <ItemsControl x:Name="AchHistoryList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border MinHeight="46" Padding="0,6" BorderBrush="{StaticResource LineSoft}" BorderThickness="0,0,0,1">
+                                                    <DockPanel>
+                                                        <Button DockPanel.Dock="Right" Content="Undo" Foreground="{StaticResource Text}" VerticalAlignment="Center"
+                                                                Click="AchUndo_Click" ToolTip="Puts these back as they were (unlocked again today)">
+                                                            <Button.Style>
+                                                                <Style TargetType="Button" BasedOn="{StaticResource LinkBtn}">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding CanUndo}" Value="False">
+                                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Button.Style>
+                                                        </Button>
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding When}" Margin="0,2,0,0" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Faint}"/>
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock x:Name="AchHistoryNone" Text="Nothing changed in this game yet." FontSize="12.5" Foreground="{StaticResource Faint}" Margin="0,4,0,0" Visibility="Collapsed"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                            <Border Grid.Row="2" Margin="22,14,22,18" Padding="0,14,0,0" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+                                <TextBlock Text="Undo works only on the Steam account the change was made on. An achievement unlocked again gets today's date."
+                                           FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap" LineHeight="16.8" LineStackingStrategy="BlockLineHeight"/>
+                            </Border>
+                        </Grid>
+                    </Grid>
+
                     <!-- ======================================== Page: Log -->
                     <!-- Log: the title and "3 entries · no warnings or errors" on the left, the search and
                          the filters in a capsule on the right; the entries as rows of time | mark | text with a thin line under each; the

@@ -187,7 +187,7 @@ there.
   Profiles never goes under Log.
 - The pages come from `src/Core/PageRegistry.cs` (id, name, icon, group, order, the module that brings it), never from the
   XAML; a page that isn't on (its part or module off, or not made yet) isn't drawn. They show in groups: Network (Connection,
-  Servers, Regions), Steam (Accounts, Profiles), CS2 (Configs, Crosshairs), Automation; Log and Settings at the foot (Modules joins them
+  Servers, Regions), Steam (Accounts, Profiles, Achievements with Idle and Achievements on), CS2 (Configs, Crosshairs), Automation; Log and Settings at the foot (Modules joins them
   when it exists, with Suggestions as its tab). Pinned on top: Connection, Regions and Servers to start with; each one pins
   its own. A pinned page shows in Pinned and in its group, lit in both.
 - From 1336 px of window (in DIP, at the window's zoom: the page is never narrower than at 1240 with the tiles) the sidebar
@@ -325,7 +325,7 @@ there.
 
 ### Four page shapes
 
-1. **List** (Servers, Regions, Accounts, Configs, Crosshairs, Log): the title, a bar, then the list down to the bottom. What you do
+1. **List** (Servers, Regions, Accounts, Configs, Crosshairs, Achievements, Log): the title, a bar, then the list down to the bottom. What you do
    before the list sits on the title's line or in the bar (Add, Paste and Import on Servers; On login and Add on
    Accounts; the game tabs, Preset and the quick picks on Regions; the Sync line on Configs). The bar: search first, then
    filters, the count, view and order, then the actions on the whole list, the red one last. Regions has its dial on the
@@ -370,7 +370,7 @@ there.
   with its mark, cut with an ellipsis 8 px before Join; the ping in mono coloured against Regions > Ping under). A wider window
   puts its extra room between Route and Join, so the numbers stay next to their server; "—" (nothing yet) in
   Map, Players and Ping is the same mono dash.
-- **Searches:** 200 px on every page (Servers, Accounts, Configs, Crosshairs, Log).
+- **Searches:** 200 px on every page (Servers, Accounts, Configs, Crosshairs, Achievements, Log).
 - **Regions:** the title's line counts (8 allowed · best 24 ms · block on), the list's source and Refresh on its right;
   the bar with the game tabs, Preset (a pill that opens the presets; the preset's name in a 96 px slot, so the pills after
   it never move) and the pills Closest 3, Europe only and Allow all
@@ -410,6 +410,24 @@ there.
   yet), each a 36 px row with its own crosshair at 22 px; at its foot "3 accounts will change." in `Text`, the backup and Undo
   last sync, and Apply to N accounts. With CS2 open a `Warn` state under the list says Apply to accounts waits until CS2
   closes. Empty: No crosshairs yet. with its three ways in (paste a code with Add, From an account…, Import a list…).
+- **Achievements:** in the Steam group, shown only with Idle and Achievements on (Settings > Pages, off from the start). The
+  title's line starts with the game, its name SemiBold `Text` with a 9 px chevron, which opens the picker (the games played
+  last first, then the rest; never CS2), then "Steam: atlas · 31 of 51 unlocked · 1 set by the game's servers" and the changes
+  waiting in `Text` ("3 changes: 2 to unlock, 1 to lock"). Discard and Apply N changes (the page's one filled button) sit on
+  the title's right only while there are changes. The first time, a 12 px `Faint` line with an info icon says "You use these
+  at your own risk; Pickroute isn't responsible." with Got it (one flag for Idle and Achievements). The bar: the search (200
+  px), All / Unlocked / Locked in a capsule (`LineStrong`, rounded 14; the one picked in `Surface3`, SemiBold) with each count
+  in 11 px mono, and … (Unlock all, Refresh, History, then Lock all… in `Bad` under a line). The table: the picture in a 32 px
+  box rounded 4 (Steam's own picture; while it doesn't come, a flag: unlocked `Surface3` with the flag in `Text`, locked
+  `Field` with a `Line` round it and the flag in `#5D5F64`), the name over its line in 12 px `Muted`, Unlocked (190 px: the
+  date in 12.5 px mono `Info`, or Locked in `Faint`) and the tick (`Check`); 52 px rows, `Lift` under the pointer. A tick only
+  marks: its row says Unlocks on Apply (`Accent`) or Locks on Apply (`Warn`) and its picture follows. One the game's servers
+  set has a lock in its box and "Set by the game's servers" with a lock, and no tick. Unlock all only ticks; Lock all… asks on
+  the page under the bar (`AskDanger`: "Locks 31 achievements in Portal 2 now. Undo from History unlocks them again, with
+  today's date." with Lock 31, `Bad` with dark text, and Cancel). History is a 440 px panel from the right, like Apply to
+  accounts: each change with what it did, its date in mono and Undo (only on the Steam account it was made on). Empty: Pick a
+  game to see its achievements., Pick a game and Recent with the games played last. An error: the ErrorBlock ("Steam didn't
+  send this game's stats in time", Try again, Open Steam, Copy details) with the bar and the columns under it, counts "—".
 - **Profiles:** 1 The look (the template and its fields, the picture, Privacy; Copy the look of an account…), 2 Accounts
   (Pick All, Signed in, None and the count on the step's line; two columns of accounts with Sign in), 3 Review and apply
   (Fields to change, Now, After and Status for the accounts picked, Use this template on new accounts, Apply; Restore
@@ -476,6 +494,7 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Accounts | `PageAccounts` | list | `24,16,24,0` | `AccountsPanel` | | |
 | Configs | `PageConfigs` | list | `24,16,24,18` | `CfgAccountsList` | Backups and snapshots, Snapshots | |
 | Crosshairs | `PageCrosshairs` | list | `24,16,24,18` | `XhList` | | |
+| Achievements | `PageAchievements` | list | `24,16,24,18` | `AchList` | | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |
 | Log | `PageLog` | list | `24,16,24,18` | `LogList` | | |
 | Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, Privacy, Pages, App, Maintenance, Remove Pickroute | |

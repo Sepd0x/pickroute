@@ -49,7 +49,7 @@ static class SoOQueUsasTests
         var raw = File.ReadAllText(file);
         check("Partes desligadas: o telemóvel desligado fica guardado (o false escreve-se, não volta a ligar ao abrir)",
             !back.PartPhone && back.PartAccounts && !back.PartConfigs && back.PartProfiles && raw.Contains("\"PartPhone\": false"), raw.Length.ToString());
-        check("Partes desligadas: os quatro interruptores e mais nenhum", typeof(Settings).GetProperties().Count(p => p.Name.StartsWith("Part", StringComparison.Ordinal) && p.PropertyType == typeof(bool)) == 4, "");
+        check("Partes desligadas: os cinco interruptores (Idle e Achievements o quinto) e mais nenhum", typeof(Settings).GetProperties().Count(p => p.Name.StartsWith("Part", StringComparison.Ordinal) && p.PropertyType == typeof(bool)) == 5, "");
         check("Partes desligadas: Parts.With e Has batem certo", Parts.All.With(AppPart.Phone, false) is { Phone: false, Accounts: true, Configs: true, Profiles: true }
             && !Parts.All.With(AppPart.Profiles, false).Has(AppPart.Profiles) && Parts.All.With(AppPart.Phone, false).With(AppPart.Phone, true) == Parts.All, "");
     }
@@ -261,7 +261,9 @@ static class SoOQueUsasTests
             privacy > 0 && pages > privacy && app > pages && xaml.Contains("Click=\"SetNav_Click\" Content=\"Pages\"/>\n                                <RadioButton Style=\"{StaticResource SetNavItem}\" Click=\"SetNav_Click\" Content=\"App\"/>"), "");
         var group = pages < 0 ? "" : xaml[pages..app];
         var tags = System.Text.RegularExpressions.Regex.Matches(group, "Click=\"PartSwitch_Click\" Tag=\"(\\w+)\"").Select(m => m.Groups[1].Value).ToList();
-        check("Partes na janela: quatro interruptores, um por parte, pela ordem da barra lateral", tags.SequenceEqual(new[] { "Phone", "Accounts", "Configs", "Profiles" })
+        // Show Idle and Achievements (Tag="SteamGames") entra a seguir ao de Profiles
+        check("Partes na janela: um interruptor por parte, pela ordem da barra lateral", (tags.SequenceEqual(new[] { "Phone", "Accounts", "Configs", "Profiles" })
+            || tags.SequenceEqual(new[] { "Phone", "Accounts", "Configs", "Profiles", "SteamGames" }))
             && tags.All(t => Enum.TryParse<AppPart>(t, out _)) && group.Contains("Text=\"Connection and Servers\"")
             && group.Contains("Regions is always on. A page that is off leaves the sidebar and runs nothing in the background."), string.Join(",", tags));
         check("Partes na janela: as portas têm Choose what shows (palavra simples) e os vistos fechados por baixo",

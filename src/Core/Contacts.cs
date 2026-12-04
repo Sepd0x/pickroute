@@ -10,9 +10,9 @@ public static class Contacts
 {
     /// <summary>
     /// The settings that decide whether a service is asked now. <paramref name="Following"/>: the phone features are on and a player is
-    /// followed on Servers, whose Steam profile is read every 2 minutes.
+    /// followed on Servers, whose Steam profile is read every 2 minutes. <paramref name="SteamGames"/>: Idle and Achievements are on.
     /// </summary>
-    public sealed record State(bool CheckUpdates, bool CountUpdates, bool Stats, bool Phone, bool Accounts, bool Profiles, bool Following = false);
+    public sealed record State(bool CheckUpdates, bool CountUpdates, bool Stats, bool Phone, bool Accounts, bool Profiles, bool Following = false, bool SteamGames = false);
 
     /// <summary>
     /// One line: the addresses (none for Valve's relays and your servers, which come from lists), what for and when, and whether it is on
@@ -41,6 +41,8 @@ public static class Contacts
         new("Steam", ["steamcommunity.com", "avatars.steamstatic.com", "avatars.akamai.steamstatic.com", "avatars.cloudflare.steamstatic.com", "avatars.fastly.steamstatic.com"],
             "Profiles, pictures and bans of your Steam accounts, and the Steam profile of a player you flag or follow on Servers.", s => s.Accounts || s.Profiles || s.Following,
             ["*.steamstatic.com", "steamcdn-a.akamaihd.net"]),   // a picture's link comes from the profile (SteamProfiles.AvatarUrl accepts these)
+        new("Steam", ["cdn.steamstatic.com"],
+            "The pictures of a game's achievements, when you open that game on the Achievements page.", s => s.SteamGames),
         new("Steam", ["login.steampowered.com"],
             "Signing in to an account on the Profiles page, only when you do.", s => s.Profiles),
         new("Public IP", ["api.ipify.org", "ipv4.icanhazip.com", "checkip.amazonaws.com", Net.EchoIp],

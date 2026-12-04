@@ -42,6 +42,7 @@ public partial class MainWindow
         if (id == "Log") UpdateDiagInfo();
         if (id == "Configs") ShowConfigs();
         if (id == "Crosshairs") ShowCrosshairs();
+        if (id == "Achievements") ShowAchievementsPage();
         if (id == "Settings") ShowLaunchOptions();
         if (id == "Regions") ShowRegionsPitch();
     }

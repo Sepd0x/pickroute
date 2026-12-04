@@ -35,6 +35,7 @@ public static class PageRegistry
         new("Regions", Loc.Key("Regions"), "", NavGroup.Network, 2, Loc.Key("Pick where CS2 matchmaking can play"), "pickroute.regions", "NavRegions"),
         new("Accounts", Loc.Key("Accounts"), "", NavGroup.Steam, 0, Loc.Key("Switch Steam account with one click"), "pickroute.accounts", "NavAccounts"),
         new("Profiles", Loc.Key("Profiles"), "", NavGroup.Steam, 1, Loc.Key("Change the name, picture and details of your Steam accounts, or make them all look the same"), "pickroute.profiles", "NavProfiles"),
+        new("Achievements", Loc.Key("Achievements"), "", NavGroup.Steam, 3, Loc.Key("A game's achievements with their dates: unlock or lock them, and undo"), "pickroute.steam-games", "NavAchievements"),
         new("Configs", Loc.Key("Configs"), "", NavGroup.CS2, 0, Loc.Key("CS2 config copied between your accounts"), "pickroute.configs", "NavConfigs"),
         new("Crosshairs", Loc.Key("Crosshairs"), "", NavGroup.CS2, 1, Loc.Key("Saved crosshairs, put on any account in one go"), "pickroute.crosshairs", "NavCrosshairs"),
         new("Log", Loc.Key("Log"), "", NavGroup.Bottom, 1, Loc.Key("Everything the app did, with timestamps"), null, "NavLog"),

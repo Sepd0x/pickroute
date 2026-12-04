@@ -2,20 +2,20 @@ using SRT.Core;
 
 namespace SRT;
 
-// Idle and Achievements before their page: the engine (Core/Steam/Local) runs only with Settings.SteamGamesPreview on, and the
-// app's own events stop it. No control on screen yet.
+// Idle and Achievements: the engine (Core/Steam/Local) runs only with their part on (Settings.PartSteamGames, Settings > Pages,
+// off from the start), and the app's own events stop it. The Achievements page is MainWindow.Achievements.cs.
 public partial class MainWindow
 {
     HelperLauncher _gamesLauncher;
     SteamGames _games;
     AchievementHistory _achievementHistory;
 
-    /// <summary>The games engine, made the first time it's needed; null while the preview is off.</summary>
+    /// <summary>The games engine, made the first time it's needed; null while Idle and Achievements are off.</summary>
     SteamGames Games
     {
         get
         {
-            if (_games != null || _s?.SteamGamesPreview != true || _demo || Environment.ProcessPath is not string exe) return _games;
+            if (_games != null || _s?.PartSteamGames != true || _demo || Environment.ProcessPath is not string exe) return _games;
             _gamesLauncher = new HelperLauncher(exe);
             _games = new SteamGames(_gamesLauncher);
             _games.Changed += g =>
@@ -29,6 +29,9 @@ public partial class MainWindow
     }
 
     AchievementHistory AchievementHistoryFile => _achievementHistory ??= AchievementHistory.Load(Paths.File(AchievementHistory.FileName));
+
+    /// <summary>Idle and Achievements were turned off: the games the engine runs stop now (the helpers too).</summary>
+    void SteamGamesOff() => _ = _games?.StopAll("Idle and Achievements were turned off.");
 
     /// <summary>Every tick: CS2 opening stops CS2's idle, another account or Steam closed stops them all. Nothing when nothing runs.</summary>
     void WatchSteamGames()

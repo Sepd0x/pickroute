@@ -49,7 +49,8 @@ static class PaginasModulosTests
         check("Crosshairs: Page settings abre os grupos da página", MainWindow.PageSettingsGroups.ContainsKey("crosshairs") && xaml.Contains("Tag=\"crosshairs\" Content=\"Page settings\""), "");
 
         // ---------------- a página (as medidas das imagens aprovadas)
-        var page = xaml.Substring(At("x:Name=\"PageCrosshairs\""), At("x:Name=\"PageLog\"") - At("x:Name=\"PageCrosshairs\""));
+        // até à página seguinte (Achievements)
+        var page = xaml.Substring(At("x:Name=\"PageCrosshairs\""), At("x:Name=\"PageAchievements\"") - At("x:Name=\"PageCrosshairs\""));
         check("Crosshairs: moldura 24,16,24,18, Add crosshair a azul, a barra com a procura de 200, From an account… e ⋯",
             page.Contains("<ScrollViewer x:Name=\"XhScroll\" Padding=\"24,16,24,18\"") && Regex.IsMatch(page, @"x:Name=""XhAddBtn""[^>]*Style=""\{StaticResource PrimaryFill\}""")
             && page.Contains("<Grid Width=\"200\">") && page.Contains("Tag=\"Search crosshairs\"") && page.Contains("Content=\"From an account…\"")
@@ -115,5 +116,140 @@ static class PaginasModulosTests
         var lines = MainWindow.XhParseList((char)0xFEFF + "main: " + cs2 + "\r\nnothing here\r\n" + old + "\r\nCSGO-VbOad-mY3Fr\n");
         check("Importar: um texto com um código por linha também serve", lines.Count == 2 && lines[0] == ("main", cs2) && lines[1] == ("Crosshair", old), string.Join(";", lines));
         check("Importar: JSON partido ou vazio não dá nada", MainWindow.XhParseList("[{\"name\":1}]").Count == 0 && MainWindow.XhParseList("").Count == 0 && MainWindow.XhParseList(null).Count == 0, "");
+
+        Achievements(check, xaml, design);
+    }
+
+    // A página Achievements (src/Views/MainWindow.Achievements.cs) e a parte Idle e Achievements, escondida de origem
+    static void Achievements(Action<string, bool, string> check, string xaml, string design)
+    {
+        // ---------------- o registo, a navegação e a parte escondida de origem
+        var ach = PageRegistry.Find("Achievements");
+        check("Achievements: no grupo Steam, ordem 3, com o módulo dos jogos e a bandeira", ach != null && ach.Group == NavGroup.Steam && ach.Order == 3
+            && ach.Module == "pickroute.steam-games" && ach.Glyph == ((char)0xE7C1).ToString() && ach.AutomationId == "NavAchievements" && ach.Translated, "");
+        var nav = Repo("src", "Views", "MainWindow.Nav.cs");
+        check("Achievements: PageOf e ShowPage abrem-na", nav.Contains("\"Achievements\" => PageAchievements") && nav.Contains("RadioButton NavAchievements => NavOf(\"Achievements\");")
+            && Repo("src", "Views", "MainWindow.Window.cs").Contains("if (id == \"Achievements\") ShowAchievementsPage();"), "");
+        int At(string s) => xaml.IndexOf(s, StringComparison.Ordinal);
+        check("Achievements: o XAML fica entre Crosshairs e Log", At("x:Name=\"PageCrosshairs\"") < At("x:Name=\"PageAchievements\"") && At("x:Name=\"PageAchievements\"") < At("x:Name=\"PageLog\""), "");
+        check("Achievements: Page settings abre Steam e Pages", MainWindow.PageSettingsGroups.TryGetValue("achievements", out var g) && g.SequenceEqual(new[] { "Steam", "Pages" })
+            && xaml.Contains("Tag=\"achievements\" Content=\"Page settings\""), "");
+        check("Parte: Idle e Achievements são a parte SteamGames", MainWindow.PartOfPage("Achievements") == AppPart.SteamGames && MainWindow.PartOfPage("Idle") == AppPart.SteamGames, "");
+        check("Parte: escondida de origem, também com Parts.All (como a app sempre foi)", !Parts.All.SteamGames && !MainWindow.NavShown(Parts.All, "Achievements")
+            && MainWindow.NavShown(Parts.All.With(AppPart.SteamGames, true), "Achievements") && MainWindow.NavShown(Parts.All, "Crosshairs")
+            && Parts.All.With(AppPart.SteamGames, true).Has(AppPart.SteamGames) && Parts.All.With(AppPart.SteamGames, true).With(AppPart.SteamGames, false) == Parts.All, "");
+        var fresh = new Settings();
+        check("Parte: uma instalação nova e umas definições antigas abrem com ela desligada", !fresh.PartSteamGames && fresh.Parts == Parts.All
+            && Store.TryParse("{\"PartPhone\":true,\"SteamGamesPreview\":true}", out Settings old) && !old.PartSteamGames && !old.Parts.SteamGames, "");
+        var s = new Settings();
+        s.SetPart(AppPart.SteamGames, true);
+        check("Parte: o interruptor liga-a e o resto fica igual", s.PartSteamGames && s.Parts == Parts.All with { SteamGames = true }, "");
+        check("Parte: o Log diz Idle and Achievements", MainWindow.PartLogText(AppPart.SteamGames, true, "Settings > Pages") == "Idle and Achievements are on (Settings > Pages)."
+            && MainWindow.PartLogText(AppPart.SteamGames, false, null) == "Idle and Achievements are off.", "");
+        var parts = Repo("src", "Views", "MainWindow.Parts.cs");
+        check("Parte: o interruptor de Settings acerta-se pelo nome, as portas não a mudam, ligar não arranca nada e desligar para os jogos",
+            parts.Contains("if (FindName(\"PartSteamGamesBox\") is System.Windows.Controls.CheckBox games) games.IsChecked = p.SteamGames;")
+            && parts.Contains("DoorPartProfiles.IsChecked == true,\n        _s.PartSteamGames);") && parts.Contains("|| part == AppPart.SteamGames) return;")
+            && parts.Contains("else if (part == AppPart.SteamGames) SteamGamesOff();") && Repo("src", "Views", "MainWindow.SteamGames.cs").Contains("_games?.StopAll("), "");
+        check("Parte: o modo demo liga-a só no demo (src/Privado), nunca o código público", !Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !Regex.IsMatch(f, @"[\\/](bin|obj|Privado)[\\/]")).Any(f => File.ReadAllText(f).Contains("PartSteamGames = true")), "");
+
+        // ---------------- a página (as medidas da imagem aprovada)
+        var page = xaml.Substring(At("x:Name=\"PageAchievements\""), At("x:Name=\"PageLog\"") - At("x:Name=\"PageAchievements\""));
+        check("Achievements: moldura 24,16,24,18, Discard e Apply N changes à direita, só com mudanças",
+            page.Contains("<ScrollViewer x:Name=\"AchScroll\" Padding=\"24,16,24,18\"") && Regex.IsMatch(page, @"x:Name=""AchChangesBox""[^>]*Visibility=""Collapsed""")
+            && page.Contains("Content=\"Discard\"") && Regex.IsMatch(page, @"x:Name=""AchApplyBtn"" Style=""\{StaticResource PrimaryFill\}"""), "");
+        check("Achievements: o jogo escolhe-se no resumo, com a seta", Regex.IsMatch(page, @"x:Name=""AchGameBtn""[^>]*Click=""AchGame_Click""") && page.Contains("Text=\"&#xE70D;\"")
+            && page.Contains("<TextBlock x:Name=\"AchSummary\" FontSize=\"12.5\""), "");
+        check("Achievements: o aviso cinzento só da primeira vez, com Got it", page.Contains("Text=\"You use these at your own risk; Pickroute isn't responsible.\"")
+            && page.Contains("Content=\"Got it\"") && Regex.IsMatch(page, @"x:Name=""AchNotice""[^>]*Visibility=""Collapsed""") && !new Settings().SteamGamesNoticeSeen, "");
+        check("Achievements: a barra tem a procura de 200, a cápsula All/Unlocked/Locked com contagens e o ⋯",
+            page.Contains("<Grid Width=\"200\" Margin=\"0,0,8,0\">") && page.Contains("Tag=\"Search achievements\"") && page.Contains("CornerRadius=\"14\"")
+            && new[] { "AchCountAll", "AchCountUnlocked", "AchCountLocked" }.All(n => page.Contains($"x:Name=\"{n}\" Style=\"{{StaticResource AchFilterCount}}\"")), "");
+        check("Achievements: o ⋯ tem Unlock all, Refresh, History e no fim, por baixo de uma linha, Lock all… a vermelho",
+            Regex.IsMatch(page, @"Header=""Unlock all""[\s\S]*Header=""Refresh""[\s\S]*Header=""History""[\s\S]*<Separator/>\s*<MenuItem x:Name=""AchLockAllItem"" Header=""Lock all…""[^>]*Foreground=""\{StaticResource Bad\}"""), "");
+        check("Achievements: colunas 44 | nome | Unlocked 190 | 40, linhas de 52, a imagem a 32",
+            Regex.Matches(page, @"<ColumnDefinition Width=""44""/>\s*<ColumnDefinition Width=""\*""/>\s*<ColumnDefinition Width=""190""/>\s*<ColumnDefinition Width=""40""/>").Count == 2
+            && page.Contains("<Setter Property=\"Height\" Value=\"52\"/>") && page.Contains("<Setter Property=\"Width\" Value=\"32\"/>") && page.Contains("Text=\"Achievement\"") && page.Contains("Text=\"Unlocked\""), "");
+        check("Achievements: os do servidor do jogo têm o cadeado e não têm caixa", page.Contains("<DataTrigger Binding=\"{Binding Protected}\" Value=\"True\">\n                                                                        <Setter Property=\"Visibility\" Value=\"Collapsed\"/>")
+            && page.Contains("Text=\"&#xE72E;\""), "");
+        check("Achievements: Lock all pergunta no ecrã com a peça AskDanger e o botão vermelho", page.Contains("<Border x:Name=\"AchAsk\" Style=\"{StaticResource AskDanger}\"")
+            && page.Contains("x:Name=\"AchAskBtn\" Style=\"{StaticResource AchDangerFill}\"") && page.Contains("<Border x:Name=\"b\" Background=\"{StaticResource Bad}\""), "");
+        check("Achievements: o erro é o ErrorBlock com Try again, Open Steam e Copy details", page.Contains("<Border x:Name=\"AchErrorBox\" Style=\"{StaticResource ErrorBlock}\"")
+            && page.Contains("Content=\"Try again\"") && page.Contains("Content=\"Open Steam\"") && page.Contains("Content=\"Copy details\""), "");
+        check("Achievements: o vazio é centrado, com Pick a game e os recentes", page.Contains("<StackPanel x:Name=\"AchEmpty\" Style=\"{StaticResource EmptyCentre}\"")
+            && page.Contains("Text=\"Pick a game to see its achievements.\"") && page.Contains("Text=\"Each one with the date it was unlocked. Unlock or lock them, then undo from History.\"")
+            && page.Contains("Content=\"Pick a game\"") && page.Contains("Style=\"{StaticResource EmptyOpts}\"") && page.Contains("Text=\"Recent\""), "");
+        check("Achievements: History é o painel de 440 da direita, com Undo", page.Contains("<Grid x:Name=\"AchHistoryPanel\" Width=\"440\" HorizontalAlignment=\"Right\"")
+            && page.Contains("Click=\"AchUndo_Click\""), "");
+        check("Achievements: o que é só ícone tem nome para o leitor de ecrã", page.Contains("AutomationProperties.Name=\"More\"") && page.Contains("AutomationProperties.Name=\"Close\"")
+            && page.Contains("AutomationProperties.Name=\"Pick a game\""), "");
+        check("Achievements: as capturas pedem a página nos seus estados", Repo("tools", "shots.mjs").Contains("achievements: 'achievements'")
+            && Repo("tools", "shots.mjs").Contains("achievements-vazio | achievements-erro | achievements-perigo"), "");
+        check("Achievements: o DESIGN.md tem a página", design.Contains("| Achievements | `PageAchievements` |") && design.Contains("- **Achievements:**"), "");
+
+        // ---------------- os textos
+        check("Resumo: conta da Steam, desbloqueadas, as do servidor do jogo e as mudanças",
+            MainWindow.AchSummaryParts("atlas", 51, 31, 1, 2, 1).SequenceEqual(new[] { "Steam: atlas", "31 of 51 unlocked", "1 set by the game's servers", "3 changes: 2 to unlock, 1 to lock" })
+            && MainWindow.AchSummaryParts(null, 10, 0, 0, 0, 0).SequenceEqual(new[] { "0 of 10 unlocked" }), "");
+        check("Resumo: uma mudança, só para trancar", MainWindow.AchChangesText(0, 1) == "1 change: 1 to lock" && MainWindow.AchChangesText(0, 0) == null
+            && MainWindow.AchApplyButton(3) == "Apply 3 changes" && MainWindow.AchApplyButton(1) == "Apply 1 change", "");
+        check("Lock all: diz quantas, no jogo, e que o Undo volta a desbloquear com a data de hoje",
+            MainWindow.AchLockAllText(31, "Portal 2") == ("Locks 31 achievements in Portal 2 now.", "Undo from History unlocks them again, with today's date.", "Lock 31")
+            && MainWindow.AchLockAllText(1, "Hades").Lead == "Locks 1 achievement in Hades now.", "");
+        check("Erro: a Steam não mandou a tempo, como na imagem aprovada", MainWindow.AchError("Steam didn't send this game's stats in time.")
+            == ("Steam didn't send this game's stats in time", "The achievements can't be shown or changed until Steam answers. Nothing was changed."), "");
+        check("Erro: Steam fechada e outro erro dizem que nada mudou", MainWindow.AchError("Steam isn't open.").Title == "Steam isn't open"
+            && MainWindow.AchError("This Steam account doesn't own the game.") == ("This Steam account doesn't own the game", "The achievements can't be shown or changed now. Nothing was changed.")
+            && MainWindow.AchError("a\nb").Title == "a b" && MainWindow.AchError(null).Title.Length > 0, "");
+        check("Aviso no fim: quantas mudaram, e as que a Steam recusou", MainWindow.AchAppliedText(3, 0) == "3 achievements changed. Undo from History takes it back."
+            && MainWindow.AchAppliedText(1, 0).StartsWith("1 achievement changed") && MainWindow.AchAppliedText(2, 1).Contains("1 refused by Steam") && MainWindow.AchAppliedText(0, 0).StartsWith("Nothing changed"), "");
+        check("Data: dia, mês, ano e hora no fuso deste PC; sem data, nada", MainWindow.AchDate(0) == ""
+            && MainWindow.AchDate(1741813440) == DateTimeOffset.FromUnixTimeSeconds(1741813440).LocalDateTime.ToString("d MMM yyyy HH:mm", Loc.Culture), MainWindow.AchDate(1741813440));
+
+        // ---------------- as linhas: uma caixa só marca
+        AchRow Row(string id, bool on, bool prot = false) => new() { Id = id, Name = id, Desc = "line " + id, Achieved = on, Protected = prot, Date = on ? "12 Mar 2025 21:04" : "" };
+        var a = Row("a", true); a.Target = true;
+        var b = Row("b", false); b.Target = true;
+        var c = Row("c", true); c.Target = false;
+        var p = Row("p", false, true); p.Target = false;
+        check("Linha: sem mudança mostra a data ou Locked; mudada diz Unlocks/Locks on Apply; a do servidor diz quem a põe",
+            a.Show == AchShow.Date && a.StateText == "12 Mar 2025 21:04" && b.Show == AchShow.Unlocks && b.StateText == "Unlocks on Apply" && c.Show == AchShow.Locks
+            && c.StateText == "Locks on Apply" && p.Show == AchShow.Servers && p.StateText == "Set by the game's servers" && Row("d", false).StateText == "Locked", "");
+        check("Linha: a imagem acende como fica depois do Apply; a do servidor nunca muda", b.Lit && !c.Lit && !p.Lit && !p.Changed && p.Glyph == ((char)0xE72E).ToString()
+            && a.Glyph == ((char)0xE7C1).ToString(), "");
+        var changes = MainWindow.AchChanges(new[] { a, b, c, p });
+        check("Apply: só as caixas mudadas vão, cada uma para o lado certo", changes.Count == 2 && changes[0].Id == "b" && changes[0].On && changes[1].Id == "c" && !changes[1].On, "");
+        check("Filtro e procura: All, Unlocked e Locked pelo que a Steam tem agora; nome ou linha",
+            MainWindow.AchMatches(c, "unlocked", "") && !MainWindow.AchMatches(b, "unlocked", "") && MainWindow.AchMatches(b, "locked", " ") && MainWindow.AchMatches(a, "all", "LINE A")
+            && !MainWindow.AchMatches(a, "all", "zzz"), "");
+        var games = new[]
+        {
+            new OwnedGame { AppId = 620, Name = "Portal 2", LastPlayed = 300 }, new OwnedGame { AppId = 730, Name = "Counter-Strike 2", LastPlayed = 999 },
+            new OwnedGame { AppId = 1145360, Name = "Hades", LastPlayed = 200 }, new OwnedGame { AppId = 548430, Name = "Deep Rock Galactic", LastPlayed = 100 },
+            new OwnedGame { AppId = 400, Name = "Portal" }, new OwnedGame { AppId = 12345 },
+        };
+        check("Jogos: o CS2 e os sem nome ficam de fora; os recentes pela última vez jogados",
+            MainWindow.AchPickable(games).Select(x => x.AppId).SequenceEqual(new uint[] { 620, 1145360, 548430, 400 })
+            && MainWindow.AchRecent(games).Select(x => x.Name).SequenceEqual(new[] { "Portal 2", "Hades", "Deep Rock Galactic" }) && MainWindow.AchRecent(null).Count == 0, "");
+        var h = new HistoryEntry { Action = "lock-all", Changes = Enumerable.Range(0, 31).Select(i => new AchievementChange { Id = "x" + i, On = false }).ToList() };
+        check("History: cada linha diz o que foi e quantas", MainWindow.AchHistoryTitle(h) == "Lock all: 31 locked"
+            && MainWindow.AchHistoryTitle(new HistoryEntry { Action = "set", Changes = { new() { Id = "a", On = true }, new() { Id = "b", On = true }, new() { Id = "c", On = false } } }) == "Apply: 2 unlocked, 1 locked", "");
+        var code = Repo("src", "Views", "MainWindow.Achievements.cs");
+        check("Undo: só na conta da Steam em que foi feito, dito antes de abrir o jogo, e pelo SteamGames.Undo",
+            code.Contains("SteamGames.UndoAccountProblem(h.SteamId, Steam.ActiveSteamId())") && code.Contains("await g.Undo(h, Steam.Cs2Running, AchievementHistoryFile)")
+            && code.Contains("_achievementHistory.Save(Paths.File(AchievementHistory.FileName))"), "");
+        check("Unlock all só marca; Lock all vai depois da pergunta", code.Contains("foreach (var c in SteamGames.UnlockAll(_achItems)) _achPending[c.Id] = true;")
+            && code.Contains("await AchSet(changes, \"lock-all\");"), "");
+
+        // ---------------- as imagens da Steam: um endereço novo, só com a parte ligada, nada no demo
+        check("Imagens: o endereço do CDN da Steam com o jogo e o ficheiro", Steam.AchievementIconUrl(620, "0123abcd.jpg") == "https://cdn.steamstatic.com/steamcommunity/public/images/apps/620/0123abcd.jpg"
+            && Steam.AvatarUrl(Steam.AchievementIconUrl(620, "0123abcd.jpg")), "");
+        check("Imagens: nada com pastas, outro tipo de ficheiro ou sem jogo", new[] { "../a.jpg", "a/b.jpg", "a.exe", "a.jpg?x=1", "", null }.All(f => Steam.AchievementIconUrl(620, f) == null)
+            && Steam.AchievementIconUrl(0, "a.jpg") == null, "");
+        var line = Contacts.All.Single(x => x.Hosts.Contains("cdn.steamstatic.com"));
+        check("Imagens: o CDN está em What the app contacts, ligado só com Idle e Achievements", !line.On(new Contacts.State(true, true, true, true, true, true, true))
+            && line.On(new Contacts.State(false, false, false, false, false, false, SteamGames: true)) && Repo("docs", "TELEMETRY.md").Contains("| Steam | `cdn.steamstatic.com` |"), "");
+        check("Imagens: nenhuma no modo demo nem na gravação", code.Contains("if (_demo || Rec.On) return;"), "");
     }
 }

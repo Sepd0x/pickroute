@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.1.2",
- "ui": "53e2dcadb0c275be206cc7823d2a1b231c6adef92cdeea5e2e7ae22fa05ebc9c",
+ "ui": "8608a7e9f0f9d9a1096943f3428adf9da69ed11146a993410791caba53541c0d",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -275,6 +275,14 @@
   {
    "file": "worker/stats/dashboard/ui/crosshairs.png",
    "sha256": "45d9a304fce4263bd581a380f4940171ace280fa7c1dcb2682ff6b0770c3e46a",
+   "size": [
+    1240,
+    800
+   ]
+  },
+  {
+   "file": "worker/stats/dashboard/ui/achievements.png",
+   "sha256": "a289d9cea074f0668f56d2dd830fc4f6f1204f000a14e1ff4db3be684ea2ecd1",
    "size": [
     1240,
     800
