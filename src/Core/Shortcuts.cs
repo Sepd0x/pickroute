@@ -14,7 +14,7 @@ public static class Shortcuts
 {
     public const string Name = "Pickroute";
     /// <summary>The old name: a link with it that points at the app is taken away too (none was ever made, but one made by hand is ours).</summary>
-    public const string OldName = "CS2 IP Changer";
+    public const string OldName = AppIds.LegacyDisplayName;
     // The Start menu tooltip: no old name in sight
     public const string Description = "Pickroute: CS2 through your phone's mobile data";
 
@@ -60,7 +60,7 @@ public static class Shortcuts
         catch (Exception ex) { return ex.Message; }
     }
 
-    /// <summary>Remove: the links named Pickroute or CS2 IP Changer in the Start menu and on the desktops that open <paramref name="exe"/>.
+    /// <summary>Remove: the links named Pickroute or the older name in the Start menu and on the desktops that open <paramref name="exe"/>.
     /// Returns how many went. A link someone else made with that name for another program stays.</summary>
     public static int RemoveAll(string exe, IEnumerable<string> folders = null)
     {
@@ -97,7 +97,12 @@ public static class Shortcuts
         if (!File.Exists(link)) return true;
         var target = Target(link);
         if (string.IsNullOrEmpty(target)) return false;
-        try { return Installer.SameDir(Path.GetDirectoryName(Path.GetFullPath(target))!, Path.GetDirectoryName(Path.GetFullPath(exe))!); }
+        try
+        {
+            string td = Path.GetDirectoryName(Path.GetFullPath(target))!, ed = Path.GetDirectoryName(Path.GetFullPath(exe))!;
+            // A link to the older install folder's exe is ours too, for the copy installed in the new one
+            return Installer.SameDir(td, ed) || (Installer.IsInstallDir(td) && Installer.IsInstallDir(ed));
+        }
         catch { return false; }
     }
 

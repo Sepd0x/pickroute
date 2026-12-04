@@ -84,7 +84,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
     "@id": "https://sepd0x.github.io/pickroute/ru/#author"
    },
    "datePublished": "2026-11-05",
-   "dateModified": "2026-11-29",
+   "dateModified": "2026-12-04",
    "breadcrumb": {
     "@id": "https://sepd0x.github.io/pickroute/ru/cs2-iphone-hotspot/#crumbs"
    },
@@ -938,7 +938,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
           <p class="req">Windows 10/11 · Android или iPhone, по USB-кабелю или через точку доступа · мобильный интернет · права администратора · приложение на русском (и на English, Português, Español, Türkçe)</p>
       </aside>
       <h2 id="set-it-up">Настроить</h2>
-      <ol class="tl"><li class="rv"><b>Скачайте <code>Pickroute.exe</code></b> из <a href="https://github.com/Sepd0x/pickroute/releases/latest">последнего релиза</a> и положите в папку, которую могут менять только админы, например <code>C:\Program Files\CS2 IP Changer</code>. Если запустить из Загрузок или с Рабочего стола, предложит установить себя туда одним кликом. Windows предупредит один раз: у exe пока нет подписи кода, поэтому SmartScreen сначала спросит (<a href="../is-it-safe/#check-your-download">проверьте скачанный файл</a>).</li><li class="rv"><b>Подключите iPhone по USB</b> и включите Personal Hotspot, затем выключите Wi-Fi на iPhone, чтобы он раздавал мобильный интернет.</li><li class="rv"><b>Откройте приложение</b> (оно попросит права администратора). Вставьте в Servers серверы, на которых играете, затем нажмите Turn on protection на Connection.</li><li class="rv"><b>Проверьте.</b> Откройте Connection при запущенных CS2 и Steam. Все проверки должны быть зелёными, а IP, который видят серверы, не должен быть вашим домашним.</li></ol>
+      <ol class="tl"><li class="rv"><b>Скачайте <code>Pickroute.exe</code></b> из <a href="https://github.com/Sepd0x/pickroute/releases/latest">последнего релиза</a> и положите в папку, которую могут менять только админы, например <code>C:\Program Files\Pickroute</code>. Если запустить из Загрузок или с Рабочего стола, предложит установить себя туда одним кликом. Windows предупредит один раз: у exe пока нет подписи кода, поэтому SmartScreen сначала спросит (<a href="../is-it-safe/#check-your-download">проверьте скачанный файл</a>).</li><li class="rv"><b>Подключите iPhone по USB</b> и включите Personal Hotspot, затем выключите Wi-Fi на iPhone, чтобы он раздавал мобильный интернет.</li><li class="rv"><b>Откройте приложение</b> (оно попросит права администратора). Вставьте в Servers серверы, на которых играете, затем нажмите Turn on protection на Connection.</li><li class="rv"><b>Проверьте.</b> Откройте Connection при запущенных CS2 и Steam. Все проверки должны быть зелёными, а IP, который видят серверы, не должен быть вашим домашним.</li></ol>
       <h2 id="a-new-ip-on-an-iphone">Новый IP на iPhone</h2>
       <p>Для Change IP с ПК нужен ADB, который есть только на Android. На iPhone включите Airplane Mode, затем выключите: когда iPhone вернётся в мобильный интернет, оператор обычно выдаёт новый IP. Страница Connection показывает IP, который видят серверы, так что можно проверить, что он сменился, до повторного входа.</p><p>Операторы делят каждый IP между многими телефонами, поэтому тот же IP может вернуться; включите и выключите Airplane Mode ещё раз. На Android всё это делает один клик, а Change IP and rejoin (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd>) снова заходит на сервер (<a href="../change-ip-with-phone/">настройка на Android</a>).</p>
       <h2 id="iphone-or-android">iPhone или Android</h2>
@@ -1108,6 +1108,8 @@ __ldGet('../../assets/guides/world.min.js',964648,function(){window.__gw&&window
     try{api=window.GuideWorld.mount(cv,{scene:stg.getAttribute('data-world'),still:!fx,img:'../../img/',vt:vt,frame:frame})}catch(x){api=null}
     if(!api){d.documentElement.classList.add('no-gl');return}
     cv.addEventListener('worldready',function(){gw.classList.add('ready')},{once:true});
+    // a device that cannot keep up even with the lighter 3D: the world stops; a phone gets the band's poster back, a PC the page without the band
+    cv.addEventListener('worldtier',function(e){if(e.detail!=='off')return;gw.classList.remove('ready');if(wide())d.documentElement.classList.add('no-gl');[pz,pl].forEach(function(b){if(b)b.hidden=true})});
     if(held)api.pause();
     if(!api.still)pl.hidden=false;
     pl.addEventListener('click',function(){api.play();if(held){held=false;api.resume();if(pz){pz.setAttribute('aria-pressed','false')}try{localStorage.setItem('cs2-motion','')}catch(x){}}live.textContent='';setTimeout(function(){live.textContent=/*t*/'Воспроизводится снова.'},60)});

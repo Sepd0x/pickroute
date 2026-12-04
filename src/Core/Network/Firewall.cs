@@ -56,7 +56,7 @@ public static class Firewall
     public static string LegacyName(string name) => Renamed.FirstOrDefault(r => r.New == name).Old;
 
     /// <summary>
-    /// Every name a rule had before: under "ServerRouteTool v9" (alpha.1 to beta.13) and under "CS2 IP Changer" (the 1.0.0 builds
+    /// Every name a rule had before: under each of AppIds.LegacyRulePrefixes (alpha.1 to beta.13, and the 1.0.0 builds
     /// before the name Pickroute, on test PCs only). Apply and Remove take them all out.
     /// </summary>
     public static IEnumerable<string> LegacyNames(string name)
@@ -76,7 +76,7 @@ public static class Firewall
         name != null && (name.StartsWith(AppIds.RulePrefix + " - ", StringComparison.OrdinalIgnoreCase)
             || AppIds.LegacyRulePrefixes.Any(p => name.StartsWith(p, StringComparison.OrdinalIgnoreCase)));
 
-    /// <summary>A name from before (any "ServerRouteTool v9..." or "CS2 IP Changer - ..." rule, known or not).</summary>
+    /// <summary>A name from before (any rule under AppIds.LegacyRulePrefixes, known or not).</summary>
     public static bool IsLegacyName(string name) =>
         name != null && AppIds.LegacyRulePrefixes.Any(p => name.StartsWith(p, StringComparison.OrdinalIgnoreCase));
 
@@ -89,7 +89,7 @@ public static class Firewall
         if (name == null) return null;
         foreach (var (old, now) in Renamed)
             if (name == old || name.StartsWith(old + Updating, StringComparison.Ordinal)) return now + name[old.Length..];
-        // "CS2 IP Changer - ...": only a name the app still writes (a test rule or one no version writes stays as it is, so it goes)
+        // FormerRulePrefix: only a name the app still writes (a test rule or one no version writes stays as it is, so it goes)
         if (name.StartsWith(AppIds.FormerRulePrefix + " - ", StringComparison.Ordinal))
         {
             var renamed = AppIds.RulePrefix + name[AppIds.FormerRulePrefix.Length..];
@@ -477,6 +477,9 @@ public static class Firewall
     }
 
     static readonly string[] ProtectionRules = { RuleName, EchoRuleName, Cs2RuleName, DnsUdpRuleName, DnsTcpRuleName, Ipv6RuleName };
+
+    /// <summary>The protection rules (kill switch, IP test, CS2 lock, whole PC), as <see cref="RemoveProtection"/> removes them.</summary>
+    public static IReadOnlyList<string> ProtectionRuleNames => ProtectionRules;
 
     /// <summary>
     /// The Whole PC rules: DNS only from the phone's local IP, and IPv6 blocked. They survive a restart and, with the phone gone,

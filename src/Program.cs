@@ -8,7 +8,7 @@ namespace SRT;
 /// <summary>
 /// Entry point. The single-file exe unpacks WPF's native DLLs to %TEMP%\.net, which any program of yours can change, and the host
 /// never checks them again on the next start. The app runs as admin, so before any WPF type is touched it makes sure they come from
-/// %ProgramData%\CS2IPChanger\net (admins only); if not, it starts itself again with the host pointed there. The same second start
+/// %ProgramData%\Pickroute\net (admins only); if not, it starts itself again with the host pointed there. The same second start
 /// drops the runtime variables (CORECLR_PROFILER...) that would load a DLL into it, and as admin it never starts from a folder
 /// programs without admin rights can change: there it only offers to install itself in Program Files (Core/Installer.cs).
 /// </summary>
@@ -24,6 +24,9 @@ public static class Program
         // Windows looks for a DLL loaded by name (UMPDC, WindowsCodecs, DEVOBJ, ncrypt...) in the exe's folder and the current folder
         // first. From here on only System32 counts. What the host loaded before Main isn't covered: that is what the folder check is for.
         var locked = LockDllSearch();
+        // The Steam helper (one game per process, started by the app without admin): no window, no WPF, no file written. It refuses to
+        // run as admin and stops when the app's pipe closes (Core/Steam/Local/SteamHelper.cs).
+        if (SteamHelper.IsHelper(args)) return SteamHelper.Run(args, Adb.Elevated);
         // Loads WPF types (a class handler on FrameworkElement): only after the DLL search is locked. Nothing makes a window before this.
         Loc.Hook();
         IconNames.Hook();
@@ -96,7 +99,113 @@ public static class Program
             }
         }
         if (staged) return Installer.StagedSource(args, Paths.AppDir) is string from ? RunInstall(from) : 1;
+        // A copy in the older install folder moves to the new one, and one in the new folder takes the older SRT_Dados (Core/Relocate.cs)
+        if (folderWhy == null && Relocate.Runs(args, Adb.Elevated, singleFile) && RelocateStep(args, singleFile) is int done) return done;
         return folderWhy != null ? RunFolderProblem(folderWhy) : RunApp();
+    }
+
+    /// <summary>
+    /// Steps 1 and 2 of <see cref="Relocate"/>, before anything reads SRT_Dados and without a window, holding the single-instance lock
+    /// (nothing moves under a copy that runs). Null = go on with the usual start here; a number = this process ends with it.
+    /// </summary>
+    static int? RelocateStep(string[] args, bool singleFile)
+    {
+        var p = Relocate.Real;
+        var inOld = Relocate.InOldDir(Paths.AppDir, p);
+        if (!inOld && !Relocate.ShouldAdopt(Paths.AppDir, p)) return null;
+        var gate = new Mutex(false, AppIds.InstanceLock);
+        var held = false;
+        try
+        {
+            // Started by an update: the copy before it is still closing
+            try { held = gate.WaitOne(args.Contains(AppIds.Args.Updated) ? 10000 : 0); }
+            catch (AbandonedMutexException) { held = true; }
+            if (!held) return null;   // another copy runs: the usual start shows it
+            void Free() { if (held) { held = false; gate.ReleaseMutex(); } }
+            if (!inOld)
+            {
+                try { Relocate.Adopt(p); return null; }
+                catch (Exception ex)
+                {
+                    // Never a start here without its settings: the older copy runs with them instead, or nothing does
+                    Paths.ReadOnly = true;
+                    var old = Relocate.LegacyExe(p);
+                    if (File.Exists(old) && !Relocate.Unsafe(p.OldDir))
+                    {
+                        Free();
+                        StartCopy(old, args, singleFile);
+                        return 0;
+                    }
+                    MessageBoxW(IntPtr.Zero, Loc.F("Pickroute couldn't move its settings from {0} to {1}: {2}", p.OldDir, p.NewDir, ex.Message), "Pickroute", 0x10);
+                    return 1;
+                }
+            }
+            // Started by an update: the copy it replaced may still save its settings and Log as it closes, so nothing moves under it
+            if (args.Contains(AppIds.Args.Updated) && !Relocate.WaitOlderClosed(p.OldDir, Environment.ProcessId, Relocate.AppProcesses, TimeSpan.FromSeconds(15)))
+            {
+                Log.Warn($"The copy before the update was still closing, so the app stays in {p.OldDir} this time and moves to {p.NewDir} at the next start.");
+                return null;
+            }
+            Relocate.Moved m = null;
+            try
+            {
+                FileStream hold = null;
+                try
+                {
+                    using (var self = Installer.OpenSelf())
+                    {
+                        m = Relocate.Move(self, Updater.Clean(AppInfo.Version), p);
+                        // The new exe, held so nothing can swap it until it has started, is the very file this one is (when it was copied now)
+                        hold = new FileStream(m.Exe, FileMode.Open, FileAccess.Read, FileShare.Read);
+                        if (m.CopiedExe)
+                        {
+                            self.Position = 0;
+                            if (!System.Security.Cryptography.SHA256.HashData(self).AsSpan().SequenceEqual(System.Security.Cryptography.SHA256.HashData(hold)))
+                                throw new IOException(Loc.T("the copy doesn't match the app"));
+                        }
+                    }
+                    Relocate.Note(p, m.Lines);
+                    Free();
+                    StartCopy(m.Exe, args, singleFile);
+                    return 0;
+                }
+                finally { hold?.Dispose(); }
+            }
+            catch (Exception ex)
+            {
+                try { Relocate.Undo(m, p); }
+                catch (Exception undo)
+                {
+                    // SRT_Dados is in the new folder and couldn't come back: nothing writes a new one here
+                    Paths.ReadOnly = true;
+                    MessageBoxW(IntPtr.Zero, Loc.F("Pickroute couldn't move to {0}: {1}", p.NewDir, ex.Message + " / " + undo.Message), "Pickroute", 0x10);
+                    return 1;
+                }
+                Log.Warn($"The app couldn't move to {p.NewDir} ({ex.Message}). It runs from {p.OldDir} and tries again at the next start.");
+                return null;
+            }
+        }
+        finally
+        {
+            if (held) try { gate.ReleaseMutex(); } catch { }
+            gate.Dispose();
+        }
+    }
+
+    /// <summary>Starts another copy of the app with the same arguments, without the runtime variables, its files unpacked to the
+    /// admin-only folder (as <see cref="StageInstall"/> does).</summary>
+    static void StartCopy(string exe, string[] args, bool singleFile)
+    {
+        var psi = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! };
+        foreach (var a in args.Where(a => a != AppIds.Args.NetMoved)) psi.ArgumentList.Add(a);
+        foreach (var k in RuntimeVars(psi.Environment.Keys)) psi.Environment.Remove(k);
+        if (singleFile)
+        {
+            Adb.SafeDir(Path.GetDirectoryName(SafeBase)!);
+            Adb.SafeDir(SafeBase);
+            psi.Environment[ExtractBaseVar] = SafeBase;
+        }
+        Process.Start(psi)?.Dispose();
     }
 
     /// <summary>
@@ -303,24 +412,27 @@ public static class Program
 
     /// <summary>
     /// The folders the host unpacked to (NATIVE_DLL_SEARCH_DIRECTORIES, apart from the exe's own folder) sit under <paramref name="safeBase"/>
-    /// and nobody but admins can change them or any folder in between.
+    /// and nobody but admins can change them or any folder in between. Only asked of the single-file exe, which always unpacks WPF's
+    /// native DLLs: a list without such a folder doesn't say where they came from, so it doesn't count as safe.
     /// </summary>
     public static bool NativeDirSafe(string safeBase, string searchDirs = null, string appDir = null)
     {
         searchDirs ??= AppContext.GetData("NATIVE_DLL_SEARCH_DIRECTORIES") as string ?? "";
         appDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(appDir ?? AppContext.BaseDirectory));
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(safeBase));
+        var unpacked = false;
         foreach (var entry in searchDirs.Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             string dir;
             try { dir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(entry)); } catch { return false; }
             if (dir.Equals(appDir, StringComparison.OrdinalIgnoreCase)) continue;
             if (!dir.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return false;
-            // Up to %ProgramData%\CS2IPChanger: a folder above that others can change would let them rename the one below
+            // Up to %ProgramData%\Pickroute: a folder above that others can change would let them rename the one below
             for (var d = dir; d != null && d.Length >= Path.GetDirectoryName(root)!.Length; d = Path.GetDirectoryName(d))
                 if (!Adb.AdminOnly(d)) return false;
+            unpacked = true;
         }
-        return true;
+        return unpacked;
     }
 
     /// <summary>
@@ -374,7 +486,7 @@ public static class Program
 
     /// <summary>
     /// After the single-instance lock (no other copy is running from those folders): removes the unpacked folders of older versions
-    /// from %ProgramData%\CS2IPChanger\net. Only inside that admin-only base, never through a link, best effort; the Log says what went.
+    /// from %ProgramData%\Pickroute\net. Only inside that admin-only base, never through a link, best effort; the Log says what went.
     /// </summary>
     public static void CleanOldUnpacked()
     {

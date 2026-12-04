@@ -69,7 +69,7 @@ public static class Adb
     /// <summary>
     /// adb.exe loads its two DLLs from its own folder, and the folders it comes from (Downloads, SRT_Dados, AppData, PATH) are yours to change.
     /// Started from there by an app with admin rights, a program of yours could swap a DLL and run as admin. So the three files are copied to
-    /// %ProgramData%\CS2IPChanger\adb, which only admins can change, all three are checked for Google's signature there, and only that copy runs.
+    /// %ProgramData%\Pickroute\adb, which only admins can change, all three are checked for Google's signature there, and only that copy runs.
     /// Without admin rights (test build) there is nothing to gain and the file found is used as it is.
     /// </summary>
     static string Secure(string adb)
@@ -212,7 +212,7 @@ public static class Adb
     /// <summary>
     /// Programs without admin rights can change the folder: a link, owned by someone other than Administrators, SYSTEM or TrustedInstaller
     /// (an owner can rewrite the permissions), or write rights for anyone else (<see cref="TrustedWriter"/>: Users, Everyone, you,
-    /// another group). C:\Program Files\CS2 IP Changer passes (TrustedInstaller, SYSTEM, Administrators; CREATOR OWNER is inherit-only).
+    /// another group). C:\Program Files\Pickroute passes (TrustedInstaller, SYSTEM, Administrators; CREATOR OWNER is inherit-only).
     /// </summary>
     public static bool UsersCanWrite(string d)
     {
@@ -250,18 +250,36 @@ public static class Adb
         catch { return false; }
     }
 
+    /// <summary>Valid Authenticode signature (WinVerifyTrust) whose signer is Valve Corp. (US): Steam's own DLLs, before the Steam helper loads one.</summary>
+    public static bool IsValveSigned(string path)
+    {
+        try
+        {
+            if (!Trust.Verify(path)) return false;
+#pragma warning disable SYSLIB0057
+            using var cert = new System.Security.Cryptography.X509Certificates.X509Certificate2(
+                System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(path));
+#pragma warning restore SYSLIB0057
+            return IsSubject(cert.SubjectName, "Valve Corp.", "US");
+        }
+        catch { return false; }
+    }
+
     /// <summary>
     /// The signer's name, read field by field: exactly one Organization, "Google LLC", and one Country, "US". A text match on the
     /// whole name would also take a quoted value that only contains it, such as OU="x, O=Google LLC".
     /// </summary>
-    public static bool IsGoogleSubject(System.Security.Cryptography.X509Certificates.X500DistinguishedName name)
+    public static bool IsGoogleSubject(System.Security.Cryptography.X509Certificates.X500DistinguishedName name) => IsSubject(name, "Google LLC", "US");
+
+    /// <summary>Exactly one Organization, <paramref name="org"/>, and one Country, <paramref name="country"/> (see <see cref="IsGoogleSubject"/>).</summary>
+    public static bool IsSubject(System.Security.Cryptography.X509Certificates.X500DistinguishedName name, string org, string country)
     {
         try
         {
             var rdns = name.EnumerateRelativeDistinguishedNames().ToList();
             if (rdns.Count == 0 || rdns.Any(r => r.HasMultipleElements)) return false;
             List<string> Values(string oid) => rdns.Where(r => r.GetSingleElementType().Value == oid).Select(r => r.GetSingleElementValue()).ToList();
-            return Values("2.5.4.10") is ["Google LLC"] && Values("2.5.4.6") is ["US"];
+            return Values("2.5.4.10") is [var o] && o == org && Values("2.5.4.6") is [var c] && c == country;
         }
         catch { return false; }
     }
@@ -399,7 +417,7 @@ public static class Adb
         if (!always && !PhoneWork.May("adb")) return new ProcResult(-1, PhoneOff);
         if (always && PhoneWork.Probe?.Invoke("adb-cleanup " + args) == false) return new ProcResult(-1, PhoneOff);   // the tests count the cleanup too
         if (TestRun is { } fake) return (await fake(args)) is { } f ? f with { Output = MaskSerial(f.Output, args) } : new ProcResult(-1, "");
-        // The copy in %ProgramData%\CS2IPChanger\adb was checked when it was made; adb runs every few seconds, so the folder is checked
+        // The copy in %ProgramData%\Pickroute\adb was checked when it was made; adb runs every few seconds, so the folder is checked
         // again each time (programs without admin rights must not have been able to swap a DLL since).
         if (Elevated && !AdminOnly(Path.GetDirectoryName(adb)!))
             return new ProcResult(-1, "The ADB folder can be changed by programs without admin rights, so adb didn't run. Restart the app.");

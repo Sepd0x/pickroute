@@ -41,6 +41,11 @@ public sealed partial class Settings
     public bool RequireNew16 { get; set; }               // Change IP keeps trying until the /16 differs from the IP before
     public bool RequireGoodLink { get; set; }            // Change IP keeps trying while the new connection's jitter is too high
     public bool CheckUpdates { get; set; } = true;
+    /// <summary>
+    /// Idle and Achievements before they have a page (Core/Steam/Local): off by default and only in settings.json. Off, the app never
+    /// starts a Steam helper; on, it stops them when it closes, before it closes Steam and when Steam's account changes.
+    /// </summary>
+    public bool SteamGamesPreview { get; set; }
     /// <summary>Connection > Checks shows every row, not only the ones that need you (beta.11).</summary>
     public bool ChecksShowAll { get; set; }
     /// <summary>
@@ -150,7 +155,7 @@ public sealed partial class Settings
     public int DefaultPort { get; set; } = 27015;
     public bool LegacyCleaned { get; set; }
     /// <summary>
-    /// No Firewall rule named before ("ServerRouteTool v9 - …", "CS2 IP Changer - …") was left after a sync (Guard: until then it looks
+    /// No Firewall rule named before (AppIds.LegacyRulePrefixes) was left after a sync (Guard: until then it looks
     /// each sync). Saved under a new name with Pickroute, so a PC that had only the v9 names renamed looks once more.
     /// </summary>
     [JsonPropertyName("RulesRenamedPickroute")]

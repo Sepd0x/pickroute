@@ -28,7 +28,7 @@ public partial class MainWindow
             foreach (var state in _regionGames.Where(g => g.Settings.BlockedRegions.Count == 0 && Regions.RuleLeft(remaining, game: g.Game)))
             {
                 if (_restored) return;
-                await Task.Run(() => Firewall.Remove(state.Game.RuleName));
+                await Task.Run(() => NetworkBroker.Current.RemoveRule(state.Game.RuleName));
                 Log.Warn($"Regions: removed a leftover {state.Game.Name} rule from another copy of the app.");
             }
         }
@@ -449,7 +449,7 @@ public partial class MainWindow
             var game = state.Game;
             left = await Task.Run(() =>
             {
-                Firewall.Remove(game.RuleName);
+                NetworkBroker.Current.RemoveRule(game.RuleName);
                 return Firewall.Remaining() is var rules && (rules.Error != null || rules.Any(n => Firewall.IsRegionRule(n, game)));
             });
         }
@@ -607,9 +607,8 @@ public partial class MainWindow
             {
                 try
                 {
-                    if (rule == null) Firewall.Remove(game.RuleName);
-                    else Firewall.Apply(rule);
-                    // Removing never throws (Firewall.Remove only logs), so read it back like a written rule.
+                    NetworkBroker.Current.SetRegionRule(rule, game);
+                    // Removing never throws (RemoveRule only logs), so read it back like a written rule.
                     if (rule == null) return Regions.RuleLeft(Firewall.Remaining(), unreadableCounts: true, game: game) ? Loc.T("the old rule is still there after removing it") : null;
                     return Firewall.Verify(rule) ? null : Loc.T("the rule didn't check out after writing it");
                 }

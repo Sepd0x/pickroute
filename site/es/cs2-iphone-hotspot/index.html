@@ -84,7 +84,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
     "@id": "https://sepd0x.github.io/pickroute/es/#author"
    },
    "datePublished": "2026-11-05",
-   "dateModified": "2026-11-29",
+   "dateModified": "2026-12-04",
    "breadcrumb": {
     "@id": "https://sepd0x.github.io/pickroute/es/cs2-iphone-hotspot/#crumbs"
    },
@@ -938,7 +938,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
           <p class="req">Windows 10/11 · Android o iPhone, por cable USB o hotspot · usa datos móviles · admin · app en español (y en English, Português, Русский, Türkçe)</p>
       </aside>
       <h2 id="set-it-up">Configúralo</h2>
-      <ol class="tl"><li class="rv"><b>Descarga <code>Pickroute.exe</code></b> de la <a href="https://github.com/Sepd0x/pickroute/releases/latest">última versión</a> y ponlo en una carpeta que solo los administradores puedan modificar, como <code>C:\Program Files\CS2 IP Changer</code>. Si lo abres desde Descargas o el Escritorio, te ofrece instalarse ahí con un clic. Windows avisa una vez: el exe todavía no tiene firma de código, así que SmartScreen pregunta primero (<a href="../is-it-safe/#check-your-download">verifica la descarga</a>).</li><li class="rv"><b>Conecta el iPhone por USB</b> y activa Personal Hotspot, luego apaga el Wi-Fi del iPhone, para que comparta datos móviles.</li><li class="rv"><b>Abre la app</b> (pide permisos de administrador). Pega los servidores donde juegas en Servers, y luego presiona Turn on protection en Connection.</li><li class="rv"><b>Verifica.</b> Abre Connection con CS2 y Steam abiertos. Todos los checks deben estar en verde, y la IP que ven los servidores no debe ser tu IP de casa.</li></ol>
+      <ol class="tl"><li class="rv"><b>Descarga <code>Pickroute.exe</code></b> de la <a href="https://github.com/Sepd0x/pickroute/releases/latest">última versión</a> y ponlo en una carpeta que solo los administradores puedan modificar, como <code>C:\Program Files\Pickroute</code>. Si lo abres desde Descargas o el Escritorio, te ofrece instalarse ahí con un clic. Windows avisa una vez: el exe todavía no tiene firma de código, así que SmartScreen pregunta primero (<a href="../is-it-safe/#check-your-download">verifica la descarga</a>).</li><li class="rv"><b>Conecta el iPhone por USB</b> y activa Personal Hotspot, luego apaga el Wi-Fi del iPhone, para que comparta datos móviles.</li><li class="rv"><b>Abre la app</b> (pide permisos de administrador). Pega los servidores donde juegas en Servers, y luego presiona Turn on protection en Connection.</li><li class="rv"><b>Verifica.</b> Abre Connection con CS2 y Steam abiertos. Todos los checks deben estar en verde, y la IP que ven los servidores no debe ser tu IP de casa.</li></ol>
       <h2 id="a-new-ip-on-an-iphone">Una IP nueva en un iPhone</h2>
       <p>Change IP desde la PC necesita ADB, que solo tiene Android. En un iPhone, activa Airplane Mode y luego desactívalo: cuando el iPhone vuelve a los datos móviles, el operador normalmente da una IP nueva. La página Connection muestra la IP que ven los servidores, así que puedes verificar que cambió antes de volver a entrar.</p><p>Los operadores comparten cada IP entre muchos teléfonos, así que puede volver la misma IP; vuelve a activar y desactivar Airplane Mode. En Android, un clic hace todo esto, y Change IP and rejoin (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd>) vuelve a entrar al servidor (<a href="../change-ip-with-phone/">la configuración en Android</a>).</p>
       <h2 id="iphone-or-android">iPhone o Android</h2>
@@ -1108,6 +1108,8 @@ __ldGet('../../assets/guides/world.min.js',964648,function(){window.__gw&&window
     try{api=window.GuideWorld.mount(cv,{scene:stg.getAttribute('data-world'),still:!fx,img:'../../img/',vt:vt,frame:frame})}catch(x){api=null}
     if(!api){d.documentElement.classList.add('no-gl');return}
     cv.addEventListener('worldready',function(){gw.classList.add('ready')},{once:true});
+    // a device that cannot keep up even with the lighter 3D: the world stops; a phone gets the band's poster back, a PC the page without the band
+    cv.addEventListener('worldtier',function(e){if(e.detail!=='off')return;gw.classList.remove('ready');if(wide())d.documentElement.classList.add('no-gl');[pz,pl].forEach(function(b){if(b)b.hidden=true})});
     if(held)api.pause();
     if(!api.still)pl.hidden=false;
     pl.addEventListener('click',function(){api.play();if(held){held=false;api.resume();if(pz){pz.setAttribute('aria-pressed','false')}try{localStorage.setItem('cs2-motion','')}catch(x){}}live.textContent='';setTimeout(function(){live.textContent=/*t*/'Reproduciendo otra vez.'},60)});
