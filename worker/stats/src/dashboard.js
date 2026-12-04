@@ -115,7 +115,8 @@ export default {
       try {
         const b0 = await cachedBrief(env, { now: now0, dev: q.get('dev') === '1', date });
         // ?definitions=0: the same brief without the 6 KB of definitions (the agent keeps them from one full call)
-        const b = q.get('definitions') === '0' ? { ...b0, definitions: {}, definitions_omitted: true } : b0;
+        // (the warning about text from outside stays: notice, and untrusted_text in the definitions)
+        const b = q.get('definitions') === '0' ? { ...b0, definitions: { untrusted_text: b0.definitions.untrusted_text }, definitions_omitted: true } : b0;
         // Signed-in data, so not kept by the browser either (SAFE says no-store, like the rest of the API)
         const head = { ...SAFE };
         if (fmt === 'md') return new Response(request.method === 'HEAD' ? null : renderMd(b), { headers: { 'content-type': 'text/markdown; charset=utf-8', ...head } });
