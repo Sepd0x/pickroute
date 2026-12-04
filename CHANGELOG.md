@@ -16,6 +16,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Configs: copying only the crosshair now also copies the scope dot's size and colour (cl_ironsight_dot_scale and cl_ironsight_usecrosshaircolor), and copying only the game settings no longer does. CS2 shows them with the crosshair and puts them in its crosshair share code.
 - Website: the 3D scene now fits the device. Everyone starts with the full scene; a phone or PC that can't keep up with it in the first seconds gets a lighter one (the same scene with fewer pixels), and one that can't keep up with that either gets the still picture instead, as browsers without 3D already did. A browser with no graphics card for 3D gets the still picture from the start. With reduced motion nothing changes.
 
+### Fixed
+- Switching Steam accounts no longer closes the Steam and CS2 of another Windows user signed in on the same PC (fast user switching). The app only sees, waits for and closes the ones in your own Windows session.
+
 ## 1.1.2 (not released yet: these changes are in the 1.1.x release branch too)
 
 ### Added

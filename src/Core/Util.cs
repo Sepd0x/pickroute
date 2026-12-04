@@ -627,6 +627,40 @@ public static class Proc
 }
 
 /// <summary>A streaming program is open: Hide usernames turns on by itself (Settings > Privacy), so a login never reaches a stream.</summary>
+/// <summary>
+/// Processes by name in this Windows session only. GetProcessesByName sees every signed-in user's (fast user switching), and an app
+/// running as admin can close them: the account switch closed the Steam and CS2 of another user of this PC. A process whose session
+/// can't be read is left out.
+/// </summary>
+public static class SessionProcesses
+{
+    static readonly Lazy<int> Mine = new(() => { using var me = Process.GetCurrentProcess(); return me.SessionId; });
+
+    /// <summary>This process's Windows session.</summary>
+    public static int Current => Mine.Value;
+
+    /// <summary>The items in session <paramref name="mine"/>; one whose session throws is left out.</summary>
+    public static List<T> InSession<T>(IEnumerable<T> items, Func<T, int> session, int mine) =>
+        (items ?? Enumerable.Empty<T>()).Where(i => { try { return session(i) == mine; } catch { return false; } }).ToList();
+
+    /// <summary>The processes called <paramref name="name"/> in this session. The caller disposes them; the others are disposed here.</summary>
+    public static Process[] Named(string name)
+    {
+        var all = Process.GetProcessesByName(name);
+        var mine = InSession(all, p => p.SessionId, Current);
+        foreach (var p in all.Except(mine)) p.Dispose();
+        return mine.ToArray();
+    }
+
+    /// <summary>A process called <paramref name="name"/> runs in this session.</summary>
+    public static bool Any(string name)
+    {
+        var ps = Named(name);
+        foreach (var p in ps) p.Dispose();
+        return ps.Length > 0;
+    }
+}
+
 public static class Streaming
 {
     // OBS Studio (64 and 32 bit) and Streamlabs Desktop. XSplit's process names aren't confirmed yet, so it isn't listed.
