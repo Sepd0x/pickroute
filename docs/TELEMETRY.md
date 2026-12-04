@@ -70,6 +70,10 @@ an exact number: the server refuses a name in a family below that isn't one of i
 | `servers`, `accounts`, `flags`, `open_with`, `open_with_admin`, `regions_blocked` | How many servers, Steam accounts, flagged players, Open with CS2 programs (and of those, how many as administrator) and turned-off regions there are, in bands: `0`, `1`, `2` (2 to 5), `6` (6 to 20), `21` (21 to 100), `101` (more). First report of each day, or when they change |
 | `chk_<row>` | A row of the Checks panel is red when the report is made, by its short name: `egress`, `routes`, `cs2`, `kill`, `firewall`, `diff`, `data`, `quality`, `steam`, `pc`, `regions` |
 | `leak_ok`, `leak_bad` | Run leak test passed or failed |
+| `ss_<answer>` | Steam status was checked, and its answer only: `ok`, `net` (your connection), `steam` (Steam down), `cs2down`, `cs2slow`, `drops` (Steam on this PC keeps dropping), `unknown`. Never your Steam Web API key or how long it took |
+| `bbph_<grade>`, `bbhm_<grade>` | A bufferbloat test through the phone (`bbph`) or the home network (`bbhm`), its grade only: `ap` (A+), `a`, `b`, `c`, `d`, `f`, `none` (not measured), `lim` (the speed test server asked to wait). Never the ping, the speed or the relay |
+| `diag_<band>` | The connection diagnosis was run, with how many lines were red: `0`, `1`, `2_3`, `4p` |
+| `diagk_<line>` | One count per red line of that diagnosis, by its short name: the Checks rows above plus `phone`, `vpn`, `dns`, `relays`, `steamstatus`. Never the text of the line |
 | `ip_changed`, `ip_same`, `ip_no_network`, `ip_home_back` | Change IP gave a new IP, the same IP or no network, or the home IP came back on the phone's connection |
 | `chg_air`, `chg_data`, `chg_retry` | A Change IP that gave a new IP used airplane mode or mobile data off and on, and whether it tried again for the jitter |
 | `chgt_<band>` | How long that Change IP took: `lt5`, `5_10`, `10_20`, `20_40`, `gt40` seconds |
@@ -182,6 +186,7 @@ code, so the test checks them against what the code accepts. `*.` is any name un
 |---|---|---|
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | The daily update check, counted per day and channel with no ID and no IP kept (Settings > Count my daily update check) |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Usage stats, only with Settings > Send usage stats on |
+| Pickroute's server | `stats.cs2ipchanger.workers.dev` | Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button |
 | GitHub | `api.github.com`, `github.com`, `*.githubusercontent.com` | The update check when the count is off, once a week, by hand or when our server doesn't answer, and the download of an update you accept |
 | Steam | `api.steampowered.com` | Valve's list of regions (no key) at the start and every hour while regions are off; bans and profiles with your Steam Web API key |
 | Steam | `steamcommunity.com`, `avatars.steamstatic.com`, `avatars.akamai.steamstatic.com`, `avatars.cloudflare.steamstatic.com`, `avatars.fastly.steamstatic.com`, `*.steamstatic.com`, `steamcdn-a.akamaihd.net` | Profiles, pictures and bans of your Steam accounts, and the Steam profile of a player you flag or follow on Servers |

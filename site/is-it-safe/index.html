@@ -1112,6 +1112,8 @@ __ldGet('../assets/guides/world.min.js',964648,function(){window.__gw&&window.__
     try{api=window.GuideWorld.mount(cv,{scene:stg.getAttribute('data-world'),still:!fx,img:'../img/',vt:vt,frame:frame})}catch(x){api=null}
     if(!api){d.documentElement.classList.add('no-gl');return}
     cv.addEventListener('worldready',function(){gw.classList.add('ready')},{once:true});
+    // a device that cannot keep up even with the lighter 3D: the world stops; a phone gets the band's poster back, a PC the page without the band
+    cv.addEventListener('worldtier',function(e){if(e.detail!=='off')return;gw.classList.remove('ready');if(wide())d.documentElement.classList.add('no-gl');[pz,pl].forEach(function(b){if(b)b.hidden=true})});
     if(held)api.pause();
     if(!api.still)pl.hidden=false;
     pl.addEventListener('click',function(){api.play();if(held){held=false;api.resume();if(pz){pz.setAttribute('aria-pressed','false')}try{localStorage.setItem('cs2-motion','')}catch(x){}}live.textContent='';setTimeout(function(){live.textContent=/*t*/'Playing it again.'},60)});

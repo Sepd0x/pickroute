@@ -191,7 +191,7 @@ static class Textos15NovTests
     {
         var n = Repo("THIRD-PARTY-NOTICES");
         foreach (var part in new[] { "three.js", "Copyright © 2010-2026 three.js authors", "Lenis", "darkroom.engineering", "Permission is hereby granted", "GSAP", "GreenSock", "Kenney", "CC0",
-            "Funnel Display", "Fragment Mono", "SIL Open Font License", "ProtectedData" })
+            "Funnel Display", "Fragment Mono", "SIL Open Font License", "ProtectedData", "csgo-sharecode", "Copyright (c) 2017-present AkiVer", "for the four components above" })
             check("Avisos de terceiros: THIRD-PARTY-NOTICES tem '" + part + "'", n.Contains(part), "");
         var license = Repo("LICENSE");
         check("Avisos de terceiros: o LICENSE só ganha uma linha à parte (os termos não mudam)", license.Contains("see THIRD-PARTY-NOTICES") && license.Contains("All rights reserved"), "");

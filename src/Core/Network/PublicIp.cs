@@ -57,6 +57,12 @@ public static partial class Net
         return http;
     }
 
+    /// <summary>
+    /// An HTTP client that only goes through <paramref name="via"/> (the phone or the home network), for the bufferbloat test's load
+    /// and the diagnosis. The caller disposes it.
+    /// </summary>
+    public static HttpClient ClientThrough(Adapter via, int timeoutSec = 20) => ClientVia(via.Index, via.LocalIp, timeoutSec);
+
     /// <summary>The public IP servers see (through the protected connection).</summary>
     public static async Task<string> EgressPublicIp(Adapter egress, CancellationToken ct = default)
     {

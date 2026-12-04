@@ -193,7 +193,7 @@ public partial class MainWindow
         // beta.13: the heat map counts only this window, and not the clicks on Phone setup or a question over the page (nor
         // on the first start's doors or the tour, which landed on the map of the page under them)
         Telemetry.HeatFrom(this, () => SetupPane.Visibility == Visibility.Visible || Dialog.Visibility == Visibility.Visible
-            || StartPane.Visibility == Visibility.Visible || TourPane.Visibility == Visibility.Visible);
+            || StartPane.Visibility == Visibility.Visible || TourPane.Visibility == Visibility.Visible || IdeasPane.Visibility == Visibility.Visible);
         Loaded += (_, _) => Telemetry.Ready();
         Activated += (_, _) => Telemetry.Activated();
         Telemetry.Screen(TelemetryScreen());

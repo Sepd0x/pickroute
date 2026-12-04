@@ -3674,6 +3674,8 @@
                                         ToolTip="Saves a .zip on the Desktop to attach to a bug report: this log, the app's settings and rules, Steam's connection log and CS2's console. Your home IP and API key are left out."/>
                                 <Button Click="ReportProblem_Click" Margin="0,0,8,0" Content="Report a problem"
                                         ToolTip="Opens a new issue on GitHub with the app and Windows versions filled in. Nothing is sent until you press Submit there."/>
+                                <Button Click="Ideas_Click" Margin="0,0,8,0" Content="Feature ideas"
+                                        ToolTip="See what others asked for, vote, or suggest something. No account needed."/>
                             </WrapPanel>
                         </DockPanel>
                     </Grid>
@@ -4552,6 +4554,75 @@
                         <!-- USB debugging drawn step by step for the phone's brand (Texts.Guides, built in PhoneGuide.cs) -->
                         <ContentControl x:Name="SetupGuide" Margin="0,12,0,0" Focusable="False" Visibility="Collapsed"/>
                         </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                </HeaderedContentControl>
+            </Grid>
+            <!-- Feature ideas (MainWindow.Ideas.cs, Core/Ideas.cs): write one, see everyone's, vote. The list comes when the panel opens;
+                 an idea or a vote goes only on its button. Close and the privacy line stay at the bottom, the list scrolls -->
+            <Grid x:Name="IdeasPane" Grid.Row="1" Margin="0,40,0,0" Background="#B0000000" Visibility="Collapsed" local:Look.Round="True"
+                  MouseLeftButtonDown="IdeasBackdrop_MouseDown" PreviewKeyDown="IdeasPane_PreviewKeyDown">
+                <HeaderedContentControl Style="{StaticResource DialogGroup}" Width="600" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="18,10,18,12" Margin="0,12">
+                    <HeaderedContentControl.Header>
+                        <TextBlock Text="Feature ideas" Style="{StaticResource DialogTitle}"/>
+                    </HeaderedContentControl.Header>
+                    <DockPanel LastChildFill="True">
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Sub}" Margin="0,0,0,10"
+                                   Text="What people would like Pickroute to do next. Vote for the ones you want: the most voted go first."/>
+                        <StackPanel DockPanel.Dock="Top">
+                            <TextBox x:Name="IdeaInput" MaxLength="300" TextWrapping="Wrap" AcceptsReturn="False" MinHeight="54" VerticalContentAlignment="Top"
+                                     Tag="Your idea, in a sentence or two" TextChanged="IdeaInput_TextChanged" AutomationProperties.Name="Your idea"/>
+                            <DockPanel Margin="0,6,0,0" LastChildFill="True">
+                                <Button x:Name="IdeaSendBtn" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Send idea" Click="IdeaSend_Click" Margin="10,0,0,0" IsEnabled="False"/>
+                                <TextBlock x:Name="IdeaCount" DockPanel.Dock="Right" Style="{StaticResource OptSub}" FontFamily="{StaticResource Mono}" VerticalAlignment="Center" Margin="10,0,0,0" Text="0/300"/>
+                                <TextBlock x:Name="IdeaHint" Style="{StaticResource OptSub}" VerticalAlignment="Center"
+                                           Text="Links, e-mails, IPs and long numbers are taken out before it is sent."/>
+                            </DockPanel>
+                        </StackPanel>
+                        <Grid DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Style="{StaticResource OptSub}"
+                                           Text="Works with usage stats off. The list is asked when this opens; an idea or a vote goes only when you press its button, with a random ID made for ideas (not the usage stats one), so each PC votes once. No IP, name or account is kept."/>
+                                <Button Style="{StaticResource LinkBtn}" HorizontalAlignment="Left" Margin="-8,0,0,0" Content="Delete my votes" Click="IdeasForget_Click"
+                                        ToolTip="Takes back every vote from this PC and removes it as the sender of its ideas. The ideas' text stays."/>
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="Close" Click="IdeasClose_Click" Margin="0" VerticalAlignment="Bottom"/>
+                        </Grid>
+                        <TextBlock x:Name="IdeasStatus" DockPanel.Dock="Top" Style="{StaticResource Sub}" Margin="0,12,0,0" Visibility="Collapsed"/>
+                        <ScrollViewer x:Name="IdeasScroll" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" MaxHeight="360">
+                            <ItemsControl x:Name="IdeasList" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,9" Opacity="{Binding Dim}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="72"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left" Width="62">
+                                                    <TextBlock Text="{Binding Votes}" FontFamily="{StaticResource Numbers}" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                                               ToolTip="{Binding VotesTip}"/>
+                                                    <Button Style="{StaticResource RowPrimary}" Content="{Binding VotedText}" Click="IdeaVote_Click" Margin="0,4,0,0" MinWidth="62"
+                                                            Visibility="{Binding ShowVoted, Converter={StaticResource Vis}}" IsEnabled="{Binding Idle}" ToolTip="{Binding VoteTip}"/>
+                                                    <Button Style="{StaticResource RowBtn}" Content="{Binding VoteText}" Click="IdeaVote_Click" Margin="0,4,0,0" MinWidth="62"
+                                                            Visibility="{Binding ShowVote, Converter={StaticResource Vis}}" IsEnabled="{Binding Idle}" ToolTip="{Binding VoteTip}"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" LineHeight="18"/>
+                                                    <TextBlock Margin="0,4,0,0" FontSize="11">
+                                                        <Run Text="{Binding StateText, Mode=OneWay}" Foreground="{Binding StateBrush, Mode=OneWay}" FontWeight="SemiBold"/>
+                                                        <Run Text="{Binding Extra, Mode=OneWay}" Foreground="{StaticResource Faint}"/>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </ScrollViewer>
                     </DockPanel>
                 </HeaderedContentControl>

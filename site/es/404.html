@@ -243,6 +243,8 @@ html.ldw .stage.ready .stage-still{opacity:0;transition:none}
     try{api=window.GuideWorld.mount(cv,{scene:'lost',still:!fx,img:'/pickroute/img/',frame:frame})}catch(x){api=null}
     if(!api){d.documentElement.classList.add('no-gl');return}
     cv.addEventListener('worldready',function(){gw.classList.add('ready')},{once:true});
+    /* a device that cannot keep up even with the lighter 3D: the world stops; a phone gets the band's poster back, a PC the page without the band */
+    cv.addEventListener('worldtier',function(e){if(e.detail!=='off')return;gw.classList.remove('ready');if(wide())d.documentElement.classList.add('no-gl');if(pz)pz.hidden=true});
     if(held)api.pause();
     if(fx){pz.hidden=false;pz.setAttribute('aria-pressed',held);pz.addEventListener('click',function(){held=!held;pz.setAttribute('aria-pressed',held);try{localStorage.setItem('cs2-motion',held?'paused':'');if(rm)localStorage.setItem('cs2-fx',held?'':'on')}catch(x){}if(held)api.pause();else api.resume()})}
     else if((function(){try{localStorage.getItem('cs2-fx');return true}catch(x){return false}})()){pz.hidden=false;pz.removeAttribute('aria-pressed');pz.classList.add('play');pz.textContent=pz.title=/*t*/'Reproducir animación';pz.addEventListener('click',function(){try{localStorage.setItem('cs2-fx','on');localStorage.setItem('cs2-motion','')}catch(x){return}location.reload()})}

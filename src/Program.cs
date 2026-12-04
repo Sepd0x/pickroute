@@ -24,6 +24,9 @@ public static class Program
         // Windows looks for a DLL loaded by name (UMPDC, WindowsCodecs, DEVOBJ, ncrypt...) in the exe's folder and the current folder
         // first. From here on only System32 counts. What the host loaded before Main isn't covered: that is what the folder check is for.
         var locked = LockDllSearch();
+        // The Steam helper (one game per process, started by the app without admin): no window, no WPF, no file written. It refuses to
+        // run as admin and stops when the app's pipe closes (Core/Steam/Local/SteamHelper.cs).
+        if (SteamHelper.IsHelper(args)) return SteamHelper.Run(args, Adb.Elevated);
         // Loads WPF types (a class handler on FrameworkElement): only after the DLL search is locked. Nothing makes a window before this.
         Loc.Hook();
         IconNames.Hook();

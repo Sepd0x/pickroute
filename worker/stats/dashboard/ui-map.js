@@ -168,6 +168,7 @@ const UI = {
         { id: 'AppChanges', label: 'What the app changed', r: [211,725,154,28] },
         { id: 'ExportReport', label: 'Save bug report', r: [373,725,117,28] },
         { id: 'ReportProblem', label: 'Report a problem', r: [498,725,126,28] },
+        { id: 'Ideas', label: 'Feature ideas', r: [632,725,102,28], note: 'abre o painel das ideias de funções' },
         { id: 'LogClear', label: 'Clear screen', r: [1135,725,80,28] },
       ] },
     { id: 'settings', name: 'Settings', img: 'ui/settings.png', icon: 'gear',
