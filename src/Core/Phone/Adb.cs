@@ -250,18 +250,36 @@ public static class Adb
         catch { return false; }
     }
 
+    /// <summary>Valid Authenticode signature (WinVerifyTrust) whose signer is Valve Corp. (US): Steam's own DLLs, before the Steam helper loads one.</summary>
+    public static bool IsValveSigned(string path)
+    {
+        try
+        {
+            if (!Trust.Verify(path)) return false;
+#pragma warning disable SYSLIB0057
+            using var cert = new System.Security.Cryptography.X509Certificates.X509Certificate2(
+                System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(path));
+#pragma warning restore SYSLIB0057
+            return IsSubject(cert.SubjectName, "Valve Corp.", "US");
+        }
+        catch { return false; }
+    }
+
     /// <summary>
     /// The signer's name, read field by field: exactly one Organization, "Google LLC", and one Country, "US". A text match on the
     /// whole name would also take a quoted value that only contains it, such as OU="x, O=Google LLC".
     /// </summary>
-    public static bool IsGoogleSubject(System.Security.Cryptography.X509Certificates.X500DistinguishedName name)
+    public static bool IsGoogleSubject(System.Security.Cryptography.X509Certificates.X500DistinguishedName name) => IsSubject(name, "Google LLC", "US");
+
+    /// <summary>Exactly one Organization, <paramref name="org"/>, and one Country, <paramref name="country"/> (see <see cref="IsGoogleSubject"/>).</summary>
+    public static bool IsSubject(System.Security.Cryptography.X509Certificates.X500DistinguishedName name, string org, string country)
     {
         try
         {
             var rdns = name.EnumerateRelativeDistinguishedNames().ToList();
             if (rdns.Count == 0 || rdns.Any(r => r.HasMultipleElements)) return false;
             List<string> Values(string oid) => rdns.Where(r => r.GetSingleElementType().Value == oid).Select(r => r.GetSingleElementValue()).ToList();
-            return Values("2.5.4.10") is ["Google LLC"] && Values("2.5.4.6") is ["US"];
+            return Values("2.5.4.10") is [var o] && o == org && Values("2.5.4.6") is [var c] && c == country;
         }
         catch { return false; }
     }

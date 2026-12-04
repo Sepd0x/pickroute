@@ -1,6 +1,10 @@
 ﻿using System.IO;
 using SRT.Core;
 
+// "--steam-app <jogo> <pipe> --fake <modo>": o runner faz de helper da Steam nos testes do Idle e Achievements (IdleConquistasTests.cs)
+if (SteamHelper.IsHelper(args)) return SteamHelper.Run(args);
+// "--steam-local games|idle|ach|set|undo": o motor com a Steam a sério deste PC, sem janela (guião manual do Idle e Achievements)
+if (args.Length > 0 && args[0] == "--steam-local") return await IdleConquistasTests.Cli(args);
 // "--admin <ficheiro>": testes que precisam de admin (só regras e rotas de teste), ver AdminTests.cs
 if (args.Length > 1 && args[0] == "--admin") Environment.Exit(await AdminTests.Run(args[1]));
 // "--dll-search <nome>": processo à parte do teste da pesquisa de DLLs (SecurityTests.cs)
@@ -84,6 +88,8 @@ ContasDesempenhoTests.Run(Check);
 PrivacidadeTests.Run(Check);
 // "--contas-configs": só os de Accounts, Configs e Settings > Steam (ContasConfigsTests.cs)
 if (args is ["--contas-configs"]) { ContasConfigsTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--idle-conquistas": só os do Idle e Achievements (IdleConquistasTests.cs)
+if (args is ["--idle-conquistas"]) { await IdleConquistasTests.Run(Check, Env); return fails == 0 ? 0 : 1; }
 ContasConfigsTests.Run(Check);
 // "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)
 if (args is ["--adb-partida"]) { AdbPartidaTests.Run(Check); return fails == 0 ? 0 : 1; }
@@ -791,6 +797,8 @@ RegioesPingMaximoTests.Run(Check);
 RegioesAtalhosTests.Run(Check);
 // Settings e atualizações (SettingsAtualizacoesTests.cs)
 SettingsAtualizacoesTests.Run(Check);
+// Idle e Achievements: regras, schema, protocolo, histórico e os helpers a sério sem a Steam (IdleConquistasTests.cs)
+await IdleConquistasTests.Run(Check, Env);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

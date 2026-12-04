@@ -42,7 +42,7 @@ static class AdminTests
             var admin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
             Check("Corre como admin", admin);
             if (!admin) return 1;
-            try { await Body(); await OpenWithNotElevated(); AdbFolder(); await RegionTests.Admin(Check); }
+            try { await Body(); await OpenWithNotElevated(); await SteamHelperNotElevated(); AdbFolder(); await RegionTests.Admin(Check); }
             catch (Exception ex) { Check("Exceção", false, ex.ToString()); }
             finally { await Cleanup(); }
             _out.WriteLine(_fails == 0 ? "TUDO OK" : $"{_fails} FALHA(S)");
@@ -161,6 +161,34 @@ static class AdminTests
         var elevated = IsElevated(opened.Id);
         Check("Aberto sem admin (token não elevado)", elevated == false, elevated == null ? "não deu para ler o token" : "");
         try { if (!opened.CloseMainWindow() || !opened.WaitForExit(3000)) opened.Kill(); } catch { }
+    }
+
+    /// <summary>
+    /// O helper da Steam (Idle e Achievements) a partir de um processo admin: o token do Explorer, sem admin, dentro do Job, e a
+    /// responder pelo pipe. Primeiro com o runner (modo de teste, sem Steam), depois com o exe Release da app, que pede admin no manifesto.
+    /// </summary>
+    static async Task SteamHelperNotElevated()
+    {
+        foreach (var exe in new[] { Environment.ProcessPath, Path.Combine(SecurityTests.Repo(), "src", "bin", "Release", "net8.0-windows", "win-x64", AppIds.ExeName) })
+        {
+            if (!File.Exists(exe)) { Check("Helper da Steam: exe para o teste", false, exe); continue; }
+            var name = Path.GetFileName(exe);
+            using var launcher = new HelperLauncher(exe);
+            try
+            {
+                using var c = await HelperConnection.Open(launcher, 440, "ok");
+                var elevated = IsElevated(c.Pid);
+                var hello = await c.Ask(HelperProtocol.OpHello);
+                Check($"Helper da Steam ({name}): arranca sem admin a partir da app admin", elevated == false, elevated == null ? "não deu para ler o token" : "");
+                Check($"Helper da Steam ({name}): responde pelo pipe", hello.Ok && hello.AppId == 440);
+                var pid = c.Pid;
+                launcher.KillAll();
+                var gone = false;
+                for (var i = 0; i < 40 && !gone; i++) { await Task.Delay(100); try { using var p = Process.GetProcessById(pid); gone = p.HasExited; } catch { gone = true; } }
+                Check($"Helper da Steam ({name}): o Job acaba com ele", gone);
+            }
+            catch (Exception ex) { Check($"Helper da Steam ({name}): arranque", false, ex.Message); }
+        }
     }
 
     [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
