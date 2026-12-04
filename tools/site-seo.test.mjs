@@ -115,6 +115,10 @@ test('SEO: the Pages workflow tells IndexNow with the key that is on the site, a
   assert.equal(read(`${key}.txt`).trim(), key, 'site/<key>.txt holds the same key');
   assert.match(yml, /api\.indexnow\.org\/indexnow/);
   assert.match(yml, /continue-on-error: true/, 'a failed ping never fails the deploy');
+  // only the pages whose <lastmod> is recent, not all of them on every deploy (IndexNow asks for changed URLs)
+  assert.match(yml, /since=\$\(date -u -d '1 day ago' \+%F\)/);
+  assert.match(yml, /<lastmod>\[\^<\]\*\/\) \{ d = substr/);
+  assert.ok(read('sitemap.xml').match(/<url>/g).length === read('sitemap.xml').match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g).length, 'every page in the sitemap has a <lastmod> date, or IndexNow would skip it');
   assert.match(read('robots.txt'), new RegExp(`Sitemap: ${BASE}sitemap\\.xml`));
   // the plain-text sitemap (Search Console's "Couldn't fetch" on the XML) lists the same pages
   assert.match(read('robots.txt'), new RegExp(`Sitemap: ${BASE}sitemap\\.txt`));
