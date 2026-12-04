@@ -28,6 +28,8 @@ public static class Program
         // run as admin and stops when the app's pipe closes (Core/Steam/Local/SteamHelper.cs).
         if (SteamHelper.IsHelper(args)) return SteamHelper.Run(args, Adb.Elevated);
         // Loads WPF types (a class handler on FrameworkElement): only after the DLL search is locked. Nothing makes a window before this.
+        // It is before NativeDirSafe moves the unpacked native DLLs to an admin-only folder: no native DLL of that folder is known to
+        // load here, but it isn't proven. A Windows service without WPF doing the admin part wouldn't have this at all.
         Loc.Hook();
         IconNames.Hook();
         // As admin, a search Windows wouldn't lock is the same hole as the folder below: the app doesn't start. --restore still works.
@@ -60,7 +62,9 @@ public static class Program
             return StageInstall(singleFile, folderWhy);
         }
         var moveNet = singleFile && Adb.Elevated && !NativeDirSafe(SafeBase);
-        // CORECLR_PROFILER and the like come from your user environment even into an elevated app and load a DLL into it.
+        // CORECLR_PROFILER and the like come from your user environment even into an elevated app and load a DLL into it. In this
+        // process that already happened before Main: the restart without them keeps the window and what follows clean, not this
+        // first start. Only a process that starts without the user's environment (a Windows service) closes that.
         var runtimeVars = Adb.Elevated ? RuntimeVars(Environment.GetEnvironmentVariables().Keys.Cast<string>()) : new List<string>();
         if (moveNet || runtimeVars.Count > 0)
         {

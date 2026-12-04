@@ -65,6 +65,13 @@ Routes and firewall rules are system settings that only admins can change. Becau
 - writes files in folders other programs can change (Steam's `userdata`, your Desktop) by handle, checking where each file really is, so a folder turned into a link while the app writes can't send the write or a delete somewhere else (a Desktop that already is a link is followed, as Windows does: the bug report zip goes where it points);
 - opens programs you add to Open with CS2, links and Explorer as you, never with its admin rights.
 
+The whole app runs as admin today, the window included. Only a few things need it: writing Firewall rules, adding and deleting routes, the phone adapter's metric (Save mobile data), and installing, updating and removing the app. Reading the rules, the routes and the adapters doesn't. All of the network writes already go through one place in the code, so they can move to a small Windows service of their own, with the window running as you. Until that is released:
+- the .NET environment variables of your user can still reach the first start (see Known limits);
+- the bug report zip and the Desktop shortcut are written as admin in your folders (see Known limits);
+- the language and icon setup at start loads parts of WPF before the app has moved its unpacked DLLs to an admin-only folder. No DLL from the unpacked folder is known to load that early, but it isn't proven either.
+
+With the service, the window and everything it writes in your folders run without admin, and the service has no window, no WPF and none of your user's environment.
+
 ## Why an antivirus may flag it
 
 Heuristics look at what a program can do, not why. Every sensitive thing the app does, and what for:
@@ -100,7 +107,8 @@ The app installs an update only if the exe matches the release's SHA-256 and tha
 ## Known limits
 
 - **Programs you already run with admin rights** can do anything on your PC, this app included. The protections above are against programs without admin rights.
-- **Environment variables set for your Windows user** (the .NET profiler ones) can load a DLL into the first process before the app's own code runs. The app restarts itself without them, so the window and everything after is clean, but that first moment isn't. A native launcher that would close this isn't built yet.
+- **Environment variables set for your Windows user** (the .NET profiler ones) can load a DLL into the first process before the app's own code runs. The app restarts itself without them, so the window and everything after is clean, but that first moment isn't. Nothing inside the app can close this, because it happens before the app's code runs.
+- **Files the app writes in your own folders, as admin.** Save bug report writes its zip to the folder your Windows user settings call the Desktop, and Install puts a shortcut to the app on that Desktop (the Start menu one is in the folder for all users, which only admins change). The zip goes by handle and checks where the file really is; the shortcut is saved by Windows' shortcut API, by name, as a `.lnk.tmp` that is then renamed. A Desktop that your settings point somewhere else is followed, as Windows does, even to a folder only admins can change, and a program of yours could swap the folder for a link while the shortcut is written. What is written is always the same kind of file (the report zip, a shortcut to the app), never a program.
 - **Started as admin from Downloads**, Windows and .NET load some DLLs from the exe's folder before the app can check anything; this is why it only runs from Program Files. Keep Downloads clean of DLLs you don't know.
 - **The kill switch needs Windows Firewall on.** A third-party firewall that turns it off leaves the app without one, and the app says so.
 - **IPv6 isn't routed through the phone.** CS2's game traffic is IPv4; in Whole PC mode IPv6 is blocked so nothing leaves from home.
