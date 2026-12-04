@@ -1,0 +1,5 @@
+{
+  "note": "Made once with a throwaway key (thrown away): tools/config-key.mjs signs, the app reads. Not the project key.",
+  "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAElA9cAIT1KxxqhdmqoiL5zSkGM9OuVY/LE1XzoGcGJTCBhxl966nfDZnkIhzOs4b1H90N/Id9eFTh4EW3LsJv4A==",
+  "block": "eyJzZXJpYWwiOjcsImlzc3VlZCI6IjIwMjYtMTItMDRUMTI6MDA6MDBaIiwiZXhwaXJlcyI6IjIwMjctMDEtMDNUMTI6MDA6MDBaIiwib2ZmIjpbeyJ3aGF0IjoiZGlzY29yZCIsInJlYXNvbiI6eyJlbiI6IkRpc2NvcmQgY2hhbmdlZCBpdHMgbG9jYWwgY29ubmVjdGlvbiIsInB0LUJSIjoiTyBEaXNjb3JkIG11ZG91IGEgbGlnYcOnw6NvIGxvY2FsIn0sImZyb20iOiIxLjIuMCJ9XSwibm90aWNlcyI6W3siaWQiOiJtYWRlLWJ5LW5vZGUiLCJraW5kIjoibmV3cyIsInRleHQiOiJTaWduZWQgYnkgdG9vbHMvY29uZmlnLWtleS5tanMsIHJlYWQgYnkgdGhlIGFwcC4ifV19.MEUCIQDDA/fhUl6H3IQ3zuOncZiMbCoWytN9WMDJy737hPk4SQIgGPCS1ntgd9V5ZspwGNicy/sgiOkZ/qeYUzMGc7SeUmw="
+}

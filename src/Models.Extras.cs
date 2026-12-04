@@ -27,4 +27,10 @@ public sealed partial class Settings
 
     /// <summary>A reminder when CS2's weekly drops reset, for the accounts marked in drops.json. Off by default.</summary>
     public bool DropReminders { get; set; }
+
+    /// <summary>
+    /// Settings > App > Project news: the project's news notices (Core/RemoteConfig.cs), one a week at most. On by default. Security
+    /// notices show either way.
+    /// </summary>
+    public bool ProjectNews { get; set; } = true;
 }

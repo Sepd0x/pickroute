@@ -163,7 +163,8 @@ channel, keep no IP and no ID, and you can turn the count off (Settings > Count 
 Only the query below, with the app's constant User-Agent (`Pickroute/0.1`, the same for every version): no body, no cookies, no ID, no
 version. The server answers with the newest tags only (`{"stable":"v1.1.0","test":"v1.2.0-beta.1"}`); the app checks them, never
 takes a version equal to or older than its own, and makes the GitHub links itself, so the download, its SHA-256 and its signature
-are checked exactly as before. The release notes never come from this server.
+are checked exactly as before. The release notes never come from this server. From 1.2.0 the answer can also carry the project config in a header
+(`X-Pickroute-Config`), signed on the maintainer's PC; nothing more is sent for it ([Project config](PRIVACY-AND-SECURITY.md#project-config)).
 
 | Field | What it is | Example |
 |---|---|---|
