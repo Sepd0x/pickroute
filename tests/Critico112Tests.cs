@@ -30,6 +30,30 @@ static class Critico112Tests
     public static void Run(CheckFn check)
     {
         B1(check);
+        B2(check);
+    }
+
+    // B2: a limpeza das pastas extraídas de outras versões apagava ficheiro a ficheiro e parava no primeiro em uso, já sem as DLLs que
+    // carregam tarde (D3DCompiler, PenImc); uma cópia dessa versão ainda aberta caía com DllNotFoundException.
+    static void B2(CheckFn check)
+    {
+        var dir = Tmp("net");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "sub"));
+            foreach (var n in new[] { "D3DCompiler_47_cor3.dll", "PenImc_cor3.dll", "wpfgfx_cor3.dll", Path.Combine("sub", "x.dll") }) File.WriteAllText(Path.Combine(dir, n), "x");
+            bool held;
+            // wpfgfx aberto como o carregador o abre (leitura, partilha de leitura e de apagar)
+            using (new FileStream(Path.Combine(dir, "wpfgfx_cor3.dll"), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+                held = SRT.Program.DeleteTreeIfFree(dir);
+            check("B2: com uma DLL da pasta em uso não apaga nada", !held && File.Exists(Path.Combine(dir, "D3DCompiler_47_cor3.dll")) && File.Exists(Path.Combine(dir, "PenImc_cor3.dll"))
+                && File.Exists(Path.Combine(dir, "sub", "x.dll")));
+            File.SetAttributes(Path.Combine(dir, "PenImc_cor3.dll"), FileAttributes.ReadOnly);
+            check("B2: livre, apaga a pasta toda (também só de leitura e subpastas)", SRT.Program.DeleteTreeIfFree(dir) && !Directory.Exists(dir));
+        }
+        finally { try { if (Directory.Exists(dir)) { foreach (var f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal); Directory.Delete(dir, true); } } catch { } }
+        check("B2: a limpeza usa o tudo ou nada", Body(Src("Program.cs"), "public static void CleanOldUnpacked()").Contains("stale.Count(DeleteTreeIfFree)"));
+        check("B2: não limpa no arranque depois de um update", Src("App.xaml.cs").Contains("if (!updated) Program.CleanOldUnpacked();"));
     }
 
     // B1: o update largava o mutex antes de apagar o marcador; a cópia nova via o marcador da antiga e dizia que a última sessão não

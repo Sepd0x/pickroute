@@ -52,7 +52,8 @@ public partial class App : Application
         // The installed copy keeps its entry in Windows Settings > Installed apps (after an Install or an update: the version)
         if (!args.Contains(AppIds.Args.Demo)) Task.Run(() =>
         {
-            Program.CleanOldUnpacked();
+            // 1.1.2: not right after an update, while the old copy may still be closing from its folder: the next start does it
+            if (!updated) Program.CleanOldUnpacked();
             Installer.CleanStage();
             if (Installer.KeepRegistered(Environment.ProcessPath, Updater.Clean(AppInfo.Version)) is string why) Log.Warn("The entry in Windows Settings > Installed apps couldn't be written: " + why);
             // 27 nov.: in the Start menu (and Windows search), also for copies installed before Install made the link
