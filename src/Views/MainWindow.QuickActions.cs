@@ -136,7 +136,12 @@ public partial class MainWindow
         }
     }
 
-    void QuickMenu_Opened(object sender, RoutedEventArgs e) => UpdateQuickInfo();
+    /// <summary>Opening: the lines as of now, and the menu's right edge under the pill's (it opens towards the page, never off the window).</summary>
+    void QuickMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        UpdateQuickInfo();
+        QuickMenu.HorizontalOffset = QuickPill.ActualWidth - ((FrameworkElement)QuickMenu.Child).Width;
+    }
 
     /// <summary>A pick in the menu closes it (as Accounts' Add arrow does).</summary>
     void QuickMenu_Picked(object sender, RoutedEventArgs e) => QuickMenuBtn.IsChecked = false;

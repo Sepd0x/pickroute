@@ -862,6 +862,8 @@ QuickActionsTests.Run(Check);
 PageRegistryTests.Run(Check);
 // A barra lateral A: lista com grupos e fixadas a partir de 1336 px, fichas por baixo, Automatic/Expanded/Compact (BarraLateralTests.cs)
 BarraLateralTests.Run(Check);
+// A procura Ctrl+K na barra de cima: páginas, Quick actions e definições (ProcuraTests.cs)
+ProcuraTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

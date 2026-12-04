@@ -623,6 +623,52 @@
                             <TextBlock DockPanel.Dock="Left" Text="Pickroute" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
                             <TextBlock DockPanel.Dock="Left" Text="/" Margin="8,0" Foreground="{StaticResource Faint}" Opacity="0.55" VerticalAlignment="Center"/>
                             <TextBlock DockPanel.Dock="Left" x:Name="PageTitle" Text="Connection" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <!-- Search, Ctrl+K: pages, Quick actions and settings. A 250 x 26 field (Field, 1 px Line, rounded 6) that opens the
+                                 search under it; the result list is the same for the sidebar's list and its tiles (MainWindow.Search.cs) -->
+                            <Border x:Name="SearchOpen" DockPanel.Dock="Left" Width="250" Height="26" Margin="24,0,0,0" CornerRadius="6" Background="{StaticResource Field}"
+                                    BorderBrush="{StaticResource Line}" BorderThickness="1" Cursor="Hand" WindowChrome.IsHitTestVisibleInChrome="True"
+                                    MouseLeftButtonUp="SearchOpen_Click" AutomationProperties.Name="Search pages and actions" ToolTip="Search pages, actions and settings (Ctrl+K)">
+                                <DockPanel Margin="9,0,5,0">
+                                    <TextBlock DockPanel.Dock="Left" Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
+                                    <Border DockPanel.Dock="Right" Height="16" Padding="5,0" CornerRadius="4" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" VerticalAlignment="Center">
+                                        <TextBlock Text="Ctrl+K" FontFamily="{StaticResource Mono}" FontSize="10.5" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="Search pages and actions" Margin="8,0,6,0" FontSize="12.5" Foreground="{StaticResource Faint}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                            </Border>
+                            <Popup x:Name="SearchPop" DockPanel.Dock="Left" PlacementTarget="{Binding ElementName=SearchOpen}" Placement="Bottom" VerticalOffset="6" HorizontalOffset="-1"
+                                   StaysOpen="False" AllowsTransparency="True" Closed="SearchPop_Closed">
+                                <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="10" Padding="6" Width="420">
+                                    <Border.Resources>
+                                        <!-- a result: the icon, the name, what it is on the right in Faint; Lift under the pointer or picked with the arrows (Tag "on") -->
+                                        <Style x:Key="SearchRow" TargetType="Button">
+                                            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                            <Setter Property="Cursor" Value="Hand"/>
+                                            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="10,6">
+                                                            <ContentPresenter/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Lift}"/></Trigger>
+                                                            <Trigger Property="Tag" Value="on"><Setter TargetName="b" Property="Background" Value="{StaticResource Lift}"/></Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </Border.Resources>
+                                    <StackPanel>
+                                        <TextBox x:Name="SearchBox" Style="{StaticResource FieldBox}" Tag="Search pages, actions and settings" Margin="2,2,2,6"
+                                                 TextChanged="SearchBox_Changed" PreviewKeyDown="SearchBox_Key"/>
+                                        <StackPanel x:Name="SearchList"/>
+                                        <TextBlock x:Name="SearchNone" Text="Nothing found. Try another word." Foreground="{StaticResource Faint}" FontSize="12" Margin="10,6,10,8" Visibility="Collapsed"/>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
                             <!-- the command running now (hotkeys and buttons), then how it ended -->
                             <Border x:Name="ActivityPill" HorizontalAlignment="Left" Margin="16,0,0,0" MaxWidth="440" Padding="9,3,11,3" Background="{StaticResource Surface3}"
                                     Visibility="Collapsed" WindowChrome.IsHitTestVisibleInChrome="True" Cursor="Hand" MouseLeftButtonUp="Activity_Click"
