@@ -58,7 +58,8 @@ test('the Log lines the script waits for are written by the app', () => {
 });
 
 test('the Firewall rule, the IP sites and the icon\'s message are the app\'s', () => {
-  assert.match(CODE, /RulePrefix = "Pickroute"/);
+  assert.match(CODE, /RulePrefix = Name;/);
+  assert.match(CODE, /public const string Name = "Pickroute";/);
   assert.ok(CODE.includes('RulePrefix + " - CS2 regions turned off"'));
   assert.ok(SCRIPT.includes("'Pickroute - CS2 regions turned off'"));
   for (const site of ['api.ipify.org', 'ipv4.icanhazip.com', 'checkip.amazonaws.com', 'ipwho.is']) {
@@ -68,7 +69,9 @@ test('the Firewall rule, the IP sites and the icon\'s message are the app\'s', (
   assert.ok(CODE.includes('CallbackMsg = 0x8000 + 0x51') && CODE.includes('WmRButtonUp = 0x205'), 'the icon\'s callback changed');
   assert.ok(SCRIPT.includes('0x8051') && SCRIPT.includes('0x205'));
   assert.ok(CODE.includes('"SRT_UPDATE_URL"') && SCRIPT.includes('SRT_UPDATE_URL'));
-  assert.ok(CODE.includes('public const string InstallFolder = "CS2 IP Changer"') && SCRIPT.includes("'CS2 IP Changer\\SRT_Dados"));
+  // the real install's data: in the new folder, or in the older one of a copy that hasn't moved yet
+  assert.ok(CODE.includes('public const string InstallFolder = Name;') && CODE.includes('public const string LegacyDisplayName = "CS2 IP Changer";')
+    && SCRIPT.includes("foreach ($d in 'Pickroute', 'CS2 IP Changer')") && SCRIPT.includes('"$d\\SRT_Dados"'));
   // the settings the script changes in its own copy still exist with these names
   for (const p of ['PartConfigs', 'StreamerMode', 'CloseToTray', 'ProtectOnStart', 'CheckUpdates', 'CountUpdateCheck', 'LastGithubCheck', 'LastUpdateCheck', 'UpdateLatest', 'UpdateLatestTest', 'TestVersions']) {
     assert.match(CODE, new RegExp(`public (bool|bool\\?|string|DateTime\\?) ${p} \\{ get; set; \\}`), `Settings.${p} is gone`);

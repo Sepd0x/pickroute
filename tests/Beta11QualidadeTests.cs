@@ -214,8 +214,8 @@ static class Beta11QualidadeTests
         var prog = Src("Program.cs");
         check("Install: só com o sim (Send to Recycle Bin / Keep it)", prog.Contains("NoticeWindow.Ask(Loc.T(\"The old copy\"), Installer.OldCopyText(from), Loc.T(\"Send to Recycle Bin\"), Loc.T(\"Keep it\"))"), "");
         check("Install: nunca apaga para sempre (ALLOWUNDO)", Src("Core", "Installer.cs").Contains("Flags = 0x40 |"), "");
-        var withBlock = SRT.Program.InstallText(@"C:\Users\x\Downloads", @"C:\Program Files\CS2 IP Changer", false, null, "0.1.0-beta.11", blockLeft: true);
-        check("Install: avisa a proteção antiga que ficou e o --restore", withBlock.Contains("Protection from the old copy is still on") && withBlock.Contains("\"C:\\Users\\x\\Downloads\\CS2IPChanger.exe\" --restore"), "");
+        var withBlock = SRT.Program.InstallText(@"C:\Users\x\Downloads", @"C:\Program Files\Pickroute", false, null, "0.1.0-beta.11", blockLeft: true);
+        check("Install: avisa a proteção antiga que ficou e o --restore", withBlock.Contains("Protection from the old copy is still on") && withBlock.Contains("\"C:\\Users\\x\\Downloads\\Pickroute.exe\" --restore"), "");
         check("Install: sem regras não avisa", !SRT.Program.InstallText("a", "b", false).Contains("still on"), "");
         check("Install: lê as regras ao abrir", prog.Contains("Firewall.BlockLeft(Firewall.Remaining(), unreadableCounts: false)"), "");
     }
