@@ -48,6 +48,7 @@ public partial class MainWindow
             KeepOffBox.IsChecked = _s.KeepPcOffPhone;
             LockCs2Box.IsChecked = _s.LockCs2;
             SteamEgressBox.IsChecked = SteamEgressConn.IsChecked = _s.SteamOnEgress;
+            SyncConnectionCards();   // Connection's Leak protection card and Keep changing box: the same settings
             AutoModeBox.IsChecked = _s.AutoModeByQuality;
             ApplyDevSettings();
             CleanupBox.IsChecked = _s.CleanupOnExit;
@@ -119,6 +120,7 @@ public partial class MainWindow
         _s.LockCs2 = LockCs2Box.IsChecked == true;
         _s.SteamOnEgress = SteamEgressBox.IsChecked == true;
         SteamEgressConn.IsChecked = _s.SteamOnEgress;
+        SyncConnectionCards();
         ReadDevSettings();
         if (guardChanged) _ = SyncNow(force: true);
         _s.CleanupOnExit = CleanupBox.IsChecked == true;

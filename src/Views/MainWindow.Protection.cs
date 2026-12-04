@@ -378,6 +378,8 @@ public partial class MainWindow
 
     void UpdateStatusUi()
     {
+        UpdateLeakCard();
+        RefreshBlocked();   // the blocked server's "how long ago"
         var rep = _last;
         if (rep == null) return;
         TrackPhoneDrop(rep);

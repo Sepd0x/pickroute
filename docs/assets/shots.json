@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.1.2",
- "ui": "e49984805753dffdc4c8a3e6b5249be8ddcda296349f9a2b12882c30a01fb982",
+ "ui": "bda42c9214bdc448195800a44b1a3acbd04c25afc16128817084e05bac8f4796",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -18,7 +18,7 @@
  "files": [
   {
    "file": "docs/screenshots/connection.png",
-   "sha256": "686d086f5b88977e60d9010d5a957aceea8d9b61e60338590ee117c936ef0f93",
+   "sha256": "3151001b476d7b0a5e42889d61b7dadc800ba52222449a51d226c802c2cc14ae",
    "size": [
     2480,
     1600
@@ -90,7 +90,7 @@
   },
   {
    "file": "docs/assets/shots/connection.png",
-   "sha256": "eabf022cb13790aa85f9c7742a589dfd9d2adb1a43ce544b751c68e843fd5a0c",
+   "sha256": "217d022643f63e24b28a5dac6842d7ff09e613cc5e769ce3a3593db09b8e2992",
    "size": [
     2572,
     1692
@@ -98,7 +98,7 @@
   },
   {
    "file": "docs/assets/shots/connection.webp",
-   "sha256": "16c8dbd07e49a7d472ad36916160c3fe89b098df2da592486eff09241c109bed"
+   "sha256": "cfb09cda6c30ea0ac05dad682f4e5e3ac3aba0a6b38b529dc4313addc6e441d3"
   },
   {
    "file": "docs/assets/shots/crop-accounts-mobile.png",
@@ -150,7 +150,7 @@
   },
   {
    "file": "docs/assets/shots/crop-protection.png",
-   "sha256": "6b40a255056165a3e0d5ddda931338fd91228f539582ea67a1f3653ded29ea83",
+   "sha256": "fff07dff92bbff8d36eb1cc4b331b25ea4f5ca7792d5e5efe83b55721b43f996",
    "size": [
     1384,
     800
@@ -158,7 +158,7 @@
   },
   {
    "file": "docs/assets/shots/crop-protection.webp",
-   "sha256": "a425c9980f62f8a89d3d6491699bca3611540fdd43ab3abc5ac94b5c8d516e27"
+   "sha256": "b7828fe1342f4a224bd795913fc3a1d72a18d702882041a69e3c9b81535d2bb3"
   },
   {
    "file": "docs/assets/shots/crop-regions.png",
@@ -234,10 +234,10 @@
   },
   {
    "file": "worker/stats/dashboard/ui/connection.png",
-   "sha256": "7b3d08e394b7ef59e3d697d165a9ab23d40d713bddd7a0b1603528687ea9f9a5",
+   "sha256": "f10a8b0e91ff4e7d9a3327c79f24fa42f5aaf1f7719ffcf23e02a5255d747d9b",
    "size": [
     1240,
-    909
+    939
    ]
   },
   {
@@ -346,39 +346,39 @@
   }
  ],
  "renders": {
-  "from": "686d086f5b88977e60d9010d5a957aceea8d9b61e60338590ee117c936ef0f93",
+  "from": "3151001b476d7b0a5e42889d61b7dadc800ba52222449a51d226c802c2cc14ae",
   "files": [
    {
     "file": "site/img/poster-1280.webp",
-    "sha256": "e518f4f5ef90e5c744d5c87579441d4c7b70f957ed024b39b8ba5550f5d7ec1d"
+    "sha256": "dfdca1ce686100e10681b695e436ae5c79b90a1bd7e746de76a2584176676317"
    },
    {
     "file": "site/img/poster-1366.webp",
-    "sha256": "1a3709bce78004e444cc37c73be1ae60205cd388132c0636e9a4fccd16406287"
+    "sha256": "27dee727fababd679c074529e9699b07ac24c450a45f80d5034195c837e93959"
    },
    {
     "file": "site/img/poster-1440.webp",
-    "sha256": "e6d4fc11823f0aa2efb8c2e692d9b134855fb1199cc4165d15123346911e26d1"
+    "sha256": "d939f201f66b3e809dbbae29614724c5c285d1d51f90dccc4fa74bb78d79f8e8"
    },
    {
     "file": "site/img/poster-1536.webp",
-    "sha256": "8e0431e81f84d9d3d5dbf4cf5d4de8e438afa2fa51e299fb4f467def25876853"
+    "sha256": "0d0ddd1453e1fe0b2bc4e6db380169c6dcab3558a083be552fbc4040d01f59a0"
    },
    {
     "file": "site/img/poster-1920.webp",
-    "sha256": "dcc2d353ac000dabd9f5686782f9bec2bedd6254dfec80a476c5cded9dce3c73"
+    "sha256": "781ab084a838a23da770d7f110b126334edcedfd8566d11abb14a1b5a4ccd2c6"
    },
    {
     "file": "site/img/poster-390.webp",
-    "sha256": "3162a4924697428a3f44d909fa2db0ff15b1090b1d964f9f90cebbec8080520c"
+    "sha256": "d3b69885858cd0730eeaab9432cab808c87ca71fb166284491dc5146dfc5cc1b"
    },
    {
     "file": "site/img/world-tower.webp",
-    "sha256": "0a0cfd4108c616c57b5186a663d6bd6327639c9fcb669b186af5c117b95be310"
+    "sha256": "947dfa012dffbbaa72a65e474ce7c44cf5290798b616e41d13d3130fb59e1b7f"
    },
    {
     "file": "site/img/world-plug.webp",
-    "sha256": "7c7118f3170f7c1fc995df81b9e5c0a6fa3bd1f9295963e43528c54c18ddbf77"
+    "sha256": "1961e6b385d8bd3d91a290d8a88be12eef5a9aa7fdba0740a4abc7ab80c38a91"
    }
   ]
  },

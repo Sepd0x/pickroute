@@ -371,9 +371,19 @@ there.
 - **Connection:** under the title, the mode and how the PC reaches the phone ("Game only · USB cable"). Left: the state
   (its mark, a 16 px title in the state's colour, one sentence), IP SERVERS SEE and the IP at 40 px mono with Copy, the
   route This PC > phone > Servers (each with one or two short lines: the home IP hidden, the phone and its carrier, what
-  the servers see), the row of buttons with Turn off protection as a red word at its right end, then What goes through the
-  phone (the four modes, the one picked in `Field` with an `AccentLine` outline). Right: Checks (only the rows that need
-  you, unless Show all, with Run diagnosis before it: it opens Network test), Phone (its buttons on the title's line), Previous IPs, How it works (it folds).
+  the servers see), the row of buttons with Turn off protection as a red word at its right end, Keep changing until the IP
+  is in a new range under it (a `Check` with a `ModeHelp` "?", hidden with Change IP), then What goes through the phone: the
+  four modes as cards, two by two (`UniformGrid`, 8 px between them), each a 1 px `Line` outline rounded 8, its name, one
+  `Faint` 12 px line on what it means (No phone's in `Warn`) and a 16 px round "?" on the right (`ModeHelp`) with the long
+  text in its tooltip; the one picked in `Field` with an `AccentLine` outline. Under them Steam through the phone too and a
+  line with a Page settings link to Mobile data. Right: Leak protection, a card (1 px `Line`, rounded 8, `14,10`) with the
+  shield, its name in 14 px Display and its state on the right (On for CS2 in `Good`, Off in `Muted`, Off: no phone in
+  `Warn`), one line on what it is, CS2 only through the phone, and Advanced › to the panel's Protection; then Checks (only
+  the rows that need you, unless Show all, with Run diagnosis before it: it opens Network test), Phone (its buttons on the
+  title's line), Previous IPs, How it works (it folds). A server Game only blocked puts an amber strip between the title and
+  the columns (`WarnSoft`, a 1 px `Warn` outline, rounded 8): "Game only blocked a server:" in `Warn` SemiBold, the address
+  in mono, how long ago in `Muted`, the reason under it, and Add to my servers (`Primary`), Change mode and Not now on the
+  right. The settings shown here (CS2 only through the phone, Keep changing) are the panel's own, kept in step both ways.
 - **Servers:** the paste box with Default port, Add, Paste, Import and Where to find IPs? on one line; the bar with the
   search, Refresh every 30 s, Refresh all, Copy IPs and Remove; the follow and slot bars when they show (`Field`, rounded 8,
   an `AccentLine` outline); the table Server (up to 560), Map 116, Players 140, Ping 78, Route 112, Join 80 (46 px rows, Protected

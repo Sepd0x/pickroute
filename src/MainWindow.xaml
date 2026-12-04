@@ -944,7 +944,7 @@
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="RadioButton">
-                                            <Border x:Name="b" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="8" Padding="12,8">
+                                            <Border x:Name="b" Background="Transparent" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="12,9">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto"/>
@@ -968,6 +968,29 @@
                                         </ControlTemplate>
                                     </Setter.Value>
                                 </Setter>
+                            </Style>
+                            <!-- a mode card's "?": 16 px round, the long text of the mode in its tooltip -->
+                            <Style x:Key="ModeHelp" TargetType="Border">
+                                <Setter Property="DockPanel.Dock" Value="Right"/>
+                                <Setter Property="Width" Value="16"/>
+                                <Setter Property="Height" Value="16"/>
+                                <Setter Property="CornerRadius" Value="8"/>
+                                <Setter Property="BorderThickness" Value="1"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="VerticalAlignment" Value="Top"/>
+                                <Setter Property="Margin" Value="8,1,0,0"/>
+                                <Setter Property="Cursor" Value="Help"/>
+                                <Setter Property="ToolTipService.InitialShowDelay" Value="200"/>
+                                <Setter Property="ToolTipService.ShowDuration" Value="30000"/>
+                                <Setter Property="TextElement.FontSize" Value="10.5"/>
+                                <Setter Property="TextElement.Foreground" Value="{StaticResource Faint}"/>
+                                <Style.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="HorizontalAlignment" Value="Center"/>
+                                        <Setter Property="VerticalAlignment" Value="Center"/>
+                                    </Style>
+                                </Style.Resources>
                             </Style>
                             <Style x:Key="ModeTitle" TargetType="TextBlock">
                                 <Setter Property="FontWeight" Value="SemiBold"/>
@@ -1088,6 +1111,28 @@
                                     <TextBlock Text="{Binding SelectedItem.Content, ElementName=EgressCombo, Mode=OneWay}"/>
                                 </StackPanel>
                             </StackPanel>
+
+                            <!-- A server Game only blocked (CS2 went to one that isn't on Servers, with CS2 only through the phone on):
+                                 what happened, why, and what to do. Nothing is added by itself (MainWindow.Blocked.cs) -->
+                            <Border x:Name="BlockedStrip" Visibility="Collapsed" Background="{StaticResource WarnSoft}" BorderBrush="{StaticResource Warn}" BorderThickness="1"
+                                    CornerRadius="8" Padding="14,10" Margin="0,16,0,0">
+                                <DockPanel>
+                                    <WrapPanel x:Name="BlockedButtons" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
+                                        <Button x:Name="BlockedAddBtn" Style="{StaticResource Primary}" Padding="13,0" Height="28" Margin="0,0,8,0" Content="Add to my servers" Click="BlockedAdd_Click"
+                                                ToolTip="Adds it to Servers with its route through the phone. Then join it again in CS2."/>
+                                        <Button x:Name="BlockedModeBtn" Padding="13,0" Height="28" Margin="0,0,8,0" Content="Change mode" Click="BlockedMode_Click"
+                                                ToolTip="The modes that would let it in"/>
+                                        <Button x:Name="BlockedLaterBtn" Style="{StaticResource LinkBtn}" Content="Not now" Click="BlockedLater_Click"/>
+                                    </WrapPanel>
+                                    <StackPanel>
+                                        <TextBlock TextWrapping="Wrap">
+                                            <Run x:Name="BlockedTitle" Text="Game only blocked a server" FontWeight="SemiBold" Foreground="{StaticResource Warn}"/><Run x:Name="BlockedWhat" Text="" FontFamily="{StaticResource Mono}"/><Run x:Name="BlockedWhen" Text="" Foreground="{StaticResource Muted}"/>
+                                        </TextBlock>
+                                        <TextBlock x:Name="BlockedWhy" Text="This server isn't on your list. Your connection mode blocks unlisted servers, so they never see your home IP." FontSize="12.5"
+                                                   Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
 
                             <Grid Margin="0,20,0,0">
                                 <Grid.ColumnDefinitions>
@@ -1221,46 +1266,114 @@
                                                 </StackPanel>
                                             </Grid>
                                         </Grid>
+                                        <!-- next to Change IP, the same setting as Page settings > Change IP > Keep changing until the IP is in a new
+                                             range (New16Box); under the hotkey's hint, which hangs below Change IP & rejoin -->
+                                        <DockPanel x:Name="New16Row" Margin="2,34,0,0" LastChildFill="False" Visibility="{Binding Visibility, ElementName=ChangeIpBtn}">
+                                            <CheckBox x:Name="New16Conn" Style="{StaticResource Check}" Click="New16Conn_Click" DockPanel.Dock="Left">
+                                                <TextBlock TextWrapping="Wrap"><Run Text="Keep changing until the IP is in a new range"/><Run Text=" · " Foreground="{StaticResource Faint}"/><Run Text="for range bans" Foreground="{StaticResource Faint}"/></TextBlock>
+                                            </CheckBox>
+                                            <Border Style="{StaticResource ModeHelp}" DockPanel.Dock="Left" Margin="8,1,0,0"
+                                                    ToolTip="Many admins ban a whole range (the first two numbers of the IP, like 198.51.x.x). Change IP keeps changing until the first two numbers are new, within the attempts in Page settings > Change IP.">
+                                                <TextBlock Text="?"/>
+                                            </Border>
+                                        </DockPanel>
                                     </StackPanel>
 
-                                    <HeaderedContentControl x:Name="ModeGroup" Style="{StaticResource NetSection}" Header="What goes through the phone" Margin="0,48,0,0">
+                                    <HeaderedContentControl x:Name="ModeGroup" Style="{StaticResource NetSection}" Header="What goes through the phone" Margin="0,32,0,0">
                                         <StackPanel>
-                                            <RadioButton x:Name="ModeServers" Style="{StaticResource ModeChoice}" GroupName="mode" Checked="Mode_Checked">
-                                                <StackPanel>
-                                                    <TextBlock Text="Game only" Style="{StaticResource ModeTitle}"/>
-                                                    <TextBlock Text="CS2, Steam and the servers on your Servers page. Other servers are blocked while Page settings > Protection > CS2 only through the phone is on. The rest of the PC stays on your home network." Style="{StaticResource ModeSub}"/>
-                                                </StackPanel>
-                                            </RadioButton>
-                                            <RadioButton x:Name="ModeGame" Style="{StaticResource ModeChoice}" GroupName="mode" Checked="Mode_Checked">
-                                                <StackPanel>
-                                                    <TextBlock Text="Whole PC while CS2 is open" Style="{StaticResource ModeTitle}"/>
-                                                    <TextBlock Text="You can join any server, not only the ones on your Servers page. While CS2 is open the whole PC uses the phone, so it uses more mobile data. Back to normal when you close CS2." Style="{StaticResource ModeSub}"/>
-                                                </StackPanel>
-                                            </RadioButton>
-                                            <RadioButton x:Name="ModeAll" Style="{StaticResource ModeChoice}" GroupName="mode" Checked="Mode_Checked">
-                                                <StackPanel>
-                                                    <TextBlock Text="Whole PC, always" Style="{StaticResource ModeTitle}"/>
-                                                    <TextBlock Text="Everything goes through the phone. Uses more data." Style="{StaticResource ModeSub}"/>
-                                                </StackPanel>
-                                            </RadioButton>
-                                            <RadioButton x:Name="ModeHome" Style="{StaticResource ModeChoice}" GroupName="mode" Checked="Mode_Checked">
-                                                <StackPanel>
-                                                    <TextBlock Text="No phone: play on your home connection" Style="{StaticResource ModeTitle}"/>
-                                                    <TextBlock Text="Not protected: servers see your home IP and there is no Change IP. Accounts, Configs, Profiles and Regions still work." Style="{StaticResource ModeSub}"/>
-                                                </StackPanel>
-                                            </RadioButton>
+                                            <!-- the connection mode: 4 cards in 2 x 2, one line each with what it means for you; the long text of each
+                                                 is in its "?" (ModeHelp). Protection is apart, in the Leak protection card on the right -->
+                                            <UniformGrid Columns="2" Margin="0,4,0,0">
+                                                <RadioButton x:Name="ModeServers" Style="{StaticResource ModeChoice}" GroupName="mode" Checked="Mode_Checked" Margin="0,0,4,8">
+                                                    <StackPanel>
+                                                        <DockPanel>
+                                                            <Border Style="{StaticResource ModeHelp}" ToolTip="CS2, Steam and the servers on your Servers page. Other servers are blocked while Page settings > Protection > CS2 only through the phone is on. The rest of the PC stays on your home network.">
+                                                                <TextBlock Text="?"/>
+                                                            </Border>
+                                                            <TextBlock Text="Game only" Style="{StaticResource ModeTitle}"/>
+                                                        </DockPanel>
+                                                        <TextBlock Text="Only servers on your list. Unlisted servers are blocked." Style="{StaticResource ModeSub}"/>
+                                                        <TextBlock x:Name="ModeBlockedCount" Text="" Visibility="Collapsed" FontSize="12" Foreground="{StaticResource Warn}" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </RadioButton>
+                                                <RadioButton x:Name="ModeGame" Style="{StaticResource ModeChoice}" GroupName="mode" Checked="Mode_Checked" Margin="4,0,0,8">
+                                                    <StackPanel>
+                                                        <DockPanel>
+                                                            <Border Style="{StaticResource ModeHelp}" ToolTip="You can join any server, not only the ones on your Servers page. While CS2 is open the whole PC uses the phone, so it uses more mobile data. Back to normal when you close CS2.">
+                                                                <TextBlock Text="?"/>
+                                                            </Border>
+                                                            <TextBlock Text="Whole PC while CS2 is open" Style="{StaticResource ModeTitle}"/>
+                                                        </DockPanel>
+                                                        <TextBlock Text="Any server. More mobile data." Style="{StaticResource ModeSub}"/>
+                                                    </StackPanel>
+                                                </RadioButton>
+                                                <RadioButton x:Name="ModeAll" Style="{StaticResource ModeChoice}" GroupName="mode" Checked="Mode_Checked" Margin="0,0,4,0">
+                                                    <StackPanel>
+                                                        <DockPanel>
+                                                            <Border Style="{StaticResource ModeHelp}" ToolTip="Everything goes through the phone. Uses more data.">
+                                                                <TextBlock Text="?"/>
+                                                            </Border>
+                                                            <TextBlock Text="Whole PC, always" Style="{StaticResource ModeTitle}"/>
+                                                        </DockPanel>
+                                                        <TextBlock Text="Everything. The most mobile data." Style="{StaticResource ModeSub}"/>
+                                                    </StackPanel>
+                                                </RadioButton>
+                                                <RadioButton x:Name="ModeHome" Style="{StaticResource ModeChoice}" GroupName="mode" Checked="Mode_Checked" Margin="4,0,0,0">
+                                                    <StackPanel>
+                                                        <DockPanel>
+                                                            <Border Style="{StaticResource ModeHelp}" ToolTip="Not protected: servers see your home IP and there is no Change IP. Accounts, Configs, Profiles and Regions still work.">
+                                                                <TextBlock Text="?"/>
+                                                            </Border>
+                                                            <TextBlock Text="No phone" Style="{StaticResource ModeTitle}"/>
+                                                        </DockPanel>
+                                                        <TextBlock Text="Home connection. Not protected." Style="{StaticResource ModeSub}" Foreground="{StaticResource Warn}"/>
+                                                    </StackPanel>
+                                                </RadioButton>
+                                            </UniformGrid>
                                             <!-- the same setting as Settings > Mobile data > Steam through the phone: it says what goes through the phone, so it sits under the modes -->
-                                            <CheckBox x:Name="SteamEgressConn" Style="{StaticResource Check}" Click="SteamEgressConn_Click" Margin="13,10,0,0"
+                                            <CheckBox x:Name="SteamEgressConn" Style="{StaticResource Check}" Click="SteamEgressConn_Click" Margin="2,12,0,0"
                                                       ToolTip="Avoids the 'No Steam logon' kick. In Game only with CS2 only through the phone on, matchmaking needs it. Steam downloads also use mobile data.">
                                                 <TextBlock><Run Text="Steam through the phone too"/><Run Text=" · " Foreground="{StaticResource Faint}"/><Run Text="avoids the 'No Steam logon' kick" Foreground="{StaticResource Faint}"/></TextBlock>
                                             </CheckBox>
-                                            <TextBlock Text="Save mobile data and Fall back to Game only: Page settings > Mobile data." FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap" Margin="13,8,0,0"/>
+                                            <!-- where the rest of what goes through the phone lives: a link that opens the panel at Mobile data -->
+                                            <WrapPanel Margin="2,8,0,0">
+                                                <TextBlock Text="Save mobile data and the fall back on a weak connection:" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
+                                                <Button x:Name="ModeMoreBtn" Style="{StaticResource LinkBtn}" Content="Page settings" Tag="Mobile data" Click="NetSettingsGroup_Click" FontSize="12" Margin="2,0,0,0"
+                                                        ToolTip="Opens this page's settings at Mobile data"/>
+                                            </WrapPanel>
                                             <TextBlock x:Name="PcRouteText" Visibility="Collapsed"/>
                                         </StackPanel>
                                     </HeaderedContentControl>
                                 </StackPanel>
 
                                 <StackPanel x:Name="NetRight" Grid.Column="2">
+                                    <!-- Leak protection, apart from the mode: what happens if the phone disconnects. CS2 only through the phone is the
+                                         same setting as Page settings > Protection (LockCs2Box); Advanced opens the rest there. Turn off protection
+                                         stays in the row of buttons on the left -->
+                                    <Border x:Name="LeakCard" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="14,10,14,8" Margin="0,0,0,22">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <TextBlock x:Name="LeakState" DockPanel.Dock="Right" Text="On for CS2" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Good}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="&#xEA18;" Style="{StaticResource Icon}" FontSize="14" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                <TextBlock Text="Leak protection" FontFamily="{StaticResource DisplayFont}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            </DockPanel>
+                                            <TextBlock Text="What happens if the phone disconnects. What goes through it is up to the mode." FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="0,8,0,0">
+                                                <CheckBox x:Name="LockCs2Conn" Style="{StaticResource Switch}" Click="LockCs2Conn_Click"
+                                                          ToolTip="CS2 game traffic only goes through the phone. If the phone disconnects, CS2 goes offline instead of using your home network. Web content that CS2 or its add-ons load still uses your normal connection.">
+                                                    <StackPanel>
+                                                        <TextBlock Text="CS2 only through the phone"/>
+                                                        <TextBlock Text="If the phone disconnects, CS2 goes offline instead of using your home network." FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </CheckBox>
+                                            </Border>
+                                            <WrapPanel Margin="0,4,0,0">
+                                                <Button x:Name="LeakAdvancedBtn" Style="{StaticResource LinkBtn}" Content="Advanced ›" Tag="Protection" Click="NetSettingsGroup_Click" Margin="-8,0,0,0"
+                                                        ToolTip="This page's settings at Protection: on at start, off when closing, use the app with protection off"/>
+                                                <TextBlock Text="start and close, protection off" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
                                     <HeaderedContentControl Style="{StaticResource NetSection}" Header="Checks">
                                         <StackPanel>
                                             <!-- beta.11: only the rows that need you, unless Show all (remembered). Run diagnosis opens the Network test page -->
