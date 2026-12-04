@@ -8,7 +8,7 @@ import { fakeD1 } from './d1.mjs';
 import worker, { DAILY_ROWS, FORGET_ROWS, SITE_ROWS } from '../src/index.js';
 import { ideasApi } from '../src/ideas-admin.js';
 import {
-  cleanIdea, normIdea, voterOf, forgetIdeasMemo, IDEAS_ROWS, IDEAS_PER_ID, IDEAS_PER_DAY, IDEA_MAX, IDEAS_DDL, IDEAS_TRIGGERS, HOLD_NEW,
+  cleanIdea, normIdea, voterOf, forgetIdeasMemo, ideasRoute, IDEAS_VOTE_ROWS, VOTES_PER_IDEA_DAY, IDEAS_ROWS, IDEAS_PER_ID, IDEAS_PER_DAY, IDEA_MAX, IDEAS_DDL, IDEAS_TRIGGERS, HOLD_NEW,
 } from '../src/ideas.js';
 import { LATEST_CAP } from '../src/latest.js';
 
@@ -129,6 +129,34 @@ test('ideas: their own budget row stops writes at IDEAS_ROWS, a refused write le
   assert.throws(() => E.DB.raw.prepare("UPDATE budget SET rows = ? WHERE day LIKE '%:ideas'").run(IDEAS_ROWS + 1), /over budget/);
   // the day's report budget is a different row
   assert.equal(E.DB.raw.prepare("SELECT COUNT(*) AS c FROM budget WHERE day NOT LIKE '%:ideas'").get().c, 0);
+});
+
+test('ideas: votes from many new IDs on one idea stop at the per-idea daily cap, and new ideas can still be sent after the vote share is used', async () => {
+  const E = env();
+  await send(E, 1, 'An idea someone wants on top of the list');
+  await send(E, 2, 'Another idea with real votes coming in');
+  // one sender, fresh made-up IDs: the idea takes VOTES_PER_IDEA_DAY new votes today (its sender's included), then 429
+  let refused = 0;
+  for (let i = 100; i < 100 + VOTES_PER_IDEA_DAY + 10; i++) if ((await vote(E, i, 1)).status === 429) refused++;
+  assert.equal(refused, 11);
+  assert.equal(E.DB.raw.prepare('SELECT k FROM ideas WHERE n = 1').get().k, VOTES_PER_IDEA_DAY);
+  // the same through sending its text again
+  const again = await send(E, 999, 'An idea someone wants on top of the list');
+  assert.equal(again.status, 429);
+  // other ideas still take votes, and taking a vote back is never capped
+  assert.equal((await vote(E, 100, 2)).status, 200);
+  assert.equal((await vote(E, 100, 1, false)).status, 200);
+  // the votes' share used up: votes wait, a new idea still goes in (it has the rest of IDEAS_ROWS)
+  E.DB.raw.prepare("UPDATE budget SET rows = ? WHERE day LIKE '%:ivotes'").run(IDEAS_VOTE_ROWS - 3);
+  assert.equal((await vote(E, 500, 2)).status, 429);
+  assert.equal((await send(E, 501, 'A new idea on a day the votes ran out')).status, 201);
+  // and the trigger holds the votes' share inside the database too
+  assert.throws(() => E.DB.raw.prepare("UPDATE budget SET rows = ? WHERE day LIKE '%:ivotes'").run(IDEAS_VOTE_ROWS + 1), /over budget/);
+  // tomorrow the idea takes votes again
+  forgetIdeasMemo();
+  const tomorrow = await ideasRoute(new Request('https://stats.example/v1/ideas/vote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ v: 1, id: ID(777), app: '1.2.0', n: 1, on: true }) }),
+    E, new URL('https://stats.example/v1/ideas/vote'), Date.now() + 864e5);
+  assert.equal(tomorrow.status, 200);
 });
 
 test('ideas: every daily budget at its cap stays inside D1\'s free 100,000 writes a day', () => {

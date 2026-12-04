@@ -18,6 +18,12 @@ import { readCapped } from './index.js';
 export const IDEA_MIN = 10;          // letters and digits at least, links and the like not counted
 export const IDEA_MAX = 300;         // characters, after cleaning
 export const IDEAS_ROWS = 5000;      // writes a day, index updates and the budget row included
+// Votes may use at most this much of IDEAS_ROWS (budget row <day>:ivotes, next to <day>:ideas), so a flood of votes from made-up IDs
+// can't stop new ideas: those always keep the rest
+export const IDEAS_VOTE_ROWS = 3000;
+// New votes a day for one idea, from everyone: the ID is made up by the sender, so a script with fresh IDs could put any idea on top
+// in minutes. Real ideas get far fewer in a day; past this the vote waits for tomorrow (429), and the dashboard shows the week's votes
+export const VOTES_PER_IDEA_DAY = 50;
 export const IDEAS_PER_ID = 3;       // new ideas a day from one install
 export const IDEAS_PER_DAY = 60;     // new ideas a day from everyone, so the list can't be flooded
 export const IDEAS_LIST = 200;       // the most the app is sent
@@ -35,8 +41,10 @@ export const IDEAS_DDL = [
   'CREATE INDEX IF NOT EXISTS idea_votes_voter ON idea_votes (voter)',
 ];
 // The cap inside the database, as the site's (index.js BUDGET_TRIGGERS): requests at the same moment can't all pass on one reading
-export const IDEAS_TRIGGERS = ['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_ideas_${op.toLowerCase()} BEFORE ${op} ON budget `
-  + `WHEN NEW.day LIKE '%:ideas' AND NEW.rows > ${IDEAS_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`);
+export const IDEAS_TRIGGERS = [...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_ideas_${op.toLowerCase()} BEFORE ${op} ON budget `
+  + `WHEN NEW.day LIKE '%:ideas' AND NEW.rows > ${IDEAS_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
+...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_ivotes_${op.toLowerCase()} BEFORE ${op} ON budget `
+  + `WHEN NEW.day LIKE '%:ivotes' AND NEW.rows > ${IDEAS_VOTE_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`)];
 
 const ID = /^[0-9a-f]{32}$/;
 const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]{1,30})?$/;
@@ -114,13 +122,19 @@ export function forgetIdeasMemo() { listMemo = { at: 0, v: null, db: null }; }
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const day = (now) => new Date(now).toISOString().slice(0, 10);
 
-/** Writes the statements inside the day's ideas budget. cost = rows written, index updates included. A Response when refused. */
-async function spend(db, now, stmts, cost) {
-  const key = `${day(now)}:ideas`;
-  cost += 2;   // the budget row
-  const used = (await db.prepare('SELECT rows FROM budget WHERE day = ?').bind(key).first())?.rows || 0;
-  if (used + cost > IDEAS_ROWS) return json({ error: 'later' }, 429);
-  stmts.unshift(db.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(key, cost));
+/**
+ * Writes the statements inside the day's ideas budget, and a vote also inside the votes' share (IDEAS_VOTE_ROWS). cost = rows written,
+ * index updates included. A Response when refused.
+ */
+async function spend(db, now, stmts, cost, { vote = false } = {}) {
+  const keys = [[`${day(now)}:ideas`, IDEAS_ROWS], ...(vote ? [[`${day(now)}:ivotes`, IDEAS_VOTE_ROWS]] : [])];
+  cost += 2 * keys.length;   // the budget rows
+  for (const [key, cap] of keys) {
+    const used = (await db.prepare('SELECT rows FROM budget WHERE day = ?').bind(key).first())?.rows || 0;
+    if (used + cost > cap) return json({ error: 'later' }, 429);
+  }
+  for (const [key] of keys)
+    stmts.unshift(db.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(key, cost));
   try { await db.batch(stmts); } catch (e) { if (overBudget(e)) return json({ error: 'later' }, 429); throw e; }
   forgetIdeasMemo();
   return null;
@@ -143,6 +157,12 @@ async function target(db, n) {
   let row = await db.prepare('SELECT n, s, hidden, merged FROM ideas WHERE n = ?').bind(n).first();
   for (let i = 0; row && row.merged != null && i < 5; i++) row = await db.prepare('SELECT n, s, hidden, merged FROM ideas WHERE n = ?').bind(row.merged).first();
   return row && row.merged == null ? row : null;
+}
+
+/** Whether idea <n> may take one more new vote today (VOTES_PER_IDEA_DAY). */
+async function voteRoom(db, n, now) {
+  const c = await db.prepare('SELECT COUNT(*) AS c FROM idea_votes WHERE n = ? AND ts >= ?').bind(n, Date.parse(day(now))).first();
+  return (c?.c || 0) < VOTES_PER_IDEA_DAY;
 }
 
 const recount = (db, n) => db.prepare('UPDATE ideas SET k = (SELECT COUNT(*) FROM idea_votes WHERE n = ?) WHERE n = ?').bind(n, n);
@@ -178,7 +198,8 @@ async function submit(request, env, now) {
     if (!to || to.hidden) return json({ error: 'closed' }, 409);
     const had = await db.prepare('SELECT 1 AS y FROM idea_votes WHERE n = ? AND voter = ?').bind(to.n, voter).first();
     if (!had && ['new', 'planned'].includes(to.s)) {
-      const refused = await spend(db, now, [db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) VALUES (?, ?, ?)').bind(to.n, voter, now), recount(db, to.n)], 4);
+      if (!await voteRoom(db, to.n, now)) return json({ error: 'later' }, 429);
+      const refused = await spend(db, now, [db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) VALUES (?, ?, ?)').bind(to.n, voter, now), recount(db, to.n)], 4, { vote: true });
       if (refused) return refused;
     }
     const k = (await db.prepare('SELECT k FROM ideas WHERE n = ?').bind(to.n).first())?.k ?? 0;
@@ -214,9 +235,10 @@ async function vote(request, env, now) {
   const voter = await voterOf(b.id);
   const had = !!(await db.prepare('SELECT 1 AS y FROM idea_votes WHERE n = ? AND voter = ?').bind(to.n, voter).first());
   if (had !== b.on) {
+    if (b.on && !await voteRoom(db, to.n, now)) return json({ error: 'later' }, 429);
     const change = b.on ? db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) VALUES (?, ?, ?)').bind(to.n, voter, now)
       : db.prepare('DELETE FROM idea_votes WHERE n = ? AND voter = ?').bind(to.n, voter);
-    const refused = await spend(db, now, [change, recount(db, to.n)], 4);
+    const refused = await spend(db, now, [change, recount(db, to.n)], 4, { vote: true });
     if (refused) return refused;
   }
   const k = (await db.prepare('SELECT k FROM ideas WHERE n = ?').bind(to.n).first())?.k ?? 0;

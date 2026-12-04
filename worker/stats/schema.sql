@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS crash_day (day TEXT PRIMARY KEY, n INTEGER NOT NULL) 
 CREATE TRIGGER IF NOT EXISTS crash_cap_insert BEFORE INSERT ON crash_day WHEN NEW.n > 100 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS crash_cap_update BEFORE UPDATE ON crash_day WHEN NEW.n > 100 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 -- Feature ideas (src/ideas.js, migrations/0006-ideas.sql): the ideas sent from the app, one vote per install (a hash of a random ideas ID,
--- not the usage stats ID), and the budget row <day>:ideas capped at IDEAS_ROWS. Same text as src/ideas.js; made by the Stats Worker if missing.
+-- not the usage stats ID), and the budget row <day>:ideas capped at IDEAS_ROWS (votes' share <day>:ivotes at IDEAS_VOTE_ROWS). Same text as src/ideas.js; made by the Stats Worker if missing.
 CREATE TABLE IF NOT EXISTS ideas (n INTEGER PRIMARY KEY, ts INTEGER NOT NULL, t TEXT NOT NULL, norm TEXT NOT NULL, s TEXT NOT NULL DEFAULT 'new', hidden INTEGER NOT NULL DEFAULT 0, merged INTEGER, k INTEGER NOT NULL DEFAULT 0, author TEXT, app TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS ideas_norm ON ideas (norm);
 CREATE INDEX IF NOT EXISTS ideas_ts ON ideas (ts);
@@ -81,3 +81,5 @@ CREATE TABLE IF NOT EXISTS idea_votes (n INTEGER NOT NULL, voter TEXT NOT NULL, 
 CREATE INDEX IF NOT EXISTS idea_votes_voter ON idea_votes (voter);
 CREATE TRIGGER IF NOT EXISTS budget_ideas_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:ideas' AND NEW.rows > 5000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS budget_ideas_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:ideas' AND NEW.rows > 5000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS budget_ivotes_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:ivotes' AND NEW.rows > 3000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS budget_ivotes_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:ivotes' AND NEW.rows > 3000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
