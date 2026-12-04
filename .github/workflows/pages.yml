@@ -57,14 +57,20 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
       # IndexNow (Bing, Yandex, Seznam, Naver): tell them which pages to read again, from the sitemap that just went live.
+      # Only the pages that changed (their <lastmod> is today or yesterday, UTC): IndexNow asks for changed URLs, and sending
+      # all of them on every deploy can make Bing trust the pings less. A release changes every page (the download line), so
+      # then they all go. Nothing changed (only a picture or this file): nothing is sent.
       # The key is not a secret: it is the public file site/<key>.txt (and the same file at the root of sepd0x.github.io).
       # A failure here never fails the deploy.
       - name: Tell IndexNow about the pages
         continue-on-error: true
         run: |
           key=963725f7892f193e231f4827652ff39d
-          urls=$(curl -fsS https://sepd0x.github.io/pickroute/sitemap.xml | grep -o '<loc>[^<]*</loc>' | sed -e 's/<loc>//' -e 's/<\/loc>//' | grep -v '/img/' | sed 's/.*/"&"/' | paste -sd, -)
-          test -n "$urls"
+          since=$(date -u -d '1 day ago' +%F)
+          urls=$(curl -fsS https://sepd0x.github.io/pickroute/sitemap.xml | tr -d '\n' | sed 's#</url>#</url>\n#g' \
+            | awk -v since="$since" 'match($0, /<lastmod>[^<]*/) { d = substr($0, RSTART + 9, 10); if (d >= since && match($0, /<loc>[^<]*/)) print substr($0, RSTART + 5, RLENGTH - 5) }' \
+            | grep -v '/img/' | sed 's/.*/"&"/' | paste -sd, -)
+          if [ -z "$urls" ]; then echo 'IndexNow: no page changed since yesterday, nothing sent'; exit 0; fi
           curl -sS -o /dev/null -w 'IndexNow: %{http_code}\n' -X POST https://api.indexnow.org/indexnow \
             -H 'Content-Type: application/json; charset=utf-8' \
             --data "{\"host\":\"sepd0x.github.io\",\"key\":\"$key\",\"keyLocation\":\"https://sepd0x.github.io/$key.txt\",\"urlList\":[$urls]}"
