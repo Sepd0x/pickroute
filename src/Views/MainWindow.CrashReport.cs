@@ -36,6 +36,8 @@ public partial class MainWindow
     async void AskCrashReport(CrashReport.Pending p)
     {
         if (_crashAsked || p == null) return;
+        // Turned off by the project: not asked, nothing sent; the report stays in crash.txt as with Don't send
+        if (ProjectSwitches.Off(ProjectSwitch.CrashReports) is { } off) { CrashReport.Forget(); Log.Info($"Crash report not asked: turned off by the project ({RemoteConfig.TextFor(off.Reason, "en")}). It stays in crash.txt on this PC."); return; }
         // Started with Windows (in the notification area): asked when the window is first opened, not over a game
         if (!IsVisible)
         {
@@ -75,6 +77,7 @@ public partial class MainWindow
     /// <summary>A7 (1.1.2): at each start, off the window: a report the person chose to Send that didn't get there goes again (no question).</summary>
     static void SendKeptCrashReport() => Task.Run(async () =>
     {
+        if (ProjectSwitches.Off(ProjectSwitch.CrashReports) != null) return;   // kept for a later start, when the project turns it back on
         if (await CrashReport.SendQueued(Telemetry.SendCrash, DateTime.Now) == true) Log.Ok("The crash report you chose to send last time got there now.");
     });
 }

@@ -3108,5 +3108,8 @@
  "More: {0}": "Mais: {0}",
  "CS…": "CS…",
  "When the phone is back, to see the rest.": "Quando o celular voltar, para ver o resto.",
- "The phone was connected and dropped off USB. A call, or the phone changing its USB mode, can do this. Try in this order:\n1. Unplug the cable and plug it back in.\n2. On the phone, tap the USB notification and pick USB tethering.\n3. In Developer options, turn USB debugging off and on again.\n4. Still nothing? Restart the phone.": "O celular estava conectado e saiu do USB. Uma ligação, ou o celular mudar o modo USB, pode causar isso. Tente nesta ordem:\n1. Desconecte o cabo e conecte de novo.\n2. No celular, toque na notificação do USB e escolha Ancoragem USB.\n3. Nas Opções do desenvolvedor, desligue e ligue a depuração USB.\n4. Nada ainda? Reinicie o celular."
+ "The phone was connected and dropped off USB. A call, or the phone changing its USB mode, can do this. Try in this order:\n1. Unplug the cable and plug it back in.\n2. On the phone, tap the USB notification and pick USB tethering.\n3. In Developer options, turn USB debugging off and on again.\n4. Still nothing? Restart the phone.": "O celular estava conectado e saiu do USB. Uma ligação, ou o celular mudar o modo USB, pode causar isso. Tente nesta ordem:\n1. Desconecte o cabo e conecte de novo.\n2. No celular, toque na notificação do USB e escolha Ancoragem USB.\n3. Nas Opções do desenvolvedor, desligue e ligue a depuração USB.\n4. Nada ainda? Reinicie o celular.",
+ "Turned off by the project: {0}. It comes back with an update.": "Desligado pelo projeto: {0}. Volta com uma atualização.",
+ "Security notice": "Aviso de segurança",
+ "Project notice": "Aviso do projeto"
 }

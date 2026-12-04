@@ -327,6 +327,7 @@ public static partial class Updater
         try
         {
             using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, limit.Token);
+            RemoteConfig.Arrived(resp);   // the project config, when the answer carries it (a header; nothing more is sent)
             if (resp.StatusCode != System.Net.HttpStatusCode.OK) throw new HttpRequestException($"the server said {(int)resp.StatusCode}");
             if (resp.Content.Headers.ContentType?.MediaType != "application/json") throw new InvalidDataException("not JSON");
             if (resp.Content.Headers.ContentLength > 4096) throw new InvalidDataException("too big");

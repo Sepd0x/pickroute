@@ -3108,5 +3108,8 @@
  "More: {0}": "Más: {0}",
  "CS…": "CS…",
  "When the phone is back, to see the rest.": "Cuando vuelva el teléfono, para ver el resto.",
- "The phone was connected and dropped off USB. A call, or the phone changing its USB mode, can do this. Try in this order:\n1. Unplug the cable and plug it back in.\n2. On the phone, tap the USB notification and pick USB tethering.\n3. In Developer options, turn USB debugging off and on again.\n4. Still nothing? Restart the phone.": "El móvil estaba conectado y se cayó del USB. Una llamada, o que el móvil cambie su modo USB, puede causarlo. Prueba en este orden:\n1. Desconecta el cable y vuelve a conectarlo.\n2. En el móvil, toca la notificación de USB y elige Anclaje de USB.\n3. En Opciones de desarrollador, desactiva y vuelve a activar la depuración USB.\n4. ¿Sigue sin aparecer? Reinicia el móvil."
+ "The phone was connected and dropped off USB. A call, or the phone changing its USB mode, can do this. Try in this order:\n1. Unplug the cable and plug it back in.\n2. On the phone, tap the USB notification and pick USB tethering.\n3. In Developer options, turn USB debugging off and on again.\n4. Still nothing? Restart the phone.": "El móvil estaba conectado y se cayó del USB. Una llamada, o que el móvil cambie su modo USB, puede causarlo. Prueba en este orden:\n1. Desconecta el cable y vuelve a conectarlo.\n2. En el móvil, toca la notificación de USB y elige Anclaje de USB.\n3. En Opciones de desarrollador, desactiva y vuelve a activar la depuración USB.\n4. ¿Sigue sin aparecer? Reinicia el móvil.",
+ "Turned off by the project: {0}. It comes back with an update.": "Desactivado por el proyecto: {0}. Vuelve con una actualización.",
+ "Security notice": "Aviso de seguridad",
+ "Project notice": "Aviso del proyecto"
 }

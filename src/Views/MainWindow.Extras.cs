@@ -82,6 +82,7 @@ public partial class MainWindow
     {
         var cs2 = Steam.Cs2Running;
         _cs2Since = cs2 ? _cs2Since ?? now : null;
+        if (ProjectSwitches.Off(ProjectSwitch.Discord) != null) { StopDiscord(); return; }   // turned off by the project (Core/RemoteConfig.cs)
         if (!_s.DiscordPresence || !DiscordPresence.Available) { StopDiscord(); return; }
         _discord ??= new DiscordPresence();
         _ = _discord.Update(true, new PresenceState(cs2, _cs2Since, _protOn, _s.DiscordShowProtection), now);

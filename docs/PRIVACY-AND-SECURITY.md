@@ -54,6 +54,7 @@ DNS: names like `ipwho.is` are looked up by Windows' normal DNS, which is your h
 - **Legal basis:** legitimate interest (GDPR art. 6(1)(f)). The weighing: an added-up count of a request the app already makes, with no identifier, with its own switch, against knowing how many people use the app. For the ePrivacy rules (art. 5(3)), the app reads nothing from your PC for it beyond the channel (stable or test), which the check needs.
 - **Who is counted:** new installs, and installs from before 1.1.0 whose usage stats were on. One that had said Don't send keeps the count off.
 - **Kept:** one number per UTC day and channel, for as long as the other added-up counts. Nothing per request, so there is nothing to delete per install.
+- **The project config rides on the same answer** (from 1.2.0): nothing more is sent for it. See [Project config](#project-config).
 
 ## What stays on your PC
 
@@ -62,7 +63,8 @@ Everything is in `SRT_Dados` next to the exe, a folder only admins can change:
 - the Steam Web API key, encrypted with Windows DPAPI for your Windows user;
 - Profiles sign-ins: a Steam sign-in token per account (never the password), encrypted with DPAPI, in a folder only Administrators and SYSTEM can open, so a program of yours without admin rights can't read it;
 - config backups and snapshots;
-- after a crash: `crash.txt` (the app's errors as they happened, and each report), the report waiting for your Send or Don't send (`crash-report.json`) and a report you sent that hasn't got there yet (`crash-send.json`); the last two are cleaned as in [Crash reports](#crash-reports).
+- after a crash: `crash.txt` (the app's errors as they happened, and each report), the report waiting for your Send or Don't send (`crash-report.json`) and a report you sent that hasn't got there yet (`crash-send.json`); the last two are cleaned as in [Crash reports](#crash-reports);
+- from 1.2.0, the last good [project config](#project-config) (`project-config.json`) and the project notices you put away (`project-notices.json`).
 
 `C:\ProgramData\Pickroute` holds the copy of ADB the app runs, the Windows files the exe unpacks, and nothing personal.
 
@@ -115,6 +117,18 @@ Not used anywhere: `WriteProcessMemory`, `ReadProcessMemory`, `CreateRemoteThrea
 ## Updates
 
 The app installs an update only if the exe matches the release's SHA-256 and that `.sha256` file is signed with the project's own key, which never goes to GitHub. The signed message includes the version, so an older release can't come back under a newer tag. Every release exe is built by GitHub Actions from this source and has a [build attestation](https://github.com/Sepd0x/pickroute/attestations).
+
+## Project config
+
+From 1.2.0 the answer to the update check can carry a small config in a header (`X-Pickroute-Config`). It exists so a part that broke can be turned off in hours, instead of waiting for everyone to update. What makes it safe is how little it can do:
+
+- **Only turns off, from a fixed list:** Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs. It never turns anything on. It has no way to touch protection, the kill switch, routes, firewall rules, `--restore` or Remove, to run code or open a link, or to stop the app from opening. A stolen key could only turn those parts off and write a notice.
+- **Signed on the maintainer's own PC**, with a key of its own (not the release key), by [`tools/config-key.mjs`](../tools/config-key.mjs). The server holds no key and only hands the bytes over, so someone who got into the server's account couldn't sign one.
+- **Checked before it counts:** ECDSA P-256 signature, a number that only goes up (an older block can't come back), a date it expires (60 days at most; then everything is as it came), 8 KB at most. Fields the app doesn't know are left alone.
+- **Said, not hidden:** where a part is off the app says "Turned off by the project" and why. Every change goes in the Log, for example "Project config 12: Idle turned off".
+- **Kept on your PC** in `project-config.json` (the last good block, checked again at each start), so it works without the network. Notices you put away with Got it are in `project-notices.json`.
+- **Notices:** a security notice shows as a band at the top of the window and can't be turned off. Other notices are one a week at most, never while CS2 is open, and each shows until you click Got it. No pop-ups, no Windows notifications.
+- **Who gets it:** only copies whose update check asks our server (Check for updates and Count my daily update check on). With either off, or a copy you built yourself, no config comes.
 
 ## Known limits
 

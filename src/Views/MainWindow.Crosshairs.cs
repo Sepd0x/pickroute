@@ -539,7 +539,7 @@ public partial class MainWindow
 
     void XhApply_Click(object sender, RoutedEventArgs e)
     {
-        if (_xhApplying is not XhRow r) return;
+        if (_xhApplying is not XhRow r || ProjectSays(ProjectSwitch.Crosshairs)) return;
         var targets = _xhCan.Where(a => a.Tick).Select(a => a.SteamId).ToList();
         if (targets.Count == 0) { Toast(Loc.T("Tick the accounts that get it."), false); return; }
         List<CfgResult> results;
