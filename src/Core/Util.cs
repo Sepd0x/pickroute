@@ -67,6 +67,26 @@ public static class Paths
         return full;
     }
 
+    /// <summary>
+    /// <paramref name="text"/> added at the end of <paramref name="path"/>, with the checks of <see cref="NoLink"/>: the folders and the
+    /// file itself are no link, and the hard links are counted on the handle that writes. NoLink opens the file to read it first, and an
+    /// antivirus reads the whole file again at each such open after a write: about 10 ms for each line of a 1 MB log, held by every
+    /// thread that logs. Nothing is written through a hard link (the handle is closed first).
+    /// </summary>
+    public static void AppendNoLink(string path, string text, string top = null)
+    {
+        if (ReadOnly) throw new IOException("This copy of the app writes nothing in its folder.");
+        var full = Path.GetFullPath(path);
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(top ?? AppDir));
+        for (var d = Path.GetDirectoryName(full); d != null && d.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase); d = Path.GetDirectoryName(d))
+            if (IsLink(d)) throw new IOException($"{d} is a link, so nothing is written through it.");
+        if (IsLink(full)) throw new IOException($"{full} is a link, so nothing is written through it.");
+        using var fs = new FileStream(full, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+        if (GetFileInformationByHandle(fs.SafeFileHandle, out var info) && info.Links > 1) throw new IOException($"{full} is a link, so nothing is written through it.");
+        var bytes = new UTF8Encoding(false).GetBytes(text);
+        fs.Write(bytes, 0, bytes.Length);
+    }
+
     /// <summary>A junction or symbolic link (also one whose target is gone); a path that doesn't exist isn't one.</summary>
     public static bool IsLink(string path)
     {
@@ -209,6 +229,7 @@ public static class Store
         // Empty, cut short by a power loss or not JSON: keep the broken file and use the last good copy
         var name = Path.GetFileName(path);
         try { System.IO.File.Copy(path, $"{path}{AppIds.Files.BrokenMark}{DateTime.UtcNow:yyyyMMdd-HHmmss}", true); } catch { }
+        PruneBroken(path);
         try
         {
             if (System.IO.File.Exists(path + ".prev") && TryParse(System.IO.File.ReadAllText(path + ".prev", Encoding.UTF8), out value))
@@ -220,6 +241,24 @@ public static class Store
         catch { }
         Log.Warn($"{name} was damaged and there is no good copy (kept as {name}.broken-…); starting from the defaults.");
         return fallback();
+    }
+
+    /// <summary>The damaged copies a file keeps (name.broken-…): the newest ones. A file that is damaged at every start (another program
+    /// writing it) left one more copy each time.</summary>
+    public const int MaxBroken = 5;
+
+    /// <summary>The damaged copies of <paramref name="path"/> past the newest <see cref="MaxBroken"/> go (never through a link).</summary>
+    public static void PruneBroken(string path)
+    {
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            var old = Directory.GetFiles(dir, Path.GetFileName(path) + AppIds.Files.BrokenMark + "*")
+                .OrderByDescending(f => f, StringComparer.Ordinal).Skip(MaxBroken);
+            foreach (var f in old)
+                try { System.IO.File.Delete(Paths.NoLink(f, dir)); } catch { }
+        }
+        catch { }
     }
 
     public static bool TryParse<T>(string raw, out T value)
@@ -477,6 +516,8 @@ public static class Log
     static bool _aged;
     /// <summary>The log file keeps about this long: older lines go to .old and then away.</summary>
     public static readonly TimeSpan Keep = TimeSpan.FromDays(14);
+    /// <summary>Past this size the log file becomes .old (the one before goes): the two together stay under twice this.</summary>
+    public const long MaxBytes = 2_000_000;
 
     static void Write(LogLevel level, string text)
     {
@@ -498,13 +539,17 @@ public static class Log
             _lastText = text; _lastLevel = level; _lastAt = now; _repeats = 0;
             try
             {
-                var path = Paths.NoLink(Paths.File("registo.log"));
-                Paths.NoLink(path + ".old");
-                if (!_aged) { _aged = true; AgeOut(path); }
+                var path = Paths.File("registo.log");
+                if (!_aged) { _aged = true; Paths.NoLink(path); Paths.NoLink(path + ".old"); AgeOut(path); }
                 var fi = new FileInfo(path);
-                if (fi.Exists && fi.Length > 2_000_000) System.IO.File.Move(path, path + ".old", true);
+                if (fi.Exists && fi.Length > MaxBytes)
+                {
+                    Paths.NoLink(path);
+                    Paths.NoLink(path + ".old");
+                    System.IO.File.Move(path, path + ".old", true);
+                }
                 var lines = repeated != null ? Line(repeated) : "";
-                System.IO.File.AppendAllText(path, lines + Line(e));
+                Paths.AppendNoLink(path, lines + Line(e));
             }
             catch { }
         }

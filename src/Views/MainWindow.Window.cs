@@ -126,9 +126,32 @@ public partial class MainWindow
         var text = e.Text ?? "";
         foreach (var ip in _homeIpsSeen)
             text = Regex.Replace(text, @"(?<![\d.])" + Regex.Escape(ip) + @"(?![\d])", "•••");
-        foreach (var login in _accounts.Select(a => a.Login).Where(l => !string.IsNullOrWhiteSpace(l)).Distinct(StringComparer.OrdinalIgnoreCase))
-            text = Regex.Replace(text, @"(?<![\w])" + Regex.Escape(login) + @"(?![\w])", "•••", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (LoginMask() is Regex logins) text = logins.Replace(text, "•••");
         e.Shown = text == e.Text ? null : text;
+    }
+
+    Regex _loginMask;
+    string _loginMaskKey;
+
+    /// <summary>The accounts' logins as one pattern, made again only when the logins change (MaskLog runs on every Log line and on all
+    /// 600 at each account list read: one pattern per login per line froze the window with hundreds of accounts).</summary>
+    Regex LoginMask()
+    {
+        var logins = _accounts.Select(a => a.Login).Where(l => !string.IsNullOrWhiteSpace(l)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var key = string.Join("\n", logins);
+        if (key != _loginMaskKey) { _loginMaskKey = key; _loginMask = LoginsPattern(logins); }
+        return _loginMask;
+    }
+
+    /// <summary>
+    /// Every login as a whole word, case ignored; null with none. The longest first, so one login never stops at the start of a longer one
+    /// (a match is a whole run of letters, digits and _, the same one each login on its own would have found).
+    /// </summary>
+    public static Regex LoginsPattern(IEnumerable<string> logins)
+    {
+        var list = (logins ?? []).Where(l => !string.IsNullOrWhiteSpace(l)).Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(l => l.Length).Select(Regex.Escape).ToList();
+        return list.Count == 0 ? null : new Regex(@"(?<![\w])(?:" + string.Join("|", list) + @")(?![\w])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     }
 
     /// <summary>After Hide logins changes, or a new home IP or account list is known.</summary>
