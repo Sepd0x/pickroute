@@ -136,9 +136,27 @@ public partial class MainWindow
     void Fold(ToggleButton head, List<FrameworkElement> items, bool folded)
     {
         if (head == null) return;
-        // the list's title is checked while folded (its count shows); a tile is checked while open
-        head.IsChecked = _listNow ? folded : !folded;
+        // the list's title is checked while folded (its count shows); a tile is checked while open. Setting it here is not a
+        // click: _folding keeps Checked and Unchecked from folding it again
+        _folding = true;
+        try { head.IsChecked = _listNow ? folded : !folded; }
+        finally { _folding = false; }
+        // a screen reader says whether it is open, not only "on" or "off" (closed, its pages are not in UI Automation's tree)
+        AutomationProperties.SetItemStatus(head, Loc.T(folded ? "closed" : "open"));
         foreach (var i in items) i.Visibility = folded ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    bool _folding;
+
+    /// <summary>
+    /// A group's title or tile opens or closes when it is checked or unchecked, not on Click: UI Automation's Toggle (a screen
+    /// reader, the real-PC test) checks it without a click, and that has to open the group too.
+    /// </summary>
+    void OnToggled(ToggleButton t, Action toggled)
+    {
+        RoutedEventHandler h = (_, _) => { if (!_folding) toggled(); };
+        t.Checked += h;
+        t.Unchecked += h;
     }
 
     /// <summary>A group's title in the list: NETWORK in capitals, its count while folded, a click folds or opens it (kept).</summary>
@@ -147,7 +165,7 @@ public partial class MainWindow
         var h = new ToggleButton { Style = (Style)FindResource("NavHead"), Content = name.ToUpper(Loc.Culture), Tag = count.ToString() };
         AutomationProperties.SetName(h, name);
         AutomationProperties.SetAutomationId(h, "NavGroup_" + key);
-        h.Click += (_, _) =>
+        OnToggled(h, () =>
         {
             var folded = h.IsChecked == true;
             _s.NavFolded ??= new();
@@ -156,7 +174,7 @@ public partial class MainWindow
             SaveSettings();
             BuildNav();
             RefocusNav("NavGroup_" + key);
-        };
+        });
         return h;
     }
 
@@ -175,13 +193,13 @@ public partial class MainWindow
         var t = new ToggleButton { Style = (Style)FindResource("NavGroupTile"), Content = name, Tag = glyph, Uid = count.ToString(), ToolTip = name };
         AutomationProperties.SetName(t, name);
         AutomationProperties.SetAutomationId(t, "NavGroup_" + g);
-        t.Click += (_, _) =>
+        OnToggled(t, () =>
         {
             _s.NavTilesOpen = TilesToggled(_s.NavTilesOpen, g, t.IsChecked == true);
             SaveSettings();
             BuildNav();
             RefocusNav("NavGroup_" + g);
-        };
+        });
         return t;
     }
 

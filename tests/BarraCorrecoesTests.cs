@@ -66,6 +66,17 @@ static class BarraCorrecoesTests
             Regex.Matches(nav, @"BuildNav\(\);\s*RefocusNav\(""NavGroup_"" \+ (key|g)\);").Count == 2
             && nav.Contains("if (NavOf(id) is { } b) RefocusNav(AutomationProperties.GetAutomationId(b));")
             && Regex.Match(nav, @"void RefocusNav[\s\S]*?\n    }, ").Value.Contains("AutomationProperties.GetAutomationId(x) == automationId && x.IsVisible) is { } e) e.Focus();"), "");
+        // A2 + B3: o Toggle do UI Automation abre o grupo (Accounts e Profiles chegam à árvore), e o grupo diz se está aberto
+        check("Barra B3: os grupos abrem e fecham no Checked e no Unchecked, não no Click", !nav.Contains(".Click += (_, _) =>\n        {\n            var folded")
+            && Regex.Matches(nav, @"OnToggled\((h|t), \(\) =>").Count == 2 && nav.Contains("t.Checked += h;") && nav.Contains("t.Unchecked += h;")
+            && nav.Contains("RoutedEventHandler h = (_, _) => { if (!_folding) toggled(); };"), "");
+        var fold = Regex.Match(nav, @"void Fold\([\s\S]*?\n    }").Value;
+        check("Barra B3: desenhar não conta como clique, e o grupo diz aberto ou fechado",
+            fold.Contains("_folding = true;") && fold.Contains("finally { _folding = false; }") && fold.Contains("AutomationProperties.SetItemStatus(head, Loc.T(folded ? \"closed\" : \"open\"));"), "");
+        check("Barra B3: aberto e fechado traduzidos", new[] { "pt-BR", "es", "ru", "tr" }.All(c => Loc.Load(c) is var t && t.ContainsKey("open") && t.ContainsKey("closed"))
+            && Loc.Load("pt-BR")["closed"] == "fechado", "");
+        check("Barra B3: a Accounts fixada de origem fica sempre na árvore a 1240 (a cópia fixada leva o NavAccounts)",
+            PageRegistry.DefaultPinned.Contains("Accounts") && PageRegistry.Find("Accounts").AutomationId == "NavAccounts", "");
         check("Barra C7: abrir a procura (Ctrl+K) fecha o menu das Quick actions",
             Regex.Match(Src("Views", "MainWindow.Search.cs"), @"void OpenSearch\(\)[\s\S]*?\n    }").Value.Contains("QuickMenuBtn.IsChecked = false;"), "");
     }
