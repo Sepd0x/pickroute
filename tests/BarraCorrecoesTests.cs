@@ -27,5 +27,15 @@ static class BarraCorrecoesTests
         // H2: o Page settings de Servers volta a ter o Protection, em primeiro, como a página inteira tinha antes
         check("Barra H2: Page settings de Servers com o Protection em primeiro", MainWindow.PageSettingsGroups["servers"][0] == "Protection"
             && MainWindow.GroupShown("Protection", MainWindow.PageSettingsGroups["servers"]), "");
+
+        // A5: Find a setting (Ctrl+F) procura em tudo depois de um Page settings; o título conta só os grupos à vista
+        var find = Src("Views", "MainWindow.SettingsFind.cs");
+        var changed = Regex.Match(find, @"void SetFind_Changed[\s\S]*?\n    }").Value;
+        check("Barra A5: escrever no Find a setting mostra todos os grupos e procura em todos",
+            changed.Contains("ShowOnlyGroups(null);") && changed.Contains("Where(s => ShownInSettings(s.Target))") && !changed.Contains("s.Target.IsVisible"), "");
+        var thirteen = Enumerable.Range(1, 13).Select(i => "G" + i).Append("Protection").Append("Steam").ToList();
+        check("Barra A5: o título conta os grupos à vista (todos sem página, os da página com ela)",
+            MainWindow.GroupsShown(thirteen, null) == 15 && MainWindow.GroupsShown(thirteen, new[] { "Protection", "Steam", "Privacy" }) == 2
+            && Regex.Match(find, @"void ShowOnlyGroups[\s\S]*?\n    }").Value.Contains("SetCount.Text = Loc.F(\"{0} groups\", GroupsShown("), "");
     }
 }
