@@ -19,6 +19,14 @@ export const CRASH_KINDS = ['dotnet', 'native', 'hang'];
 // made-up reports can close the day's texts, but a real crash still leaves its version, kind and place. At most CRASH_SEEN_ROWS
 // different rows a day (a flood with made-up summaries stops there; the rows already there keep counting).
 export const CRASH_SEEN_ROWS = 500;
+// Requests a UTC day for the whole route, counted in the budget row <day>:crash (a trigger stops it inside the database). Past it the
+// route answers 429 and, once this isolate has seen that, without touching the database: every request used to read and write
+// crash_seen (up to 502 rows read each with the day's summaries full), outside any budget. At most about 5 writes a request
+// (the count, crash_seen, its count, and under CRASH_CAP the report and its index), so ~5,000 writes a day at most.
+export const CRASH_REQUESTS = 1000;
+// What each request adds to the sum of the day budgets (all.js ALL_ROWS): the most one writes (the count, the summary's row and its count,
+// the day's texts count, the report and its index)
+export const CRASH_WRITES = 6;
 
 export const CRASH_DDL = [
   'CREATE TABLE IF NOT EXISTS crash_reports (day TEXT NOT NULL, ts INTEGER NOT NULL, app TEXT NOT NULL, kind TEXT NOT NULL, summary TEXT NOT NULL, text TEXT NOT NULL)',
@@ -26,7 +34,14 @@ export const CRASH_DDL = [
   'CREATE TABLE IF NOT EXISTS crash_day (day TEXT PRIMARY KEY, n INTEGER NOT NULL) WITHOUT ROWID',
   ...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS crash_cap_${op.toLowerCase()} BEFORE ${op} ON crash_day WHEN NEW.n > ${CRASH_CAP} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
   'CREATE TABLE IF NOT EXISTS crash_seen (day TEXT NOT NULL, app TEXT NOT NULL, kind TEXT NOT NULL, summary TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, app, kind, summary)) WITHOUT ROWID',
+  // The route's requests a day (<day>:crash) and the different summaries a day (<day>:crashseen, kept by the trigger below so a request
+  // reads one row instead of counting the day's crash_seen), in the budget table the other routes use (index.js)
+  'CREATE TABLE IF NOT EXISTS budget (day TEXT PRIMARY KEY, rows INTEGER NOT NULL)',
+  ...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_crash_${op.toLowerCase()} BEFORE ${op} ON budget WHEN NEW.day LIKE '%:crash' AND NEW.rows > ${CRASH_REQUESTS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
+  "CREATE TRIGGER IF NOT EXISTS crash_seen_count AFTER INSERT ON crash_seen BEGIN INSERT INTO budget (day, rows) VALUES (NEW.day || ':crashseen', 1) ON CONFLICT (day) DO UPDATE SET rows = rows + 1; END",
 ];
+
+import { allKey } from './all.js';
 
 const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]{1,30})?$/;
 // The app's summary: a type and a place as the usage stats keep them (Telemetry.Summary), or nothing
@@ -65,9 +80,18 @@ export function check(b) {
   return null;
 }
 
+// Made once per database in this isolate, before the first report: the count of the day's summaries is kept by a trigger, so a database
+// made before it (crash_seen there, the trigger not) would never stop at CRASH_SEEN_ROWS
+const made = new WeakSet();
 async function ready(db) {
   for (const s of CRASH_DDL) await db.prepare(s).run();
+  made.add(db);
 }
+
+// The day this isolate saw the route's requests (closed) or the day's texts (texts) at their cap, per database: past them nothing is
+// read or written for the route (closed) or for the texts (texts) until the next UTC day
+const closed = new WeakMap(), texts = new WeakMap();
+const later = (s) => new Response('later', { status: 429, headers: { 'retry-after': String(s) } });
 
 /**
  * POST /v1/crash. <allowed>: the sender's IP is under its per-minute limit (index.js ipAllowed with RL_APP). 204 when kept, 429 over
@@ -87,20 +111,24 @@ export async function crashReport(request, env, { allowed = true, now = Date.now
   const why = check(b);
   if (why) return new Response(why, { status: 400 });
   const day = ymd(now);
+  if (closed.get(env.DB) === day) return later(3600);
+  if (!made.has(env.DB)) await ready(env.DB);
   const key = [day, b.app, b.kind, b.summary || ''];
-  // Counted first and on its own, so it is kept even when the day's texts are closed (see CRASH_SEEN_ROWS)
+  // Counted first and on its own, so it is kept even when the day's texts are closed (see CRASH_SEEN_ROWS); the route's request
+  // count in the same batch, so past CRASH_REQUESTS nothing of it is written
   const seen = () => [
+    env.DB.prepare('INSERT INTO budget (day, rows) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET rows = rows + 1').bind(`${day}:crash`),
+    env.DB.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(allKey(day), CRASH_WRITES),
     env.DB.prepare('UPDATE crash_seen SET n = n + 1 WHERE day = ? AND app = ? AND kind = ? AND summary = ?').bind(...key),
     env.DB.prepare('INSERT INTO crash_seen (day, app, kind, summary, n) SELECT ?, ?, ?, ?, 1 WHERE NOT EXISTS '
-      + '(SELECT 1 FROM crash_seen WHERE day = ? AND app = ? AND kind = ? AND summary = ?) AND (SELECT COUNT(*) FROM crash_seen WHERE day = ?) < ?')
-      .bind(...key, ...key, day, CRASH_SEEN_ROWS),
+      + '(SELECT 1 FROM crash_seen WHERE day = ? AND app = ? AND kind = ? AND summary = ?) AND COALESCE((SELECT rows FROM budget WHERE day = ?), 0) < ?')
+      .bind(...key, ...key, `${day}:crashseen`, CRASH_SEEN_ROWS),
     env.DB.prepare('DELETE FROM crash_seen WHERE day < ?').bind(ymd(now - CRASH_KEEP_DAYS * 864e5)),
   ];
-  try { await env.DB.batch(seen()); } catch (e) {
-    if (!noTable(e)) throw e;
-    await ready(env.DB);
-    await env.DB.batch(seen());
-  }
+  const over = (e) => /over budget/i.test(String(e && e.message));
+  const shut = () => { closed.set(env.DB, day); return later(3600); };
+  try { await env.DB.batch(seen()); } catch (e) { if (over(e)) return shut(); throw e; }
+  if (texts.get(env.DB) === day) return later(3600);
   const stmts = () => [
     env.DB.prepare('INSERT INTO crash_day (day, n) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET n = n + 1').bind(day),
     env.DB.prepare('INSERT INTO crash_reports (day, ts, app, kind, summary, text) VALUES (?, ?, ?, ?, ?, ?)').bind(day, now, b.app, b.kind, b.summary || '', b.text),
@@ -108,13 +136,8 @@ export async function crashReport(request, env, { allowed = true, now = Date.now
     env.DB.prepare('DELETE FROM crash_reports WHERE day < ?').bind(ymd(now - CRASH_KEEP_DAYS * 864e5)),
     env.DB.prepare('DELETE FROM crash_day WHERE day < ?').bind(ymd(now - 7 * 864e5)),
   ];
-  const over = (e) => /over budget/i.test(String(e && e.message));
-  try { await env.DB.batch(stmts()); } catch (e) {
-    if (over(e)) return new Response('later', { status: 429, headers: { 'retry-after': '3600' } });
-    if (!noTable(e)) throw e;
-    await ready(env.DB);
-    try { await env.DB.batch(stmts()); } catch (e2) { if (over(e2)) return new Response('later', { status: 429, headers: { 'retry-after': '3600' } }); throw e2; }
-  }
+  const full = () => { texts.set(env.DB, day); return later(3600); };
+  try { await env.DB.batch(stmts()); } catch (e) { if (over(e)) return full(); throw e; }
   return new Response(null, { status: 204 });
 }
 

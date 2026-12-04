@@ -14,6 +14,7 @@
 // Writes have their own daily budget (IDEAS_ROWS, budget row <day>:ideas), so ideas can never use the reports' rows.
 
 import { readCapped } from './index.js';
+import { ALL_ROWS, allKey } from './all.js';
 
 export const IDEA_MIN = 10;          // letters and digits at least, links and the like not counted
 export const IDEA_MAX = 300;         // characters, after cleaning
@@ -149,7 +150,8 @@ const day = (now) => new Date(now).toISOString().slice(0, 10);
  */
 async function spend(db, now, stmts, cost, { vote = false } = {}) {
   // (a vote keeps the list kept in the isolate: its count can be up to LIST_MEMO_MS late; the voter gets the new count in the answer)
-  const keys = [[`${day(now)}:ideas`, IDEAS_ROWS], ...(vote ? [[`${day(now)}:ivotes`, IDEAS_VOTE_ROWS]] : [])];
+  // and the sum of the day budgets (all.js ALL_ROWS)
+  const keys = [[`${day(now)}:ideas`, IDEAS_ROWS], ...(vote ? [[`${day(now)}:ivotes`, IDEAS_VOTE_ROWS]] : []), [allKey(day(now)), ALL_ROWS]];
   cost += 2 * keys.length;   // the budget rows
   for (const [key, cap] of keys) {
     const used = (await db.prepare('SELECT rows FROM budget WHERE day = ?').bind(key).first())?.rows || 0;
@@ -187,6 +189,11 @@ async function voteRoom(db, n, now) {
   return (c?.c || 0) < VOTES_PER_IDEA_DAY;
 }
 
+// A new vote, written only while the idea has room today: the check is in the INSERT itself, inside the batch (one transaction), so votes
+// sent at the same moment can't all pass on the same reading (voteRoom before it only saves the write when the idea is already full)
+const addVote = (db, n, voter, now) => db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM idea_votes WHERE n = ? AND ts >= ?) < ?')
+  .bind(n, voter, now, n, Date.parse(day(now)), VOTES_PER_IDEA_DAY);
+
 const recount = (db, n) => db.prepare('UPDATE ideas SET k = (SELECT COUNT(*) FROM idea_votes WHERE n = ?) WHERE n = ?').bind(n, n);
 
 /** The JSON body of an app request, or a Response: { v: 1, id, app } at least. */
@@ -222,7 +229,7 @@ async function submit(request, env, now) {
     const had = await db.prepare('SELECT 1 AS y FROM idea_votes WHERE n = ? AND voter = ?').bind(to.n, voter).first();
     if (!had && ['new', 'planned'].includes(to.s)) {
       if (!await voteRoom(db, to.n, now)) return json({ error: 'later' }, 429);
-      const refused = await spend(db, now, [db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) VALUES (?, ?, ?)').bind(to.n, voter, now), recount(db, to.n)], 4, { vote: true });
+      const refused = await spend(db, now, [addVote(db, to.n, voter, now), recount(db, to.n)], 4, { vote: true });
       if (refused) return refused;
     }
     const k = (await db.prepare('SELECT k FROM ideas WHERE n = ?').bind(to.n).first())?.k ?? 0;
@@ -234,7 +241,11 @@ async function submit(request, env, now) {
   const all = await db.prepare('SELECT COUNT(*) AS c FROM ideas WHERE ts >= ?').bind(start).first();
   if ((all?.c || 0) >= IDEAS_PER_DAY) return json({ error: 'full' }, 429);
   const app = b.app.split('-')[0];
-  const ins = db.prepare('INSERT INTO ideas (ts, t, norm, s, hidden, k, author, app) VALUES (?, ?, ?, \'new\', ?, 1, ?, ?)').bind(now, c.t, norm, HOLD_NEW ? HELD : 0, voter, app);
+  // The two caps again inside the INSERT (one transaction with the budget), so ideas sent at the same moment can't all pass on the
+  // same reading above; nothing written means a cap was reached in between
+  const ins = db.prepare('INSERT INTO ideas (ts, t, norm, s, hidden, k, author, app) SELECT ?, ?, ?, \'new\', ?, 1, ?, ? '
+    + 'WHERE (SELECT COUNT(*) FROM ideas WHERE author = ? AND ts >= ?) < ? AND (SELECT COUNT(*) FROM ideas WHERE ts >= ?) < ?')
+    .bind(now, c.t, norm, HOLD_NEW ? HELD : 0, voter, app, voter, start, IDEAS_PER_ID, start, IDEAS_PER_DAY);
   const vote = db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) SELECT n, ?, ? FROM ideas WHERE norm = ?').bind(voter, now, norm);
   let refused;
   try { refused = await spend(db, now, [ins, vote], 9); } catch (e) {
@@ -243,6 +254,7 @@ async function submit(request, env, now) {
   }
   if (refused) return refused;
   const row = await db.prepare('SELECT n, k, s, hidden FROM ideas WHERE norm = ?').bind(norm).first();
+  if (!row) return json({ error: 'limit' }, 429);
   return json({ n: row.n, dup: false, k: row.k, s: row.s, held: !!row.hidden, t: c.t, removed: c.removed }, 201);
 }
 
@@ -259,7 +271,7 @@ async function vote(request, env, now) {
   const had = !!(await db.prepare('SELECT 1 AS y FROM idea_votes WHERE n = ? AND voter = ?').bind(to.n, voter).first());
   if (had !== b.on) {
     if (b.on && !await voteRoom(db, to.n, now)) return json({ error: 'later' }, 429);
-    const change = b.on ? db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) VALUES (?, ?, ?)').bind(to.n, voter, now)
+    const change = b.on ? addVote(db, to.n, voter, now)
       : db.prepare('DELETE FROM idea_votes WHERE n = ? AND voter = ?').bind(to.n, voter);
     const refused = await spend(db, now, [change, recount(db, to.n)], 4, { vote: true });
     if (refused) return refused;

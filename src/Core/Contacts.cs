@@ -30,6 +30,8 @@ public static class Contacts
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
             "The daily update check, counted per day and channel with no ID and no IP kept (Settings > Count my daily update check).", s => s.CheckUpdates && s.CountUpdates),
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
+            "While the app is open, a signal every 30 minutes, counted per half hour and channel with no ID and no IP kept, to know how many apps are open (Settings > Count my daily update check).", s => s.CheckUpdates && s.CountUpdates),
+        new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
             "Usage stats, only with Settings > Send usage stats on.", s => s.Stats),
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
             "Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button.", _ => true),

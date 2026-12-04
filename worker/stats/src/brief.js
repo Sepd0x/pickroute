@@ -11,6 +11,7 @@
 
 import { compareVersions, NEW_CADENCE, ACT_STEPS, STUCK } from './api.js';
 import { annotations as checkedAnnotations } from './annotations.js';
+import { OPEN_WINDOW_MS, OPEN_CAP, LATEST_CAP, windowOf } from './latest.js';
 
 export const BRIEF_SCHEMA = 'brief.v1';
 export const TZ = 'Europe/Lisbon';
@@ -117,6 +118,7 @@ export const DEFINITIONS = {
   update_checks: 'counting.counted (1.1.0): requests to GET /v1/latest per UTC day and channel (stable, test), from apps on 1.1.0 or newer with Count my daily update check on. No ID: one install opening the app twice more than 24 h apart counts twice, and one that skips a day counts none, so it is checks per day, not people. The weekly check and checks by hand go to GitHub and are not counted, nor is anyone with the check or the count off. at_cap: days where a channel reached 10,000 (the real number is higher). Anyone can add to it by hand: the share below is the alarm.',
   installs_with_stats: 'counting.counted: installs with the usage stats on, the same as active_installs: today, yesterday, d7 (7 complete days) and d30 (the last 30 days, today included).',
   live_with_stats: 'counting.counted: the live signal now (live_now.value), only installs with the usage stats on.',
+  app_open: 'counting.counted (1.2.0): requests to GET /v1/open per 30-minute UTC window and channel, from apps on 1.2.0 or newer that are open, with Check for updates and Count my daily update check both on. An open app sends one when it opens and then one every 30 minutes (a few minutes either way), so the number of a whole window is about the apps open in it. No ID: an app opened twice in one window counts twice, and anyone with the check or its count off is not counted, so it is signals per window, not people. last_window: the last complete window (the number to read as "open now"); current_window: the running one so far; peak_today: the highest complete window of the UTC day; series.n: every window from series.from (UTC midnight 7 days before today) to last_window; at_cap: windows where a channel reached 100 (the real number is higher). Kept 90 days.',
   github_downloads_by_version: 'counting.counted: the .exe downloads of each release on GitHub now (all origins: the developer, scanners and the app updating itself included). The check of the count.',
   stats_share_14d: 'counting.estimated: "the part that sends stats", never a consent rate: installs on 1.1.0 or newer with stats (summed per day) divided by update checks, over the 14 complete days before today. Both sides only count 1.1.0+. A part is never above 1: with more installs with stats than checks (an install checks at most once in 24 hours, so a day it opens the app may have no check of its own; and anyone with the check or its count off sends stats with no check), value is 1 and over_reason is installs_without_checks (num and den keep the real numbers).',
   estimated_all: 'counting.estimated: live_all, d7_all and d30_all = the counted number with stats divided by stats_share_14d (the same as × update checks ÷ installs with stats). An estimate, shown only on the dashboard page with its formula; null without a share.',
@@ -136,7 +138,7 @@ const untrustedLine = (u) => (u ? `   untrusted: type ${quoteOut(u.type)}, place
  * The brief from what was read: S = summary(period 30), L = live() (null when historical or no answer), G = github() (null when
  * not asked or no answer), GH = githubHistory(), tables = names of the tables in the database (null when unknown).
  */
-export function buildBrief({ S, L = null, G = null, GH = { days: [] }, UC = null, tables = null, now, dev = false, excluded = 0, historical = false, requested = null, definitions = true, annotations = checkedAnnotations() }) {
+export function buildBrief({ S, L = null, G = null, GH = { days: [] }, UC = null, OW = null, tables = null, now, dev = false, excluded = 0, historical = false, requested = null, definitions = true, annotations = checkedAnnotations() }) {
   // d7 and prev7 are 7 complete days (to yesterday) and the 7 before (today's partial day against 7 full days made a
   // fall at 00:30 out of nothing); "today" stays apart, against yesterday and last week at the same time
   const D = S.days, T = D.at(-1), Y = D.at(-2), d7 = D.slice(-8, -1), p7 = D.slice(-15, -8);
@@ -351,7 +353,7 @@ export function buildBrief({ S, L = null, G = null, GH = { days: [] }, UC = null
 
   // ---------------- 1.1.0: counted and estimated, apart. The update check's requests per day (no ID: latest.js) next to
   // the installs that send stats, and the estimate of everyone from "the part that sends stats" of the 14 complete days before today
-  const counting = countingBlock({ UC, D, T, Y, S, L, G, today, yesterday, days: last15.map((x) => x.date), historical });
+  const counting = countingBlock({ UC, OW, now, D, T, Y, S, L, G, today, yesterday, days: last15.map((x) => x.date), historical });
 
   const out = {
     schema: BRIEF_SCHEMA, generated_at: iso(now), tz: TZ,
@@ -370,16 +372,52 @@ export function buildBrief({ S, L = null, G = null, GH = { days: [] }, UC = null
   return out;
 }
 
+/**
+ * 1.2.0: how many apps are open, from the open_windows rows [{ at, ch, n }] (null: the table isn't there yet). An open app sends one
+ * signal every 30 minutes (latest.js), so a whole window's number is about the apps open in it: no ID, so it is signals, not people.
+ * last_window: the last complete window before <now>; current_window: the one running (so far; null in a past day's brief);
+ * peak_today: the highest complete window of the UTC day; series: every window from 7 days before today's UTC midnight to the last
+ * complete one; at_cap: windows where a channel reached OPEN_CAP (the real number is higher).
+ */
+export function openBlock(OW, now, { historical = false, today = null } = {}) {
+  const C = Array.isArray(OW) ? OW : null;
+  const by = new Map();
+  for (const r of C || []) {
+    if (r.ch !== 'stable' && r.ch !== 'test') continue;
+    const x = by.get(Number(r.at)) || by.set(Number(r.at), { stable: 0, test: 0 }).get(Number(r.at));
+    x[r.ch] += Number(r.n) || 0;
+  }
+  const cur = windowOf(now), last = cur - OPEN_WINDOW_MS;
+  const of = (at) => (C ? by.get(at) || { stable: 0, test: 0 } : null);
+  const n = (at) => (C ? of(at).stable + of(at).test : null);
+  const day0 = Date.parse((today || ymd(now)) + 'T00:00:00Z');
+  const from = day0 - 7 * 864e5;
+  const series = [];
+  for (let t = from; t <= last; t += OPEN_WINDOW_MS) series.push(n(t));
+  let peak = null;
+  for (let t = day0; t <= last; t += OPEN_WINDOW_MS) if (C && (peak == null || n(t) > peak.n)) peak = { at: t, n: n(t) };
+  return {
+    window_minutes: OPEN_WINDOW_MS / 60_000,
+    last_window: { at: iso(last), n: n(last), stable: C ? of(last).stable : null, test: C ? of(last).test : null },
+    current_window: { at: historical ? null : iso(cur), n: historical ? null : n(cur) },
+    peak_today: { at: peak ? iso(peak.at) : null, n: peak ? peak.n : null },
+    series: { from: iso(from), n: C ? series : [] },
+    at_cap: C ? [...by].filter(([at, x]) => at >= from && (x.stable >= OPEN_CAP || x.test >= OPEN_CAP)).map(([at]) => iso(at)).sort() : [], cap: OPEN_CAP,
+    counted_from: '1.2.0',
+    ...(C ? {} : { reason: 'table_missing' }),
+  };
+}
+
 // The update check counts from this version on (api.js COUNTED_FROM), and stops at LATEST_CAP a day and channel (latest.js)
 export const SHARE_DAYS = 14;
-const LATEST_CAP_DAY = 10000;
+const LATEST_CAP_DAY = LATEST_CAP;
 
 /**
  * 1.1.0: what is counted and what is estimated, never mixed. UC = the update_checks rows [{ day, ch, n }] (null: the
  * table isn't there yet). The share that sends stats = installs on 1.1.0+ with stats ÷ update checks, over the 14 complete days before
  * today (never today's own); everyone = with stats ÷ that share. Null with a reason when there is nothing to divide.
  */
-export function countingBlock({ UC, D, T, Y, S, L, G, today, yesterday, days, historical }) {
+export function countingBlock({ UC, OW = null, now = null, D, T, Y, S, L, G, today, yesterday, days, historical }) {
   const C = Array.isArray(UC) ? UC : null;
   const by = new Map();
   for (const r of C || []) { const x = by.get(r.day) || by.set(r.day, { stable: 0, test: 0 }).get(r.day); if (r.ch === 'stable' || r.ch === 'test') x[r.ch] += Number(r.n) || 0; }
@@ -402,11 +440,12 @@ export function countingBlock({ UC, D, T, Y, S, L, G, today, yesterday, days, hi
   return {
     counted: {
       update_checks: { days, stable: days.map((d) => of(d, 'stable')), test: days.map((d) => of(d, 'test')), total: days.map(total),
-        today: total(today), yesterday: total(yesterday), at_cap: C ? [...by].filter(([, x]) => x.stable >= LATEST_CAP_DAY || x.test >= LATEST_CAP_DAY).map(([d]) => d).sort() : [],
+        today: total(today), yesterday: total(yesterday), at_cap: C ? [...by].filter(([, x]) => x.stable >= LATEST_CAP_DAY || x.test >= LATEST_CAP_DAY).map(([d]) => d).sort() : [], cap: LATEST_CAP_DAY,
         counted_from: '1.1.0', ...(C ? {} : { reason: 'table_missing' }) },
       live_with_stats: { value: liveN, ...(liveN == null ? { reason: historical ? 'not_historical' : 'no_answer' } : {}) },
       installs_with_stats: { today: T.users, yesterday: Y ? Y.users : null, d7, d30 },
       github_downloads_by_version: rel || [], ...(rel ? {} : { github_downloads_reason: 'no_answer' }),
+      app_open: openBlock(OW, now ?? Date.parse(today + 'T23:59:59Z'), { historical, today }),
     },
     estimated: {
       stats_share_14d: { value: share, num: withStats, den: checks, from, to, low_n: withStats < 30, ...(shareReason ? { reason: shareReason } : {}), ...(over ? { over_reason: 'installs_without_checks' } : {}) },

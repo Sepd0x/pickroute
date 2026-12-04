@@ -29,7 +29,7 @@ test('crash: a report in the app\'s shape is kept with its version, kind, summar
   assert.deepEqual(cols.sort(), ['app', 'day', 'kind', 'summary', 'text', 'ts']);
   assert.ok(!JSON.stringify(rows(DB)).includes('203.0.113.9'));
   // nothing went to the reports' tables or their budget
-  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM budget').get().n, 0);
+  assert.equal(DB.raw.prepare("SELECT COUNT(*) n FROM budget WHERE day NOT LIKE '%:crash' AND day NOT LIKE '%:crashseen' AND day NOT LIKE '%:all'").get().n, 0, 'only its own rows');
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM errors').get().n, 0);
 });
 
@@ -65,7 +65,7 @@ test('crash: its own day budget stops at CRASH_CAP, inside the database (the cou
   assert.equal(rows(DB).length, 1, 'the refused one wrote nothing');
   assert.equal(DB.raw.prepare('SELECT n FROM crash_day WHERE day = ?').get(day).n, CRASH_CAP);
   // the reports' own budget is untouched: a flood of crash reports takes nothing from the usage stats
-  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM budget').get().n, 0);
+  assert.equal(DB.raw.prepare("SELECT COUNT(*) n FROM budget WHERE day NOT LIKE '%:crash' AND day NOT LIKE '%:crashseen' AND day NOT LIKE '%:all'").get().n, 0, 'only its own rows');
 });
 
 test('crash: over the day\'s cap the version, kind and summary are still counted, so made-up reports can\'t hide a real one', async () => {

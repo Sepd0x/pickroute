@@ -1930,6 +1930,7 @@
  "{0} accounts are out of cooldown: {1}.": "Кулдаун закончился у {0} аккаунтов: {1}.",
  "The custom URL would show a username from this PC.": "Ссылка показала бы логин с этого ПК.",
  "The daily update check, counted per day and channel with no ID and no IP kept (Settings > Count my daily update check).": "Ежедневная проверка обновлений, подсчитывается по дням и каналам, без ID, IP не сохраняется (Настройки > Учитывать мою ежедневную проверку обновлений).",
+ "While the app is open, a signal every 30 minutes, counted per half hour and channel with no ID and no IP kept, to know how many apps are open (Settings > Count my daily update check).": "Пока приложение открыто, сигнал каждые 30 минут, подсчитывается по получасам и каналам, без ID, IP не сохраняется, чтобы знать, сколько приложений открыто (Настройки > Учитывать мою ежедневную проверку обновлений).",
  "The details are in crash.txt, in the SRT_Dados folder next to the app. The next start offers to send them.": "Подробности в crash.txt, в папке SRT_Dados рядом с приложением. При следующем запуске будет предложено их отправить.",
  "The download and upload didn't start. Check the connection and try again.": "Загрузка и отправка не начались. Проверьте подключение и попробуйте снова.",
  "The download didn't work ({0}). Check that the PC has internet and press Try again.": "Загрузка не удалась ({0}). Проверьте, что на ПК есть интернет, и нажмите «Повторить».",

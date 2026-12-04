@@ -314,7 +314,8 @@ export function buildHome({ B, G = null, L = null }) {
   const at = B.generated_at ? new Date(B.generated_at) : null;
   const updated = at ? new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' }).format(at) : null;
   return { empty: !anyData, status, headline, tiles, changes, journey, arrive, cap, rate, refs: refs.slice(0, 5), live, markers, updated, path, pages, langs, countries, quality,
-    counting: counting(B.counting, today, L) };
+    counting: counting(B.counting, today, L),
+    open: B.counting && B.counting.counted ? openNow(B.counting.counted.app_open, B.counting.counted.update_checks, B.series, today) : null };
 }
 
 /**
@@ -333,7 +334,7 @@ export function counting(C, today, L = null) {
   const est = (n) => (share && n != null ? Math.max(n, Math.round(n / share)) : null);   // never fewer than counted
   return {
     noTable: U.reason === 'table_missing',
-    checks: { series, yesterday: U.yesterday ?? null, today: U.today ?? null, atCap: U.at_cap || [], any: series.some((p) => p.v) || !!U.today },
+    checks: { series, yesterday: U.yesterday ?? null, today: U.today ?? null, atCap: U.at_cap || [], cap: U.cap ?? null, any: series.some((p) => p.v) || !!U.today },
     live: liveNow,
     installs: { today: I.today ?? null, yesterday: I.yesterday ?? null, d7: I.d7 ?? null, d30: I.d30 ?? null },
     downloads: (C.counted.github_downloads_by_version || []).map((r) => ({ name: relName(r.version), date: r.date, n: r.exe || 0 })),
@@ -341,5 +342,56 @@ export function counting(C, today, L = null) {
     // o ao vivo de todos pela mesma razão, com o número de agora (o /api/live, que a página lê a cada minuto)
     est: { live: est(liveNow), d7: E.d7_all ?? est(I.d7), d30: E.d30_all ?? est(I.d30) },
     pct: share ? pct(share) : null,
+  };
+}
+
+const HM = new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' });
+const DIA = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', weekday: 'short', day: 'numeric', month: 'numeric' });
+const SEM = { Sun: 'dom.', Mon: 'seg.', Tue: 'ter.', Wed: 'qua.', Thu: 'qui.', Fri: 'sex.', Sat: 'sáb.' };
+/** Uma hora ISO em "21:30" (hora de Lisboa). */
+export const hm = (t) => HM.format(new Date(t));
+/** A meia hora que começa em <t>: "21:00–21:30" (hora de Lisboa). */
+export const halfHour = (t) => `${hm(t)}–${hm(Date.parse(t) + 1800_000)}`;
+/** O dia de uma hora ISO, em Lisboa: "qua. 3/12" (sem o dia da semana com short: "3/12"). */
+export const dayOf = (t, short = false) => {
+  const p = Object.fromEntries(DIA.formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+  return short ? `${+p.day}/${+p.month}` : `${SEM[p.weekday] || p.weekday} ${+p.day}/${+p.month}`;
+};
+
+/**
+ * 1.2.0: as apps abertas agora, do sinal de 30 em 30 minutos (sem ID: uma app = um sinal por meia hora). O número é o da última
+ * meia hora completa; o pico é o de hoje (dia UTC); o gráfico tem as meias horas dos 7 dias antes de hoje até à última completa. A
+ * tabela põe lado a lado, dia a dia, os downloads do GitHub, as instalações novas com estatísticas, as procuras de atualizações e o
+ * pico de apps abertas, para se ver o funil. Null quando o servidor ainda não manda o bloco.
+ */
+export function openNow(O, U, series, today) {
+  if (!O) return null;
+  const missing = O.reason === 'table_missing';
+  const from = O.series && O.series.from ? Date.parse(O.series.from) : null;
+  const pts = !missing && from != null ? (O.series.n || []).map((v, i) => ({ at: new Date(from + i * 1800_000).toISOString(), v })) : [];
+  // o pico de cada dia UTC, das meias horas desse dia que já acabaram
+  const peakOf = new Map();
+  for (const p of pts) { const d = p.at.slice(0, 10); if (p.v != null) peakOf.set(d, Math.max(peakOf.get(d) ?? 0, p.v)); }
+  const S = series || {}, sd = S.days || [];
+  const at = (list, d) => { const i = sd.indexOf(d); return i >= 0 && Array.isArray(list) ? list[i] ?? null : null; };
+  const ud = U && U.days ? U.days : [];
+  const checks = (d) => { const i = ud.indexOf(d); return i >= 0 && U.total ? U.total[i] ?? null : null; };
+  const days = [];
+  for (let k = 7; k >= 0; k--) {
+    const d = new Date(Date.parse(today + 'T00:00:00Z') - k * 864e5).toISOString().slice(0, 10);
+    days.push({ date: d, today: k === 0, downloads: at(S.exe_downloads, d), fresh: at(S.new_installs, d), checks: checks(d), peak: missing ? null : peakOf.has(d) ? peakOf.get(d) : null });
+  }
+  const any = pts.some((p) => p.v);
+  return {
+    missing, any,
+    now: missing ? null : O.last_window.n, at: O.last_window.at,
+    running: O.current_window ? O.current_window.n : null,
+    peak: O.peak_today.n, peakAt: O.peak_today.at,
+    series: pts, atCap: O.at_cap || [], cap: O.cap ?? null, days,
+    // o funil dos 7 dias completos: downloads, novas com estatísticas e o pico mais alto de apps abertas
+    week: { downloads: days.filter((x) => !x.today && x.downloads != null).reduce((s, x) => s + x.downloads, 0),
+      fresh: days.filter((x) => !x.today).reduce((s, x) => s + (x.fresh || 0), 0),
+      checks: days.filter((x) => !x.today).reduce((s, x) => s + (x.checks || 0), 0),
+      peak: missing ? null : Math.max(0, ...days.filter((x) => !x.today).map((x) => x.peak || 0)) },
   };
 }

@@ -26,9 +26,9 @@ function compareVersions(a, b) {
 
 export const CHANNELS = ['stable', 'test'];
 // The most one day and channel can count: the database's writes stay bounded whatever is sent (one write a request below it, none
-// above). 10,000 a channel a day, so 20,000 writes at most next to the reports' 40,000, the live 12,000 and the site's 20,000
-// (under D1's free 100,000). The dashboard says when a day reached it.
-export const LATEST_CAP = 10000;
+// above). 3,000 a channel a day (each install asks once a day), so 6,000 writes at most, inside the sum of every day cap that keeps
+// D1 under its free 100,000 (index.js ALL_ROWS). The dashboard says when a day reached it: then raise it with that sum done again.
+export const LATEST_CAP = 3000;
 // Tags older than this are not given out (the cron stopped): the app then asks GitHub itself, uncounted
 export const TAGS_MAX_AGE = 2 * 864e5;
 export const UPDATE_CHECKS_DDL = 'CREATE TABLE IF NOT EXISTS update_checks (day TEXT NOT NULL, ch TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, ch)) WITHOUT ROWID';
@@ -117,4 +117,60 @@ export async function readChecks(db, from, until = null) {
   try {
     return (await db.prepare(`SELECT day, ch, n FROM update_checks WHERE day >= ?${until ? ' AND day <= ?' : ''} ORDER BY day`).bind(...(until ? [from, until] : [from])).all()).results ?? [];
   } catch (e) { if (/no such table/i.test(String(e && e.message))) return null; throw e; }
+}
+
+// ------------------------------------------------------------ 1.2.0: how many apps are open now
+// GET /v1/open?ch=stable|test, from an open app every 30 minutes (one when it opens), with the update check and its count both on
+// (Updater.OpenUrl in the app). The Worker adds 1 to the 30-minute UTC window and channel it arrives in: a number, nothing else (no IP,
+// no country, no version, no ID). As every open app sends one a window on average, a whole window's number is about the apps that were
+// open in it. Answered with 204 and nothing in it; above the per-IP limit (RL_LATEST, the same as /v1/latest) it answers the same, uncounted.
+export const OPEN_WINDOW_MS = 30 * 60_000;
+// The most one window and channel can count: 50 × 48 windows × 2 channels = 4,800 writes a day at most (one a request below it, none
+// above), inside the sum of every day cap (index.js ALL_ROWS). The dashboard says when a window reached it: then it is time to raise it,
+// with that sum done again.
+export const OPEN_CAP = 50;
+// The header the app sends with each signal (Updater.OpenHeader). A web page can't add it to a request to another site without a
+// preflight this Worker never allows, and a browser sends Origin or Sec-Fetch-* anyway: so no page can make its visitors count.
+export const OPEN_HEADER = 'x-pickroute-open';
+/** The signal came from the app: its header, and nothing a browser adds. Anything else is answered the same and not counted. */
+export const openFromApp = (request) => {
+  const h = request.headers;
+  return h.get(OPEN_HEADER) === '1' && !h.has('origin') && ![...h.keys()].some((k) => k.startsWith('sec-fetch-'));
+};
+// Windows older than this are deleted by the dashboard Worker's daily cron (dashboard.js prune)
+export const OPEN_KEEP_DAYS = 90;
+export const OPEN_WINDOWS_DDL = 'CREATE TABLE IF NOT EXISTS open_windows (at INTEGER NOT NULL, ch TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (at, ch)) WITHOUT ROWID';
+
+/** The start (ms, UTC) of the 30-minute window <now> is in. */
+export const windowOf = (now) => Math.floor(now / OPEN_WINDOW_MS) * OPEN_WINDOW_MS;
+
+/** One more open app in (window, channel), in one statement (atomic), and nothing past OPEN_CAP. */
+export async function countOpen(db, at, ch) {
+  const sql = `INSERT INTO open_windows (at, ch, n) VALUES (?, ?, 1) ON CONFLICT (at, ch) DO UPDATE SET n = n + 1 WHERE n < ${OPEN_CAP}`;
+  try { await db.prepare(sql).bind(at, ch).run(); } catch (e) {
+    if (!/no such table/i.test(String(e && e.message))) throw e;
+    await db.prepare(OPEN_WINDOWS_DDL).run();
+    await db.prepare(sql).bind(at, ch).run();
+  }
+}
+
+/** GET /v1/open?ch=stable|test. Only that one query parameter; anything else is refused. 204 whether it was counted or not. */
+export async function open(url, env, { now = Date.now(), counted = true } = {}) {
+  const ch = url.searchParams.get('ch');
+  if ([...url.searchParams.keys()].length !== 1 || !CHANNELS.includes(ch)) return new Response('bad', { status: 400 });
+  if (counted) await countOpen(env.DB, windowOf(now), ch).catch(() => {});
+  return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
+}
+
+/** For the dashboard: the windows from <from> (ms) on, before <until> (ms) when given. Null when the table isn't there yet. */
+export async function readOpen(db, from, until = null) {
+  try {
+    return (await db.prepare(`SELECT at, ch, n FROM open_windows WHERE at >= ?${until != null ? ' AND at < ?' : ''} ORDER BY at`).bind(...(until != null ? [from, until] : [from])).all()).results ?? [];
+  } catch (e) { if (/no such table/i.test(String(e && e.message))) return null; throw e; }
+}
+
+/** The daily cleanup: windows older than OPEN_KEEP_DAYS. The number deleted (0 without the table). */
+export async function pruneOpen(db, now) {
+  try { return Number((await db.prepare('DELETE FROM open_windows WHERE at < ?').bind(now - OPEN_KEEP_DAYS * 864e5).run())?.meta?.changes ?? 0); }
+  catch (e) { if (/no such table/i.test(String(e && e.message))) return 0; throw e; }
 }
