@@ -8,7 +8,7 @@ import { fakeD1 } from './d1.mjs';
 import worker, { DAILY_ROWS, FORGET_ROWS, SITE_ROWS } from '../src/index.js';
 import { ideasApi } from '../src/ideas-admin.js';
 import {
-  cleanIdea, normIdea, voterOf, forgetIdeasMemo, ideasRoute, IDEAS_VOTE_ROWS, VOTES_PER_IDEA_DAY, IDEAS_ROWS, IDEAS_PER_ID, IDEAS_PER_DAY, IDEA_MAX, IDEAS_DDL, IDEAS_TRIGGERS, HOLD_NEW, HELD,
+  cleanIdea, normIdea, voterOf, forgetIdeasMemo, ideasRoute, IDEAS_VOTE_ROWS, IDEAS_FORGET_ROWS, VOTES_PER_IDEA_DAY, IDEAS_ROWS, IDEAS_PER_ID, IDEAS_PER_DAY, IDEA_MAX, IDEAS_DDL, IDEAS_TRIGGERS, HOLD_NEW, HELD,
 } from '../src/ideas.js';
 import { LATEST_CAP } from '../src/latest.js';
 
@@ -167,7 +167,7 @@ test('ideas: votes from many new IDs on one idea stop at the per-idea daily cap,
 });
 
 test('ideas: every daily budget at its cap stays inside D1\'s free 100,000 writes a day', () => {
-  const total = (SITE_ROWS / 4) * 3 + DAILY_ROWS * 1.25 + FORGET_ROWS + 5000 + 2 * LATEST_CAP + IDEAS_ROWS;
+  const total = (SITE_ROWS / 4) * 3 + DAILY_ROWS * 1.25 + FORGET_ROWS + 5000 + 2 * LATEST_CAP + IDEAS_ROWS + IDEAS_FORGET_ROWS;
   assert.ok(total < 100_000, `${total}`);
 });
 
@@ -312,4 +312,22 @@ test('ideas: schema.sql and the migration make the same tables, indexes and trig
     assert.ok(schema.includes(s + ';'), `schema.sql: ${s.slice(0, 60)}`);
     assert.ok(mig.includes(s + ';'), `migration: ${s.slice(0, 60)}`);
   }
+});
+
+test('ideas: Delete my votes has its own budget row, not the stats forget share, and stops at IDEAS_FORGET_ROWS', async () => {
+  const E = env();
+  await send(E, 1, 'An idea for the forget budget test');
+  await vote(E, 2, 1);
+  const day = new Date().toISOString().slice(0, 10);
+  // the stats' share used up: Delete my votes still works
+  E.DB.raw.prepare('INSERT INTO budget (day, rows) VALUES (?, ?)').run(`${day}:forget`, FORGET_ROWS);
+  assert.equal((await post(E, '/v1/ideas/forget', { v: 1, id: ID(2), app: '1.2.0' })).status, 204);
+  assert.equal(E.DB.raw.prepare('SELECT rows FROM budget WHERE day = ?').get(`${day}:forget`).rows, FORGET_ROWS, 'nothing spent from the stats share');
+  assert.ok(E.DB.raw.prepare('SELECT rows FROM budget WHERE day = ?').get(`${day}:iforget`).rows > 0);
+  // its own row full: 429 and nothing deleted
+  await vote(E, 3, 1);
+  E.DB.raw.prepare('UPDATE budget SET rows = ? WHERE day = ?').run(IDEAS_FORGET_ROWS - 1, `${day}:iforget`);
+  assert.equal((await post(E, '/v1/ideas/forget', { v: 1, id: ID(3), app: '1.2.0' })).status, 429);
+  assert.equal(E.DB.raw.prepare('SELECT k FROM ideas WHERE n = 1').get().k, 2);
+  assert.throws(() => E.DB.raw.prepare('UPDATE budget SET rows = ? WHERE day = ?').run(IDEAS_FORGET_ROWS + 1, `${day}:iforget`), /over budget/);
 });

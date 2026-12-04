@@ -26,6 +26,9 @@ export const DAILY_ROWS = 40000;
 // leave nothing for the reports. Delete my stats has its own small budget outside the day's, so a flood can't stop it.
 export const LIVE_ROWS = 12000;
 export const FORGET_ROWS = 2000;
+// Of FORGET_ROWS, what IDs with nothing before today may use (budget row <day>:forget-new): a flood of made-up IDs created and
+// deleted the same day stops there, and the installs that were already here keep the rest for Delete my stats
+export const FORGET_NEW_ROWS = 500;
 // Reports from installs with nothing before today may use at most this much of the day. A flood of
 // made-up reports always comes with fresh IDs, so the installs that were already here keep the rest (10,000 rows) whatever happens.
 export const NEW_ROWS = 30000;
@@ -61,7 +64,9 @@ export const BUDGET_TRIGGERS = [...['INSERT', 'UPDATE'].map((op) => `CREATE TRIG
 ...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_site_${op.toLowerCase()} BEFORE ${op} ON budget `
   + `WHEN NEW.day LIKE '%:site' AND NEW.rows > ${SITE_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
 ...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_new_${op.toLowerCase()} BEFORE ${op} ON budget `
-  + `WHEN NEW.day LIKE '%:new' AND NEW.rows > ${NEW_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`)];
+  + `WHEN NEW.day LIKE '%:new' AND NEW.rows > ${NEW_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
+...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_forgetnew_${op.toLowerCase()} BEFORE ${op} ON budget `
+  + `WHEN NEW.day LIKE '%:forget-new' AND NEW.rows > ${FORGET_NEW_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`)];
 
 /**
  * The part of an IP one sender holds: an IPv4 address as it is, an IPv6 one cut to its /64. A home line or a server gets a whole
@@ -226,6 +231,7 @@ async function body(request) {
 /** The budget rows a kind of request uses, with their caps: a report the day's, the live signal also its share, Delete my stats its own. */
 function budgetKeys(day, kind) {
   if (kind === 'forget') return [[`${day}:forget`, FORGET_ROWS]];
+  if (kind === 'forget-new') return [[`${day}:forget`, FORGET_ROWS], [`${day}:forget-new`, FORGET_NEW_ROWS]];
   if (kind === 'site') return [[`${day}:site`, SITE_ROWS]];
   if (kind === 'live') return [[day, DAILY_ROWS], [`${day}:live`, LIVE_ROWS]];
   // The live signal of an ID with no live row yet, and the environment report (no ID at all), also spend the
@@ -346,7 +352,28 @@ async function forget(request, env) {
   if (liveRow) stmts.push(env.DB.prepare('DELETE FROM live WHERE id = ?').bind(b.id));
   // The copy of the install's days the dashboard keeps (roll.js), by its own index on the ID
   stmts.push(env.DB.prepare('DELETE FROM iday WHERE id = ?').bind(b.id));
-  return withinBudget(env, day, stmts, 60, 'forget');
+  // The real cost (the rows it deletes, index updates included) instead of the same 60 for all, so an ID with one live row of
+  // today costs a few rows; and an ID with nothing before today also spends the share of new IDs (FORGET_NEW_ROWS)
+  const cost = await forgetCost(env.DB, b.id, !!liveRow);
+  const before = await env.DB.prepare('SELECT 1 AS y FROM pings WHERE id = ? AND day < ? LIMIT 1').bind(b.id, day).first();
+  let idayBefore = null;
+  if (!before) try { idayBefore = await env.DB.prepare('SELECT 1 AS y FROM iday WHERE id = ? AND day < ? LIMIT 1').bind(b.id, day).first(); } catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; }
+  return withinBudget(env, day, stmts, cost, before || idayBefore ? 'forget' : 'forget-new');
+}
+
+/** What a Delete my stats writes: each row it deletes and its index entries (pings 3, counts 4, the others 2), at least 2. */
+async function forgetCost(db, id, live) {
+  const n = async (sql, ...args) => {
+    try { return (await db.prepare(sql).bind(...args).first())?.c || 0; } catch (e) { if (/no such table/i.test(String(e && e.message))) return 0; throw e; }
+  };
+  const days = 'SELECT DISTINCT day FROM pings WHERE id = ?';
+  const rows = 3 * await n('SELECT COUNT(*) AS c FROM pings WHERE id = ?', id)
+    + 2 * await n(`SELECT COUNT(*) AS c FROM clicks WHERE day IN (${days}) AND id = ?`, id, id)
+    + 4 * await n(`SELECT COUNT(*) AS c FROM counts WHERE day IN (${days}) AND id = ?`, id, id)
+    + 2 * await n(`SELECT COUNT(*) AS c FROM errors WHERE day IN (${days}) AND id = ?`, id, id)
+    + 2 * await n('SELECT COUNT(*) AS c FROM iday WHERE id = ?', id)
+    + (live ? 1 : 0);
+  return Math.max(2, rows);
 }
 
 /** The CORS headers for the website: only its origin, and answers vary with the Origin header. No credentials. */

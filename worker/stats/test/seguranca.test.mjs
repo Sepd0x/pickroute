@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeD1 } from './d1.mjs';
-import ingest, { ipAllowed, ipKey, DAILY_ROWS, NEW_ROWS, MAX_COUNT, MAX_HEAT, SITE_ORIGIN } from '../src/index.js';
+import ingest, { ipAllowed, ipKey, FORGET_ROWS, FORGET_NEW_ROWS, DAILY_ROWS, NEW_ROWS, MAX_COUNT, MAX_HEAT, SITE_ORIGIN } from '../src/index.js';
 
 const ID = (n) => n.toString(16).padStart(32, '0');
 const today = () => new Date().toISOString().slice(0, 10);
@@ -122,4 +122,29 @@ test('counter cap: one report adds at most MAX_COUNT to a counter, button or err
   assert.equal(DB.raw.prepare("SELECT n FROM counts WHERE name = 'servers'").get().n, 4, 'real values stay as they are');
   assert.equal(DB.raw.prepare('SELECT n FROM errors').get().n, MAX_COUNT);
   assert.equal(DB.raw.prepare('SELECT n FROM heat').get().n, MAX_HEAT);
+});
+
+test('forget: 100 made-up IDs created and deleted today do not stop Delete my stats for an install seen before today; the cost is what it deletes', async () => {
+  const DB = fakeD1();
+  const env = { DB };
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  DB.raw.prepare("INSERT INTO pings (day, ts, id, app, minutes, dev) VALUES (?, ?, ?, '1.1.2', 5, 0)").run(yesterday, Date.now() - 86400000, ID(9999));
+  DB.raw.prepare("INSERT INTO counts (day, id, name, n, dev) VALUES (?, ?, 'ip_changed', 2, 0)").run(yesterday, ID(9999));
+  // one live signal and its delete, from a new ID each time: a few rows each, all on the share of IDs new today
+  let refused = 0;
+  for (let i = 1; i <= 100; i++) {
+    assert.equal((await ingest.fetch(req('/v1/live', report({ id: ID(i) })), env)).status, 204);
+    if ((await ingest.fetch(req('/v1/forget', report({ id: ID(i) })), env)).status === 429) refused++;
+  }
+  assert.ok(budgetOf(DB, `${today()}:forget-new`) <= FORGET_NEW_ROWS);
+  assert.ok(refused > 0, 'past FORGET_NEW_ROWS the new IDs wait');
+  const first = budgetOf(DB, `${today()}:forget`);
+  assert.ok(first <= FORGET_NEW_ROWS, `${first}`);
+  // the install from yesterday still deletes, and pays for what it deletes (1 ping x 3 + 1 count x 4, plus the budget row)
+  assert.equal((await ingest.fetch(req('/v1/forget', report({ id: ID(9999) })), env)).status, 204);
+  assert.equal(budgetOf(DB, `${today()}:forget`) - first, 3 + 4 + 2);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM pings WHERE id = ?').get(ID(9999)).n, 0);
+  // the database holds the new IDs' share too
+  assert.throws(() => DB.raw.prepare('UPDATE budget SET rows = ? WHERE day = ?').run(FORGET_NEW_ROWS + 1, `${today()}:forget-new`), /over budget/);
+  assert.ok(FORGET_NEW_ROWS < FORGET_ROWS);
 });

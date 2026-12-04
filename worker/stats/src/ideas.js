@@ -28,6 +28,7 @@ export const IDEAS_PER_ID = 3;       // new ideas a day from one install
 export const IDEAS_PER_DAY = 60;     // new ideas a day from everyone, so the list can't be flooded
 export const IDEAS_LIST = 200;       // the most the app is sent
 export const IDEAS_FORGET_MAX = 500; // votes one forget deletes (an install with more asks again)
+export const IDEAS_FORGET_ROWS = 2000; // writes a day for Delete my votes (budget row <day>:iforget), apart from Delete my stats'
 export const STATES = ['new', 'planned', 'done', 'wont'];
 // True: a new idea waits, out of the list, until the dashboard shows it (moderation before, not after). IDs are made up by the sender,
 // so anyone could fill the day's ideas with spam or scam links that every app would list at once. False lists them at once.
@@ -47,7 +48,9 @@ export const IDEAS_DDL = [
 export const IDEAS_TRIGGERS = [...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_ideas_${op.toLowerCase()} BEFORE ${op} ON budget `
   + `WHEN NEW.day LIKE '%:ideas' AND NEW.rows > ${IDEAS_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
 ...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_ivotes_${op.toLowerCase()} BEFORE ${op} ON budget `
-  + `WHEN NEW.day LIKE '%:ivotes' AND NEW.rows > ${IDEAS_VOTE_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`)];
+  + `WHEN NEW.day LIKE '%:ivotes' AND NEW.rows > ${IDEAS_VOTE_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
+...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_iforget_${op.toLowerCase()} BEFORE ${op} ON budget `
+  + `WHEN NEW.day LIKE '%:iforget' AND NEW.rows > ${IDEAS_FORGET_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`)];
 
 const ID = /^[0-9a-f]{32}$/;
 const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]{1,30})?$/;
@@ -275,8 +278,11 @@ async function forget(request, env, now) {
   const stmts = votes.map((n) => db.prepare('DELETE FROM idea_votes WHERE n = ? AND voter = ?').bind(n, voter));
   stmts.push(...votes.map((n) => recount(db, n)));
   stmts.push(db.prepare('UPDATE ideas SET author = NULL WHERE author = ?').bind(voter));
-  // Its own share of the day (index.js FORGET_ROWS, budget row <day>:forget): a flood of ideas can't stop it
-  const key = `${day(now)}:forget`, cost = 3 * votes.length + 2 * (authored?.c || 0) + 2;
+  // Its own budget row, <day>:iforget (IDEAS_FORGET_ROWS): neither a flood of ideas nor one of Delete my votes can stop Delete my
+  // stats (index.js FORGET_ROWS, <day>:forget), and the other way round
+  const key = `${day(now)}:iforget`, cost = 3 * votes.length + 2 * (authored?.c || 0) + 2;
+  const used = (await db.prepare('SELECT rows FROM budget WHERE day = ?').bind(key).first())?.rows || 0;
+  if (used + cost > IDEAS_FORGET_ROWS) return json({ error: 'later' }, 429);
   stmts.unshift(db.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(key, cost));
   try { await db.batch(stmts); } catch (e) { if (overBudget(e)) return json({ error: 'later' }, 429); throw e; }
   forgetIdeasMemo();
