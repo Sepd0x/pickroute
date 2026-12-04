@@ -15,7 +15,7 @@ export { contract };
 import { IDAY_DDL } from './roll.js';
 import { latest } from './latest.js';
 import { ideasRoute, IDEAS_PATHS } from './ideas.js';
-import { loadDown, loadUp } from './load.js';
+import { loadDown, loadUp, loadRefused } from './load.js';
 import { crashReport } from './crash.js';
 
 const MAX_BODY = contract.limits.bodyBytes;
@@ -410,6 +410,9 @@ export default {
     if (url.pathname === '/v1/load/down' || url.pathname === '/v1/load/up') {
       const down = url.pathname === '/v1/load/down';
       if (request.method !== (down ? 'GET' : 'POST')) return new Response(down ? 'GET only' : 'POST only', { status: 405, headers: { allow: down ? 'GET' : 'POST' } });
+      // Only the app: never a browser on another site, before the per-IP limit so those requests don't use it up
+      const refused = loadRefused(request, !down);
+      if (refused) return refused;
       if (!await ipAllowed(request, env.RL_LOAD)) return slowDown();
       return down ? loadDown(url) : loadUp(request);
     }
