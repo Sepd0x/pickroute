@@ -118,6 +118,129 @@ static class PaginasModulosTests
         check("Importar: JSON partido ou vazio não dá nada", MainWindow.XhParseList("[{\"name\":1}]").Count == 0 && MainWindow.XhParseList("").Count == 0 && MainWindow.XhParseList(null).Count == 0, "");
 
         Achievements(check, xaml, design);
+        Idle(check, xaml, design);
+    }
+
+    // A página Idle (src/Views/MainWindow.Idle.cs): três zonas, cada jogo numa só; vazio com a Steam fechada; erro do auxiliar
+    static void Idle(Action<string, bool, string> check, string xaml, string design)
+    {
+        // ---------------- o registo e a navegação
+        var idle = PageRegistry.Find("Idle");
+        check("Idle: no grupo Steam, ordem 2 (antes de Achievements), com o módulo dos jogos e o relógio", idle != null && idle.Group == NavGroup.Steam && idle.Order == 2
+            && idle.Module == "pickroute.steam-games" && idle.Glyph == ((char)0xE916).ToString() && idle.AutomationId == "NavIdle" && idle.Translated, "");
+        var nav = Repo("src", "Views", "MainWindow.Nav.cs");
+        check("Idle: PageOf e ShowPage abrem-na", nav.Contains("\"Idle\" => PageIdle") && nav.Contains("RadioButton NavIdle => NavOf(\"Idle\");")
+            && Repo("src", "Views", "MainWindow.Window.cs").Contains("if (id == \"Idle\") ShowIdlePage();"), "");
+        int At(string s) => xaml.IndexOf(s, StringComparison.Ordinal);
+        check("Idle: o XAML fica entre Achievements e Log", At("x:Name=\"PageAchievements\"") < At("x:Name=\"PageIdle\"") && At("x:Name=\"PageIdle\"") < At("x:Name=\"PageLog\""), "");
+        check("Idle: Page settings abre Steam e Pages", MainWindow.PageSettingsGroups.TryGetValue("idle", out var g) && g.SequenceEqual(new[] { "Steam", "Pages" })
+            && xaml.Contains("Tag=\"idle\" Content=\"Page settings\""), "");
+        check("Idle: escondida de origem com Achievements", MainWindow.PartOfPage("Idle") == AppPart.SteamGames && !MainWindow.NavShown(Parts.All, "Idle")
+            && MainWindow.NavShown(Parts.All.With(AppPart.SteamGames, true), "Idle"), "");
+
+        // ---------------- a página (as medidas da imagem aprovada)
+        var page = xaml.Substring(At("x:Name=\"PageIdle\""), At("x:Name=\"PageLog\"") - At("x:Name=\"PageIdle\""));
+        check("Idle: moldura 24,16,24,18 e Start N games a azul, escondido sem jogos marcados",
+            page.Contains("<ScrollViewer x:Name=\"IdleScroll\" Padding=\"24,16,24,18\"") && Regex.IsMatch(page, @"x:Name=""IdleStartBtn""[^>]*Style=""\{StaticResource PrimaryFill\}""[^>]*Visibility=""Collapsed"""), "");
+        check("Idle: o aviso cinzento da primeira vez, o mesmo de Achievements", page.Contains("Text=\"You use these at your own risk; Pickroute isn't responsible.\"")
+            && page.Contains("Click=\"IdleGotIt_Click\"") && Repo("src", "Views", "MainWindow.Idle.cs").Contains("_s.SteamGamesNoticeSeen = true;"), "");
+        check("Idle: três zonas com a peça Zone, título e contagem", Regex.Matches(page, @"<Border Style=""\{StaticResource Zone\}"">").Count == 3
+            && new[] { "Running now", "Needs your OK", "Library" }.All(t => page.Contains($"<TextBlock Text=\"{t}\" Style=\"{{StaticResource ZoneTitle}}\"/>"))
+            && new[] { "IdleRunCount", "IdleAskCount", "IdleLibCount" }.All(n => page.Contains($"x:Name=\"{n}\" Style=\"{{StaticResource ZoneCount}}\"")), "");
+        check("Idle: Running now tem Stop all, a seta que a fecha e Stop por jogo; colunas 34 | nome | 200 | 150 | 60, linhas de 36",
+            page.Contains("Content=\"Stop all\"") && page.Contains("Click=\"IdleFold_Click\" AutomationProperties.Name=\"Fold Running now\"") && page.Contains("Click=\"IdleStop_Click\"")
+            && Regex.IsMatch(page, @"<ColumnDefinition Width=""34""/>\s*<ColumnDefinition Width=""\*""/>\s*<ColumnDefinition Width=""200""/>\s*<ColumnDefinition Width=""150""/>\s*<ColumnDefinition Width=""60""/>")
+            && page.Contains("Style=\"{StaticResource IdleRowBox}\" Height=\"36\""), "");
+        check("Idle: Needs your OK pergunta na linha, com Idle anyway e Don't idle", page.Contains("Content=\"Idle anyway\"") && page.Contains("Content=\"Don't idle\"")
+            && page.Contains("<Run Text=\"{Binding Bought, Mode=OneWay}\" Foreground=\"{StaticResource Warn}\"/>"), "");
+        check("Idle: Library tem a procura de 200, All/Installed/Never played com contagens, a ordem e o ⋯; colunas 28 | 34 | nome | 110 | 140 | 300, linhas de 40",
+            page.Contains("<Grid Width=\"200\" Margin=\"0,0,8,0\">") && page.Contains("Tag=\"Search games\"")
+            && new[] { "IdleCountAll", "IdleCountInstalled", "IdleCountNever" }.All(n => page.Contains($"x:Name=\"{n}\" Style=\"{{StaticResource IdleFilterCount}}\""))
+            && page.Contains("x:Name=\"IdleSortBtn\"") && page.Contains("Header=\"Most hours\"") && page.Contains("AutomationProperties.Name=\"More\"")
+            && Regex.Matches(page, @"<ColumnDefinition Width=""28""/>\s*<ColumnDefinition Width=""34""/>\s*<ColumnDefinition Width=""\*""/>\s*<ColumnDefinition Width=""110""/>\s*<ColumnDefinition Width=""140""/>\s*<ColumnDefinition Width=""300""/>").Count == 2
+            && page.Contains("Text=\"Game\"") && page.Contains("Text=\"Hours\"") && page.Contains("Text=\"Last played\"") && page.Contains("Height=\"40\""), "");
+        check("Idle: o vazio é a Steam fechada, centrado, com Open Steam e Steam is open? Refresh", page.Contains("<StackPanel x:Name=\"IdleEmpty\" Style=\"{StaticResource EmptyCentre}\"")
+            && page.Contains("Text=\"Steam isn't running.\"") && page.Contains("Text=\"Idle counts hours in your Steam games while you do something else. It needs Steam open and signed in.\"")
+            && page.Contains("Content=\"Open Steam\"") && page.Contains("Content=\"Steam is open? Refresh\""), "");
+        check("Idle: o erro é o ErrorBlock com Try again, How to turn UAC back on e Copy details", page.Contains("<Border x:Name=\"IdleErrorBox\" Style=\"{StaticResource ErrorBlock}\"")
+            && page.Contains("Content=\"Try again\"") && page.Contains("Content=\"How to turn UAC back on\"") && page.Contains("Content=\"Copy details\""), "");
+        check("Idle: as capturas pedem a página nos seus estados", Repo("tools", "shots.mjs").Contains("idle: 'idle'") && Repo("tools", "shots.mjs").Contains("idle-vazio | idle-erro"), "");
+        check("Idle: o DESIGN.md tem a página", design.Contains("| Idle | `PageIdle` |") && design.Contains("- **Idle:**"), "");
+
+        // ---------------- os textos (os da imagem aprovada)
+        check("Resumo: a correr, horas desta sessão, a conta e quantos de 32", MainWindow.IdleSummaryParts(true, 4, TimeSpan.FromMinutes(313), "atlas", 4)
+            .SequenceEqual(new[] { "4 running", "5.2 h this session", "Steam: atlas", "4 of 32 at once" }), string.Join(" | ", MainWindow.IdleSummaryParts(true, 4, TimeSpan.FromMinutes(313), "atlas", 4)));
+        check("Resumo: nada a correr só diz isso e a conta; a Steam fechada só isso", MainWindow.IdleSummaryParts(true, 0, TimeSpan.Zero, "atlas", 0).SequenceEqual(new[] { "0 running", "Steam: atlas" })
+            && MainWindow.IdleSummaryParts(false, 3, TimeSpan.FromHours(1), "atlas", 3).SequenceEqual(new[] { "Steam isn't running" }), "");
+        check("Botão: Start 2 games, Start 1 game", MainWindow.IdleStartButton(2) == "Start 2 games" && MainWindow.IdleStartButton(1) == "Start 1 game", "");
+        check("Tempo: horas:minutos", MainWindow.IdleClock(TimeSpan.FromMinutes(84)) == "1:24" && MainWindow.IdleClock(TimeSpan.FromSeconds(70)) == "0:01"
+            && MainWindow.IdleClock(TimeSpan.FromHours(26)) == "26:00" && MainWindow.IdleClock(TimeSpan.FromSeconds(-5)) == "0:00", "");
+        check("Horas: 412.6 h in all, 1,284 h in all, minutos abaixo de uma hora, nada sem número", MainWindow.IdleTotal(24756) == "412.6 h in all"
+            && MainWindow.IdleTotal(77040) == "1,284 h in all" && MainWindow.IdleTotal(45) == "45 min in all" && MainWindow.IdleTotal(null) == ""
+            && MainWindow.IdleHoursCell(1374) == "22.9" && MainWindow.IdleHoursCell(null) == "—", MainWindow.IdleTotal(77040));
+        var now = new DateTime(2026, 12, 4, 12, 0, 0, DateTimeKind.Utc);
+        long Ago(double d) => new DateTimeOffset(now.AddDays(-d)).ToUnixTimeSeconds();
+        var oct = new DateTimeOffset(new DateTime(2026, 10, 14, 20, 0, 0, DateTimeKind.Utc)).ToUnixTimeSeconds();
+        check("Última vez: hoje, ontem, dias, a semana passada, semanas, depois o mês; nunca",
+            MainWindow.IdleLastPlayed(Ago(0.2), now) == "Today" && MainWindow.IdleLastPlayed(Ago(1.5), now) == "Yesterday" && MainWindow.IdleLastPlayed(Ago(4), now) == "4 days ago"
+            && MainWindow.IdleLastPlayed(Ago(9), now) == "Last week" && MainWindow.IdleLastPlayed(Ago(22), now) == "3 weeks ago"
+            && MainWindow.IdleLastPlayed(oct, now) == DateTimeOffset.FromUnixTimeSeconds(oct).LocalDateTime.ToString("MMM yyyy", Loc.Culture) && MainWindow.IdleLastPlayed(0, now) == "Never", "");
+        check("Letras: as dos jogos da imagem", new[] { "Dota 2", "Team Fortress 2", "Deep Rock Galactic", "Counter-Strike 2", "Left 4 Dead 2", "Half-Life 2", "Hades", "Terraria", "Rust", "App 12345" }
+            .Select(MainWindow.IdleInitials).SequenceEqual(new[] { "D2", "TF", "DR", "CS", "L4", "HL", "HA", "TE", "RU", "A1" }) && MainWindow.IdleInitials("") == "?", "");
+        check("Reembolso: comprado há 2 dias, hoje, ontem; sem data, menos de 14 dias", MainWindow.IdleBought((uint)Ago(2.3), now) == "Bought 2 days ago:"
+            && MainWindow.IdleBought((uint)Ago(0.5), now) == "Bought today:" && MainWindow.IdleBought((uint)Ago(1.2), now) == "Bought yesterday:"
+            && MainWindow.IdleBought(0, now) == "Bought less than 14 days ago:", "");
+        const string uac = "Explorer itself runs as admin (UAC is off?), so the Steam helper can't start without admin.";
+        check("Erro: o UAC desligado, como na imagem aprovada", MainWindow.IdleError(uac, 0)
+            == ("Couldn't start the Steam helper", "Explorer runs as admin (UAC is off?), so the helper can't start without admin. No game is idling.", true), MainWindow.IdleError(uac, 0).Text);
+        check("Erro: outro problema do auxiliar não fala do UAC; com jogos a correr não diz que nenhum está", !MainWindow.IdleError("Couldn't start the Steam helper", 2).Uac
+            && MainWindow.IdleError("Couldn't start the Steam helper", 2).Text == "Windows didn't let it start." && MainWindow.IdleHelperError(uac)
+            && MainWindow.IdleHelperError("The Steam helper didn't answer in 15 s.") && !MainWindow.IdleHelperError("This Steam account doesn't own the game.") && !MainWindow.IdleHelperError(null), "");
+        check("Marcar: o limite da Steam e o CS2 aberto dizem porquê", MainWindow.IdleTickProblem(440, false, 30, 2) == "Steam counts at most 32 games at once."
+            && MainWindow.IdleTickProblem(440, false, 30, 1) == null && MainWindow.IdleTickProblem(730, true, 0, 0) == "CS2 is open, so its hours already count.", "");
+
+        // ---------------- a biblioteca: cada jogo numa zona só
+        var games = new List<OwnedGame>
+        {
+            new() { AppId = 367520, Name = "Hollow Knight", Minutes = 1374, LastPlayed = Ago(9), Installed = true },
+            new() { AppId = 413150, Name = "Stardew Valley", Minutes = 1860, LastPlayed = Ago(22) },
+            new() { AppId = 570, Name = "Dota 2", Minutes = 24756, LastPlayed = Ago(0.1) },
+            new() { AppId = 1145360, Name = "Hades", Minutes = 0 },
+            new() { AppId = 730, Name = "Counter-Strike 2", Minutes = 77040, LastPlayed = Ago(0.1) },
+            new() { AppId = 228980, Name = "Steamworks Common Redistributables" },
+            new() { AppId = 12345, Minutes = 0 },
+        };
+        var lib = MainWindow.IdleLibrary(games, new HashSet<uint> { 570, 1145360 }, cs2Open: true);
+        check("Biblioteca: sem os que correm, os que esperam o OK, o CS2 aberto e as ferramentas da Steam", lib.Select(x => x.AppId).SequenceEqual(new uint[] { 367520, 413150, 12345 })
+            && MainWindow.IdleLibrary(games, new HashSet<uint>(), cs2Open: false).Any(x => x.AppId == 730) && MainWindow.IdleLibrary(null, new HashSet<uint>(), false).Count == 0, "");
+        check("Biblioteca: filtros e procura", MainWindow.IdleMatches(games[0], "installed", "") && !MainWindow.IdleMatches(games[1], "installed", "")
+            && MainWindow.IdleMatches(games[6], "never", "") && !MainWindow.IdleMatches(games[0], "never", "") && MainWindow.IdleMatches(games[1], "all", " stardew ")
+            && MainWindow.IdleMatches(games[6], "all", "App 123") && !MainWindow.IdleMatches(games[0], "all", "zzz"), "");
+        check("Biblioteca: por último jogado, por horas, por nome", MainWindow.IdleSorted(lib, "last").Select(x => x.AppId).SequenceEqual(new uint[] { 367520, 413150, 12345 })
+            && MainWindow.IdleSorted(lib, "hours").First().AppId == 413150 && MainWindow.IdleSorted(lib, "name").Select(OwnedGames.Shown).SequenceEqual(new[] { "App 12345", "Hollow Knight", "Stardew Valley" })
+            && MainWindow.IdleSortText("hours") == "Most hours" && MainWindow.IdleSortText("x") == "Last played", "");
+        check("Biblioteca: um jogo que parou sozinho diz porquê; parado por ti, à espera do OK, a correr ou só das conquistas, não",
+            MainWindow.IdleStopNote(true, GameRunState.Stopped, "Steam switched to another account.") == "Steam switched to another account."
+            && MainWindow.IdleStopNote(true, GameRunState.Failed, "Steam was closed.") == "Steam was closed."
+            && MainWindow.IdleStopNote(true, GameRunState.Stopped, "Stopped.") == null && MainWindow.IdleStopNote(true, GameRunState.Running, null) == null
+            && MainWindow.IdleStopNote(true, GameRunState.Stopped, "Bought less than 14 days ago: idling can use up Steam's 2 hours for a refund.") == null
+            && MainWindow.IdleStopNote(false, GameRunState.Stopped, "Done with the achievements.") == null, "");
+        var row = new IdleRunRow { AppId = 730, Cs2 = true };
+        check("Linha: o CS2 aberto conta sozinho, sem Stop nem relógio; a correr diz Running", row.StateText == "Counted by CS2 itself" && !row.ShowClock
+            && new IdleRunRow { AppId = 570 }.StateText == "Running" && new IdleRunRow { AppId = 570, Starting = true }.StateText == "Starting…"
+            && new IdleGameRow { Status = IdleStatus.Failed }.StatusText == "Didn't start" && new IdleGameRow().StatusText == "", "");
+
+        // ---------------- o motor: no thread da UI, o relógio só com a página aberta
+        var code = Repo("src", "Views", "MainWindow.Idle.cs");
+        var games2 = Repo("src", "Views", "MainWindow.SteamGames.cs");
+        check("Motor: o SteamGames.Changed passa para o thread da UI e só redesenha com a página aberta", games2.Contains("Dispatcher.BeginInvoke(IdleGamesChanged);")
+            && code.Contains("void IdleGamesChanged() { if (PageIdle?.IsVisible == true) ShowIdle(); }"), "");
+        check("Motor: o relógio só corre com a página aberta e um jogo a correr", code.Contains("var want = PageIdle.IsVisible && _idleRunRows.Any(r => !r.Cs2 && !r.Starting);")
+            && code.Contains("else if (!want && _idleClock.IsEnabled) _idleClock.Stop();") && page.Contains("IsVisibleChanged=\"PageIdle_VisibleChanged\""), "");
+        check("Motor: arranca pelo StartIdle, o sim do reembolso pelo refundOk, para pelo Stop e StopAll", code.Contains("await g.StartIdle(a, cs2, refundOk)")
+            && code.Contains("await IdleStart(new List<uint> { r.AppId }, refundOk: true);") && code.Contains("await _games.Stop(r.AppId);") && code.Contains("await _games.StopAll(\"Stopped.\");"), "");
+        check("Motor: nada arranca sozinho ao abrir a página (só lê os jogos deste PC)", Regex.Match(code, @"void ShowIdlePage\(\)[\s\S]*?\n    \}").Value is var open
+            && open.Contains("AchReadGames()") && !open.Contains("StartIdle") && !open.Contains("Games is"), "");
     }
 
     // A página Achievements (src/Views/MainWindow.Achievements.cs) e a parte Idle e Achievements, escondida de origem
@@ -155,7 +278,8 @@ static class PaginasModulosTests
             .Where(f => !Regex.IsMatch(f, @"[\\/](bin|obj|Privado)[\\/]")).Any(f => File.ReadAllText(f).Contains("PartSteamGames = true")), "");
 
         // ---------------- a página (as medidas da imagem aprovada)
-        var page = xaml.Substring(At("x:Name=\"PageAchievements\""), At("x:Name=\"PageLog\"") - At("x:Name=\"PageAchievements\""));
+        // até à página seguinte (Idle)
+        var page = xaml.Substring(At("x:Name=\"PageAchievements\""), At("x:Name=\"PageIdle\"") - At("x:Name=\"PageAchievements\""));
         check("Achievements: moldura 24,16,24,18, Discard e Apply N changes à direita, só com mudanças",
             page.Contains("<ScrollViewer x:Name=\"AchScroll\" Padding=\"24,16,24,18\"") && Regex.IsMatch(page, @"x:Name=""AchChangesBox""[^>]*Visibility=""Collapsed""")
             && page.Contains("Content=\"Discard\"") && Regex.IsMatch(page, @"x:Name=""AchApplyBtn"" Style=""\{StaticResource PrimaryFill\}"""), "");

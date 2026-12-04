@@ -40,6 +40,7 @@ public partial class MainWindow
     RadioButton NavAccounts => NavOf("Accounts");
     RadioButton NavConfigs => NavOf("Configs");
     RadioButton NavCrosshairs => NavOf("Crosshairs");
+    RadioButton NavIdle => NavOf("Idle");
     RadioButton NavAchievements => NavOf("Achievements");
     RadioButton NavProfiles => NavOf("Profiles");
     RadioButton NavLog => NavOf("Log");
@@ -52,7 +53,7 @@ public partial class MainWindow
     FrameworkElement PageOf(string id) => id switch
     {
         "Connection" => PageNet, "Servers" => PageServers, "Regions" => PageRegions, "Accounts" => PageAccounts,
-        "Configs" => PageConfigs, "Crosshairs" => PageCrosshairs, "Achievements" => PageAchievements, "Profiles" => PageProfiles, "Log" => PageLog, "Settings" => PageSettings, _ => null,
+        "Configs" => PageConfigs, "Crosshairs" => PageCrosshairs, "Idle" => PageIdle, "Achievements" => PageAchievements, "Profiles" => PageProfiles, "Log" => PageLog, "Settings" => PageSettings, _ => null,
     };
 
     /// <summary>A page shows in the sidebar: the app's foot always, a part's page while its part is on.</summary>

@@ -3,7 +3,7 @@ using SRT.Core;
 namespace SRT;
 
 // Idle and Achievements: the engine (Core/Steam/Local) runs only with their part on (Settings.PartSteamGames, Settings > Pages,
-// off from the start), and the app's own events stop it. The Achievements page is MainWindow.Achievements.cs.
+// off from the start), and the app's own events stop it. The pages are MainWindow.Idle.cs and MainWindow.Achievements.cs.
 public partial class MainWindow
 {
     HelperLauncher _gamesLauncher;
@@ -22,6 +22,8 @@ public partial class MainWindow
             {
                 if (g.State is GameRunState.Stopped or GameRunState.Failed) Log.Info($"Steam game {g.AppId}: {g.Why}");
                 else if (g.State == GameRunState.Running) Log.Info($"Steam game {g.AppId}: running{(g.Idle ? " (idle)" : "")}.");
+                // a helper's thread may say it: Idle's rows change on the UI's
+                Dispatcher.BeginInvoke(IdleGamesChanged);
             };
             Steam.BeforeClose = () => _games?.StopAll("Steam was closed by the app.") ?? Task.CompletedTask;
             return _games;

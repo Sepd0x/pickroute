@@ -1,0 +1,518 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
+using System.Windows.Threading;
+using SRT.Core;
+
+namespace SRT;
+
+// Idle: Steam counts hours in the games you pick while you do something else, through the games engine (MainWindow.SteamGames.cs,
+// Core/Steam/Local/SteamGames.cs). Three zones, each game in one of them: Running now (with its time and Stop; CS2 open is there as
+// "Counted by CS2 itself"), Needs your OK (a game still in Steam's refund window waits for Idle anyway) and Library (the account's
+// games on this PC, ticked to start). Nothing starts by itself and nothing is tried again by itself. Shown only with Idle and
+// Achievements on (Settings > Pages, AppPart.SteamGames).
+public partial class MainWindow
+{
+    /// <summary>The account's games on this PC (null = not read yet).</summary>
+    List<OwnedGame> _idleGames;
+    /// <summary>The games ticked in Library, to start.</summary>
+    readonly HashSet<uint> _idlePicked = new();
+    /// <summary>The games waiting for your OK (still in the refund window): app -> when it was bought (Unix seconds, 0 = not known).</summary>
+    readonly Dictionary<uint, uint> _idleAsk = new();
+    /// <summary>The games that didn't start, with why (in English).</summary>
+    readonly Dictionary<uint, string> _idleFailed = new();
+    bool _idleStarting, _idleRunFolded, _idleCs2Shown;
+    string _idleSort = "last";
+    List<IdleRunRow> _idleRunRows = new();
+    /// <summary>Running now's clocks: only while the page is open and a game runs.</summary>
+    DispatcherTimer _idleClock;
+    /// <summary>The demo's Steam (src/Privado); null = the real one.</summary>
+    IdleNow _idleDemo;
+
+    /// <summary>What the page draws from: Steam open, CS2 open, the Steam name, the engine's games.</summary>
+    public sealed record IdleNow(bool SteamOpen, bool Cs2Open, string Account, IReadOnlyList<GameSession> Sessions);
+
+    IdleNow ReadIdleNow() => _idleDemo ?? new IdleNow(Steam.IsRunning, Steam.Cs2Running, AchAccountNow(), _games?.Sessions ?? Array.Empty<GameSession>());
+
+    // ------------------------------------------------------------ Texts and rules (static, so the tests read them without a window)
+
+    /// <summary>"4 running", "5.2 h this session", "Steam: atlas", "4 of 32 at once"; with Steam closed only that.</summary>
+    public static List<string> IdleSummaryParts(bool steamOpen, int running, TimeSpan session, string account, int atOnce)
+    {
+        if (!steamOpen) return new() { Loc.T("Steam isn't running") };
+        var parts = new List<string> { Loc.F("{0} running", running) };
+        if (running > 0) parts.Add(Loc.F("{0} this session", SteamGames.Hours(session)));
+        if (!string.IsNullOrWhiteSpace(account)) parts.Add(Loc.F("Steam: {0}", account));
+        if (running > 0) parts.Add(Loc.F("{0} of {1} at once", Math.Max(running, atOnce), SteamGames.MaxGames));
+        return parts;
+    }
+
+    public static string IdleStartButton(int n) => n == 1 ? Loc.T("Start 1 game") : Loc.F("Start {0} games", n);
+
+    /// <summary>How long a game has idled: "1:24" (hours:minutes).</summary>
+    public static string IdleClock(TimeSpan t) => t < TimeSpan.Zero ? "0:00" : ((int)t.TotalHours).ToString(CultureInfo.InvariantCulture) + ":" + t.Minutes.ToString("00", CultureInfo.InvariantCulture);
+
+    /// <summary>Steam's hours of a game: "45 min", "412.6 h", "1,284 h" (no tenths from a thousand on).</summary>
+    public static string IdleHoursText(int minutes)
+    {
+        var h = minutes / 60.0;
+        return h >= 1000 ? h.ToString("#,0", CultureInfo.InvariantCulture) + " h" : SteamGames.Hours(TimeSpan.FromMinutes(minutes));
+    }
+
+    /// <summary>Running now's right column: "412.6 h in all"; empty when Steam doesn't say.</summary>
+    public static string IdleTotal(int? minutes) => minutes is int m ? Loc.F("{0} in all", IdleHoursText(m)) : "";
+
+    /// <summary>Library's Hours column: "22.9"; "—" when Steam doesn't say.</summary>
+    public static string IdleHoursCell(int? minutes) => minutes is int m ? (m / 60.0).ToString("0.0", CultureInfo.InvariantCulture) : "—";
+
+    /// <summary>Library's Last played: Today, Yesterday, 4 days ago, Last week, 3 weeks ago, then the month ("Oct 2026"); Never.</summary>
+    public static string IdleLastPlayed(long unix, DateTime nowUtc)
+    {
+        if (unix <= 0) return Loc.T("Never");
+        var t = DateTimeOffset.FromUnixTimeSeconds(unix).UtcDateTime;
+        var days = (int)Math.Floor((nowUtc - t).TotalDays);
+        return days < 1 ? Loc.T("Today")
+            : days < 2 ? Loc.T("Yesterday")
+            : days < 7 ? Loc.F("{0} days ago", days)
+            : days < 14 ? Loc.T("Last week")
+            : days < 35 ? Loc.F("{0} weeks ago", days / 7)
+            : t.ToLocalTime().ToString("MMM yyyy", Loc.Culture);
+    }
+
+    /// <summary>The game's two letters in its box: the first of the first two words ("Left 4 Dead 2" L4, "Counter-Strike 2" CS),
+    /// or the first two of a one-word name ("Hades" HA).</summary>
+    public static string IdleInitials(string name)
+    {
+        var words = (name ?? "").Split(new[] { ' ', '-', ':' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(w => new string(w.Where(char.IsLetterOrDigit).ToArray())).Where(w => w.Length > 0).ToList();
+        if (words.Count == 0) return "?";
+        var s = words.Count >= 2 ? words[0][..1] + words[1][..1] : words[0][..Math.Min(2, words[0].Length)];
+        return s.ToUpper(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Needs your OK's line starts with when the game was bought: "Bought 2 days ago:".</summary>
+    public static string IdleBought(uint purchasedUnix, DateTime nowUtc)
+    {
+        if (purchasedUnix == 0) return Loc.T("Bought less than 14 days ago:");
+        var days = (int)Math.Floor((nowUtc - DateTimeOffset.FromUnixTimeSeconds(purchasedUnix).UtcDateTime).TotalDays);
+        return days < 1 ? Loc.T("Bought today:") : days < 2 ? Loc.T("Bought yesterday:") : Loc.F("Bought {0} days ago:", days);
+    }
+
+    /// <summary>A start that failed because the helper itself couldn't start (not a game's own problem): the page's error block.</summary>
+    public static bool IdleHelperError(string why) => why != null && (why.Contains("Steam helper", StringComparison.Ordinal) || why.Contains("Explorer", StringComparison.Ordinal));
+
+    /// <summary>The error block: the title, what it means (and that nothing idles when nothing does), and whether it is UAC.</summary>
+    public static (string Title, string Text, bool Uac) IdleError(string why, int running)
+    {
+        why = SteamGames.OneLine(why) ?? "Couldn't start the Steam helper.";
+        var uac = why.Contains("UAC is off", StringComparison.Ordinal);
+        var text = uac ? Loc.T("Explorer runs as admin (UAC is off?), so the helper can't start without admin.")
+            : why.StartsWith("Couldn't start the Steam helper", StringComparison.Ordinal) ? Loc.T("Windows didn't let it start.")
+            : Loc.T(why);
+        if (running == 0) text += " " + Loc.T("No game is idling.");
+        return (Loc.T("Couldn't start the Steam helper"), text, uac);
+    }
+
+    /// <summary>Why a game that idled stopped, for its row in Library; null when you stopped it or it waits for your OK.</summary>
+    public static string IdleStopNote(bool idle, GameRunState state, string why) =>
+        idle && state is GameRunState.Stopped or GameRunState.Failed && why != null && why != "Stopped."
+        && !why.StartsWith("Bought less than 14 days ago", StringComparison.Ordinal) ? why : null;
+
+    /// <summary>Why a tick can't start (Steam's limit with the ones running and ticked, CS2 open); null when it can.</summary>
+    public static string IdleTickProblem(uint app, bool cs2Open, int live, int picked) => SteamGames.StartProblem(app, cs2Open, live + picked, false);
+
+    public static bool IdleNeverPlayed(OwnedGame g) => (g.Minutes ?? 0) == 0 && g.LastPlayed <= 0;
+
+    /// <summary>Library's filter (all, installed, never played) and the search (its name).</summary>
+    public static bool IdleMatches(OwnedGame g, string filter, string q) =>
+        (filter switch { "installed" => g.Installed, "never" => IdleNeverPlayed(g), _ => true })
+        && (string.IsNullOrWhiteSpace(q) || OwnedGames.Shown(g).Contains(q.Trim(), StringComparison.CurrentCultureIgnoreCase));
+
+    /// <summary>The games Library shows: not the tools, not the ones in Running now or Needs your OK, not CS2 while it is open.</summary>
+    public static List<OwnedGame> IdleLibrary(IEnumerable<OwnedGame> games, ISet<uint> elsewhere, bool cs2Open) =>
+        (games ?? []).Where(g => g.AppId != 0 && !OwnedGames.IsTool(g) && !elsewhere.Contains(g.AppId) && !(cs2Open && g.AppId == SteamGames.Cs2AppId)).ToList();
+
+    /// <summary>Library's order: last played (newest first), most hours, or by name.</summary>
+    public static List<OwnedGame> IdleSorted(IEnumerable<OwnedGame> games, string sort)
+    {
+        var name = new Func<OwnedGame, string>(OwnedGames.Shown);
+        return (sort switch
+        {
+            "hours" => games.OrderByDescending(g => g.Minutes ?? -1).ThenBy(name, StringComparer.CurrentCultureIgnoreCase),
+            "name" => games.OrderBy(name, StringComparer.CurrentCultureIgnoreCase),
+            _ => games.OrderByDescending(g => g.LastPlayed).ThenBy(name, StringComparer.CurrentCultureIgnoreCase),
+        }).ToList();
+    }
+
+    public static string IdleSortText(string sort) => sort switch { "hours" => Loc.T("Most hours"), "name" => Loc.T("Name"), _ => Loc.T("Last played") };
+
+    // ------------------------------------------------------------ The page
+
+    /// <summary>The page opens: the games are read from this PC's Steam files again (nothing is asked to Steam itself).</summary>
+    void ShowIdlePage()
+    {
+        if (!_demo) _idleGames = AchReadGames();
+        ShowIdle();
+    }
+
+    static bool IdleLive(GameSession s) => s.State is GameRunState.Running or GameRunState.Starting;
+
+    OwnedGame IdleGame(uint app) => _idleGames?.FirstOrDefault(g => g.AppId == app);
+
+    string IdleName(uint app) => IdleGame(app) is OwnedGame g ? OwnedGames.Shown(g)
+        : app == SteamGames.Cs2AppId ? "Counter-Strike 2" : "App " + app.ToString(CultureInfo.InvariantCulture);
+
+    string IdleFilter => IdleFInstalled.IsChecked == true ? "installed" : IdleFNever.IsChecked == true ? "never" : "all";
+
+    void ShowIdle()
+    {
+        if (PageIdle == null) return;
+        var now = ReadIdleNow();
+        var steam = now.SteamOpen;
+        var live = now.Sessions.Where(s => s.Idle && IdleLive(s)).ToList();
+        var nowUtc = DateTime.UtcNow;
+        _idleCs2Shown = now.Cs2Open;
+
+        // The title's line, Start N games, the first-time line
+        ShowIdleSummary(now, live, nowUtc);
+        var toStart = IdleToStart().Count;
+        IdleStartBtn.Visibility = steam && toStart > 0 ? Visibility.Visible : Visibility.Collapsed;
+        IdleStartBtn.Content = IdleStartButton(toStart);
+        IdleStartBtn.IsEnabled = !_idleStarting;
+        IdleNotice.Visibility = steam && _s?.SteamGamesNoticeSeen != true ? Visibility.Visible : Visibility.Collapsed;
+
+        // The error: the helper couldn't start
+        var helper = _idleFailed.Values.FirstOrDefault(IdleHelperError);
+        IdleErrorBox.Visibility = steam && helper != null ? Visibility.Visible : Visibility.Collapsed;
+        if (helper != null)
+        {
+            var (title, text, uac) = IdleError(helper, live.Count);
+            IdleErrorTitle.Text = title;
+            IdleErrorText.Text = text;
+            IdleUacBtn.Visibility = uac ? Visibility.Visible : Visibility.Collapsed;
+            IdleTryAgainBtn.IsEnabled = !_idleStarting;
+        }
+
+        // Running now: the games idling (or starting), then CS2 while it is open
+        _idleRunRows = live.Select(s => new IdleRunRow
+        {
+            AppId = s.AppId, Name = IdleName(s.AppId), Initials = IdleInitials(IdleName(s.AppId)), Starting = s.State == GameRunState.Starting,
+            StartedUtc = s.StartedUtc, Total = IdleTotal(IdleGame(s.AppId)?.Minutes), Clock = IdleClock(s.Elapsed(nowUtc)),
+        }).ToList();
+        if (now.Cs2Open && live.All(s => s.AppId != SteamGames.Cs2AppId))
+            _idleRunRows.Add(new IdleRunRow { AppId = SteamGames.Cs2AppId, Name = IdleName(SteamGames.Cs2AppId), Initials = "CS", Cs2 = true, Total = IdleTotal(IdleGame(SteamGames.Cs2AppId)?.Minutes) });
+        IdleRunZone.Visibility = steam && _idleRunRows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        IdleRunCount.Text = live.Count.ToString(CultureInfo.InvariantCulture);
+        IdleStopAllBtn.Visibility = live.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        IdleRunList.ItemsSource = _idleRunRows;
+        IdleRunList.Visibility = _idleRunFolded ? Visibility.Collapsed : Visibility.Visible;
+        IdleFoldBtn.ToolTip = _idleRunFolded ? Loc.T("Show the games running") : Loc.T("Hide the games running");
+        IdleFoldGlyph.Text = _idleRunFolded ? "" : "";
+
+        // Needs your OK: a start that waits for you
+        IdleAskZone.Visibility = steam && _idleAsk.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        IdleAskCount.Text = _idleAsk.Count.ToString(CultureInfo.InvariantCulture);
+        IdleAskList.ItemsSource = _idleAsk.Select(a => new IdleAskRow
+        {
+            AppId = a.Key, Name = IdleName(a.Key), Initials = IdleInitials(IdleName(a.Key)), Bought = IdleBought(a.Value, nowUtc),
+            Rest = Loc.T("idling can use up Steam's 2 hours for a refund."),
+        }).ToList();
+
+        // Library: every other game, ticked to start
+        IdleLibZone.Visibility = steam ? Visibility.Visible : Visibility.Collapsed;
+        IdleEmpty.Visibility = steam ? Visibility.Collapsed : Visibility.Visible;
+        ShowIdleLibrary(now, live);
+        IdleClockFit();
+    }
+
+    void ShowIdleSummary(IdleNow now, List<GameSession> live, DateTime nowUtc)
+    {
+        var session = now.Sessions.Where(s => s.Idle).Aggregate(TimeSpan.Zero, (t, s) => t + s.Elapsed(nowUtc));
+        var parts = IdleSummaryParts(now.SteamOpen, live.Count, session, now.Account, now.Sessions.Count(IdleLive));
+        IdleSummary.Inlines.Clear();
+        for (var i = 0; i < parts.Count; i++)
+        {
+            if (i > 0) IdleSummary.Inlines.Add(new Run("  ·  ") { Foreground = Ui.Faint });
+            IdleSummary.Inlines.Add(new Run(parts[i]));
+        }
+    }
+
+    /// <summary>The ticked games Start N games starts: not the ones that didn't start (Try again does those).</summary>
+    List<uint> IdleToStart() => _idlePicked.Where(a => !_idleFailed.ContainsKey(a)).ToList();
+
+    void ShowIdleLibrary(IdleNow now, List<GameSession> live)
+    {
+        var elsewhere = live.Select(s => s.AppId).Concat(_idleAsk.Keys).ToHashSet();
+        var lib = IdleLibrary(_idleGames, elsewhere, now.Cs2Open);
+        IdleLibCount.Text = lib.Count.ToString(CultureInfo.InvariantCulture);
+        IdleCountAll.Text = lib.Count.ToString(CultureInfo.InvariantCulture);
+        IdleCountInstalled.Text = lib.Count(g => g.Installed).ToString(CultureInfo.InvariantCulture);
+        IdleCountNever.Text = lib.Count(IdleNeverPlayed).ToString(CultureInfo.InvariantCulture);
+        IdleSortName.Text = IdleSortText(_idleSort);
+        var stops = now.Sessions.Select(s => (s.AppId, Why: IdleStopNote(s.Idle, s.State, s.Why))).Where(x => x.Why != null).GroupBy(x => x.AppId).ToDictionary(x => x.Key, x => x.Last().Why);
+        var nowUtc = DateTime.UtcNow;
+        var shown = IdleSorted(lib.Where(g => IdleMatches(g, IdleFilter, IdleSearch.Text)), _idleSort).Select(g =>
+        {
+            var failed = _idleFailed.TryGetValue(g.AppId, out var why);
+            var stopped = !failed && stops.TryGetValue(g.AppId, out why);
+            return new IdleGameRow
+            {
+                AppId = g.AppId, Name = OwnedGames.Shown(g), Initials = IdleInitials(OwnedGames.Shown(g)), Hours = IdleHoursCell(g.Minutes),
+                Last = IdleLastPlayed(g.LastPlayed, nowUtc), Picked = _idlePicked.Contains(g.AppId),
+                Status = failed ? IdleStatus.Failed : stopped ? IdleStatus.Stopped : IdleStatus.None,
+                Why = why == null ? null : Loc.T(SteamGames.OneLine(why)),
+            };
+        }).ToList();
+        IdleList.ItemsSource = shown;
+        IdleNoMatch.Visibility = lib.Count > 0 && shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        IdleNoGames.Visibility = lib.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void IdleSearch_Changed(object sender, TextChangedEventArgs e) { if (IdleList != null && PageIdle.IsVisible) ShowIdle(); }
+
+    void IdleFilter_Changed(object sender, RoutedEventArgs e) { if (IdleList != null && PageIdle.IsVisible) ShowIdle(); }
+
+    /// <summary>The engine said a game started, stopped or failed (MainWindow.SteamGames.cs, on the UI thread).</summary>
+    void IdleGamesChanged() { if (PageIdle?.IsVisible == true) ShowIdle(); }
+
+    // ------------------------------------------------------------ Running now's clocks
+
+    void PageIdle_VisibleChanged(object sender, DependencyPropertyChangedEventArgs e) => IdleClockFit();
+
+    /// <summary>The clock runs only while the page is open and something idles; otherwise it stops.</summary>
+    void IdleClockFit()
+    {
+        var want = PageIdle.IsVisible && _idleRunRows.Any(r => !r.Cs2 && !r.Starting);
+        if (want && _idleClock == null)
+        {
+            _idleClock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+            _idleClock.Tick += IdleClock_Tick;
+        }
+        if (_idleClock == null) return;
+        if (want && !_idleClock.IsEnabled) _idleClock.Start();
+        else if (!want && _idleClock.IsEnabled) _idleClock.Stop();
+    }
+
+    void IdleClock_Tick(object sender, EventArgs e)
+    {
+        if (!PageIdle.IsVisible) { IdleClockFit(); return; }
+        var now = ReadIdleNow();
+        if (now.Cs2Open != _idleCs2Shown || !now.SteamOpen) { ShowIdle(); return; }   // CS2 or Steam changed: the zones change
+        var nowUtc = DateTime.UtcNow;
+        foreach (var r in _idleRunRows.Where(r => !r.Cs2)) r.Clock = IdleClock(nowUtc - r.StartedUtc);
+        ShowIdleSummary(now, now.Sessions.Where(s => s.Idle && IdleLive(s)).ToList(), nowUtc);
+    }
+
+    // ------------------------------------------------------------ Starting and stopping
+
+    void IdleTick_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not IdleGameRow r) return;
+        _idleFailed.Remove(r.AppId);
+        if (r.Picked)
+        {
+            var now = ReadIdleNow();
+            var live = now.Sessions.Count(IdleLive);
+            if (IdleTickProblem(r.AppId, now.Cs2Open, live, IdleToStart().Count(a => a != r.AppId)) is string no)
+            {
+                r.Picked = false;
+                _idlePicked.Remove(r.AppId);
+                Toast(Loc.T(no), false);
+                ShowIdle();
+                return;
+            }
+            _idlePicked.Add(r.AppId);
+        }
+        else _idlePicked.Remove(r.AppId);
+        ShowIdle();
+    }
+
+    async void IdleStart_Click(object sender, RoutedEventArgs e) => await IdleStart(IdleToStart(), refundOk: false);
+
+    async void IdleTryAgain_Click(object sender, RoutedEventArgs e)
+    {
+        var again = _idleFailed.Keys.Where(_idlePicked.Contains).ToList();
+        foreach (var a in again) _idleFailed.Remove(a);
+        await IdleStart(again, refundOk: false);
+    }
+
+    /// <summary>Starts the games, all at once; each one's answer goes to its zone (running, waiting for your OK, or didn't start).</summary>
+    async Task IdleStart(List<uint> apps, bool refundOk)
+    {
+        if (apps.Count == 0 || _idleStarting) { ShowIdle(); return; }
+        if (Games is not SteamGames g) { if (!_demo) Toast(Loc.T("Idle and Achievements are off in Settings > Pages."), false); ShowIdle(); return; }
+        _idleStarting = true;
+        ShowIdle();
+        var cs2 = Steam.Cs2Running;
+        try
+        {
+            var results = await Task.WhenAll(apps.Select(async a => (App: a, R: await g.StartIdle(a, cs2, refundOk))));
+            foreach (var (a, (res, why)) in results)
+            {
+                if (res is StartResult.Started or StartResult.AlreadyRunning) { _idlePicked.Remove(a); _idleFailed.Remove(a); _idleAsk.Remove(a); }
+                else if (res == StartResult.NeedsRefundOk) { _idlePicked.Remove(a); _idleAsk[a] = g.Get(a)?.Purchased ?? 0; }
+                else
+                {
+                    _idleFailed[a] = why ?? "Steam couldn't take the game.";
+                    _idleAsk.Remove(a);
+                    Log.Warn($"Idle: game {a} didn't start: {SteamGames.OneLine(why)}");
+                }
+            }
+            var started = results.Count(x => x.R.Result is StartResult.Started);
+            if (started > 0) Log.Info($"Idle: {Fmt.CountEn(started, "game")} started.");
+        }
+        catch (Exception ex) { Toast(Loc.T("Couldn't start the games: ") + Loc.T(SteamGames.OneLine(ex.Message)), Tone.Error); }
+        finally
+        {
+            _idleStarting = false;
+            ShowIdle();
+        }
+    }
+
+    async void IdleStop_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not IdleRunRow r || r.Cs2 || _games == null) return;
+        await _games.Stop(r.AppId);
+        ShowIdle();
+    }
+
+    async void IdleStopAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (_games == null) return;
+        await _games.StopAll("Stopped.");
+        ShowIdle();
+    }
+
+    void IdleFold_Click(object sender, RoutedEventArgs e)
+    {
+        _idleRunFolded = !_idleRunFolded;
+        ShowIdle();
+    }
+
+    async void IdleAnyway_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not IdleAskRow r) return;
+        _idleAsk.Remove(r.AppId);
+        await IdleStart(new List<uint> { r.AppId }, refundOk: true);
+    }
+
+    void IdleDont_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not IdleAskRow r) return;
+        _idleAsk.Remove(r.AppId);
+        ShowIdle();
+    }
+
+    // ------------------------------------------------------------ The bar: order, ⋯ (Refresh, Untick all)
+
+    void IdleSortBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button b || b.ContextMenu is not ContextMenu m) return;
+        m.PlacementTarget = b;
+        m.Placement = PlacementMode.Bottom;
+        m.IsOpen = true;
+    }
+
+    void IdleSort_Click(object sender, RoutedEventArgs e)
+    {
+        _idleSort = sender == IdleSortHours ? "hours" : sender == IdleSortByName ? "name" : "last";
+        ShowIdle();
+    }
+
+    void IdleMore_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button b || b.ContextMenu is not ContextMenu m) return;
+        IdleUntickItem.IsEnabled = _idlePicked.Count > 0;
+        m.PlacementTarget = b;
+        m.Placement = PlacementMode.Bottom;
+        m.IsOpen = true;
+    }
+
+    void IdleRefresh_Click(object sender, RoutedEventArgs e) => ShowIdlePage();
+
+    void IdleUntick_Click(object sender, RoutedEventArgs e)
+    {
+        _idlePicked.Clear();
+        _idleFailed.Clear();
+        ShowIdle();
+    }
+
+    void IdleGotIt_Click(object sender, RoutedEventArgs e)
+    {
+        _s.SteamGamesNoticeSeen = true;
+        try { SaveSettings(); } catch (Exception ex) { Log.Warn("Couldn't save settings (" + ex.Message + ")."); }
+        ShowIdle();
+    }
+
+    // ------------------------------------------------------------ The error's and the empty page's buttons
+
+    void IdleOpenSteam_Click(object sender, RoutedEventArgs e) => AchOpenSteam_Click(sender, e);
+
+    /// <summary>Windows' own UAC settings: the slider goes up from Never notify, and Windows wants a restart for it.</summary>
+    void IdleUac_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "UserAccountControlSettings.exe")) { UseShellExecute = true })?.Dispose();
+            Toast(Loc.T("Move the slider up from Never notify, then restart Windows."), Tone.Info);
+        }
+        catch (Exception ex) { Toast(Loc.T("Couldn't open the UAC settings: ") + ex.Message, Tone.Error); }
+    }
+
+    void IdleCopyDetails_Click(object sender, RoutedEventArgs e)
+    {
+        var lines = _idleFailed.Select(f => $"Game {f.Key}: {SteamGames.OneLine(f.Value)}");
+        var text = $"Pickroute {AppInfo.Version}\nIdle\nSteam open: {(Steam.IsRunning ? "yes" : "no")}\n" + string.Join("\n", lines);
+        try { Clipboard.SetText(text); Toast(Loc.T("Details copied."), true); }
+        catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
+    }
+}
+
+/// <summary>What a Library row says in its last column.</summary>
+public enum IdleStatus { None, Failed, Stopped }
+
+/// <summary>A game in Running now: its time, or CS2 counting its own hours.</summary>
+public sealed class IdleRunRow : Observable
+{
+    string _clock;
+    public uint AppId { get; init; }
+    public string Name { get; init; }
+    public string Initials { get; init; }
+    /// <summary>CS2 open: Steam counts its hours by itself, no Stop.</summary>
+    public bool Cs2 { get; init; }
+    public bool Starting { get; init; }
+    public DateTime StartedUtc { get; init; }
+    public string Total { get; init; }
+    public string Clock { get => _clock; set => Set(ref _clock, value); }
+    public string StateText => Cs2 ? Loc.T("Counted by CS2 itself") : Starting ? Loc.T("Starting…") : Loc.T("Running");
+    public bool ShowClock => !Cs2 && !Starting;
+}
+
+/// <summary>A game waiting for your OK: still in Steam's refund window.</summary>
+public sealed class IdleAskRow
+{
+    public uint AppId { get; init; }
+    public string Name { get; init; }
+    public string Initials { get; init; }
+    public string Bought { get; init; }
+    public string Rest { get; init; }
+}
+
+/// <summary>A game in Library, with its tick.</summary>
+public sealed class IdleGameRow : Observable
+{
+    bool _picked;
+    public uint AppId { get; init; }
+    public string Name { get; init; }
+    public string Initials { get; init; }
+    public string Hours { get; init; }
+    public string Last { get; init; }
+    public bool Picked { get => _picked; set => Set(ref _picked, value); }
+    public IdleStatus Status { get; init; }
+    /// <summary>Why it didn't start or stopped (the row's tooltip).</summary>
+    public string Why { get; init; }
+    public string StatusText => Status switch { IdleStatus.Failed => Loc.T("Didn't start"), IdleStatus.Stopped => Loc.T("Stopped"), _ => "" };
+}

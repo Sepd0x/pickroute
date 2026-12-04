@@ -133,8 +133,8 @@ static class Uso27NovTests
         var mw = Src("MainWindow.xaml");
         var tags = System.Text.RegularExpressions.Regex.Matches(mw, "Style=\"\\{StaticResource PageSettingsLink\\}\" Tag=\"(\\w+)\" Content=\"Page settings\" Click=\"PageSettingsLink_Click\"")
             .Select(m => m.Groups[1].Value).ToList();
-        check("Page settings: as 7 páginas com definições próprias têm o link, cada uma com o seu Tag; Regions, o Log e as Settings não",
-            tags.SequenceEqual(new[] { "net", "servers", "accounts", "configs", "profiles", "crosshairs", "achievements" }) && tags.All(MainWindow.PageSettingsGroups.ContainsKey)
+        check("Page settings: as 8 páginas com definições próprias têm o link, cada uma com o seu Tag; Regions, o Log e as Settings não",
+            tags.SequenceEqual(new[] { "net", "servers", "accounts", "configs", "profiles", "crosshairs", "achievements", "idle" }) && tags.All(MainWindow.PageSettingsGroups.ContainsKey)
             && !MainWindow.PageSettingsGroups.ContainsKey("regions"), string.Join(",", tags));
         var headers = System.Text.RegularExpressions.Regex.Matches(mw, "<HeaderedContentControl (?:x:Name=\"\\w+\" )?Style=\"\\{StaticResource Group\\}\" Header=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToHashSet();
         var unknown = MainWindow.PageSettingsGroups.SelectMany(kv => kv.Value.Where(g => !headers.Contains(g)).Select(g => $"{kv.Key}: {g}")).ToList();

@@ -187,7 +187,7 @@ there.
   Profiles never goes under Log.
 - The pages come from `src/Core/PageRegistry.cs` (id, name, icon, group, order, the module that brings it), never from the
   XAML; a page that isn't on (its part or module off, or not made yet) isn't drawn. They show in groups: Network (Connection,
-  Servers, Regions), Steam (Accounts, Profiles, Achievements with Idle and Achievements on), CS2 (Configs, Crosshairs), Automation; Log and Settings at the foot (Modules joins them
+  Servers, Regions), Steam (Accounts, Profiles, Idle and Achievements with Idle and Achievements on), CS2 (Configs, Crosshairs), Automation; Log and Settings at the foot (Modules joins them
   when it exists, with Suggestions as its tab). Pinned on top: Connection, Regions and Servers to start with; each one pins
   its own. A pinned page shows in Pinned and in its group, lit in both.
 - From 1336 px of window (in DIP, at the window's zoom: the page is never narrower than at 1240 with the tiles) the sidebar
@@ -325,7 +325,7 @@ there.
 
 ### Four page shapes
 
-1. **List** (Servers, Regions, Accounts, Configs, Crosshairs, Achievements, Log): the title, a bar, then the list down to the bottom. What you do
+1. **List** (Servers, Regions, Accounts, Configs, Crosshairs, Idle, Achievements, Log): the title, a bar, then the list down to the bottom. What you do
    before the list sits on the title's line or in the bar (Add, Paste and Import on Servers; On login and Add on
    Accounts; the game tabs, Preset and the quick picks on Regions; the Sync line on Configs). The bar: search first, then
    filters, the count, view and order, then the actions on the whole list, the red one last. Regions has its dial on the
@@ -370,7 +370,7 @@ there.
   with its mark, cut with an ellipsis 8 px before Join; the ping in mono coloured against Regions > Ping under). A wider window
   puts its extra room between Route and Join, so the numbers stay next to their server; "—" (nothing yet) in
   Map, Players and Ping is the same mono dash.
-- **Searches:** 200 px on every page (Servers, Accounts, Configs, Crosshairs, Achievements, Log).
+- **Searches:** 200 px on every page (Servers, Accounts, Configs, Crosshairs, Idle, Achievements, Log).
 - **Regions:** the title's line counts (8 allowed · best 24 ms · block on), the list's source and Refresh on its right;
   the bar with the game tabs, Preset (a pill that opens the presets; the preset's name in a 96 px slot, so the pills after
   it never move) and the pills Closest 3, Europe only and Allow all
@@ -410,6 +410,22 @@ there.
   yet), each a 36 px row with its own crosshair at 22 px; at its foot "3 accounts will change." in `Text`, the backup and Undo
   last sync, and Apply to N accounts. With CS2 open a `Warn` state under the list says Apply to accounts waits until CS2
   closes. Empty: No crosshairs yet. with its three ways in (paste a code with Add, From an account…, Import a list…).
+- **Idle:** in the Steam group before Achievements, shown only with Idle and Achievements on. The title's line counts what
+  runs ("4 running · 5.2 h this session · Steam: atlas · 4 of 32 at once"; with nothing running only "0 running · Steam:
+  atlas"); Start N games, the page's one filled button, sits on the title's right only while games are ticked. The same
+  grey line as Achievements the first time. Then three zones (`Zone`), and each game is in one of them only: **Running
+  now** (36 px rows: the game's two letters in a 24 px `Surface3` box rounded 4, its name, Running in `Good` with the time
+  in 12 px mono `Info` right after it ("1:24", hours:minutes, a clock that runs only while the page is open and a game
+  idles), its hours in all in 12.5 px mono `Faint` and Stop; CS2 open is the last row, a hollow mark and "Counted by CS2
+  itself" in `Muted`, no Stop; Stop all and an arrow that folds the zone on its right), **Needs your OK** (44 px rows: a
+  game still in Steam's refund window, its name over "Bought 2 days ago:" in `Warn` and "idling can use up Steam's 2 hours
+  for a refund." in `Muted`, with Idle anyway (`Pill`) and Don't idle) and **Library** (the search, 200 px; All / Installed
+  / Never played in a capsule with counts; the order (Last played, Most hours, Name) as a `Pill` with a chevron; … with
+  Refresh and Untick all; then 40 px rows: tick 28 | letters 34 | name | Hours 110 in mono `Info` | Last played 140 in
+  `Faint` ("Last week", "3 weeks ago", "Oct 2026") | 300 for a red mark and Didn't start, or a hollow mark and Stopped,
+  the reason in the row's tooltip). Steam closed: the empty page, "Steam isn't running." with Open Steam and "Steam is
+  open? Refresh". The helper can't start (UAC off): the ErrorBlock "Couldn't start the Steam helper" with Try again, How to
+  turn UAC back on (Windows' own UAC settings) and Copy details, and the ticked rows say Didn't start.
 - **Achievements:** in the Steam group, shown only with Idle and Achievements on (Settings > Pages, off from the start). The
   title's line starts with the game, its name SemiBold `Text` with a 9 px chevron, which opens the picker (the games played
   last first, then the rest; never CS2), then "Steam: atlas · 31 of 51 unlocked · 1 set by the game's servers" and the changes
@@ -495,6 +511,7 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Configs | `PageConfigs` | list | `24,16,24,18` | `CfgAccountsList` | Backups and snapshots, Snapshots | |
 | Crosshairs | `PageCrosshairs` | list | `24,16,24,18` | `XhList` | | |
 | Achievements | `PageAchievements` | list | `24,16,24,18` | `AchList` | | |
+| Idle | `PageIdle` | list | `24,16,24,18` | `IdleList` | | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |
 | Log | `PageLog` | list | `24,16,24,18` | `LogList` | | |
 | Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, Privacy, Pages, App, Maintenance, Remove Pickroute | |

@@ -578,6 +578,10 @@ static class IdleConquistasTests
             using var games = new SteamGames(launcher, fake: "new");
             var r = await games.StartIdle(440, false);
             check("Processos: um jogo na janela de reembolso pede o sim antes do idle", r.Result == StartResult.NeedsRefundOk && games.Get(440)!.State == GameRunState.Stopped, $"{r.Result} {r.Why}");
+            // a página Idle diz há quantos dias foi comprado (Needs your OK)
+            var comprado = games.Get(440)!.Purchased;
+            check("Processos: o jogo guarda quando foi comprado, e a página diz há 2 dias", comprado > 0 && SRT.MainWindow.IdleBought(comprado, DateTime.UtcNow) == "Bought 2 days ago:",
+                $"{comprado} {SRT.MainWindow.IdleBought(comprado, DateTime.UtcNow)}");
             var ok = await games.StartIdle(440, false, refundOk: true);
             check("Processos: com o sim o idle começa", ok.Result == StartResult.Started, $"{ok.Result} {ok.Why}");
             await games.StopAll("fim");
