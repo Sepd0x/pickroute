@@ -77,6 +77,12 @@ static class BarraCorrecoesTests
             && Loc.Load("pt-BR")["closed"] == "fechado", "");
         check("Barra B3: a Accounts fixada de origem fica sempre na árvore a 1240 (a cópia fixada leva o NavAccounts)",
             PageRegistry.DefaultPinned.Contains("Accounts") && PageRegistry.Find("Accounts").AutomationId == "NavAccounts", "");
+        // B4: a visita aponta para a página na barra, ou para o seu grupo fechado, nunca para o Status longe da barra
+        var tour = Regex.Match(Src("Views", "MainWindow.Tour.cs"), @"FrameworkElement TourTarget\(int i\)[\s\S]*?\n    }").Value;
+        check("Barra B4: uma página dentro de um grupo fechado leva a visita ao título ou à ficha do grupo",
+            tour.Contains("_navGroups.TryGetValue(p.Group, out var g) && g.Head.IsVisible) return g.Head;") && tour.IndexOf("return g.Head;") < tour.IndexOf("return Hero;"), "");
+        check("Barra B4: as paragens da barra na visita são páginas do registo (Regions, Accounts)",
+            Texts.Tour.Where(s => s.Target.StartsWith("Nav")).All(s => PageRegistry.All.Any(p => p.AutomationId == s.Target)), "");
         check("Barra C7: abrir a procura (Ctrl+K) fecha o menu das Quick actions",
             Regex.Match(Src("Views", "MainWindow.Search.cs"), @"void OpenSearch\(\)[\s\S]*?\n    }").Value.Contains("QuickMenuBtn.IsChecked = false;"), "");
     }
