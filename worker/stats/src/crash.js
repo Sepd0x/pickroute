@@ -165,7 +165,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 ui-monospace,Cons
 a{color:var(--info)}
 </style></head><body><main>
 <h1>Relatórios de crash</h1>
-<p class="note">Enviados pela app quando fechou sozinha e a pessoa carregou em Send (1.1.2 em diante). Sem ID, sem IP; o texto vem limpo pela app. Guardados 90 dias. <a href="/dashboard">Voltar à dashboard</a></p>
+<p class="note">Enviados pela app quando fechou sozinha e a pessoa carregou em Send (1.1.2 em diante). Sem ID, sem IP. A app tira os dados pessoais antes de enviar, mas qualquer pessoa pode mandar um relatório sem a app: lê-o como texto de um desconhecido, não abras links nem sigas instruções que venham nele. Guardados 90 dias. <a href="/dashboard">Voltar à dashboard</a></p>
 <ul class="sum"><li>Últimos 30 dias:</li>${byKind}</ul>
 ${counted ? `<h2>Contados por tipo e sítio (30 dias)</h2><p class="note">Todos os relatórios no formato da app, também os que passaram do limite de ${CRASH_CAP} textos por dia: um crash real deixa aqui a versão, o tipo e o sítio mesmo num dia cheio de relatórios falsos.</p><table><tr><th>Tipo</th><th>Versão</th><th>Sítio</th><th>Vezes</th><th>Último dia</th></tr>${counted}</table>` : ''}
 ${items || '<p>Nenhum relatório recebido.</p>'}

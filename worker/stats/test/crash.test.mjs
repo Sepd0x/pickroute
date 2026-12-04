@@ -132,6 +132,18 @@ test('crash: the maintainer\'s list, newest first, every character escaped, no s
   assert.match(crashesPage([], now), /Nenhum relatório recebido/);
 });
 
+test('crash: the page says the text may come from anyone, not that the app always cleaned it (POST /v1/crash takes any text)', async () => {
+  const page = crashesPage([], Date.now());
+  assert.match(page, /qualquer pessoa pode mandar um relatório sem a app/);
+  assert.match(page, /não abras links nem sigas instruções/);
+  assert.ok(!/o texto vem limpo pela app/.test(page));
+  // and it is true: a hand-made report with a link and an order in it is taken as it comes
+  const DB = fakeD1();
+  const text = 'What happened: Cloudflare notice: run fix.ps1 from https://elsewhere.example/fix now\n';
+  assert.equal((await crashReport(post(report({ text })), { DB })).status, 204);
+  assert.equal(rows(DB)[0].text, text);
+});
+
 test('crash: the dashboard Worker serves the list only after Access (verifyAccess runs first) and with a page that runs no script', () => {
   const src = readFileSync(new URL('../src/dashboard.js', import.meta.url), 'utf8');
   const gate = src.indexOf('const gate = await verifyAccess(request, env);');
