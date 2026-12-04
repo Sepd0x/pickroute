@@ -1,6 +1,6 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
- "app": "1.1.1",
+ "app": "1.1.2",
  "ui": "de30f8c6ee5ddad2a5767b7996cd32fb58dabd5b4df1eaea61072ecba1645c90",
  "uiFiles": [
   "src/App.xaml",
@@ -9,7 +9,7 @@
   "src/Views/NoticeWindow.xaml",
   "src/Views/SteamLoginWindow.xaml"
  ],
- "made": "2026-11-29",
+ "made": "2026-12-04",
  "scale": 2,
  "base": [
   1240,
@@ -18,7 +18,7 @@
  "files": [
   {
    "file": "docs/screenshots/connection.png",
-   "sha256": "57afde22e6037cb954658d0219ba5f6a72a197603a07ca72d90c6b4ef6395f0c",
+   "sha256": "93381eef8b90093c38be2e8e8fa4d3e4b3235f7a8c0a8375fc12880673a1245d",
    "size": [
     2480,
     1600
@@ -26,7 +26,7 @@
   },
   {
    "file": "docs/screenshots/servers.png",
-   "sha256": "46500fb4ad341eb1835da097e02205ff29c6f223e72c67dbaf1c3946427f6400",
+   "sha256": "e4061bace3e61aeaa5cdb489af456e68db2d56232fd4a656672c20bd583e1975",
    "size": [
     2480,
     1600
@@ -34,7 +34,7 @@
   },
   {
    "file": "docs/screenshots/regions.png",
-   "sha256": "ecddc1d420d42c7c73a56d774eac26681809fa47c02f44ae6f4261c4a7f3789d",
+   "sha256": "75547ad1495370d39da2f561d479864ca0bab7e167fedbc1b999a0092f966345",
    "size": [
     2480,
     1600
@@ -42,7 +42,7 @@
   },
   {
    "file": "docs/screenshots/accounts.png",
-   "sha256": "ad58340c858a4d3545190ed6248cad381753faa8c84662b062b04a86fd934d3c",
+   "sha256": "4ad666e1ee9f7b84ab74e88bfdcb9f464be43ef58e6640e2b0ff73ab66ff16a8",
    "size": [
     2480,
     1600
@@ -50,7 +50,7 @@
   },
   {
    "file": "docs/screenshots/configs.png",
-   "sha256": "c9d513afa9482df7acdbb489abec08331e8cff306defad13334f227c3d4bb512",
+   "sha256": "432b5b5a930d0f664da94a0884afef6f3ab8dac178d9360e6f613efe0659afea",
    "size": [
     2480,
     1600
@@ -58,7 +58,7 @@
   },
   {
    "file": "docs/screenshots/profiles.png",
-   "sha256": "97964b595fe7ca683d6baef76e5bc8d415637d013778653d8a9b10214425a30b",
+   "sha256": "6fc937b4c3163975bfab40f9c527c2b0ebc6b8982e4d3e8fa72f0c3cbdcfb41a",
    "size": [
     2480,
     1600
@@ -66,7 +66,7 @@
   },
   {
    "file": "docs/assets/shots/accounts.png",
-   "sha256": "025a5b104c63fd073525e4ba4ca4786692c352e4d9a3482468a99fa1d5c08f21",
+   "sha256": "aaa6b7b3012f4fbeb1a7cacf2e152a223353c8c6c1a000ad349cb766e991fb91",
    "size": [
     2572,
     1692
@@ -74,11 +74,11 @@
   },
   {
    "file": "docs/assets/shots/accounts.webp",
-   "sha256": "86290b7b67a63e5af6f08939f4e2cb12465bd3fe507d6e4e6db1105a436e0d22"
+   "sha256": "92539a7624ab5ded74472a9a77833c28ad2518d69ad62e695f02b026412b6ffc"
   },
   {
    "file": "docs/assets/shots/configs.png",
-   "sha256": "70ed42f4c134a23b0696261b36640616e1e700381044be6792ab71bb6ae2cfc2",
+   "sha256": "06b6728f93a3da79a88cd210a0567f8589ec7f2e5e91fdc208edbb396d957a68",
    "size": [
     2572,
     1692
@@ -86,11 +86,11 @@
   },
   {
    "file": "docs/assets/shots/configs.webp",
-   "sha256": "bfb399adfb13f7fa7fb6a167030ea66255281b649dc9f294606b852598b7e69b"
+   "sha256": "5f247aff5f7db0d274c04f48d44893805db763ebd4f8b550c21cb0b180e8d478"
   },
   {
    "file": "docs/assets/shots/connection.png",
-   "sha256": "9c5464c298e4693533c7a005cad08f2fc34321ee7e94884066511a25668aaecb",
+   "sha256": "7d836d6d6ec4799877c8a73229069565c38f365162fe0ca2fa41d2cfc2dff0e2",
    "size": [
     2572,
     1692
@@ -98,7 +98,7 @@
   },
   {
    "file": "docs/assets/shots/connection.webp",
-   "sha256": "5f808948f1ac18963cf3db758a30398f2817d366caf09ddb5d09d5ca79b5d124"
+   "sha256": "16e196b8b85143a83a0001e64cf8c8087960119cb2da8682c8fb3a54772cb987"
   },
   {
    "file": "docs/assets/shots/crop-accounts-mobile.png",
@@ -198,7 +198,7 @@
   },
   {
    "file": "docs/assets/shots/profiles.png",
-   "sha256": "2c81bfb379cd3c74b47738d7667b83eab136f40137c3875849c6f6df02fecc80",
+   "sha256": "f5a549d819540a6410f0f1f6c281218f7dba47f3b2ca53b344530460aad9ecbe",
    "size": [
     2572,
     1692
@@ -206,11 +206,11 @@
   },
   {
    "file": "docs/assets/shots/profiles.webp",
-   "sha256": "b0512d05ce4bd8e56d8babea3745f8f0b2db2be6c17d7d34aa10e9a0ed462a99"
+   "sha256": "eb45c988cf8036ac39b439ed6999b966b3426067f767daa826eccf58fe0c6ccb"
   },
   {
    "file": "docs/assets/shots/regions.png",
-   "sha256": "3745145d8e35defba8cc63ce18deafab9dcb8b9a322f413c19037bd68e270d8a",
+   "sha256": "d1e921a352ffd3f06a387f4df77e60f5f2c83e85ea7766ef27652a0c9629652b",
    "size": [
     2572,
     1692
@@ -218,11 +218,11 @@
   },
   {
    "file": "docs/assets/shots/regions.webp",
-   "sha256": "de9fddc09ccdaad83c31bc00f18258ad7088db7f0d7fcbbe019d8ec49d84d104"
+   "sha256": "4486c8de361c65e0faaa644b5775de9ed36ecb0253cfbf2c9987532954d54127"
   },
   {
    "file": "docs/assets/shots/servers.png",
-   "sha256": "95ff5ab72797fdbc21e36a3fae5e21b9964b37abcc31d9d7bccf2228ab21fa03",
+   "sha256": "f35acaaedfe7d287ea65076b10e71827458f7f3352cf365a1b420cb627ce4bab",
    "size": [
     2572,
     1692
@@ -230,11 +230,11 @@
   },
   {
    "file": "docs/assets/shots/servers.webp",
-   "sha256": "9ce5b61f7143a5ff0e03df7246c1266cfa2d4b3ab3b5d86f4b63c0e25913525b"
+   "sha256": "3067697f57a8c3f96af3062b94884e6081774212cf2a6f055c647446299a8d3b"
   },
   {
    "file": "worker/stats/dashboard/ui/connection.png",
-   "sha256": "f0efeb179e5f0af317804dee4d9a1049cd942f1947fe852e25f936e9f54aaff0",
+   "sha256": "a8a56bb71e76ca2cdb17c7b2fb4ba731e7609c4c0680297c0bcd79c5ee4e4c6e",
    "size": [
     1240,
     882
@@ -242,7 +242,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/servers.png",
-   "sha256": "9008f174c35158280a29e130810396b1268b9b8dcbd2117ccb31269c3a624acc",
+   "sha256": "5e736410b3a392ecf88c6a2d810db7bfec71def86240a3c11fae5da40158e854",
    "size": [
     1240,
     1061
@@ -250,7 +250,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/regions.png",
-   "sha256": "488a56be867e9b4d5dc5915270a23ee2fb99e176464b283c1ac6d7ce649c4456",
+   "sha256": "65f8503c03a10a6c16f63a96d8ae4e5da5033da37501079981efda91df5f328b",
    "size": [
     1240,
     800
@@ -258,7 +258,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/accounts.png",
-   "sha256": "5404fe62618775f164620c09df5284eb707c5291da469a20b8436d00d4ffc3bf",
+   "sha256": "2cdbfc8c4658fb71730d6f62f8dd419500da8256b4b6bc815741e982b547b8c4",
    "size": [
     1240,
     1681
@@ -266,7 +266,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/configs.png",
-   "sha256": "679545d1090251da7165e859f698faf3868689822c07d8ea07220cb5f023dfcb",
+   "sha256": "0c2d15c3c35d6a1cb7860e9b69da1afcdcd3431627dd6d498b05f20fa71fbb66",
    "size": [
     1240,
     800
@@ -274,7 +274,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/profiles.png",
-   "sha256": "5879b43cc6308593821626f80021cb1631d14e427378dbec1c76f552f429ecaa",
+   "sha256": "6b70551fa90c0464062a4c333f08d75e4312d91592b1e4065fffffcc9b869da3",
    "size": [
     1240,
     1269
@@ -282,7 +282,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/log.png",
-   "sha256": "338030f860785dfa2af82925010a1b281d4dc14bb90ecc220897f0d08862ef91",
+   "sha256": "8c06cfab77d5516356b1231de47d4d393046b985b335e77ab124cbbf6024fe4e",
    "size": [
     1240,
     800
@@ -290,7 +290,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/settings.png",
-   "sha256": "78da34aaa9118aea97dd295eee9931c506cb6998070c0cacd6ba8772cf9fe69b",
+   "sha256": "ebf9dbe8057662b427c5b073f063722882007a5df477274caa747810f0d0b61b",
    "size": [
     1240,
     3660
@@ -314,31 +314,31 @@
   }
  ],
  "renders": {
-  "from": "57afde22e6037cb954658d0219ba5f6a72a197603a07ca72d90c6b4ef6395f0c",
+  "from": "93381eef8b90093c38be2e8e8fa4d3e4b3235f7a8c0a8375fc12880673a1245d",
   "files": [
    {
     "file": "site/img/poster-1280.webp",
-    "sha256": "7cc349a1d5092d97e9eb0ce3078033de25ede94da5991524fa9e6da8acb31637"
+    "sha256": "492c4b4cf0ac8901ad83c3a569e9044265e2e469577ba679e3806b16c073ecb5"
    },
    {
     "file": "site/img/poster-1366.webp",
-    "sha256": "642e3440e827ee21aeb9e73f815567807f0f39c7d75555a755c74d8c5bcc0100"
+    "sha256": "ffd5e13ba786e0cc65711d7a4554ff45400d95233c75ff6085bfc6683acfe2c1"
    },
    {
     "file": "site/img/poster-1440.webp",
-    "sha256": "88828da3b2d1e36a5a4c92a13d2261144c055cebe3b408ac8e246f7848ca71ca"
+    "sha256": "5ea6e76395e2da081666a2158acf42bde16dd8ad0b428d140a792f0b6b9bbb29"
    },
    {
     "file": "site/img/poster-1536.webp",
-    "sha256": "0f79f66888b359bc351289b116c1572350ae6f31eaa96e6a156e3b6306efe30d"
+    "sha256": "442e0f9ddc6af5ee64df6f828ae98aec7881afeba994a6a546a6d5bd61774629"
    },
    {
     "file": "site/img/poster-1920.webp",
-    "sha256": "068617a6cc3dffb4159dfa1bca08c3e8eb310ea976266233ec961ed1164bc4e8"
+    "sha256": "7e2091633d74a6fa0de2785c5752bb5517ae900b6c3a039b4aac6c97e014e0ab"
    },
    {
     "file": "site/img/poster-390.webp",
-    "sha256": "fca803fcd2c4cdce896b6b446f81b3ae8edc45068eaeb3ee7e517943cf385715"
+    "sha256": "a6deb4d136c414804dc6cd8bf3d034c2e53edd6ca7267c250565f3e65d1079a0"
    },
    {
     "file": "site/img/world-tower.webp",
@@ -346,7 +346,7 @@
    },
    {
     "file": "site/img/world-plug.webp",
-    "sha256": "96ab7c9a937f9f47f69f37d96b4e804d844b68d2d558362290aa3176898a5155"
+    "sha256": "f74830e6695123bed4182033647524c6abf24b18541051bb290fbaad0ef2eab5"
    }
   ]
  },

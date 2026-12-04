@@ -4,7 +4,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
-Being prepared as 1.1.2.
+## [1.1.2] - 2026-12-04
 
 ### Added
 - When Pickroute closed by itself, the next start says so and shows the report, with Send and Don't send. The report says what happened: an error in the app (with where it happened), a crash in a DLL that Windows recorded (which file failed and the error code), or a window that stopped responding (which page and what it was doing). It also has the app and Windows versions, the page that was open, how long the app had been open, and whether CS2 was open and protection was on. Your Windows user, accounts, Steam names, IPs and IDs are taken out before you see it, and nothing is sent unless you press Send. Either answer removes it; a copy stays in crash.txt for Log > Save bug report.

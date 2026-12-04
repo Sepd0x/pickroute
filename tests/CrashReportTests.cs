@@ -43,13 +43,13 @@ static class CrashReportTests
         var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var raw = $"Could not find file '{profile}\\AppData\\Local\\x.json'.\n"
             + "   at SRT.MainWindow.Refresh_Click(Object sender)\n"
-            + "Other user: C:\\Users\\OutraPessoa\\Desktop\\y.txt\n"
+            + "Other user: C:\\Users\\Outra\\Desktop\\y.txt\n"
             + "Server 203.0.113.7 and 198.51.100.20:27015, IPv6 2001:db8::1, at 12:30:45\n"
             + "SteamID 76561198000000001, mail alguem@example.com, login steamlogin123, persona Fulano Teste\n"
             + $"PC {Environment.MachineName}, user {Environment.UserName}\n";
         var t = CrashReport.Clean(raw, new[] { "steamlogin123", "Fulano Teste" });
         check("Crash: a pasta do utilizador vira %USERPROFILE%", t.Contains("%USERPROFILE%\\AppData\\Local\\x.json") && !t.Contains(profile, StringComparison.OrdinalIgnoreCase), t);
-        check("Crash: o nome de outro utilizador num caminho sai", !t.Contains("OutraPessoa"), t);
+        check("Crash: o nome de outro utilizador num caminho sai", !t.Contains("Outra"), t);
         check("Crash: os IPs (v4, com porta, v6) saem", !t.Contains("203.0.113.7") && !t.Contains("198.51.100.20") && !t.Contains("2001:db8"), t);
         check("Crash: as horas ficam (não são IPv6)", t.Contains("12:30:45"), t);
         check("Crash: SteamID e e-mail saem", !t.Contains("76561198000000001") && !t.Contains("alguem@example.com"), t);
@@ -64,7 +64,7 @@ static class CrashReportTests
 
     static void Dll(CheckFn check)
     {
-        var dll = new DllNotFoundException("Unable to load DLL 'C:\\Users\\Alguem\\x\\wpfgfx_cor3.dll' or one of its dependencies: The specified module could not be found. (0x8007007E)");
+        var dll = new DllNotFoundException("Unable to load DLL 'C:\\Users\\Exemplo\\x\\wpfgfx_cor3.dll' or one of its dependencies: The specified module could not be found. (0x8007007E)");
         check("Crash: o nome da DLL em falta sem a pasta", CrashReport.DllName(dll) == "wpfgfx_cor3.dll", CrashReport.DllName(dll) ?? "null");
         check("Crash: a DLL dentro de um TypeInitializationException", CrashReport.DllName(new TypeInitializationException("MS.Win32.Penimc.UnsafeNativeMethods", new DllNotFoundException("Unable to load DLL 'PenIMC_cor3.dll' or one of its dependencies"))) == "PenIMC_cor3.dll");
         check("Crash: a DLL dentro de um AggregateException", CrashReport.DllName(new AggregateException(new InvalidOperationException("x"), new DllNotFoundException("Unable to load DLL 'a.dll'"))) == "a.dll");
@@ -117,7 +117,7 @@ static class CrashReportTests
     static readonly Crash.Session Ultima = new(Inicio, 4242, "1.1.2", new CrashReport.Context("connection", true, true));
 
     static CrashReport.WinEvent AppError(string exe, int pid, DateTime at, string module = "wpfgfx_cor3.dll", string code = "c0000005") =>
-        new("Application", "Application Error", 1000, at, new object[] { exe, "1.1.2.0", "abcdef01", module, "8.0.2726.22922", "12345678", code, "000000000012dbd4", pid, 134400730493688440UL,
+        new("Application", "Application Error", 1000, at, new object[] { exe, "1.0.0.0", "abcdef01", module, "8.0.2726.22922", "12345678", code, "000000000012dbd4", pid, 134400730493688440UL,
             @"C:\Program Files\CS2IPChanger\" + exe, @"C:\ProgramData\CS2IPChanger\net\x\" + module, "fb98d215-fe86-4f8d-b3d7-5dcf6e4ba67c", "", "" });
     static CrashReport.WinEvent Runtime(string text, DateTime at) => new("Application", ".NET Runtime", 1026, at, new object[] { text });
     static CrashReport.WinEvent Sys(string provider, int id, DateTime at) => new("System", provider, id, at, Array.Empty<object>());
@@ -139,8 +139,8 @@ static class CrashReportTests
         check("Nativo: outro processo, outro exe ou antes do arranque não contam", outro.Kind == "unclean", outro.Summary);
         var so = Explica(Runtime("Application: CS2IPChanger.exe\nCoreCLR Version: 8.0.2726.22922\nDescription: The process was terminated due to stack overflow.\nStack:\n   at SRT.X.Y()", Inicio.AddMinutes(5)));
         check("Nativo: stack overflow pelo 1026", so.Kind == "native" && so.Summary == "Fatal_StackOverflow@unknown" && so.Text.Contains("at SRT.X.Y()"), so.Summary);
-        var dll = Explica(Runtime("Application: Pickroute.exe\nDescription: The process was terminated due to an unhandled exception.\nException Info: System.DllNotFoundException: Unable to load DLL 'x.dll' from C:\\Users\\Alguem\\a", Inicio.AddMinutes(5)));
-        check("Nativo: o 1026 dá o tipo e o texto vem limpo", dll.Summary == "Fatal_DllNotFoundException@unknown" && !dll.Text.Contains("Alguem"), dll.Text);
+        var dll = Explica(Runtime("Application: Pickroute.exe\nDescription: The process was terminated due to an unhandled exception.\nException Info: System.DllNotFoundException: Unable to load DLL 'x.dll' from C:\\Users\\Exemplo\\a", Inicio.AddMinutes(5)));
+        check("Nativo: o 1026 dá o tipo e o texto vem limpo", dll.Summary == "Fatal_DllNotFoundException@unknown" && !dll.Text.Contains("Exemplo"), dll.Text);
         check("Nativo: códigos curtos e com 0x", CrashReport.Code("0xC0000005") == "c0000005" && CrashReport.Code("e0434352") == "e0434352" && CrashReport.Code("xyz") == null);
         var ambos = Explica(AppError("CS2IPChanger.exe", 4242, Inicio.AddMinutes(9)), Runtime("Application: CS2IPChanger.exe\nDescription: The process was terminated due to stack overflow.", Inicio.AddMinutes(9)));
         check("Nativo: com 1000 e 1026, o módulo e o texto do .NET juntos", ambos.Summary.StartsWith("Fatal_Native_") && ambos.Text.Contains("stack overflow"), ambos.Text);
@@ -153,7 +153,7 @@ static class CrashReportTests
         check("Presa: morta enquanto presa", killed.Kind == "hang" && killed.Summary == "Hang_ended@accounts|MainWindow.Refresh_Click", killed.Summary);
         check("Presa: o texto diz onde, quanto tempo e o último botão", killed.Text.Contains("at least 32 s") && killed.Text.Contains("Where: MainWindow.Refresh_Click")
             && killed.Text.Contains("Last button pressed: Refresh_Click") && killed.Text.Contains("Screen: accounts"), killed.Text);
-        var hung = new CrashReport.WinEvent("Application", "Application Hang", 1002, Inicio.AddMinutes(21), new object[] { "Pickroute.exe", "1.1.2.0", 4242, 1UL, 26u, @"C:\x\Pickroute.exe", "id", "", "", "Unknown" });
+        var hung = new CrashReport.WinEvent("Application", "Application Hang", 1002, Inicio.AddMinutes(21), new object[] { "Pickroute.exe", "1.0.0.0", 4242, 1UL, 26u, @"C:\x\Pickroute.exe", "id", "", "", "Unknown" });
         var closed = CrashReport.Explain(null, note, new[] { hung }, Ultima, Exes, Inicio.AddHours(1), "1.1.2", "w")!;
         check("Presa: fechada pelo Windows (Application Hang 1002)", closed.Summary == "Hang_closed@accounts|MainWindow.Refresh_Click" && closed.Text.Contains("event 1002"), closed.Summary);
         check("Presa: o sítio para a telemetria só com nomes", HangWatch.Place(new HangWatch.Note { Screen = "settings", Where = "MainWindow.Load (async)" }) == "settings|MainWindow.Load"

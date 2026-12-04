@@ -8,7 +8,7 @@
 // by a trigger inside the database (the count and the report are one batch, so reports sent at the same moment can't all pass on the
 // same reading). A report writes about 4 rows (the count, the report and its index), so at most ~400 writes a day next to the
 // others' (index.js, latest.js) and, at 16,000 characters each, at most ~1.6 MB a day.
-// The owner reads them on the dashboard Worker at /crashes (and /api/crashes), behind Cloudflare Access (dashboard.js).
+// The maintainer reads them on the dashboard Worker at /crashes (and /api/crashes), behind Cloudflare Access (dashboard.js).
 
 export const CRASH_CAP = 100;
 export const CRASH_TEXT = 16000;       // characters; the app cuts its report there too (CrashReport.MaxText)
@@ -109,7 +109,7 @@ export async function listCrashes(db, { limit = 100 } = {}) {
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KIND = { dotnet: 'Erro do .NET', native: 'Crash nativo', hang: 'Janela presa' };
 
-/** The owner's page: the reports received, newest first, each with its whole text. No scripts, nothing from outside. */
+/** The maintainer's page: the reports received, newest first, each with its whole text. No scripts, nothing from outside. */
 export function crashesPage(rows, now = Date.now()) {
   const last30 = rows.filter((r) => r.ts >= now - 30 * 864e5);
   const byKind = Object.entries(KIND).map(([k, t]) => `<li>${esc(t)}: <b>${last30.filter((r) => r.kind === k).length}</b></li>`).join('');

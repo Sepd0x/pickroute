@@ -1,6 +1,6 @@
 // 4 Dec. 2026 (1.1.2, src/crash.js): crash reports the person chose to send (POST /v1/crash). Kept with no ID, no IP and no country,
 // only in their own day budget (CRASH_CAP, stopped inside the database), behind the per-IP limit of the app's routes, only as JSON in
-// the app's shape, 90 days at most; the owner's list (/crashes on the dashboard Worker) shows them with every character escaped.
+// the app's shape, 90 days at most; the maintainer's list (/crashes on the dashboard Worker) shows them with every character escaped.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -87,7 +87,7 @@ test('crash: kept 90 days, the older ones go with the next report', async () => 
   assert.deepEqual(rows(DB).map((r) => r.text).sort(), ['kept', report().text].sort());
 });
 
-test('crash: the owner\'s list, newest first, every character escaped, no scripts', async () => {
+test('crash: the maintainer\'s list, newest first, every character escaped, no scripts', async () => {
   const DB = fakeD1();
   const now = Date.UTC(2026, 11, 4, 12);
   await crashReport(post(report({ kind: 'native', summary: 'Fatal_Native_c0000005@wpfgfx_cor3.dll', text: 'What happened: native <script>alert(1)</script>\n' })), { DB }, { now: now - 1000 });
