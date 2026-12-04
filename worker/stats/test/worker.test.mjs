@@ -1556,3 +1556,13 @@ test('site: a referrer that is an IP or a name with no public ending (an intrane
   const dump = JSON.stringify(DB.raw.prepare('SELECT * FROM site').all());
   for (const x of ['203.0.113.5', '198.51.100', 'corp', 'jira']) assert.ok(!dump.includes(x), x);
 });
+
+test('deploy: each Worker\'s entry module exports only its handler (the Workers runtime refuses to start on a named constant export)', async () => {
+  for (const [cfg, entry, handler] of [['wrangler.jsonc', 'src/main.js', '../src/index.js'], ['wrangler.dashboard.jsonc', 'src/dashboard-main.js', '../src/dashboard.js']]) {
+    const text = readFileSync(new URL(`../${cfg}`, import.meta.url), 'utf8');
+    assert.match(text, new RegExp(`"main": "${entry.replace('.', '\.')}"`), cfg);
+    const mod = await import(new URL(`../${entry}`, import.meta.url));
+    assert.deepEqual(Object.keys(mod), ['default'], entry);
+    assert.equal(mod.default, (await import(new URL(handler, import.meta.url))).default, entry);
+  }
+});
