@@ -152,6 +152,22 @@ public partial class MainWindow
         (last is not DateTime t || now - t >= TimeSpan.FromHours(24) || now < t)
         && !(now < retryAt && retryAt - now <= TimeSpan.FromHours(1));
 
+    // ------------------------------------------------------------ 1.2.0: the open-app signal (Updater.SignalOpen)
+    DateTime _nextOpenSignal;   // UTC; MinValue: the first goes at the first tick after the window opens
+    bool _openSignalSaid;
+
+    /// <summary>From each tick (every 5 s): an open-app signal when it is due and allowed. The real update check stays once a day.</summary>
+    void OpenSignalTick()
+    {
+        var worker = Updater.WorkerInUse;
+        if (!Updater.OpenSignalOn(_s.CheckUpdates, _s.CountUpdateCheck, _demo, worker)) return;
+        var now = DateTime.UtcNow;
+        if (!Updater.OpenSignalDue(_nextOpenSignal, now)) return;
+        _nextOpenSignal = Updater.NextOpenSignal(now, Random.Shared.NextDouble());
+        if (!_openSignalSaid) { _openSignalSaid = true; Log.Info("Open-app count: while the app is open it tells the project's server every 30 minutes (no ID, no IP kept). Off with Count my daily update check."); }
+        _ = Updater.SignalOpen(worker, _s.TestVersions);
+    }
+
     /// <summary>The toast when the check finds a newer version; a test version (pre-release) says so.</summary>
     public static string UpdateToast(string v, bool test) => test
         ? Loc.F("Test version {0} is out. Click Update under the version number.", v)

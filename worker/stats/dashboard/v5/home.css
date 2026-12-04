@@ -57,7 +57,7 @@ h1, h2 { margin: 0; font-family: var(--font-d); }
 main { max-width: 1160px; margin: 0 auto; padding: 36px max(20px, env(safe-area-inset-left)) 48px; display: grid; gap: var(--gap); grid-template-columns: repeat(12, minmax(0, 1fr)); }
 .hero, .changes, .board, .welcome, .foot { grid-column: 1 / -1; }
 .arrive { grid-column: span 6; } .journey { grid-column: span 6; }
-.path, .pages, .quality, .counting { grid-column: 1 / -1; }
+.path, .pages, .quality, .counting, .open { grid-column: 1 / -1; }
 body:not(.empty) .welcome, body.empty .board, body.empty .arrive, body.empty .journey, body.empty .path, body.empty .pages, body.empty .quality, body.empty .counting { display: none; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 24px; min-width: 0; box-shadow: var(--shadow); }
 .card h2 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
@@ -344,4 +344,34 @@ body.ready .changes { animation-delay: .04s; } body.ready .board { animation-del
   .ia:last-child { border-bottom: 0; padding-bottom: 0; }
   .in-n { font-size: 44px; }
   .ret { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ------------------------------------------------ 1.2.0: apps abertas agora e o funil dia a dia */
+.op-ap { color: var(--ink3); font-weight: 500; }
+.op-top { display: flex; align-items: flex-end; gap: 18px 40px; flex-wrap: wrap; margin-bottom: 14px; }
+.op-big { display: flex; flex-direction: column; gap: 2px; }
+.op-n { font-family: var(--font-d); font-size: 44px; line-height: 1; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.op-l { color: var(--ink2); font-size: 14px; margin-top: 6px; }
+.op-r { flex: 1 1 280px; max-width: 420px; }
+.op-plot { margin-bottom: 4px; }
+.op-area { fill: url(#fade-op); }
+.op-dl { stroke-dasharray: 2 3; }
+.op-none { margin: 0 0 6px; }
+.op-h { margin: 22px 0 10px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.op-tw { overflow-x: auto; }
+.op-t { width: 100%; max-width: 760px; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+.op-t th, .op-t td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.op-t th:first-child { text-align: left; padding-left: 0; }
+.op-t thead th { color: var(--ink2); font-weight: 600; font-size: 12.5px; vertical-align: bottom; }
+.op-t thead th span { display: block; color: var(--ink3); font-weight: 400; font-size: 11.5px; }
+.op-t tbody th { color: var(--ink2); font-weight: 500; }
+.op-t td.nd { color: var(--ink3); }
+.op-today th, .op-today td { color: var(--ink3); }
+@media (max-width: 560px) {
+  .op-n { font-size: 38px; }
+  .op-t { table-layout: fixed; font-size: 13px; }
+  .op-t th, .op-t td { padding: 7px 3px; }
+  .op-t thead th { white-space: normal; font-size: 12px; }
+  .op-t thead th:first-child { width: 22%; }
+  .op-t thead th span { font-size: 10px; line-height: 1.25; }
 }

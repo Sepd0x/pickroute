@@ -1929,6 +1929,7 @@
  "The cooldown for {0} has ended.": "El enfriamiento de {0} terminó.",
  "The custom URL would show a username from this PC.": "La URL personalizada mostraría un nombre de usuario de este PC.",
  "The daily update check, counted per day and channel with no ID and no IP kept (Settings > Count my daily update check).": "La búsqueda diaria de actualizaciones, contada por día y canal, sin ID y sin guardar la IP (Configuración > Contar mi búsqueda diaria de actualizaciones).",
+ "While the app is open, a signal every 30 minutes, counted per half hour and channel with no ID and no IP kept, to know how many apps are open (Settings > Count my daily update check).": "Con la app abierta, una señal cada 30 minutos, contada por media hora y canal, sin ID y sin guardar la IP, para saber cuántas apps están abiertas (Configuración > Contar mi búsqueda diaria de actualizaciones).",
  "The details are in crash.txt, in the SRT_Dados folder next to the app. The next start offers to send them.": "Los detalles están en crash.txt, en la carpeta SRT_Dados junto a la app. El próximo inicio ofrece enviarlos.",
  "The download and upload didn't start. Check the connection and try again.": "La descarga y la subida no empezaron. Revisa la conexión e inténtalo de nuevo.",
  "The download didn't work ({0}). Check that the PC has internet and press Try again.": "La descarga no funcionó ({0}). Comprueba que el PC tenga internet y pulsa Reintentar.",

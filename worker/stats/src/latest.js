@@ -118,3 +118,50 @@ export async function readChecks(db, from, until = null) {
     return (await db.prepare(`SELECT day, ch, n FROM update_checks WHERE day >= ?${until ? ' AND day <= ?' : ''} ORDER BY day`).bind(...(until ? [from, until] : [from])).all()).results ?? [];
   } catch (e) { if (/no such table/i.test(String(e && e.message))) return null; throw e; }
 }
+
+// ------------------------------------------------------------ 1.2.0: how many apps are open now
+// GET /v1/open?ch=stable|test, from an open app every 30 minutes (one when it opens), with the update check and its count both on
+// (Updater.OpenUrl in the app). The Worker adds 1 to the 30-minute UTC window and channel it arrives in: a number, nothing else (no IP,
+// no country, no version, no ID). As every open app sends one a window on average, a whole window's number is about the apps that were
+// open in it. Answered with 204 and nothing in it; above the per-IP limit (RL_LATEST, the same as /v1/latest) it answers the same, uncounted.
+export const OPEN_WINDOW_MS = 30 * 60_000;
+// The most one window and channel can count: 100 × 48 windows × 2 channels = 9,600 writes a day at most (one a request below it, none
+// above), next to the update check's 20,000 and the reports'. The dashboard says when a window reached it: then it is time to raise it.
+export const OPEN_CAP = 100;
+// Windows older than this are deleted by the dashboard Worker's daily cron (dashboard.js prune)
+export const OPEN_KEEP_DAYS = 90;
+export const OPEN_WINDOWS_DDL = 'CREATE TABLE IF NOT EXISTS open_windows (at INTEGER NOT NULL, ch TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (at, ch)) WITHOUT ROWID';
+
+/** The start (ms, UTC) of the 30-minute window <now> is in. */
+export const windowOf = (now) => Math.floor(now / OPEN_WINDOW_MS) * OPEN_WINDOW_MS;
+
+/** One more open app in (window, channel), in one statement (atomic), and nothing past OPEN_CAP. */
+export async function countOpen(db, at, ch) {
+  const sql = `INSERT INTO open_windows (at, ch, n) VALUES (?, ?, 1) ON CONFLICT (at, ch) DO UPDATE SET n = n + 1 WHERE n < ${OPEN_CAP}`;
+  try { await db.prepare(sql).bind(at, ch).run(); } catch (e) {
+    if (!/no such table/i.test(String(e && e.message))) throw e;
+    await db.prepare(OPEN_WINDOWS_DDL).run();
+    await db.prepare(sql).bind(at, ch).run();
+  }
+}
+
+/** GET /v1/open?ch=stable|test. Only that one query parameter; anything else is refused. 204 whether it was counted or not. */
+export async function open(url, env, { now = Date.now(), counted = true } = {}) {
+  const ch = url.searchParams.get('ch');
+  if ([...url.searchParams.keys()].length !== 1 || !CHANNELS.includes(ch)) return new Response('bad', { status: 400 });
+  if (counted) await countOpen(env.DB, windowOf(now), ch).catch(() => {});
+  return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
+}
+
+/** For the dashboard: the windows from <from> (ms) on, before <until> (ms) when given. Null when the table isn't there yet. */
+export async function readOpen(db, from, until = null) {
+  try {
+    return (await db.prepare(`SELECT at, ch, n FROM open_windows WHERE at >= ?${until != null ? ' AND at < ?' : ''} ORDER BY at`).bind(...(until != null ? [from, until] : [from])).all()).results ?? [];
+  } catch (e) { if (/no such table/i.test(String(e && e.message))) return null; throw e; }
+}
+
+/** The daily cleanup: windows older than OPEN_KEEP_DAYS. The number deleted (0 without the table). */
+export async function pruneOpen(db, now) {
+  try { return Number((await db.prepare('DELETE FROM open_windows WHERE at < ?').bind(now - OPEN_KEEP_DAYS * 864e5).run())?.meta?.changes ?? 0); }
+  catch (e) { if (/no such table/i.test(String(e && e.message))) return 0; throw e; }
+}
