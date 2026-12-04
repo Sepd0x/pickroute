@@ -41,6 +41,11 @@ public sealed partial class Settings
     public bool RequireNew16 { get; set; }               // Change IP keeps trying until the /16 differs from the IP before
     public bool RequireGoodLink { get; set; }            // Change IP keeps trying while the new connection's jitter is too high
     public bool CheckUpdates { get; set; } = true;
+    /// <summary>
+    /// Idle and Achievements before they have a page (Core/Steam/Local): off by default and only in settings.json. Off, the app never
+    /// starts a Steam helper; on, it stops them when it closes, before it closes Steam and when Steam's account changes.
+    /// </summary>
+    public bool SteamGamesPreview { get; set; }
     /// <summary>Connection > Checks shows every row, not only the ones that need you (beta.11).</summary>
     public bool ChecksShowAll { get; set; }
     /// <summary>

@@ -1,0 +1,650 @@
+#nullable enable
+using System.Diagnostics;
+using System.IO;
+using System.IO.Pipes;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
+using SRT.Core;
+
+// Idle e Achievements (Core/Steam/Local): o que dá para provar sem a Steam. As regras (CS2, 32 jogos, janela de reembolso,
+// paragem ao trocar de conta), o formato do schema da Steam, o protocolo do pipe, o histórico com desfazer e a lista de jogos
+// testam-se sem processos. O ciclo de vida testa-se com processos a sério: o próprio runner dos testes arranca como helper
+// (--steam-app ... --fake <modo>), sem a Steam, e prova-se que pára ao fechar o pipe, ao parar tudo, ao fechar o Job, que não
+// tenta outra vez e que não fala com um pipe de outro processo. O que precisa da Steam aberta está no guião do relatório.
+static class IdleConquistasTests
+{
+    static string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo(), "src" }.Concat(p).ToArray())).Replace("\r\n", "\n");
+
+    public static async Task Run(Action<string, bool, string> check, Action<string, bool, string> env)
+    {
+        Argumentos(check);
+        Protocolo(check);
+        await Linhas(check);
+        Schema(check);
+        SchemasDestePc(env);
+        Plano(check);
+        Regras(check);
+        Historico(check);
+        Jogos(check);
+        Lancador(check);
+        Assinatura(check, env);
+        Codigo(check);
+        await Processos(check, env);
+    }
+
+    // ------------------------------------------------------------ Sem processos
+
+    static void Argumentos(Action<string, bool, string> check)
+    {
+        var pipe = SteamHelper.NewPipeName();
+        var o = SteamHelper.Parse(SteamHelper.Args(730, pipe));
+        check("Idle: os argumentos do helper vão e voltam (jogo e pipe)", o is { AppId: 730, Fake: null } && o.Pipe == pipe, $"{o}");
+        var f = SteamHelper.Parse(SteamHelper.Args(480, pipe, "ok"));
+        check("Idle: o modo de teste só vem com --fake e o modo", f is { AppId: 480, Fake: "ok" }, $"{f}");
+        var maus = new[]
+        {
+            new[] { SteamHelper.Arg, "0", pipe }, new[] { SteamHelper.Arg, "-5", pipe }, new[] { SteamHelper.Arg, "abc", pipe },
+            new[] { SteamHelper.Arg, "730", "outro-pipe" }, new[] { SteamHelper.Arg, "730", @"..\pickroute-steam-" + new string('a', 32) },
+            new[] { SteamHelper.Arg, "730", pipe, "--extra" }, new[] { SteamHelper.Arg, "730", pipe, "--outro", "ok" }, new[] { SteamHelper.Arg, "730" },
+        };
+        check("Idle: argumentos que a app não faz são recusados (jogo 0, pipe de outro nome, argumentos a mais)",
+            maus.All(a => SteamHelper.Parse(a) == null), string.Join(" | ", maus.Where(a => SteamHelper.Parse(a) != null).Select(a => string.Join(" ", a))));
+        check("Idle: o helper recusa correr como admin, antes de abrir o pipe", SteamHelper.Run(SteamHelper.Args(730, pipe, "ok"), elevated: true) == SteamHelper.ExitElevated, "");
+        check("Idle: argumentos maus saem com o código próprio", SteamHelper.Run(new[] { SteamHelper.Arg, "0", pipe }, elevated: false) == SteamHelper.ExitArgs, "");
+        check("Idle: só a primeira palavra --steam-app faz do processo um helper", SteamHelper.IsHelper(new[] { "--steam-app" }) && !SteamHelper.IsHelper(new[] { "--tray", "--steam-app" }) && !SteamHelper.IsHelper(Array.Empty<string>()), "");
+    }
+
+    static void Protocolo(Action<string, bool, string> check)
+    {
+        var req = new HelperRequest { Re = 7, Op = HelperProtocol.OpSet, Changes = new() { new() { Id = "ACH_1", On = true } } };
+        var back = HelperProtocol.Read<HelperRequest>(HelperProtocol.Write(req));
+        check("Achievements: um pedido vai e volta pelo JSON", back is { Re: 7, Op: "set" } && back.Changes![0].Id == "ACH_1" && back.Changes[0].On, HelperProtocol.Write(req));
+        check("Achievements: o JSON não leva quebras de linha (uma mensagem por linha)", !HelperProtocol.Write(new HelperReply { Error = "a\nb" }).Contains('\n'), "");
+        bool V(HelperRequest r) => HelperProtocol.Valid(r);
+        check("Achievements: pedidos conhecidos são válidos", V(new() { Re = 1, Op = "hello" }) && V(new() { Re = 1, Op = "achievements" }) && V(new() { Re = 1, Op = "quit" }) && V(req), "");
+        var invalidos = new (string, HelperRequest?)[]
+        {
+            ("op desconhecido", new() { Re = 1, Op = "reset-all-stats" }), ("sem número", new() { Op = "hello" }), ("set vazio", new() { Re = 1, Op = "set", Changes = new() }),
+            ("set sem lista", new() { Re = 1, Op = "set" }), ("id vazio", new() { Re = 1, Op = "set", Changes = new() { new() { Id = "" } } }),
+            ("id enorme", new() { Re = 1, Op = "set", Changes = new() { new() { Id = new string('x', 600) } } }),
+            ("demasiados", new() { Re = 1, Op = "set", Changes = Enumerable.Range(0, HelperProtocol.MaxChanges + 1).Select(i => new AchievementChange { Id = "A" + i }).ToList() }),
+            ("nulo", null),
+        };
+        check("Achievements: pedidos fora do protocolo são recusados", invalidos.All(x => !V(x.Item2!)), string.Join(", ", invalidos.Where(x => V(x.Item2!)).Select(x => x.Item1)));
+        check("Achievements: texto que não é JSON, JSON de outra forma e linhas enormes leem-se como nada",
+            HelperProtocol.Read<HelperReply>("não é json") == null && HelperProtocol.Read<HelperReply>("[1,2]") == null && HelperProtocol.Read<HelperReply>("") == null
+            && HelperProtocol.Read<HelperReply>("{\"ok\":true,\"x\":\"" + new string('a', HelperProtocol.MaxLine) + "\"}") == null, "");
+        var deep = new string('[', 50) + new string(']', 50);
+        check("Achievements: JSON muito fundo não passa", HelperProtocol.Read<HelperReply>("{\"items\":" + deep + "}") == null, "");
+    }
+
+    static async Task Linhas(Action<string, bool, string> check)
+    {
+        var bytes = Encoding.UTF8.GetBytes("um\r\ndois\n\ntrês");
+        var r = new LineReader(new MemoryStream(bytes));
+        var lines = new List<string?>();
+        for (var i = 0; i < 5; i++) lines.Add(await r.Next(CancellationToken.None));
+        check("Achievements: as linhas leem-se com \\r\\n, vazias e a última sem \\n", lines.SequenceEqual(new[] { "um", "dois", "", "três", null }), string.Join("|", lines));
+        // Uma linha maior que o limite acaba a conversa
+        var big = new LineReader(new MemoryStream(Encoding.UTF8.GetBytes(new string('x', 5000) + "\n")), max: 1000);
+        var threw = false;
+        try { await big.Next(CancellationToken.None); } catch (InvalidDataException) { threw = true; }
+        check("Achievements: uma linha acima do limite dá erro em vez de crescer sem fim", threw, "");
+        // Linhas partidas em vários pedaços (o pipe entrega aos bocados)
+        var slow = new LineReader(new TrickleStream(Encoding.UTF8.GetBytes("{\"ok\":true}\n{\"re\":2}\n")));
+        check("Achievements: linhas que chegam aos bocados juntam-se", await slow.Next(default) == "{\"ok\":true}" && await slow.Next(default) == "{\"re\":2}" && await slow.Next(default) == null, "");
+    }
+
+    /// <summary>Entrega um byte de cada vez, como um pipe lento.</summary>
+    sealed class TrickleStream(byte[] data) : MemoryStream(data)
+    {
+        public override int Read(byte[] buffer, int offset, int count) => base.Read(buffer, offset, Math.Min(1, count));
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default) => base.ReadAsync(buffer[..Math.Min(1, buffer.Length)], ct);
+    }
+
+    // ------------------------------------------------------------ O schema da Steam (KeyValues binário)
+
+    /// <summary>Escreve KeyValues binário como a Steam o guarda (tipo, nome, valor; 8 fecha uma secção).</summary>
+    sealed class Kv
+    {
+        readonly MemoryStream _m = new();
+        void Name(byte type, string n) { _m.WriteByte(type); var b = Encoding.UTF8.GetBytes(n); _m.Write(b); _m.WriteByte(0); }
+        public Kv Open(string n) { Name(0, n); return this; }
+        public Kv Close() { _m.WriteByte(8); return this; }
+        public Kv Str(string n, string v) { Name(1, n); var b = Encoding.UTF8.GetBytes(v); _m.Write(b); _m.WriteByte(0); return this; }
+        public Kv Int(string n, int v) { Name(2, n); _m.Write(BitConverter.GetBytes(v)); return this; }
+        public byte[] Bytes() => _m.ToArray();
+    }
+
+    static byte[] SchemaDeExemplo(uint app = 480)
+    {
+        var k = new Kv().Open(app.ToString()).Str("gamename", "Exemplo").Int("version", 3).Open("stats");
+        // Formato novo: "type" por nome
+        k.Open("1").Str("type", "ACHIEVEMENTS").Int("id", 1).Open("bits");
+        k.Open("0").Str("name", "ACH_WIN").Int("permission", 0).Open("display")
+            .Open("name").Str("english", "Winner").Str("portuguese", "Vencedor").Close()
+            .Open("desc").Str("english", "Win one game").Close()
+            .Str("icon", "win.jpg").Str("icon_gray", "win_g.jpg").Int("hidden", 0).Close().Close();
+        k.Open("1").Str("name", "ACH_SECRET").Open("display")
+            .Open("name").Str("english", "Secret").Close().Str("icon", "s.jpg").Int("hidden", 1).Close().Close();
+        k.Open("2").Str("name", "ACH_SERVER").Int("permission", 2).Open("display").Open("name").Str("english", "#ACH_SERVER_NAME").Close().Close().Close();
+        k.Close().Close();
+        // Formato antigo: type_int 4, e uma estatística normal pelo meio (não é achievement)
+        k.Open("2").Int("type_int", 1).Str("name", "kills").Close();
+        k.Open("3").Int("type_int", 4).Open("bits").Open("0").Str("name", "ACH_OLD").Open("display").Str("name", "Old style").Close().Close().Close().Close();
+        // Repetido: fica o primeiro
+        k.Open("4").Str("type", "ACHIEVEMENTS").Open("bits").Open("0").Str("name", "ACH_WIN").Close().Close().Close();
+        k.Close().Close().Close();
+        return k.Bytes();
+    }
+
+    static void Schema(Action<string, bool, string> check)
+    {
+        var bytes = SchemaDeExemplo();
+        var pt = StatsSchema.Achievements(bytes, 480, "portuguese", out var why);
+        check("Achievements: o schema lê-se, só os achievements, pela ordem, sem repetidos",
+            pt != null && pt.Select(a => a.Id).SequenceEqual(new[] { "ACH_WIN", "ACH_SECRET", "ACH_SERVER", "ACH_OLD" }), why ?? string.Join(",", pt?.Select(a => a.Id) ?? []));
+        if (pt == null) return;
+        check("Achievements: o nome vem na língua da Steam, e em inglês quando falta", pt[0].Name == "Vencedor" && pt[1].Name == "Secret" && pt[0].Description == "Win one game", $"{pt[0].Name} {pt[1].Name}");
+        check("Achievements: um nome por traduzir (#TOKEN) mostra o id, como o SAM", pt[2].Name == "ACH_SERVER", pt[2].Name);
+        check("Achievements: o formato antigo (nome direto e type_int) também lê", pt[3].Name == "Old style", pt[3].Name);
+        check("Achievements: escondido, protegido e ícones", pt[1].Hidden && !pt[0].Hidden && pt[2].Protected && !pt[0].Protected && pt[0].IconGray == "win_g.jpg" && pt[1].IconGray == "s.jpg", "");
+        check("Achievements: o schema de outro jogo não dá achievements deste", StatsSchema.Achievements(bytes, 730, "english", out var w2) == null && w2 != null, w2 ?? "");
+        // Ficheiros estragados: uma razão, nunca uma exceção nem leitura para lá do fim
+        var cortado = bytes[..(bytes.Length / 2)];
+        var lixoNoFim = bytes.Concat(new byte[] { 1, 2, 3 }).ToArray();
+        var tipoMau = (byte[])bytes.Clone(); tipoMau[0] = 42;
+        var semNul = new byte[] { 1 }.Concat(Encoding.ASCII.GetBytes(new string('a', BinaryKv.MaxString + 10))).ToArray();
+        var fundo = new Kv(); for (var i = 0; i < BinaryKv.MaxDepth + 5; i++) fundo.Open("x"); for (var i = 0; i < BinaryKv.MaxDepth + 5; i++) fundo.Close(); fundo.Close();
+        var maus = new (string, byte[])[] { ("vazio", Array.Empty<byte>()), ("cortado", cortado), ("lixo no fim", lixoNoFim), ("tipo desconhecido", tipoMau), ("texto sem fim", semNul), ("fundo demais", fundo.Bytes()) };
+        var falhas = maus.Where(m => { try { return BinaryKv.Parse(m.Item2, out var r) != null || r == null; } catch { return true; } }).Select(m => m.Item1).ToList();
+        check("Achievements: schemas estragados dão uma razão (vazio, cortado, lixo no fim, tipo mau, texto sem fim, fundo demais)", falhas.Count == 0, string.Join(", ", falhas));
+        check("Achievements: o schema fica em appcache\\stats da Steam", StatsSchema.FilePath(@"C:\Steam", 480).EndsWith(@"appcache\stats\UserGameStatsSchema_480.bin"), StatsSchema.FilePath(@"C:\Steam", 480));
+    }
+
+    /// <summary>Neste PC (salta no CI): todos os schemas que a Steam já descarregou leem-se com este leitor.</summary>
+    static void SchemasDestePc(Action<string, bool, string> env)
+    {
+        var dir = Steam.InstallDir() is string d ? Path.Combine(d, "appcache", "stats") : null;
+        var files = dir != null && Directory.Exists(dir) ? Directory.GetFiles(dir, "UserGameStatsSchema_*.bin") : Array.Empty<string>();
+        var maus = new List<string>();
+        var total = 0;
+        foreach (var f in files)
+        {
+            var id = uint.TryParse(Path.GetFileNameWithoutExtension(f).Split('_').Last(), out var x) ? x : 0;
+            var bytes = File.ReadAllBytes(f);
+            if (BinaryKv.Parse(bytes, out var why) == null) { maus.Add($"{id}: {why}"); continue; }
+            var list = StatsSchema.Achievements(bytes, id, "english", out _);
+            total += list?.Count ?? 0;
+        }
+        env("Achievements: os schemas que a Steam deste PC já tem leem-se todos", files.Length > 0 && maus.Count == 0, $"{files.Length} ficheiros, {total} achievements; {string.Join(" | ", maus.Take(5))}");
+    }
+
+    static void Plano(Action<string, bool, string> check)
+    {
+        var now = new List<AchievementState>
+        {
+            new() { Id = "A", Achieved = false }, new() { Id = "B", Achieved = true }, new() { Id = "P", Protected = true },
+        };
+        var (apply, refused) = SteamHelper.Plan(now, new[]
+        {
+            new AchievementChange { Id = "A", On = true }, new AchievementChange { Id = "A", On = false }, new AchievementChange { Id = "B", On = true },
+            new AchievementChange { Id = "P", On = true }, new AchievementChange { Id = "Z", On = true },
+        });
+        check("Achievements: só muda o que está noutro estado, uma vez por id", apply.Count == 1 && apply[0].Id == "A" && apply[0].On, string.Join(",", apply.Select(a => a.Id + a.On)));
+        check("Achievements: protegidos e ids que não existem são recusados com o porquê",
+            refused.Count == 2 && refused.Any(r => r.StartsWith("P:") && r.Contains("protected")) && refused.Any(r => r.StartsWith("Z:")), string.Join(" | ", refused));
+        var all = SteamGames.UnlockAll(new[] { new AchievementState { Id = "A" }, new AchievementState { Id = "B", Achieved = true }, new AchievementState { Id = "P", Protected = true } });
+        check("Achievements: desbloquear tudo deixa de fora os protegidos e os que já estão", all.Count == 1 && all[0].Id == "A" && all[0].On, string.Join(",", all.Select(a => a.Id)));
+    }
+
+    static void Regras(Action<string, bool, string> check)
+    {
+        check("Idle: o CS2 aberto não deixa começar o idle do CS2", SteamGames.StartProblem(730, cs2Running: true, live: 0, alreadyLive: false) != null, "");
+        check("Idle: com o CS2 fechado o CS2 pode fazer idle", SteamGames.StartProblem(730, cs2Running: false, live: 0, alreadyLive: false) == null, "");
+        check("Idle: outros jogos com o CS2 aberto podem", SteamGames.StartProblem(440, cs2Running: true, live: 0, alreadyLive: false) == null, "");
+        check("Idle: no máximo 32 jogos ao mesmo tempo", SteamGames.StartProblem(440, false, 32, false) != null && SteamGames.StartProblem(440, false, 31, false) == null, "");
+        check("Idle: um jogo que já corre não conta para o limite", SteamGames.StartProblem(440, false, 32, alreadyLive: true) == null, "");
+        check("Idle: o jogo 0 não é jogo", SteamGames.StartProblem(0, false, 0, false) != null, "");
+        var now = new DateTime(2026, 12, 4, 12, 0, 0, DateTimeKind.Utc);
+        uint Ago(double days) => (uint)new DateTimeOffset(now.AddDays(-days)).ToUnixTimeSeconds();
+        check("Idle: comprado há 3 dias está na janela de reembolso; há 20 não; sem data não avisa",
+            SteamGames.InRefundWindow(Ago(3), now) && !SteamGames.InRefundWindow(Ago(20), now) && !SteamGames.InRefundWindow(0, now), "");
+        check("Achievements: os do CS2 nunca mudam", SteamGames.AchievementsBlocked(730) && !SteamGames.AchievementsBlocked(440), "");
+        var live = new List<(uint, string)> { (730, "S1"), (440, "S1"), (570, "S1") };
+        var fechada = SteamGames.ToStop(live, cs2Running: false, activeSteamId: null, steamRunning: false);
+        check("Idle: a Steam fechada para todos os jogos", fechada.Count == 3 && fechada.All(s => s.Why.Contains("closed")), "");
+        var outra = SteamGames.ToStop(live, cs2Running: false, activeSteamId: "S2", steamRunning: true);
+        check("Idle: a Steam noutra conta para todos os jogos da conta antiga", outra.Count == 3 && outra.All(s => s.Why.Contains("another account")), "");
+        var cs2 = SteamGames.ToStop(live, cs2Running: true, activeSteamId: "S1", steamRunning: true);
+        check("Idle: o CS2 aberto para só o idle do CS2", cs2.Count == 1 && cs2[0].AppId == 730, string.Join(",", cs2.Select(c => c.AppId)));
+        check("Idle: tudo normal não para nada", SteamGames.ToStop(live, false, "S1", true).Count == 0 && SteamGames.ToStop(live, false, null, true).Count == 0, "");
+    }
+
+    static void Historico(Action<string, bool, string> check)
+    {
+        var before = new List<AchievementState> { new() { Id = "A" }, new() { Id = "B", Achieved = true }, new() { Id = "C" } };
+        var after = new List<AchievementState> { new() { Id = "A", Achieved = true }, new() { Id = "B" }, new() { Id = "C" } };
+        var h = new AchievementHistory();
+        var e = h.Add(480, "S1", "Spacewar", "set", before, after, DateTime.UtcNow);
+        check("Histórico: guarda só o que mudou mesmo, com o estado depois", e != null && e.Changes.Count == 2 && e.Changes.Any(c => c.Id == "A" && c.On) && e.Changes.Any(c => c.Id == "B" && !c.On), "");
+        check("Histórico: sem mudanças não há entrada", h.Add(480, "S1", null, "set", before, before, DateTime.UtcNow) == null && h.Entries.Count == 1, "");
+        var inv = AchievementHistory.Inverse(e!);
+        check("Histórico: desfazer é o contrário de cada mudança", inv.Count == 2 && inv.Any(c => c.Id == "A" && !c.On) && inv.Any(c => c.Id == "B" && c.On), "");
+        h.MarkUndone(e!);
+        check("Histórico: uma entrada desfeita não se desfaz duas vezes", AchievementHistory.Inverse(e!).Count == 0, "");
+        for (var i = 0; i < AchievementHistory.Max + 20; i++) h.Add(1, "S", null, "set", before, after, DateTime.UtcNow);
+        check("Histórico: no máximo 500 entradas, as mais novas primeiro", h.Entries.Count == AchievementHistory.Max && h.Entries[0].AppId == 1, h.Entries.Count.ToString());
+        var dir = Path.Combine(Path.GetTempPath(), "pickroute-historico-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var file = Path.Combine(dir, AchievementHistory.FileName);
+        var h2 = new AchievementHistory();
+        var e2 = h2.Add(480, "S1", "Spacewar", "unlock-all", before, after, DateTime.UtcNow);
+        h2.Save(file);
+        var lido = AchievementHistory.Load(file);
+        check("Histórico: guarda-se e lê-se do ficheiro igual", lido.Entries.Count == 1 && lido.Entries[0].Id == e2!.Id && lido.Entries[0].Changes.Count == 2 && lido.Entries[0].Game == "Spacewar"
+            && lido.For(480).Count == 1 && lido.For(1).Count == 0, File.ReadAllText(file).Length.ToString());
+        check("Histórico: sem ficheiro começa vazio", AchievementHistory.Load(Path.Combine(dir, "nao-existe.json")).Entries.Count == 0, "");
+    }
+
+    static void Jogos(Action<string, bool, string> check)
+    {
+        var api = "{\"response\":{\"game_count\":3,\"games\":[{\"appid\":440,\"name\":\"Team Fortress 2\",\"playtime_forever\":125,\"rtime_last_played\":1700000000},"
+            + "{\"appid\":480,\"name\":\"Spacewar\u2067\",\"playtime_forever\":0},{\"appid\":0,\"name\":\"x\"},{\"name\":\"sem id\"},{\"appid\":228980,\"name\":\"Steamworks Common Redistributables\"}]}}";
+        var g = OwnedGames.ParseApi(api);
+        check("Jogos: a resposta da Web API lê-se (nome, minutos, último jogo), sem ids maus", g != null && g.Count == 3 && g[0] is { AppId: 440, Name: "Team Fortress 2", Minutes: 125, LastPlayed: 1700000000 },
+            string.Join(",", g?.Select(x => x.AppId) ?? []));
+        check("Jogos: caracteres invisíveis saem do nome", g?[1].Name == "Spacewar", g?[1].Name ?? "");
+        check("Jogos: perfil privado (response vazio) é lista vazia; lixo é nulo", OwnedGames.ParseApi("{\"response\":{}}")?.Count == 0 && OwnedGames.ParseApi("<html>") == null && OwnedGames.ParseApi("{}") == null, "");
+        var url = OwnedGames.ApiUrl(" AB&CD ", "76561197960265729");
+        check("Jogos: o endereço da API leva a chave escapada e o SteamID", url.Contains("key=AB%26CD&steamid=76561197960265729") && url.StartsWith("https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/"), url);
+        var acf = "\"AppState\"\n{\n\t\"appid\"\t\t\"570\"\n\t\"name\"\t\t\"Dota 2\"\n}\n";
+        check("Jogos: um appmanifest dá o jogo instalado", OwnedGames.ParseManifest(acf) is { AppId: 570, Name: "Dota 2", Installed: true }, "");
+        check("Jogos: um appmanifest estragado não dá nada", OwnedGames.ParseManifest("lixo") == null && OwnedGames.ParseManifest("\"AppState\"{\"appid\"\"0\"}") == null && OwnedGames.ParseManifest(null!) == null, "");
+        var lc = "\"UserLocalConfigStore\"\n{\n\"Software\"\n{\n\"Valve\"\n{\n\"Steam\"\n{\n\"apps\"\n{\n\"730\"\n{\n\"LastPlayed\"\t\"1700000500\"\n\"Playtime\"\t\"9000\"\n}\n\"440\"\n{\n\"Playtime\"\t\"30\"\n}\n\"abc\"\n{\n}\n}\n}\n}\n}\n}\n";
+        var local = OwnedGames.ParseLocalConfig(lc);
+        check("Jogos: o localconfig.vdf dá os jogos corridos neste PC com minutos", local.Count == 2 && local.Any(x => x is { AppId: 730, Minutes: 9000, LastPlayed: 1700000500 }), string.Join(",", local.Select(x => x.AppId)));
+        var libs = OwnedGames.Libraries(@"C:\Steam", "\"libraryfolders\"\n{\n\"0\"\n{\n\"path\"\t\"C:\\\\Steam\"\n}\n\"1\"\n{\n\"path\"\t\"D:\\\\Jogos\"\n}\n}\n");
+        check("Jogos: as bibliotecas da Steam, a da Steam primeiro e sem repetir", libs.SequenceEqual(new[] { @"C:\Steam", @"D:\Jogos" }), string.Join(" | ", libs));
+        var merged = OwnedGames.Merge(g!, new[] { OwnedGames.ParseManifest(acf)! }, local);
+        check("Jogos: juntar dá um por jogo, o nome da API, os minutos maiores, instalado se algum diz",
+            merged.Count == 4 && merged.First(x => x.AppId == 440) is { Name: "Team Fortress 2", Minutes: 125 } && merged.First(x => x.AppId == 570).Installed
+            && merged.First(x => x.AppId == 730).Name == null && merged.Last().AppId == 730, string.Join(",", merged.Select(x => x.AppId)));
+        check("Jogos: as ferramentas da Steam ficam de fora", !merged.Any(x => x.AppId == 228980), "");
+        check("Jogos: sem nome mostra App e o número", OwnedGames.Shown(new OwnedGame { AppId = 12345 }) == "App 12345", "");
+        check("Jogos: sem chave ou com um SteamID mau não pergunta à API", OwnedGames.FromApi("", "76561197960265729", new System.Net.Http.HttpClient()).Result == null
+            && OwnedGames.FromApi("k", "123", new System.Net.Http.HttpClient()).Result == null, "");
+    }
+
+    static void Lancador(Action<string, bool, string> check)
+    {
+        var casos = new[] { "simples", "com espaço", "aspas\"dentro", @"C:\Program Files\x\", @"fim\\", "", "a\\\"b" };
+        var cmd = HelperLauncher.CommandLine(@"C:\Program Files\App\app.exe", casos);
+        var argv = Argv(cmd);
+        check("Lançador: a linha de comando volta igual pelo CommandLineToArgvW", argv.Skip(1).SequenceEqual(casos) && argv[0] == @"C:\Program Files\App\app.exe", string.Join(" | ", argv));
+        var atual = new System.Collections.Hashtable
+        {
+            ["PATH"] = @"C:\Windows", ["DOTNET_STARTUP_HOOKS"] = "x.dll", ["CORECLR_PROFILER"] = "{1}", ["COR_ENABLE_PROFILING"] = "1", ["COMPlus_X"] = "1",
+            ["SteamAppId"] = "999", ["DOTNET_BUNDLE_EXTRACT_BASE_DIR"] = @"C:\ProgramData\x",
+        };
+        var env = HelperLauncher.EnvFor(atual, new Dictionary<string, string> { ["__COMPAT_LAYER"] = "RunAsInvoker" });
+        check("Lançador: o helper não herda variáveis que metem código no .NET nem o SteamAppId da app",
+            env.ContainsKey("PATH") && !env.Keys.Any(k => k.StartsWith("COR", StringComparison.OrdinalIgnoreCase) || k.StartsWith("COMPlus", StringComparison.OrdinalIgnoreCase) || k == "DOTNET_STARTUP_HOOKS")
+            && !env.ContainsKey("SteamAppId") && env["__COMPAT_LAYER"] == "RunAsInvoker" && env.ContainsKey("DOTNET_BUNDLE_EXTRACT_BASE_DIR"), string.Join(",", env.Keys));
+        var block = HelperLauncher.Block(new Dictionary<string, string> { ["b"] = "2", ["A"] = "1", ["mau=nome"] = "x", ["c"] = "tem\0nul" });
+        check("Lançador: o bloco de ambiente vai ordenado, acaba em dois NUL e deixa de fora nomes e valores maus", block == "A=1\0b=2\0\0", block.Replace("\0", "\\0"));
+        var src = Src("Core", "Steam", "Local", "HelperLauncher.cs");
+        check("Lançador: como admin usa o token do Explorer e recusa um token elevado (nunca corre o helper como admin)",
+            src.Contains("CreateProcessWithTokenW(token") && src.Contains("GetShellWindow()") && src.Contains("if (Elevated(t)) throw"), "");
+        check("Lançador: cada helper nasce suspenso, entra no Job e só depois corre; sem Job não corre",
+            src.Contains("CreateSuspended") && src.IndexOf("AssignProcessToJobObject(job, proc)") < src.IndexOf("ResumeThread(thread)") && src.Contains("KillOnJobClose"), "");
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern IntPtr CommandLineToArgvW(string cmd, out int n);
+    [DllImport("kernel32.dll")]
+    static extern IntPtr LocalFree(IntPtr p);
+
+    static List<string> Argv(string cmd)
+    {
+        var p = CommandLineToArgvW(cmd, out var n);
+        try { return Enumerable.Range(0, n).Select(i => Marshal.PtrToStringUni(Marshal.ReadIntPtr(p, i * IntPtr.Size))!).ToList(); }
+        finally { LocalFree(p); }
+    }
+
+    static void Assinatura(Action<string, bool, string> check, Action<string, bool, string> env)
+    {
+        bool S(string dn, string org) => Adb.IsSubject(new X500DistinguishedName(dn), org, "US");
+        check("Steam: o assinante tem de ser Valve Corp. dos EUA, campo a campo",
+            S("CN=Valve Corp., O=Valve Corp., L=Bellevue, S=Washington, C=US", "Valve Corp.") && !S("CN=x, O=Valve Corp. Fake, C=US", "Valve Corp.")
+            && !S("CN=x, OU=\"O=Valve Corp.\", O=Outra, C=US", "Valve Corp.") && !S("O=Valve Corp., C=RU", "Valve Corp."), "");
+        check("Steam: a verificação da Google continua igual", Adb.IsGoogleSubject(new X500DistinguishedName("CN=Google LLC, O=Google LLC, C=US")) && !Adb.IsGoogleSubject(new X500DistinguishedName("O=Valve Corp., C=US")), "");
+        var dll = SteamClientNative.DllPath(Steam.InstallDir());
+        env("Steam: o steamclient64.dll deste PC está assinado pela Valve", dll != null && File.Exists(dll) && Adb.IsValveSigned(dll), dll ?? "sem Steam");
+        var tmp = Path.Combine(Path.GetTempPath(), "pickroute-falso-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tmp);
+        File.WriteAllBytes(Path.Combine(tmp, SteamClientNative.DllName), new byte[] { 0x4D, 0x5A, 0, 0 });
+        var why = SteamClientNative.Load(tmp);
+        check("Steam: um steamclient64.dll que não é da Valve não é carregado", why != null && why.Contains("signed"), why ?? "carregou");
+        check("Steam: sem Steam instalada diz porquê", SteamClientNative.Load(Path.Combine(tmp, "nada")) is string w && w.Contains("isn't installed"), "");
+    }
+
+    static void Codigo(Action<string, bool, string> check)
+    {
+        var program = Src("Program.cs");
+        var at = program.IndexOf("SteamHelper.IsHelper(args)", StringComparison.Ordinal);
+        check("Idle: o helper despacha logo a seguir a fechar a pesquisa de DLLs, antes do WPF e das pastas",
+            at > program.IndexOf("LockDllSearch();", StringComparison.Ordinal) && at < program.IndexOf("Loc.Hook();", StringComparison.Ordinal) && at < program.IndexOf("FolderProblem(", StringComparison.Ordinal), "");
+        var helper = Src("Core", "Steam", "Local", "SteamHelper.cs") + Src("Core", "Steam", "Local", "SteamClientNative.cs");
+        check("Idle: o helper não escreve ficheiros nem o Log", !helper.Contains("File.Write") && !helper.Contains("Log.") && !helper.Contains("Store.Save"), "");
+        check("Idle: o código do SAM leva o aviso zlib e diz que foi alterado",
+            new[] { "SteamClientNative.cs", "StatsSchema.cs" }.All(f => Src("Core", "Steam", "Local", f) is var s && s.Contains("Copyright (c) 2024 Rick") && s.Contains("This notice may not be removed") && s.Contains("ALTERED SOURCE VERSION")), "");
+        var notices = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "THIRD-PARTY-NOTICES"));
+        check("Idle: o SAM está nos avisos de terceiros com a licença zlib", notices.Contains("Steam Achievement Manager") && notices.Contains("zlib"), "");
+        var sa = Src("Core", "Steam", "SteamAccounts.cs");
+        check("Idle: fechar a Steam pela app para os jogos primeiro", sa.IndexOf("await StopBeforeClose();", StringComparison.Ordinal) is var i && i > 0 && i < sa.IndexOf("if (SteamClosedNow()) { await WhileClosed", StringComparison.Ordinal), "");
+        var win = Src("Views", "MainWindow.Window.cs");
+        check("Idle: fechar a app para os jogos", win.Contains("StopSteamGames();"), "");
+        check("Idle: desligado por defeito (sem página ainda)", !new SRT.Settings().SteamGamesPreview && Src("Views", "MainWindow.SteamGames.cs").Contains("_s?.SteamGamesPreview != true"), "");
+        check("Idle: nada no helper nem no gestor volta a tentar sozinho", !Src("Core", "Steam", "Local", "SteamGames.cs").Contains("retry", StringComparison.OrdinalIgnoreCase)
+            && !Src("Core", "Steam", "Local", "HelperConnection.cs").Contains("retry", StringComparison.OrdinalIgnoreCase), "");
+    }
+
+    // ------------------------------------------------------------ Processos a sério (o runner como helper, sem Steam)
+
+    /// <summary>Conta os arranques, para provar que nada tenta outra vez.</summary>
+    sealed class Contador(IHelperStarter inner) : IHelperStarter
+    {
+        public int Starts;
+        public readonly List<int> Pids = new();
+        public HelperProcess Start(IReadOnlyList<string> args) { Starts++; var p = inner.Start(args); lock (Pids) Pids.Add(p.Pid); return p; }
+    }
+
+    static bool Vivo(int pid)
+    {
+        try { using var p = Process.GetProcessById(pid); return !p.HasExited; } catch { return false; }
+    }
+
+    static async Task<bool> Ate(Func<bool> cond, int ms)
+    {
+        var until = DateTime.UtcNow.AddMilliseconds(ms);
+        while (DateTime.UtcNow < until) { if (cond()) return true; await Task.Delay(100); }
+        return cond();
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool IsProcessInJob(SafeProcessHandle process, IntPtr job, out bool result);
+
+    static bool NoJob(int pid)
+    {
+        try { using var p = Process.GetProcessById(pid); return IsProcessInJob(p.SafeHandle, IntPtr.Zero, out var r) && r; } catch { return false; }
+    }
+
+    /// <summary>
+    /// O exe Release da app (manifesto requireAdministrator), se já foi compilado (salta no CI): arrancado sem admin por
+    /// CreateProcess falha com 740 (pede elevação); pelo lançador, com o __COMPAT_LAYER, arranca sem admin e responde como helper.
+    /// </summary>
+    /// <summary>O exe da build Release (dotnet build -c Release), na pasta do TargetFramework do csproj.</summary>
+    public static string ReleaseExe()
+    {
+        var tfm = System.Text.RegularExpressions.Regex.Match(Src("ServerRouteTool.csproj"), "<TargetFramework>([^<]+)</TargetFramework>").Groups[1].Value;
+        return Path.Combine(SecurityTests.Repo(), "src", "bin", "Release", tfm, "win-x64", AppIds.ExeName);
+    }
+
+    static async Task ExeDaApp(Action<string, bool, string> env)
+    {
+        var exe = ReleaseExe();
+        if (!File.Exists(exe)) { env("Processos: o exe Release da app arranca como helper sem admin", false, "sem a build Release"); return; }
+        var semCompat = 0;
+        try
+        {
+            var psi = new ProcessStartInfo(exe) { UseShellExecute = false };
+            foreach (var a in SteamHelper.Args(440, SteamHelper.NewPipeName(), "ok")) psi.ArgumentList.Add(a);
+            psi.Environment.Remove("__COMPAT_LAYER");
+            using var p = Process.Start(psi);
+            p?.Kill();
+        }
+        catch (System.ComponentModel.Win32Exception ex) { semCompat = ex.NativeErrorCode; }
+        using var launcher = new HelperLauncher(exe, () => false);
+        string? why = null;
+        var ok = false;
+        try
+        {
+            using var c = await HelperConnection.Open(launcher, 440, "ok");
+            ok = (await c.Ask(HelperProtocol.OpHello)).Ok;
+            await c.Stop("teste");
+        }
+        catch (Exception ex) { why = ex.Message; }
+        env("Processos: o exe da app pede admin (740) e o lançador arranca-o sem admin como helper", semCompat == 740 && ok, $"sem compat: {semCompat}; {why}");
+    }
+
+    static async Task Processos(Action<string, bool, string> check, Action<string, bool, string> env)
+    {
+        var exe = Environment.ProcessPath!;
+        // 1. Vários jogos ao mesmo tempo, achievements, histórico e desfazer, parar tudo
+        using (var launcher = new HelperLauncher(exe, () => false))
+        {
+            var starter = new Contador(launcher);
+            using var games = new SteamGames(starter, fake: "ok");
+            var r = await Task.WhenAll(new uint[] { 440, 480, 730 }.Select(id => games.StartIdle(id, cs2Running: false)));
+            check("Processos: três jogos começam ao mesmo tempo, um helper cada", r.All(x => x.Result == StartResult.Started) && starter.Starts == 3 && starter.Pids.All(Vivo),
+                string.Join(" | ", r.Select(x => $"{x.Result} {x.Why}")));
+            check("Processos: cada helper está dentro de um Job", starter.Pids.All(NoJob), "");
+            check("Processos: começar outra vez um jogo que já corre não abre outro helper", (await games.StartIdle(440, false)).Result == StartResult.AlreadyRunning && starter.Starts == 3, "");
+            check("Processos: os jogos que correm ficam com a conta do helper", games.Sessions.All(s => s.SteamId == FakeGame.FakeSteamId) && games.Idling.Count == 3, "");
+
+            var list = await games.Achievements(480, false);
+            check("Processos: a lista de achievements chega pelo pipe", list.Count == 5 && list.Count(a => a.Achieved) == 1 && list.Single(a => a.Id == "ACH_5").Protected, list.Count.ToString());
+            var hist = new AchievementHistory();
+            var (items, failed, entry) = await games.SetAchievements(480, false, new[] { new AchievementChange { Id = "ACH_2", On = true }, new AchievementChange { Id = "ACH_5", On = true } }, hist, "Spacewar");
+            check("Processos: desbloquear muda o que pode e diz o que recusou (protegido)", items.Single(a => a.Id == "ACH_2").Achieved && !items.Single(a => a.Id == "ACH_5").Achieved && failed.Any(f => f.StartsWith("ACH_5")),
+                string.Join(" | ", failed));
+            check("Processos: o histórico guarda só o que mudou", entry != null && entry.Changes.Count == 1 && entry.Changes[0].Id == "ACH_2" && hist.Entries.Count == 1, "");
+            var (desfeito, _) = await games.Undo(entry!, false, hist);
+            check("Processos: desfazer volta ao estado de antes e marca a entrada", !desfeito.Single(a => a.Id == "ACH_2").Achieved && entry!.Undone && hist.Entries.Count == 2 && hist.Entries[0].Action == "undo", "");
+            var undoAgain = false;
+            try { await games.Undo(entry!, false, hist); } catch (InvalidOperationException) { undoAgain = true; }
+            check("Processos: desfazer duas vezes é recusado", undoAgain, "");
+            var tudo = SteamGames.UnlockAll(desfeito);
+            var (depoisTudo, _, eTudo) = await games.SetAchievements(480, false, tudo, hist, "Spacewar", "unlock-all");
+            check("Processos: desbloquear tudo desbloqueia tudo menos o protegido", depoisTudo.Count(a => a.Achieved) == 4 && !depoisTudo.Single(a => a.Id == "ACH_5").Achieved && eTudo?.Changes.Count == 3, "");
+
+            var cs2Bloqueado = false;
+            var antes = starter.Starts;
+            try { await games.SetAchievements(730, false, new[] { new AchievementChange { Id = "X", On = true } }, hist); } catch (InvalidOperationException) { cs2Bloqueado = true; }
+            check("Processos: mudar achievements do CS2 é recusado sem tocar na Steam", cs2Bloqueado && starter.Starts == antes, "");
+
+            await games.Tick(cs2Running: true, activeSteamId: FakeGame.FakeSteamId, steamRunning: true);
+            check("Processos: o CS2 a abrir para o idle do CS2 e deixa os outros", games.Get(730)!.State == GameRunState.Stopped && games.Get(730)!.Why!.Contains("CS2 opened")
+                && games.Get(440)!.State == GameRunState.Running, games.Get(730)?.Why ?? "");
+            check("Processos: com o CS2 aberto o idle do CS2 não começa", (await games.StartIdle(730, cs2Running: true)).Result == StartResult.Refused && starter.Starts == antes, "");
+
+            await games.Tick(cs2Running: false, activeSteamId: "76561197960265730", steamRunning: true);
+            check("Processos: a Steam noutra conta para todos os jogos", games.Sessions.All(s => s.State == GameRunState.Stopped) && games.Get(440)!.Why!.Contains("another account"), games.Get(440)?.Why ?? "");
+            check("Processos: parados, os helpers saem em 5 s", await Ate(() => !starter.Pids.Any(Vivo), 5000), string.Join(",", starter.Pids.Where(Vivo)));
+        }
+
+        // 2. O helper que acaba sozinho (a Steam fechou) diz porquê e ninguém tenta outra vez
+        using (var launcher = new HelperLauncher(exe, () => false))
+        {
+            var starter = new Contador(launcher);
+            using var games = new SteamGames(starter, fake: "end");
+            var r = await games.StartIdle(440, false);
+            var parou = await Ate(() => games.Get(440)?.State == GameRunState.Stopped, 9000);
+            check("Processos: o helper que perde a Steam acaba e diz porquê", r.Result == StartResult.Started && parou && games.Get(440)!.Why == "Steam was closed.", games.Get(440)?.Why ?? "");
+            await Task.Delay(2500);
+            check("Processos: depois de acabar não volta a arrancar sozinho", starter.Starts == 1 && games.Get(440)!.State == GameRunState.Stopped && !starter.Pids.Any(Vivo), $"{starter.Starts} arranques");
+        }
+
+        // 3. Sem Steam: falha uma vez com a razão
+        using (var launcher = new HelperLauncher(exe, () => false))
+        {
+            var starter = new Contador(launcher);
+            using var games = new SteamGames(starter, fake: "nosteam");
+            var r = await games.StartIdle(440, false);
+            check("Processos: sem a Steam falha uma vez, com a razão", r.Result == StartResult.Failed && r.Why == "Steam isn't running." && starter.Starts == 1 && games.Get(440)!.State == GameRunState.Failed, $"{r.Result} {r.Why}");
+            check("Processos: o helper que falhou saiu", await Ate(() => !starter.Pids.Any(Vivo), 5000), "");
+        }
+
+        // 4. Comprado há 2 dias: pergunta antes; com o sim, corre. Jogo que a conta não tem: falha.
+        using (var launcher = new HelperLauncher(exe, () => false))
+        {
+            using var games = new SteamGames(launcher, fake: "new");
+            var r = await games.StartIdle(440, false);
+            check("Processos: um jogo na janela de reembolso pede o sim antes do idle", r.Result == StartResult.NeedsRefundOk && games.Get(440)!.State == GameRunState.Stopped, $"{r.Result} {r.Why}");
+            var ok = await games.StartIdle(440, false, refundOk: true);
+            check("Processos: com o sim o idle começa", ok.Result == StartResult.Started, $"{ok.Result} {ok.Why}");
+            await games.StopAll("fim");
+        }
+        using (var launcher = new HelperLauncher(exe, () => false))
+        {
+            using var games = new SteamGames(launcher, fake: "notowned");
+            var r = await games.StartIdle(440, false);
+            check("Processos: um jogo que a conta não tem não faz idle", r.Result == StartResult.Failed && r.Why!.Contains("doesn't own"), $"{r.Result} {r.Why}");
+        }
+
+        // 5. A app a fechar ou a rebentar: fechar o Job acaba com todos os helpers
+        {
+            var launcher = new HelperLauncher(exe, () => false);
+            var starter = new Contador(launcher);
+            var games = new SteamGames(starter, fake: "ok");
+            await Task.WhenAll(games.StartIdle(440, false), games.StartIdle(570, false));
+            var vivos = starter.Pids.All(Vivo);
+            launcher.Dispose();   // o handle do Job fecha, como quando o processo da app morre
+            check("Processos: fechar o Job (a app a morrer) acaba com todos os helpers", vivos && await Ate(() => !starter.Pids.Any(Vivo), 5000), string.Join(",", starter.Pids.Where(Vivo)));
+            games.Dispose();
+        }
+        {
+            using var launcher = new HelperLauncher(exe, () => false);
+            var starter = new Contador(launcher);
+            using var games = new SteamGames(starter, fake: "ok");
+            await games.StartIdle(440, false);
+            launcher.KillAll();
+            check("Processos: KillAll acaba com os helpers e o jogo fica parado com a razão",
+                await Ate(() => !starter.Pids.Any(Vivo), 5000) && await Ate(() => games.Get(440)?.State == GameRunState.Stopped, 5000), games.Get(440)?.Why ?? "");
+        }
+
+        // 6. O helper sem ninguém a ligar sai sozinho; o pipe a fechar faz o helper sair
+        using (var launcher = new HelperLauncher(exe, () => false))
+        {
+            using var p = launcher.Start(SteamHelper.Args(440, SteamHelper.NewPipeName(), "ok"));
+            check("Processos: um helper a quem a app nunca liga sai sozinho", p.WaitExit(8000) && p.ExitCode == SteamHelper.ExitNoApp, p.ExitCode?.ToString() ?? "ainda vivo");
+            var c = await HelperConnection.Open(launcher, 440, "ok");
+            var pid = c.Pid;
+            var hello = await c.Ask(HelperProtocol.OpHello);
+            c.Dispose();
+            check("Processos: fechar o pipe faz o helper sair", hello.Ok && await Ate(() => !Vivo(pid), 5000), "");
+            var c2 = await HelperConnection.Open(launcher, 440, "ok");
+            var pid2 = c2.Pid;
+            await c2.Stop("teste");
+            check("Processos: quit faz o helper sair com 0", await Ate(() => !Vivo(pid2), 5000), "");
+            c2.Dispose();
+        }
+
+        // 6b. O exe da app pede admin no manifesto: sem admin só arranca com o __COMPAT_LAYER=RunAsInvoker que o lançador põe
+        await ExeDaApp(env);
+
+        // 7. Um pipe com o mesmo nome feito por outro processo não é usado
+        using (var launcher = new HelperLauncher(exe, () => false))
+        {
+            var impostor = new Impostor(launcher);
+            var recusado = false;
+            string why = "";
+            try { using var c = await HelperConnection.Open(impostor, 440, "ok"); }
+            catch (Exception ex) { recusado = ex.Message.Contains("Another program"); why = ex.Message; }
+            check("Processos: um pipe de outro processo com o nome do helper é recusado", recusado, why);
+            impostor.Server?.Dispose();
+            check("Processos: o processo que não respondeu foi parado", impostor.Pid is int ip && await Ate(() => !Vivo(ip), 5000), "");
+        }
+
+        // 8. Um helper lento demais é parado
+        using (var launcher = new HelperLauncher(exe, () => false))
+        {
+            var c = await HelperConnection.Open(launcher, 440, "slow");
+            var parado = false;
+            try { await c.Ask(HelperProtocol.OpHello, wait: TimeSpan.FromMilliseconds(300)); } catch (TimeoutException) { parado = true; }
+            check("Processos: um helper que não responde a tempo é parado", parado && await Ate(() => !Vivo(c.Pid), 5000) && c.EndedWhy!.Contains("didn't answer"), c.EndedWhy ?? "");
+            c.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// "--steam-local ...": o motor com a Steam a sério deste PC, sem janela (o guião manual). Corre sem admin, como os testes.
+    /// games | idle &lt;jogo&gt;[,&lt;jogo&gt;...] [segundos] | ach &lt;jogo&gt; | set &lt;jogo&gt; &lt;id&gt; on|off | undo. O histórico fica na pasta temporária.
+    /// </summary>
+    public static async Task<int> Cli(string[] args)
+    {
+        var steamDir = Steam.InstallDir();
+        var me = Steam.InUseSteamId();
+        Console.WriteLine($"Steam: {steamDir ?? "não instalada"} · a correr: {Steam.IsRunning} · conta: {me ?? "nenhuma"} · CS2 aberto: {Steam.Cs2Running}");
+        using var launcher = new HelperLauncher(Environment.ProcessPath!);
+        using var games = new SteamGames(launcher);
+        games.Changed += g => Console.WriteLine($"  [{DateTime.Now:HH:mm:ss}] {g.AppId}: {g.State}{(g.Why != null ? " · " + g.Why : "")}");
+        var histFile = Path.Combine(Path.GetTempPath(), "pickroute-steam-local-" + AchievementHistory.FileName);
+        var hist = AchievementHistory.Load(histFile);
+        uint App(string s) => uint.Parse(s);
+        try
+        {
+            switch (args.Skip(1).FirstOrDefault())
+            {
+                case "games":
+                    foreach (var g in OwnedGames.FromLocal(steamDir!, me!)) Console.WriteLine($"  {g.AppId,8}  {OwnedGames.Shown(g)}  {(g.Minutes is int m ? m + " min" : "")}  {(g.Installed ? "instalado" : "")}");
+                    return 0;
+                case "idle":
+                    var ids = args[2].Split(',').Select(App).ToList();
+                    var secs = args.Length > 3 ? int.Parse(args[3]) : 60;
+                    foreach (var r in await Task.WhenAll(ids.Select(id => games.StartIdle(id, Steam.Cs2Running))))
+                        Console.WriteLine($"  início: {r.Result} {r.Why}");
+                    for (var t = 0; t < secs; t += 5)
+                    {
+                        await Task.Delay(5000);
+                        await games.Tick(Steam.Cs2Running, Steam.ActiveSteamId(), Steam.IsRunning);
+                        Console.WriteLine($"  {t + 5}s: a correr {string.Join(",", games.Idling)}");
+                        if (games.Idling.Count == 0) break;
+                    }
+                    await games.StopAll("Fim do guião.");
+                    return 0;
+                case "ach":
+                    foreach (var a in await games.Achievements(App(args[2]), Steam.Cs2Running))
+                        Console.WriteLine($"  {(a.Achieved ? "[x]" : "[ ]")} {a.Id} · {a.Name}{(a.Protected ? " · protegido" : "")}{(a.Hidden ? " · escondido" : "")}");
+                    return 0;
+                case "set":
+                    var (items, failed, e) = await games.SetAchievements(App(args[2]), Steam.Cs2Running, new[] { new AchievementChange { Id = args[3], On = args[4] == "on" } }, hist);
+                    hist.Save(histFile);
+                    Console.WriteLine($"  mudou: {e?.Changes.Count ?? 0} · recusados: {string.Join(" | ", failed)} · agora: {items.FirstOrDefault(a => a.Id == args[3])?.Achieved}");
+                    return 0;
+                case "undo":
+                    var last = hist.Entries.FirstOrDefault(x => !x.Undone && x.Action != "undo");
+                    if (last == null) { Console.WriteLine("  nada para desfazer"); return 1; }
+                    var (after, f2) = await games.Undo(last, Steam.Cs2Running, hist);
+                    hist.Save(histFile);
+                    Console.WriteLine($"  desfeito: {last.AppId} {string.Join(",", last.Changes.Select(c => c.Id))} · recusados: {string.Join(" | ", f2)}");
+                    return 0;
+                default:
+                    Console.WriteLine("games | idle <jogo>[,<jogo>] [segundos] | ach <jogo> | set <jogo> <id> on|off | undo");
+                    return 2;
+            }
+        }
+        catch (Exception ex) { Console.WriteLine("  erro: " + ex.Message); return 1; }
+    }
+
+    /// <summary>
+    /// Faz o pipe com o nome que a app vai procurar, neste processo, e devolve um helper verdadeiro de outro jogo que não liga a ele:
+    /// a app tem de ver que o pipe não é do processo que arrancou.
+    /// </summary>
+    sealed class Impostor(IHelperStarter inner) : IHelperStarter
+    {
+        public NamedPipeServerStream? Server;
+        public int? Pid;
+        public HelperProcess Start(IReadOnlyList<string> args)
+        {
+            Server = new NamedPipeServerStream(args[2], PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+            _ = Server.WaitForConnectionAsync();
+            var p = inner.Start(SteamHelper.Args(999, SteamHelper.NewPipeName(), "ok"));
+            Pid = p.Pid;
+            return p;
+        }
+    }
+}

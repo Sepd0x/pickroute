@@ -331,8 +331,22 @@ public static partial class Steam
     /// <paramref name="whileClosed"/> runs once Steam is closed and before it opens again: files Steam rewrites when it exits (CS2's
     /// launch options) can only be changed then. The caller passes it; null = nothing.
     /// </summary>
+    /// <summary>
+    /// Runs before the app closes Steam (account switch, restart, adding an account): the Steam helpers stop first, so no game is
+    /// left "in game" on the old account. Up to 5 s; a failure is logged and the close goes on.
+    /// </summary>
+    public static Func<Task> BeforeClose { get; set; }
+
+    static async Task StopBeforeClose()
+    {
+        if (BeforeClose is not { } stop) return;
+        try { await Task.WhenAny(stop(), Task.Delay(TimeSpan.FromSeconds(5))); }
+        catch (Exception ex) { Log.Warn("Stopping the Steam games before closing Steam: " + ex.Message); }
+    }
+
     static async Task CloseSteam(Action whileClosed)
     {
+        await StopBeforeClose();
         // Already closed (by you): the files are changed now all the same, before the app opens it again
         if (SteamClosedNow()) { await WhileClosed(whileClosed); return; }
         // "-shutdown" only signals the running Steam, but it is still steam.exe started by this process: through Explorer, like the rest.

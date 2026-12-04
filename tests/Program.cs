@@ -1,6 +1,10 @@
 ﻿using System.IO;
 using SRT.Core;
 
+// "--steam-app <jogo> <pipe> --fake <modo>": o runner faz de helper da Steam nos testes do Idle e Achievements (IdleConquistasTests.cs)
+if (SteamHelper.IsHelper(args)) return SteamHelper.Run(args);
+// "--steam-local games|idle|ach|set|undo": o motor com a Steam a sério deste PC, sem janela (guião manual do Idle e Achievements)
+if (args.Length > 0 && args[0] == "--steam-local") return await IdleConquistasTests.Cli(args);
 // "--admin <ficheiro>": testes que precisam de admin (só regras e rotas de teste), ver AdminTests.cs
 if (args.Length > 1 && args[0] == "--admin") Environment.Exit(await AdminTests.Run(args[1]));
 // "--dll-search <nome>": processo à parte do teste da pesquisa de DLLs (SecurityTests.cs)
@@ -119,6 +123,8 @@ ContasDesempenhoTests.Run(Check);
 PrivacidadeTests.Run(Check);
 // "--contas-configs": só os de Accounts, Configs e Settings > Steam (ContasConfigsTests.cs)
 if (args is ["--contas-configs"]) { ContasConfigsTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--idle-conquistas": só os do Idle e Achievements (IdleConquistasTests.cs)
+if (args is ["--idle-conquistas"]) { await IdleConquistasTests.Run(Check, Env); return fails == 0 ? 0 : 1; }
 ContasConfigsTests.Run(Check);
 // "--miras": só os dos códigos de partilha da mira, da biblioteca e de pôr uma mira em contas (CrosshairsTests.cs)
 if (args is ["--miras"]) { CrosshairsTests.Run(Check); return fails == 0 ? 0 : 1; }
@@ -841,6 +847,8 @@ RegioesAtalhosTests.Run(Check);
 SettingsAtualizacoesTests.Run(Check);
 // Rede: estado da Steam, bufferbloat e o diagnóstico de um botão (RedeExtraTests.cs)
 RedeExtraTests.Run(Check);
+// Idle e Achievements: regras, schema, protocolo, histórico e os helpers a sério sem a Steam (IdleConquistasTests.cs)
+await IdleConquistasTests.Run(Check, Env);
 // A app, os testes e os workflows no .NET 10 LTS, com o exe publicado como era (Dotnet10Tests.cs)
 Dotnet10Tests.Run(Check);
 
