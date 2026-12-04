@@ -23,5 +23,9 @@ static class BarraCorrecoesTests
         check("Barra H1: abrir e fechar uma ficha guarda", MainWindow.TilesToggled(null, NavGroup.Steam, true).SequenceEqual(new[] { "Steam" })
             && MainWindow.TilesToggled(new[] { "Steam", "Network" }, NavGroup.Steam, false).SequenceEqual(new[] { "Network" })
             && MainWindow.TilesToggled(new[] { "Steam" }, NavGroup.Steam, true).SequenceEqual(new[] { "Steam" }), "");
+
+        // H2: o Page settings de Servers volta a ter o Protection, em primeiro, como a página inteira tinha antes
+        check("Barra H2: Page settings de Servers com o Protection em primeiro", MainWindow.PageSettingsGroups["servers"][0] == "Protection"
+            && MainWindow.GroupShown("Protection", MainWindow.PageSettingsGroups["servers"]), "");
     }
 }

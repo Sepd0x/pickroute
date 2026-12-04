@@ -234,7 +234,8 @@ public partial class MainWindow
     public static readonly Dictionary<string, string[]> PageSettingsGroups = new()
     {
         ["net"] = ["Protection", "Mobile data", "Change IP", "Hotkeys and sounds"],
-        ["servers"] = ["Player flags", "Open with CS2", "Steam"],
+        // Protection first, as on the page before (CS2 only through the phone, Use the app with protection off, on and off with CS2)
+        ["servers"] = ["Protection", "Player flags", "Open with CS2", "Steam"],
         ["accounts"] = ["Next account", "Hotkeys and sounds", "Steam", "Privacy"],
         ["configs"] = ["Steam", "Open with CS2"],
         ["profiles"] = ["Steam", "Privacy"],
