@@ -164,6 +164,27 @@ public static class Store
         return true;
     }
 
+    /// <summary>
+    /// 1.1.2 (M4): a file written by hand or by a future version can say "IpHistory": null, or [null] in a list. The window counted on
+    /// every list being there and its start failed. Each list, set or map of <paramref name="value"/> that is null becomes the one a new
+    /// <typeparamref name="T"/> has (only those a new one has), and null items in a list go. The same object, for chaining.
+    /// </summary>
+    public static T FillLists<T>(T value) where T : class, new()
+    {
+        if (value == null) return null;
+        var factory = new T();
+        foreach (var p in typeof(T).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+        {
+            if (!p.CanRead || !p.CanWrite || p.GetIndexParameters().Length > 0 || p.PropertyType == typeof(string)
+                || !typeof(System.Collections.IEnumerable).IsAssignableFrom(p.PropertyType)) continue;
+            var now = p.GetValue(value);
+            if (now == null) { if (p.GetValue(factory) is { } fresh) p.SetValue(value, fresh); continue; }
+            if (now is System.Collections.IList list && !list.IsReadOnly && !list.IsFixedSize)
+                for (var i = list.Count - 1; i >= 0; i--) if (list[i] == null) list.RemoveAt(i);
+        }
+        return value;
+    }
+
     public static T Load<T>(string path, Func<T> fallback)
     {
         if (!System.IO.File.Exists(path))

@@ -362,8 +362,10 @@ public static class CrashReport
         HangWatch.ForgetNote(hangFile);
         // The last session closed normally: a report asked about before and not answered yet is asked again (a stuck window's note
         // from a session that then closed normally says nothing more)
-        if (!lastUnclean) return pending?.Composed == true && Ask(pending) ? pending : null;
-        var fresh = pending?.Composed == true ? null : pending;   // written by the session that just ended (a .NET error)
+        // A .NET error's report written by the session that just ended: its own crash, or a window that couldn't be made at the start
+        // (App.OnStartup closes then, normally, so that session isn't an unclean one)
+        var fresh = pending?.Composed == true ? null : pending;
+        if (!lastUnclean && fresh == null) return pending?.Composed == true && Ask(pending) ? pending : null;
         var now = DateTime.Now;
         var events = fresh == null ? (read ?? ReadEvents)((last?.Start ?? now.AddDays(-2)).AddMinutes(-1)) : new List<WinEvent>();
         var exe = new[] { Path.GetFileName(Environment.ProcessPath ?? "") }.Concat(AppIds.ProcessNames(null).Select(n => n + ".exe"));

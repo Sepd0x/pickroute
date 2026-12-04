@@ -2563,5 +2563,8 @@
  "Send the report? It helps fix what went wrong. Below is everything it contains: your Windows user, accounts, Steam names and IPs are taken out. Nothing is sent unless you press Send.": "¿Enviar el informe? Ayuda a corregir lo que falló. Abajo está todo lo que contiene: se quitaron tu usuario de Windows, las cuentas, los nombres de Steam y las IP. No se envía nada si no pulsas Enviar.",
  "Send": "Enviar",
  "Report sent. Thank you.": "Informe enviado. Gracias.",
- "Couldn't send the report. It stays on this PC: Log > Save bug report includes it.": "No se pudo enviar el informe. Queda en este PC: Log > Guardar informe de error lo incluye."
+ "Couldn't send the report. It stays on this PC: Log > Save bug report includes it.": "No se pudo enviar el informe. Queda en este PC: Log > Guardar informe de error lo incluye.",
+ "Pickroute couldn't open": "Pickroute no pudo abrirse",
+ "Its window couldn't be made: {0}": "No se pudo crear su ventana: {0}",
+ "The details are in crash.txt, in the SRT_Dados folder next to the app. The next start offers to send them.": "Los detalles están en crash.txt, en la carpeta SRT_Dados junto a la app. El próximo inicio ofrece enviarlos."
 }

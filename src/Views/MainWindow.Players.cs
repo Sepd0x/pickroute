@@ -25,7 +25,7 @@ public partial class MainWindow
 
     void LoadFlags()
     {
-        if (!_demo) foreach (var f in Store.Load(Paths.File("flags.json"), () => new List<PlayerFlag>()).Where(f => !string.IsNullOrWhiteSpace(f.Name))) _flags.Add(f);
+        if (!_demo) foreach (var f in Store.Load(Paths.File("flags.json"), () => new List<PlayerFlag>()).Where(f => f != null && !string.IsNullOrWhiteSpace(f.Name))) _flags.Add(f);   // M4: [null] in the file
         FlagList.ItemsSource = _flags;
         UpdateFlagsEmpty();
     }

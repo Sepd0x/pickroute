@@ -2560,5 +2560,8 @@
  "Send the report? It helps fix what went wrong. Below is everything it contains: your Windows user, accounts, Steam names and IPs are taken out. Nothing is sent unless you press Send.": "Rapor gönderilsin mi? Sorunun düzeltilmesine yardımcı olur. İçerdiği her şey aşağıda: Windows kullanıcı adınız, hesaplar, Steam adları ve IP'ler çıkarıldı. Gönder'e basmadıkça hiçbir şey gönderilmez.",
  "Send": "Gönder",
  "Report sent. Thank you.": "Rapor gönderildi. Teşekkürler.",
- "Couldn't send the report. It stays on this PC: Log > Save bug report includes it.": "Rapor gönderilemedi. Bu bilgisayarda kalıyor: Günlük > Hata raporunu kaydet onu da içerir."
+ "Couldn't send the report. It stays on this PC: Log > Save bug report includes it.": "Rapor gönderilemedi. Bu bilgisayarda kalıyor: Günlük > Hata raporunu kaydet onu da içerir.",
+ "Pickroute couldn't open": "Pickroute açılamadı",
+ "Its window couldn't be made: {0}": "Penceresi oluşturulamadı: {0}",
+ "The details are in crash.txt, in the SRT_Dados folder next to the app. The next start offers to send them.": "Ayrıntılar uygulamanın yanındaki SRT_Dados klasöründe, crash.txt dosyasında. Bir sonraki açılışta gönderilmeleri önerilir."
 }

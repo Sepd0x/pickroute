@@ -2560,5 +2560,8 @@
  "Send the report? It helps fix what went wrong. Below is everything it contains: your Windows user, accounts, Steam names and IPs are taken out. Nothing is sent unless you press Send.": "Отправить отчёт? Он поможет исправить ошибку. Ниже всё, что в нём есть: пользователь Windows, аккаунты, имена в Steam и IP-адреса убраны. Ничего не отправляется, пока вы не нажмёте «Отправить».",
  "Send": "Отправить",
  "Report sent. Thank you.": "Отчёт отправлен. Спасибо.",
- "Couldn't send the report. It stays on this PC: Log > Save bug report includes it.": "Не удалось отправить отчёт. Он остаётся на этом ПК: его включает Журнал > Сохранить отчёт об ошибке."
+ "Couldn't send the report. It stays on this PC: Log > Save bug report includes it.": "Не удалось отправить отчёт. Он остаётся на этом ПК: его включает Журнал > Сохранить отчёт об ошибке.",
+ "Pickroute couldn't open": "Pickroute не удалось открыть",
+ "Its window couldn't be made: {0}": "Не удалось создать его окно: {0}",
+ "The details are in crash.txt, in the SRT_Dados folder next to the app. The next start offers to send them.": "Подробности в crash.txt, в папке SRT_Dados рядом с приложением. При следующем запуске будет предложено их отправить."
 }

@@ -81,7 +81,7 @@ public partial class MainWindow : Window
             while (_log.Count > 600) _log.RemoveAt(_log.Count - 1);
         });
 
-        _s = _demo ? new Settings() : Store.Load(Paths.File(AppIds.Files.Settings), () => new Settings());
+        _s = _demo ? new Settings() : Store.FillLists(Store.Load(Paths.File(AppIds.Files.Settings), () => new Settings()));   // M4: no null lists
         ApplyPartsAtStart();   // package F: with the phone part off, nothing reaches the phone, the IP sites or ipwho.is
         // Before beta.6 there was no PhoneSeen: an IP history means a phone was already checked on this PC
         if (!_s.PhoneSeen && _s.IpHistory.Count > 0) _s.PhoneSeen = true;

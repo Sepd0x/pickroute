@@ -73,9 +73,37 @@ public partial class App : Application
         Exit += (_, _) => { Crash.Ended(); Adb.SendPendingOn(); Adb.KillOwnServer(); };
         TaskScheduler.UnobservedTaskException += (_, a) => { Log.Error("Task: " + a.Exception?.GetBaseException().Message); Crash.Write(a.Exception, "task"); Telemetry.Error(a.Exception); a.SetObserved(); };
         base.OnStartup(e);
-        var w = new MainWindow(args, stats);
-        MainWindow = w;
-        w.Show();
+        // M4 (1.1.2): an error while the window is made used to be swallowed by OnUiError, leaving a process with no window that held the
+        // single-instance lock (every later start said the app was already open). Now it is said, written for the next start's crash
+        // report question, and the app closes.
+        MainWindow w;
+        try
+        {
+            w = new MainWindow(args, stats);
+            MainWindow = w;
+            w.Show();
+        }
+        catch (Exception ex)
+        {
+            StartFailed(ex, args.Contains(AppIds.Args.Demo));
+            return;
+        }
+    }
+
+    void StartFailed(Exception ex, bool demo)
+    {
+        Crash.Write(ex, "start");
+        if (!demo) CrashReport.Fatal(ex);
+        Telemetry.Error(ex);
+        Log.Error("The window couldn't be made: " + ex.GetBaseException().Message);
+        try
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            NoticeWindow.Ask(Loc.T("Pickroute couldn't open"), Loc.F("Its window couldn't be made: {0}", ex.GetBaseException().Message) + "\n\n"
+                + Loc.T("The details are in crash.txt, in the SRT_Dados folder next to the app. The next start offers to send them."), Loc.T("Close"), problem: true);
+        }
+        catch { }
+        Shutdown(1);
     }
 
     /// <summary>Set by a second start: the running copy shows its window (MainWindow.ListenForShow).</summary>

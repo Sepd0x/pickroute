@@ -31,6 +31,36 @@ static class Critico112Tests
     {
         B1(check);
         B2(check);
+        M4(check);
+    }
+
+    // M4: "IpHistory": null no settings.json (ou [null] no flags.json) rebentava ao fazer a janela; o erro era engolido e ficava um processo
+    // sem janela preso ao mutex ("já está aberta" em cada arranque).
+    static void M4(CheckFn check)
+    {
+        check("M4: o settings.json de teste lê-se", Store.TryParse<Settings>("{\"IpHistory\": null, \"OpenWithCs2\": [null], \"BlockedRegions\": null}", out var s));
+        Store.FillLists(s);
+        check("M4: uma lista a null volta a lista vazia de umas settings novas", s.IpHistory != null && s.IpHistory.Count == 0 && s.BlockedRegions != null);
+        check("M4: itens null numa lista saem", s.OpenWithCs2 != null && s.OpenWithCs2.Count == 0);
+        check("M4: listas com conteúdo ficam como estão", Store.TryParse<Settings>("{\"IpHistory\": [{\"Ip\": \"198.51.100.4\"}]}", out var s2) && Store.FillLists(s2).IpHistory.Count == 1);
+        var mw = Src("MainWindow.xaml.cs");
+        check("M4: a janela lê as settings pelo FillLists", mw.Contains("Store.FillLists(Store.Load(Paths.File(AppIds.Files.Settings)"));
+        check("M4: um [null] no flags.json não rebenta", Src("Views/MainWindow.Players.cs").Contains(".Where(f => f != null && !string.IsNullOrWhiteSpace(f.Name))"));
+        var app = Src("App.xaml.cs");
+        var start = Body(app, "protected override void OnStartup(");
+        check("M4: o OnStartup faz a janela dentro de um try e fecha a app se falhar", start.Contains("try\n        {\n            w = new MainWindow(args, stats);") && start.Contains("StartFailed(ex,"));
+        var failed = Body(app, "void StartFailed(");
+        check("M4: a falha fica para o relatório de crash, diz-se e fecha (Shutdown)", failed.Contains("CrashReport.Fatal(ex)") && failed.Contains("Crash.Write(ex, \"start\")")
+            && failed.Contains("NoticeWindow.Ask(") && failed.TrimEnd().EndsWith("Shutdown(1);\n    }"));
+        // a sessão que falhou ao abrir fecha normalmente (sem marcador): o arranque seguinte pergunta na mesma
+        var file = Tmp("report.json");
+        try
+        {
+            CrashReport.Save(CrashReport.ForException(new NullReferenceException("x"), null, TimeSpan.Zero, "1.1.2", "w", DateTime.Now), file);
+            var p = CrashReport.Collect(false, null, file, Tmp("hang.json"), _ => new());
+            check("M4: o erro ao abrir é a pergunta do arranque seguinte, mesmo sem saída sem fecho", p?.Kind == "dotnet");
+        }
+        finally { CrashReport.Forget(file); }
     }
 
     // B2: a limpeza das pastas extraídas de outras versões apagava ficheiro a ficheiro e parava no primeiro em uso, já sem as DLLs que
