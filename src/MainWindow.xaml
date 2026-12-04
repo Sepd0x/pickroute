@@ -291,12 +291,14 @@
                 </Grid>
             </Border>
         </DataTemplate>
+        <!-- Cards: one line of the list is a row of as many cards as fit (ListLine), so the list makes only the rows on the
+             screen, as with rows. 1 000 accounts open as fast as 50 -->
         <ItemsPanelTemplate x:Key="AccCardsPanel">
-            <UniformGrid Columns="4" VerticalAlignment="Top" Loaded="AccGrid_Loaded"/>
+            <UniformGrid Rows="1" Columns="{Binding Columns}" VerticalAlignment="Top"/>
         </ItemsPanelTemplate>
-        <ItemsPanelTemplate x:Key="AccRowsPanel">
-            <StackPanel Loaded="AccGrid_Loaded"/>
-        </ItemsPanelTemplate>
+        <DataTemplate x:Key="AccountCardRow">
+            <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource AccountCard}" ItemsPanel="{StaticResource AccCardsPanel}" Focusable="False"/>
+        </DataTemplate>
 
         <!-- Server list row: no box around it, a hairline under each row; the row under the pointer or
              picked gets Lift, rounded 8 (in ServerRow), and its Join fills with the accent -->
@@ -2186,6 +2188,9 @@
                                     <TextBlock x:Name="AccInUse"/>
                                     <!-- Refresh's "Checking 1/4…" goes here, so Refresh keeps its width and the filters stay on one line -->
                                     <TextBlock x:Name="AccChecking"/>
+                                    <!-- Accounts the app still keeps things for that Steam no longer has on this PC (GoneAccounts): counted
+                                         here, cleaned up only by a click, after a question that names them -->
+                                    <TextBlock x:Name="AccGone" Visibility="Collapsed"><Run x:Name="AccGoneText"/><Run Text=" "/><Hyperlink Click="AccGone_Click" Foreground="{StaticResource Info}"><Run Text="Clean up…"/></Hyperlink></TextBlock>
                                 </StackPanel>
                             </StackPanel>
                             <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16,0,0,0">
@@ -2295,14 +2300,32 @@
                         </DockPanel>
 
                             <Grid Grid.Row="2" Margin="0,16,0,0">
-                                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                    <StackPanel>
-                                        <!-- From 8 accounts the list is rows by itself until a view is picked with the button next to the
-                                             order (MainWindow.ShowRows), so the offer that asked "Many accounts?" is gone -->
-                                        <ItemsControl x:Name="AccountsPanel" ItemTemplate="{StaticResource AccountCard}" ItemsPanel="{StaticResource AccCardsPanel}"
-                                                      SizeChanged="AccountsPanel_SizeChanged" Margin="0,0,-12,6"/>
-                                    </StackPanel>
-                                </ScrollViewer>
+                                <!-- From 8 accounts the list is rows by itself until a view is picked with the button next to the
+                                     order (MainWindow.ShowRows), so the offer that asked "Many accounts?" is gone. The list scrolls
+                                     itself and makes only what is on the screen (rows, or rows of cards): inside a page's
+                                     ScrollViewer it made every account, 4.8 s and 600 MB with 1 000. Each line is 12 px wider
+                                     than the list (ItemContainerStyle) so the gap after the last card on the right is cut, as before -->
+                                <ItemsControl x:Name="AccountsPanel" ItemTemplate="{StaticResource AccountRow}" SizeChanged="AccountsPanel_SizeChanged" Focusable="False"
+                                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                                              ScrollViewer.CanContentScroll="True">
+                                    <ItemsControl.Template>
+                                        <ControlTemplate TargetType="ItemsControl">
+                                            <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="True" Focusable="False">
+                                                <ItemsPresenter/>
+                                            </ScrollViewer>
+                                        </ControlTemplate>
+                                    </ItemsControl.Template>
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <VirtualizingStackPanel/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemContainerStyle>
+                                        <Style TargetType="ContentPresenter">
+                                            <Setter Property="Margin" Value="0,0,-12,0"/>
+                                        </Style>
+                                    </ItemsControl.ItemContainerStyle>
+                                </ItemsControl>
                                 <StackPanel x:Name="AccountsEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
                                     <TextBlock Text="No accounts yet" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                                     <TextBlock x:Name="AccountsEmptyText" Text="No saved accounts found in Steam on this PC." Foreground="{StaticResource Muted}" TextAlignment="Center" Margin="0,4,0,12"/>
@@ -3444,10 +3467,35 @@
                                              beta.10: the sign-in line and its button in one place. Signed in: the line ("Signed in · 187 d left", grey,
                                              amber when it runs out soon), and on the row under the pointer the line turns into Sign out. Not signed in:
                                              the line and Sign in, always in view (it is something to do). -->
-                                        <ItemsControl x:Name="ProfList" Margin="0,10,-32,0">
+                                        <!-- Two columns made as lines of two (ListLine), in a list that makes only the lines on the screen: up
+                                             to 20 accounts it shows them all, past that it scrolls inside itself (the wheel goes on to the page at
+                                             its ends). With 1 000 accounts the page made 2 000 rows (step 2 and step 3) -->
+                                        <ItemsControl x:Name="ProfList" Margin="0,10,0,0" MaxHeight="420" local:Look.WheelOut="True" Focusable="False"
+                                                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                                                      ScrollViewer.CanContentScroll="True">
+                                            <ItemsControl.Template>
+                                                <ControlTemplate TargetType="ItemsControl">
+                                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="True" Focusable="False">
+                                                        <ItemsPresenter/>
+                                                    </ScrollViewer>
+                                                </ControlTemplate>
+                                            </ItemsControl.Template>
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
-                                                    <UniformGrid Columns="2" VerticalAlignment="Top"/>
+                                                    <VirtualizingStackPanel/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemContainerStyle>
+                                                <Style TargetType="ContentPresenter">
+                                                    <Setter Property="Margin" Value="0,0,-32,0"/>
+                                                </Style>
+                                            </ItemsControl.ItemContainerStyle>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                            <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <UniformGrid Rows="1" Columns="{Binding Columns}" VerticalAlignment="Top"/>
                                                 </ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
@@ -3546,6 +3594,9 @@
                                                     </Border>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                         <StackPanel x:Name="ProfEmpty" Margin="0,24,0,12" HorizontalAlignment="Center" Visibility="Collapsed">
                                             <TextBlock Text="No accounts yet" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
@@ -3594,7 +3645,23 @@
                                                 <TextBlock Grid.Column="6" Text="Status" Style="{StaticResource ProfHead}"/>
                                             </Grid>
                                         </Border>
-                                        <ItemsControl x:Name="ProfReview" ItemsSource="{Binding ItemsSource, ElementName=ProfList}">
+                                        <!-- Only the picked accounts (MainWindow.Profiles: _profPicked), in a list that makes only the rows on the
+                                             screen and scrolls inside itself past 12 -->
+                                        <ItemsControl x:Name="ProfReview" MaxHeight="528" local:Look.WheelOut="True" Focusable="False"
+                                                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                                                      ScrollViewer.CanContentScroll="True">
+                                            <ItemsControl.Template>
+                                                <ControlTemplate TargetType="ItemsControl">
+                                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="True" Focusable="False">
+                                                        <ItemsPresenter/>
+                                                    </ScrollViewer>
+                                                </ControlTemplate>
+                                            </ItemsControl.Template>
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <VirtualizingStackPanel/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Border MinHeight="44" Padding="8,0" BorderBrush="{StaticResource LineSoft}" BorderThickness="0,0,0,1">

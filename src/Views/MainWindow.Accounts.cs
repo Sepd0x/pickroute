@@ -36,6 +36,7 @@ public partial class MainWindow
         foreach (var item in AccountItems(locals, _accMeta, Steam.InUseSteamId(), HideLogins, out _accHidden, _accHiddenItems)) _accounts.Add(item);
         if (_accHidden == 0) _showHidden = false;
         _steamIds = locals.Select(l => l.SteamId).ToList();
+        ShowGone();
         AccountsEmptyText.Text = AccEmptyText();
         ApplyAccountFilter();
         if (HideLogins) RemaskLog();
@@ -48,6 +49,50 @@ public partial class MainWindow
 
     /// <summary>Every account Steam has on this PC at the last LoadAccounts (SteamID64s), the hidden ones too.</summary>
     List<string> _steamIds = new();
+
+    /// <summary>The accounts in accounts.json that Steam no longer has on this PC (GoneAccounts), at the last LoadAccounts.</summary>
+    List<string> _gone = new();
+
+    /// <summary>The title's line counts them, with Clean up…; the size comes after, read off the window.</summary>
+    void ShowGone()
+    {
+        if (_demo) return;
+        var gone = GoneAccounts.Find(_accMeta?.Keys, _steamIds);
+        ShowGone(gone, 0);
+        if (gone.Count == 0) return;
+        var f = GoneAccounts.App();
+        Task.Run(() => GoneAccounts.Size(gone, f)).ContinueWith(t =>
+        {
+            if (t.Status == TaskStatus.RanToCompletion && ReferenceEquals(_gone, gone)) ShowGone(gone, t.Result);
+        }, TaskScheduler.FromCurrentSynchronizationContext());
+    }
+
+    void ShowGone(List<string> gone, long bytes)
+    {
+        _gone = gone;
+        AccGone.Visibility = gone.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        AccGoneText.Text = gone.Count > 0 ? " · " + GoneAccounts.Text(gone.Count, bytes) : "";
+    }
+
+    /// <summary>Clean up…: asks with the names and the size, then deletes what the app keeps for them. Never by itself.</summary>
+    async void AccGone_Click(object sender, RoutedEventArgs e)
+    {
+        var gone = _gone.ToList();
+        if (gone.Count == 0 || _demo || _accMeta == null) return;
+        var names = gone.Select(id => _accMeta.TryGetValue(id, out var m) && !string.IsNullOrWhiteSpace(m.Profile?.Persona) ? m.Profile.Persona : id).ToList();
+        var f = GoneAccounts.App();
+        var bytes = await Task.Run(() => GoneAccounts.Size(gone, f));
+        if (!await Ask(Loc.T("Clean up"), GoneAccounts.AskText(names, bytes), Loc.T("Delete"), danger: true)) return;
+        gone = GoneAccounts.Find(gone, _steamIds);   // Steam may have one of them again by now
+        var (deleted, left) = await Task.Run(() => GoneAccounts.Clean(gone, f));
+        foreach (var id in gone) _accMeta.Remove(id);
+        SaveAccounts();
+        Log.Info($"Accounts: cleaned up {Fmt.CountEn(gone.Count, "account")} no longer in Steam ({Fmt.CountEn(deleted, "file")} deleted"
+            + (left.Count > 0 ? $", {Fmt.CountEn(left.Count, "account")} with files still in use" : "") + ").");
+        Toast(left.Count == 0 ? Loc.F("Cleaned up: {0} no longer in Steam.", Fmt.Count(gone.Count, "account"))
+            : Loc.F("Cleaned up, but some files are in use: close what has them open and try again."), left.Count == 0);
+        ShowGone();
+    }
 
     /// <summary>
     /// The accounts in <paramref name="now"/> that <paramref name="known"/> doesn't have; <paramref name="known"/> then has them too (the
@@ -170,7 +215,7 @@ public partial class MainWindow
     /// While the Accounts page is on screen, the cards keep their places (a switch moves the account to the top of "Most recent", and
     /// the next click would land on another account). The new order shows on the next visit, or when you change the sort or filter.
     /// </summary>
-    bool _accResort, _accVisibleHooked;
+    bool _accResort, _accVisibleHooked, _accScrollHooked;
 
     public static List<string> StableOrder(IReadOnlyList<string> shownBefore, IReadOnlyList<string> sorted, bool keep)
     {
@@ -203,34 +248,66 @@ public partial class MainWindow
         return changes;
     }
 
-    // Cards in a grid: as many columns as fit (min. 250 px each), all the same width.
-    System.Windows.Controls.Primitives.UniformGrid _accGrid;
+    /// <summary>The lines of the cards view, made from <see cref="_accShown"/> (SyncCardRows).</summary>
+    readonly ObservableCollection<ListLine> _accCardRows = new();
+    int _accColumns = 4;
+    bool _accCards;
 
-    void AccGrid_Loaded(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// <paramref name="items"/> in lines of <paramref name="columns"/>. A line that holds the same items in the same order is kept
+    /// (what it shows stays on the screen); the others are made again. Returns how many lines changed.
+    /// </summary>
+    public static int Lines<T>(IList<ListLine> lines, IReadOnlyList<T> items, int columns) where T : class
     {
-        _accGrid = sender as System.Windows.Controls.Primitives.UniformGrid;   // null in rows (a StackPanel)
-        FitAccountColumns();
-        if (!_accVisibleHooked)
+        columns = Math.Max(1, columns);
+        var changes = 0;
+        var n = (items.Count + columns - 1) / columns;
+        for (var i = 0; i < n; i++)
         {
-            _accVisibleHooked = true;
-            PageAccounts.IsVisibleChanged += (_, _) =>
-            {
-                if (!PageAccounts.IsVisible) return;
-                _accResort = true;
-                ApplyAccountFilter();
-                // The cards stay built between visits now (SyncList): the lines that say "38 min ago" are said again, as a new card did
-                foreach (var a in _accShown) a.RefreshTimes();
-            };
+            var part = new object[Math.Min(columns, items.Count - i * columns)];
+            for (var k = 0; k < part.Length; k++) part[k] = items[i * columns + k];
+            if (i < lines.Count && lines[i].Same(part, columns)) continue;
+            if (i < lines.Count) lines[i] = new ListLine(part, columns); else lines.Add(new ListLine(part, columns));
+            changes++;
         }
+        while (lines.Count > n) { lines.RemoveAt(lines.Count - 1); changes++; }
+        return changes;
+    }
+
+    void SyncCardRows()
+    {
+        if (!_accCards) { if (_accCardRows.Count > 0) _accCardRows.Clear(); return; }
+        Lines(_accCardRows, _accShown, _accColumns);
+    }
+
+    /// <summary>Once: each visit to Accounts sorts again and says the times again ("38 min ago").</summary>
+    void HookAccountsVisit()
+    {
+        if (_accVisibleHooked) return;
+        _accVisibleHooked = true;
+        PageAccounts.IsVisibleChanged += (_, _) =>
+        {
+            if (!PageAccounts.IsVisible) return;
+            _accResort = true;
+            ApplyAccountFilter();
+            // The cards stay built between visits now (SyncList): the lines that say "38 min ago" are said again, as a new card did
+            foreach (var a in _accShown) a.RefreshTimes();
+        };
     }
 
     void AccountsPanel_SizeChanged(object sender, SizeChangedEventArgs e) => FitAccountColumns();
 
-    /// <summary>Cards of at least 236 px with the 12 px gap after each: four at the usual width, three at 1020.</summary>
+    /// <summary>Cards of at least 236 px with the 12 px gap after each: four at the usual width, three at 1020. The width is the list's
+    /// without its scroll bar, plus the 12 px each line has past it.</summary>
     void FitAccountColumns()
     {
-        if (_accGrid == null || AccountsPanel.ActualWidth <= 0) return;
-        _accGrid.Columns = AccountColumns(AccountsPanel.ActualWidth);
+        var sv = AccountsPanel.Template?.FindName("Scroll", AccountsPanel) as ScrollViewer;
+        var width = sv?.ViewportWidth > 0 ? sv.ViewportWidth : AccountsPanel.ActualWidth;
+        if (width <= 0) return;
+        var cols = AccountColumns(width + 12);
+        if (cols == _accColumns) return;
+        _accColumns = cols;
+        SyncCardRows();
     }
 
     public static int AccountColumns(double width) => Math.Max(1, (int)(width / 248));
@@ -260,8 +337,17 @@ public partial class MainWindow
     void ApplyAccountView()
     {
         var rows = ShowRows(_accounts.Count, _s.AccountsView);
-        AccountsPanel.ItemTemplate = (DataTemplate)FindResource(rows ? "AccountRow" : "AccountCard");
-        AccountsPanel.ItemsPanel = (ItemsPanelTemplate)FindResource(rows ? "AccRowsPanel" : "AccCardsPanel");
+        if (_accCards == !rows && AccountsPanel.ItemsSource != null) { SetViewButton(rows); return; }
+        _accCards = !rows;
+        SyncCardRows();
+        // Rows: one account a line. Cards: lines of cards (ListLine). Either way the list makes only the lines on the screen
+        AccountsPanel.ItemTemplate = (DataTemplate)FindResource(rows ? "AccountRow" : "AccountCardRow");
+        AccountsPanel.ItemsSource = rows ? _accShown : _accCardRows;
+        SetViewButton(rows);
+    }
+
+    void SetViewButton(bool rows)
+    {
         AccViewBtn.Content = rows ? "" : "";
         AccViewBtn.ToolTip = rows ? Loc.T("Show as cards") : Loc.T("Show as rows: more accounts at once");
     }
@@ -312,6 +398,7 @@ public partial class MainWindow
         _accResort = false;
         // With many accounts the page lagged on each visit: only what changed moves, so a visit no longer builds every card again
         SyncList(_accShown, ids.Select(id => byId[id]).ToList());
+        SyncCardRows();
         var bans = _accounts.Count(a => a.HasVac || a.HasGameBan);
         var hid = HiddenCountText(_accHidden, _showHidden ? _accShown.Count(a => a.Meta.Hidden) : 0);
         // Shown hidden ones (Show hidden) are counted in "1 hidden", not in "7 of 7"

@@ -3221,5 +3221,14 @@
  "Project news": "Новости проекта",
  "One a week at most, never while CS2 is open. Security notices always show.": "Не чаще раза в неделю и никогда при открытой CS2. Уведомления о безопасности показываются всегда.",
  "News from the project in a band at the top of the window: one a week at most, never while CS2 is open, and Got it puts each away for good. Security notices can't be turned off.": "Новости проекта полосой вверху окна: не чаще раза в неделю, никогда при открытой CS2, а Got it убирает каждую навсегда. Уведомления о безопасности отключить нельзя.",
- "The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer).": "Конфигурация проекта, раз в день, только при включённой проверке обновлений и выключенном подсчёте (при включённом подсчёте она приходит в ответе нашего сервера)."
+ "The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer).": "Конфигурация проекта, раз в день, только при включённой проверке обновлений и выключенном подсчёте (при включённом подсчёте она приходит в ответе нашего сервера).",
+ "No longer in Steam on this PC: {0} ({1})": "Больше нет в Steam на этом ПК: {0} ({1})",
+ "No longer in Steam on this PC: {0}": "Больше нет в Steam на этом ПК: {0}",
+ " and {0} more": " и ещё {0}",
+ "Delete what the app keeps for {0}: {1}?": "Удалить то, что приложение хранит ({0}): {1}?",
+ "Notes, tags, Steam pictures, config backups, profile copies and saved sign-ins go ({0}). Steam and its files are not touched. This can't be undone.": "Удаляются заметки, теги, аватары Steam, резервные копии конфигов, копии профилей и сохранённые входы ({0}). Steam и его файлы не трогаются. Это нельзя отменить.",
+ "Clean up": "Очистить",
+ "Clean up…": "Очистить…",
+ "Cleaned up: {0} no longer in Steam.": "Очищено: {0} больше нет в Steam.",
+ "Cleaned up, but some files are in use: close what has them open and try again.": "Очищено, но некоторые файлы заняты: закройте то, что их держит открытыми, и попробуйте снова."
 }

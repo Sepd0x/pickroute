@@ -3224,5 +3224,14 @@
  "Project news": "Novedades del proyecto",
  "One a week at most, never while CS2 is open. Security notices always show.": "Como mucho una por semana, nunca con CS2 abierto. Los avisos de seguridad se muestran siempre.",
  "News from the project in a band at the top of the window: one a week at most, never while CS2 is open, and Got it puts each away for good. Security notices can't be turned off.": "Novedades del proyecto en una franja arriba de la ventana: como mucho una por semana, nunca con CS2 abierto, y Got it guarda cada una para siempre. Los avisos de seguridad no se pueden desactivar.",
- "The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer).": "La configuración del proyecto, una vez al día, solo con la comprobación de actualizaciones activada y su recuento desactivado (con el recuento activado, llega en la respuesta de nuestro servidor)."
+ "The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer).": "La configuración del proyecto, una vez al día, solo con la comprobación de actualizaciones activada y su recuento desactivado (con el recuento activado, llega en la respuesta de nuestro servidor).",
+ "No longer in Steam on this PC: {0} ({1})": "Ya no están en Steam en este PC: {0} ({1})",
+ "No longer in Steam on this PC: {0}": "Ya no están en Steam en este PC: {0}",
+ " and {0} more": " y {0} más",
+ "Delete what the app keeps for {0}: {1}?": "¿Borrar lo que la app guarda de {0}: {1}?",
+ "Notes, tags, Steam pictures, config backups, profile copies and saved sign-ins go ({0}). Steam and its files are not touched. This can't be undone.": "Se borran notas, etiquetas, imágenes de Steam, copias de seguridad de configs, copias de perfiles e inicios de sesión guardados ({0}). Steam y sus archivos no se tocan. No se puede deshacer.",
+ "Clean up": "Limpiar",
+ "Clean up…": "Limpiar…",
+ "Cleaned up: {0} no longer in Steam.": "Limpiado: {0} que ya no están en Steam.",
+ "Cleaned up, but some files are in use: close what has them open and try again.": "Limpiado, pero algunos archivos están en uso: cierra lo que los tiene abiertos y vuelve a intentarlo."
 }

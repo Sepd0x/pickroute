@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -13,6 +13,10 @@ namespace SRT;
 public partial class MainWindow
 {
     readonly ObservableCollection<ProfileRow> _profRows = new();
+    /// <summary>Step 2's two columns as lines of two (the list makes only the lines on the screen).</summary>
+    readonly ObservableCollection<ListLine> _profLines = new();
+    /// <summary>Step 3 lists only these: the picked rows, in the same order. It made a row for every account and folded the others away.</summary>
+    readonly ObservableCollection<ProfileRow> _profPicked = new();
     readonly ObservableCollection<TemplateItem> _templates = new();
     SessionStore _sessions;
     SnapshotStore _snaps;
@@ -43,7 +47,8 @@ public partial class MainWindow
         _sessions = new SessionStore();
         _snaps = new SnapshotStore();
         _steamWeb = new SteamWeb();
-        ProfList.ItemsSource = _profRows;
+        ProfList.ItemsSource = _profLines;
+        ProfReview.ItemsSource = _profPicked;
         TplCombo.ItemsSource = _templates;
         TplCombo.DisplayMemberPath = nameof(TemplateItem.Title);
         IdentSource.ItemsSource = _profRows;
@@ -84,6 +89,7 @@ public partial class MainWindow
             RefreshSession(r);
             _profRows.Add(r);
         }
+        Lines(_profLines, _profRows, 2);
         IdentSource.SelectedItem = _profRows.FirstOrDefault(r => r.SteamId == source) ?? _profRows.FirstOrDefault(r => r.Account.Active) ?? _profRows.FirstOrDefault();
         ProfEmpty.Visibility = _profRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         // No column titles over an empty list, like Servers (Hidden keeps the row's height).
@@ -380,6 +386,7 @@ public partial class MainWindow
         IdentSource.IsEnabled = ProfIdentBtn.IsEnabled = ProfRestoreBtn.IsEnabled = any;
         if (!_profBusy) ProfApplyBtn.IsEnabled = any;   // while a run goes the button is Stop and is handled by its own click
         var picked = _profRows.Where(r => r.Selected).ToList();
+        SyncList(_profPicked, picked);
         ProfCount.Text = _profRows.Count == 0 ? "" : Loc.F("{0} of {1} picked", picked.Count, _profRows.Count);
         var t = CurTemplate;
         ProfSummary.Text = ProfSummaryText(t?.Title, picked.Count, _profRows.Count);

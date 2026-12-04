@@ -337,6 +337,11 @@ there.
     button is the red one.
   - **The frame** (24,16,24,18) is the margin of the page's content, not the `ScrollViewer`'s padding, so a long list runs
     down to the status bar instead of stopping 18 px over it with a slice of the next row showing.
+  - **A list that can grow to hundreds** (Servers, Log, Accounts) scrolls itself and makes only the rows on the screen
+    (`VirtualizingStackPanel`, recycling, never inside the page's `ScrollViewer`). Things side by side (Accounts' cards,
+    Profiles' two columns) go in lines of as many as fit (`ListLine`), so the lines are what the list makes. Inside a
+    page of steps (Profiles) such a list has a `MaxHeight` (step 2: 10 lines of 42 px, so up to 20 accounts show whole)
+    and `Look.WheelOut`, so the wheel goes on to the page at its top and bottom.
   - **A panel from the right** (Apply to accounts, History) and a question on the page take the keyboard when they open (the
     panel's ×, the question's Cancel), keep Tab inside them, close with Esc and give the keyboard back to the button they were
     opened from (the row's or the bar's …). A tick in a list only redraws the counts, never the list, so the keyboard stays

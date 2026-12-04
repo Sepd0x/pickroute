@@ -3224,5 +3224,14 @@
  "Project news": "Novidades do projeto",
  "One a week at most, never while CS2 is open. Security notices always show.": "No máximo uma por semana, nunca com o CS2 aberto. Os avisos de segurança aparecem sempre.",
  "News from the project in a band at the top of the window: one a week at most, never while CS2 is open, and Got it puts each away for good. Security notices can't be turned off.": "Novidades do projeto numa faixa no topo da janela: no máximo uma por semana, nunca com o CS2 aberto, e Got it guarda cada uma para sempre. Os avisos de segurança não podem ser desligados.",
- "The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer).": "A configuração do projeto, uma vez por dia, só com a verificação de atualizações ligada e a contagem desligada (com a contagem ligada, vem na resposta do nosso servidor)."
+ "The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer).": "A configuração do projeto, uma vez por dia, só com a verificação de atualizações ligada e a contagem desligada (com a contagem ligada, vem na resposta do nosso servidor).",
+ "No longer in Steam on this PC: {0} ({1})": "Fora da Steam deste PC: {0} ({1})",
+ "No longer in Steam on this PC: {0}": "Fora da Steam deste PC: {0}",
+ " and {0} more": " e mais {0}",
+ "Delete what the app keeps for {0}: {1}?": "Excluir o que o app guarda de {0}: {1}?",
+ "Notes, tags, Steam pictures, config backups, profile copies and saved sign-ins go ({0}). Steam and its files are not touched. This can't be undone.": "Saem notas, tags, fotos da Steam, backups de configs, cópias de perfis e logins salvos ({0}). A Steam e os arquivos dela não são tocados. Não dá para desfazer.",
+ "Clean up": "Limpar",
+ "Clean up…": "Limpar…",
+ "Cleaned up: {0} no longer in Steam.": "Limpo: {0} fora da Steam.",
+ "Cleaned up, but some files are in use: close what has them open and try again.": "Limpo, mas alguns arquivos estão em uso: feche o que os tem abertos e tente de novo."
 }

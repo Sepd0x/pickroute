@@ -3221,5 +3221,14 @@
  "Project news": "Proje haberleri",
  "One a week at most, never while CS2 is open. Security notices always show.": "Haftada en fazla bir kez, CS2 açıkken asla. Güvenlik bildirimleri her zaman görünür.",
  "News from the project in a band at the top of the window: one a week at most, never while CS2 is open, and Got it puts each away for good. Security notices can't be turned off.": "Proje haberleri pencerenin üstünde bir şeritte: haftada en fazla bir kez, CS2 açıkken asla, ve Got it her birini kalıcı olarak kaldırır. Güvenlik bildirimleri kapatılamaz.",
- "The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer).": "Proje yapılandırması, günde bir kez, yalnızca güncelleme kontrolü açık ve sayımı kapalıyken (sayım açıkken sunucumuzun yanıtıyla gelir)."
+ "The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer).": "Proje yapılandırması, günde bir kez, yalnızca güncelleme kontrolü açık ve sayımı kapalıyken (sayım açıkken sunucumuzun yanıtıyla gelir).",
+ "No longer in Steam on this PC: {0} ({1})": "Artık bu bilgisayardaki Steam'de yok: {0} ({1})",
+ "No longer in Steam on this PC: {0}": "Artık bu bilgisayardaki Steam'de yok: {0}",
+ " and {0} more": " ve {0} tane daha",
+ "Delete what the app keeps for {0}: {1}?": "Uygulamanın tuttukları silinsin mi ({0}): {1}?",
+ "Notes, tags, Steam pictures, config backups, profile copies and saved sign-ins go ({0}). Steam and its files are not touched. This can't be undone.": "Notlar, etiketler, Steam resimleri, yapılandırma yedekleri, profil kopyaları ve kayıtlı girişler silinir ({0}). Steam'e ve dosyalarına dokunulmaz. Bu geri alınamaz.",
+ "Clean up": "Temizle",
+ "Clean up…": "Temizle…",
+ "Cleaned up: {0} no longer in Steam.": "Temizlendi: Steam'de artık olmayan {0}.",
+ "Cleaned up, but some files are in use: close what has them open and try again.": "Temizlendi ama bazı dosyalar kullanımda: onları açık tutanı kapatıp tekrar dene."
 }
