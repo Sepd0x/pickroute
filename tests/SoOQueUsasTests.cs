@@ -163,7 +163,7 @@ static class SoOQueUsasTests
         var main = Src("MainWindow.xaml.cs");
         var tick = Body(main, "async Task OnTick()");
         check("F1: o tique passa pelo JobsAt (as condições antigas saíram do OnTick)",
-            tick.Contains("var jobs = JobsAt(_s.Parts, _changingIp, _ipRunning, (DateTime.Now - _lastIpCheck).TotalSeconds, Steam.Cs2Running, DateTime.Now.Second);")
+            tick.Contains("var jobs = JobsAt(_s.Parts, _changingIp, _ipRunning, (DateTime.Now - _lastIpCheck).TotalSeconds, Steam.Cs2Running, DateTime.Now.Second,")   // 1.1.2 (A2): + unwatched
             && tick.Contains("if (jobs.Quality) _ = WatchQuality();") && tick.Contains("if (jobs.Phone) _ = RefreshPhone();") && tick.Contains("if (jobs.PublicIps) _ = RefreshPublicIps();")
             && tick.Contains("if (_s.Parts.SteamAccounts) WatchSteamAccounts();") && !tick.Contains("DateTime.Now.Second % 10 < 5"), "");
         check("F1: a leitura de 2 s num jogo passa pelo PhoneInMatch",

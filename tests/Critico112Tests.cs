@@ -33,6 +33,20 @@ static class Critico112Tests
         B2(check);
         M4(check);
         A1(check);
+        A2(check);
+    }
+
+    // A2: Android sem depuração USB (ou iPhone), proteção ligada, CS2 aberto: se o telemóvel se ligar sozinho ao Wi-Fi de casa, só a
+    // medição do IP o vê, e era de 15 em 15 s. Agora a cada tique (5 s).
+    static void A2(CheckFn check)
+    {
+        bool Ips(double since, bool cs2, bool unwatched) => MainWindow.JobsAt(Parts.All, false, 0, since, cs2, 0, unwatched).PublicIps;
+        check("A2: CS2 aberto, sem telemóvel vigiado no adb: mede ao tique seguinte (5 s)", Ips(5, true, true) && !Ips(3, true, true));
+        check("A2: com o Wi-Fi do telemóvel vigiado pelo adb, como antes (15 s)", !Ips(5, true, false) && Ips(16, true, false));
+        check("A2: sem o CS2, como antes (90 s)", !Ips(5, false, true) && Ips(91, false, true));
+        check("A2: nunca durante o Change IP nem com uma medição a correr", !MainWindow.JobsAt(Parts.All, true, 0, 60, true, 0, true).PublicIps && !MainWindow.JobsAt(Parts.All, false, 1, 60, true, 0, true).PublicIps);
+        check("A2: a janela diz 'sem vigia' só com a proteção ligada e sem telemóvel pronto no adb",
+            Src("MainWindow.xaml.cs").Contains("unwatched: _protOn && !(_adb != null && _phone?.Ready == true));"));
     }
 
     // A1: um adb.exe sozinho (sem AdbWinApi.dll nem AdbWinUsbApi.dll) era copiado e corria como admin; o Windows procurava as DLLs no

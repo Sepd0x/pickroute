@@ -274,7 +274,9 @@ public partial class MainWindow : Window
         CountData();
         WatchStreaming();
         // Package F: with every part on, the same conditions as before (MainWindow.Parts.cs); with the phone off, none of the three
-        var jobs = JobsAt(_s.Parts, _changingIp, _ipRunning, (DateTime.Now - _lastIpCheck).TotalSeconds, Steam.Cs2Running, DateTime.Now.Second);
+        // A2 (1.1.2): with protection on and no phone watched on adb, every tick with CS2 open
+        var jobs = JobsAt(_s.Parts, _changingIp, _ipRunning, (DateTime.Now - _lastIpCheck).TotalSeconds, Steam.Cs2Running, DateTime.Now.Second,
+            unwatched: _protOn && !(_adb != null && _phone?.Ready == true));
         if (jobs.Quality) _ = WatchQuality();
         if (!_checkingUpdate && _s.CheckUpdates && AutoCheckDue(_s.LastUpdateCheck, _updateRetryAt, DateTime.Now)) _ = CheckForUpdates();   // the same rule as CheckForUpdates (audit 28 Nov. 2)
         if (jobs.Phone) _ = RefreshPhone();

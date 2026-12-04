@@ -18,11 +18,17 @@ public partial class MainWindow
     /// watcher and the quality check every tick (each has its own wait), the phone every other tick, the IPs after 90 s (15 s with CS2
     /// open), never while Change IP runs or a check is still running.
     /// </summary>
-    public static TickJobs JobsAt(Parts parts, bool changingIp, int ipRunning, double secondsSinceIpCheck, bool cs2Running, int second) => new(
+    /// <param name="unwatched">A2 (1.1.2): protection is on and no phone is ready on adb, so nothing checks the phone's Wi-Fi every 2 s
+    /// (an Android without USB debugging, an iPhone). An Android that joins your home Wi-Fi by itself moves its USB sharing onto it while the
+    /// PC's adapter stays the same; only the IP check sees it. With CS2 open the IPs are then checked every tick (5 s) instead of every 15 s.</param>
+    public static TickJobs JobsAt(Parts parts, bool changingIp, int ipRunning, double secondsSinceIpCheck, bool cs2Running, int second, bool unwatched = false) => new(
         parts.SteamAccounts,
         parts.Phone,
         parts.Phone && !changingIp && second % 10 < 5,
-        parts.Phone && !changingIp && ipRunning == 0 && secondsSinceIpCheck > (cs2Running ? 15 : 90));
+        parts.Phone && !changingIp && ipRunning == 0 && secondsSinceIpCheck > (cs2Running ? (unwatched ? FastIpEvery : 15) : 90));
+
+    /// <summary>A2: the IP check's wait with CS2 open and no phone watched on adb (every 5 s tick, a little under it to never skip one).</summary>
+    public const double FastIpEvery = 4;
 
     /// <summary>
     /// In a match, the phone's Wi-Fi coming back on is checked every 2 s (the 1 s timer). Only with the phone part on, and (29 nov.)
