@@ -331,7 +331,9 @@ public static class Installer
         {
             var src = rel.Length == 0 ? root : Path.Combine(root, rel);
             if (depth > 16 || (rel.Length > 0 && Paths.IsLink(src))) { skipped++; return; }
-            Directory.CreateDirectory(rel.Length == 0 ? to : Path.Combine(to, rel));
+            // S1 (1.1.2): the saved Steam sign-ins keep their admins-only folder (Program Files lets every user read what it inherits)
+            if (SessionStore.IsSessionsDir(rel)) SessionStore.CreateLocked(Path.Combine(to, rel));
+            else Directory.CreateDirectory(rel.Length == 0 ? to : Path.Combine(to, rel));
             foreach (var f in Directory.GetFiles(src))
             {
                 var r = Path.Combine(rel, Path.GetFileName(f));

@@ -32,6 +32,62 @@ static class Protecao112Tests
         P4(check);
         P2(check);
         R2(check);
+        S1(check);
+    }
+
+    // S1: o Install copiava profiles\sessions para Program Files com a ACL herdada (Users lê). Os .bin são DPAPI do utilizador com
+    // entropia pública: qualquer programa dele, sem admin, abria-os. Ficava assim até alguém abrir a página Profiles.
+    static void S1(CheckFn check)
+    {
+        check("S1: a pasta das sessões e as sessions.old- são reconhecidas, o resto não",
+            SessionStore.IsSessionsDir(@"profiles\sessions") && SessionStore.IsSessionsDir(@"Profiles\Sessions\") && SessionStore.IsSessionsDir(@"profiles\sessions.old-20261201-101010")
+            && !SessionStore.IsSessionsDir("profiles") && !SessionStore.IsSessionsDir(@"profiles\snapshots") && !SessionStore.IsSessionsDir("sessions") && !SessionStore.IsSessionsDir(@"x\profiles\sessions"));
+        var src = Tmp("s1-de");
+        var dst = Tmp("s1-para");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(src, "profiles", "sessions"));
+            Directory.CreateDirectory(Path.Combine(src, "profiles", "snapshots"));
+            File.WriteAllText(Path.Combine(src, "profiles", "sessions", "76561198000000001.bin"), "x");
+            File.WriteAllText(Path.Combine(src, "profiles", "snapshots", "a.json"), "{}");
+            var (files, _) = Installer.CopyData(src, dst);
+            var sessions = Path.Combine(dst, "profiles", "sessions");
+            var bin = Path.Combine(sessions, "76561198000000001.bin");
+            check("S1: o Install copia as sessões (ninguém tem de voltar a entrar)", files == 2 && File.Exists(bin), files.ToString());
+            check("S1: a pasta copiada fica trancada (só admins e SYSTEM, ou só o utilizador sem admin)", SessionStore.Locked(sessions));
+            var open = new System.Security.Principal.SecurityIdentifier[]
+            {
+                new(System.Security.Principal.WellKnownSidType.BuiltinUsersSid, null), new(System.Security.Principal.WellKnownSidType.AuthenticatedUserSid, null),
+                new(System.Security.Principal.WellKnownSidType.WorldSid, null),
+            };
+            var rules = new FileInfo(bin).GetAccessControl().GetAccessRules(true, true, typeof(System.Security.Principal.SecurityIdentifier))
+                .Cast<System.Security.AccessControl.FileSystemAccessRule>().ToList();
+            check("S1: o .bin copiado não deixa ler Users, Authenticated Users nem Everyone",
+                rules.Count > 0 && !rules.Any(r => r.AccessControlType == System.Security.AccessControl.AccessControlType.Allow && open.Contains((System.Security.Principal.SecurityIdentifier)r.IdentityReference)),
+                rules.Count + " regra(s)");
+            check("S1: o resto da pasta copia-se como antes (não trancado)", !SessionStore.Locked(Path.Combine(dst, "profiles", "snapshots")));
+        }
+        finally { try { Directory.Delete(src, true); } catch { } try { Directory.Delete(dst, true); } catch { } }
+
+        // A rede de segurança: uma pasta das sessões que não está trancada tranca-se no arranque, não só ao abrir Profiles
+        var loose = Tmp("s1-solta");
+        try
+        {
+            Directory.CreateDirectory(loose);
+            File.WriteAllText(Path.Combine(loose, "76561198000000002.bin"), "não abre");
+            check("S1: a pasta solta não está trancada", !SessionStore.Locked(loose));
+            SessionStore.SecureAtStart(loose);
+            check("S1: o SecureAtStart tranca-a (e o que não abre não passa)", SessionStore.Locked(loose) && !File.Exists(Path.Combine(loose, "76561198000000002.bin")));
+        }
+        finally
+        {
+            try { Directory.Delete(loose, true); } catch { }
+            foreach (var d in Directory.GetDirectories(Path.GetDirectoryName(loose)!, Path.GetFileName(loose) + ".old-*")) try { Directory.Delete(d, true); } catch { }
+        }
+        var app = Src("App.xaml.cs");
+        check("S1: o arranque chama-o fora da janela, uma vez", app.Contains("try { SessionStore.SecureAtStart(); } catch (Exception ex)")
+            && app.IndexOf("SessionStore.SecureAtStart()", StringComparison.Ordinal) > app.IndexOf("Task.Run(() =>", StringComparison.Ordinal));
+        check("S1: o CopyData faz a pasta das sessões trancada", Body(Src("Core/Installer.cs"), "public static (int Files, int Skipped) CopyData(").Contains("if (SessionStore.IsSessionsDir(rel)) SessionStore.CreateLocked(Path.Combine(to, rel));"));
     }
 
     // R2: fechar com Keep, um crash ou a app morta deixavam o kill switch e a trava do CS2 a deixar passar o IP local do telemóvel sem
