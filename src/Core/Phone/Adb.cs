@@ -535,18 +535,29 @@ public static class Adb
         return r.Code == 0 ? ParseAddresses(r.Output) : new();
     }
 
+    /// <summary>
+    /// B10 (1.1.2): the phone among "adb devices"' lines: a device ready ("device") first, then one in any other state (unauthorized,
+    /// offline), never an emulator (Android Studio's "emulator-5554" can't share a connection with the PC; with one listed first, the app
+    /// read its Wi-Fi and sent Change IP's commands to it). Null when there is none. The serial must be letters, digits and . : - _ only.
+    /// </summary>
+    public static (string Serial, string State)? PickDevice(string output)
+    {
+        var found = (output ?? "").Split('\n').Select(l => l.Trim())
+            .Where(l => l.Contains('\t') && !l.StartsWith("List of", StringComparison.Ordinal))
+            .Select(l => l.Split('\t')).Where(p => p.Length >= 2)
+            .Select(p => (Serial: p[0].Trim(), State: p[1].Trim()))
+            .Where(d => System.Text.RegularExpressions.Regex.IsMatch(d.Serial, @"^[\w.:-]+$") && !d.Serial.StartsWith("emulator-", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        return found.Count == 0 ? null : found.FirstOrDefault(d => d.State == "device") is { Serial: not null } ready ? ready : found[0];
+    }
+
     public static async Task<PhoneInfo> Status(string adb)
     {
         var r = await Run(adb, "devices", 15000);
         if (r.Code == -1) return null;
-        var line = r.Output.Split('\n').Select(l => l.Trim())
-            .FirstOrDefault(l => l.Contains('\t') && !l.StartsWith("List of", StringComparison.Ordinal));
-        if (line == null) return new PhoneInfo(null, "none", null, null, null, null);
-        var parts = line.Split('\t');
-        var serial = parts[0];
-        // The serial comes from the device and goes into command lines: letters, digits and . : - _ only.
-        if (!System.Text.RegularExpressions.Regex.IsMatch(serial, @"^[\w.:-]+$")) return new PhoneInfo(null, "none", null, null, null, null);
-        var state = parts[1].Trim();
+        var pick = PickDevice(r.Output);
+        if (pick == null) return new PhoneInfo(null, "none", null, null, null, null);
+        var (serial, state) = pick.Value;
         if (state != "device") return new PhoneInfo(serial, state, null, null, null, null);
 
         // One shell for everything (every 10 s; in a match the 2 s check reads only the Wi-Fi, WifiOnly): model, carrier, network, brand, Android version, battery | Wi-Fi on,

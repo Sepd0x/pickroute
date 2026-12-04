@@ -38,6 +38,22 @@ static class Critico112Tests
         M2(check);
         M3(check);
         B6(check);
+        B10(check);
+    }
+
+    // B10: o Adb.Status usava a primeira linha do "adb devices", mesmo um emulador ou um telemóvel por autorizar à frente de um pronto:
+    // lia o Wi-Fi do aparelho errado e o Change IP mandava os comandos para ele.
+    static void B10(CheckFn check)
+    {
+        var both = "List of devices attached\nemulator-5554\tdevice\nR58TESTE01\tdevice\n";
+        check("B10: um emulador à frente não é o telemóvel", Adb.PickDevice(both) == ("R58TESTE01", "device"));
+        check("B10: só um emulador: não há telemóvel", Adb.PickDevice("List of devices attached\nemulator-5554\tdevice\n") == null);
+        check("B10: um pronto ganha a um por autorizar listado antes", Adb.PickDevice("List of devices attached\nAAA111\tunauthorized\nBBB222\tdevice\n") == ("BBB222", "device"));
+        check("B10: sem nenhum pronto, o primeiro que há (para dizer que espera autorização)", Adb.PickDevice("List of devices attached\nAAA111\tunauthorized\n") == ("AAA111", "unauthorized"));
+        check("B10: a depuração sem fios (IP:porta) é um telemóvel", Adb.PickDevice("List of devices attached\n192.0.2.7:5555\tdevice\n") == ("192.0.2.7:5555", "device"));
+        check("B10: um número de série com caracteres estranhos é ignorado", Adb.PickDevice("List of devices attached\nbad;rm\tdevice\nR58TESTE01\tdevice\n") == ("R58TESTE01", "device")
+            && Adb.PickDevice("") == null && Adb.PickDevice(null) == null);
+        check("B10: o Status escolhe pelo PickDevice", Body(Src("Core/Phone/Adb.cs"), "public static async Task<PhoneInfo> Status(").Contains("var pick = PickDevice(r.Output);"));
     }
 
     // B6: depois de um 429, do orçamento cheio ou do servidor em baixo, o relatório tentava outra vez a cada 5 min (o LastSent só anda
