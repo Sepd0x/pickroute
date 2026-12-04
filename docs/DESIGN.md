@@ -586,7 +586,7 @@ boxes, things cut, the spacing of the 01s, the borders, the guides). So, under 7
 - **One name for the button that sends the page to the PC**: "Send to PC" in the header, on the cover, in the
   bar at the bottom, on the close, on the 404 and in the guides (it was Send to PC, Send the link to my PC and Send to my PC),
   with the line "It's a Windows app: open this page on your PC." under the cover's. The old name, CS2 IP Changer, is shown
-  nowhere on the site but in the install folder's path; it stays for machines in the JSON-LD `alternateName` and `llms.txt`.
+  nowhere on the site; it stays for machines in the JSON-LD `alternateName` and `llms.txt`.
 - **Other languages:** nothing is cut or shortened for them; a long word may run past a heading's measure (the close's
   11ch), never past the screen (`overflow-wrap: normal` there). Checked at 360 px in the five languages by
   `tools/site-direcao-d.test.mjs`.

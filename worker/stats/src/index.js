@@ -14,6 +14,7 @@ import contract from '../contract.json' with { type: 'json' };
 export { contract };
 import { IDAY_DDL } from './roll.js';
 import { latest } from './latest.js';
+import { loadDown, loadUp } from './load.js';
 
 const MAX_BODY = contract.limits.bodyBytes;
 // Rows written a day, index updates included (D1 counts them). Well under D1's free 100,000: the per-install limit below is keyed
@@ -382,6 +383,13 @@ export default {
     if (url.pathname === '/v1/latest') {
       if (request.method !== 'GET') return new Response('GET only', { status: 405, headers: { allow: 'GET' } });
       return latest(url, env, { counted: await ipAllowed(request, env.RL_LATEST) });
+    }
+    // The bufferbloat test's load (src/load.js): bytes down and up, nothing kept
+    if (url.pathname === '/v1/load/down' || url.pathname === '/v1/load/up') {
+      const down = url.pathname === '/v1/load/down';
+      if (request.method !== (down ? 'GET' : 'POST')) return new Response(down ? 'GET only' : 'POST only', { status: 405, headers: { allow: down ? 'GET' : 'POST' } });
+      if (!await ipAllowed(request, env.RL_LOAD)) return slowDown();
+      return down ? loadDown(url) : loadUp(request);
     }
     if (request.method !== 'POST') return new Response('Pickroute stats. See the README.', { status: 404 });
     if (['/v1', '/v1/live', '/v1/env', '/v1/forget'].includes(url.pathname) && !await ipAllowed(request, env.RL_APP)) return slowDown();

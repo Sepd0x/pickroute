@@ -14,27 +14,25 @@ namespace SRT.Core;
 /// </summary>
 public static partial class Updater
 {
-    public const string Repo = "Sepd0x/cs2-ip-changer";
+    public const string Repo = "Sepd0x/pickroute";
     public const string ApiUrl = "https://api.github.com/repos/" + Repo + "/releases";
     public const string ReleasesPage = "https://github.com/" + Repo + "/releases";
     const string ExeName = AppIds.ExeName;
 
     /// <summary>
-    /// Ready for the move to the name Pickroute: the repo may be renamed to
-    /// Sepd0x/pickroute (GitHub then answers the old address with links under the new one) and a release may carry Pickroute.exe.
-    /// Both are accepted from now on, so a copy that has this version keeps updating by itself after the rename.
+    /// The repo's name and the one it had before it was renamed (GitHub still answers the old address with links under the new one):
+    /// links under either are accepted.
     /// </summary>
-    public static readonly string[] Repos = [Repo, "Sepd0x/pickroute"];
+    public static readonly string[] Repos = [Repo, "Sepd0x/cs2-ip-changer"];
 
     /// <summary>The exe names a release may carry, the new one first: with both, Pickroute.exe (with its .sha256 and .sig) is taken.</summary>
-    public static readonly string[] AssetNames = [ReleaseExe, ExeName];
+    public static readonly string[] AssetNames = [ReleaseExe, AppIds.LegacyExeName];
 
     /// <summary>
-    /// The exe a release carries from 1.1.0 on, alone (the old name confused people downloading). Only its name on
-    /// GitHub: the installed copy keeps its own name (<see cref="AppIds.ExeName"/>). CS2IPChanger.exe stays in <see cref="AssetNames"/>
-    /// so the releases up to 1.0.1 are still read.
+    /// The exe a release carries from 1.1.0 on, alone; the installed copy has the same name. The older name
+    /// (<see cref="AppIds.LegacyExeName"/>) stays in <see cref="AssetNames"/> so the releases up to 1.0.1 are still read.
     /// </summary>
-    public const string ReleaseExe = "Pickroute.exe";
+    public const string ReleaseExe = AppIds.ExeName;
 
     /// <summary>A release on GitHub. <see cref="Size"/> is the exe's size in bytes (0 = not known). <see cref="Test"/>: marked
     /// pre-release, a test version (Settings > App > Get test versions). <see cref="Asset"/>: the exe's name in the release.</summary>
@@ -152,7 +150,7 @@ public static partial class Updater
         && Repos.Any(repo => u.AbsolutePath.StartsWith("/" + repo + under, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// "&lt;sha256&gt;  CS2IPChanger.exe" (sha256sum format, also with "*"), and nothing else in the file. Null otherwise.
+    /// "&lt;sha256&gt;  Pickroute.exe" (sha256sum format, also with "*"), and nothing else in the file. Null otherwise.
     /// A file with more lines is refused: tools/release-key.mjs only signs the exact line the Release workflow writes, and a second
     /// line could carry another hash past it.
     /// </summary>
@@ -310,7 +308,7 @@ public static partial class Updater
 
     /// <summary>The release of a tag, with the links the redirect of releases/latest gives (<see cref="FromLatestRedirect"/>), under the repo's name now.</summary>
     public static Release FromTag(string tag, bool test = false) =>
-        TagOk(tag) && FromLatestRedirect(new Uri($"https://github.com/{Repos[1]}/releases/tag/{tag}")) is { } r ? r with { Test = test } : null;
+        TagOk(tag) && FromLatestRedirect(new Uri($"https://github.com/{Repo}/releases/tag/{tag}")) is { } r ? r with { Test = test } : null;
 
     /// <summary>
     /// GET <see cref="LatestUrl"/>, with only the app's constant User-Agent (no version in it), no cookies and no body. Throws when the
@@ -367,9 +365,9 @@ public static partial class Updater
 
     // ------------------------------------------------------------ The release signature
 
-    /// <summary>What the key signs: "CS2IPChanger &lt;version&gt;\n" followed by the .sha256 file as it is. The version is in it,
-    /// so an old signed release can't come back under a newer tag.</summary>
-    public static byte[] SignedMessage(string version, byte[] shaFile) => [.. Encoding.UTF8.GetBytes($"CS2IPChanger {Clean(version)}\n"), .. shaFile];
+    /// <summary>What the key signs: <see cref="AppIds.SignedName"/>, a space, the version and "\n", followed by the .sha256 file as
+    /// it is. The version is in it, so an old signed release can't come back under a newer tag.</summary>
+    public static byte[] SignedMessage(string version, byte[] shaFile) => [.. Encoding.UTF8.GetBytes($"{AppIds.SignedName} {Clean(version)}\n"), .. shaFile];
 
     /// <summary>ECDSA P-256 / SHA-256, signature in DER and base64 (what Node's crypto.sign gives). False with no key in the build.</summary>
     public static bool SignedByProject(string version, byte[] shaFile, string sigBase64, string publicKey = PublicKey)
@@ -430,7 +428,7 @@ public static partial class Updater
         }
     }
 
-    /// <summary>Downloads the exe as CS2IPChanger.new.exe next to the app. Returns its SHA-256, already checked.</summary>
+    /// <summary>Downloads the exe as Pickroute.new.exe next to the app. Returns its SHA-256, already checked.</summary>
     public static async Task<string> Download(Release r, IProgress<string> progress, CancellationToken ct = default)
     {
         using var http = Http(600);

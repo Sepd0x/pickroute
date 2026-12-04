@@ -111,6 +111,14 @@ static class RedeExtraTests
             $"{w.Drops.Count} quedas, {w.Refusals.Count} recusas");
     }
 
+    /// <summary>O LOAD_MAX do servidor (worker/stats/src/load.js), lido do ficheiro.</summary>
+    static long WorkerLoadMax()
+    {
+        var js = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "worker", "stats", "src", "load.js"));
+        var m = System.Text.RegularExpressions.Regex.Match(js, @"export const LOAD_MAX = ([\d_]+);");
+        return m.Success ? long.Parse(m.Groups[1].Value.Replace("_", "")) : -1;
+    }
+
     static RegionInfo Region(string id, params string[] relays) => new(id, id, "", "", "Europe", new[] { id }, relays);
 
     static void Bloat(Action<string, bool, string> check)
@@ -122,11 +130,17 @@ static class RedeExtraTests
             && Bufferbloat.Worse(BloatGrade.Unknown, BloatGrade.B) == BloatGrade.B && Bufferbloat.Worse(BloatGrade.C, BloatGrade.Unknown) == BloatGrade.C, "");
         check("Bufferbloat: um eco perdido com carga conta como o tempo limite", Bufferbloat.Increase(RegionQuality.From(new[] { 20, 20 }), new[] { 30, -1 }) == 495
             && Bufferbloat.Increase(RegionQuality.From(new[] { 40 }), new[] { 30 }) == 0, "");
-        check("Bufferbloat: o orçamento por defeito avisa 28 MB, dos dados do telemóvel", BloatBudget.Default.MaxMegabytes == 28
-            && Bufferbloat.CostText(BloatBudget.Default, true).Contains("28 MB") && Bufferbloat.CostText(BloatBudget.Default, true).Contains("mobile data")
+        check("Bufferbloat: o orçamento por defeito avisa 16 MB, dos dados do telemóvel", BloatBudget.Default.MaxMegabytes == 16
+            && Bufferbloat.CostText(BloatBudget.Default, true).Contains("16 MB") && Bufferbloat.CostText(BloatBudget.Default, true).Contains("mobile data")
             && !Bufferbloat.CostText(BloatBudget.Default, false).Contains("mobile"), Bufferbloat.CostText(BloatBudget.Default, true));
-        check("Bufferbloat: o orçamento divide-se pelas ligações sem passar", SpeedLoad.Shares(20_000_000, 4).SequenceEqual(new long[] { 5_000_000, 5_000_000, 5_000_000, 5_000_000 })
+        check("Bufferbloat: o orçamento divide-se pelas ligações sem passar", SpeedLoad.Shares(12_000_000, 4).SequenceEqual(new long[] { 3_000_000, 3_000_000, 3_000_000, 3_000_000 })
             && SpeedLoad.Shares(10, 3).SequenceEqual(new long[] { 4, 4, 2 }) && SpeedLoad.Shares(0, 4).Count == 0, string.Join(",", SpeedLoad.Shares(10, 3)));
+        check("Bufferbloat: nenhum pedido passa do máximo do servidor (mais ligações em vez disso)",
+            SpeedLoad.Shares(20_000_000, 4).Count == 5 && SpeedLoad.Shares(20_000_000, 4).All(s => s <= SpeedLoad.MaxPerRequest)
+            && SpeedLoad.Shares(BloatBudget.Default.DownBytes, BloatBudget.Default.Streams).All(s => s <= SpeedLoad.MaxPerRequest)
+            && SpeedLoad.MaxPerRequest == WorkerLoadMax(), string.Join(",", SpeedLoad.Shares(20_000_000, 4)));
+        check("Bufferbloat: a carga vem do servidor do projeto, por https, e não de terceiros", SpeedLoad.DownUrl(5) == Updater.WorkerBase + "/v1/load/down?bytes=5"
+            && SpeedLoad.UpUrl == Updater.WorkerBase + "/v1/load/up" && SpeedLoad.UpUrl.StartsWith("https://") && SpeedLoad.Host == new Uri(Updater.WorkerBase).Host, SpeedLoad.UpUrl);
 
         var pings = new Dictionary<string, int> { ["fra"] = 40, ["mad"] = 25, ["lis"] = -1, ["par"] = 30 };
         var regions = new[] { Region("fra", "203.0.113.1"), Region("mad", "203.0.113.2", "203.0.113.3"), Region("lis", "203.0.113.4"), Region("par") };
@@ -180,12 +194,12 @@ static class RedeExtraTests
             Content = new ByteArrayContent(new byte[long.Parse(System.Web.HttpUtility.ParseQueryString(req.RequestUri.Query)["bytes"])]),
         });
         var moved = SpeedLoad.Download(new HttpClient(down), 3)(1_000_000, CancellationToken.None).GetAwaiter().GetResult();
-        check("Bufferbloat: a descarga pede a parte de cada ligação ao speed.cloudflare.com e conta o que chega", moved == 1_000_000 && down.Asked.Count == 3
-            && down.Asked.All(u => u.Host == SpeedLoad.Host && u.Scheme == "https" && u.AbsolutePath == "/__down"), moved.ToString());
+        check("Bufferbloat: a descarga pede a parte de cada ligação ao servidor do projeto e conta o que chega", moved == 1_000_000 && down.Asked.Count == 3
+            && down.Asked.All(u => u.Host == SpeedLoad.Host && u.Scheme == "https" && u.AbsolutePath == "/v1/load/down"), moved.ToString());
         var got = 0L;
         var up = new Fake(req => { Interlocked.Add(ref got, req.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult().Length); return Text(HttpStatusCode.OK, ""); });
         var sent = SpeedLoad.Upload(new HttpClient(up), 2)(300_000, CancellationToken.None).GetAwaiter().GetResult();
-        check("Bufferbloat: o envio manda zeros e conta-os", sent == 300_000 && got == 300_000 && up.Asked.All(u => u.AbsolutePath == "/__up"), $"{sent} {got}");
+        check("Bufferbloat: o envio manda zeros e conta-os", sent == 300_000 && got == 300_000 && up.Asked.All(u => u.AbsolutePath == "/v1/load/up"), $"{sent} {got}");
         var tooMany = new Fake(_ =>
         {
             var m = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
@@ -195,7 +209,7 @@ static class RedeExtraTests
         TimeSpan? after = null;
         try { SpeedLoad.Download(new HttpClient(tooMany), 2)(1_000, CancellationToken.None).GetAwaiter().GetResult(); }
         catch (BloatLimitedException e) { after = e.RetryAfter; }
-        check("Bufferbloat: o 429 da Cloudflare passa com o tempo de espera", after == TimeSpan.FromSeconds(60), after?.ToString() ?? "sem exceção");
+        check("Bufferbloat: o 429 do servidor passa com o tempo de espera", after == TimeSpan.FromSeconds(60), after?.ToString() ?? "sem exceção");
     }
 
     sealed class SyncProgress(List<string> list) : IProgress<string>

@@ -13,10 +13,11 @@ public enum BloatGrade { Unknown, APlus, A, B, C, D, F }
 public sealed record BloatBudget(long DownBytes, long UpBytes, TimeSpan Phase, int Streams)
 {
     /// <summary>
-    /// Small on purpose (mobile data): 20 MB down and 8 MB up, 8 s each, 4 connections. A link fast enough to move them in under a
-    /// second still fills its buffers in that time, which is what the test looks for.
+    /// Small on purpose (mobile data): 12 MB down and 4 MB up, 6 s each, 4 connections. About 3 s of load on a 30 Mbit/s mobile link,
+    /// longer than its buffers take to fill, which is what the test looks for. A much faster link moves it in under a second and may
+    /// grade a little better than it is.
     /// </summary>
-    public static readonly BloatBudget Default = new(20_000_000, 8_000_000, TimeSpan.FromSeconds(8), 4);
+    public static readonly BloatBudget Default = new(12_000_000, 4_000_000, TimeSpan.FromSeconds(6), 4);
 
     /// <summary>The most the test can use, in MB (rounded up), for the line before it starts.</summary>
     public int MaxMegabytes => (int)Math.Ceiling((DownBytes + UpBytes) / 1_000_000.0);
@@ -57,7 +58,7 @@ public sealed record BloatResult(string Via, RegionQuality Idle, BloatPhase Down
 /// <summary>
 /// Bufferbloat test: the ping to one Valve relay at rest, then while the connection downloads as fast as it can, then while it uploads.
 /// The grade is how much the ping grows, not the speed (a game lags when a download fills the line's buffers). Scale: under 5 ms more
-/// is A+, under 30 A, under 60 B, under 200 C, under 400 D, F from 400. The load comes from a public speed test server
+/// is A+, under 30 A, under 60 B, under 200 C, under 400 D, F from 400. The load comes from the project's own server
 /// (<see cref="SpeedLoad"/>); the echoes are the Regions page's ICMP echoes, from the same local IP, so the test runs through the phone
 /// or through the home network as asked. Only when asked: it uses data, and says how much before it starts.
 /// </summary>
@@ -183,20 +184,27 @@ public static class Bufferbloat
 }
 
 /// <summary>
-/// The load for <see cref="Bufferbloat"/>: Cloudflare's public speed test endpoints (the ones its MIT speedtest library uses):
-/// GET /__down?bytes=N sends N bytes, POST /__up takes a body. Each connection asks for its share of the budget once; the bytes are
-/// counted as they move, so stopping early returns what really moved. An HTTP 429 throws <see cref="BloatLimitedException"/>.
+/// The load for <see cref="Bufferbloat"/>: the project's own server (worker/stats/src/load.js), which keeps nothing: GET
+/// /v1/load/down?bytes=N sends N bytes, POST /v1/load/up takes a body, at most <see cref="MaxPerRequest"/> each, and a per-IP limit
+/// answers 429. Each connection asks for its share of the budget once; the bytes are counted as they move, so stopping early returns
+/// what really moved. An HTTP 429 throws <see cref="BloatLimitedException"/>.
 /// </summary>
 public static class SpeedLoad
 {
-    public const string Host = "speed.cloudflare.com";
-    public static string DownUrl(long bytes) => $"https://{Host}/__down?bytes={bytes}";
-    public static readonly string UpUrl = $"https://{Host}/__up";
+    public static readonly string Base = Updater.WorkerBase + "/v1/load";
+    public static readonly string Host = new Uri(Updater.WorkerBase).Host;
+    /// <summary>The most the server sends or takes in one request (LOAD_MAX in worker/stats/src/load.js).</summary>
+    public const long MaxPerRequest = 4_000_000;
+    public static string DownUrl(long bytes) => $"{Base}/down?bytes={bytes}";
+    public static readonly string UpUrl = Base + "/up";
 
-    /// <summary>Each connection's share of <paramref name="budget"/> (the last one may get a little less).</summary>
+    /// <summary>
+    /// Each connection's share of <paramref name="budget"/> (the last one may get a little less), with more connections when a share
+    /// would pass <see cref="MaxPerRequest"/>.
+    /// </summary>
     public static List<long> Shares(long budget, int streams)
     {
-        streams = Math.Max(1, streams);
+        streams = (int)Math.Max(Math.Max(1, streams), (budget + MaxPerRequest - 1) / MaxPerRequest);
         var each = (budget + streams - 1) / streams;
         var list = new List<long>();
         for (var left = budget; left > 0; left -= each) list.Add(Math.Min(each, left));

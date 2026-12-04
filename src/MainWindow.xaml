@@ -3512,7 +3512,7 @@
                                                 <Button x:Name="ProfRestoreBtn" Style="{StaticResource LinkBtn}" Content="Restore originals" Margin="0,0,4,0" Click="ProfRestoreSelected_Click"
                                                         ToolTip="Puts the picked accounts back to how they were before the app first changed them"/>
                                                 <Button Style="{StaticResource LinkBtn}" Content="Sign out of all" Click="ProfForgetAll_Click" Margin="0,0,4,0"
-                                                        ToolTip="Deletes every sign-in the app saved. To end them on Steam's side too: Steam > Settings > Security > Authorized devices (they're named Pickroute, or CS2 IP Changer before 1.0.0)."/>
+                                                        ToolTip="Deletes every sign-in the app saved. To end them on Steam's side too: Steam > Settings > Security > Authorized devices (they're named Pickroute; older versions used an older name)."/>
                                                 <StackPanel x:Name="ProfBarRight" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0" SizeChanged="ProfBar_SizeChanged">
                                                     <TextBlock Text="Make the others look like" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                                     <ComboBox x:Name="IdentSource" Style="{StaticResource FieldCombo}" Width="130" ToolTip="The account whose look the others get"/>
@@ -4428,7 +4428,7 @@
                                     <Border Style="{StaticResource SetRow}" BorderBrush="{StaticResource BadLine}">
                                         <DockPanel>
                                             <Button DockPanel.Dock="Right" Style="{StaticResource Danger}" Margin="24,0,0,0" VerticalAlignment="Center" Click="RemoveAll_Click" Content="Remove Pickroute"
-                                                    ToolTip="Asks first. Also in Windows Settings > Apps > Installed apps, for the copy in C:\Program Files\CS2 IP Changer."/>
+                                                    ToolTip="Asks first. Also in Windows Settings > Apps > Installed apps, for the copy in C:\Program Files\Pickroute."/>
                                             <TextBlock FontSize="12" LineHeight="16.8" Foreground="{StaticResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center"
                                                        Text="Removes the rules, routes and task the app made, then the app itself. You choose whether your settings and accounts stay."/>
                                         </DockPanel>

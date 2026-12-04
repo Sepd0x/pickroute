@@ -160,7 +160,7 @@ Settings > App > Count my daily update check is on (on for a new install, and fo
 Don't send). The update check asks our server for the latest version once a day, at most. We count those requests per day and
 channel, keep no IP and no ID, and you can turn the count off (Settings > Count my daily update check) or the whole check off.
 
-Only the query below, with the app's constant User-Agent (`CS2IPChanger/0.1`, the same for every version): no body, no cookies, no ID, no
+Only the query below, with the app's constant User-Agent (`Pickroute/0.1`, the same for every version): no body, no cookies, no ID, no
 version. The server answers with the newest tags only (`{"stable":"v1.1.0","test":"v1.2.0-beta.1"}`); the app checks them, never
 takes a version equal to or older than its own, and makes the GitHub links itself, so the download, its SHA-256 and its signature
 are checked exactly as before. The release notes never come from this server.

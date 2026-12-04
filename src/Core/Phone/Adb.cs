@@ -69,7 +69,7 @@ public static class Adb
     /// <summary>
     /// adb.exe loads its two DLLs from its own folder, and the folders it comes from (Downloads, SRT_Dados, AppData, PATH) are yours to change.
     /// Started from there by an app with admin rights, a program of yours could swap a DLL and run as admin. So the three files are copied to
-    /// %ProgramData%\CS2IPChanger\adb, which only admins can change, all three are checked for Google's signature there, and only that copy runs.
+    /// %ProgramData%\Pickroute\adb, which only admins can change, all three are checked for Google's signature there, and only that copy runs.
     /// Without admin rights (test build) there is nothing to gain and the file found is used as it is.
     /// </summary>
     static string Secure(string adb)
@@ -212,7 +212,7 @@ public static class Adb
     /// <summary>
     /// Programs without admin rights can change the folder: a link, owned by someone other than Administrators, SYSTEM or TrustedInstaller
     /// (an owner can rewrite the permissions), or write rights for anyone else (<see cref="TrustedWriter"/>: Users, Everyone, you,
-    /// another group). C:\Program Files\CS2 IP Changer passes (TrustedInstaller, SYSTEM, Administrators; CREATOR OWNER is inherit-only).
+    /// another group). C:\Program Files\Pickroute passes (TrustedInstaller, SYSTEM, Administrators; CREATOR OWNER is inherit-only).
     /// </summary>
     public static bool UsersCanWrite(string d)
     {
@@ -399,7 +399,7 @@ public static class Adb
         if (!always && !PhoneWork.May("adb")) return new ProcResult(-1, PhoneOff);
         if (always && PhoneWork.Probe?.Invoke("adb-cleanup " + args) == false) return new ProcResult(-1, PhoneOff);   // the tests count the cleanup too
         if (TestRun is { } fake) return (await fake(args)) is { } f ? f with { Output = MaskSerial(f.Output, args) } : new ProcResult(-1, "");
-        // The copy in %ProgramData%\CS2IPChanger\adb was checked when it was made; adb runs every few seconds, so the folder is checked
+        // The copy in %ProgramData%\Pickroute\adb was checked when it was made; adb runs every few seconds, so the folder is checked
         // again each time (programs without admin rights must not have been able to swap a DLL since).
         if (Elevated && !AdminOnly(Path.GetDirectoryName(adb)!))
             return new ProcResult(-1, "The ADB folder can be changed by programs without admin rights, so adb didn't run. Restart the app.");

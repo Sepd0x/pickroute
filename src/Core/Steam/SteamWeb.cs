@@ -191,7 +191,7 @@ public sealed class AuthPoll
 
 /// <summary>
 /// Sign-in as a web browser (website "Community"): the result is a refresh token for steamcommunity.com, the same one the
-/// browser keeps. The device shows in Steam > Authorized devices as "Pickroute" ("CS2 IP Changer" before 1.0.0), so it can be revoked there.
+/// browser keeps. The device shows in Steam > Authorized devices as "Pickroute" (older versions used the older name), so it can be revoked there.
 /// </summary>
 public sealed class SteamAuth
 {
