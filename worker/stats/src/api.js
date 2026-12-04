@@ -797,7 +797,7 @@ export function liveReal(now, t = 'live') {
  * 1.2.0: a live row has no install ID (src/livekey.js): only real ones (real = 1, marked when written, by liveReal's rule) count,
  * and exclude holds the live keys of the developer's PCs (liveKeys), not their IDs.
  */
-export async function live(db, { dev, now, exclude = [], peaks = livePeaks }) {
+export async function live(db, { dev, now, exclude = [], peaks = livePeaks, off = null }) {
   const W = who(dev, exclude), R = { sql: 'real = 1', args: [] };
   let rows = [], lastTs = null;
   // The three reads at once, one D1 round trip instead of three in a row
@@ -824,6 +824,8 @@ export async function live(db, { dev, now, exclude = [], peaks = livePeaks }) {
     byVersion: count((r) => r.app), byMode: count((r) => r.mode), byLink: count((r) => r.link),
     byScreen: count((r) => (r.tray === 1 ? 'tray' : r.screen)),
     peaks: await peaksP,
+    // 1.2.0: the dashboard Worker has no LIVE_SALT (src/livekey.js LIVE_OFF): the numbers above are 0 because nothing is kept
+    ...(off ? { off } : {}),
   };
 }
 

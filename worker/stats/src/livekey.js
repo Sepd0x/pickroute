@@ -48,3 +48,11 @@ export async function liveReady(db, again = false) {
   }
   ready.add(db);
 }
+
+/**
+ * What /api/live, the brief and the dashboard page say when the dashboard Worker has no LIVE_SALT: the stats Worker without it keeps
+ * no live signal (it answers 204 and writes nothing), so Agora would only look empty. Said instead of a 0 that means nothing.
+ */
+export const LIVE_OFF = 'Live off: LIVE_SALT missing';
+/** LIVE_OFF when this Worker has no secret, else null. */
+export const liveOff = (env) => (typeof env?.LIVE_SALT === 'string' && env.LIVE_SALT.length > 0 ? null : LIVE_OFF);

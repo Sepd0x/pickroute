@@ -79,9 +79,16 @@ When a part on the fixed list breaks (Idle, Achievements, Discord, Feature ideas
 
 ## Once: the live signal's secret (from 1.2.0)
 
-The live signal (`/v1/live`) is kept under a key made from the install ID with a secret, never the ID (`worker/stats/src/livekey.js`). Both Workers need the same one, and without it the stats Worker keeps no live signal and Agora shows 0.
+The live signal (`/v1/live`) is kept under a key made from the install ID with a secret, never the ID (`worker/stats/src/livekey.js`). Both Workers need the same one. Without it the stats Worker keeps no live signal (it answers 204) and the dashboard says "Live off: LIVE_SALT missing".
 
-1. Make a long random value on this PC and give it to both, never to the repo: from `worker/stats`, `npx wrangler secret put LIVE_SALT`, then `npx wrangler secret put LIVE_SALT -c wrangler.dashboard.jsonc` with the same value.
+1. In PowerShell, from `worker/stats`: a random value made on this PC and handed to both Workers without ever showing on the screen or going to a file or the repo:
+   ```powershell
+   $b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $s = [Convert]::ToBase64String($b)
+   $s | npx wrangler secret put LIVE_SALT
+   $s | npx wrangler secret put LIVE_SALT -c wrangler.dashboard.jsonc
+   Remove-Variable s, b
+   ```
+   Nobody needs to know the value: if it is lost, make a new one the same way (the live rows just start again).
 2. After deploying both Workers, run `migrations/0009-hours-not-times.sql` (after a copy of the database): it rounds the times already kept and drops the old live table, which had the install IDs in it.
 3. Changing the secret later only starts the live rows again (they fill within 5 minutes); nothing else depends on it.
 

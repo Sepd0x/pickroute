@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { fakeD1 } from './d1.mjs';
 import ingest, { readCapped, BUDGET_TRIGGERS, DAILY_ROWS, LIVE_ROWS, FORGET_ROWS, SITE_ROWS, SITE_ORIGIN, SITE_PAGES, contract } from '../src/index.js';
 import { summary, live as liveNow, who, MAX_ROWS, livePeaks, lisbonHour } from '../src/api.js';
-import dashboard, { collect, page, github, excludeIds, resetGithubCache, compareVersions, readable, sampleLive, prune, snapshotGithub, githubHistory, RETAIN_DAYS, DAILY_CRON, assetsVersion, resetBriefCache, trafficRows } from '../src/dashboard.js';
+import dashboard, { readBrief, collect, page, github, excludeIds, resetGithubCache, compareVersions, readable, sampleLive, prune, snapshotGithub, githubHistory, RETAIN_DAYS, DAILY_CRON, assetsVersion, resetBriefCache, trafficRows } from '../src/dashboard.js';
 import { renderMd } from '../src/brief.js';
 import { verifyAccess, resetAccessCache } from '../src/access.js';
 import { ASSETS } from '../src/assets.js';
@@ -170,6 +170,28 @@ test('V1: the live row keeps the time to the millisecond, so it never holds the 
   const forgetReq = new Request('https://stats.example.workers.dev/v1/forget', post({ v: 1, id: ID(7), app: '1.2.0' }));
   assert.equal((await ingest.fetch(forgetReq, envOf(DB))).status, 204);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) AS n FROM live').get().n, 0);
+});
+
+test('V1: without LIVE_SALT the stats Worker keeps no live signal (204), and the dashboard says "Live off: LIVE_SALT missing" instead of a bare 0', async () => {
+  const DB = fakeD1();
+  const r = await ingest.fetch(liveRequest(ID(5)), { DB });
+  assert.equal(r.status, 204, 'the app never sees an error for it');
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) AS n FROM live').get().n, 0, 'nothing kept');
+  const token = await jwt(claims());
+  const off = await (await dashboard.fetch(get('/api/live', token), { ...env0(), DB })).json();
+  assert.equal(off.off, 'Live off: LIVE_SALT missing');
+  assert.equal(off.now, 0);
+  const brief = await readBrief({ ...env0(), DB }, { now: Date.now(), fetchFn: async () => new Response('{}', { status: 503 }) });
+  const check = brief.health.checks.find((c) => c.id === 'live_freshness');
+  assert.deepEqual([check.status, check.reason, check.note], ['warn', 'live_salt_missing', 'Live off: LIVE_SALT missing']);
+  // the page shows it in the Agora box, the top pill and the "A usar agora" card
+  const app = ASSETS['app.js'].body;
+  assert.ok(app.includes('L && L.off') && app.includes('D.L && D.L.off') && app.includes("'Live off'"), 'the page says Live off');
+  // With the secret on both Workers: the signal is kept and /api/live has no off
+  assert.equal((await sendLive(DB, ID(5))).status, 204);
+  const on = await (await dashboard.fetch(get('/api/live', token), { ...env0(), DB, LIVE_SALT: SALT })).json();
+  assert.ok(!('off' in on));
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) AS n FROM live').get().n, 1);
 });
 
 test('V1: a live table from before 1.2.0 (install IDs in it) is dropped and made again at the next signal; the dashboard reads it as nobody meanwhile', async () => {
