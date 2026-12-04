@@ -19,9 +19,9 @@ License: MIT
 Copyright (c) 2024 darkroom.engineering
 
 ----------------------------------------------------------------------------------------------------
-System.Security.Cryptography.ProtectedData (8.0.0)    https://github.com/dotnet/runtime
-Where: inside CS2IPChanger.exe (the NuGet package the app uses to seal the Steam Web API key and the Profiles
-       sign-ins with Windows DPAPI).
+System.Security.Cryptography.ProtectedData (part of .NET 10)    https://github.com/dotnet/runtime
+Where: inside Pickroute.exe, with the rest of .NET's Windows Desktop runtime (what the app uses to seal the
+       Steam Web API key and the Profiles sign-ins with Windows DPAPI).
 License: MIT
 
 Copyright (c) .NET Foundation and Contributors
@@ -65,7 +65,7 @@ License: SIL Open Font License 1.1, https://openfontlicense.org. The full text o
 
 ----------------------------------------------------------------------------------------------------
 Steam Achievement Manager (7.0)    https://github.com/gibbed/SteamAchievementManager
-Where: inside CS2IPChanger.exe, altered: src/Core/Steam/Local/SteamClientNative.cs (from SAM.API: how the
+Where: inside Pickroute.exe, altered: src/Core/Steam/Local/SteamClientNative.cs (from SAM.API: how the
        running Steam client is reached) and src/Core/Steam/Local/StatsSchema.cs (from SAM.Game: the binary
        KeyValues reader and the achievements schema). Each file says what was changed.
 License: zlib

@@ -38,7 +38,7 @@ public static class Report
     {
         var desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
         var dir = outDir ?? (!string.IsNullOrEmpty(desk) && Directory.Exists(desk) ? desk : Paths.Data);
-        var path = Path.Combine(dir, $"CS2IPChanger-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
+        var path = Path.Combine(dir, $"{AppIds.Name}-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
         var secrets = (hide ?? Enumerable.Empty<string>()).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToList();
         // Logins, Steam names, players, SSIDs, SteamIDs, e-mails and the Windows user become "(hidden)": the zip says what broke, not who you are.
         var words = Rec.WordRegex(personal ?? Enumerable.Empty<string>());

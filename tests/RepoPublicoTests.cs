@@ -46,10 +46,24 @@ static class RepoPublicoTests
         "155.133.", "162.254.", "185.25.18", "205.196.6.", "45.121.18", "146.66.", "103.28.54.", "103.10.12", "208.78.164.", "208.64.200.", "192.69.96.",
     };
 
+    // Nomes de antes do Pickroute que ficam de propósito, e porquê. Fora destes, src já não tem o nome antigo entre aspas (só o
+    // AppIds.cs o define, nos nomes Legacy* que a app lê para mudar uma cópia antiga e nestes); os textos visíveis, os docs e o
+    // site são vistos em tests/NomeDentroTests.cs.
+    static readonly Dictionary<string, string> NomeAntigoFica = new()
+    {
+        ["AppIds.InstanceLock"] = "o cadeado de instância única das cópias antigas: com o mesmo nome, uma cópia nova e uma antiga veem-se uma à outra",
+        ["AppIds.ShowEvent"] = "o evento que traz a janela da cópia que corre: o mesmo das cópias antigas, como o cadeado",
+        ["AppIds.UninstallEvent"] = "o evento do botão Uninstall do Windows com uma cópia a correr: o mesmo das cópias antigas, como o cadeado",
+        ["AppIds.SignedName"] = "o começo da mensagem que a chave das releases assina (tools/release-key.mjs): as cópias instaladas conferem as releases novas com ele",
+        ["AppIds.SecretPrefix"] = "o começo da entropia do DPAPI dos segredos e das sessões Steam guardados: com outro, a app já não os lia",
+        ["stats.cs2ipchanger.workers.dev"] = "o endereço workers.dev da conta do Worker: mudá-lo muda o de todos os Workers da conta e as cópias instaladas deixam de o encontrar",
+    };
+
     public static void Run(Action<string, bool, string> check)
     {
         Proprio(check);
         var repo = SecurityTests.Repo();
+        NomeAntigo(check, repo);
         var p = Process.Start(new ProcessStartInfo("git", "ls-files") { WorkingDirectory = repo, RedirectStandardOutput = true, UseShellExecute = false })!;
         var files = p.StandardOutput.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(f => f.Trim()).ToList();
         p.WaitForExit();
@@ -68,6 +82,26 @@ static class RepoPublicoTests
         }
         check("Repo público: nenhum ficheiro fala do dono, de AIs, de pacotes do plano, de caminhos deste PC nem tem IPv4 públicos fora da lista",
             hits.Count == 0, $"{hits.Count}: " + string.Join(" | ", hits.Take(12)));
+    }
+
+    /// <summary>O nome antigo em src: entre aspas só no AppIds.cs, e os que ficam de propósito ainda são os das cópias instaladas.</summary>
+    static void NomeAntigo(Action<string, bool, string> check, string repo)
+    {
+        var src = Path.Combine(repo, "src");
+        var literal = new Regex("\"[^\"\\r\\n]*(CS2IPChanger|CS2 IP Changer)[^\"\\r\\n]*\"");
+        string Sep(string d) => Path.DirectorySeparatorChar + d + Path.DirectorySeparatorChar;
+        var hits = Directory.GetFiles(src, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains(Sep("Privado")) && !f.Contains(Sep("obj")) && !f.Contains(Sep("bin")) && Path.GetFileName(f) != "AppIds.cs")
+            .SelectMany(f => File.ReadLines(f).Select((l, i) => (f, i, l)))
+            .Where(x => !x.l.TrimStart().StartsWith("//") && literal.IsMatch(x.l))
+            .Select(x => Path.GetRelativePath(repo, x.f) + ":" + (x.i + 1)).ToList();
+        check("Repo público: o nome antigo só está entre aspas no AppIds.cs (o resto de src diz Pickroute)", hits.Count == 0, string.Join(", ", hits));
+        var kept = new[] { SRT.Core.AppIds.InstanceLock, SRT.Core.AppIds.ShowEvent, SRT.Core.AppIds.UninstallEvent, SRT.Core.AppIds.SignedName, SRT.Core.AppIds.SecretPrefix };
+        var host = NomeAntigoFica.Keys.Single(k => k.Contains('.') && !k.StartsWith("AppIds."));
+        check("Repo público: os nomes antigos da lista de exceções ainda são os das cópias instaladas, cada um com o porquê",
+            kept.All(k => k.Contains(SRT.Core.AppIds.LegacyName)) && NomeAntigoFica.Count == kept.Length + 1 && NomeAntigoFica.Values.All(v => v.Length > 20)
+            && File.ReadAllText(Path.Combine(src, "Core", "Telemetry.cs")).Contains("https://" + host + "/v1") && SRT.Core.Updater.WorkerBase == "https://" + host,
+            string.Join(", ", kept));
     }
 
     /// <summary>O que a guarda acha num texto: uma entrada por achado, com a linha.</summary>

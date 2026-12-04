@@ -78,6 +78,8 @@ if (args is ["--atualizacoes"]) { AtualizacoesTests.Run(Check); return fails == 
 if (args is ["--ping-maximo"]) { RegioesPingMaximoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--settings-atualizacoes": só os testes de Settings e atualizações (SettingsAtualizacoesTests.cs)
 if (args is ["--settings-atualizacoes"]) { SettingsAtualizacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--dotnet10": só os testes da passagem para o .NET 10 (Dotnet10Tests.cs)
+if (args is ["--dotnet10"]) { Dotnet10Tests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
 if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--privacidade": só os da privacidade (PrivacidadeTests.cs)
@@ -94,6 +96,12 @@ ContasConfigsTests.Run(Check);
 // "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)
 if (args is ["--adb-partida"]) { AdbPartidaTests.Run(Check); return fails == 0 ? 0 : 1; }
 AdbPartidaTests.Run(Check);
+// "--nome-dentro": só os do nome Pickroute por dentro e da mudança de uma cópia da pasta antiga (NomeDentroTests.cs)
+if (args is ["--nome-dentro"]) { await NomeDentroTests.Run(Check); return fails == 0 ? 0 : 1; }
+await NomeDentroTests.Run(Check);
+// "--pasta-antiga": só os da pasta de instalação antiga depois da mudança (PastaAntigaTests.cs)
+if (args is ["--pasta-antiga"]) { await PastaAntigaTests.Run(Check); return fails == 0 ? 0 : 1; }
+await PastaAntigaTests.Run(Check);
 
 // Durações dos cooldowns
 Check("21h", Fmt.ParseDuration("21h") == TimeSpan.FromHours(21));
@@ -353,14 +361,15 @@ Check("A mesma versão não é nova", !Updater.IsNewer("0.1.0-alpha.3", "0.1.0-a
 Check("Números enormes não rebentam", Updater.Compare("0.1.0-alpha.99999999999999999999999999999999", "0.1.0-alpha.9") > 0);
 
 const string H = "6c8658ebc2d8b898e0c79355b405809752bc937d21f6fa3c740f0605186b1747";
-Check(".sha256 normal", Updater.ParseSha256(H + "  CS2IPChanger.exe\n") == H);
-Check(".sha256 em maiúsculas e com *", Updater.ParseSha256(H.ToUpperInvariant() + " *CS2IPChanger.exe\r\n") == H);
+Check(".sha256 normal", Updater.ParseSha256(H + "  Pickroute.exe\n") == H);
+Check(".sha256 de uma release antiga, com o nome antigo do exe", Updater.ParseSha256(H + "  CS2IPChanger.exe\n", AppIds.LegacyExeName) == H);
+Check(".sha256 em maiúsculas e com *", Updater.ParseSha256(H.ToUpperInvariant() + " *Pickroute.exe\r\n") == H);
 Check(".sha256 só com o hash", Updater.ParseSha256(H) == H);
 Check(".sha256 de outro ficheiro", Updater.ParseSha256(H + "  outro.exe") == null);
 // Segunda linha com outro hash: o release-key.mjs verificava a 1.ª e a app usava a do exe
-Check(".sha256 com várias linhas é recusado", Updater.ParseSha256(new string('a', 64) + "  outro.zip\n" + H + "  CS2IPChanger.exe\n") == null);
-Check(".sha256 com o exe duas vezes é recusado", Updater.ParseSha256(H + "  CS2IPChanger.exe\n" + new string('b', 64) + "  CS2IPChanger.exe\n") == null);
-Check(".sha256 com BOM e linhas em branco", Updater.ParseSha256("﻿\n" + H + "  CS2IPChanger.exe\r\n\r\n") == H);
+Check(".sha256 com várias linhas é recusado", Updater.ParseSha256(new string('a', 64) + "  outro.zip\n" + H + "  Pickroute.exe\n") == null);
+Check(".sha256 com o exe duas vezes é recusado", Updater.ParseSha256(H + "  Pickroute.exe\n" + new string('b', 64) + "  Pickroute.exe\n") == null);
+Check(".sha256 com BOM e linhas em branco", Updater.ParseSha256("﻿\n" + H + "  Pickroute.exe\r\n\r\n") == H);
 Check(".sha256 curto ou lixo", Updater.ParseSha256(H[..63] + "  CS2IPChanger.exe") == null && Updater.ParseSha256("") == null && Updater.ParseSha256(null) == null);
 
 var relJson = """
@@ -640,7 +649,8 @@ Check("No Steam logon no chat não conta", !Cs2Console.IsNoSteamLogon("[ALL] Bob
     Check("Assinatura lixo recusada", !Updater.SignedByProject("0.1.0-beta.4", shaFile, "lixo", spki));
     var relSig = Updater.PickLatest("""
     [{"tag_name":"v0.1.0-beta.4","draft":false,"html_url":"https://github.com/Sepd0x/cs2-ip-changer/releases/tag/v0.1.0-beta.4",
-      "assets":[{"name":"CS2IPChanger.exe.sha256.sig","browser_download_url":"https://github.com/Sepd0x/cs2-ip-changer/releases/download/v0.1.0-beta.4/CS2IPChanger.exe.sha256.sig"},
+      "assets":[{"name":"CS2IPChanger.exe","browser_download_url":"https://github.com/Sepd0x/cs2-ip-changer/releases/download/v0.1.0-beta.4/CS2IPChanger.exe"},
+                {"name":"CS2IPChanger.exe.sha256.sig","browser_download_url":"https://github.com/Sepd0x/cs2-ip-changer/releases/download/v0.1.0-beta.4/CS2IPChanger.exe.sha256.sig"},
                 {"name":"CS2IPChanger.exe.sha256.sig","browser_download_url":"https://evil.example/x.sig"}]}]
     """);
     Check(".sig da release lido", relSig?.SigUrl == "https://github.com/Sepd0x/cs2-ip-changer/releases/download/v0.1.0-beta.4/CS2IPChanger.exe.sha256.sig", relSig?.SigUrl);
@@ -799,6 +809,8 @@ RegioesAtalhosTests.Run(Check);
 SettingsAtualizacoesTests.Run(Check);
 // Idle e Achievements: regras, schema, protocolo, histórico e os helpers a sério sem a Steam (IdleConquistasTests.cs)
 await IdleConquistasTests.Run(Check, Env);
+// A app, os testes e os workflows no .NET 10 LTS, com o exe publicado como era (Dotnet10Tests.cs)
+Dotnet10Tests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

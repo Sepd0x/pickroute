@@ -7,7 +7,7 @@ namespace SRT;
 public partial class App : Application
 {
     static Mutex _single;
-    const string InstanceName = @"Global\CS2IPChanger.Instance";
+    const string InstanceName = AppIds.InstanceLock;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -50,13 +50,18 @@ public partial class App : Application
         Paths.Ensure();
         // This copy holds the lock, so no other copy runs from the older unpacked folders (the demo touches nothing).
         // The installed copy keeps its entry in Windows Settings > Installed apps (after an Install or an update: the version)
-        if (!args.Contains(AppIds.Args.Demo)) Task.Run(() =>
+        if (!args.Contains(AppIds.Args.Demo)) Task.Run(async () =>
         {
             Program.CleanOldUnpacked();
             Installer.CleanStage();
-            if (Installer.KeepRegistered(Environment.ProcessPath, Updater.Clean(AppInfo.Version)) is string why) Log.Warn("The entry in Windows Settings > Installed apps couldn't be written: " + why);
+            var entry = Installer.KeepRegistered(Environment.ProcessPath, Updater.Clean(AppInfo.Version));
+            if (entry != null) Log.Warn("The entry in Windows Settings > Installed apps couldn't be written: " + entry);
             // In the Start menu (and Windows search), also for copies installed before Install made the link
             if (Shortcuts.KeepStartMenu(Environment.ProcessPath) is string link) Log.Warn("The Start menu shortcut couldn't be made: " + link);
+            // A copy that moved from the older install folder: what still points there follows it (Core/Relocate.cs)
+            if (Adb.Elevated)
+                try { await Relocate.Finish(Relocate.Real, Environment.ProcessPath, entry == null); }
+                catch (Exception ex) { Log.Warn("Moving to the new folder: " + ex.Message); }
         });
         DispatcherUnhandledException += OnUiError;
         AppDomain.CurrentDomain.UnhandledException += (_, a) =>
@@ -76,10 +81,10 @@ public partial class App : Application
     }
 
     /// <summary>Set by a second start: the running copy shows its window (MainWindow.ListenForShow).</summary>
-    public const string ShowEventName = @"Local\CS2IPChanger.Show";
+    public const string ShowEventName = AppIds.ShowEvent;
 
     /// <summary>Set by Uninstall in Windows Settings while a copy runs: that copy opens the Remove question (MainWindow.ListenForUninstall).</summary>
-    public const string UninstallEventName = @"Local\CS2IPChanger.Uninstall";
+    public const string UninstallEventName = AppIds.UninstallEvent;
 
     static bool ShowRunning() => Signal(ShowEventName);
 
@@ -129,7 +134,7 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// "CS2IPChanger.exe --restore": undoes the rules and routes without opening the window
+    /// "Pickroute.exe --restore": undoes the rules and routes without opening the window
     /// (for when the window won't open, or before deleting the folder). The way out: the Regions rule goes too.
     /// </summary>
     void RestoreAndExit()
@@ -154,7 +159,7 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// "CS2IPChanger.exe --uninstall" (Uninstall in Windows Settings > Installed apps) with no copy running: the same question as
+    /// "Pickroute.exe --uninstall" (Uninstall in Windows Settings > Installed apps) with no copy running: the same question as
     /// Settings > Remove everything, then the same removal, without opening the main window or setting anything up first.
     /// </summary>
     void UninstallAndExit()
@@ -167,7 +172,7 @@ public partial class App : Application
             return;
         }
         Uninstall.Outcome o = null;
-        var ask = new NoticeWindow(Uninstall.Title, Uninstall.Text(), Loc.T("Remove"), Loc.T("Cancel"), choices: Uninstall.Choices(Paths.Data, Autostart.Allowed(Environment.ProcessPath)), danger: true,
+        var ask = new NoticeWindow(Uninstall.Title, Uninstall.Text(), Loc.T("Remove"), Loc.T("Cancel"), choices: Uninstall.Choices(Paths.Data, Installer.IsInstalled(Environment.ProcessPath)), danger: true,
             action: async w =>
             {
                 w.Working = true;
@@ -298,7 +303,7 @@ public partial class App : Application
             (left == null
                 ? Loc.T("The Firewall rules and routes from Pickroute are gone.")
                 : Loc.F("Couldn't remove: {0}.", left) + "\n\n" + Loc.F("Restart the PC to clear routes. Rules can be removed in Windows Firewall > Outbound Rules (names start with {0}).", AppIds.RulePrefix))
-            + (task != null ? "\n\n" + Loc.F("The Start with Windows task wasn't removed: {0}. Open the app and turn off Settings > App > Start with Windows, or delete the task \"CS2 IP Changer\" in Task Scheduler.", task.TrimEnd().TrimEnd('.')) : "")
+            + (task != null ? "\n\n" + Loc.F("The Start with Windows task wasn't removed: {0}. Open the app and turn off Settings > App > Start with Windows, or delete the task \"Pickroute\" in Task Scheduler.", task.TrimEnd().TrimEnd('.')) : "")
             + (running ? "\n\n" + Loc.T("Another copy of the app is still running: close it, or it puts the rules back.") : ""));
 
     static void OnUiError(object sender, DispatcherUnhandledExceptionEventArgs e)

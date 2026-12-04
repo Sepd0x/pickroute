@@ -29,7 +29,7 @@ static class CoreTests
             var app = AppContext.BaseDirectory;
             var temp = Path.Combine(Path.GetTempPath(), ".net", "CS2IPChanger", "abc123") + "\\";
             check("Arranque: DLLs do WPF no %TEMP% recusadas", !SRT.Program.NativeDirSafe(safe, temp + ";" + app + ";" + temp.TrimEnd('\\') + ";", app));
-            check("Arranque: só a pasta da app (build normal) passa", SRT.Program.NativeDirSafe(safe, app + ";", app));
+            check("Arranque: no exe único, só a pasta da app (sem a extraída) recusada", !SRT.Program.NativeDirSafe(safe, app + ";", app));
             // Uma "base" que o utilizador criou: dentro dela, mas não só de admins
             var mine = Path.Combine(Path.GetTempPath(), "srt-core-net-" + Guid.NewGuid().ToString("N"));
             var inside = Path.Combine(mine, "CS2IPChanger", "x");

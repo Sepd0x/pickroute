@@ -155,7 +155,7 @@ public sealed partial class Settings
     public int DefaultPort { get; set; } = 27015;
     public bool LegacyCleaned { get; set; }
     /// <summary>
-    /// No Firewall rule named before ("ServerRouteTool v9 - …", "CS2 IP Changer - …") was left after a sync (Guard: until then it looks
+    /// No Firewall rule named before (AppIds.LegacyRulePrefixes) was left after a sync (Guard: until then it looks
     /// each sync). Saved under a new name with Pickroute, so a PC that had only the v9 names renamed looks once more.
     /// </summary>
     [JsonPropertyName("RulesRenamedPickroute")]

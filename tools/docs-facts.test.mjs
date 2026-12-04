@@ -123,7 +123,8 @@ test('docs facts: our comparison row has the latest release date, and no old ver
   assert.match(llms, /stable since 1\.0\.0 \(27 November 2026\)/);
   assert.doesNotMatch(llms, /The Windows file is still called CS2IPChanger\.exe/);
   const setup = read('docs/SETUP.md');
-  assert.doesNotMatch(setup.replace(/\(`CS2IPChanger\.exe --restore` in an installed copy\)|in an installed copy, `CS2IPChanger\.exe --restore`/g, ''), /CS2IPChanger\.exe --restore/, 'SETUP says Pickroute.exe --restore');
+  // The installed copy is Pickroute.exe in C:\Program Files\Pickroute too: no older name or folder in the setup guide
+  assert.doesNotMatch(setup, /CS2IPChanger|CS2 IP Changer/, 'SETUP says Pickroute.exe and its folders');
   assert.match(setup, /run `Pickroute\.exe --restore`/);
 });
 

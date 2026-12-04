@@ -9,7 +9,7 @@ namespace SRT.Core;
 
 /// <summary>
 /// Install: run as admin from a folder other programs can change (Downloads, the Desktop), the app offers to copy itself to
-/// C:\Program Files\CS2 IP Changer and start from there. In two steps, so nothing of the app's window ever loads next to that exe:
+/// C:\Program Files\Pickroute and start from there. In two steps, so nothing of the app's window ever loads next to that exe:
 /// 1. The copy in Downloads only checks it is the file that is running, holds it, copies it to an admin-only folder in ProgramData
 ///    (<see cref="StageDir"/>) and starts that copy with <see cref="AppIds.Args.InstallFrom"/>. No window, no log, nothing written next to it.
 /// 2. That copy shows the Install window. Install copies it to Program Files, copies SRT_Dados from the old folder without ever going
@@ -19,12 +19,19 @@ public static class Installer
 {
     public static string Target => AppIds.InstallDir;
 
-    /// <summary>%ProgramData%\CS2IPChanger\install: admin-only, holds the copy that shows the Install window.</summary>
+    /// <summary>%ProgramData%\Pickroute\install: admin-only, holds the copy that shows the Install window.</summary>
     public static string StageDir => Path.Combine(AppIds.ProgramDataDir, "install");
 
     /// <summary>The Install window replaces the error: the app's own folder is the problem, and it isn't the install folder already.</summary>
     public static bool Offer(string appDir, string target = null) =>
         !SameDir(appDir, target ?? Target) && Adb.UsersCanWrite(Path.TrimEndingDirectorySeparator(Path.GetFullPath(appDir)));
+
+    /// <summary>The install folder, or the one older copies were installed in (Remove and Windows' Uninstall button work from both).</summary>
+    public static bool IsInstallDir(string dir, string target = null, string legacy = null) =>
+        dir != null && (SameDir(dir, target ?? Target) || SameDir(dir, legacy ?? AppIds.LegacyInstallDir));
+
+    /// <summary><paramref name="exe"/> is in <see cref="Target"/> or in the older install folder.</summary>
+    public static bool IsInstalled(string exe) => exe != null && IsInstallDir(Path.GetDirectoryName(Path.GetFullPath(exe)));
 
     public static bool SameDir(string a, string b) =>
         Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)).Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)), StringComparison.OrdinalIgnoreCase);
@@ -106,8 +113,9 @@ public static class Installer
     /// SRT_Dados from <paramref name="fromDir"/>. SRT_Dados is copied to a ".partial" folder first, so a copy cut short is never taken
     /// for a finished one.
     /// </summary>
-    public static Result Install(string fromDir, string target, string version)
+    public static Result Install(string fromDir, string target, string version, string legacyDir = null)
     {
+        legacyDir ??= SameDir(target, Target) ? AppIds.LegacyInstallDir : null;
         if (TargetProblem(target) is string before) throw new IOException(before);
         Directory.CreateDirectory(target);
         // Made now, it takes Program Files' permissions; checked again in case something was there first
@@ -117,6 +125,9 @@ public static class Installer
         var keepExe = KeepExe(installed, version);
         if (!keepExe)
             using (var self = OpenSelf()) CopyExe(self, exe);
+        // A copy installed in the older folder has the settings that count: they move here at the installed copy's first start
+        // (Relocate.Adopt), so the ones next to this exe are not copied, as when the install folder has its own already
+        if (LegacyDataWins(target, legacyDir)) return new Result(exe, keepExe ? installed : null, 0, 0, true);
         try
         {
             var (files, skipped, kept) = InstallData(fromDir, target);
@@ -124,6 +135,10 @@ public static class Installer
         }
         catch (Exception ex) { return new Result(exe, keepExe ? installed : null, 0, 0, false, ex.Message); }
     }
+
+    /// <summary>Install leaves SRT_Dados to the older install folder's: it has one and the install folder has none yet.</summary>
+    public static bool LegacyDataWins(string target, string legacyDir) =>
+        legacyDir != null && !SameDir(target, legacyDir) && Relocate.HasData(legacyDir) && !Relocate.HasData(target);
 
     /// <summary>The version already installed is the same or newer: it stays (Install never takes it back to an older one).</summary>
     public static bool KeepExe(string installed, string version) =>
@@ -158,7 +173,13 @@ public static class Installer
     // ------------------------------------------------------------ Windows Settings > Installed apps
 
     /// <summary>The app's entry in Installed apps (and the old Programs and Features), only for the copy in <see cref="Target"/>.</summary>
-    public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\CS2IPChanger";
+    public const string UninstallKey = UninstallRoot + AppIds.Name;
+
+    /// <summary>The entry older copies wrote: the installed copy writes <see cref="UninstallKey"/> first, then takes this one away
+    /// (<see cref="Relocate"/>), and Remove deletes both.</summary>
+    public const string LegacyUninstallKey = UninstallRoot + AppIds.LegacyName;
+
+    const string UninstallRoot = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\";
 
     /// <summary>What the entry says: name, version, publisher, icon, size, folder, and Uninstall opens the app's own question.</summary>
     public static List<(string Name, object Value, RegistryValueKind Kind)> UninstallEntry(string exe, string version, long bytes, DateTime installed) =>

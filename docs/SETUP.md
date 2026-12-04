@@ -8,9 +8,9 @@ The [Quick start](../README.md#quick-start) has the two ways to use it, with the
 
 ## Where to put the exe
 
-It runs as admin, so it only starts from a folder that programs without admin rights can't change. A file put next to the exe in Downloads, on the Desktop or in a folder you made yourself would run with admin rights, so from there the app shows what to do and closes (`--restore` still works). Started from Downloads or the Desktop, it opens a window that offers to install it in `C:\Program Files\CS2 IP Changer` (Install copies the exe and your `SRT_Dados` and starts it from there; nothing is moved).
+It runs as admin, so it only starts from a folder that programs without admin rights can't change. A file put next to the exe in Downloads, on the Desktop or in a folder you made yourself would run with admin rights, so from there the app shows what to do and closes (`--restore` still works). Started from Downloads or the Desktop, it opens a window that offers to install it in `C:\Program Files\Pickroute` (Install copies the exe and your `SRT_Dados` and starts it from there; nothing is moved).
 
-Already used it from another folder? Close it and copy the exe (`Pickroute.exe`, or `CS2IPChanger.exe` in an older or installed copy) together with its `SRT_Dados` folder to the new one: copying, not moving, gives the folder the new place's permissions.
+Already used it from another folder? Close it and copy the exe (`Pickroute.exe`) together with its `SRT_Dados` folder to the new one: copying, not moving, gives the folder the new place's permissions.
 
 ## The phone, the firewall, ADB, launch options, hotkeys and uninstalling
 
@@ -27,14 +27,14 @@ Already used it from another folder? Close it and copy the exe (`Pickroute.exe`,
 - **Hotkeys.** <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F9</kbd> for New IP + next account and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> for Change IP and rejoin. Change them in Settings > Hotkeys and sounds. The app won't take Ctrl+Alt combinations: on many keyboards that's AltGr, which types @ and €.
 - **No phone with you?** Pick "No phone: play on your home connection" under What goes through the phone. Nothing is blocked, servers see your home IP, and the app says so. Until a phone has been connected once, CS2 isn't locked, so trying the app without a phone never leaves CS2 unable to connect at home.
 - **Hotspot or a 4G/5G dongle** work too: pick them under Connection > How the PC connects to the phone (see the [FAQ](FAQ.md#phone-and-connection)).
-- **Portable.** Settings, servers and accounts are saved in `SRT_Dados` next to the exe (the folder keeps the name the app had before Pickroute; it stays the same). To uninstall, use Uninstall in Windows Settings > Installed apps, or **Remove Pickroute** at the bottom of Settings: it removes the rules and routes (the region block too), the Start with Windows task, `C:\ProgramData\CS2IPChanger` and the app, and you pick whether `SRT_Dados` (settings and accounts) stays. Without the window, `Pickroute.exe --restore` (`CS2IPChanger.exe --restore` in an installed copy) removes the rules, routes and task; then delete the folder and `C:\ProgramData\CS2IPChanger`.
+- **Portable.** Settings, servers and accounts are saved in `SRT_Dados` next to the exe (the folder keeps the name the app had before Pickroute; it stays the same). To uninstall, use Uninstall in Windows Settings > Installed apps, or **Remove Pickroute** at the bottom of Settings: it removes the rules and routes (the region block too), the Start with Windows task, `C:\ProgramData\Pickroute` and the app, and you pick whether `SRT_Dados` (settings and accounts) stays. Without the window, `Pickroute.exe --restore` removes the rules, routes and task; then delete the folder and `C:\ProgramData\Pickroute`.
 
 ## If something goes wrong
 
 The firewall rules stay in place when you close the app, on purpose, so your IP can't leak while it's closed. To undo everything:
 
 - **In the app:** Turn off protection, on Connection or in the icon's menu next to the clock. It removes the routes and rules and checks that they're really gone. Protection stays off until you press Turn on protection. Regions you turned off stay off: Allow all (block off) on Regions lifts them.
-- **If the window won't open:** run `Pickroute.exe --restore` (in an installed copy, `CS2IPChanger.exe --restore` in `C:\Program Files\CS2 IP Changer`). It removes everything, the region block too.
+- **If the window won't open:** run `Pickroute.exe --restore` (in an installed copy, the one in `C:\Program Files\Pickroute`). It removes everything, the region block too.
 - **If you already deleted the app:** open [tools/restore.cmd](../tools/restore.cmd), click Download raw file, right-click the file and pick Run as administrator, then restart the PC.
 
 Lag, or programs opened with CS2 losing their connection? Look at Connection quality in Checks. If it says Weak, the phone connection is the problem: see [Will my ping be worse?](FAQ.md#the-basics). In Whole PC mode, programs opened with CS2 go through the phone too, so a new IP cuts their connections: use Game only for them.

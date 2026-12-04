@@ -386,9 +386,16 @@ static class IdleConquistasTests
     /// O exe Release da app (manifesto requireAdministrator), se já foi compilado (salta no CI): arrancado sem admin por
     /// CreateProcess falha com 740 (pede elevação); pelo lançador, com o __COMPAT_LAYER, arranca sem admin e responde como helper.
     /// </summary>
+    /// <summary>O exe da build Release (dotnet build -c Release), na pasta do TargetFramework do csproj.</summary>
+    public static string ReleaseExe()
+    {
+        var tfm = System.Text.RegularExpressions.Regex.Match(Src("ServerRouteTool.csproj"), "<TargetFramework>([^<]+)</TargetFramework>").Groups[1].Value;
+        return Path.Combine(SecurityTests.Repo(), "src", "bin", "Release", tfm, "win-x64", AppIds.ExeName);
+    }
+
     static async Task ExeDaApp(Action<string, bool, string> env)
     {
-        var exe = Path.Combine(SecurityTests.Repo(), "src", "bin", "Release", "net8.0-windows", "win-x64", AppIds.ExeName);
+        var exe = ReleaseExe();
         if (!File.Exists(exe)) { env("Processos: o exe Release da app arranca como helper sem admin", false, "sem a build Release"); return; }
         var semCompat = 0;
         try
