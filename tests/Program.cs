@@ -864,6 +864,8 @@ PageRegistryTests.Run(Check);
 BarraLateralTests.Run(Check);
 // A procura Ctrl+K na barra de cima: páginas, Quick actions e definições (ProcuraTests.cs)
 ProcuraTests.Run(Check);
+// Page settings abre só as definições da página; Regions não tem (DefinicoesDaPaginaTests.cs)
+DefinicoesDaPaginaTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

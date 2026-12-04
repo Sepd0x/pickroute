@@ -133,8 +133,9 @@ static class Uso27NovTests
         var mw = Src("MainWindow.xaml");
         var tags = System.Text.RegularExpressions.Regex.Matches(mw, "Style=\"\\{StaticResource PageSettingsLink\\}\" Tag=\"(\\w+)\" Content=\"Page settings\" Click=\"PageSettingsLink_Click\"")
             .Select(m => m.Groups[1].Value).ToList();
-        check("Settings for this page: as 6 páginas têm o link, cada uma com o seu Tag, e o Log e as Settings não",
-            tags.SequenceEqual(new[] { "net", "servers", "regions", "accounts", "configs", "profiles" }) && tags.All(MainWindow.PageSettingsGroups.ContainsKey), string.Join(",", tags));
+        check("Page settings: as 5 páginas com definições próprias têm o link, cada uma com o seu Tag; Regions, o Log e as Settings não",
+            tags.SequenceEqual(new[] { "net", "servers", "accounts", "configs", "profiles" }) && tags.All(MainWindow.PageSettingsGroups.ContainsKey)
+            && !MainWindow.PageSettingsGroups.ContainsKey("regions"), string.Join(",", tags));
         var headers = System.Text.RegularExpressions.Regex.Matches(mw, "<HeaderedContentControl (?:x:Name=\"\\w+\" )?Style=\"\\{StaticResource Group\\}\" Header=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToHashSet();
         var unknown = MainWindow.PageSettingsGroups.SelectMany(kv => kv.Value.Where(g => !headers.Contains(g)).Select(g => $"{kv.Key}: {g}")).ToList();
         check("Settings for this page: cada grupo para onde um link aponta existe nas Settings", unknown.Count == 0 && headers.Count == 13 /* + Pages */, string.Join(" | ", unknown) + " / " + headers.Count);

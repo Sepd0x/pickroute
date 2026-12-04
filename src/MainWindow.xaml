@@ -1763,9 +1763,8 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal">
+                                    <!-- no Page settings here: Regions has no settings of its own (its presets and picks are on the page) -->
                                     <TextBlock Text="Regions" FontSize="22" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
-                                    <Button Style="{StaticResource PageSettingsLink}" Tag="regions" Content="Page settings" Click="PageSettingsLink_Click"
-                                            ToolTip="When the app starts and closes, and what stays blocked"/>
                                 </StackPanel>
                                 <TextBlock x:Name="RegionsSummary" FontSize="12.5" Foreground="{StaticResource Muted}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"
                                            ToolTipService.ShowDuration="30000"><Run x:Name="RegionsSummaryCount" FontWeight="SemiBold" Foreground="{StaticResource Text}"/><Run x:Name="RegionsSummaryRest"/></TextBlock>

@@ -66,7 +66,7 @@ const UI = {
       ] },
     { id: 'regions', name: 'Regions', img: 'ui/regions.png', icon: 'globe',
       buttons: [
-        { id: 'PageSettingsLink', label: 'Page settings', r: [218,58,104,24] },
+        { id: 'PageSettingsLink', label: 'Page settings', note: '4 dez.: Regions já não tem Page settings (não tem definições próprias); só nas versões antes desta' },
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
         { id: 'RegionsTest', label: 'Test the connection', r: [1039,75,119,28], note: '28 nov.: 20 ecos ICMP por região permitida; a correr diz Stop the test' },
         { id: 'RegionsRefresh', label: 'Refresh', r: [1168,75,55,28] },
@@ -82,7 +82,6 @@ const UI = {
         { label: 'Region presets, fechado (beta.15; aberto: Apply, Save, Rename, Remove, Apply when CS2 starts)', r: [114,278,110,18] },
         { label: 'texto \'Max Acceptable Matchmaking Ping\'', r: [600,252,380,16] },
         { label: 'nome da região', r: [156,397,120,272] },
-        { id: 'PageSettingsLink', label: 'Page settings', r: [282,58,104,24], note: '27 nov.: abre as Settings desta pagina' },
       ] },
     { id: 'accounts', name: 'Accounts', img: 'ui/accounts.png', icon: 'users',
       buttons: [

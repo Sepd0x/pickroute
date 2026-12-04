@@ -60,7 +60,8 @@ public partial class MainWindow
     bool ShownInSettings(FrameworkElement t)
     {
         for (DependencyObject d = t; d != null && d != SetGroups; d = LogicalTreeHelper.GetParent(d) ?? System.Windows.Media.VisualTreeHelper.GetParent(d))
-            if (d is UIElement { Visibility: Visibility.Collapsed }) return false;
+            // a whole group hidden by a page's settings (ShowOnlyGroups) still counts: picking it shows every group again
+            if (d is UIElement { Visibility: Visibility.Collapsed } && !(d is HeaderedContentControl && LogicalTreeHelper.GetParent(d) == SetGroups)) return false;
         return true;
     }
 
@@ -68,6 +69,11 @@ public partial class MainWindow
     void OpenSetting(SettingEntry s)
     {
         NavSettings.IsChecked = true;
+        // from a page's settings (only its groups showing), every group again: the setting may be in another
+        SetFound.Children.Clear();
+        SetFound.Visibility = Visibility.Collapsed;
+        SetNav.Visibility = Visibility.Visible;
+        ShowOnlyGroups(null);
         Dispatcher.BeginInvoke(() => ShowSetting(s), DispatcherPriority.Loaded);
     }
 

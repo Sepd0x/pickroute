@@ -227,14 +227,14 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// So that someone can find an option from the page they want to change: the Settings groups that
-    /// change what each page does, by the page's Tag (the page title's Page settings link). In the order they show.
+    /// So that someone can find an option from the page they want to change: the Settings groups that change what each page
+    /// does, by the page's Tag (the page title's Page settings link). In the order they show. Only the page's own: Settings
+    /// then shows those groups and no other. A page with none (Regions: its picks and presets are on the page) has no link.
     /// </summary>
     public static readonly Dictionary<string, string[]> PageSettingsGroups = new()
     {
         ["net"] = ["Protection", "Mobile data", "Change IP", "Hotkeys and sounds"],
-        ["servers"] = ["Protection", "Player flags", "Open with CS2", "Steam"],
-        ["regions"] = ["Protection"],
+        ["servers"] = ["Player flags", "Open with CS2", "Steam"],
         ["accounts"] = ["Next account", "Hotkeys and sounds", "Steam", "Privacy"],
         ["configs"] = ["Steam", "Open with CS2"],
         ["profiles"] = ["Steam", "Privacy"],
@@ -242,7 +242,7 @@ public partial class MainWindow
 
     static readonly Dictionary<string, string> PageTitles = new()
     {
-        ["net"] = "Connection", ["servers"] = "Servers", ["regions"] = "Regions", ["accounts"] = "Accounts", ["configs"] = "Configs", ["profiles"] = "Profiles",
+        ["net"] = "Connection", ["servers"] = "Servers", ["accounts"] = "Accounts", ["configs"] = "Configs", ["profiles"] = "Profiles",
     };
 
     void PageSettingsLink_Click(object sender, RoutedEventArgs e)
@@ -264,8 +264,10 @@ public partial class MainWindow
         // on top: for which page, and All groups to go back
         SetFound.Children.Add(new TextBlock { Text = Loc.F("Settings for {0}", Loc.T(page)), Foreground = Ui.Muted, FontSize = 12.5, Margin = new Thickness(10, 0, 6, 0) });
         var all = new Button { Style = (Style)FindResource("LinkBtn"), Content = Loc.T("All groups"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(2, 0, 0, 2) };
-        all.Click += (_, _) => { SetFound.Children.Clear(); SetFound.Visibility = Visibility.Collapsed; SetNav.Visibility = Visibility.Visible; };
+        all.Click += (_, _) => { SetFound.Children.Clear(); SetFound.Visibility = Visibility.Collapsed; SetNav.Visibility = Visibility.Visible; ShowOnlyGroups(null); };
         SetFound.Children.Add(all);
+        // the page itself shows only those groups (a Settings page of 13 groups read as the whole app's): All groups brings the rest back
+        ShowOnlyGroups(groups);
         // then each group once, in capitals like START AND CLOSE on the page, with its options under it
         var index = SettingsIndex().Where(s => s.Target.IsVisible).ToList();
         foreach (var g in groups)
@@ -296,7 +298,18 @@ public partial class MainWindow
         SetFound.Children.Clear();
         SetFound.Visibility = Visibility.Collapsed;
         SetNav.Visibility = Visibility.Visible;
+        ShowOnlyGroups(null);
     }
+
+    /// <summary>Settings shows only these groups (by their English name), or every group again with null.</summary>
+    void ShowOnlyGroups(string[] groups)
+    {
+        foreach (var h in SetGroups.Children.OfType<HeaderedContentControl>())
+            h.Visibility = GroupShown(Loc.En(h.Header as string), groups) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>A Settings group shows: every one with no page picked, else only the page's own.</summary>
+    public static bool GroupShown(string group, string[] pageGroups) => pageGroups == null || pageGroups.Contains(group);
 
     /// <summary>The English names a notification can point at: the groups and every setting on the page.</summary>
     IEnumerable<string> SettingsNames() =>
