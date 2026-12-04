@@ -188,7 +188,15 @@ public partial class MainWindow
         ? Loc.T("The server blocked the phone's IP as a VPN or proxy. Next account gets you back (if every IP is blocked, it blocks your carrier).")
         : Loc.T("The server blocked your home IP as a VPN or proxy. ") + (noPhone ? Loc.T("Pick Game only or Whole PC on Connection to play through the phone.") : Loc.T("Turn on protection to play through the phone."));
 
-    static string Cut(string line) => line.Length > 220 ? line[..220] + "…" : line;
+    /// <summary>A console line for the Log: one line, no characters that turn it around or hide text, at most 220 characters.</summary>
+    static string Cut(string line) => Cs2Console.CleanText(line, 220);
+
+    /// <summary>
+    /// The IP kept with a ban mark read in CS2's console, which puts the server behind the firewall for that IP: only when the engine's own
+    /// code was a ban. A ban said only in a message (a plugin's words before a plain kick, which chat or a player's name can copy) is
+    /// marked on the account without it, so nobody can cut you off a server by writing something.
+    /// </summary>
+    public static string BanMarkIp(Disconnect d, string seen) => d?.BanCode == true ? seen : null;
 
     /// <summary>The running CS2's command line had -condebug (null: not asked yet, or Windows wouldn't say).</summary>
     bool? _cs2Flags;
@@ -389,11 +397,11 @@ public partial class MainWindow
         if ((kind == KickKind.Ban || (kind == KickKind.Vpn && d.BanCode)) && server != null)
         {
             if (acc == null) Log.Warn($"The ban on {server} wasn't marked: the account Steam is logged in to isn't in Accounts. Log in once with \"Remember me\" so it shows up.");
-            else if (inList != null) MarkServerBan(acc, inList, d.Minutes, ServersSeeIp());
+            else if (inList != null) MarkServerBan(acc, inList, d.Minutes, BanMarkIp(d, ServersSeeIp()));
             else
             {
                 // Not in your list: marked by address, so it counts as soon as you add the server.
-                MarkServerBan(acc, server, null, null, d.Minutes, ServersSeeIp());
+                MarkServerBan(acc, server, null, null, d.Minutes, BanMarkIp(d, ServersSeeIp()));
                 Log.Info($"{server} isn't in your server list. Add it on Servers to rejoin it with the app and see the ban mark there.");
             }
         }
@@ -437,8 +445,8 @@ public partial class MainWindow
         Diag.Write("kick", new { kind = cooldown ? "cooldown" : what, line = d.Line, server, quiet = true });
         if (ban && acc != null)
         {
-            if (inList != null) MarkServerBan(acc, inList, d.Minutes, ServersSeeIp());
-            else MarkServerBan(acc, server, null, null, d.Minutes, ServersSeeIp());
+            if (inList != null) MarkServerBan(acc, inList, d.Minutes, BanMarkIp(d, ServersSeeIp()));
+            else MarkServerBan(acc, server, null, null, d.Minutes, BanMarkIp(d, ServersSeeIp()));
             Log.Info($"The ban on {server} is marked on {acc.Name}.");
         }
         if (cooldown && acc != null && _s.PartAccounts && !acc.InCooldown) Toast(CooldownToast(acc.Name), Tone.Warn, Loc.T("Set time"), () => AskCooldown(acc));

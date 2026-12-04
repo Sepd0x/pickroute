@@ -21,10 +21,10 @@ static class Dashboard10NovTests
     static void JoinSoNumServidor(Action<string, bool, string> check)
     {
         check("Dashboard: o menu do CS2 e um mapa local não são um join",
-            !Cs2Console.IsJoin("CL:  Connected to 'loopback:0'") && !Cs2Console.IsJoin("Connected to 'loopback'")
-            && !Cs2Console.IsJoin("CL:  Connected to 'de_dust2'") && !Cs2Console.IsJoin("CL:  Disconnected from '1.2.3.4:27015'") && !Cs2Console.IsJoin(null), "");
+            !Cs2Console.IsJoin("[Client] CL:  Connected to 'loopback:0'") && !Cs2Console.IsJoin("[Client] CL:  Connected to 'loopback'")
+            && !Cs2Console.IsJoin("[Client] CL:  Connected to 'de_dust2'") && !Cs2Console.IsJoin("[Client] CL:  Disconnected from '1.2.3.4:27015'") && !Cs2Console.IsJoin(null), "");
         check("Dashboard: um servidor da comunidade e um da Valve são um join",
-            Cs2Console.IsJoin("CL:  Connected to '203.0.113.237:27019'") && Cs2Console.IsJoin("CL:  Connected to '=[A:1:4005189648:51168]'"), "");
+            Cs2Console.IsJoin("[Client] CL:  Connected to '203.0.113.237:27019'") && Cs2Console.IsJoin("[Client] CL:  Connected to '=[A:1:4005189648:51168]'"), "");
         var kick = Src("Views", "MainWindow.Kick.cs");
         check("Dashboard: a app conta o join só com IsJoin",
             kick.Contains("if (Cs2Console.IsJoin(line)) Telemetry.Count(\"join\");") && !kick.Contains("                Telemetry.Count(\"join\");"), "");

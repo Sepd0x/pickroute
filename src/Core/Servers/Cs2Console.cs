@@ -72,8 +72,8 @@ public sealed record Disconnect(KickKind Kind, string Line, string Server, strin
 }
 
 /// <summary>
-/// Reads CS2's console.log (written with -condebug) and spots a kick or ban from the server.
-/// The exact Source 2 line format is not known yet, so the patterns are loose and the raw line always goes to the Log.
+/// Reads CS2's console.log (written with -condebug) and spots a kick or ban from the server. A disconnect counts only on CS2's own
+/// lines (its channel right after the time, its words, then the code): chat, plugins' messages and players' names can write anything.
 /// </summary>
 public static class Cs2Console
 {
@@ -98,6 +98,44 @@ public static class Cs2Console
     // Every console line starts with the time ("11/06 21:43:13 "), so chat and typed commands come after it
     const string Time = @"^\s*(\d{2}/\d{2}\s+\d{2}:\d{2}:\d{2}\s+)?";
 
+    // CS2's own lines about leaving a server: the time, the engine's channel, the engine's words, then the code right after them.
+    // Chat and plugin messages never start like this: a plugin's tags ("[VIP] Bob: ...") are not an engine channel, and a Steam name
+    // (32 characters at most) is too short to fake the channel and the words before the ": " a plugin puts after it.
+    // [Server] is the game's own local server (the menu, a local map): its lines are about the players on it, never a kick from a community server.
+    static readonly Regex Engine = new(Time + @"\[(?<ch>Client|Networking|NetSteamConn|SteamNetSockets|Server)\]\s+(?:"
+        + @"(?:CL:\s+)?Disconnect(?:ed|ing)? from server:"
+        + @"|Disconnection during connection phase\.(?:\s+Sign-on state:\s*\d+\s*\([^()]{0,40}\)\.)?\s+Disconnect reason:"
+        + @"|Netchan '[^']{0,64}' closed unexpectedly:"
+        + @"|Closing Steam Net Connection on socket '[^']{0,64}' to [^,]{0,80}, handle #\d+ \(\d+"
+        + @"|Steam Net connection #\d+ [^,]{0,160}? closed by (?:peer|app), reason \d+:"
+        + @"|\[#\d+[^\]]{0,160}\] (?:closed by (?:app|peer)|problem detected locally)[^()]{0,80}\(\d+\):?"
+        + @"|Disconnect client '.{0,80}' from server:"
+        + @"|SV:\s+Server shutting down:"
+        + @")\s*(?<rest>.*)$", O);
+    // The code comes first after the engine's words, and only the engine's own ending follows it: "." or ")" or " (59)"
+    static readonly Regex CodeFirst = new(@"^(?<code>NETWORK_DISCONNECT_[A-Z0-9_]+)\b[.)]?(?:\s+\([^()]{0,40}\))?\s*$", O);
+    // CS2 can say a join failed with no code (Source 1's words); only as the whole line of an engine channel
+    static readonly Regex RetriesFailed = new(Time + @"\[(?:Client|Networking)\]\s+(?:CL:\s+)?Connection failed after \d+ retries\.?\s*$", O);
+
+    readonly record struct EngineSays(string Code, string Rest, bool Local);
+
+    /// <summary>What an engine line about leaving a server says: its code (null if none, or not right after the engine's words) and the rest.</summary>
+    static EngineSays? Said(string line)
+    {
+        if (string.IsNullOrEmpty(line)) return null;
+        var m = Engine.Match(line);
+        if (!m.Success) return null;
+        var rest = m.Groups["rest"].Value;
+        var c = CodeFirst.Match(rest);
+        return new EngineSays(c.Success ? c.Groups["code"].Value.ToUpperInvariant() : null, rest, m.Groups["ch"].Value.Equals("Server", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// The engine's code on one of CS2's own lines about leaving a server ("[Client] Disconnected from server: NETWORK_DISCONNECT_KICKED"),
+    /// or null: chat, a plugin's message, a player's name or the game's own local server never give one, whatever they write.
+    /// </summary>
+    public static string EngineCode(string line) => Said(line) is { Local: false, Code: string c } ? c : null;
+
     // Chat, other players leaving and commands typed in the console are never about you.
     static readonly Regex[] Ignore =
     {
@@ -120,7 +158,7 @@ public static class Cs2Console
     /// Valve's competitive cooldown refused the account. CS2 doesn't say for how long (not in the console, nor in a file the app can
     /// read), so the app asks you the time instead of guessing it.
     /// </summary>
-    public static bool IsCooldown(string line) => CooldownCode.IsMatch(line ?? "");
+    public static bool IsCooldown(string line) => EngineCode(line) is string c && CooldownCode.IsMatch(c);
 
     // The line is about the connection ending or being refused.
     static readonly Regex Context = new(
@@ -174,29 +212,32 @@ public static class Cs2Console
     static readonly Regex BanWeak = new(@"\b(banned|ban(id|ip)?|banadded)\b", O);
     static readonly Regex KickWeak = new(@"\bkick(ed)?\b", O);
 
-    static readonly Regex Connected = new(@"Connected to '(\d{1,3}(?:\.\d{1,3}){3}:\d{1,5})'", O);
+    // Only the engine's own line, as a whole: "12/04 16:06:23 [Client] CL:  Connected to '203.0.113.20:27015'". The same words in
+    // chat ("[ALL] Bob: Connected to '…'", or a plugin's "[VIP] Bob: …") don't move the app to another server.
+    static readonly Regex ConnectLine = new(Time + @"\[Client\]\s+CL:\s{2,}Connected to '(?<to>[^']{1,80})'\s*$", O);
+    static readonly Regex Address = new(@"^\d{1,3}(?:\.\d{1,3}){3}:\d{1,5}$", O);
 
-    /// <summary>"CL:  Connected to '1.2.3.4:27015'" (loopback, local maps and Valve's servers return null).</summary>
-    public static string ConnectedServer(string line)
+    static string ConnectedTo(string line)
     {
-        var m = Connected.Match(line ?? "");
-        return m.Success ? m.Groups[1].Value : null;
+        var m = ConnectLine.Match(line ?? "");
+        return m.Success ? m.Groups["to"].Value : null;
     }
 
-    static readonly Regex AnyConnect = new(@"Connected to '[^']*'", O);
+    /// <summary>"[Client] CL:  Connected to '1.2.3.4:27015'" (loopback, local maps and Valve's servers return null).</summary>
+    public static string ConnectedServer(string line) => ConnectedTo(line) is string to && Address.IsMatch(to) ? to : null;
 
-    /// <summary>Any "Connected to '…'": a server, the main menu (loopback) or a Valve relay. CS2 is somewhere else now.</summary>
-    public static bool IsConnectLine(string line) => AnyConnect.IsMatch(line ?? "");
+    /// <summary>Any "[Client] CL:  Connected to '…'": a server, the main menu (loopback) or a Valve relay. CS2 is somewhere else now.</summary>
+    public static bool IsConnectLine(string line) => ConnectedTo(line) != null;
 
     /// <summary>CS2's main menu has loaded: it connects to its own "loopback" map. A join sent before this gets lost.</summary>
-    public static bool IsMenu(string line) => (line ?? "").Contains("Connected to 'loopback", StringComparison.OrdinalIgnoreCase);
+    public static bool IsMenu(string line) => ConnectedTo(line)?.StartsWith("loopback", StringComparison.OrdinalIgnoreCase) == true;
 
     // Valve's own servers (matchmaking) are reached through Valve's relays (SDR) by an anonymous game server SteamID:
     // "Connected to '=[A:1:4005189648:51168]'". A community server is an address ("1.2.3.4:27015").
-    static readonly Regex ValveConnect = new(@"Connected to '=?\[A:1:\d+:\d+\]", O);
+    static readonly Regex ValveConnect = new(@"^=?\[A:1:\d+:\d+\]", O);
 
     /// <summary>A Valve server (matchmaking): kicks and bans there aren't the community's, so the app leaves them alone.</summary>
-    public static bool IsValveServer(string line) => ValveConnect.IsMatch(line ?? "");
+    public static bool IsValveServer(string line) => ConnectedTo(line) is string to && ValveConnect.IsMatch(to);
 
     /// <summary>
     /// CS2 joined a server, a community one (an address) or Valve's (a relay). The menu (loopback),
@@ -232,13 +273,14 @@ public static class Cs2Console
     static readonly Regex Elsewhere = new(@"NETWORK_DISCONNECT_STEAM_LOGGED_IN_ELSEWHERE\b", O);
 
     /// <summary>The "No Steam logon" kick and its family: Steam lost its session (another network, a crash). Not the admin, and a new IP won't help.</summary>
-    public static bool IsNoSteamLogon(string line) => !string.IsNullOrWhiteSpace(line) && NoSteamLogon.IsMatch(line) && !Ignore.Take(3).Any(r => r.IsMatch(line));
+    public static bool IsNoSteamLogon(string line) => Said(line) is { Local: false } s && (s.Code != null ? NoSteamLogon.IsMatch(s.Code)
+        : !s.Rest.Contains("NETWORK_DISCONNECT_", StringComparison.OrdinalIgnoreCase) && NoSteamLogon.IsMatch(s.Rest));
 
     /// <summary>The code is "No Steam logon" itself (what CS2 shows), not another code of the same family (Steam dropped, the VAC check timed out).</summary>
     public static bool SaysNoSteamLogon(string line) => NoSteamLogonSaid.IsMatch(line ?? "");
 
     /// <summary>Steam ended the session because the account logged in somewhere else (another PC).</summary>
-    public static bool LoggedInElsewhere(string line) => Elsewhere.IsMatch(line ?? "");
+    public static bool LoggedInElsewhere(string line) => EngineCode(line) is string c && Elsewhere.IsMatch(c);
 
     // Codes that already say why it was a game rule (a vote, AFK, team kills): a VPN notice said before doesn't change them
     static readonly Regex GameReasonCode = new(@"NETWORK_DISCONNECT_KICKED_(VOTEDOFF|IDLE|TEAMKILLING|TK_START|TEAMHURTING|HOSTAGEKILLING|SUICIDE)\b", O);
@@ -246,28 +288,43 @@ public static class Cs2Console
     /// <summary>The kick's code says it was a game rule (a vote, AFK, team kills, hostages, suicides).</summary>
     public static bool IsGameReason(string line) => GameReasonCode.IsMatch(line ?? "");
 
+    /// <summary>
+    /// How CS2 left the server, from one of its own lines only (<see cref="EngineCode"/>): the same code or words in chat, in a plugin's
+    /// message or in a player's name are None. Without a code, the engine line's own words ("Disconnecting from server: Kicked by admin").
+    /// </summary>
     public static KickKind Classify(string line)
     {
-        if (string.IsNullOrWhiteSpace(line) || Ignore.Any(r => r.IsMatch(line))) return KickKind.None;
-        if (SteamStrong.IsMatch(line)) return KickKind.Steam;
-        if (BanStrong.Any(r => r.IsMatch(line))) return KickKind.Ban;
-        if (FullCode.IsMatch(line)) return KickKind.Full;
-        if (KickStrong.Any(r => r.IsMatch(line))) return KickKind.Kick;
-        if (NoAnswer.IsMatch(line)) return KickKind.NoAnswer;
-        if (MapChangeCode.IsMatch(line)) return KickKind.MapChange;
-        if (QuitCode.IsMatch(line)) return KickKind.Quit;
-        if (!Context.IsMatch(line)) return KickKind.None;
-        if (BanWeak.IsMatch(line)) return KickKind.Ban;
-        if (KickWeak.IsMatch(line)) return KickKind.Kick;
+        if (string.IsNullOrWhiteSpace(line)) return KickKind.None;
+        if (RetriesFailed.IsMatch(line)) return KickKind.NoAnswer;
+        if (Said(line) is not EngineSays s) return KickKind.None;
+        if (s.Code is string code)
+        {
+            // The game's own local server shutting down or changing map: never a kick from a community server
+            if (s.Local) return MapChangeCode.IsMatch(code) ? KickKind.MapChange : QuitCode.IsMatch(code) ? KickKind.Quit : KickKind.None;
+            if (NoSteamLogon.IsMatch(code)) return KickKind.None;   // No Steam logon: said on its own (IsNoSteamLogon)
+            if (SteamStrong.IsMatch(code)) return KickKind.Steam;
+            if (BanStrong.Any(r => r.IsMatch(code))) return KickKind.Ban;
+            if (FullCode.IsMatch(code)) return KickKind.Full;
+            if (KickStrong.Any(r => r.IsMatch(code))) return KickKind.Kick;
+            if (NoAnswer.IsMatch(code)) return KickKind.NoAnswer;
+            if (MapChangeCode.IsMatch(code)) return KickKind.MapChange;
+            if (QuitCode.IsMatch(code)) return KickKind.Quit;
+            return KickKind.None;
+        }
+        // A code somewhere else on the line is not the engine's: something written after its words
+        if (s.Local || s.Rest.Contains("NETWORK_DISCONNECT_", StringComparison.OrdinalIgnoreCase) || NoSteamLogon.IsMatch(s.Rest)) return KickKind.None;
+        if (BanWeak.IsMatch(s.Rest)) return KickKind.Ban;
+        if (KickWeak.IsMatch(s.Rest)) return KickKind.Kick;
         return KickKind.None;
     }
 
-    /// <summary>The engine's own code was a ban (not a message): the account is banned there, also when the reason was a VPN.</summary>
-    public static bool IsBanCode(string line) => !string.IsNullOrEmpty(line) && BanCode.IsMatch(line);
+    /// <summary>
+    /// The engine's own code was a ban (not a message, not the same words in chat): the account is banned there, also when the reason
+    /// was a VPN. Only this puts the server behind the firewall for the IP.
+    /// </summary>
+    public static bool IsBanCode(string line) => EngineCode(line) is string c && BanCode.IsMatch(c);
 
-    static readonly Regex Code = new(@"NETWORK_DISCONNECT_[A-Z_]+", O);
-
-    static string CodeOf(string line) => Code.Match(line ?? "").Value.ToUpperInvariant();
+    static string CodeOf(string line) => EngineCode(line) ?? "";
 
     /// <summary>The reason the app acts on in a code: only "never answered" is said by a code alone.</summary>
     public static KickReason WhyOf(string line) =>
@@ -306,8 +363,13 @@ public static class Cs2Console
     // has been banned"). A ban from a team (cs2-ctban "You are banned from CT!"), the chat or the mic is not a ban from the server.
     const string BannedTail = @"\s+(currently\s+|still\s+)?(permanently\s+|temporarily\s+)?(been\s+)?banned\b"
         + @"(?!\s+from\s+(the\s+|using\s+)?(chat|voice|mic|ct|t|counter-terrorists?|terrorists?|team|joining\s+(ct|t|the\s+team))\b)";
-    static readonly Regex YourBanned = new(@"\byour\s+(ip(\s+address)?|account|steam\s?id(64)?)\s+(is|has\s+been|was)" + BannedTail, O);
-    static readonly Regex YouBanned = new(@"\byou('re|'ve|\s+(have\s+been|are|were|got))" + BannedTail + "|" + YourBanned, O);
+    const string YourBannedP = @"your\s+(ip(\s+address)?|account|steam\s?id(64)?)\s+(is|has\s+been|was)" + BannedTail;
+    const string YouBannedP = @"you('re|'ve|\s+(have\s+been|are|were|got))" + BannedTail + "|" + YourBannedP;
+    static readonly Regex YourFirst = new("^" + YourBannedP, O);
+    static readonly Regex YouBanned = new(@"\b(" + YouBannedP + ")", O);
+    // A ban message speaks to you from its first word: "Bob: you are banned" (chat behind a plugin's tags) or a player called
+    // "you are banned for 52 weeks" in a welcome message is someone else's text.
+    static readonly Regex YouBannedFirst = new("^(" + YouBannedP + ")", O);
     static readonly Regex YouKicked = new(@"\byou('ve\s+been|\s+(have\s+been|were|got))\s+kicked\b(?:\s+for\s+(?<why>.+?))?(?:\s+by\s|[!.]|$)", O);
     // CS2-AdminPlus: "You were kicked by vote. Reason: …"
     static readonly Regex ByVote = new(@"\bkicked\s+by\s+(a\s+)?vote\b", O);
@@ -319,29 +381,71 @@ public static class Cs2Console
     static readonly Regex Permanent = new(@"\bpermanent(ly)?\b|\bforever\b", O);
     // Messages to everyone about someone else ("Foo was kicked: VPN detected", "Player Foo ...") are never about you
     static readonly Regex ThirdPerson = new(@"\b(was|has\s+been|got|is\s+being)\s+(kicked|banned|removed|disconnected)\b|\bplayer\b", O);
-    static readonly Regex You = new(@"\byou(r|'re)?\b", O);
     // The console's time and the plugin's tags in front ("11/01 18:54:41 [AntiVPN] "), so a message that starts with "VPN" can be seen
     static readonly Regex Lead = new(@"^\s*(\d{2}/\d{2}\s+\d{2}:\d{2}:\d{2}\s+)?((\[[^\]]{1,30}\]|\{[^}]{1,30}\})\s*)*", O);
-    static readonly Regex VpnFirst = new(@"^(vpn|proxy)\b[\w/ ]{0,20}?\s*(detected|is not allowed|not allowed|blocked)\b", O);
+    static readonly Regex VpnFirst = new(@"^((vpn|proxy)\b[\w/ ]{0,20}?\s*(detected|is not allowed|not allowed|blocked)|(detected|anti|no)[\s-]?(vpn|proxy))\b", O);
+    static readonly Regex YouFirst = new(@"^you(r|'re|'ve|'ll)?\b", O);
+    // A sign in front of the message ("★ ", "» "), after the tags
+    static readonly Regex Signs = new(@"^[^\p{L}\p{N}\[\{]{1,6}", O);
+    // A welcome message with a player's name in it ("[Welcome] you are banned for 52 weeks connected") is about that player
+    static readonly Regex Announce = new(@"\b(connected|joined|joining|connecting|entered)\b", O);
+
+    /// <summary>The message without the console's time, the plugin's tags and a sign in front.</summary>
+    static string Message(string line) => Lead.Replace(Signs.Replace(Lead.Replace(line, ""), ""), "");
+
+    /// <summary>The most of a kick's reason said in the toast, the question and the Log.</summary>
+    public const int MaxReason = 120;
 
     /// <summary>
     /// What a server message before the kick adds: VPN, a ban and its length, the kick's reason. Null for other lines, and for
-    /// lines about another player: only a message to you ("you", or a VPN notice that starts the message) counts.
+    /// lines about another player: only a message that speaks to you from its first word ("You…", "Your IP…", or a VPN notice) counts.
     /// </summary>
     public static Hint HintOf(string line)
     {
-        // "Your IP address has been banned" reads like a message about someone else ("has been banned"), but it is your own
-        if (string.IsNullOrWhiteSpace(line) || Ignore.Take(3).Any(r => r.IsMatch(line)) || (ThirdPerson.IsMatch(line) && !YourBanned.IsMatch(line))) return null;
-        var you = You.IsMatch(line);
-        if (VpnText.IsMatch(line) && (you || VpnFirst.IsMatch(Lead.Replace(line, ""))))
-            return new Hint(Vpn: true, Ban: YouBanned.IsMatch(line), Minutes: MinutesIn(line), Reason: Loc.T("VPN or proxy blocked"));
-        if (YouBanned.IsMatch(line)) return new Hint(false, true, MinutesIn(line), null);
-        var k = YouKicked.Match(line);
-        if (k.Success) return new Hint(false, false, null, ByVote.IsMatch(line) ? Loc.T("kicked by a vote")
-            : k.Groups["why"].Success ? Loc.F("kicked for {0}", k.Groups["why"].Value.Trim().TrimEnd('!', '.')) : null);
-        if (Afk.IsMatch(line)) return new Hint(false, false, null, Loc.T("kicked for being AFK"));
-        if ((you && Reserved.IsMatch(line) && KickWeak.IsMatch(line)) || Reservation.IsMatch(line)) return new Hint(false, false, null, null, Full: true, Why: KickReason.ReservedSlot);
+        if (string.IsNullOrWhiteSpace(line) || Ignore.Take(3).Any(r => r.IsMatch(line))) return null;
+        var msg = Message(line);
+        // "Your IP address has been banned" reads like a message about someone else ("has been banned"), but it is your own: only that
+        // part is left out of the check, so "Player your account was banned" stays someone else's
+        var yours = YourFirst.Match(msg);
+        if (ThirdPerson.IsMatch(yours.Success ? msg[yours.Length..] : msg) || Announce.IsMatch(msg)) return null;
+        var you = YouFirst.IsMatch(msg);
+        if (VpnText.IsMatch(msg) && (you || VpnFirst.IsMatch(msg)))
+            return new Hint(Vpn: true, Ban: YouBanned.IsMatch(msg), Minutes: MinutesIn(msg), Reason: Loc.T("VPN or proxy blocked"));
+        if (YouBannedFirst.IsMatch(msg)) return new Hint(false, true, MinutesIn(msg), null);
+        var k = YouKicked.Match(msg);
+        if (k.Success && k.Index == 0) return new Hint(false, false, null, ByVote.IsMatch(msg) ? Loc.T("kicked by a vote")
+            : k.Groups["why"].Success && CleanText(k.Groups["why"].Value.Trim().TrimEnd('!', '.'), MaxReason) is { Length: > 0 } why ? Loc.F("kicked for {0}", why) : null);
+        if (Afk.IsMatch(msg)) return new Hint(false, false, null, Loc.T("kicked for being AFK"));
+        if ((you && Reserved.IsMatch(msg) && KickWeak.IsMatch(msg)) || Reservation.IsMatch(msg)) return new Hint(false, false, null, null, Full: true, Why: KickReason.ReservedSlot);
         return null;
+    }
+
+    /// <summary>
+    /// Text from a server or the console for a toast, a question and the Log: one line, without control characters or the ones that turn
+    /// text around or hide it (U+202E, the direction marks, zero width), at most <paramref name="max"/> characters with "…" when cut.
+    /// </summary>
+    public static string CleanText(string text, int max)
+    {
+        if (string.IsNullOrEmpty(text) || max < 2) return text ?? "";
+        var sb = new StringBuilder(Math.Min(text.Length, max + 2));
+        var space = false;
+        foreach (var r in text.EnumerateRunes())
+        {
+            var cat = Rune.GetUnicodeCategory(r);
+            if (cat is System.Globalization.UnicodeCategory.Format or System.Globalization.UnicodeCategory.Surrogate) continue;
+            if (Rune.IsControl(r) || Rune.IsWhiteSpace(r) || cat is System.Globalization.UnicodeCategory.LineSeparator or System.Globalization.UnicodeCategory.ParagraphSeparator)
+            {
+                space = sb.Length > 0;
+                continue;
+            }
+            if (space) { sb.Append(' '); space = false; }
+            sb.Append(r.ToString());
+            if (sb.Length > max) break;
+        }
+        if (sb.Length <= max) return sb.ToString();
+        var cut = max - 1;
+        if (char.IsLowSurrogate(sb[cut])) cut--;   // never half a character
+        return sb.ToString(0, cut).TrimEnd() + "…";
     }
 
     /// <summary>"for 30 minutes" = 30, "for 2 hours" = 120, "permanently" = 0; the last length on the line (the reason can say "for" too). A length said wins over "permanent".</summary>
@@ -421,8 +525,9 @@ public sealed class DisconnectTracker
         void From(Hint h) { reason = h.Reason; why = h.Why; }
         int? minutes = Cs2Console.MinutesIn(_line) is int lm && Cs2Console.Classify(_line) == KickKind.Ban && !_line.Contains("NETWORK_DISCONNECT_") ? lm : null;
         var hint = _hint != null && now - _hintAt <= HintWindow ? _hint : null;
-        // A VPN notice (also the server's rules, said to everyone) never changes a code that already says why: a vote, AFK, a full server
-        if (hint is { Vpn: true } && (kind == KickKind.Full || Cs2Console.IsGameReason(_line))) hint = null;
+        // A code that already says why (a vote, AFK, team kills) is never changed by a message before it: a vote never becomes a ban
+        // or a VPN block. A VPN notice (also the server's rules, said to everyone) doesn't change a full server either.
+        if (Cs2Console.IsGameReason(_line) || (hint is { Vpn: true } && kind == KickKind.Full)) hint = null;
         if (hint != null && kind is KickKind.Kick or KickKind.Ban or KickKind.Full)
         {
             if (hint.Vpn) { kind = KickKind.Vpn; From(hint); }
