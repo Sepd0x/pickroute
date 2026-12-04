@@ -125,6 +125,54 @@ static class PaginasModulosTests
         Idle(check, xaml, design);
         NetworkTestPage(check, xaml, design);
         Criticos(check, xaml);
+        EsconderRede(check, xaml);
+    }
+
+    // Hide usernames: o Show all dos Checks da Connection e o do Network test tapam o IP local e o nome do hotspot (ChecksView.Hidden)
+    static void EsconderRede(Action<string, bool, string> check, string xaml)
+    {
+        const string ssid = "Rede Inventada 5G", all = "•••.•••.•••.•••";
+        var nets = new[] { "Rede Inventada", ssid, null, " " };
+        var on = $"Wi-Fi hotspot · 192.0.2.10 · {ssid}";
+        var off = MainWindow.OffPhoneRow("USB", "198.51.100.7", true, Distrust.None);
+        check("Esconder rede: Checks com Hide usernames, o IP local e o SSID ficam •••",
+            ChecksView.Hidden(on, true, nets) == $"Wi-Fi hotspot · {all} · •••" && ChecksView.Hidden(off, true, nets) == off.Replace("198.51.100.7", all),
+            ChecksView.Hidden(on, true, nets) + " | " + ChecksView.Hidden(off, true, nets));
+        check("Esconder rede: Checks sem Hide usernames, tudo como está", ChecksView.Hidden(on, false, nets) == on && ChecksView.Hidden(off, false, nets) == off
+            && ChecksView.Hidden("Pickroute 1.2.0 · 3 of 3", true, nets) == "Pickroute 1.2.0 · 3 of 3" && ChecksView.Hidden(null, true, nets) == null, "");
+
+        // a janela: MaskChecks segue Hide usernames, e o Detail fica inteiro para o Network test
+        var any = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        var window = (MainWindow)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
+        var settings = new Settings { StreamerMode = true, AutoStreamer = false, EgressSsid = ssid };
+        var item = new CheckItem { Title = "Phone connection", Detail = on };
+        typeof(MainWindow).GetField("_s", any)!.SetValue(window, settings);
+        typeof(MainWindow).GetField("_checks", any)!.SetValue(window, new System.Collections.ObjectModel.ObservableCollection<CheckItem> { item });
+        void Mask() => typeof(MainWindow).GetMethod("MaskChecks", any)!.Invoke(window, null);
+        Mask();
+        var hidden = item.Detail;
+        var whole = item.FullDetail;
+        settings.StreamerMode = false;
+        Mask();
+        check("Esconder rede: a linha dos Checks tapa com o modo ligado e volta com ele desligado (o FullDetail fica inteiro)",
+            hidden == $"Wi-Fi hotspot · {all} · •••" && whole == on && item.Detail == on && item.Masked == null, hidden + " | " + item.Detail);
+
+        // Network test: a linha do Show all (a mesma função) e o Copy result (sempre sem IPs nem nomes de rede)
+        var rows = Diagnosis.FromChecks(new[] { new DiagCheckRow("egress", "Phone connection", true, false, false, $"Phone (USB) · 203.0.113.5 · {ssid}") }, false);
+        check("Esconder rede: Network test com Hide usernames, o IP local e o SSID ficam •••", MainWindow.NtLineDetail(rows[0], true, nets) == $"Phone (USB) · {all} · •••",
+            MainWindow.NtLineDetail(rows[0], true, nets));
+        check("Esconder rede: Network test sem Hide usernames, tudo como está", MainWindow.NtLineDetail(rows[0], false, nets) == $"Phone (USB) · 203.0.113.5 · {ssid}", "");
+        var copied = MainWindow.DiagClean(Diagnosis.Text(rows), nets.Where(n => !string.IsNullOrWhiteSpace(n)));
+        check("Esconder rede: o Copy result não leva o IP local nem o SSID", !copied.Contains("203.0.113.5") && !copied.Contains("Rede Inventada"), copied);
+
+        // ligado: o Network test lê o texto inteiro e tapa-o ao desenhar; mudar Hide usernames redesenha as duas páginas
+        var code = Repo("src", "Views", "MainWindow.Recording.cs");
+        var nt = Repo("src", "Views", "MainWindow.NetworkTest.cs");
+        check("Esconder rede: Hide usernames redesenha os Checks e o Network test aberto, que lê o FullDetail e tapa ao desenhar",
+            xaml.Contains("Text=\"{Binding Detail}\" Foreground=\"{Binding DetailBrush}\" TextWrapping=\"Wrap\"/>")
+            && code.Contains("MaskChecks();") && code.Contains("if (PageNetworkTest?.IsVisible == true) DrawNetworkTest();")
+            && nt.Contains("c.Chosen, c.FullDetail)") && nt.Contains("Detail = NtLineDetail(i, hide, networks)")
+            && Repo("src", "Views", "MainWindow.Report.cs").Contains("{c.Title}: {c.FullDetail}"), "");
     }
 
     // O que os três críticos acharam nas quatro páginas (visual, teclado e modo streamer, escala e línguas)

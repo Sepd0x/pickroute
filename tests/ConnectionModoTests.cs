@@ -80,6 +80,23 @@ static class ConnectionModoTests
             && Regex.IsMatch(xaml, "<DataTrigger Binding=\"\\{Binding NoPing\\}\" Value=\"True\">\\s*<Setter TargetName=\"ping\" Property=\"Grid.Column\" Value=\"5\"/>\\s*<Setter TargetName=\"ping\" Property=\"Grid.ColumnSpan\" Value=\"2\"/>")
             && xaml.Contains("<Setter TargetName=\"bar\" Property=\"Visibility\" Value=\"Hidden\"/>") && xaml.Contains("<Setter TargetName=\"qual\" Property=\"Visibility\" Value=\"Collapsed\"/>")
             && Regex.Matches(xaml, "<Condition Binding=\"\\{Binding NoPing\\}\" Value=\"True\"/>").Count == 2, "");
+        var t0 = new DateTime(2026, 12, 4, 20, 0, 0);
+        check("Bloqueado: o evento de entrada da consola (OnCs2JoinedServer) faz o mesmo que a linha do console.log, e os dois juntos contam uma vez",
+            Regex.IsMatch(blocked, @"void OnCs2JoinedServer\(string key\) => NoteBlocked\(key\);")
+            && MainWindow.SameBlock("203.0.113.40:27015", "203.0.113.40:27015", t0, t0.AddSeconds(5))
+            && !MainWindow.SameBlock("203.0.113.40:27015", "203.0.113.40:27015", t0, t0.AddSeconds(40))
+            && !MainWindow.SameBlock("203.0.113.41:27015", "203.0.113.40:27015", t0, t0.AddSeconds(5))
+            && !MainWindow.SameBlock("203.0.113.40:27015", null, null, t0), "");
+
+        // Hide usernames: the hotspot's name on Connection (the list, the page's subtitle, the line under the list) as in Checks
+        var prot = Src("Views", "MainWindow.Protection.cs");
+        check("Hide usernames: o nome do hotspot sai da lista da ligação, do subtítulo e da linha por baixo",
+            MainWindow.NetShown("Casa 5G", true) == SRT.Core.Rec.Mask && MainWindow.NetShown("Casa 5G", false) == "Casa 5G" && MainWindow.NetShown(null, true) == null
+            && prot.Contains("Loc.F(\"Wi-Fi hotspot · {0}\", a.Id == _s.EgressAdapterId && _s.EgressSsid != null ? NetShown(_s.EgressSsid) : a.Ssid != null ? NetShown(a.Ssid) : a.Name)")
+            && prot.Contains("Loc.F(\"Hotspot · {0} (disconnected)\", NetShown(_s.EgressSsid))") && prot.Contains("a.Ssid != null ? NetShown(a.Ssid) : Loc.T(\"no network\")")
+            && prot.Contains("Loc.F(\"Only valid on the hotspot \\\"{0}\\\"\", NetShown(_s.EgressSsid))")
+            && prot.Contains("var egressLine = ChecksView.Hidden(") && prot.Contains("+ \"|\" + HideLogins;")
+            && Src("Views", "MainWindow.Recording.cs").Contains("RemaskEgress();"), "");
         check("Bloqueado: nada se junta sozinho; depois do Add diz que a rota está pronta",
             Regex.Matches(blocked, "AddFromText\\(").Count == 1 && Regex.IsMatch(blocked, "void BlockedAdd_Click[\\s\\S]*?await AddFromText\\(server\\);")
             && blocked.Contains("Loc.T(\"The route is ready: join it again in CS2.\")"), "");

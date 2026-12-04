@@ -83,7 +83,7 @@ public partial class MainWindow
         sb.AppendLine($"Phone: {_phone?.Summary ?? "none"} · ADB: {_adb ?? "not found"} · Phone public IP: {_egressPublic ?? "not measured"}");
         sb.AppendLine();
         sb.AppendLine("== Checks");
-        foreach (var c in _checks) sb.AppendLine($"{(c.Ok == true ? "OK " : c.Ok == false ? "BAD" : " - ")} {c.Title}: {c.Detail}");
+        foreach (var c in _checks) sb.AppendLine($"{(c.Ok == true ? "OK " : c.Ok == false ? "BAD" : " - ")} {c.Title}: {c.FullDetail}");
         if (rep != null)
         {
             sb.AppendLine();

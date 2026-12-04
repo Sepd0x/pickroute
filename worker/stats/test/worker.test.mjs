@@ -1566,3 +1566,19 @@ test('deploy: each Worker\'s entry module exports only its handler (the Workers 
     assert.equal(mod.default, (await import(new URL(handler, import.meta.url))).default, entry);
   }
 });
+
+test('1.2.0: the module pages (Network test, Crosshairs, Idle, Achievements) come in as screens and show in the summary', async () => {
+  const DB = fakeD1();
+  const token = await jwt(claims());
+  const screens = { networktest: 6, crosshairs: 4, idle: 3, achievements: 2 };
+  const res = await ingest.fetch(post(report({ app: '1.2.0', screens, paths: { 'connection>networktest': 2, 'idle>achievements': 1 }, counts: { accounts: 1, fs_networktest: 1, scl_achievements_75: 1 },
+    heat: [['networktest', 'c', 's3,2', 2], ['crosshairs', 'c', 'bXhRowCopy.2', 1]] })), { DB });
+  assert.equal(res.status, 204);
+  const s = await (await dashboard.fetch(get('/api/summary?period=7', token), { ...env0(), DB })).json();
+  for (const [k, m] of Object.entries(screens)) assert.equal(s.screens[k]?.minutes, m, k);
+  assert.deepEqual(s.firstScreen, [{ screen: 'networktest', n: 1 }]);
+  assert.deepEqual(s.paths.map((p) => `${p.from}>${p.to}`).sort(), ['connection>networktest', 'idle>achievements']);
+  assert.equal(s.scroll.achievements?.visits, 1);
+  assert.deepEqual(s.heatPage.networktest?.c, [[3, 2, 2]]);
+  assert.deepEqual(s.heatBtn.crosshairs?.c, [['XhRowCopy', 2, null, null, 1]]);
+});

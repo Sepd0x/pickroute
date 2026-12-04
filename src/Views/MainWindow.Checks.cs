@@ -15,7 +15,7 @@ public partial class MainWindow
         foreach (var c in _checks) c.PropertyChanged += CheckChanged;
         _checks.CollectionChanged += (_, e) =>
         {
-            if (e.NewItems != null) foreach (CheckItem c in e.NewItems) c.PropertyChanged += CheckChanged;
+            if (e.NewItems != null) foreach (CheckItem c in e.NewItems) { c.PropertyChanged += CheckChanged; MaskCheck(c); }
             RefreshChecksView();
         };
         RefreshChecksView();
@@ -24,6 +24,26 @@ public partial class MainWindow
     void CheckChanged(object sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(CheckItem.Ok) or nameof(CheckItem.Waiting)) RefreshChecksView();
+        if (e.PropertyName == nameof(CheckItem.Detail) && sender is CheckItem c) MaskCheck(c);
+    }
+
+    /// <summary>Hide usernames: the Phone connection row's local IP and the hotspot's name show as •••, in Show all too.</summary>
+    void MaskCheck(CheckItem c)
+    {
+        var shown = HideLogins ? ChecksView.Hidden(c.FullDetail, true, NetworkNames()) : null;
+        c.Masked = shown == c.FullDetail ? null : shown;
+    }
+
+    /// <summary>After Hide usernames changes.</summary>
+    void MaskChecks() { if (_checks != null) foreach (var c in _checks) MaskCheck(c); }
+
+    /// <summary>The network names the app knows now: the hotspot it is locked to, the Wi-Fi adapters' and the phone's Wi-Fi.</summary>
+    IEnumerable<string> NetworkNames()
+    {
+        yield return _s?.EgressSsid;
+        if (_last?.Adapters != null) foreach (var a in _last.Adapters) yield return a.Ssid;
+        yield return _last?.Egress?.Ssid;
+        yield return _phone?.WifiSsid;
     }
 
     /// <summary>Hides the rows that are fine (unless Show all), and says in one line how many need you.</summary>

@@ -34,11 +34,23 @@ public partial class MainWindow
         ("all", false, Loc.Key("Whole PC, always")),
     ];
 
+    /// <summary>
+    /// A community server CS2 joins ("IP:port"), from the console's join event (Cs2Console.Joined, hooked up where the two branches
+    /// meet). The same as the console's "Connected to" line read in MainWindow.Kick.cs: the second of the two is let go (SameBlock).
+    /// </summary>
+    void OnCs2JoinedServer(string key) => NoteBlocked(key);
+
+    /// <summary>The same server told twice within 30 s (the join event and the console's line) is one block.</summary>
+    public static bool SameBlock(string server, string shown, DateTime? at, DateTime now) =>
+        server == shown && at is DateTime t && now - t < TimeSpan.FromSeconds(30);
+
     /// <summary>Called with each server CS2 connects to: true when Game only blocked it (the strip shows, the "joined" offer doesn't).</summary>
     bool NoteBlocked(string server)
     {
         if (!BlockedByGameOnly(server, _servers.Select(x => x.Key), _s.Mode, _s.GameMode, _s.NoPhone, _protOn, _s.LockCs2)) return false;
         if (!PhoneNotices(_s.Parts, _demo)) return true;   // Servers is off: nothing to add it to, and nothing to say on Connection
+        var last = _blocked.FirstOrDefault(b => b.Server == server);
+        if (SameBlock(server, _blockedShown, last.Server == null ? null : last.At, AppClock.Now)) return true;
         _blocked.RemoveAll(b => b.Server == server);
         _blocked.Add((server, AppClock.Now));
         Log.Warn($"Game only blocked {server}: it isn't on Servers, and CS2 only through the phone is on. Add it to play it through the phone.");

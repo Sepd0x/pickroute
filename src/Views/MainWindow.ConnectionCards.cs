@@ -47,6 +47,23 @@ public partial class MainWindow
         SettingChanged(sender, e);
     }
 
+    /// <summary>
+    /// A network's name (the hotspot's SSID) where Connection shows it: the list of how the PC connects, the page's subtitle (the
+    /// list's pick), the line under the list and its tooltips. With Hide usernames on it is •••, as in Checks.
+    /// </summary>
+    public static string NetShown(string name, bool hide) => hide && !string.IsNullOrEmpty(name) ? Rec.Mask : name;
+
+    string NetShown(string name) => NetShown(name, HideLogins);
+
+    /// <summary>Hide usernames changed: the list and the line under it are made again with the names shown or hidden.</summary>
+    void RemaskEgress()
+    {
+        if (EgressCombo == null || _last?.Adapters == null) return;
+        EgressCombo.Tag = null;
+        FillEgressCombo(_last.Adapters);
+        UpdateStatusUi();
+    }
+
     /// <summary>A link on Connection to one of its panel's groups (Advanced, Page settings): the panel opens at that group.</summary>
     void NetSettingsGroup_Click(object sender, RoutedEventArgs e)
     {
