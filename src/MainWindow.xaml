@@ -1249,6 +1249,11 @@
                                                     <TextBlock Text="Not protected: servers see your home IP and there is no Change IP. Accounts, Configs, Profiles and Regions still work." Style="{StaticResource ModeSub}"/>
                                                 </StackPanel>
                                             </RadioButton>
+                                            <!-- the same setting as Settings > Mobile data > Steam through the phone: it says what goes through the phone, so it sits under the modes -->
+                                            <CheckBox x:Name="SteamEgressConn" Style="{StaticResource Check}" Click="SteamEgressConn_Click" Margin="13,10,0,0"
+                                                      ToolTip="Avoids the 'No Steam logon' kick. In Game only with CS2 only through the phone on, matchmaking needs it. Steam downloads also use mobile data.">
+                                                <TextBlock><Run Text="Steam through the phone too"/><Run Text=" · " Foreground="{StaticResource Faint}"/><Run Text="avoids the 'No Steam logon' kick" Foreground="{StaticResource Faint}"/></TextBlock>
+                                            </CheckBox>
                                             <TextBlock Text="Save mobile data and Fall back to Game only: Settings > Mobile data." FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap" Margin="13,8,0,0"/>
                                             <TextBlock x:Name="PcRouteText" Visibility="Collapsed"/>
                                         </StackPanel>
@@ -1761,10 +1766,17 @@
                                 <ColumnDefinition Width="*" MinWidth="240"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal">
-                                    <!-- no Page settings here: Regions has no settings of its own (its presets and picks are on the page) -->
                                     <TextBlock Text="Regions" FontSize="22" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
+                                    <!-- Page settings, as on every page. Regions has no settings of its own (its presets and picks are on the page),
+                                         so it opens the strip under the header with what else touches the regions, instead of another page's group -->
+                                    <Button x:Name="RegionsInfoBtn" Style="{StaticResource PageSettingsLink}" Tag="regions" Content="Page settings" Click="RegionsInfo_Click"
+                                            ToolTip="Regions has no settings of its own: this shows what else touches the regions"/>
                                 </StackPanel>
                                 <TextBlock x:Name="RegionsSummary" FontSize="12.5" Foreground="{StaticResource Muted}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"
                                            ToolTipService.ShowDuration="30000"><Run x:Name="RegionsSummaryCount" FontWeight="SemiBold" Foreground="{StaticResource Text}"/><Run x:Name="RegionsSummaryRest"/></TextBlock>
@@ -1780,6 +1792,32 @@
                                 <Button x:Name="RegionsRefreshBtn" Style="{StaticResource LinkBtn}" Margin="10,0,-8,0" Click="RegionsRefresh_Click" Content="Refresh"
                                         ToolTip="Reads Valve's relay list again and measures the ping to every region on the connection the game uses now"/>
                             </StackPanel>
+                            <!-- Page settings' strip: three facts in three columns, in the page (the list moves down, nothing is covered); X or Esc closes it -->
+                            <Border x:Name="RegionsInfo" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12,0,0" Padding="14,9,8,9" CornerRadius="10"
+                                    Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" Visibility="Collapsed">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="Blocks stay until Allow all" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="Also with protection off and the app closed" FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                                        <TextBlock Text="Needs Windows Firewall on" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap"><Run Text="Without it the block does nothing."/><Run Text=" "/><Hyperlink Click="OpenFirewall_Click" Foreground="{StaticResource Text}"><Run Text="Open Windows Firewall"/></Hyperlink></TextBlock>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Margin="0,0,16,0">
+                                        <TextBlock Text="Ping goes the way CS2 goes" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap"><Run Text="As set on Connection:"/><Run Text=" "/><Hyperlink x:Name="RegionsInfoMode" Click="RegionsInfoMode_Click" Foreground="{StaticResource Text}"><Run Text="What goes through the phone"/></Hyperlink></TextBlock>
+                                    </StackPanel>
+                                    <Button Grid.Column="3" Style="{StaticResource LinkBtn}" Content="&#xE8BB;" FontFamily="{StaticResource Icons}" FontSize="10" VerticalAlignment="Top"
+                                            Click="RegionsInfo_Click" ToolTip="Close (Esc)" AutomationProperties.Name="Close"/>
+                                </Grid>
+                            </Border>
                         </Grid>
 
                         <!-- The game's tabs | Preset | the shortcuts -->
@@ -2248,15 +2286,8 @@
                             <Grid Grid.Row="2" Margin="0,16,0,0">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                                     <StackPanel>
-                                        <!-- From 12 accounts, while no view was picked: rows show more at once -->
-                                        <Border x:Name="AccRowsHint" Padding="12,8" Margin="0,0,0,12" CornerRadius="8" Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="1" Visibility="Collapsed">
-                                            <DockPanel>
-                                                <Button DockPanel.Dock="Right" Click="AccView_Click" Tag="cards" Content="Keep cards" Margin="8,0,0,0"/>
-                                                <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Click="AccView_Click" Tag="rows" Content="Show as rows" Margin="0"/>
-                                                <TextBlock Text="Many accounts? Rows put each account on one line, so bans, cooldowns and who is in rotation line up. The button next to the order switches back any time."
-                                                           Foreground="{StaticResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                            </DockPanel>
-                                        </Border>
+                                        <!-- From 8 accounts the list is rows by itself until a view is picked with the button next to the
+                                             order (MainWindow.ShowRows), so the offer that asked "Many accounts?" is gone -->
                                         <ItemsControl x:Name="AccountsPanel" ItemTemplate="{StaticResource AccountCard}" ItemsPanel="{StaticResource AccCardsPanel}"
                                                       SizeChanged="AccountsPanel_SizeChanged" Margin="0,0,-12,6"/>
                                     </StackPanel>
@@ -4549,12 +4580,6 @@
                                                 <TextBlock Text="If the phone disconnects, CS2 goes offline instead of using your home network. Off: servers not on your Servers page can see your home IP." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
-                                        <CheckBox x:Name="SteamEgressBox" Style="{StaticResource Switch}" Click="SettingChanged">
-                                            <StackPanel>
-                                                <TextBlock Text="Steam through the phone"/>
-                                                <TextBlock Text="Avoids the 'No Steam logon' kick. In Game only with CS2 only through the phone on, matchmaking needs it. Steam downloads also use mobile data." Style="{StaticResource OptSub}"/>
-                                            </StackPanel>
-                                        </CheckBox>
                                         <!-- beta.11: features without protection, only when you choose it (a warning when you turn it on) -->
                                         <CheckBox x:Name="UseOffBox" Style="{StaticResource Switch}" Click="UseOff_Click"
                                                   ToolTip="Off (the default): with protection off, Servers, Join and Log in with CS2 wait for protection. On: they work on your home connection and nothing is blocked, so servers see your home IP. Turn on protection whenever you want to play through the phone.">
@@ -4586,6 +4611,13 @@
 
                                 <HeaderedContentControl Style="{StaticResource Group}" Header="Mobile data">
                                     <StackPanel>
+                                        <!-- what goes through the phone, not protection: here and on Connection under the modes (SteamEgressConn, the same setting) -->
+                                        <CheckBox x:Name="SteamEgressBox" Style="{StaticResource Switch}" Click="SettingChanged">
+                                            <StackPanel>
+                                                <TextBlock Text="Steam through the phone"/>
+                                                <TextBlock Text="Avoids the 'No Steam logon' kick. In Game only with CS2 only through the phone on, matchmaking needs it. Steam downloads also use mobile data." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
                                         <CheckBox x:Name="KeepOffBox" Style="{StaticResource Switch}" Click="SettingChanged">
                                             <StackPanel>
                                                 <TextBlock Text="Save mobile data"/>
