@@ -17,7 +17,7 @@ public partial class App : Application
         if (AppIds.Args.IsRestore(args)) { Paths.Ensure(); RestoreAndExit(); return; }
         // One instance only: two would fight over the same Firewall rules (the demo touches nothing).
         var first = true;
-        if (!args.Contains(AppIds.Args.Demo)) _single = new Mutex(true, InstanceName, out first);
+        if (!AppIds.Args.IsDemo(args)) _single = new Mutex(true, InstanceName, out first);
         // Started by an update: the old copy is still closing, give it a few seconds.
         if (!first && args.Contains(AppIds.Args.Updated))
         {
@@ -50,7 +50,7 @@ public partial class App : Application
         Paths.Ensure();
         // This copy holds the lock, so no other copy runs from the older unpacked folders (the demo touches nothing).
         // The installed copy keeps its entry in Windows Settings > Installed apps (after an Install or an update: the version)
-        if (!args.Contains(AppIds.Args.Demo)) Task.Run(() =>
+        if (!AppIds.Args.IsDemo(args)) Task.Run(() =>
         {
             // 1.1.2: not right after an update, while the old copy may still be closing from its folder: the next start does it
             if (!updated) Program.CleanOldUnpacked();
@@ -64,12 +64,12 @@ public partial class App : Application
         {
             Crash.Write(a.ExceptionObject as Exception, "fatal");
             // 1.1.2: the report the next start asks to send (type, message, the whole stack, the errors inside; cleaned)
-            if (!args.Contains(AppIds.Args.Demo)) CrashReport.Fatal(a.ExceptionObject as Exception);
+            if (!AppIds.Args.IsDemo(args)) CrashReport.Fatal(a.ExceptionObject as Exception);
             // Whole PC's DNS and IPv6 rules would leave the PC without names once the phone is gone (2 s at most; kill switch and CS2 lock stay)
-            if (Adb.Elevated && !args.Contains(AppIds.Args.Demo)) Guard.RemoveOnCrash(TimeSpan.FromSeconds(2));
+            if (Adb.Elevated && !AppIds.Args.IsDemo(args)) Guard.RemoveOnCrash(TimeSpan.FromSeconds(2));
             Telemetry.Fatal(a.ExceptionObject as Exception);
         };
-        if (!args.Contains(AppIds.Args.Demo)) Crash.Started();
+        if (!AppIds.Args.IsDemo(args)) Crash.Started();
         Exit += (_, _) => { Crash.Ended(); Adb.SendPendingOn(); Adb.KillOwnServer(); };
         TaskScheduler.UnobservedTaskException += (_, a) => { Log.Error("Task: " + a.Exception?.GetBaseException().Message); Crash.Write(a.Exception, "task"); Telemetry.Error(a.Exception); a.SetObserved(); };
         base.OnStartup(e);
@@ -85,7 +85,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            StartFailed(ex, args.Contains(AppIds.Args.Demo));
+            StartFailed(ex, AppIds.Args.IsDemo(args));
             return;
         }
     }
@@ -249,7 +249,7 @@ public partial class App : Application
     /// </summary>
     public static StatsConsent StatsGate(string[] args, Func<bool> ask, string settingsFile)
     {
-        if (args.Contains(AppIds.Args.Demo) || Rec.On) return new(true);
+        if (AppIds.Args.IsDemo(args) || Rec.On) return new(true);
         var had = StatsNoticeIn(settingsFile);
         if (had >= Telemetry.NoticeVersion || had > 0 && StatsOffIn(settingsFile)) return new(true);
         var on = ask();

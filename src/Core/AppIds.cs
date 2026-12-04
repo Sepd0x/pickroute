@@ -76,6 +76,17 @@ public static class AppIds
         /// <summary>Program.Main's own second start from the admin-only unpack folder; never shown to App or MainWindow.</summary>
         public const string NetMoved = "--net-moved";
 
+        /// <summary>
+        /// M3 (1.1.2): the demo only in the development build (PRIVADO), the only one whose window has a demo. In the public build
+        /// "--demo" skipped the single-instance lock, the crash marker and the crash cleanup while the real window still changed the
+        /// Firewall and routes, so two copies could fight over the rules.
+        /// </summary>
+#if PRIVADO
+        public static bool IsDemo(IEnumerable<string> args) => args.Contains(Demo);
+#else
+        public static bool IsDemo(IEnumerable<string> args) => false;
+#endif
+
         public static bool IsRestore(IEnumerable<string> args) => args.Any(a => a.Equals(Restore, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>The state an update passes on: the same as now.</summary>

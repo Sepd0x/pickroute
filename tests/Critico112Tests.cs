@@ -36,6 +36,23 @@ static class Critico112Tests
         A2(check);
         M1(check);
         M2(check);
+        M3(check);
+    }
+
+    // M3: "--demo" na build pública saltava o mutex, o marcador e a limpeza do crash, e a janela (que não tem demo fora da build de
+    // desenvolvimento) mexia na Firewall e nas rotas a sério.
+    static void M3(CheckFn check)
+    {
+#if PRIVADO
+        check("M3: na build de desenvolvimento --demo é a demo", AppIds.Args.IsDemo(new[] { "--demo" }) && !AppIds.Args.IsDemo(new[] { "--tray" }));
+#else
+        check("M3: na build pública --demo não é nada", !AppIds.Args.IsDemo(new[] { "--demo" }));
+#endif
+        var ids = Src("Core/AppIds.cs");
+        check("M3: o IsDemo só conta o --demo com PRIVADO", System.Text.RegularExpressions.Regex.IsMatch(ids,
+            @"#if PRIVADO\s+public static bool IsDemo\(IEnumerable<string> args\) => args\.Contains\(Demo\);\s+#else\s+public static bool IsDemo\(IEnumerable<string> args\) => false;\s+#endif"));
+        var app = Src("App.xaml.cs");
+        check("M3: o App não lê o --demo de outra forma", !app.Contains("Args.Demo") && System.Text.RegularExpressions.Regex.Matches(app, @"AppIds\.Args\.IsDemo\(args\)").Count >= 6);
     }
 
     // M2: copiar só a mira para uma conta com o convars preso: o Read do destino vinha vazio, a junção escrevia só a mira e o resto das
