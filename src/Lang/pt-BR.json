@@ -2565,7 +2565,7 @@
  "Send the report? It helps fix what went wrong. Below is everything it contains: your Windows user, accounts, Steam names and IPs are taken out. Nothing is sent unless you press Send.": "Enviar o relatório? Ele ajuda a corrigir o que deu errado. Abaixo está tudo o que ele contém: seu usuário do Windows, contas, nomes Steam e IPs foram retirados. Nada é enviado se você não clicar em Enviar.",
  "Send": "Enviar",
  "Report sent. Thank you.": "Relatório enviado. Obrigado.",
- "Couldn't send the report. It stays on this PC: Log > Save bug report includes it.": "Não foi possível enviar o relatório. Ele fica neste PC: Registro > Salvar relatório de bug o inclui.",
+ "Couldn't send the report. The app tries again the next time it starts.": "Não foi possível enviar o relatório. O app tenta de novo da próxima vez que abrir.",
  "Pickroute couldn't open": "O Pickroute não conseguiu abrir",
  "Its window couldn't be made: {0}": "Não foi possível criar a janela dele: {0}",
  "The details are in crash.txt, in the SRT_Dados folder next to the app. The next start offers to send them.": "Os detalhes estão no crash.txt, na pasta SRT_Dados ao lado do app. O próximo início oferece enviá-los."

@@ -174,7 +174,9 @@ once a week, or when the server doesn't answer, the app asks GitHub directly and
 `POST /v1/crash`, to the same server, since 1.1.2. Not part of the usage stats, and only when you say so: when the app closed by
 itself, the next start shows the whole report, in English, with **Send** and **Don't send** (the same weight; closing the window or
 <kbd>Esc</kbd> is Don't send). It goes only with Send, whether the usage stats are on or off, and either answer removes it from
-`SRT_Dados` (`crash.txt` keeps a copy on your PC, for Log > Save bug report). Nothing is asked after a power cut, a Windows restart
+`SRT_Dados` (`crash.txt` keeps a copy on your PC, for Log > Save bug report). With Send, the text you saw waits in
+`crash-send.json` until the server has it: if it can't get there, the app tries again at the next start, up to 3 times within 7 days,
+and then deletes it. Nothing is asked after a power cut, a Windows restart
 or the app being ended from Task Manager: there is no error to send, and the Log says what Windows recorded.
 
 What the report holds, depending on what happened:

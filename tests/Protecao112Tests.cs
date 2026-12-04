@@ -39,6 +39,46 @@ static class Protecao112Tests
         R8(check);
         U1(check);
         K1(check);
+        A7(check);
+    }
+
+    // A7: com Send, a app apagava o relatório antes de o enviar e não voltava a tentar: um servidor em baixo (ou cheio) perdia-o.
+    static void A7(CheckFn check)
+    {
+        var file = Tmp("crash-send.json");
+        var now = new DateTime(2026, 12, 4, 20, 0, 0);
+        var sends = new List<string>();
+        Func<string, Task<bool>> fails = b => { sends.Add(b); return Task.FromResult(false); };
+        Func<string, Task<bool>> works = b => { sends.Add(b); return Task.FromResult(true); };
+        bool? Send(Func<string, Task<bool>> s, DateTime at) => CrashReport.SendQueued(s, at, file).GetAwaiter().GetResult();
+        try
+        {
+            check("A7: o Send guarda o relatório antes de o mandar", CrashReport.Queue("{\"v\":1}", now, file) && File.Exists(file));
+            check("A7: o envio falhou: fica para o próximo arranque", Send(fails, now) == false && File.Exists(file) && CrashReport.LoadOutgoing(file)!.Tries == 1);
+            check("A7: no arranque seguinte vai outra vez, o mesmo texto", Send(works, now.AddHours(1)) == true && !File.Exists(file) && sends.Count == 2 && sends.All(b => b == "{\"v\":1}"));
+            check("A7: nada guardado: nada a enviar", Send(works, now) == null && sends.Count == 2);
+
+            CrashReport.Queue("x", now, file);
+            sends.Clear();
+            for (var i = 0; i < 5; i++) Send(fails, now.AddHours(i));
+            check("A7: no máximo 3 tentativas, e depois sai do disco", sends.Count == CrashReport.MaxTries && !File.Exists(file), sends.Count.ToString());
+
+            CrashReport.Queue("x", now, file);
+            sends.Clear();
+            check("A7: passados 7 dias já não vai e sai do disco", Send(works, now.AddDays(8)) == false && sends.Count == 0 && !File.Exists(file));
+            CrashReport.Queue("x", now, file);
+            check("A7: um que rebenta ao enviar conta como falhado", Send(_ => throw new InvalidOperationException(), now) == false && File.Exists(file));
+        }
+        finally { try { File.Delete(file); } catch { } }
+
+        var ask = Src("Views/MainWindow.CrashReport.cs");
+        var body = Body(ask, "async void AskCrashReport(");
+        check("A7: com Send guarda primeiro e envia pelo SendQueued (sem guardar, envia uma vez como antes)",
+            body.Contains("var sent = CrashReport.Queue(body, DateTime.Now)") && body.Contains("await CrashReport.SendQueued(Telemetry.SendCrash, DateTime.Now) == true")
+            && body.IndexOf("if (!send)", StringComparison.Ordinal) < body.IndexOf("CrashReport.Queue(", StringComparison.Ordinal));
+        check("A7: o arranque tenta outra vez o que ficou, sem pergunta", Body(ask, "void CrashReportHook()").Contains("SendKeptCrashReport();")
+            && Body(ask, "static void SendKeptCrashReport()").Contains("CrashReport.SendQueued(Telemetry.SendCrash, DateTime.Now)"));
+        check("A7: Don't send não guarda nada para enviar", body.Contains("if (!send) { Log.Info(\"Crash report not sent (Don't send). It stays in crash.txt on this PC.\"); return; }"));
     }
 
     // K1: a limpeza do relatório de crash deixava passar o nome da empresa no OneDrive, perfis fora de \Users, o servidor de uma partilha,

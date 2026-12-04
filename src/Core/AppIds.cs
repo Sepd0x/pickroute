@@ -44,6 +44,8 @@ public static class AppIds
         public const string RunningFlag = "running.flag";
         /// <summary>1.1.2: a crash report waiting for the next start's Send or Don't send (<see cref="CrashReport"/>).</summary>
         public const string CrashPending = "crash-report.json";
+        /// <summary>1.1.2: a crash report the person chose to Send, kept until it gets there (<see cref="CrashReport.SendQueued"/>).</summary>
+        public const string CrashOutbox = "crash-send.json";
         /// <summary>1.1.2: the window is stuck right now; gone when it answers again (<see cref="HangWatch"/>).</summary>
         public const string HangPending = "hang.json";
         /// <summary>A save is written here first, then swapped in.</summary>
