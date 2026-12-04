@@ -323,6 +323,15 @@ there.
     rounded 8, 12,10 inside (`Ask`); the question in `Text`, what it means in `Muted`, the buttons on the right. One that
     can't be undone the same way (Achievements' Lock all) has the red at 50 % round it (`AskDanger`, `BadAskLine`) and its
     button is the red one.
+  - **The frame** (24,16,24,18) is the margin of the page's content, not the `ScrollViewer`'s padding, so a long list runs
+    down to the status bar instead of stopping 18 px over it with a slice of the next row showing.
+  - **A panel from the right** (Apply to accounts, History) and a question on the page take the keyboard when they open (the
+    panel's ×, the question's Cancel), keep Tab inside them, close with Esc and give the keyboard back to the button they were
+    opened from (the row's or the bar's …). A tick in a list only redraws the counts, never the list, so the keyboard stays
+    on it, and a screen reader's Toggle counts as a click.
+  - The words a language says differently by what they are about ("All" of achievements or of games is masculine in es,
+    of accounts feminine) use their own key with the use after "::" (`Loc.In("All::games")`); English never shows it.
+  - Plain words (`LinkBtn`) are 12 px, as in the rest of the app; the approved pictures drew them at 13.
 
 ### Four page shapes
 
@@ -421,7 +430,7 @@ there.
   that takes the code or the whole message with it, Save and Cancel; a good code is drawn at once with its line in mono, an
   old CSGO code says it was turned into a CS2 one, a code cut short says so in a red line under the field). The bar: the
   search (200 px, a 12 px magnifier in it), From an account… (the accounts with a crosshair, a click saves it under the
-  account's name) and … (Import a list…, Export the list…). The table: the crosshair drawn in a 36 px box (`#0E0E10`,
+  account's Steam name, or "Crosshair" without one, never its login) and … (Import a list…, Export the list…). The table: the crosshair drawn in a 36 px box (`#0E0E10`,
   `LineStrong`, rounded 6), the name over its line in 12.5 px mono `Muted` (as Configs says a crosshair), the code in 12 px mono
   cut with "...", Copy and … (Apply to accounts…, Rename…, Copy code, Copy console commands, then Remove under a line); 54 px
   rows with `LineSoft` under them, the row under the pointer or picked in `Lift`, rounded 8. A click on a row opens Apply to
@@ -437,7 +446,8 @@ there.
   now** (36 px rows: the game's two letters in a 24 px `Surface3` box rounded 4, its name, Running in `Good` with the time
   in 12 px mono `Info` right after it ("1:24", hours:minutes, a clock that runs only while the page is open and a game
   idles), its hours in all in 12.5 px mono `Faint` and Stop; CS2 open is the last row, a hollow mark and "Counted by CS2
-  itself" in `Muted`, no Stop; Stop all and an arrow that folds the zone on its right), **Needs your OK** (44 px rows: a
+  itself" in `Muted`, no Stop; Stop all and an arrow that folds the zone on its right; 5 rows, 2 when the page is under 700 px high, then Show
+  all N, so Library stays in sight at 150 and 200 % scale), **Needs your OK** (44 px rows: a
   game still in Steam's refund window, its name over "Bought 2 days ago:" in `Warn` and "idling can use up Steam's 2 hours
   for a refund." in `Muted`, with Idle anyway (`Pill`) and Don't idle) and **Library** (the search, 200 px; All / Installed
   / Never played in a capsule with counts; the order (Last played, Most hours, Name) as a `Pill` with a chevron; … with
@@ -458,7 +468,8 @@ there.
   `Field` with a `Line` round it and the flag in `#5D5F64`), the name over its line in 12 px `Muted`, Unlocked (190 px: the
   date in 12.5 px mono `Info`, or Locked in `Faint`) and the tick (`Check`); 52 px rows, `Lift` under the pointer. A tick only
   marks: its row says Unlocks on Apply (`Accent`) or Locks on Apply (`Warn`) and its picture follows. One the game's servers
-  set has a lock in its box and "Set by the game's servers" with a lock, and no tick. Unlock all only ticks; Lock all… asks on
+  set has a lock in its box and "Set by the game's servers" with a lock, and no tick (its words take the tick's column too). Apply, Unlock all and
+  Lock all change only the Steam account the list was read on; with Steam on another one they say so and change nothing. Unlock all only ticks; Lock all… asks on
   the page under the bar (`AskDanger`: "Locks 31 achievements in Portal 2 now. Undo from History unlocks them again, with
   today's date." with Lock 31, `Bad` with dark text, and Cancel). History is a 440 px panel from the right, like Apply to
   accounts: each change with what it did, its date in mono and Undo (only on the Steam account it was made on). Empty: Pick a

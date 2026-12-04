@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Threading;
 using SRT.Core;
 
@@ -24,7 +25,7 @@ public partial class MainWindow
     readonly Dictionary<uint, uint> _idleAsk = new();
     /// <summary>The games that didn't start, with why (in English).</summary>
     readonly Dictionary<uint, string> _idleFailed = new();
-    bool _idleStarting, _idleRunFolded, _idleCs2Shown;
+    bool _idleStarting, _idleRunFolded, _idleCs2Shown, _idleRunAll, _idleDrawQueued;
     string _idleSort = "last";
     List<IdleRunRow> _idleRunRows = new();
     /// <summary>Running now's clocks: only while the page is open and a game runs.</summary>
@@ -44,7 +45,7 @@ public partial class MainWindow
     {
         if (!steamOpen) return new() { Loc.T("Steam isn't running") };
         var parts = new List<string> { Loc.F("{0} running", running) };
-        if (running > 0) parts.Add(Loc.F("{0} this session", SteamGames.Hours(session)));
+        if (running > 0) parts.Add(Loc.F("{0} this session", IdleHoursText((int)session.TotalMinutes)));
         if (!string.IsNullOrWhiteSpace(account)) parts.Add(Loc.F("Steam: {0}", account));
         if (running > 0) parts.Add(Loc.F("{0} of {1} at once", Math.Max(running, atOnce), SteamGames.MaxGames));
         return parts;
@@ -55,18 +56,23 @@ public partial class MainWindow
     /// <summary>How long a game has idled: "1:24" (hours:minutes).</summary>
     public static string IdleClock(TimeSpan t) => t < TimeSpan.Zero ? "0:00" : ((int)t.TotalHours).ToString(CultureInfo.InvariantCulture) + ":" + t.Minutes.ToString("00", CultureInfo.InvariantCulture);
 
-    /// <summary>Steam's hours of a game: "45 min", "412.6 h", "1,284 h" (no tenths from a thousand on).</summary>
+    /// <summary>Steam's hours of a game: "45 min", "412.6 h", "1,284 h" (no tenths from a thousand on), in the app's language ("412,6 ч").</summary>
     public static string IdleHoursText(int minutes)
     {
         var h = minutes / 60.0;
-        return h >= 1000 ? h.ToString("#,0", CultureInfo.InvariantCulture) + " h" : SteamGames.Hours(TimeSpan.FromMinutes(minutes));
+        return h >= 1000 ? Loc.F("{0} h", h.ToString("#,0", Loc.Culture))
+            : minutes >= 60 ? Loc.F("{0} h", h.ToString("0.0", Loc.Culture))
+            : Loc.F("{0} min", Math.Max(0, minutes));
     }
 
     /// <summary>Running now's right column: "412.6 h in all"; empty when Steam doesn't say.</summary>
     public static string IdleTotal(int? minutes) => minutes is int m ? Loc.F("{0} in all", IdleHoursText(m)) : "";
 
     /// <summary>Library's Hours column: "22.9"; "—" when Steam doesn't say.</summary>
-    public static string IdleHoursCell(int? minutes) => minutes is int m ? (m / 60.0).ToString("0.0", CultureInfo.InvariantCulture) : "—";
+    public static string IdleHoursCell(int? minutes) => minutes is int m ? (m / 60.0).ToString("0.0", Loc.Culture) : "—";
+
+    /// <summary>Running now's rows shown before "Show all N": fewer when the page is short (150 % and 200 % scale), so Library stays in sight.</summary>
+    public static int IdleRunCap(double pageHeight) => pageHeight > 0 && pageHeight < 700 ? 2 : 5;
 
     /// <summary>Library's Last played: Today, Yesterday, 4 days ago, Last week, 3 weeks ago, then the month ("Oct 2026"); Never.</summary>
     public static string IdleLastPlayed(long unix, DateTime nowUtc)
@@ -155,6 +161,11 @@ public partial class MainWindow
     void ShowIdlePage()
     {
         if (!_demo) _idleGames = AchReadGames();
+        // the filter's words are of games (masculine in es and pt-BR, where the same English word elsewhere is of accounts)
+        IdleFAllText.Text = Loc.In("All::games");
+        IdleFInstalledText.Text = Loc.In("Installed::games");
+        System.Windows.Automation.AutomationProperties.SetName(IdleFAll, IdleFAllText.Text);
+        System.Windows.Automation.AutomationProperties.SetName(IdleFInstalled, IdleFInstalledText.Text);
         ShowIdle();
     }
 
@@ -167,7 +178,8 @@ public partial class MainWindow
 
     string IdleFilter => IdleFInstalled.IsChecked == true ? "installed" : IdleFNever.IsChecked == true ? "never" : "all";
 
-    void ShowIdle()
+    /// <summary>The page from what it knows. <paramref name="library"/> false keeps Library's rows as they are (a tick: the keyboard stays on it).</summary>
+    void ShowIdle(bool library = true)
     {
         if (PageIdle == null) return;
         var now = ReadIdleNow();
@@ -207,9 +219,14 @@ public partial class MainWindow
         IdleRunZone.Visibility = steam && _idleRunRows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         IdleRunCount.Text = live.Count.ToString(CultureInfo.InvariantCulture);
         IdleStopAllBtn.Visibility = live.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        IdleRunList.ItemsSource = _idleRunRows;
+        // a few rows, then Show all N: at 150 % and 200 % scale Library stays in sight
+        var cap = IdleRunCap(PageIdle.ActualHeight);
+        IdleRunList.ItemsSource = _idleRunAll || _idleRunRows.Count <= cap ? _idleRunRows : _idleRunRows.Take(cap).ToList();
         IdleRunList.Visibility = _idleRunFolded ? Visibility.Collapsed : Visibility.Visible;
+        IdleRunMoreBtn.Visibility = !_idleRunFolded && _idleRunRows.Count > cap ? Visibility.Visible : Visibility.Collapsed;
+        IdleRunMoreBtn.Content = _idleRunAll ? Loc.T("Show less") : Loc.F("Show all {0}", _idleRunRows.Count);
         IdleFoldBtn.ToolTip = _idleRunFolded ? Loc.T("Show the games running") : Loc.T("Hide the games running");
+        System.Windows.Automation.AutomationProperties.SetName(IdleFoldBtn, (string)IdleFoldBtn.ToolTip);
         IdleFoldGlyph.Text = _idleRunFolded ? "" : "";
 
         // Needs your OK: a start that waits for you
@@ -224,8 +241,16 @@ public partial class MainWindow
         // Library: every other game, ticked to start
         IdleLibZone.Visibility = steam ? Visibility.Visible : Visibility.Collapsed;
         IdleEmpty.Visibility = steam ? Visibility.Collapsed : Visibility.Visible;
-        ShowIdleLibrary(now, live);
+        if (library) ShowIdleLibrary(now, live);
         IdleClockFit();
+        // a row that went (Stop, Idle anyway, Don't idle, a game that started) or Start N games hidden: the keyboard goes on in the bar
+        FocusIfLost(PageIdle, IdleSortBtn, IdleMoreBtn, IdleRefreshEmptyBtn);
+    }
+
+    void IdleRunMore_Click(object sender, RoutedEventArgs e)
+    {
+        _idleRunAll = !_idleRunAll;
+        ShowIdle(library: false);
     }
 
     void ShowIdleSummary(IdleNow now, List<GameSession> live, DateTime nowUtc)
@@ -252,6 +277,7 @@ public partial class MainWindow
         IdleCountInstalled.Text = lib.Count(g => g.Installed).ToString(CultureInfo.InvariantCulture);
         IdleCountNever.Text = lib.Count(IdleNeverPlayed).ToString(CultureInfo.InvariantCulture);
         IdleSortName.Text = IdleSortText(_idleSort);
+        System.Windows.Automation.AutomationProperties.SetName(IdleSortBtn, Loc.F("Order: {0}", IdleSortName.Text));
         var stops = now.Sessions.Select(s => (s.AppId, Why: IdleStopNote(s.Idle, s.State, s.Why))).Where(x => x.Why != null).GroupBy(x => x.AppId).ToDictionary(x => x.Key, x => x.Last().Why);
         var nowUtc = DateTime.UtcNow;
         var shown = IdleSorted(lib.Where(g => IdleMatches(g, IdleFilter, IdleSearch.Text)), _idleSort).Select(g =>
@@ -264,9 +290,13 @@ public partial class MainWindow
                 Last = IdleLastPlayed(g.LastPlayed, nowUtc), Picked = _idlePicked.Contains(g.AppId),
                 Status = failed ? IdleStatus.Failed : stopped ? IdleStatus.Stopped : IdleStatus.None,
                 Why = why == null ? null : Loc.T(SteamGames.OneLine(why)),
+                Ticked = IdleTicked,
             };
         }).ToList();
+        // the engine said a game started or stopped while the keyboard was on a tick: back on the same game's tick after
+        var keep = Keyboard.FocusedElement is FrameworkElement { DataContext: IdleGameRow had } fe && IdleList.IsAncestorOf(fe) ? had.AppId : (uint?)null;
         IdleList.ItemsSource = shown;
+        if (keep is uint k) FocusRowTick(IdleList, shown.FindIndex(x => x.AppId == k));
         IdleNoMatch.Visibility = lib.Count > 0 && shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         IdleNoGames.Visibility = lib.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -308,26 +338,31 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ Starting and stopping
 
-    void IdleTick_Click(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// A Library tick changed (a click, the keyboard, or a screen reader's Toggle, which never raises Click). Steam's limit and CS2 open
+    /// untick it again with why. The page draws Start N games once, without filling Library again (the keyboard stays on the tick).
+    /// </summary>
+    void IdleTicked(IdleGameRow r)
     {
-        if ((sender as FrameworkElement)?.DataContext is not IdleGameRow r) return;
+        if (r.Picked == _idlePicked.Contains(r.AppId)) return;   // already so (the tick put back after a refusal)
         _idleFailed.Remove(r.AppId);
+        if (r.Status == IdleStatus.Failed) { r.Status = IdleStatus.None; r.Why = null; }
         if (r.Picked)
         {
             var now = ReadIdleNow();
             var live = now.Sessions.Count(IdleLive);
             if (IdleTickProblem(r.AppId, now.Cs2Open, live, IdleToStart().Count(a => a != r.AppId)) is string no)
             {
-                r.Picked = false;
-                _idlePicked.Remove(r.AppId);
+                Dispatcher.BeginInvoke(() => r.Picked = false);   // after the binding has finished writing the tick
                 Toast(Loc.T(no), false);
-                ShowIdle();
                 return;
             }
             _idlePicked.Add(r.AppId);
         }
         else _idlePicked.Remove(r.AppId);
-        ShowIdle();
+        if (_idleDrawQueued) return;
+        _idleDrawQueued = true;
+        Dispatcher.BeginInvoke(() => { _idleDrawQueued = false; ShowIdle(library: false); }, DispatcherPriority.Background);
     }
 
     async void IdleStart_Click(object sender, RoutedEventArgs e) => await IdleStart(IdleToStart(), refundOk: false);
@@ -375,15 +410,17 @@ public partial class MainWindow
     async void IdleStop_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is not IdleRunRow r || r.Cs2 || _games == null) return;
-        await _games.Stop(r.AppId);
-        ShowIdle();
+        try { await _games.Stop(r.AppId); }
+        catch (Exception ex) { Log.Warn($"Idle: game {r.AppId} didn't stop: {SteamGames.OneLine(ex.Message)}"); Toast(Loc.T("Couldn't stop the game: ") + Loc.T(SteamGames.OneLine(ex.Message)), Tone.Error); }
+        finally { ShowIdle(); }
     }
 
     async void IdleStopAll_Click(object sender, RoutedEventArgs e)
     {
         if (_games == null) return;
-        await _games.StopAll("Stopped.");
-        ShowIdle();
+        try { await _games.StopAll("Stopped."); }
+        catch (Exception ex) { Log.Warn("Idle: Stop all: " + SteamGames.OneLine(ex.Message)); Toast(Loc.T("Couldn't stop the game: ") + Loc.T(SteamGames.OneLine(ex.Message)), Tone.Error); }
+        finally { ShowIdle(); }
     }
 
     void IdleFold_Click(object sender, RoutedEventArgs e)
@@ -466,6 +503,8 @@ public partial class MainWindow
     {
         var lines = _idleFailed.Select(f => $"Game {f.Key}: {SteamGames.OneLine(f.Value)}");
         var text = $"Pickroute {AppInfo.Version}\nIdle\nSteam open: {(Steam.IsRunning ? "yes" : "no")}\n" + string.Join("\n", lines);
+        // an error from Windows can hold a path with the user's folder in it: cleaned as Copy result is
+        text = DiagClean(text, PersonalWords().ToList());
         try { Clipboard.SetText(text); Toast(Loc.T("Details copied."), true); }
         catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
     }
@@ -489,6 +528,8 @@ public sealed class IdleRunRow : Observable
     public string Clock { get => _clock; set => Set(ref _clock, value); }
     public string StateText => Cs2 ? Loc.T("Counted by CS2 itself") : Starting ? Loc.T("Starting…") : Loc.T("Running");
     public bool ShowClock => !Cs2 && !Starting;
+    /// <summary>Stop's name for a screen reader: which game ("Stop Hollow Knight").</summary>
+    public string StopName => Loc.F("Stop {0}", Name);
 }
 
 /// <summary>A game waiting for your OK: still in Steam's refund window.</summary>
@@ -499,20 +540,28 @@ public sealed class IdleAskRow
     public string Initials { get; init; }
     public string Bought { get; init; }
     public string Rest { get; init; }
+    /// <summary>The two buttons' names for a screen reader: which game.</summary>
+    public string AnywayName => Loc.F("Idle {0} anyway", Name);
+    public string DontName => Loc.F("Don't idle {0}", Name);
 }
 
 /// <summary>A game in Library, with its tick.</summary>
 public sealed class IdleGameRow : Observable
 {
     bool _picked;
+    IdleStatus _status;
+    string _why;
     public uint AppId { get; init; }
     public string Name { get; init; }
     public string Initials { get; init; }
     public string Hours { get; init; }
     public string Last { get; init; }
-    public bool Picked { get => _picked; set => Set(ref _picked, value); }
-    public IdleStatus Status { get; init; }
+    /// <summary>The tick. A change, however it comes (a click, the keyboard, a screen reader's Toggle), calls <see cref="Ticked"/>.</summary>
+    public bool Picked { get => _picked; set { if (Set(ref _picked, value)) Ticked?.Invoke(this); } }
+    /// <summary>The page's handler for a changed tick (set last when the row is made, so making it calls nothing).</summary>
+    public Action<IdleGameRow> Ticked { get; init; }
+    public IdleStatus Status { get => _status; set { if (Set(ref _status, value)) Raise(nameof(StatusText)); } }
     /// <summary>Why it didn't start or stopped (the row's tooltip).</summary>
-    public string Why { get; init; }
+    public string Why { get => _why; set => Set(ref _why, value); }
     public string StatusText => Status switch { IdleStatus.Failed => Loc.T("Didn't start"), IdleStatus.Stopped => Loc.T("Stopped"), _ => "" };
 }

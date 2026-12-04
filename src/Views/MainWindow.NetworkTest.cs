@@ -281,13 +281,16 @@ public partial class MainWindow
         {
             _ntRunning = false;
             DrawNetworkTest();
+            // Run diagnosis of the empty page is gone and Run again was off while it ran: the keyboard goes to Run again
+            FocusIfLost(PageNetworkTest, NtRunBtn, NtEmptyRunBtn);
         }
     }
 
-    /// <summary>Connection > Checks > Run diagnosis: opens the Network test page (it runs only when you press Run).</summary>
+    /// <summary>Connection > Checks > Run diagnosis: opens the Network test page (it runs only when you press Run), with the keyboard on its run button.</summary>
     void RunDiagnosis_Click(object sender, RoutedEventArgs e)
     {
         if (NavNetworkTest is { } nav) nav.IsChecked = true;
+        FocusLater(NtEmptyRunBtn, NtRunBtn);
     }
 
     /// <summary>Phone against home: the ping at rest and under load, through the phone and at home, each up to 16 MB. Only when asked.</summary>
@@ -331,6 +334,7 @@ public partial class MainWindow
         {
             _ntLoading = false;
             DrawNetworkTest();
+            FocusIfLost(PageNetworkTest, NtLoadBtn, NtRunBtn);
         }
     }
 

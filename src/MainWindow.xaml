@@ -3752,7 +3752,7 @@
                          has the search, From an account… and ⋯ (Import a list…, Export the list…); a row is the crosshair drawn at 36 px,
                          its name, its line in mono, its code cut, Copy and ⋯. A click on a row opens Apply to accounts from the right,
                          over the page dimmed, as Configs' Copy config…; empty, the three ways in, centred -->
-                    <Grid x:Name="PageCrosshairs" Grid.Row="1" Visibility="Collapsed" local:Look.Round="True">
+                    <Grid x:Name="PageCrosshairs" Grid.Row="1" Visibility="Collapsed" local:Look.Round="True" KeyDown="PageCrosshairs_KeyDown">
                         <Grid.Resources>
                             <!-- The page's colours that the theme has no brush for: the crosshair's box and the dim under Apply to accounts -->
                             <SolidColorBrush x:Key="XhBoxBg" Color="#0E0E10"/>
@@ -3846,8 +3846,9 @@
                                 </Border>
                             </DataTemplate>
                         </Grid.Resources>
-                        <ScrollViewer x:Name="XhScroll" Padding="24,16,24,18" VerticalScrollBarVisibility="Auto">
-                            <StackPanel TextElement.FontSize="13">
+                        <ScrollViewer x:Name="XhScroll" Padding="0" VerticalScrollBarVisibility="Auto">
+                            <!-- the frame on the content, not the ScrollViewer: the list runs down to the status bar, no slice cut 18 px over it -->
+                            <StackPanel TextElement.FontSize="13" Margin="24,16,24,18">
                                 <!-- The title, Page settings, and Add crosshair on the right (the page's one filled button; not while it is empty) -->
                                 <Grid MinHeight="32">
                                     <Grid.ColumnDefinitions>
@@ -3905,7 +3906,7 @@
                                 <StackPanel x:Name="XhBar" Orientation="Horizontal" Margin="0,18,0,0">
                                     <Grid Width="200">
                                         <TextBox x:Name="XhSearch" Style="{StaticResource FieldBox}" Padding="26,0,8,0" Tag="Search crosshairs" TextChanged="XhSearch_Changed"
-                                                 ToolTip="Name, its line or its code"/>
+                                                 ToolTip="Name, its line or its code" AutomationProperties.Name="Search crosshairs"/>
                                         <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" Margin="10,0,0,0"
                                                    HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
                                     </Grid>
@@ -3960,12 +3961,12 @@
                                                     </StackPanel>
                                                     <TextBlock Grid.Column="2" Text="{Binding Code}" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Muted}"
                                                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" ToolTip="{Binding Code}"/>
-                                                    <Button Grid.Column="3" Style="{StaticResource XhSq}" Click="XhRowCopy_Click" ToolTip="Copy code" AutomationProperties.Name="Copy code"
+                                                    <Button Grid.Column="3" Style="{StaticResource XhSq}" Click="XhRowCopy_Click" ToolTip="Copy code" AutomationProperties.Name="{Binding CopyName}"
                                                             HorizontalAlignment="Left" VerticalAlignment="Center">
                                                         <TextBlock Text="&#xE8C8;" FontFamily="{StaticResource Icons}" FontSize="13"/>
                                                     </Button>
-                                                    <Button Grid.Column="4" Style="{StaticResource XhSq}" Click="XhRowMore_Click" ToolTip="More" AutomationProperties.Name="More"
-                                                            Foreground="{StaticResource Faint}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                    <Button Grid.Column="4" Style="{StaticResource XhSq}" Click="XhRowMore_Click" ToolTip="More" AutomationProperties.Name="{Binding MoreName}"
+                                                            Foreground="{StaticResource Faint}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="-6,0,0,0">
                                                         <Button.ContextMenu>
                                                             <ContextMenu>
                                                                 <MenuItem Header="Apply to accounts…" Tag="&#xE77B;" Click="XhRowApply_Click"/>
@@ -3996,39 +3997,42 @@
                                 </DockPanel>
 
                                 <!-- Empty: one sentence and the three ways in (EmptyCentre, EmptyOpts) -->
-                                <StackPanel x:Name="XhEmpty" Style="{StaticResource EmptyCentre}" Width="520" Visibility="Collapsed">
+                                <!-- The first column fits its widest entry (150 at least): "Import a list…" in Russian is wider -->
+                                <StackPanel x:Name="XhEmpty" Style="{StaticResource EmptyCentre}" Width="520" Visibility="Collapsed" Grid.IsSharedSizeScope="True">
                                     <TextBlock Text="No crosshairs yet." Style="{StaticResource EmptyTitle}"/>
                                     <TextBlock Text="Save the ones you use and put them on any account in one go." Style="{StaticResource EmptyText}"/>
                                     <Border Style="{StaticResource EmptyOpts}" Margin="0,6,0,0">
                                         <StackPanel>
                                             <Border Style="{StaticResource EmptyOpt}">
-                                                <StackPanel>
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="150"/>
-                                                            <ColumnDefinition Width="14"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Text="Paste a code" Foreground="{StaticResource Text}" VerticalAlignment="Center"/>
-                                                        <StackPanel Grid.Column="2" Orientation="Horizontal">
-                                                            <Grid Width="220">
-                                                                <TextBox x:Name="XhEmptyPaste" Style="{StaticResource FieldBox}" FontSize="13" Tag="CSGO-xxxxx-xxxxx-…" KeyDown="XhEmptyPaste_KeyDown"
-                                                                         TextChanged="XhEmptyPaste_Changed" ToolTip="A crosshair code, or the whole message with it"/>
-                                                                <Border x:Name="XhEmptyEdge" BorderBrush="{StaticResource BadDim}" BorderThickness="1" CornerRadius="6" IsHitTestVisible="False" Visibility="Collapsed"/>
-                                                            </Grid>
-                                                            <Button Style="{StaticResource PrimaryFill}" Content="Add" Margin="8,0,0,0" Click="XhEmptyAdd_Click"/>
-                                                        </StackPanel>
-                                                    </Grid>
-                                                    <DockPanel x:Name="XhEmptyErr" Margin="164,8,0,0" Visibility="Collapsed">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" MinWidth="150" SharedSizeGroup="XhOpt"/>
+                                                        <ColumnDefinition Width="14"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                    </Grid.RowDefinitions>
+                                                    <TextBlock Text="Paste a code" Foreground="{StaticResource Text}" VerticalAlignment="Center"/>
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                                        <Grid Width="220">
+                                                            <TextBox x:Name="XhEmptyPaste" Style="{StaticResource FieldBox}" FontSize="13" Tag="CS…" KeyDown="XhEmptyPaste_KeyDown"
+                                                                     TextChanged="XhEmptyPaste_Changed" ToolTip="A crosshair code, or the whole message with it" AutomationProperties.Name="Paste a code"/>
+                                                            <Border x:Name="XhEmptyEdge" BorderBrush="{StaticResource BadDim}" BorderThickness="1" CornerRadius="6" IsHitTestVisible="False" Visibility="Collapsed"/>
+                                                        </Grid>
+                                                        <Button Style="{StaticResource PrimaryFill}" Content="Add" Margin="8,0,0,0" Click="XhEmptyAdd_Click"/>
+                                                    </StackPanel>
+                                                    <DockPanel x:Name="XhEmptyErr" Grid.Row="1" Grid.Column="2" Margin="0,8,0,0" Visibility="Collapsed">
                                                         <local:StatusMark DockPanel.Dock="Left" Brush="{StaticResource Bad}" Margin="0,0,8,0"/>
                                                         <TextBlock x:Name="XhEmptyErrText" Foreground="{StaticResource Bad}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                                                     </DockPanel>
-                                                </StackPanel>
+                                                </Grid>
                                             </Border>
                                             <Border Style="{StaticResource EmptyOpt}">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="150"/>
+                                                        <ColumnDefinition Width="Auto" MinWidth="150" SharedSizeGroup="XhOpt"/>
                                                         <ColumnDefinition Width="14"/>
                                                         <ColumnDefinition Width="*"/>
                                                     </Grid.ColumnDefinitions>
@@ -4039,7 +4043,7 @@
                                             <Border Style="{StaticResource EmptyOpt}">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="150"/>
+                                                        <ColumnDefinition Width="Auto" MinWidth="150" SharedSizeGroup="XhOpt"/>
                                                         <ColumnDefinition Width="14"/>
                                                         <ColumnDefinition Width="*"/>
                                                     </Grid.ColumnDefinitions>
@@ -4058,7 +4062,8 @@
                         <Border x:Name="XhDim" Background="{StaticResource XhDimBrush}" Visibility="Collapsed" MouseLeftButtonDown="XhDim_MouseDown"/>
                         <!-- The accounts in three groups: Can change (ticked), Already has it, Needs one CS2 launch (no CS2 settings file yet);
                              at the foot how many change, the backup and Undo last sync, and Apply to N accounts, the panel's one filled button -->
-                        <Grid x:Name="XhApplyPanel" Width="440" HorizontalAlignment="Right" Visibility="Collapsed" TextElement.FontSize="13">
+                        <Grid x:Name="XhApplyPanel" Width="440" HorizontalAlignment="Right" Visibility="Collapsed" TextElement.FontSize="13"
+                              KeyboardNavigation.TabNavigation="Cycle">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
@@ -4071,7 +4076,8 @@
                             </Border>
                             <StackPanel Margin="22,18,22,0">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource XhSq}" Margin="0,-4,-8,-4" Click="XhPanelClose_Click" ToolTip="Close" AutomationProperties.Name="Close">
+                                    <Button x:Name="XhCloseBtn" DockPanel.Dock="Right" Style="{StaticResource XhSq}" Margin="0,-4,-8,-4" Click="XhPanelClose_Click" ToolTip="Close"
+                                            AutomationProperties.Name="Close">
                                         <TextBlock Text="&#xE8BB;" FontFamily="{StaticResource Icons}" FontSize="11"/>
                                     </Button>
                                     <TextBlock Text="Apply to accounts" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -4102,7 +4108,7 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Border Style="{StaticResource XhAccBox}">
-                                                        <CheckBox Style="{StaticResource Check}" IsChecked="{Binding Tick}" FontSize="13" Click="XhTick_Click">
+                                                        <CheckBox Style="{StaticResource Check}" IsChecked="{Binding Tick}" FontSize="13" AutomationProperties.Name="{Binding Name}">
                                                             <Grid Margin="8,0,0,0">
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="22"/>
@@ -4159,7 +4165,7 @@
                          the search, All / Unlocked / Locked in a capsule with their counts, … (Unlock all, Refresh, History, Lock all… in red
                          under a line). A tick only marks: the row says Unlocks on Apply or Locks on Apply. One the game's servers set has a
                          lock and no tick. Lock all asks on the page (AskDanger). Empty: pick a game and the recent ones; an error: ErrorBlock -->
-                    <Grid x:Name="PageAchievements" Grid.Row="1" Visibility="Collapsed" local:Look.Round="True">
+                    <Grid x:Name="PageAchievements" Grid.Row="1" Visibility="Collapsed" local:Look.Round="True" KeyDown="PageAchievements_KeyDown">
                         <Grid.Resources>
                             <!-- The page's colours that the theme has no brush for: a locked picture's flag, the red button's text and hover,
                                  the dim under History -->
@@ -4273,7 +4279,7 @@
                             <Style x:Key="AchGamePick" TargetType="Button">
                                 <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
                                 <Setter Property="Cursor" Value="Hand"/>
-                                <Setter Property="Margin" Value="-4,-1,0,-1"/>
+                                <Setter Property="Margin" Value="-4,-1,-4,-1"/>
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="Button">
@@ -4334,8 +4340,9 @@
                                 </Setter>
                             </Style>
                         </Grid.Resources>
-                        <ScrollViewer x:Name="AchScroll" Padding="24,16,24,18" VerticalScrollBarVisibility="Auto">
-                            <StackPanel TextElement.FontSize="13">
+                        <ScrollViewer x:Name="AchScroll" Padding="0" VerticalScrollBarVisibility="Auto">
+                            <!-- the frame on the content, not the ScrollViewer: the list runs down to the status bar, no slice cut 18 px over it -->
+                            <StackPanel TextElement.FontSize="13" Margin="24,16,24,18">
                                 <!-- The title, Page settings, and Discard and Apply N changes on the right (only with changes waiting) -->
                                 <Grid MinHeight="32">
                                     <Grid.ColumnDefinitions>
@@ -4360,7 +4367,8 @@
                                     <Button x:Name="AchGameBtn" DockPanel.Dock="Left" Style="{StaticResource AchGamePick}" Click="AchGame_Click" Visibility="Collapsed"
                                             ToolTip="Pick another game" AutomationProperties.Name="Pick a game">
                                         <StackPanel Orientation="Horizontal" TextElement.FontSize="12.5">
-                                            <TextBlock x:Name="AchGameName" FontWeight="SemiBold" Foreground="{StaticResource Text}" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="AchGameName" FontWeight="SemiBold" Foreground="{StaticResource Text}" VerticalAlignment="Center" MaxWidth="280"
+                                                       TextTrimming="CharacterEllipsis"/>
                                             <TextBlock Text="&#xE70D;" FontFamily="{StaticResource Icons}" FontSize="9" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="5,2,0,0"/>
                                         </StackPanel>
                                     </Button>
@@ -4401,25 +4409,25 @@
                                 <WrapPanel x:Name="AchBar" Orientation="Horizontal" Margin="0,18,0,0" Visibility="Collapsed">
                                     <Grid Width="200" Margin="0,0,8,0">
                                         <TextBox x:Name="AchSearch" Style="{StaticResource FieldBox}" Padding="26,0,8,0" Tag="Search achievements" TextChanged="AchSearch_Changed"
-                                                 ToolTip="Its name or its line"/>
+                                                 ToolTip="Its name or its line" AutomationProperties.Name="Search achievements"/>
                                         <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" Margin="10,0,0,0"
                                                    HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
                                     </Grid>
                                     <Border Height="28" Padding="2" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="14" Margin="0,0,8,0">
                                         <StackPanel Orientation="Horizontal">
-                                            <RadioButton x:Name="AchFAll" Style="{StaticResource AchFilterBtn}" IsChecked="True" Checked="AchFilter_Changed">
+                                            <RadioButton x:Name="AchFAll" Style="{StaticResource AchFilterBtn}" IsChecked="True" Checked="AchFilter_Changed" AutomationProperties.Name="All">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="All"/>
+                                                    <TextBlock x:Name="AchFAllText" Text="All"/>
                                                     <TextBlock x:Name="AchCountAll" Style="{StaticResource AchFilterCount}"/>
                                                 </StackPanel>
                                             </RadioButton>
-                                            <RadioButton x:Name="AchFUnlocked" Style="{StaticResource AchFilterBtn}" Checked="AchFilter_Changed">
+                                            <RadioButton x:Name="AchFUnlocked" Style="{StaticResource AchFilterBtn}" Checked="AchFilter_Changed" AutomationProperties.Name="Unlocked">
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="Unlocked"/>
                                                     <TextBlock x:Name="AchCountUnlocked" Style="{StaticResource AchFilterCount}"/>
                                                 </StackPanel>
                                             </RadioButton>
-                                            <RadioButton x:Name="AchFLocked" Style="{StaticResource AchFilterBtn}" Checked="AchFilter_Changed">
+                                            <RadioButton x:Name="AchFLocked" Style="{StaticResource AchFilterBtn}" Checked="AchFilter_Changed" AutomationProperties.Name="Locked">
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="Locked"/>
                                                     <TextBlock x:Name="AchCountLocked" Style="{StaticResource AchFilterCount}"/>
@@ -4467,7 +4475,7 @@
                                             <ColumnDefinition Width="40"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="1" Text="Achievement" Style="{StaticResource AchColHead}"/>
-                                        <TextBlock Grid.Column="2" Text="Unlocked" Style="{StaticResource AchColHead}"/>
+                                        <TextBlock x:Name="AchHeadUnlocked" Grid.Column="2" Text="Unlocked" Style="{StaticResource AchColHead}"/>
                                     </Grid>
                                 </Border>
                                 <ItemsControl x:Name="AchList">
@@ -4491,7 +4499,17 @@
                                                         <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
                                                         <TextBlock Text="{Binding Desc}" Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
                                                     </StackPanel>
+                                                    <!-- one the game's servers set has no tick: its words take the tick's column too -->
                                                     <DockPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                        <DockPanel.Style>
+                                                            <Style TargetType="DockPanel">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Protected}" Value="True">
+                                                                        <Setter Property="Grid.ColumnSpan" Value="2"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </DockPanel.Style>
                                                         <TextBlock DockPanel.Dock="Left" Text="&#xE72E;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}"
                                                                    VerticalAlignment="Center" Margin="0,0,6,0">
                                                             <TextBlock.Style>
@@ -4507,7 +4525,7 @@
                                                         </TextBlock>
                                                         <TextBlock Text="{Binding StateText}" Style="{StaticResource AchState}"/>
                                                     </DockPanel>
-                                                    <CheckBox Grid.Column="3" IsChecked="{Binding Target}" Click="AchTick_Click" HorizontalAlignment="Left"
+                                                    <CheckBox Grid.Column="3" IsChecked="{Binding Target}" HorizontalAlignment="Left"
                                                               VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}">
                                                         <CheckBox.ToolTip>
                                                             <ToolTip Content="Unlocked after Apply"/>
@@ -4569,7 +4587,8 @@
                         <!-- History: the page dimmed under it, a click there closes it -->
                         <Border x:Name="AchDim" Background="{StaticResource AchDimBrush}" Visibility="Collapsed" MouseLeftButtonDown="AchDim_MouseDown"/>
                         <!-- The game's changes, newest first, each with Undo (only on the Steam account it was made on) -->
-                        <Grid x:Name="AchHistoryPanel" Width="440" HorizontalAlignment="Right" Visibility="Collapsed" TextElement.FontSize="13">
+                        <Grid x:Name="AchHistoryPanel" Width="440" HorizontalAlignment="Right" Visibility="Collapsed" TextElement.FontSize="13"
+                              KeyboardNavigation.TabNavigation="Cycle">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
@@ -4582,7 +4601,8 @@
                             </Border>
                             <StackPanel Margin="22,18,22,0">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource AchSq}" Margin="0,-4,-8,-4" Click="AchHistoryClose_Click" ToolTip="Close" AutomationProperties.Name="Close">
+                                    <Button x:Name="AchHistoryCloseBtn" DockPanel.Dock="Right" Style="{StaticResource AchSq}" Margin="0,-4,-8,-4" Click="AchHistoryClose_Click" ToolTip="Close"
+                                            AutomationProperties.Name="Close">
                                         <TextBlock Text="&#xE8BB;" FontFamily="{StaticResource Icons}" FontSize="11"/>
                                     </Button>
                                     <TextBlock Text="History" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -4714,8 +4734,9 @@
                                 </Style.Triggers>
                             </Style>
                         </Grid.Resources>
-                        <ScrollViewer x:Name="IdleScroll" Padding="24,16,24,18" VerticalScrollBarVisibility="Auto">
-                            <StackPanel TextElement.FontSize="13">
+                        <ScrollViewer x:Name="IdleScroll" Padding="0" VerticalScrollBarVisibility="Auto">
+                            <!-- the frame on the content, not the ScrollViewer: the list runs down to the status bar, no slice cut 18 px over it -->
+                            <StackPanel TextElement.FontSize="13" Margin="24,16,24,18">
                                 <!-- The title, Page settings, and Start N games on the right (only with games ticked) -->
                                 <Grid MinHeight="32">
                                     <Grid.ColumnDefinitions>
@@ -4773,7 +4794,7 @@
                                                         Click="IdleStopAll_Click" ToolTip="Stops every game idling now"/>
                                                 <Button x:Name="IdleFoldBtn" Style="{StaticResource LinkBtn}" Foreground="{StaticResource Muted}" Height="24" MinHeight="24" Padding="6,0"
                                                         Click="IdleFold_Click" AutomationProperties.Name="Fold Running now">
-                                                    <TextBlock x:Name="IdleFoldGlyph" Text="&#xE70E;" FontFamily="{StaticResource Icons}" FontSize="10"/>
+                                                    <TextBlock x:Name="IdleFoldGlyph" Text="&#xE70E;" FontFamily="{StaticResource Icons}" FontSize="12"/>
                                                 </Button>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal">
@@ -4792,7 +4813,7 @@
                                                             <ColumnDefinition Width="*"/>
                                                             <ColumnDefinition Width="200"/>
                                                             <ColumnDefinition Width="150"/>
-                                                            <ColumnDefinition Width="60"/>
+                                                            <ColumnDefinition Width="Auto" MinWidth="60"/>
                                                         </Grid.ColumnDefinitions>
                                                         <Border Style="{StaticResource IdleGameBox}">
                                                             <TextBlock Text="{Binding Initials}" Style="{StaticResource IdleGameLetters}"/>
@@ -4840,7 +4861,7 @@
                                                         <TextBlock Grid.Column="3" Text="{Binding Total}" FontFamily="{StaticResource Mono}" FontSize="12.5" Foreground="{StaticResource Faint}"
                                                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                                         <Button Grid.Column="4" Content="Stop" Foreground="{StaticResource Text}" HorizontalAlignment="Right" Click="IdleStop_Click"
-                                                                ToolTip="Stops this game">
+                                                                ToolTip="Stops this game" AutomationProperties.Name="{Binding StopName}">
                                                             <Button.Style>
                                                                 <Style TargetType="Button" BasedOn="{StaticResource LinkBtn}">
                                                                     <Style.Triggers>
@@ -4856,6 +4877,9 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                    <!-- More than a few running (2 when the page is short, 5 otherwise): Show all N, so Library stays in sight -->
+                                    <Button x:Name="IdleRunMoreBtn" Style="{StaticResource LinkBtn}" Foreground="{StaticResource Text}" Height="24" MinHeight="24" HorizontalAlignment="Left"
+                                            Margin="0,4,0,0" Visibility="Collapsed" Click="IdleRunMore_Click" ToolTip="Every game idling now"/>
                                 </StackPanel>
 
                                 <!-- Needs your OK: icon 34 | name over "Bought 2 days ago: idling can use up…" | Idle anyway and Don't idle; 44 px rows -->
@@ -4888,8 +4912,9 @@
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                                             <Button Style="{StaticResource Pill}" Content="Idle anyway" Margin="0" Click="IdleAnyway_Click"
-                                                                    ToolTip="Starts it: the hours count toward Steam's 2 hours for a refund"/>
-                                                            <Button Style="{StaticResource LinkBtn}" Content="Don't idle" Foreground="{StaticResource Text}" Margin="4,0,0,0" Click="IdleDont_Click"/>
+                                                                    ToolTip="Starts it: the hours count toward Steam's 2 hours for a refund" AutomationProperties.Name="{Binding AnywayName}"/>
+                                                            <Button Style="{StaticResource LinkBtn}" Content="Don't idle" Foreground="{StaticResource Text}" Margin="4,0,0,0" Click="IdleDont_Click"
+                                                                    AutomationProperties.Name="{Binding DontName}"/>
                                                         </StackPanel>
                                                     </Grid>
                                                 </Border>
@@ -4910,25 +4935,25 @@
                                     <WrapPanel Orientation="Horizontal" Margin="0,10,0,0">
                                         <Grid Width="200" Margin="0,0,8,0">
                                             <TextBox x:Name="IdleSearch" Style="{StaticResource FieldBox}" Padding="26,0,8,0" Tag="Search games" TextChanged="IdleSearch_Changed"
-                                                     ToolTip="The game's name"/>
+                                                     ToolTip="The game's name" AutomationProperties.Name="Search games"/>
                                             <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" Margin="10,0,0,0"
                                                        HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
                                         </Grid>
                                         <Border Height="28" Padding="2" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="14" Margin="0,0,8,0">
                                             <StackPanel Orientation="Horizontal">
-                                                <RadioButton x:Name="IdleFAll" Style="{StaticResource IdleFilterBtn}" IsChecked="True" Checked="IdleFilter_Changed">
+                                                <RadioButton x:Name="IdleFAll" Style="{StaticResource IdleFilterBtn}" IsChecked="True" Checked="IdleFilter_Changed" AutomationProperties.Name="All">
                                                     <StackPanel Orientation="Horizontal">
-                                                        <TextBlock Text="All"/>
+                                                        <TextBlock x:Name="IdleFAllText" Text="All"/>
                                                         <TextBlock x:Name="IdleCountAll" Style="{StaticResource IdleFilterCount}"/>
                                                     </StackPanel>
                                                 </RadioButton>
-                                                <RadioButton x:Name="IdleFInstalled" Style="{StaticResource IdleFilterBtn}" Checked="IdleFilter_Changed">
+                                                <RadioButton x:Name="IdleFInstalled" Style="{StaticResource IdleFilterBtn}" Checked="IdleFilter_Changed" AutomationProperties.Name="Installed">
                                                     <StackPanel Orientation="Horizontal">
-                                                        <TextBlock Text="Installed"/>
+                                                        <TextBlock x:Name="IdleFInstalledText" Text="Installed"/>
                                                         <TextBlock x:Name="IdleCountInstalled" Style="{StaticResource IdleFilterCount}"/>
                                                     </StackPanel>
                                                 </RadioButton>
-                                                <RadioButton x:Name="IdleFNever" Style="{StaticResource IdleFilterBtn}" Checked="IdleFilter_Changed">
+                                                <RadioButton x:Name="IdleFNever" Style="{StaticResource IdleFilterBtn}" Checked="IdleFilter_Changed" AutomationProperties.Name="Never played">
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock Text="Never played"/>
                                                         <TextBlock x:Name="IdleCountNever" Style="{StaticResource IdleFilterCount}"/>
@@ -4936,7 +4961,8 @@
                                                 </RadioButton>
                                             </StackPanel>
                                         </Border>
-                                        <Button x:Name="IdleSortBtn" Style="{StaticResource Pill}" Margin="0,0,8,0" Click="IdleSortBtn_Click" ToolTip="The order of the games">
+                                        <Button x:Name="IdleSortBtn" Style="{StaticResource Pill}" Margin="0,0,8,0" Click="IdleSortBtn_Click" ToolTip="The order of the games"
+                                                AutomationProperties.Name="The order of the games">
                                             <Button.ContextMenu>
                                                 <ContextMenu>
                                                     <MenuItem x:Name="IdleSortLast" Header="Last played" Click="IdleSort_Click"/>
@@ -4987,7 +5013,7 @@
                                                             <ColumnDefinition Width="140"/>
                                                             <ColumnDefinition Width="300"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <CheckBox Style="{StaticResource Check}" IsChecked="{Binding Picked}" Click="IdleTick_Click" HorizontalAlignment="Left"
+                                                        <CheckBox Style="{StaticResource Check}" IsChecked="{Binding Picked}" HorizontalAlignment="Left"
                                                                   VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}" ToolTip="Start with the others ticked"/>
                                                         <Border Grid.Column="1" Style="{StaticResource IdleGameBox}">
                                                             <TextBlock Text="{Binding Initials}" Style="{StaticResource IdleGameLetters}"/>
@@ -5047,7 +5073,8 @@
                                     <TextBlock Text="Idle counts hours in your Steam games while you do something else. It needs Steam open and signed in." Style="{StaticResource EmptyText}"/>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                         <Button Style="{StaticResource PrimaryFill}" Content="Open Steam" Margin="0" Click="IdleOpenSteam_Click"/>
-                                        <Button Style="{StaticResource LinkBtn}" Content="Steam is open? Refresh" Foreground="{StaticResource Text}" Margin="10,0,0,0" Click="IdleRefresh_Click"/>
+                                        <Button x:Name="IdleRefreshEmptyBtn" Style="{StaticResource LinkBtn}" Content="Steam is open? Refresh" Foreground="{StaticResource Text}" Margin="10,0,0,0"
+                                                Click="IdleRefresh_Click"/>
                                     </StackPanel>
                                 </StackPanel>
                             </StackPanel>
@@ -5085,8 +5112,9 @@
                                 <Setter Property="Margin" Value="0,8,0,0"/>
                             </Style>
                         </Grid.Resources>
-                        <ScrollViewer x:Name="NtScroll" Padding="24,16,24,18" VerticalScrollBarVisibility="Auto">
-                            <StackPanel TextElement.FontSize="13">
+                        <ScrollViewer x:Name="NtScroll" Padding="0" VerticalScrollBarVisibility="Auto">
+                            <!-- the frame on the content, not the ScrollViewer: the list runs down to the status bar, no slice cut 18 px over it -->
+                            <StackPanel TextElement.FontSize="13" Margin="24,16,24,18">
                                 <!-- The title, Page settings; Copy result and Run again on the right once it has run -->
                                 <Grid MinHeight="32">
                                     <Grid.ColumnDefinitions>
@@ -5224,7 +5252,8 @@
                                                 <ItemsControl x:Name="NtRunsList" Focusable="False">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
-                                                            <Border Style="{StaticResource NtRow}" Padding="0,7">
+                                                            <!-- 31 px a row, as the approved picture: 7 over, 6 under, the line -->
+                                                            <Border Style="{StaticResource NtRow}" Padding="0,7,0,6">
                                                                 <Grid>
                                                                     <Grid.ColumnDefinitions>
                                                                         <ColumnDefinition Width="118"/>
@@ -6156,7 +6185,7 @@
                                                 <TextBlock Text="The same look on several Steam accounts." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
-                                        <CheckBox x:Name="PartSteamGamesBox" Style="{StaticResource Switch}" Click="PartSwitch_Click" Tag="SteamGames">
+                                        <CheckBox x:Name="PartSteamGamesBox" Style="{StaticResource Switch}" Click="PartSwitch_Click" Tag="SteamGames" AutomationProperties.Name="Show Idle and Achievements">
                                             <StackPanel>
                                                 <TextBlock Text="Show Idle and Achievements"/>
                                                 <TextBlock Text="Steam games idling for hours, and achievements unlocked or locked. Off from the start." Style="{StaticResource OptSub}"/>

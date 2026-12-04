@@ -241,10 +241,11 @@ public partial class MainWindow
         ["servers"] = ["Protection", "Player flags", "Open with CS2", "Steam"],
         ["accounts"] = ["Next account", "Hotkeys and sounds", "Steam", "Privacy"],
         ["configs"] = ["Steam", "Open with CS2"],
-        ["networktest"] = ["Steam", "Mobile data"],
+        // the pages that show an account's or a network's name also open Privacy (Hide usernames)
+        ["networktest"] = ["Steam", "Mobile data", "Privacy"],
         ["crosshairs"] = ["Steam", "Open with CS2"],
-        ["idle"] = ["Steam", "Pages"],
-        ["achievements"] = ["Steam", "Pages"],
+        ["idle"] = ["Steam", "Pages", "Privacy"],
+        ["achievements"] = ["Steam", "Pages", "Privacy"],
         ["profiles"] = ["Steam", "Privacy"],
     };
 

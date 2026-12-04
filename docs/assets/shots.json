@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.1.2",
- "ui": "f283f9e1b8e05b20ddabb9d570df0656750ed227418124abc768e6e7db2e4269",
+ "ui": "968179c0f8cd937a57c6a27f42860144844b67ba251ffcee6a16da8d4ce13dd0",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -258,7 +258,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/network-test.png",
-   "sha256": "aec0cab99185d6b192ff00891d83913d8ea9e3f00883c55ccd726b302821e1bf",
+   "sha256": "dfc06458345bac8327ac90266c0b2f901b1fca939f0597604c0dc839b717325f",
    "size": [
     1240,
     800
@@ -282,7 +282,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/crosshairs.png",
-   "sha256": "74974e9976cd25a9df1f35fead866b4b96483af36ecd6909e4e0da48142b3a33",
+   "sha256": "79e77afc3370ad162b7f265c37322f016bcf7a00a5c556ec5e865dd21c9bd319",
    "size": [
     1240,
     800
@@ -290,7 +290,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/achievements.png",
-   "sha256": "79b46a7be7b2e5c1f8d513332988a70b8b70e5dda48d73c3c0ef47aac4536a83",
+   "sha256": "a906b24095e79d10ad1cf41e5c9e372ca1c0b40214d8c5f6cd5231d2a0cc5280",
    "size": [
     1240,
     2923
@@ -298,7 +298,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/idle.png",
-   "sha256": "2de7ac3d28c7fbd484a7acf9f918e043e04bd5769a1b2c39e5f7b958bd378947",
+   "sha256": "e64727cdc8e812ca1ffe9b6372352096bdf2a3a3b99fd73f1716e75aeeca2612",
    "size": [
     1240,
     1588

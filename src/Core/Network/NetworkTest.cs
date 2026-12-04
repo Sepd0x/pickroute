@@ -86,7 +86,13 @@ public sealed class NetworkHistory
         if (load.Via == "phone") Phone = load; else Home = load;
     }
 
-    public static NetworkHistory Load(string path) => Store.Load(path, () => new NetworkHistory());
+    /// <summary>The history from the file. A file written by hand or by another version can say "Runs": null or "Lines": null: those are empty lists here.</summary>
+    public static NetworkHistory Load(string path)
+    {
+        var h = Store.FillLists(Store.Load(path, () => new NetworkHistory()) ?? new NetworkHistory());
+        foreach (var r in h.Runs) Store.FillLists(r);
+        return h;
+    }
 
     public void Save(string path) => Store.Save(path, this);
 
@@ -304,7 +310,8 @@ public static class NetworkTest
             else if (i.Key is "phone" or "egress") list.Add(new Todo(string.IsNullOrEmpty(i.Detail) ? i.Title : i.Detail, i.Fix, "phone"));
             else list.Add(new Todo(string.IsNullOrEmpty(i.Detail) ? i.Title : i.Detail.TrimEnd('.'), i.Fix, null));
         }
-        if (r.NoInternet) list.Add(new Todo(Loc.T("Run it again"), Loc.T("When the connection is back, to see the rest."), null, false));
+        // through the phone, it is the phone that comes back; at home, the connection
+        if (r.NoInternet) list.Add(new Todo(Loc.T("Run it again"), r.Via is "usb" or "hotspot" ? Loc.T("When the phone is back, to see the rest.") : Loc.T("When the connection is back, to see the rest."), null, false));
         return list;
     }
 
@@ -376,7 +383,7 @@ public static class NetworkTest
     }
 
     /// <summary>A cell: "39 ms", "+45 ms", the grade; "—" when not measured.</summary>
-    public static string Ms(int? ms, bool plus) => ms is int m ? (plus ? "+" : "") + m.ToString(CultureInfo.InvariantCulture) + " ms" : "—";
+    public static string Ms(int? ms, bool plus) => ms is int m ? Loc.F("{0} ms", (plus ? "+" : "") + m.ToString(Loc.Culture)) : "—";
 
     public static string Grade(NetLoad l) => l == null || l.Grade == BloatGrade.Unknown ? "—" : Bufferbloat.GradeText(l.Grade);
 

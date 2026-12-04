@@ -3,8 +3,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using SRT.Core;
 
 namespace SRT;
@@ -21,7 +23,11 @@ public partial class MainWindow
     /// <summary>What Steam gave for the game (null = not read); why it couldn't (null = it could); the Steam name it was read on.</summary>
     List<AchievementState> _achItems;
     string _achError, _achAccount;
-    bool _achLoading, _achBusy, _achAskLock;
+    /// <summary>The Steam account the list was read on: Apply, Lock all and Unlock all change only that one.</summary>
+    string _achSteamId;
+    bool _achLoading, _achBusy, _achAskLock, _achDrawQueued;
+    /// <summary>The control History was opened from: the keyboard goes back to it when History closes.</summary>
+    IInputElement _achOpener;
     /// <summary>The ticks changed and not applied yet: id -> unlocked after Apply.</summary>
     readonly Dictionary<string, bool> _achPending = new(StringComparer.Ordinal);
     readonly List<AchRow> _achRows = new();
@@ -39,12 +45,12 @@ public partial class MainWindow
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(account)) parts.Add(Loc.F("Steam: {0}", account));
         parts.Add(Loc.F("{0} of {1} unlocked", unlocked, total));
-        if (byServers > 0) parts.Add(Loc.F("{0} set by the game's servers", byServers));
+        if (byServers > 0) parts.Add(byServers == 1 ? Loc.T("1 set by the game's servers") : Loc.F("{0} set by the game's servers", byServers));
         if (AchChangesText(toUnlock, toLock) is string ch) parts.Add(ch);
         return parts;
     }
 
-    /// <summary>"3 changes: 2 to unlock, 1 to lock"; null with none.</summary>
+    /// <summary>"3 changes: 2 to unlock, 1 to lock"; null with none. One template, so a language that writes "Changes: 3" has no second colon.</summary>
     public static string AchChangesText(int toUnlock, int toLock)
     {
         var n = toUnlock + toLock;
@@ -52,8 +58,17 @@ public partial class MainWindow
         var what = new List<string>();
         if (toUnlock > 0) what.Add(Loc.F("{0} to unlock", toUnlock));
         if (toLock > 0) what.Add(Loc.F("{0} to lock", toLock));
-        return (n == 1 ? Loc.T("1 change") : Loc.F("{0} changes", n)) + ": " + string.Join(", ", what);
+        var list = string.Join(", ", what);
+        return n == 1 ? Loc.F("1 change: {0}", list) : Loc.F("{0} changes: {1}", n, list);
     }
+
+    /// <summary>
+    /// Apply, Lock all and Unlock all change the Steam account the list was read on. Null when Steam is still on it, when the app
+    /// couldn't tell then, or when Steam is closed now (the engine says that one); else why nothing is sent.
+    /// </summary>
+    public static string AchAccountProblem(string readOn, string now) =>
+        readOn == null || now == null || string.Equals(readOn, now, StringComparison.Ordinal) ? null
+        : Loc.T("Steam is on another account now. Refresh the list first.");
 
     public static string AchApplyButton(int n) => n == 1 ? Loc.T("Apply 1 change") : Loc.F("Apply {0} changes", n);
 
@@ -104,10 +119,11 @@ public partial class MainWindow
     public static string AchHistoryTitle(HistoryEntry e)
     {
         var act = e.Action switch { "lock-all" => Loc.T("Lock all"), "unlock-all" => Loc.T("Unlock all"), "undo" => Loc.T("Undo"), _ => Loc.T("Apply") };
-        int on = e.Changes.Count(c => c.On), off = e.Changes.Count - on;
+        var changes = e.Changes ?? new();
+        int on = changes.Count(c => c?.On == true), off = changes.Count(c => c?.On == false);
         var what = new List<string>();
-        if (on > 0) what.Add(Loc.F("{0} unlocked", on));
-        if (off > 0) what.Add(Loc.F("{0} locked", off));
+        if (on > 0) what.Add(on == 1 ? Loc.T("1 unlocked") : Loc.F("{0} unlocked", on));
+        if (off > 0) what.Add(off == 1 ? Loc.T("1 locked") : Loc.F("{0} locked", off));
         return act + ": " + string.Join(", ", what);
     }
 
@@ -116,8 +132,19 @@ public partial class MainWindow
     /// <summary>The page opens: the list as it was (nothing is asked to Steam until a game is picked, Refresh or Try again).</summary>
     void ShowAchievementsPage()
     {
+        AchLabels();
         if (_achApp == 0) AchFillRecent();
+        // Steam went to another account while the page was away: the list is read again (marks made for the other one go)
+        else if (!_demo && _achItems != null && !_achLoading && !_achBusy && AchAccountProblem(_achSteamId, Steam.ActiveSteamId()) != null) { _ = LoadAchievements(); return; }
         ShowAchievements();
+    }
+
+    /// <summary>The words with a use of their own in es and pt-BR (the filter's All is of achievements; the column is a date).</summary>
+    void AchLabels()
+    {
+        AchFAllText.Text = Loc.In("All::achievements");
+        System.Windows.Automation.AutomationProperties.SetName(AchFAll, AchFAllText.Text);
+        AchHeadUnlocked.Text = Loc.In("Unlocked::date column");
     }
 
     void AchFillRecent()
@@ -137,6 +164,9 @@ public partial class MainWindow
     /// <summary>The Steam name of the account Steam is on now (null when Steam has none).</summary>
     string AchAccountNow() => Steam.ActiveSteamId() is string id ? _accounts.FirstOrDefault(a => a.SteamId == id)?.Name : null;
 
+    /// <summary>The name of the account the list was read on, as it shows now (Hide usernames hides a login at once).</summary>
+    string AchAccountShown() => _achSteamId != null ? _accounts.FirstOrDefault(a => a.SteamId == _achSteamId)?.Name : _achAccount;
+
     void BuildAchRows()
     {
         _achRows.Clear();
@@ -149,6 +179,7 @@ public partial class MainWindow
                 Date = AchDate(a.Unlocked), IconFile = a.Icon, IconGrayFile = a.IconGray,
             };
             r.Target = !a.Protected && _achPending.TryGetValue(a.Id, out var t) ? t : a.Achieved;
+            r.Ticked = AchTicked;
             _achRows.Add(r);
         }
         LoadAchIcons(_achApp, _achRows.ToList());
@@ -156,7 +187,8 @@ public partial class MainWindow
 
     string AchFilter => AchFUnlocked.IsChecked == true ? "unlocked" : AchFLocked.IsChecked == true ? "locked" : "all";
 
-    void ShowAchievements()
+    /// <summary>The page from what it knows. <paramref name="list"/> false keeps the rows as they are (a tick: the keyboard stays on it).</summary>
+    void ShowAchievements(bool list = true)
     {
         var game = _achApp != 0;
         var loaded = game && _achItems != null && !_achLoading;
@@ -169,7 +201,7 @@ public partial class MainWindow
         var parts = !game ? new List<string> { Loc.T("No game picked") }
             : _achLoading ? new List<string> { Loc.T("reading from Steam…") }
             : !loaded ? new List<string> { Loc.T("not loaded") }
-            : AchSummaryParts(_achAccount, total, unlocked, servers, toUnlock, toLock);
+            : AchSummaryParts(AchAccountShown(), total, unlocked, servers, toUnlock, toLock);
         AchSummary.Inlines.Clear();
         for (var i = 0; i < parts.Count; i++)
         {
@@ -210,7 +242,7 @@ public partial class MainWindow
             AchAskBtn.Content = button;
             AchAskBtn.IsEnabled = !_achBusy;
         }
-        ShowAchList(loaded);
+        if (list) ShowAchList(loaded);
     }
 
     void ShowAchList(bool loaded)
@@ -235,6 +267,7 @@ public partial class MainWindow
         ShowAchievements();
         List<AchievementState> items = null;
         string why = null;
+        var account = Steam.ActiveSteamId();
         try
         {
             if (!Steam.IsRunning) why = "Steam isn't open.";
@@ -248,17 +281,20 @@ public partial class MainWindow
         {
             _achError = why;
             _achItems = null;
+            _achSteamId = null;
             _achRows.Clear();
             Log.Warn($"Achievements: game {app} not loaded: {why}");
         }
         else
         {
             _achItems = items;
+            _achSteamId = account;
             _achAccount = AchAccountNow();
             _achPending.Clear();
             BuildAchRows();
         }
         ShowAchievements();
+        FocusIfLost(PageAchievements, AchMoreBtn, AchGameBtn);
     }
 
     void AchPick(OwnedGame g)
@@ -268,6 +304,7 @@ public partial class MainWindow
         _achGame = OwnedGames.Shown(g);
         _achItems = null;
         _achError = null;
+        _achSteamId = null;
         _achRows.Clear();
         _achPending.Clear();
         _ = LoadAchievements();
@@ -298,12 +335,18 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ The list: a tick marks a change, Discard and Apply
 
-    void AchTick_Click(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// A tick changed (a click, the keyboard, or a screen reader's Toggle, which never raises Click): it marks the change, and the page
+    /// draws the counts and Apply N changes once, without filling the list again (the keyboard stays on the tick).
+    /// </summary>
+    void AchTicked(AchRow r)
     {
-        if ((sender as FrameworkElement)?.DataContext is not AchRow r || r.Protected) return;
+        if (r.Protected) return;
         if (r.Target == r.Achieved) _achPending.Remove(r.Id);
         else _achPending[r.Id] = r.Target;
-        ShowAchievements();
+        if (_achDrawQueued) return;
+        _achDrawQueued = true;
+        Dispatcher.BeginInvoke(() => { _achDrawQueued = false; ShowAchievements(list: false); }, DispatcherPriority.Background);
     }
 
     void AchDiscard_Click(object sender, RoutedEventArgs e)
@@ -323,12 +366,15 @@ public partial class MainWindow
     async Task AchSet(List<AchievementChange> changes, string action)
     {
         if (_achBusy || _achApp == 0 || Games is not SteamGames g) return;
+        // Only on the account the list (and the marks) came from: Steam may have switched since (Accounts, Next account, Steam itself)
+        if (AchAccountProblem(_achSteamId, Steam.ActiveSteamId()) is string other) { Toast(other, false); return; }
         var app = _achApp;
+        var account = _achSteamId;
         _achBusy = true;
         ShowAchievements();
         try
         {
-            var (items, refused, entry) = await g.SetAchievements(app, Steam.Cs2Running, changes, AchievementHistoryFile, _achGame, action);
+            var (items, refused, entry) = await g.SetAchievements(app, Steam.Cs2Running, changes, AchievementHistoryFile, _achGame, action, onlyAccount: account);
             SaveAchHistory();
             var n = entry?.Changes.Count ?? 0;
             Log.Info($"Achievements: {action} in game {app}: {Fmt.CountEn(n, "achievement")} changed" + (refused.Count > 0 ? $", {refused.Count} refused by Steam." : "."));
@@ -353,6 +399,7 @@ public partial class MainWindow
             _achBusy = false;
             ShowAchievements();
             if (AchHistoryPanel.Visibility == Visibility.Visible) ShowAchHistory();
+            FocusIfLost(PageAchievements, AchMoreBtn);
         }
     }
 
@@ -392,20 +439,30 @@ public partial class MainWindow
     {
         _achAskLock = true;
         ShowAchievements();
-        AchAskCancel.Focus();
+        // after the menu has closed (it gives the focus back to ⋯ first): Cancel, the safe answer
+        FocusLater(AchAskCancel);
     }
 
     void AchAskCancel_Click(object sender, RoutedEventArgs e)
     {
         _achAskLock = false;
         ShowAchievements();
+        FocusLater(AchMoreBtn);
     }
 
     async void AchLockNow_Click(object sender, RoutedEventArgs e)
     {
         var changes = _achRows.Where(r => r.Achieved && !r.Protected).Select(r => new AchievementChange { Id = r.Id, On = false }).Take(HelperProtocol.MaxChanges).ToList();
-        if (changes.Count == 0) { _achAskLock = false; ShowAchievements(); return; }
+        if (changes.Count == 0) { _achAskLock = false; ShowAchievements(); FocusLater(AchMoreBtn); return; }
         await AchSet(changes, "lock-all");
+    }
+
+    /// <summary>Esc: History closes, or the Lock all question is cancelled.</summary>
+    void PageAchievements_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape) return;
+        if (AchHistoryPanel.Visibility == Visibility.Visible) { AchHistoryClose_Click(sender, e); e.Handled = true; }
+        else if (AchAsk.Visibility == Visibility.Visible) { AchAskCancel_Click(sender, e); e.Handled = true; }
     }
 
     void AchGotIt_Click(object sender, RoutedEventArgs e)
@@ -428,6 +485,8 @@ public partial class MainWindow
     void AchCopyDetails_Click(object sender, RoutedEventArgs e)
     {
         var text = $"Pickroute {AppInfo.Version}\nAchievements of game {_achApp}\nSteam open: {(Steam.IsRunning ? "yes" : "no")}\nError: {_achError}";
+        // an error from Windows can hold a path with the user's folder in it: cleaned as Copy result is
+        text = DiagClean(text, PersonalWords().ToList());
         try { Clipboard.SetText(text); Toast(Loc.T("Details copied."), true); }
         catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
     }
@@ -436,8 +495,10 @@ public partial class MainWindow
 
     void AchHistory_Click(object sender, RoutedEventArgs e)
     {
+        _achOpener = OpenerOf(sender) ?? AchMoreBtn;
         ShowAchHistory();
         AchHistoryPanel.Visibility = AchDim.Visibility = Visibility.Visible;
+        FocusLater(AchHistoryCloseBtn);
     }
 
     void ShowAchHistory()
@@ -446,12 +507,16 @@ public partial class MainWindow
         AchHistoryGame.Text = _achGame ?? "";
         AchHistoryList.ItemsSource = entries.Select(h => new AchHistoryRow
         {
-            Entry = h, Title = AchHistoryTitle(h), When = h.Utc.ToLocalTime().ToString("d MMM yyyy HH:mm", Loc.Culture), CanUndo = !h.Undone && h.Changes.Count > 0,
+            Entry = h, Title = AchHistoryTitle(h), When = h.Utc.ToLocalTime().ToString("d MMM yyyy HH:mm", Loc.Culture), CanUndo = !h.Undone && h.Changes?.Count > 0,
         }).ToList();
         AchHistoryNone.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    void AchHistoryClose_Click(object sender, RoutedEventArgs e) => AchHistoryPanel.Visibility = AchDim.Visibility = Visibility.Collapsed;
+    void AchHistoryClose_Click(object sender, RoutedEventArgs e)
+    {
+        AchHistoryPanel.Visibility = AchDim.Visibility = Visibility.Collapsed;
+        FocusLater(_achOpener, AchMoreBtn);
+    }
 
     void AchDim_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e) => AchHistoryClose_Click(sender, e);
 
@@ -487,6 +552,7 @@ public partial class MainWindow
             _achBusy = false;
             ShowAchHistory();
             ShowAchievements();
+            FocusIfLost(AchHistoryPanel, AchHistoryCloseBtn);
         }
     }
 
@@ -555,12 +621,15 @@ public sealed class AchRow : Observable
     public string IconFile { get; init; }
     public string IconGrayFile { get; init; }
 
-    /// <summary>The tick: unlocked after Apply.</summary>
+    /// <summary>The tick: unlocked after Apply. A change, however it comes (a click, the keyboard, a screen reader's Toggle), calls <see cref="Ticked"/>.</summary>
     public bool Target
     {
         get => _target;
-        set { if (Set(ref _target, value)) { Raise(nameof(Changed)); Raise(nameof(Show)); Raise(nameof(StateText)); Raise(nameof(Lit)); Raise(nameof(Icon)); Raise(nameof(HasIcon)); } }
+        set { if (Set(ref _target, value)) { Raise(nameof(Changed)); Raise(nameof(Show)); Raise(nameof(StateText)); Raise(nameof(Lit)); Raise(nameof(Icon)); Raise(nameof(HasIcon)); Ticked?.Invoke(this); } }
     }
+
+    /// <summary>The page's handler for a changed tick (set after the row is filled, so filling it calls nothing).</summary>
+    public Action<AchRow> Ticked { get; set; }
 
     public bool Changed => !Protected && Target != Achieved;
     public AchShow Show => Protected ? AchShow.Servers : Changed ? (Target ? AchShow.Unlocks : AchShow.Locks) : Achieved ? AchShow.Date : AchShow.Locked;
@@ -571,7 +640,7 @@ public sealed class AchRow : Observable
         AchShow.Unlocks => Loc.T("Unlocks on Apply"),
         AchShow.Locks => Loc.T("Locks on Apply"),
         AchShow.Date => Date,
-        _ => Loc.T("Locked"),
+        _ => Loc.In("Locked::one achievement"),
     };
 
     /// <summary>Drawn unlocked (its picture in colour, the flag in Text) as it will be after Apply.</summary>

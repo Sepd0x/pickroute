@@ -540,7 +540,9 @@ public sealed class AccountItem : Observable
     /// else the login. A bare SteamID64 is skipped: a profile that was never set up shows that instead of a name.
     /// With Hide usernames on, that last step is the hidden login (the title showed the login the line under it hid).
     /// </summary>
-    public string Name => Steam.ShownName(Steam.WebText(Meta.Profile?.Persona)) ?? Steam.ShownName(Local.PersonaName) ?? LoginShown;
+    public string Name => SteamName ?? LoginShown;
+    /// <summary>The Steam name alone (null when the account has none): never the login, whatever Hide usernames says.</summary>
+    public string SteamName => Steam.ShownName(Steam.WebText(Meta.Profile?.Persona)) ?? Steam.ShownName(Local.PersonaName);
     public string Initial => Rec.On ? "?" : Fmt.Initial(Name);
 
     public bool Active { get => _active; set { if (Set(ref _active, value)) { Raise(nameof(CardBorder)); Raise(nameof(LoginText)); } } }

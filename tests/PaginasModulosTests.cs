@@ -9,6 +9,10 @@ static class PaginasModulosTests
 {
     static string Repo(params string[] p) => File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo() }.Concat(p).ToArray())).Replace("\r\n", "\n");
 
+    /// <summary>The page's frame 24,16,24,18 on its content and none on the ScrollViewer: the list runs down to the status bar (no slice cut over it).</summary>
+    static bool Framed(string page, string scroll) =>
+        Regex.IsMatch(page, $@"<ScrollViewer x:Name=""{scroll}"" Padding=""0"" VerticalScrollBarVisibility=""Auto"">\s*(<!--[^>]*-->\s*)?<StackPanel TextElement\.FontSize=""13"" Margin=""24,16,24,18"">");
+
     public static void Run(Action<string, bool, string> check)
     {
         var theme = Repo("src", "Theme.xaml");
@@ -51,8 +55,8 @@ static class PaginasModulosTests
         // ---------------- a página (as medidas das imagens aprovadas)
         // até à página seguinte (Achievements)
         var page = xaml.Substring(At("x:Name=\"PageCrosshairs\""), At("x:Name=\"PageAchievements\"") - At("x:Name=\"PageCrosshairs\""));
-        check("Crosshairs: moldura 24,16,24,18, Add crosshair a azul, a barra com a procura de 200, From an account… e ⋯",
-            page.Contains("<ScrollViewer x:Name=\"XhScroll\" Padding=\"24,16,24,18\"") && Regex.IsMatch(page, @"x:Name=""XhAddBtn""[^>]*Style=""\{StaticResource PrimaryFill\}""")
+        check("Crosshairs: moldura 24,16,24 e os 18 de baixo no conteúdo (a lista corre até à barra), Add crosshair a azul, a barra com a procura de 200, From an account… e ⋯",
+            Framed(page, "XhScroll") && Regex.IsMatch(page, @"x:Name=""XhAddBtn""[^>]*Style=""\{StaticResource PrimaryFill\}""")
             && page.Contains("<Grid Width=\"200\">") && page.Contains("Tag=\"Search crosshairs\"") && page.Contains("Content=\"From an account…\"")
             && page.Contains("Header=\"Import a list…\"") && page.Contains("Header=\"Export the list…\""), "");
         check("Crosshairs: colunas 50 | nome | código 220 | 36 | 30, linhas de 54 com a mira a 36",
@@ -80,7 +84,7 @@ static class PaginasModulosTests
         check("Colar: a mensagem inteira serve, e o código antigo passa a CS2", c2 != null && CrosshairCode.IsCs2(c2) && e2 == null && v2
             && CrosshairCode.Decode(c2).Gap == CrosshairCode.ToCs2(CrosshairCode.Decode(old)).Gap, $"{c2} {e2}");
         check("Colar: um código cortado diz que está cortado (CSGO e CS2)",
-            MainWindow.XhPasteCheck("CSGO-VbOad-mY3Fr-SNbeB-YQtG").Error == "This code is cut short: a crosshair code is CSGO- and five groups of 5 letters."
+            MainWindow.XhPasteCheck("CSGO-VbOad-mY3Fr-SNbeB-YQtG").Error == "This old CSGO code is cut short: it is CSGO- and five groups of 5 letters."
             && MainWindow.XhPasteCheck(cs2[..30]).Error == "This code is cut short: a CS2 crosshair code is CS and 44 letters.", "");
         check("Colar: texto sem código diz onde começa; vazio não diz nada; CS2 numa frase não é um código cortado",
             MainWindow.XhPasteCheck("hello there").Error == "No crosshair code in this text. It starts with CS or CSGO-."
@@ -120,6 +124,187 @@ static class PaginasModulosTests
         Achievements(check, xaml, design);
         Idle(check, xaml, design);
         NetworkTestPage(check, xaml, design);
+        Criticos(check, xaml);
+    }
+
+    // O que os três críticos acharam nas quatro páginas (visual, teclado e modo streamer, escala e línguas)
+    static void Criticos(Action<string, bool, string> check, string xaml)
+    {
+        int At(string s) => xaml.IndexOf(s, StringComparison.Ordinal);
+        string Page(string from, string to) => xaml.Substring(At($"x:Name=\"{from}\""), At($"x:Name=\"{to}\"") - At($"x:Name=\"{from}\""));
+        var xh = Page("PageCrosshairs", "PageAchievements");
+        var ach = Page("PageAchievements", "PageIdle");
+        var idle = Page("PageIdle", "PageNetworkTest");
+        var nt = Page("PageNetworkTest", "PageLog");
+        var achCode = Repo("src", "Views", "MainWindow.Achievements.cs");
+        var idleCode = Repo("src", "Views", "MainWindow.Idle.cs");
+        var xhCode = Repo("src", "Views", "MainWindow.Crosshairs.cs");
+
+        // ---------------- línguas: nenhum texto já traduzido volta a ser traduzido ("Network" é "Red" em es, e "Red" era "Rojo")
+        var before = Loc.Lang;
+        try
+        {
+            foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
+            {
+                Loc.Init(lang);
+                var table = Loc.Load(lang);
+                var twice = table.Keys.Where(k => Loc.T(k) is var t && Loc.Again(t) != t).ToList();
+                // um texto do XAML (outra cópia do inglês) continua a traduzir-se como sempre
+                var lost = table.Keys.Where(k => Loc.Again(new string(k.ToCharArray())) != Loc.T(k)).ToList();
+                check($"Línguas {lang}: nenhuma das {table.Count} traduções é traduzida outra vez, e o inglês do XAML traduz-se como antes",
+                    twice.Count == 0 && lost.Count == 0, string.Join(" | ", twice.Concat(lost).Take(5)));
+            }
+            Loc.Init("es");
+            check("Línguas es: o grupo Network da barra diz Red, e a cor Red das miras continua Rojo",
+                Loc.Again(Loc.T("Network")) == "Red" && Loc.Again(new string("Red".ToCharArray())) == "Rojo", Loc.Again(Loc.T("Network")));
+            check("Línguas es: All, Installed e Locked com o género de cada lista (as chaves partilhadas ficam como estavam)",
+                Loc.In("All::games") == "Todos" && Loc.In("All::achievements") == "Todos" && Loc.T("All") == "Todas" && Loc.In("Installed::games") == "Instalados"
+                && Loc.T("Installed") == "Instalado" && Loc.In("Locked::one achievement") == "Bloqueado" && Loc.T("Locked") == "Bloqueados", Loc.In("All::games"));
+            check("Línguas es: com 1, o singular (do servidor do jogo, History)", MainWindow.AchSummaryParts(null, 10, 3, 1, 0, 0)[1] == "1 definido por los servidores del juego"
+                && MainWindow.AchHistoryTitle(new HistoryEntry { Action = "set", Changes = { new() { Id = "a", On = true }, new() { Id = "b", On = false } } }) is var ht
+                && ht.Contains("1 desbloqueado") && ht.Contains("1 bloqueado") && !ht.Contains("desbloqueados"), MainWindow.AchSummaryParts(null, 10, 3, 1, 0, 0)[1]);
+            Loc.Init("pt-BR");
+            check("Línguas pt-BR: All das conquistas é Todas, o dos jogos Todos; a linha trancada no singular",
+                Loc.In("All::achievements") == "Todas" && Loc.In("All::games") == "Todos" && Loc.In("Locked::one achievement") == "Bloqueada" && Loc.In("Installed::games") == "Instalados", "");
+            check("Línguas pt-BR: horas com vírgula", MainWindow.IdleHoursText(24756) == "412,6 h" && MainWindow.IdleHoursCell(1374) == "22,9" && MainWindow.IdleHoursText(45) == "45 min",
+                MainWindow.IdleHoursText(24756));
+            Loc.Init("ru");
+            var ru = System.Globalization.CultureInfo.GetCultureInfo("ru");
+            check("Línguas ru: horas, minutos e ms com as palavras e os números do russo", MainWindow.IdleHoursText(24756) == "412,6 ч"
+                && MainWindow.IdleHoursText(77040) == 1284.ToString("#,0", ru) + " ч" && MainWindow.IdleHoursText(30) == "30 мин"
+                && NetworkTest.Ms(39, false) == "39 мс" && NetworkTest.Ms(45, true) == "+45 мс" && NetworkTest.Ms(null, true) == "—", MainWindow.IdleHoursText(77040) + " " + NetworkTest.Ms(45, true));
+            check("Línguas ru: as mudanças do resumo sem dois pontos seguidos", MainWindow.AchChangesText(2, 1) is var chru && chru.Count(c => c == ':') == 1 && chru.StartsWith("Изменений 3: "), MainWindow.AchChangesText(2, 1));
+        }
+        finally { Loc.Init(before); }
+        check("Línguas: em inglês o contexto depois de :: nunca se vê", Loc.Lang != "en" || Loc.In("All::games") == "All" && Loc.In("Unlocked::date column") == "Unlocked" && Loc.In("Locked::one achievement") == "Locked", "");
+        check("Línguas: as palavras com uso próprio põem-se pelo código, com o nome para o leitor de ecrã", achCode.Contains("AchFAllText.Text = Loc.In(\"All::achievements\");")
+            && achCode.Contains("AchHeadUnlocked.Text = Loc.In(\"Unlocked::date column\");") && idleCode.Contains("IdleFAllText.Text = Loc.In(\"All::games\");")
+            && idleCode.Contains("IdleFInstalledText.Text = Loc.In(\"Installed::games\");") && achCode.Contains("_ => Loc.In(\"Locked::one achievement\"),")
+            && Repo("tools", "loc-keys.mjs").Contains(@"Loc\.(?:[TF]|Key|In)"), "");
+        check("Línguas: 1 mudança e N mudanças num modelo só; em inglês como antes", MainWindow.AchChangesText(0, 1) == "1 change: 1 to lock" && MainWindow.AchChangesText(2, 1) == "3 changes: 2 to unlock, 1 to lock"
+            && MainWindow.AchHistoryTitle(new HistoryEntry { Action = "lock-all", Changes = { new() { Id = "a", On = false } } }) == "Lock all: 1 locked", "");
+        check("Línguas: o turco mantém Regions como nome da página (como nas outras frases do tr.json)", Loc.Load("tr").TryGetValue("Regions", out var trRegions) && trRegions == "Regions", "");
+
+        // ---------------- Achievements: só na conta em que a lista foi lida
+        check("Conta: Apply, Lock all e Unlock all param se a Steam mudou de conta; mesma conta, sem conta lida ou Steam fechada, seguem",
+            MainWindow.AchAccountProblem("76561190000000001", "76561190000000002") == "Steam is on another account now. Refresh the list first."
+            && MainWindow.AchAccountProblem("76561190000000001", "76561190000000001") == null && MainWindow.AchAccountProblem(null, "76561190000000002") == null
+            && MainWindow.AchAccountProblem("76561190000000001", null) == null, "");
+        check("Conta: o SteamID guarda-se com a lista e vai como onlyAccount; a página lê de novo quando volta noutra conta",
+            achCode.Contains("var account = Steam.ActiveSteamId();") && achCode.Contains("_achSteamId = account;")
+            && achCode.Contains("await g.SetAchievements(app, Steam.Cs2Running, changes, AchievementHistoryFile, _achGame, action, onlyAccount: account);")
+            && Regex.IsMatch(achCode, @"if \(AchAccountProblem\(_achSteamId, Steam\.ActiveSteamId\(\)\) is string other\) \{ Toast\(other, false\); return; \}[\s\S]{0,200}var account = _achSteamId;")
+            && achCode.Contains("AchAccountProblem(_achSteamId, Steam.ActiveSteamId()) != null) { _ = LoadAchievements(); return; }"), "");
+
+        // ---------------- as caixas: Click, teclado e o Toggle do leitor de ecrã passam todos pela propriedade; a lista não se refaz
+        var calls = 0;
+        var row = new AchRow { Id = "a", Name = "a", Achieved = false };
+        row.Ticked = _ => calls++;
+        row.Target = true; row.Target = true; row.Target = false;
+        var idleCalls = 0;
+        var game = new IdleGameRow { AppId = 570, Name = "Dota 2", Picked = true, Ticked = _ => idleCalls++ };
+        game.Picked = true; game.Picked = false;
+        var accCalls = 0;
+        var acc = new XhAccRow { SteamId = "1", Name = "atlas", Tick = true, Ticked = _ => accCalls++ };
+        acc.Tick = false; acc.Tick = false;
+        check("Caixas: cada mudança da caixa chama a página uma vez (o Toggle de UI Automation não faz Click); fazer a linha não chama", calls == 2 && idleCalls == 1 && accCalls == 1, $"{calls} {idleCalls} {accCalls}");
+        check("Caixas: nenhuma usa Click; as mudanças redesenham sem trocar a lista (o foco fica na caixa)",
+            !xaml.Contains("Click=\"AchTick_Click\"") && !xaml.Contains("Click=\"IdleTick_Click\"") && !xaml.Contains("Click=\"XhTick_Click\"")
+            && achCode.Contains("r.Ticked = AchTicked;") && achCode.Contains("ShowAchievements(list: false); }, DispatcherPriority.Background);") && achCode.Contains("if (list) ShowAchList(loaded);")
+            && idleCode.Contains("Ticked = IdleTicked,") && idleCode.Contains("ShowIdle(library: false); }, DispatcherPriority.Background);") && idleCode.Contains("if (library) ShowIdleLibrary(now, live);")
+            && xhCode.Contains("Ticked = XhTicked,"), "");
+        check("Caixas: a do Idle recusada (limite da Steam, CS2 aberto) desmarca-se depois de a ligação acabar de a escrever", idleCode.Contains("Dispatcher.BeginInvoke(() => r.Picked = false);"), "");
+        check("Caixas: quando o motor refaz a Library, o teclado volta à caixa do mesmo jogo", idleCode.Contains("if (keep is uint k) FocusRowTick(IdleList, shown.FindIndex(x => x.AppId == k));"), "");
+
+        // ---------------- painéis e perguntas: Esc, o Tab fica dentro, o foco volta ao botão que os abriu
+        var focus = Repo("src", "Views", "MainWindow.PageFocus.cs");
+        check("Painéis: Apply to accounts e History com o Tab às voltas lá dentro e um nome no X",
+            Regex.IsMatch(xh, @"x:Name=""XhApplyPanel""[^>]*KeyboardNavigation\.TabNavigation=""Cycle""") && Regex.IsMatch(ach, @"x:Name=""AchHistoryPanel""[^>]*KeyboardNavigation\.TabNavigation=""Cycle""")
+            && xh.Contains("x:Name=\"XhCloseBtn\"") && ach.Contains("x:Name=\"AchHistoryCloseBtn\""), "");
+        check("Painéis: Esc fecha Apply to accounts, History e a pergunta do Lock all",
+            xh.Contains("KeyDown=\"PageCrosshairs_KeyDown\"") && ach.Contains("KeyDown=\"PageAchievements_KeyDown\"")
+            && xhCode.Contains("if (e.Key == Key.Escape && XhApplyPanel.Visibility == Visibility.Visible) { ShowXhPanel(false); e.Handled = true; }")
+            && achCode.Contains("if (AchHistoryPanel.Visibility == Visibility.Visible) { AchHistoryClose_Click(sender, e); e.Handled = true; }")
+            && achCode.Contains("else if (AchAsk.Visibility == Visibility.Visible) { AchAskCancel_Click(sender, e); e.Handled = true; }"), "");
+        check("Painéis: abertos, o foco entra (no X, no Cancel); fechados, volta ao ⋯ que os abriu",
+            xhCode.Contains("if (open) FocusLater(XhCloseBtn);") && xhCode.Contains("else FocusLater(_xhOpener, XhAddBtn, XhSearch);") && xhCode.Contains("_xhOpener = OpenerOf(sender);")
+            && achCode.Contains("_achOpener = OpenerOf(sender) ?? AchMoreBtn;") && achCode.Contains("FocusLater(AchHistoryCloseBtn);") && achCode.Contains("FocusLater(_achOpener, AchMoreBtn);")
+            && achCode.Contains("FocusLater(AchAskCancel);") && Regex.IsMatch(achCode, @"void AchAskCancel_Click[\s\S]{0,220}FocusLater\(AchMoreBtn\);")
+            && focus.Contains("sender is MenuItem { Parent: ContextMenu { PlacementTarget: IInputElement b } } ? b : sender as IInputElement")
+            && focus.Contains("DispatcherPriority.ContextIdle"), "");
+        check("Foco: perdido é em nada ou na janela; um controlo visível e ligado não é", MainWindow.FocusLost(null, null), "");
+        check("Foco: depois de correr, carregar, aplicar, Stop e Save, o teclado continua na página", Repo("src", "Views", "MainWindow.NetworkTest.cs").Contains("FocusIfLost(PageNetworkTest, NtRunBtn, NtEmptyRunBtn);")
+            && Repo("src", "Views", "MainWindow.NetworkTest.cs").Contains("FocusLater(NtEmptyRunBtn, NtRunBtn);") && achCode.Contains("FocusIfLost(PageAchievements, AchMoreBtn, AchGameBtn);")
+            && idleCode.Contains("FocusIfLost(PageIdle, IdleSortBtn, IdleMoreBtn, IdleRefreshEmptyBtn);") && xhCode.Contains("FocusLater(XhAddBtn, XhSearch);"), "");
+
+        // ---------------- nomes para o leitor de ecrã
+        check("Nomes: o interruptor de Settings > Pages, os filtros, a ordem, as procuras e a caixa de cada conta",
+            xaml.Contains("Tag=\"SteamGames\" AutomationProperties.Name=\"Show Idle and Achievements\"")
+            && new[] { "AchFAll", "AchFUnlocked", "AchFLocked", "IdleFAll", "IdleFInstalled", "IdleFNever" }.All(n => Regex.IsMatch(xaml, $@"x:Name=""{n}""[^>]*AutomationProperties\.Name=""[^""]+"""))
+            && idleCode.Contains("AutomationProperties.SetName(IdleSortBtn, Loc.F(\"Order: {0}\", IdleSortName.Text));")
+            && new[] { "XhSearch", "AchSearch", "IdleSearch" }.All(n => Regex.IsMatch(xaml, $@"x:Name=""{n}""[^>]*AutomationProperties\.Name=""Search"))
+            && xh.Contains("IsChecked=\"{Binding Tick}\" FontSize=\"13\" AutomationProperties.Name=\"{Binding Name}\""), "");
+        check("Nomes: os botões repetidos dizem a que linha pertencem; a seta do Running now diz o que faz agora",
+            new XhRow { Name = "drift" }.CopyName == "Copy the code of drift" && new XhRow { Name = "drift" }.MoreName == "More: drift"
+            && new IdleRunRow { Name = "Hades" }.StopName == "Stop Hades" && new IdleAskRow { Name = "Hades" }.AnywayName == "Idle Hades anyway" && new IdleAskRow { Name = "Hades" }.DontName == "Don't idle Hades"
+            && xh.Contains("AutomationProperties.Name=\"{Binding CopyName}\"") && xh.Contains("AutomationProperties.Name=\"{Binding MoreName}\"") && idle.Contains("AutomationProperties.Name=\"{Binding StopName}\"")
+            && idleCode.Contains("AutomationProperties.SetName(IdleFoldBtn, (string)IdleFoldBtn.ToolTip);"), "");
+
+        // ---------------- ficheiros com listas a null
+        var dir = Path.Combine(Path.GetTempPath(), "pickroute-null-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var nf = Path.Combine(dir, NetworkHistory.FileName);
+            File.WriteAllText(nf, "{\"Runs\":null}");
+            var n1 = NetworkHistory.Load(nf);
+            File.WriteAllText(nf, "{\"Runs\":[{\"Lines\":null,\"Seconds\":3},null]}");
+            var n2 = NetworkHistory.Load(nf);
+            check("Ficheiros: network-tests.json com Runs ou Lines a null abre com listas vazias", n1.Runs != null && n1.Runs.Count == 0 && n2.Runs.Count == 1 && n2.Runs[0].Lines != null
+                && NetworkTest.Reason(n2.Runs[0]) is string && NetworkTest.TodoOf(n2.Runs[0], null) != null, "");
+            var af = Path.Combine(dir, AchievementHistory.FileName);
+            File.WriteAllText(af, "{\"Entries\":null}");
+            var a1 = AchievementHistory.Load(af);
+            File.WriteAllText(af, "{\"Entries\":[{\"AppId\":620,\"Action\":\"set\",\"Changes\":null},null]}");
+            var a2 = AchievementHistory.Load(af);
+            check("Ficheiros: achievements-history.json com Entries ou Changes a null abre, History e Undo não rebentam",
+                a1.Entries != null && a1.Entries.Count == 0 && a1.For(620).Count == 0 && a2.Entries.Count == 1 && a2.For(620).Single().Changes != null
+                && MainWindow.AchHistoryTitle(a2.Entries[0]) == "Apply: " && AchievementHistory.Inverse(a2.Entries[0]).Count == 0, "");
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+
+        // ---------------- modo streamer
+        check("Streamer: a mira guardada de uma conta tem o nome da Steam ou Crosshair, nunca o login, e não guarda From",
+            MainWindow.XhNameForAccount("atlas") == "atlas" && MainWindow.XhNameForAccount(null) == "Crosshair" && MainWindow.XhNameForAccount("  ") == "Crosshair"
+            && MainWindow.XhNameForAccount("ㅤ") == "Crosshair" && xhCode.Contains("XhLib.AddFromAccount(label, set, null)") && !xhCode.Contains("AddFromAccount(name, set, name)")
+            && xhCode.Contains("?.SteamName);") && Repo("src", "Models.cs").Contains("public string Name => SteamName ?? LoginShown;"), "");
+        check("Streamer: o Export diz o que leva (nome e código de cada mira)", xhCode.Contains("\"Exported to {0}. It has each crosshair's name and code, nothing else.\""), "");
+        var rec = Repo("src", "Views", "MainWindow.Recording.cs");
+        check("Streamer: Hide usernames redesenha Achievements, Idle e o painel Apply to accounts abertos; o nome da conta lê-se ao desenhar",
+            rec.Contains("if (PageAchievements?.IsVisible == true) ShowAchievements(list: false);") && rec.Contains("if (PageIdle?.IsVisible == true) ShowIdle(library: false);")
+            && rec.Contains("XhRefreshNames();") && achCode.Contains("AchSummaryParts(AchAccountShown(), total"), "");
+        check("Streamer: Copy details do Idle e das Achievements passa pela limpeza do Copy result", achCode.Contains("text = DiagClean(text, PersonalWords().ToList());")
+            && idleCode.Contains("text = DiagClean(text, PersonalWords().ToList());"), "");
+
+        // ---------------- escala, larguras e o desenho
+        check("Idle: Running now mostra poucas linhas e Show all N (2 com a página baixa, 5 noutra), para a Library ficar à vista",
+            MainWindow.IdleRunCap(600) == 2 && MainWindow.IdleRunCap(800) == 5 && MainWindow.IdleRunCap(0) == 5 && idle.Contains("x:Name=\"IdleRunMoreBtn\"")
+            && idleCode.Contains("IdleRunMoreBtn.Content = _idleRunAll ? Loc.T(\"Show less\") : Loc.F(\"Show all {0}\", _idleRunRows.Count);"), "");
+        check("Achievements: Set by the game's servers fica também com a coluna da caixa (não tem caixa)", Regex.IsMatch(ach, @"<DataTrigger Binding=""\{Binding Protected\}"" Value=""True"">\s*<Setter Property=""Grid\.ColumnSpan"" Value=""2""/>"), "");
+        check("Achievements: o nome do jogo no resumo corta a 280, e o ▾ não deixa buraco antes do ·", ach.Contains("x:Name=\"AchGameName\" FontWeight=\"SemiBold\" Foreground=\"{StaticResource Text}\" VerticalAlignment=\"Center\" MaxWidth=\"280\"")
+            && ach.Contains("<Setter Property=\"Margin\" Value=\"-4,-1,-4,-1\"/>"), "");
+        var empty = xh.Substring(xh.IndexOf("x:Name=\"XhEmpty\"", StringComparison.Ordinal));
+        check("Crosshairs vazio: a primeira coluna cabe a entrada mais larga (Import a list… em russo), 150 no mínimo, igual nas três",
+            empty.Contains("Grid.IsSharedSizeScope=\"True\"") && Regex.Matches(empty, @"<ColumnDefinition Width=""Auto"" MinWidth=""150"" SharedSizeGroup=""XhOpt""/>").Count == 3
+            && !empty.Contains("Margin=\"164,8,0,0\"") && empty.Contains("x:Name=\"XhEmptyErr\" Grid.Row=\"1\" Grid.Column=\"2\""), "");
+        check("Crosshairs: o campo e a mensagem falam do código CS de hoje, o CSGO só como antigo", xh.Contains("Tag=\"CS…\"") && !xh.Contains("CSGO-xxxxx")
+            && xhCode.Contains("\"This old CSGO code is cut short: it is CSGO- and five groups of 5 letters.\""), "");
+        check("Crosshairs: o ⋯ de cada linha encostado ao copiar, como na imagem", Regex.IsMatch(xh, @"AutomationProperties\.Name=""\{Binding MoreName\}""\s*Foreground=""\{StaticResource Faint\}"" HorizontalAlignment=""Left"" VerticalAlignment=""Center"" Margin=""-6,0,0,0"""), "");
+        check("Idle: a seta do Running now a 12, como na imagem", idle.Contains("x:Name=\"IdleFoldGlyph\" Text=\"&#xE70E;\" FontFamily=\"{StaticResource Icons}\" FontSize=\"12\""), "");
+        check("Network test: as linhas de Earlier runs com 31 de altura", nt.Contains("<Border Style=\"{StaticResource NtRow}\" Padding=\"0,7,0,6\">"), "");
+        check("Idle: Stop e Stop all dizem quando falham e redesenham", Regex.IsMatch(idleCode, @"try \{ await _games\.Stop\(r\.AppId\); \}\s*catch \(Exception ex\)[^\n]*Toast[^\n]*\n\s*finally \{ ShowIdle\(\); \}")
+            && Regex.IsMatch(idleCode, @"try \{ await _games\.StopAll\(""Stopped\.""\); \}\s*catch \(Exception ex\)[^\n]*Toast[^\n]*\n\s*finally \{ ShowIdle\(\); \}"), "");
+        check("Remove: depois de apagar o ficheiro, a janela não volta a gravar o histórico antigo", Repo("src", "Views", "MainWindow.Tray.cs").Contains("_ntHistory = null;   // its file is gone"), "");
     }
 
     // A página Network test (src/Views/MainWindow.NetworkTest.cs, src/Core/Network/NetworkTest.cs): o veredicto primeiro, o que fazer,
@@ -138,12 +323,12 @@ static class PaginasModulosTests
         int At(string s) => xaml.IndexOf(s, StringComparison.Ordinal);
         check("Network test: o XAML fica entre Idle e Log", At("x:Name=\"PageIdle\"") < At("x:Name=\"PageNetworkTest\"") && At("x:Name=\"PageNetworkTest\"") < At("x:Name=\"PageLog\""), "");
         check("Network test: Page settings abre Steam (a chave do matchmaking) e Mobile data", MainWindow.PageSettingsGroups.TryGetValue("networktest", out var g)
-            && g.SequenceEqual(new[] { "Steam", "Mobile data" }) && xaml.Contains("Tag=\"networktest\" Content=\"Page settings\""), "");
+            && g.SequenceEqual(new[] { "Steam", "Mobile data", "Privacy" }) && xaml.Contains("Tag=\"networktest\" Content=\"Page settings\""), "");
 
         // ---------------- a página (as medidas da imagem aprovada)
         var page = xaml.Substring(At("x:Name=\"PageNetworkTest\""), At("x:Name=\"PageLog\"") - At("x:Name=\"PageNetworkTest\""));
-        check("Network test: moldura 24,16,24,18; Copy result e Run again (a azul) à direita, só depois de correr",
-            page.Contains("<ScrollViewer x:Name=\"NtScroll\" Padding=\"24,16,24,18\"") && Regex.IsMatch(page, @"x:Name=""NtHeadRight""[^>]*Visibility=""Collapsed""")
+        check("Network test: moldura 24,16,24 e os 18 de baixo no conteúdo; Copy result e Run again (a azul) à direita, só depois de correr",
+            Framed(page, "NtScroll") && Regex.IsMatch(page, @"x:Name=""NtHeadRight""[^>]*Visibility=""Collapsed""")
             && Regex.IsMatch(page, @"x:Name=""NtRunBtn"" Style=""\{StaticResource PrimaryFill\}"" Content=""Run again""") && page.Contains("Content=\"Copy result\""), "");
         check("Network test: o veredicto é como o estado da Connection (marca, 18 Display SemiBold, a linha 12.5 Muted, a linha por baixo)",
             page.Contains("<local:StatusMark x:Name=\"NtVerdictMark\"") && page.Contains("<TextBlock x:Name=\"NtVerdictTitle\" FontFamily=\"{StaticResource DisplayFont}\" FontSize=\"18\" FontWeight=\"SemiBold\"")
@@ -214,7 +399,9 @@ static class PaginasModulosTests
         var off = NetworkTest.TodoOf(broken, null);
         check("O que fazer: sem nada a responder, os dados móveis com Phone setup a azul e Run it again no fim, sem repetir a Steam",
             off.Count == 3 && off[0].What == "Turn on mobile data on the phone" && off[0].Go == "phone" && MainWindow.NtGoText("phone", true) == ("Phone setup", true)
-            && MainWindow.NtGoText("phone", false) == ("Phone setup", false) && off[1].What == "Names (DNS)" && off[2] == new NetworkTest.Todo("Run it again", "When the connection is back, to see the rest.", null, false), string.Join(" | ", off));
+            && MainWindow.NtGoText("phone", false) == ("Phone setup", false) && off[1].What == "Names (DNS)" && off[2] == new NetworkTest.Todo("Run it again", "When the phone is back, to see the rest.", null, false), string.Join(" | ", off));
+        var homeOff = Run(true, SteamVerdict.YourInternet, "home", null, I("dns", DiagLevel.Bad));
+        check("O que fazer: pelo telemóvel é o telemóvel que volta; em casa, a ligação", NetworkTest.TodoOf(homeOff, null)[^1].How == "When the connection is back, to see the rest.", "");
         check("Provas: o que está bem numa linha, com o telemóvel e as quedas", NetworkTest.Evidence(issues, "Pixel 8 · o2 · 5G") == "Fine: phone ready (Pixel 8 · o2 · 5G), protected, no drops in 30 min."
             && NetworkTest.Evidence(Run(false, SteamVerdict.Unknown, "usb", null, I("dns", DiagLevel.Bad)), null) == "", NetworkTest.Evidence(issues, "Pixel 8 · o2 · 5G"));
         check("Anteriores: o porquê em duas palavras, sem nada a responder 'no connection'", NetworkTest.Reason(issues) == "region far, DNS slow" && NetworkTest.Reason(broken) == "no connection"
@@ -294,23 +481,23 @@ static class PaginasModulosTests
             && Repo("src", "Views", "MainWindow.Window.cs").Contains("if (id == \"Idle\") ShowIdlePage();"), "");
         int At(string s) => xaml.IndexOf(s, StringComparison.Ordinal);
         check("Idle: o XAML fica entre Achievements e Log", At("x:Name=\"PageAchievements\"") < At("x:Name=\"PageIdle\"") && At("x:Name=\"PageIdle\"") < At("x:Name=\"PageLog\""), "");
-        check("Idle: Page settings abre Steam e Pages", MainWindow.PageSettingsGroups.TryGetValue("idle", out var g) && g.SequenceEqual(new[] { "Steam", "Pages" })
+        check("Idle: Page settings abre Steam, Pages e Privacy (o nome da conta)", MainWindow.PageSettingsGroups.TryGetValue("idle", out var g) && g.SequenceEqual(new[] { "Steam", "Pages", "Privacy" })
             && xaml.Contains("Tag=\"idle\" Content=\"Page settings\""), "");
         check("Idle: escondida de origem com Achievements", MainWindow.PartOfPage("Idle") == AppPart.SteamGames && !MainWindow.NavShown(Parts.All, "Idle")
             && MainWindow.NavShown(Parts.All.With(AppPart.SteamGames, true), "Idle"), "");
 
         // ---------------- a página (as medidas da imagem aprovada)
         var page = xaml.Substring(At("x:Name=\"PageIdle\""), At("x:Name=\"PageLog\"") - At("x:Name=\"PageIdle\""));
-        check("Idle: moldura 24,16,24,18 e Start N games a azul, escondido sem jogos marcados",
-            page.Contains("<ScrollViewer x:Name=\"IdleScroll\" Padding=\"24,16,24,18\"") && Regex.IsMatch(page, @"x:Name=""IdleStartBtn""[^>]*Style=""\{StaticResource PrimaryFill\}""[^>]*Visibility=""Collapsed"""), "");
+        check("Idle: moldura 24,16,24 e os 18 de baixo no conteúdo, e Start N games a azul, escondido sem jogos marcados",
+            Framed(page, "IdleScroll") && Regex.IsMatch(page, @"x:Name=""IdleStartBtn""[^>]*Style=""\{StaticResource PrimaryFill\}""[^>]*Visibility=""Collapsed"""), "");
         check("Idle: o aviso cinzento da primeira vez, o mesmo de Achievements", page.Contains("Text=\"You use these at your own risk; Pickroute isn't responsible.\"")
             && page.Contains("Click=\"IdleGotIt_Click\"") && Repo("src", "Views", "MainWindow.Idle.cs").Contains("_s.SteamGamesNoticeSeen = true;"), "");
         check("Idle: três zonas com a peça Zone, título e contagem", Regex.Matches(page, @"<Border Style=""\{StaticResource Zone\}"">").Count == 3
             && new[] { "Running now", "Needs your OK", "Library" }.All(t => page.Contains($"<TextBlock Text=\"{t}\" Style=\"{{StaticResource ZoneTitle}}\"/>"))
             && new[] { "IdleRunCount", "IdleAskCount", "IdleLibCount" }.All(n => page.Contains($"x:Name=\"{n}\" Style=\"{{StaticResource ZoneCount}}\"")), "");
-        check("Idle: Running now tem Stop all, a seta que a fecha e Stop por jogo; colunas 34 | nome | 200 | 150 | 60, linhas de 36",
+        check("Idle: Running now tem Stop all, a seta que a fecha e Stop por jogo; colunas 34 | nome | 200 | 150 | Stop (60 no mínimo, cresce com a língua), linhas de 36",
             page.Contains("Content=\"Stop all\"") && page.Contains("Click=\"IdleFold_Click\" AutomationProperties.Name=\"Fold Running now\"") && page.Contains("Click=\"IdleStop_Click\"")
-            && Regex.IsMatch(page, @"<ColumnDefinition Width=""34""/>\s*<ColumnDefinition Width=""\*""/>\s*<ColumnDefinition Width=""200""/>\s*<ColumnDefinition Width=""150""/>\s*<ColumnDefinition Width=""60""/>")
+            && Regex.IsMatch(page, @"<ColumnDefinition Width=""34""/>\s*<ColumnDefinition Width=""\*""/>\s*<ColumnDefinition Width=""200""/>\s*<ColumnDefinition Width=""150""/>\s*<ColumnDefinition Width=""Auto"" MinWidth=""60""/>")
             && page.Contains("Style=\"{StaticResource IdleRowBox}\" Height=\"36\""), "");
         check("Idle: Needs your OK pergunta na linha, com Idle anyway e Don't idle", page.Contains("Content=\"Idle anyway\"") && page.Contains("Content=\"Don't idle\"")
             && page.Contains("<Run Text=\"{Binding Bought, Mode=OneWay}\" Foreground=\"{StaticResource Warn}\"/>"), "");
@@ -416,7 +603,7 @@ static class PaginasModulosTests
             && Repo("src", "Views", "MainWindow.Window.cs").Contains("if (id == \"Achievements\") ShowAchievementsPage();"), "");
         int At(string s) => xaml.IndexOf(s, StringComparison.Ordinal);
         check("Achievements: o XAML fica entre Crosshairs e Log", At("x:Name=\"PageCrosshairs\"") < At("x:Name=\"PageAchievements\"") && At("x:Name=\"PageAchievements\"") < At("x:Name=\"PageLog\""), "");
-        check("Achievements: Page settings abre Steam e Pages", MainWindow.PageSettingsGroups.TryGetValue("achievements", out var g) && g.SequenceEqual(new[] { "Steam", "Pages" })
+        check("Achievements: Page settings abre Steam, Pages e Privacy (o nome da conta)", MainWindow.PageSettingsGroups.TryGetValue("achievements", out var g) && g.SequenceEqual(new[] { "Steam", "Pages", "Privacy" })
             && xaml.Contains("Tag=\"achievements\" Content=\"Page settings\""), "");
         check("Parte: Idle e Achievements são a parte SteamGames", MainWindow.PartOfPage("Achievements") == AppPart.SteamGames && MainWindow.PartOfPage("Idle") == AppPart.SteamGames, "");
         check("Parte: escondida de origem, também com Parts.All (como a app sempre foi)", !Parts.All.SteamGames && !MainWindow.NavShown(Parts.All, "Achievements")
@@ -438,7 +625,7 @@ static class PaginasModulosTests
         // Settings > Pages > Show Idle and Achievements: a seguir ao de Profiles, como os outros, desligado de origem (a definição nova é false)
         var pagesGroup = xaml.Substring(At("Header=\"Pages\""), At("Header=\"App\"") - At("Header=\"Pages\""));
         check("Parte: Settings > Pages tem Show Idle and Achievements a seguir a Profiles, com a linha de descrição, no Tag SteamGames",
-            Regex.IsMatch(pagesGroup, @"Text=""The same look on several Steam accounts\."" Style=""\{StaticResource OptSub\}""/>\s*</StackPanel>\s*</CheckBox>\s*<CheckBox x:Name=""PartSteamGamesBox"" Style=""\{StaticResource Switch\}"" Click=""PartSwitch_Click"" Tag=""SteamGames"">\s*<StackPanel>\s*<TextBlock Text=""Show Idle and Achievements""/>\s*<TextBlock Text=""[^""]+"" Style=""\{StaticResource OptSub\}""/>")
+            Regex.IsMatch(pagesGroup, @"Text=""The same look on several Steam accounts\."" Style=""\{StaticResource OptSub\}""/>\s*</StackPanel>\s*</CheckBox>\s*<CheckBox x:Name=""PartSteamGamesBox"" Style=""\{StaticResource Switch\}"" Click=""PartSwitch_Click"" Tag=""SteamGames"" AutomationProperties.Name=""Show Idle and Achievements"">\s*<StackPanel>\s*<TextBlock Text=""Show Idle and Achievements""/>\s*<TextBlock Text=""[^""]+"" Style=""\{StaticResource OptSub\}""/>")
             && !Regex.IsMatch(pagesGroup, @"x:Name=""PartSteamGamesBox""[^>]*IsChecked") && Enum.TryParse<AppPart>("SteamGames", out _) && !new Settings().PartSteamGames
             && design.Contains("`PartProfilesBox`, `PartSteamGamesBox`, `SideModeBox`"), "");
         check("Parte: o texto do interruptor está nas 4 línguas", new[] { "pt-BR", "es", "ru", "tr" }.All(l => Regex.IsMatch(Repo("src", "Lang", l + ".json"), @"""Show Idle and Achievements"": ""[^""]+""")
@@ -449,8 +636,8 @@ static class PaginasModulosTests
         // ---------------- a página (as medidas da imagem aprovada)
         // até à página seguinte (Idle)
         var page = xaml.Substring(At("x:Name=\"PageAchievements\""), At("x:Name=\"PageIdle\"") - At("x:Name=\"PageAchievements\""));
-        check("Achievements: moldura 24,16,24,18, Discard e Apply N changes à direita, só com mudanças",
-            page.Contains("<ScrollViewer x:Name=\"AchScroll\" Padding=\"24,16,24,18\"") && Regex.IsMatch(page, @"x:Name=""AchChangesBox""[^>]*Visibility=""Collapsed""")
+        check("Achievements: moldura 24,16,24 e os 18 de baixo no conteúdo, Discard e Apply N changes à direita, só com mudanças",
+            Framed(page, "AchScroll") && Regex.IsMatch(page, @"x:Name=""AchChangesBox""[^>]*Visibility=""Collapsed""")
             && page.Contains("Content=\"Discard\"") && Regex.IsMatch(page, @"x:Name=""AchApplyBtn"" Style=""\{StaticResource PrimaryFill\}"""), "");
         check("Achievements: o jogo escolhe-se no resumo, com a seta", Regex.IsMatch(page, @"x:Name=""AchGameBtn""[^>]*Click=""AchGame_Click""") && page.Contains("Text=\"&#xE70D;\"")
             && page.Contains("<TextBlock x:Name=\"AchSummary\" FontSize=\"12.5\""), "");

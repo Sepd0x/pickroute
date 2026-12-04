@@ -445,6 +445,7 @@ public partial class MainWindow
             return;
         }
         finally { if (got) _regionGate.Release(); }
+        _ntHistory = null;   // its file is gone: a window that stays open must not write the old runs back
         Log.Info(Uninstall.LogLine(o));
         HideProgress();
         var (title, text, problem) = Uninstall.Result(o, Paths.Data);
