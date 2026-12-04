@@ -146,6 +146,8 @@
     if (!api) { root.classList.add('no-gl'); return; }
     W.__world = api;
     cv.addEventListener('worldready', function () { stage.classList.add('ready'); root.classList.add('gl'); update(); }, { once: true });
+    // a device that cannot keep up even with the lighter 3D: the world stops, and the poster comes back under the same page
+    cv.addEventListener('worldtier', function (e) { if (e.detail === 'off') { stage.classList.remove('ready'); root.classList.remove('gl'); } });
     if (held) api.pause();
     update();
   }
