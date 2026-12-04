@@ -253,6 +253,9 @@ static class ConfigRemotaTests
             !win.Contains("Balloon") && !win.Contains("ShowAndWait") && !win.Contains("MessageBox") && !win.Contains("new NoticeWindow"), "");
         check("Config: cada mudança vai ao Log (aceite, recusada, caducada, aviso mostrado e Got it)",
             win.Contains("Log.Info(line)") && win.Contains("Project config refused: ") && win.Contains("has expired: everything is as it came") && win.Contains("put away (Got it)") && win.Contains("Log.Info($\"Project {"), "");
+        check("Config: um aviso guardado aparece logo que a janela abre (não só no primeiro tick) e a faixa é uma linha própria, sem tapar a página",
+            win.Contains("Loaded += (_, _) => ShowProjectBand();") && win.Contains("grid.RowDefinitions.Insert(1, new RowDefinition { Height = GridLength.Auto });"), "");
+        check("Config: a faixa está descrita no DESIGN", Read("docs", "DESIGN.md").Contains("The project's notice band"), "");
         var models = Read("src", "Models.Extras.cs");
         check("Config: Project news ligado por omissão", new Settings().ProjectNews && models.Contains("public bool ProjectNews { get; set; } = true;"), "");
         check("Config: a configuração lê-se antes da pergunta do relatório de crash", Read("src", "MainWindow.xaml.cs").IndexOf("StartProjectConfig();") is int i1 && i1 > 0

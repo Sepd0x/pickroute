@@ -232,6 +232,11 @@ there.
   the box (`DialogTitle`: 16 px Display SemiBold on a 20 px line, 8 px over the text), the X 8 px from its right edge; its
   overlay has `Look.Round`, so its buttons are the pages' pills and its one `Primary` is filled (a title chip
   on the border and a square OK read as a Windows group box).
+- The project's notice band (`MainWindow.ProjectConfig.cs`, only while the project config has a notice to show; otherwise the
+  window is as without it): a row of its own under the top bar, over the page, never covering it. `Surface`, a 1 px `Line`
+  under it, 16 px in and 10 px over and under: a 3 px strip on the left (`Warn` for a security notice, `Accent` for news), 12 px
+  after it the text in `Text`, wrapping, and on the right Update (`RowPrimary`, only when the notice asks for it and a newer
+  version is known) and Got it (`RowBtn`). One notice at a time. Never a dialog or a Windows notification.
 - The status bar, 28 px, `Side` with a 1 px `Line` above it, 24 px in: the phone as Connection > Phone shows it (its mark,
   the state SemiBold, the detail in `Muted`) and the mobile data, and on the right Next account with its hotkey in
   a key box (Settings > Hotkeys and sounds). It only repeats what the app already shows. Its left part is a `DockPanel`: in a narrow window the phone's detail and the mobile data end in "..." (a `StackPanel` cut them in the middle of a word).

@@ -33,6 +33,7 @@ public partial class MainWindow
             Log.Info($"Project config {c.Serial} in force until {c.Expires:yyyy-MM-dd}: " + (off.Count == 0 ? "nothing turned off." : string.Join(", ", off) + " turned off."));
         }
         RemoteConfig.Received += raw => Dispatcher.BeginInvoke(() => TakeProjectConfig(raw));
+        Loaded += (_, _) => ShowProjectBand();   // a kept notice shows as the window opens, not at the first tick
     }
 
     /// <summary>A block from the update check: taken or refused, said in the Log either way (a refused one once).</summary>
