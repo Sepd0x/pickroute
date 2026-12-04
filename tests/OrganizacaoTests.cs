@@ -25,7 +25,7 @@ using System.Xml.Linq;
 static class OrganizacaoTests
 {
     static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
-    static readonly string[] PageNames = { "Connection", "Servers", "Regions", "Network test", "Accounts", "Configs", "Crosshairs", "Achievements", "Idle", "Profiles", "Log", "Settings" };
+    static readonly string[] PageNames = { "Connection", "Servers", "Regions", "Network test", "Accounts", "Configs", "Crosshairs", "Discord", "Achievements", "Idle", "Profiles", "Log", "Settings" };
     static readonly HashSet<string> Inputs = new() { "CheckBox", "RadioButton", "TextBox", "PasswordBox", "ComboBox", "Slider" };
     static readonly HashSet<string> Doers = new() { "Button", "ToggleButton", "CheckBox", "RadioButton", "TextBox", "PasswordBox", "ComboBox", "Slider", "ItemsControl", "ListBox" };
     // Expanders que não são secções: a pílula que abre um painel (Regions > Preset) e a linha de uma nota (o aviso e a dica de Regions)

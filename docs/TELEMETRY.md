@@ -259,5 +259,6 @@ code, so the test checks them against what the code accepts. `*.` is any name un
 | Public IP | `api.ipify.org`, `ipv4.icanhazip.com`, `checkip.amazonaws.com`, `1.0.0.1` | Your home IP and the phone's IP, only with the phone features on |
 | ipwho.is | `ipwho.is` | The carrier and city of your home IP and of the phone's IP, each asked through its own connection, only with the phone features on |
 | Google | `dl.google.com` | The ADB phone tool, when Phone setup or Install downloads it |
+| Discord | `discord.com` | The public name of the Discord application whose ID you typed under Discord > Advanced, once, so the preview shows the name Discord will show; nothing about you goes with it |
 | Valve's relays | (from Valve's list) | Their IPs from Valve's list: the ping and Test the connection on the Regions page (ICMP) |
 | Your servers | (from your Servers page) | The game servers on your Servers page: their name, map and players (A2S) and their ping |

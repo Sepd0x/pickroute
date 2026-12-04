@@ -190,7 +190,7 @@ there.
 - The pages come from `src/Core/PageRegistry.cs` (id, name, icon, group, order, the module that brings it), never from the
   XAML; a page that isn't on (its part or module off, or not made yet) isn't drawn. They show in groups: Network (Connection,
   Servers, Regions, Network test), Steam (Accounts, Profiles, Idle and Achievements with Idle and Achievements on), CS2
-  (Configs, Crosshairs), Automation; Log and Settings at the foot (Modules joins them
+  (Configs, Crosshairs, Discord), Automation; Log and Settings at the foot (Modules joins them
   when it exists, with Suggestions as its tab). Pinned on top: Connection, Regions and Accounts to start with; each one pins
   its own. A pinned page shows in Pinned and in its group, lit in both.
 - From 1336 px of window (in DIP, at the window's zoom: the page is never narrower than at 1240 with the tiles) the sidebar
@@ -453,6 +453,23 @@ there.
   yet), each a 36 px row with its own crosshair at 22 px; at its foot "3 accounts will change." in `Text`, the backup and Undo
   last sync, and Apply to N accounts. With CS2 open a `Warn` state under the list says Apply to accounts waits until CS2
   closes. Empty: No crosshairs yet. with its three ways in (paste a code with Add, From an account…, Import a list…).
+- **Discord:** in the CS2 group after Crosshairs, always there; nothing talks to Discord until Show CS2 on Discord (the
+  page's switch, on the title's right) is on. Under the title, Discord's state as Network test's last run: its mark, then
+  "Showing on Discord · Changes go to Discord within 15 seconds." (Off `Faint`, On with CS2 closed `Accent`, Showing `Good`,
+  no application or no answer `Warn`). Two columns, 360 px on the right, 44 between. Left, in `Zone`s: What it says (two
+  `FieldBox` lines with their counts in 11.5 px mono `Faint` only from 100 characters, the markers as 12 px pills on `Field`
+  that go in at the cursor, each tip saying what it writes now, {map} and {server} at 45 % while their switch is off; then
+  Shown as and Show time played as Settings rows), What it shares right under it (Share the map, Share the server's name:
+  switch rows, each asks first), Images (two `FieldCombo`s), Buttons (text 180 px and link, a `Bad` line under a wrong one),
+  Advanced (folded, Show and Hide on its title's line, open when an own Application ID is set: the ID in mono, Open the
+  Developer Portal a `Pill`), then Reset to default (a `Pill`, asks first). Right: Preview (with the switch off, "Preview
+  only · not on Discord" in 12 px `Faint` on its title's line), drawn as Discord draws an activity, in Discord's
+  own dark colours (the page's `Dc*` brushes, not the app's: card `#232428`, name `#F2F3F5`, text `#DBDEE1`, buttons
+  `#4E5058`): "Playing", the 72 px image rounded 8 with the small one in a ring on its corner, the name, the two lines, the
+  time, the buttons at full width, rounded 8; at 50 % with the switch off. Preview as picks the example, and a 12 px `Faint`
+  line says what the example is and that IP, carrier, region and accounts never go. The images are the site's
+  (`site/img/discord`, made by `tools/discord-images.mjs` from the logo and the 3D renders) with a copy in the app for the
+  preview. {protected} and the shield say only "protected", never "not protected".
 - **Idle:** in the Steam group before Achievements, shown only with Idle and Achievements on. The title's line counts what
   runs ("4 running · 5.2 h this session · Steam: atlas · 4 of 32 at once"; with nothing running only "0 running · Steam:
   atlas"); Start N games, the page's one filled button, sits on the title's right only while games are ticked. The same
@@ -556,6 +573,7 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Accounts | `PageAccounts` | list | `24,16,24,0` | `AccountsPanel` | | |
 | Configs | `PageConfigs` | list | `24,16,24,18` | `CfgAccountsList` | Backups and snapshots, Snapshots | |
 | Crosshairs | `PageCrosshairs` | list | `24,16,24,18` | `XhList` | | |
+| Discord | `PageDiscord` | two columns | `24,16,24,18` | | | |
 | Achievements | `PageAchievements` | list | `24,16,24,18` | `AchList` | | |
 | Idle | `PageIdle` | list | `24,16,24,18` | `IdleList` | | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |

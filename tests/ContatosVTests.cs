@@ -95,7 +95,7 @@ static class ContatosVTests
         check("What the app contacts: docs/TELEMETRY.md tem a mesma lista, cada endereço e cada linha", listed.All(h => sec.Contains($"`{h}`")) && Contacts.All.All(c => sec.Contains(c.What.TrimEnd('.')))
             && Regex.Matches(sec, @"^\| (?!Service|---)", RegexOptions.Multiline).Count == Contacts.All.Length, "");
         check("What the app contacts: a procura contada (/v1/latest) está lá", Contacts.All.Any(c => c.Hosts.Contains("stats.cs2ipchanger.workers.dev") && c.What.Contains("update check")), "");
-        var tudo = new Contacts.State(true, true, true, true, true, true, SteamGames: true);
+        var tudo = new Contacts.State(true, true, true, true, true, true, SteamGames: true, DiscordOwnApp: true);
         var nada = new Contacts.State(false, false, false, false, false, false);
         var on = MainWindow.ContactLines(tudo).ToList();
         var off = MainWindow.ContactLines(nada).ToList();

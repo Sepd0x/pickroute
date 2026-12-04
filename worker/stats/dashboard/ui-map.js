@@ -169,6 +169,16 @@ const UI = {
         { id: 'XhApply', label: 'Apply', note: 'no painel Apply to accounts (a captura não o abre)' },
         { id: 'XhPanelClose', label: 'Close / Cancel do painel', note: 'nos painéis (a captura não os abre)' },
       ] },
+    { id: 'discord', name: 'Discord', img: 'ui/discord.png', icon: 'monitor',
+      buttons: [
+        { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'DcOn', label: 'Show CS2 on Discord', r: [1037,63,178,19] },
+        { id: 'DcMarker', label: 'Marcador ({game})', r: [129,313,55,24], more: [[190,313,56,24],[252,313,49,24],[307,313,77,24],[390,313,49,24],[445,313,57,24]], note: '{game} {mode} {time} {protected} {map} {server}' },
+        { id: 'DcPick', label: 'Show time played', r: [129,410,682,57], more: [[129,515,682,56],[129,571,682,74]], note: 'depois Share the map e Share the server\'s name' },
+        { id: 'DcAdvanced', label: 'Show / Hide (Advanced)', r: [766,935,45,28] },
+        { id: 'DcReset', label: 'Reset to default', r: [697,981,114,28] },
+        { id: 'DcPortal', label: 'Open the Developer Portal', note: 'em Advanced aberto (a captura tem-no fechado)' },
+      ] },
     { id: 'profiles', name: 'Profiles', img: 'ui/profiles.png', icon: 'person',
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [214,58,104,24] },

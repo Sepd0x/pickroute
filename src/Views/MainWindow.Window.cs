@@ -42,6 +42,7 @@ public partial class MainWindow
         if (id == "Log") UpdateDiagInfo();
         if (id == "Configs") ShowConfigs();
         if (id == "Crosshairs") ShowCrosshairs();
+        if (id == "Discord") ShowDiscordPage();
         if (id == "Idle") ShowIdlePage();
         if (id == "NetworkTest") ShowNetworkTest();
         if (id == "Achievements") ShowAchievementsPage();
