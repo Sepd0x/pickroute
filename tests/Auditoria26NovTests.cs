@@ -91,8 +91,8 @@ static class Auditoria26NovTests
         foreach (var c in new[] { "pt-BR", "es", "ru" })
         {
             var t = Loc.Load(c);
-            var allow = t["Allow all (block off)"];
-            var wrong = t.Where(kv => kv.Key.Contains("Allow all (block off)") && kv.Key != "Allow all (block off)" && !kv.Value.Contains(allow)).Select(kv => kv.Key[..40]).ToList();
+            var allow = t["Allow all"];
+            var wrong = t.Where(kv => kv.Key.Contains("Allow all") && kv.Key != "Allow all" && !kv.Value.Contains(allow)).Select(kv => kv.Key[..40]).ToList();
             check($"{c} chama Allow all pelo nome do botão", wrong.Count == 0, string.Join(" | ", wrong));
         }
         var pt = Loc.Load("pt-BR");

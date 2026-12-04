@@ -235,7 +235,7 @@ public partial class MainWindow
 
     public static int AccountColumns(double width) => Math.Max(1, (int)(width / 248));
 
-    /// <summary>A pick in Add's arrow (New IP + next account, or what it does) closes the arrow's list.</summary>
+    /// <summary>A pick in Add's arrow (Next account, or what it does) closes the arrow's list.</summary>
     void AccAddMore_Picked(object sender, RoutedEventArgs e) => AccAddMore.IsChecked = false;
 
     /// <summary>The title's line ends with the account Steam is on: "8 of 8 · 2 banned · nightfall in use".</summary>
@@ -372,10 +372,10 @@ public partial class MainWindow
         if (rejoin) steps.Add(Loc.F("joins {0} again", _s.LastServer));
         // The rejoin step on, with no server to go back to: said, instead of a promise to join it
         var noRejoin = c.Rejoin && !rejoin ? " " + NoRejoinWhy(_s.LastServer) : "";
-        var tip = steps.Count == 0 ? (noRejoin.Length > 0 ? noRejoin.TrimStart() : Loc.T("This button does nothing yet: pick its steps in Settings > New IP + next account."))
+        var tip = steps.Count == 0 ? (noRejoin.Length > 0 ? noRejoin.TrimStart() : Loc.T("This button does nothing yet: pick its steps in Settings > Next account."))
             : Loc.F("In order, it {0} (with the usual checks).", steps.Count == 1 ? steps[0] : Loc.F("{0} and {1}", string.Join(", ", steps.Take(steps.Count - 1)), steps[^1])) + noRejoin
               + (c.Account ? "\n" + Loc.F("{0} in the rotation (no cooldown or ban).", Fmt.Count(pool, "account")) : "")
-              + "\n" + Loc.F("Pick the steps in Settings > New IP + next account. Shortcut anywhere, even in game: {0}.", _s.HotkeySwitch);
+              + "\n" + Loc.F("Pick the steps in Settings > Next account. Shortcut anywhere, even in game: {0}.", _s.HotkeySwitch);
         QuickBtn.ToolTip = tip;
         SideQuick.ToolTip = tip;
         ShowAccInUse();
@@ -401,9 +401,9 @@ public partial class MainWindow
     }
 
     /// <summary>The button's whole name now ("New IP + atlas + rejoin"), set by <see cref="UpdateQuickInfo"/>.</summary>
-    string _quickName = Loc.T("New IP + next account");
+    string _quickName = Loc.T("Next account");
 
-    async void Quick_Click(object sender, RoutedEventArgs e) => await QuickSwitch("New IP + next account");
+    async void Quick_Click(object sender, RoutedEventArgs e) => await QuickSwitch("Next account");
 
     /// <summary>
     /// The one switch, with the steps picked in Settings (by default: new IP, next account, back to the last server). It runs under the

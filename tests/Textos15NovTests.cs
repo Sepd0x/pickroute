@@ -51,7 +51,7 @@ static class Textos15NovTests
     // O estado de cada servidor sai de um ternário dentro de Loc.T; o extrator só via literais logo a seguir a "Loc.T(".
     static void ChavesEmTernarios(Action<string, bool, string> check)
     {
-        Todas(check, "Idiomas: estados dos servidores", "Blocked", "Unprotected", "No kill switch", "Route failed", "Protected");
+        Todas(check, "Idiomas: estados dos servidores", "Blocked", "Protection off", "No kill switch", "Route failed", "Protected");
         Todas(check, "Idiomas: passos do telemóvel", "ADB installed.", "Using the phone's hotspot…", "Using the phone over USB…",
             "Airplane Mode on: now turn it off on the iPhone…", "the iPhone is back: checking the new IP…");
     }

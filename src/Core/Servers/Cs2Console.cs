@@ -67,7 +67,7 @@ public sealed record Disconnect(KickKind Kind, string Line, string Server, strin
         };
     }
 
-    /// <summary>Only a ban or a VPN block brings New IP + next account; a kick only a rejoin.</summary>
+    /// <summary>Only a ban or a VPN block brings Next account; a kick only a rejoin.</summary>
     public bool WantsSwitch => Kind is KickKind.Ban or KickKind.Vpn;
 }
 

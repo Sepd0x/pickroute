@@ -176,8 +176,8 @@ public partial class MainWindow
     public static bool CanChangeIp(bool noPhone, bool adbReady, bool iphone, bool iphoneUp) => !noPhone && (adbReady || iphone && iphoneUp);
 
     /// <summary>
-    /// The one rule for "the phone can change its IP now": the Change IP button, Change IP and rejoin (RejoinEnabled) and the IP step
-    /// of New IP + next account on an iPhone (QuickChoice) follow it. With the account step the switch also needs ADB (SwitchChangesIp).
+    /// The one rule for "the phone can change its IP now": the Change IP button, Change IP & rejoin (RejoinEnabled) and the IP step
+    /// of Next account on an iPhone (QuickChoice) follow it. With the account step the switch also needs ADB (SwitchChangesIp).
     /// </summary>
     bool ChangeIpReady => CanChangeIp(_s.NoPhone, _phone?.Ready == true, IphoneByHand, PhoneLink.Exit(_last) != null);
 
@@ -587,12 +587,13 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// How Phone setup ends: nothing left to do with protection off gives Close and Turn on protection (the step that was
-    /// missing after Done); with protection on, or in No phone, Done as before; a step still to do, Close.
+    /// How Phone setup ends: nothing left to do with protection off gives Close setup and Turn on protection (the step that was
+    /// missing after Done); with protection on, or in No phone, Done as before; a step still to do, Close setup. Never a bare
+    /// "Close": that is the window's X, which closes the app.
     /// </summary>
     public static (string Close, bool ClosePrimary, bool TurnOn) SetupEnd(bool ready, bool protOn, bool noPhone) =>
-        !ready ? ("Close", false, false)
-        : !protOn && !noPhone ? ("Close", false, true)
+        !ready ? ("Close setup", false, false)
+        : !protOn && !noPhone ? ("Close setup", false, true)
         : ("Done", true, false);
 
     /// <summary>Phone setup's Turn on protection: closes the panel and turns it on as the Connection button does (with the CS2 question).</summary>

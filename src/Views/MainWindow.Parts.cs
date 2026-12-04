@@ -110,7 +110,7 @@ public partial class MainWindow
     public static bool PhoneBarsShown(Parts parts) => parts.Phone;
 
     /// <summary>
-    /// New IP + next account with the parts as they are: with the phone off it is only the account switch (no IP, no rejoin), and only
+    /// Next account with the parts as they are: with the phone off it is only the account switch (no IP, no rejoin), and only
     /// with Accounts on; with Accounts off it has no account step.
     /// </summary>
     public static SwitchSteps PartSteps(SwitchSteps steps, Parts parts) =>

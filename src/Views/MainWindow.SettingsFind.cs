@@ -36,7 +36,7 @@ public partial class MainWindow
         ["Privacy"] = "stats telemetry tracking data streamer obs hide usernames",
         ["Mobile data"] = "data usage limit gb mb plan cap",
         ["Change IP"] = "airplane mode new ip range ban rotate",
-        ["Remove the app"] = "uninstall delete remove",
+        ["Remove Pickroute"] = "uninstall delete remove",
         ["Maintenance"] = "logs folder firewall reset",
         ["Steam"] = "web api key launch options",
         ["Protection"] = "kill switch block home ip leak vpn",
@@ -142,7 +142,7 @@ public partial class MainWindow
             for (var p = LogicalTreeHelper.GetParent(d); p != null; p = LogicalTreeHelper.GetParent(p)) yield return p;
         }
         static string Words(DependencyObject d) => string.Join(" ", Below(d).OfType<TextBlock>().Select(t => t.Text));
-        // a switch or button: its own first line (not a step's number, "1" to "4" in New IP + next account); a list or box: the
+        // a switch or button: its own first line (not a step's number, "1" to "4" in Next account); a list or box: the
         // first text beside it in its row
         static string Title(Control c)
         {
@@ -228,14 +228,14 @@ public partial class MainWindow
 
     /// <summary>
     /// So that someone can find an option from the page they want to change: the Settings groups that
-    /// change what each page does, by the page's Tag (the page title's Settings for this page link). In the order they show.
+    /// change what each page does, by the page's Tag (the page title's Page settings link). In the order they show.
     /// </summary>
     public static readonly Dictionary<string, string[]> PageSettingsGroups = new()
     {
         ["net"] = ["Protection", "Mobile data", "Change IP", "Hotkeys and sounds"],
         ["servers"] = ["Protection", "Player flags", "Open with CS2", "Steam"],
         ["regions"] = ["Protection"],
-        ["accounts"] = ["New IP + next account", "Hotkeys and sounds", "Steam", "Privacy"],
+        ["accounts"] = ["Next account", "Hotkeys and sounds", "Steam", "Privacy"],
         ["configs"] = ["Steam", "Open with CS2"],
         ["profiles"] = ["Steam", "Privacy"],
     };

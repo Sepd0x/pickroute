@@ -190,7 +190,7 @@ there.
 - The top bar, 40 px: "Pickroute / Page" in 13 px (`Muted`, the "/" in `Faint`, the page in `Text`), the activity pill
   while something runs, then on the right the state chip (24 px, rounded, a 10 % wash of the state's colour, its
   `StatusMark`, the state SemiBold and the IP in mono; a click goes to Connection), the quick switch (`TopPill`, 26 px:
-  New IP + next account and the next account's name after a person mark, both in `Accent`) and the window buttons (`Chrome`).
+  Next account and the next account's name after a person mark, both in `Accent`) and the window buttons (`Chrome`).
   A dialog covers the page, not this bar (`Dialog`, Phone setup's `SetupPane` and the doors' `StartPane`, all 40 px from
   the top, so the bar keeps its colours and the window buttons stay clickable). A dialog box (`DialogGroup`: a question, Phone
   setup, the two doors, the tour) is square, `Surface` with the `Edge` rim and a `LineStrong` line inside it, its title inside
@@ -198,7 +198,7 @@ there.
   overlay has `Look.Round`, so its buttons are the pages' pills and its one `Primary` is filled (a title chip
   on the border and a square OK read as a Windows group box).
 - The status bar, 28 px, `Side` with a 1 px `Line` above it, 24 px in: the phone as Connection > Phone shows it (its mark,
-  the state SemiBold, the detail in `Muted`) and the mobile data, and on the right New IP + next account with its hotkey in
+  the state SemiBold, the detail in `Muted`) and the mobile data, and on the right Next account with its hotkey in
   a key box (Settings > Hotkeys and sounds). It only repeats what the app already shows. Its left part is a `DockPanel`: in a narrow window the phone's detail and the mobile data end in "..." (a `StackPanel` cut them in the middle of a word).
 - Big windows (maximised on a 2560x1440 screen, it was very small): everything inside the window grows in
   steps with the window, the sidebar, the bars and the text together, so the proportions stay the ones drawn at 1240x800.
@@ -225,7 +225,7 @@ there.
   28 in Settings); the rows in it divided by `Line`, a table's rows by `LineSoft`. A list has no box round it: its head
   (26 px, 12 px `Faint`, a line under it) and its rows (a row under the mouse or picked in `Lift`, rounded 8).
 - One filled button per page and state (`Primary`, `PrimaryFill`: the accent with dark text). On Connection: Turn on
-  protection while it is off, Change IP, or Change IP and rejoin when there is a last server, and Phone setup while no
+  protection while it is off, Change IP, or Change IP & rejoin when there is a last server, and Phone setup while no
   phone is ready (see First run). Regions: Block slower. Servers: Join, on the row under the mouse or picked. Accounts:
   Log in, on the card under the mouse. Configs: Copy config…, and Copy to N accounts in its panel. Profiles: Apply to N
   accounts. Log: Save bug report. Settings has none. The rest are pills (`Pill`; `Btn` and `Primary` turn into pills on a
@@ -284,7 +284,7 @@ there.
 4. **Options** (Settings): the groups' names in a list on the left (`SetNav`, 196 px; the group in view lit in `Lift`, a
    click goes to it; over it, Find a setting, 28 px, whose results take the list's place while it has text: the name over
    its group, a click scrolls to it and blinks it twice; Ctrl+F on the page; a notification that names a group or an option
-   gets Open Settings; each of the six pages has Settings for this page beside its title, `PageSettingsLink`: a 12 px gear
+   gets Open Settings; each of the six pages has Page settings beside its title, `PageSettingsLink`: a 12 px gear
    and the words in `LinkBtn`, 10 px after the title, which opens Settings with that page's groups listed in the list's
    place, "Settings for Accounts" and All groups on top, then each group's name once in 11 px SemiBold capitals with its
    options under it, `PageSettingsGroups` in `MainWindow.SettingsFind.cs`), the groups one under the other on the right, at most 900 px wide; on a wide
@@ -292,7 +292,7 @@ there.
    scrolls when the window is short. The list picks the group under a line 40 px from the top, and in the last screen of
    scroll that line slides to the bottom, so the end picks the last group: how you play first (protection,
    mobile data, the IP, the commands and their keys), then what is around the game (programs, flags, Steam), then the
-   app; Remove the app last, in red. A new group goes next to the group it changes. Each option is a row with the line
+   app; Remove Pickroute last, in red. A new group goes next to the group it changes. Each option is a row with the line
    above it: the name 13 px, the grey line in 12 px `Faint` under it, the switch or the field on the right.
 
 ### Page by page
@@ -324,14 +324,14 @@ there.
   city (a 1.2 px `Faint` ring for no answer); the source line says "tested 2 min ago (ICMP, not the game's ping)". The notification area
   menu has CS2's regions too (the title line, the quick picks, the saved presets, Allow all), the same words as the page.
 - **Accounts:** the title's line counts and says the account in use; On login (Open CS2, Start Steam minimized, Offline
-  mode) and Add on its right (its arrow holds New IP + next account and Choose what New IP + next account does); the bar
+  mode) and Add on its right (its arrow holds Next account and Steps of Next account…); the bar
   with the search, the filters, the cards or rows switch, Most recent, Refresh and Show hidden (its place kept, as wide as
   the longer of Show hidden and Hide hidden, so nothing on the bar moves when an account is hidden); cards 236 px wide
   (`Surface`, rounded 10, the account in use with an accent outline).
 - **Configs:** the Sync line ("Sync: from main account nightfall · last run …") opens its menu (the four modes, When,
   What it copies, Sync now, Undo last sync); the bar with the search (from 8 accounts), the count, Compare and Copy
-  config…; the table Account (up to 600, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Gets sync (54 px rows, the crosshair in a 36 px box, … for more;
-  a custom crosshair colour said as a word, the box draws it; with Sync off every Gets sync switch draws off at 40 % and keeps
+  config…; the table Account (up to 600, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Auto-sync (54 px rows, the crosshair in a 36 px box, … for more;
+  a custom crosshair colour said as a word, the box draws it; with Sync off every Auto-sync switch draws off at 40 % and keeps
   its value); Backups and snapshots folded under it (Backups, then Snapshots folded inside).
 - **Profiles:** 1 The look (the template and its fields, the picture, Privacy; Copy the look of an account…), 2 Accounts
   (Pick All, Signed in, None and the count on the step's line; two columns of accounts with Sign in), 3 Review and apply
@@ -349,14 +349,20 @@ there.
   Refresh every 30 s on Servers, Sync on Configs).
 - An option that changes the app, or more than one page, lives in Settings. When it fits two groups, it goes in the
   group of the thing it changes.
-- One option, one place. A command can show in more than one place (New IP + next account in the top bar and under
-  Accounts' Add); an option can't. Another page can point to it (Choose what New IP + next account does, under Accounts'
-  Add, opens Settings > New IP + next account; the grey line under the modes on Connection names Settings > Mobile data).
+- One option, one place. A command can show in more than one place (Next account in the top bar and under
+  Accounts' Add); an option can't. Another page can point to it (Steps of Next account…, under Accounts'
+  Add, opens Settings > Next account; the grey line under the modes on Connection names Settings > Mobile data).
 - A button that only makes sense sometimes shows only then (Show hidden, while some accounts are hidden), in a place kept
   for it when it sits before other buttons, so showing it never moves what was under the mouse.
 - A button that shows something switches back with the opposite name (Show hidden, then Hide hidden), never a one-way
   button that disappears.
-- A command's name says every step a click runs (New IP + atlas + rejoin), so it never does more than it says.
+- A command has one name, the same everywhere it shows (the top bar, the status bar, Connection, Accounts, Settings, the
+  notification area menu, the dialogs and the Log): Change IP, Change IP & rejoin, Next account. The name never changes
+  with the steps. What a click runs is said next to the name: the line under it in the Quick actions menu ("new IP ›
+  log in to atlas › rejoin last server"), its tooltip, and the activity pill while it runs ("Next account · new IP… 1
+  of 3"). A step left out is struck through on that line, with why in `Warn` ("new IP off: iPhone"), so a click never
+  does more or less than the screen says.
+- The account a command logs in to may follow its name in `Accent` (Next account atlas): that is the target, not a step.
 - A state that exposes the home IP on purpose (Settings > Use the app with protection off, with protection off) is red
   in the top bar's chip and in Connection's state for as long as it lasts: "Home IP: servers see it".
 - A section has something to do in it. Text that only explains goes under the option it explains (the grey line) or in
@@ -394,7 +400,7 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Configs | `PageConfigs` | list | `24,16,24,18` | `CfgAccountsList` | Backups and snapshots, Snapshots | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |
 | Log | `PageLog` | list | `24,16,24,18` | `LogList` | | |
-| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, New IP + next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, Privacy, Pages, App, Maintenance, Remove the app | |
+| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, Privacy, Pages, App, Maintenance, Remove Pickroute | |
 
 ### Settings, option by option
 
@@ -406,7 +412,7 @@ programs) and the buttons are not named here.
 | Protection | `LockCs2Box`, `SteamEgressBox`, `UseOffBox`, `ProtectOnStartBox`, `CleanupBox` |
 | Mobile data | `KeepOffBox`, `AutoModeBox`, `DataWarnBox` |
 | Change IP | `MethodCombo`, `OffSecondsBox`, `AttemptsBox`, `New16Box`, `GoodLinkBox` |
-| New IP + next account | `SwIpBox`, `SwAccountBox`, `SwRejoinBox`, `SwOpenWithBox` |
+| Next account | `SwIpBox`, `SwAccountBox`, `SwRejoinBox`, `SwOpenWithBox` |
 | Hotkeys and sounds | `HotkeySwitchBox`, `HotkeyRejoinBox`, `SoundsBox` |
 | Open with CS2 | |
 | Player flags | `AutoJoinBox` |
@@ -415,7 +421,7 @@ programs) and the buttons are not named here.
 | Pages | `PartPhoneBox`, `PartAccountsBox`, `PartConfigsBox`, `PartProfilesBox` |
 | App | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox`, `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox` |
 | Maintenance | `CheckNowBtn` |
-| Remove the app | |
+| Remove Pickroute | |
 
 To move or add an option: change it here and in `MainWindow.xaml` in the same step, and the texts that point to it
 (the test lists them).
@@ -447,8 +453,8 @@ To move or add an option: change it here and in `MainWindow.xaml` in the same st
   goes to Regions. With the phone off the top bar has no state chip and the status line under the page goes (all of it is
   the phone's); the quick switch stays only as the account switch ("Log in to atlas"), and only with Accounts on.
 - **The page the window opens on:** Connection, but Regions while no phone was ever checked on this PC (unless the phone door
-  was picked). Until then Connection's first button is "Set up the phone" in grey, and Phone setup (on the title's line of
-  Connection > Phone) is the page's filled button; the notification area menu says "Set up the phone" on that line too.
+  was picked). Until then Connection's first button is "Phone setup" in grey, and Phone setup (on the title's line of
+  Connection > Phone) is the page's filled button; the notification area menu says "Phone setup" on that line too.
   The same with the phone lost and protection on: Change IP greyed out, Phone setup filled.
 - **The page never changes by itself**: the page the window opens on is picked before the window is on screen
   (`PickStartPage`, in the constructor), and after that only a click changes it. Later on the doors closes them and leaves

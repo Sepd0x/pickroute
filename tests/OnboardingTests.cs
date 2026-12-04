@@ -146,8 +146,10 @@ static class OnboardingTests
         check("Onboarding textos: sem travessões", !texts.Contains('—') && !texts.Contains('–'), "");
         // Os textos novos vêm de Texts (a tradução a seguir só procura lá): nenhum literal novo no XAML da visita, da nota e do botão
         var xaml = Src("MainWindow.xaml");
-        foreach (var t in new[] { Texts.TourSkip, Texts.TourAgain, Texts.RegionsPitch, Texts.RegionsPitchSetup })
+        foreach (var t in new[] { Texts.TourSkip, Texts.TourAgain, Texts.RegionsPitch })
             check($"Onboarding textos: \"{t[..Math.Min(20, t.Length)]}\" não está escrito no XAML", !xaml.Contains($"\"{t}\""), "");
+        // o botão da nota chama-se Phone setup, como o botão do Phone setup da Connection: lê o nome de Texts
+        check("Onboarding textos: o botão da nota lê o nome de Texts", xaml.Contains("Click=\"RegionsPitchSetup_Click\" Content=\"{x:Static local:Texts.RegionsPitchSetup}\""), "");
         check("Onboarding textos: o XAML lê-os de Texts", Regex.Matches(xaml, @"\{x:Static local:Texts\.").Count >= 8, "");
     }
 

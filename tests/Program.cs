@@ -803,6 +803,8 @@ RegioesAtalhosTests.Run(Check);
 SettingsAtualizacoesTests.Run(Check);
 // A app, os testes e os workflows no .NET 10 LTS, com o exe publicado como era (Dotnet10Tests.cs)
 Dotnet10Tests.Run(Check);
+// Um comando, um nome: Change IP, Change IP & rejoin, Next account, e os textos repetidos (NomesFixosTests.cs)
+NomesFixosTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

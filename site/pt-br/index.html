@@ -161,7 +161,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
       ],
       "featureList": [
         "Rota só do jogo do CS2, da Steam e dos seus servidores pelos dados móveis do celular",
-        "Change IP por ADB, e Change IP and rejoin depois de um kick ou ban de IP, com a próxima conta que o servidor não baniu",
+        "Change IP por ADB, e Change IP & rejoin depois de um kick ou ban de IP, com a próxima conta que o servidor não baniu",
         "Kill switch do Windows Firewall: sem volta ao IP de casa quando o celular desconecta",
         "Verificações ao vivo e teste de vazamento",
         "Lista de servidores com nome, mapa, jogadores e ping pelo celular",
@@ -1370,7 +1370,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         <ol class="log" id="ban-log">
           <li><time>21:14:02</time><span class="w">Expulso do EU Retakes #1: banido</span></li>
           <li><time>21:14:02</time><span><b>main</b> marcada como banida neste servidor</span></li>
-          <li><time>21:14:03</time><span><kbd>Ctrl+Shift+F10</kbd> Change IP and rejoin</span></li>
+          <li><time>21:14:03</time><span><kbd>Ctrl+Shift+F10</kbd> Change IP &amp; rejoin</span></li>
           <li><time>21:14:04</time><span>Android: dados móveis desligados e ligados</span></li>
           <li><time>21:14:12</time><span>IP novo <b>192.0.2.140</b>, faixa nova (era 198.51)</span></li>
           <li><time>21:14:20</time><span>Depois do ban: a Steam entra como <b>alt_2</b></span></li>
@@ -1418,7 +1418,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
           <figcaption>O app real, com IPs e nomes de exemplo. <span class="tap">Toque na imagem para abrir em tamanho real.</span></figcaption>
         </figure>
         <ol class="pages" id="pages">
-          <li class="on" data-pg="connection"><h3><span aria-hidden="true">01</span> Connection</h3><p class="big"><span class="bn">192.0.2.140</span><small>IP que os servidores veem depois do Change IP, exemplo</small></p><p>Status da proteção, o IP que os servidores veem ao lado do seu IP de casa, o celular, verificações ao vivo e um teste de vazamento. O Change IP fica aqui.</p><ol class="mk-key"><li><span>IP que os servidores veem, o da operadora</span></li><li><span>Seu IP de casa, mascarado</span></li><li><span><b>Change IP and rejoin</b>, também <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> no jogo</span></li></ol><a href="change-ip-with-phone/">Trocar o IP com o celular</a></li>
+          <li class="on" data-pg="connection"><h3><span aria-hidden="true">01</span> Connection</h3><p class="big"><span class="bn">192.0.2.140</span><small>IP que os servidores veem depois do Change IP, exemplo</small></p><p>Status da proteção, o IP que os servidores veem ao lado do seu IP de casa, o celular, verificações ao vivo e um teste de vazamento. O Change IP fica aqui.</p><ol class="mk-key"><li><span>IP que os servidores veem, o da operadora</span></li><li><span>Seu IP de casa, mascarado</span></li><li><span><b>Change IP &amp; rejoin</b>, também <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> no jogo</span></li></ol><a href="change-ip-with-phone/">Trocar o IP com o celular</a></li>
           <li data-pg="servers"><h3><span aria-hidden="true">02</span> Servers</h3><p class="big"><span class="bn">14/16</span><small>jogadores no EU Retakes #1, exemplo</small></p><p>Cole links <code>IP:port</code> ou <code>steam://connect</code>. Nome, mapa, jogadores e ping pelo celular, e ele pode esperar uma vaga em servidor cheio.</p><ol class="mk-key"><li><span>Jogadores, ao vivo pelo celular</span></li><li><span>Join</span></li><li><span>Cole links <code>IP:port</code> ou <code>steam://</code></span></li></ol><a href="cs2-ip-ban/">Banido em um? Ban de IP no CS2</a></li>
           <li data-pg="accounts"><h3><span aria-hidden="true">03</span> Accounts</h3><p class="big"><span class="bn">8/8</span><small>contas salvas neste PC, exemplo</small></p><p>Troque entre as contas Steam salvas no seu PC sem senhas. VAC, game e trade bans, cooldowns e marcas de ban por servidor.</p><ol class="mk-key"><li><span>A conta em uso</span></li><li><span>A marca de ban de um servidor</span></li><li><span>Entrar, sem senha</span></li></ol><a href="steam-account-switcher/">Trocador de contas Steam</a></li>
           <li data-pg="regions"><h3><span aria-hidden="true">04</span> Regions</h3><p class="big"><span class="bn">8/30</span><small>regiões em que o CS2 pode jogar, exemplo</small></p><p>Escolha onde o matchmaking te coloca, com o ping de cada região. Uma regra de firewall para <code>cs2.exe</code> bloqueia as regiões que você desligar. Só quer o server picker do CS2? Funciona sem celular, sem VPN e sem login na Steam.</p><ol class="mk-key"><li><span>Regiões em que o CS2 pode jogar</span></li><li><span>Bloqueie as mais lentas que um ping</span></li><li><span>Desligue uma região</span></li></ol><a href="cs2-region-picker/">Seletor de região do CS2</a></li>
@@ -1525,7 +1525,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
       <h3 class="duo-h rv" id="phones-h">Android ou iPhone. <span class="m">Só o Change IP muda.</span></h3>
       <p class="sub rv">A proteção é a mesma nos dois.</p>
       <div class="duo" role="group" aria-labelledby="phones-h">
-        <div class="rv"><img class="ph-still" src="../img/world-android.webp" alt="Um celular Android no suporte: dados móveis ligados, USB tethering ligado" width="1250" height="1250" loading="lazy" decoding="async"><p class="mini" aria-hidden="true"><span class="sw"><i></i>Dados móveis</span> desligados e ligados, pelo PC</p><h4>Android <span>USB ou hotspot</span></h4><p>Change IP com um clique pelo PC, e Change IP and rejoin de dentro do jogo. Precisa de USB debugging ligado no celular.</p></div>
+        <div class="rv"><img class="ph-still" src="../img/world-android.webp" alt="Um celular Android no suporte: dados móveis ligados, USB tethering ligado" width="1250" height="1250" loading="lazy" decoding="async"><p class="mini" aria-hidden="true"><span class="sw"><i></i>Dados móveis</span> desligados e ligados, pelo PC</p><h4>Android <span>USB ou hotspot</span></h4><p>Change IP com um clique pelo PC, e Change IP &amp; rejoin de dentro do jogo. Precisa de USB debugging ligado no celular.</p></div>
         <div class="rv" style="--i:1"><img class="ph-still" src="../img/world-iphone.webp" alt="Um iPhone no suporte: Airplane Mode desligado, Personal Hotspot ligado" width="1250" height="1250" loading="lazy" decoding="async"><p class="mini" aria-hidden="true"><span class="sw off"><i></i>Airplane Mode</span> ligado e desligado, no celular</p><h4>iPhone <span>USB ou hotspot</span></h4><p>A proteção, o kill switch e as outras páginas funcionam, e o Phone setup tem os passos próprios do iPhone. Para um IP novo você liga e desliga o Airplane Mode no celular (só o Android deixa o PC fazer isso), e o app avisa quando.</p></div>
       </div>
       <div class="setup-foot">

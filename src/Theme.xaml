@@ -388,7 +388,7 @@
         </Setter>
     </Style>
     <!-- So that an option can be found from the page it changes: next to each page's
-         title, a gear and "Settings for this page" (LinkBtn, 24 px, 12 px). It opens Settings with that page's options listed
+         title, a gear and "Page settings" (LinkBtn, 24 px, 12 px). It opens Settings with that page's options listed
          (MainWindow.SettingsFind.cs, PageSettingsGroups) -->
     <Style x:Key="PageSettingsLink" TargetType="Button" BasedOn="{StaticResource LinkBtn}">
         <Setter Property="Height" Value="24"/>

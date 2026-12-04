@@ -183,8 +183,8 @@ public partial class MainWindow
 
     void RegisterHotkeys()
     {
-        RegisterOne(HotkeyId, _s.HotkeySwitch, "the New IP + next account button");
-        RegisterOne(RejoinHotkeyId, _s.HotkeyRejoin, "the Change IP and rejoin button");
+        RegisterOne(HotkeyId, _s.HotkeySwitch, "the Next account button");
+        RegisterOne(RejoinHotkeyId, _s.HotkeyRejoin, "the Change IP & rejoin button");
         RegisterDevHotkeys();
     }
 

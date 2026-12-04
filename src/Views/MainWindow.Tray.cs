@@ -28,10 +28,10 @@ public partial class MainWindow
     /// The menu, top to bottom: the state (not clickable), Open, the commands, Quit. Key null = separator. <paramref name="on"/>: protection
     /// is on, so the line turns it off; off, it turns it on (greyed in No phone mode, where there is nothing to turn on). <paramref name="quick"/>:
     /// the switch's name as its button says it now ("Log in to atlas + rejoin" when the IP doesn't change). <paramref name="phoneKnown"/>
-    /// false while no phone was ever checked on this PC; the line then says what it does, "Set up the phone", as
+    /// false while no phone was ever checked on this PC; the line then says what it does, "Phone setup", as
     /// Connection's top button (TurnOnLook), with its own key (and usage count, Tray_setup).
     /// </summary>
-    public static List<(string Text, string Key, bool Enabled)> TrayLayout(string state, bool on, bool phone, string quick = "New IP + next account", bool phoneKnown = true,
+    public static List<(string Text, string Key, bool Enabled)> TrayLayout(string state, bool on, bool phone, string quick = "Next account", bool phoneKnown = true,
         TrayRegions regions = null)
     {
         var menu = new List<(string Text, string Key, bool Enabled)>
@@ -42,7 +42,7 @@ public partial class MainWindow
             on ? (Loc.T("Turn off protection"), "off", true)
                 : phone && !phoneKnown ? (Loc.T(Texts.SetUpPhone), "setup", true)
                 : (Loc.T("Turn on protection"), "on", phone),
-            (string.IsNullOrWhiteSpace(quick) ? Loc.T("New IP + next account") : Loc.T(quick), "switch", true),
+            (string.IsNullOrWhiteSpace(quick) ? Loc.T("Next account") : Loc.T(quick), "switch", true),
             (Loc.T("Change IP"), "changeip", phone),
         };
         if (regions != null)
@@ -55,7 +55,7 @@ public partial class MainWindow
             // The key carries the continent the line shows, as the page's button keeps it in its Tag
             if (regions.Continent != null) menu.Add((Loc.F("{0} only", Loc.T(regions.Continent)), ContinentKey + regions.Continent, regions.ListReady));
             foreach (var p in regions.Presets ?? []) if (p != null) menu.Add((p.Name, PresetKey + p.Id.ToString("N"), regions.ListReady));
-            menu.Add((Loc.T("Allow all (block off)"), "allowall", regions.AllowAll));
+            menu.Add((Loc.T("Allow all"), "allowall", regions.AllowAll));
         }
         menu.Add((Loc.T("Regions"), "regions", true));
         menu.Add((null, null, false));
@@ -67,7 +67,7 @@ public partial class MainWindow
     /// What the menu shows of CS2's regions. <paramref name="Line"/>: the page's title line ("CS2 can play in 8 of 30
     /// regions"); <paramref name="ListReady"/>: Valve's list is here, so the quick picks and presets work; <paramref name="Continent"/>:
     /// the "Europe only" pick, null while the app doesn't know where you play from (the page hides it too); <paramref name="Presets"/>:
-    /// CS2's saved presets; <paramref name="AllowAll"/>: as the page's Allow all (block off).
+    /// CS2's saved presets; <paramref name="AllowAll"/>: as the page's Allow all.
     /// </summary>
     public sealed record TrayRegions(string Line, bool ListReady, string Continent, IReadOnlyList<RegionPreset> Presets, bool AllowAll);
 
@@ -109,7 +109,7 @@ public partial class MainWindow
         total > 0 ? RegionsTitle(total - off, total, failed, noGame, oldRule) : loading ? Loc.T("Loading regions…") : Loc.T("Couldn't load the regions");
 
     /// <summary>Built each time the menu opens, from the state of that moment. The state lines have no command, so they are greyed.</summary>
-    public static List<Tray.Item> TrayItems(string state, bool on, bool phone, Action<string> command, string quick = "New IP + next account", bool phoneKnown = true,
+    public static List<Tray.Item> TrayItems(string state, bool on, bool phone, Action<string> command, string quick = "Next account", bool phoneKnown = true,
         TrayRegions regions = null) =>
         TrayLayout(state, on, phone, quick, phoneKnown, regions).Select(l => l.Text == null ? new Tray.Item(null)
             : new Tray.Item(l.Text, l.Key is "state" or "regionsstate" ? null : () => command(l.Key), l.Enabled, l.Key == "open")).ToList();

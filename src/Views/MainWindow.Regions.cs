@@ -423,7 +423,7 @@ public partial class MainWindow
 
     void RegionsAllowAll_Click(object sender, RoutedEventArgs e) => _ = AllowAll(_regionGame);
 
-    /// <summary>Allow all (block off) for <paramref name="state"/>, with or without Valve's list.</summary>
+    /// <summary>Allow all for <paramref name="state"/>, with or without Valve's list.</summary>
     async Task<bool> AllowAll(RegionGameState state)
     {
         if (state == null) return false;

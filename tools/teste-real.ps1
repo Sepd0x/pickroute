@@ -538,12 +538,12 @@ function Test-Tray {
   Note '3 App' 'Bandeja: a janela vai para a area de notificacao' (Ok ([bool]$hidden)) $(if ($wasOn) { 'Close to the notification area ja estava ligado' } else { 'Close to the notification area ligado para o teste' })
   if (-not $hidden) { if (-not $wasOn) { [void](Press (ById $script:Win 'CloseToTrayBox')) }; return }
   $before = Tray-Read
-  Note '3 App' 'Bandeja: o menu tem as linhas das regioes' (Ok (($before -contains 'Closest 3') -and ($before -contains 'Allow all (block off)') -and ($before -contains 'Teste guiao'))) ($before -join ' | ')
+  Note '3 App' 'Bandeja: o menu tem as linhas das regioes' (Ok (($before -contains 'Closest 3') -and ($before -contains 'Allow all') -and ($before -contains 'Teste guiao'))) ($before -join ' | ')
   $picks = @(
     @{ N = 'Closest 3'; Pick = 'Closest 3'; Want = '\b3 of \d+'; Rule = $true },
     @{ N = 'continente'; Pick = { param($x) $x -match ' only$' }; Want = '\d+ of \d+'; Rule = $true },
     @{ N = 'preset Teste guiao'; Pick = 'Teste guiao'; Want = '\b3 of \d+'; Rule = $true },
-    @{ N = 'Allow all'; Pick = 'Allow all (block off)'; Want = '^All \d+ regions'; Rule = $false })
+    @{ N = 'Allow all'; Pick = 'Allow all'; Want = '^All \d+ regions'; Rule = $false })
   foreach ($p in $picks) {
     $t = Get-Date
     $picked = Tray-Pick $p.Pick
@@ -710,11 +710,11 @@ function Phase-Jogo {
   [void](Ask 'Na app de teste (Pickroute teste), em Servers, carrega Join no servidor em rotacao onde essa conta esta banida. Espera ate o CS2 mostrar o ban (ou ser expulso) e depois volta aqui.')
   $ban = Wait-Log 'You were banned from|marked as banned on|banned the IP you have now' $t1 30
   Note '4 Jogo' 'A app ve o ban no servidor' (Ok ([bool]$ban)) $(if ($ban) { Cut $ban } elseif ($condebug) { 'o CS2 nao escreve o console.log: ' + (Cut $condebug 120) } else { 'nenhuma linha de ban no Log' }) ((Shot-Screen 'jogo-ban') + ';' + (Shot $script:Win 'jogo-ban-app'))
-  # Change IP and rejoin: a new IP, and with the account banned on that server the next account (MainWindow.Kick.cs)
+  # Change IP & rejoin: a new IP, and with the account banned on that server the next account (MainWindow.Kick.cs)
   Page 'NavNet'
   $t2 = Get-Date
   $rej = ById $script:Win 'RejoinBtn'
-  if (-not (Shown $rej)) { Note '4 Jogo' 'Change IP and rejoin' 'FALHA' 'o botao nao esta a vista na Connection' (Shot $script:Win 'jogo-sem-rejoin'); return }
+  if (-not (Shown $rej)) { Note '4 Jogo' 'Change IP & rejoin' 'FALHA' 'o botao nao esta a vista na Connection' (Shot $script:Win 'jogo-sem-rejoin'); return }
   [void](Click $rej)
   $switch = Wait-Log 'is banned on .*, so the rejoin also switches account|log in to ' $t2 60
   $ip1 = Wait-For { $x = Text (ById $script:Win 'EgressIp'); if ($x -match '^\d+\.\d+\.\d+\.\d+$' -and $x -ne $ip0) { $x } } 180
@@ -861,7 +861,7 @@ $AMao = @(
   '19: um crash a serio (crash.txt e o aviso no arranque seguinte).',
   '20 e 21: site e README depois do push.',
   'Bandeja: o icone ao pe do relogio com o rato (o guiao abre o menu com a mensagem do icone, nao com um clique de verdade).',
-  'Teclas de atalho (New IP + next account, Change IP and rejoin) dentro do jogo.',
+  'Teclas de atalho (Next account, Change IP & rejoin) dentro do jogo.',
   'What the app contacts: ler a lista na captura (o texto nao chega a UI Automation).',
   'Sem o -Jogo: o ban, a troca de conta e o rejoin (so no PC do CS2).')
 
