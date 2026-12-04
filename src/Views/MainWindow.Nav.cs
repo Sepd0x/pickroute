@@ -155,6 +155,7 @@ public partial class MainWindow
             if (folded) _s.NavFolded.Add(key);
             SaveSettings();
             BuildNav();
+            RefocusNav("NavGroup_" + key);
         };
         return h;
     }
@@ -179,6 +180,7 @@ public partial class MainWindow
             _s.NavTilesOpen = TilesToggled(_s.NavTilesOpen, g, t.IsChecked == true);
             SaveSettings();
             BuildNav();
+            RefocusNav("NavGroup_" + g);
         };
         return t;
     }
@@ -238,7 +240,18 @@ public partial class MainWindow
         SaveSettings();
         Log.Info(list.Contains(id) ? $"Sidebar: {id} pinned." : $"Sidebar: {id} unpinned.");
         BuildNav();
+        if (NavOf(id) is { } b) RefocusNav(AutomationProperties.GetAutomationId(b));
     }
+
+    /// <summary>
+    /// BuildNav made every button new, so the one that had the focus is gone and Tab started again at the top: the focus goes to
+    /// the new one with the same AutomationId (a group's title or tile, a page's row), once it is laid out.
+    /// </summary>
+    void RefocusNav(string automationId) => Dispatcher.BeginInvoke(() =>
+    {
+        var all = SideNavTop.Children.OfType<FrameworkElement>().SelectMany(c => c is Grid row ? row.Children.OfType<FrameworkElement>() : [c]);
+        if (all.FirstOrDefault(x => AutomationProperties.GetAutomationId(x) == automationId && x.IsVisible) is { } e) e.Focus();
+    }, System.Windows.Threading.DispatcherPriority.Loaded);
 
     /// <summary>Pinned with <paramref name="id"/> taken out, or added at the end; null pinned = the default three.</summary>
     public static List<string> PinToggled(IEnumerable<string> pinned, string id)

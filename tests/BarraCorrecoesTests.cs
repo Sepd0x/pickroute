@@ -61,6 +61,11 @@ static class BarraCorrecoesTests
             opened.Contains("QuickMenu.Child.PreviewKeyDown += QuickMenu_Key;") && opened.Contains("QuickMenu.Closed += QuickMenu_Closed;")
             && Regex.Match(qa, @"void QuickMenu_Key[\s\S]*?\n    }").Value is var k && k.Contains("Key.Escape") && k.Contains("QuickMenuBtn.IsChecked = false;") && k.Contains("QuickMenuBtn.Focus();")
             && Regex.Match(qa, @"void QuickMenu_Closed[\s\S]*?\n    }").Value.Contains("IsKeyboardFocusWithin"), "");
+        // B2: abrir ou fechar um grupo, ou fixar uma página, refaz a barra; o foco passa para o botão novo e não se perde
+        check("Barra B2: o foco volta ao botão novo com o mesmo AutomationId (título, ficha, linha da estrela)",
+            Regex.Matches(nav, @"BuildNav\(\);\s*RefocusNav\(""NavGroup_"" \+ (key|g)\);").Count == 2
+            && nav.Contains("if (NavOf(id) is { } b) RefocusNav(AutomationProperties.GetAutomationId(b));")
+            && Regex.Match(nav, @"void RefocusNav[\s\S]*?\n    }, ").Value.Contains("AutomationProperties.GetAutomationId(x) == automationId && x.IsVisible) is { } e) e.Focus();"), "");
         check("Barra C7: abrir a procura (Ctrl+K) fecha o menu das Quick actions",
             Regex.Match(Src("Views", "MainWindow.Search.cs"), @"void OpenSearch\(\)[\s\S]*?\n    }").Value.Contains("QuickMenuBtn.IsChecked = false;"), "");
     }
