@@ -135,6 +135,12 @@ public static class DiscordText
         return m < 60 ? Loc.F("{0} min", m) : Loc.F("{0} h {1:00} min", m / 60, m % 60);
     }
 
+    /// <summary>
+    /// The map to keep after the console says CS2 joined a server (<see cref="Cs2Console.Joined"/>): a join with no map yet
+    /// forgets the old server's map, so Discord never shows the previous one; a map line keeps the new one.
+    /// </summary>
+    public static string MapAfterJoin(string map) => string.IsNullOrWhiteSpace(map) ? null : map.Trim();
+
     /// <summary>"de_dust2" is "Dust2", "workshop/123/de_ancient_night" is "Ancient Night". Anything else than a map's name: null.</summary>
     public static string MapName(string map)
     {

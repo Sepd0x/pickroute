@@ -224,7 +224,8 @@ static class ConsolaBansTests
         check("Joined: um handler que rebenta não impede os outros nem quem lê a consola", seen.SequenceEqual(new[] { "192.0.2.1:27015|de_nuke" }), string.Join(",", seen));
         var kick = Src("Views/MainWindow.Kick.cs");
         check("Joined: a janela alimenta-o com cada linha e esquece-o quando o CS2 fecha",
-            kick.Contains("if (_joinWatch.Feed(line) is var (joined, map)) Cs2Console.RaiseJoined(joined, map);") && kick.Contains("_joinWatch.Reset();"));
+            kick.Contains("if (_joinWatch.Feed(line) is var (joined, map))") && kick.Contains("Cs2Console.RaiseJoined(joined, map);")
+            && kick.Contains("_cs2Map = DiscordText.MapAfterJoin(map);") && kick.Contains("_joinWatch.Reset();"));
     }
 
     // Mensagens dos plugins de admin que faltavam (CS2-SimpleAdmin, CS2-AdminPlus, cs2-ctban): ditas ao jogador antes do código

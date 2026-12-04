@@ -19,6 +19,7 @@ static class DiscordPersonalizadoTests
     public static void Run(Action<string, bool, string> check)
     {
         Marcadores(check);
+        MapaDaConsola(check);
         Limpeza(check);
         Limites(check);
         Botoes(check);
@@ -56,6 +57,15 @@ static class DiscordPersonalizadoTests
             && DiscordText.MapName("192.0.2.1") == null && DiscordText.MapName("de dust") == null && DiscordText.MapName("") == null && DiscordText.MapName(new string('a', 41)) == null, "");
         check("Discord à medida: o mapa de origem é o de outro sítio que não o mapa ({map} com um IP fica vazio)",
             F("{map}", Comunidade with { Map = "203.0.113.9" }, share) == null, "");
+    }
+
+    // O mapa que o Discord mostra vem do Cs2Console.Joined: entrar noutro servidor esquece o mapa do anterior
+    static void MapaDaConsola(Action<string, bool, string> check)
+    {
+        check("Discord: entrar num servidor sem mapa ainda esquece o mapa antigo", DiscordText.MapAfterJoin(null) == null && DiscordText.MapAfterJoin("  ") == null, "");
+        check("Discord: a linha do mapa guarda o mapa novo", DiscordText.MapAfterJoin(" de_mirage ") == "de_mirage", DiscordText.MapAfterJoin(" de_mirage "));
+        var st = Comunidade with { Map = DiscordText.MapAfterJoin("de_mirage") };
+        check("Discord: o mapa da consola chega ao {map}", DiscordText.MapName(st.Map) == "Mirage", DiscordText.MapName(st.Map));
     }
 
     static void Limpeza(Action<string, bool, string> check)

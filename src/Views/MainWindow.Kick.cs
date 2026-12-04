@@ -54,7 +54,11 @@ public partial class MainWindow
         foreach (var line in _cs2Console.ReadNew(path))
         {
             if (_netReport.Feed(line) is NetReport report) LogNetReport(report);
-            if (_joinWatch.Feed(line) is var (joined, map)) Cs2Console.RaiseJoined(joined, map);
+            if (_joinWatch.Feed(line) is var (joined, map))
+            {
+                _cs2Map = DiscordText.MapAfterJoin(map);
+                Cs2Console.RaiseJoined(joined, map);
+            }
             if (Cs2Console.IsNoSteamLogon(line)) { OnNoSteamLogon(line); continue; }
             var valveBefore = _kicks.OnValve;
             _kicks.Feed(line, DateTime.Now);
