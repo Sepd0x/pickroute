@@ -71,6 +71,10 @@ public static class AppIds
         public const string Owned = "owned.json";
         /// <summary>Says whether the last start ended normally (<see cref="Crash"/>).</summary>
         public const string RunningFlag = "running.flag";
+        /// <summary>1.1.2: a crash report waiting for the next start's Send or Don't send (<see cref="CrashReport"/>).</summary>
+        public const string CrashPending = "crash-report.json";
+        /// <summary>1.1.2: the window is stuck right now; gone when it answers again (<see cref="HangWatch"/>).</summary>
+        public const string HangPending = "hang.json";
         /// <summary>A save is written here first, then swapped in.</summary>
         public const string TmpSuffix = ".tmp";
         /// <summary>A file that didn't read as JSON is kept as name.broken-date.</summary>
@@ -100,6 +104,17 @@ public static class AppIds
         public const string InstallFrom = "--install-from";
         /// <summary>Program.Main's own second start from the admin-only unpack folder; never shown to App or MainWindow.</summary>
         public const string NetMoved = "--net-moved";
+
+        /// <summary>
+        /// M3 (1.1.2): the demo only in the development build (PRIVADO), the only one whose window has a demo. In the public build
+        /// "--demo" skipped the single-instance lock, the crash marker and the crash cleanup while the real window still changed the
+        /// Firewall and routes, so two copies could fight over the rules.
+        /// </summary>
+#if PRIVADO
+        public static bool IsDemo(IEnumerable<string> args) => args.Contains(Demo);
+#else
+        public static bool IsDemo(IEnumerable<string> args) => false;
+#endif
 
         public static bool IsRestore(IEnumerable<string> args) => args.Any(a => a.Equals(Restore, StringComparison.OrdinalIgnoreCase));
 

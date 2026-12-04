@@ -295,6 +295,7 @@ Pickroute sends usage stats so bugs can be found and the parts people use get be
 - **A random ID**, made once for this install, never from your PC, Windows, Steam or you. It isn't tied to your name, PC, Steam or anything else.
 - **Delete it any time.** Settings > Delete my stats deletes everything the server keeps under your ID and gives the app a new one.
 - **See it, field by field.** Settings > Privacy > See what is sent shows the next report exactly as it would go out, and when the last one went. [docs/TELEMETRY.md](docs/TELEMETRY.md) lists every field and counter the app can send, one line each; a test checks it against the code.
+- **Crash reports only with Send.** When the app closed by itself (an error, a crash in a DLL, a window that stopped responding), the next start shows the whole report with Send and Don't send. Your user folder, accounts, Steam names, IPs and IDs are taken out first, and it carries no install ID. It goes only if you press Send, with the usage stats on or off; the stats themselves get only its type and place. [docs/TELEMETRY.md](docs/TELEMETRY.md#crash-report) has it field by field.
 
 ### Update check
 

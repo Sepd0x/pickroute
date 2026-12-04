@@ -33,6 +33,7 @@ static class NomeDentroTests
         await PastaAntiga(check);
         await RemoveETiraAsDuas(check);
         await PontaAPonta(check);
+        await ExtraidaEmUso(check);
         await CorteAMeio(check);
     }
 
@@ -392,6 +393,34 @@ static class NomeDentroTests
             && log.All(l => !t.Links.StartsWith(profile, StringComparison.OrdinalIgnoreCase) || !l.Contains(t.Links)), string.Join(" | ", log));
         var again = await Relocate.Finish(t.P, Relocate.NewExe(t.P), true, t.Hooks(s, stopped.Add, log.Add));
         check("1.1.1 para esta: o arranque seguinte já não tem nada a fazer", !again.Ran && s.Tasks.Count == 1 && stopped.Count == 1);
+    }
+
+    // Logo a seguir a uma atualização a cópia antiga ainda pode estar a fechar a partir da sua pasta extraída e carregar uma DLL
+    // tarde: a ProgramData antiga sai pasta extraída a pasta extraída, inteira ou nada, como a limpeza das versões antigas (1.1.2)
+    static async Task ExtraidaEmUso(Chk check)
+    {
+        using var t = new Tree();
+        var v1 = Path.Combine(t.P.OldProgramData, "net", "CS2IPChanger", "x1");
+        var v2 = Path.Combine(t.P.OldProgramData, "net", "CS2IPChanger", "x2");
+        Directory.CreateDirectory(v1);
+        Directory.CreateDirectory(v2);
+        foreach (var n in new[] { "D3DCompiler_47_cor3.dll", "PenImc_cor3.dll", "wpfgfx_cor3.dll" }) File.WriteAllText(Path.Combine(v1, n), "x");
+        File.WriteAllText(Path.Combine(v2, "wpfgfx_cor3.dll"), "x");
+        using (var self = File.OpenRead(t.OldExe)) Relocate.Move(self, "1.1.2", t.P, LinkOnly);
+        var log = new List<string>();
+        Relocate.Finished f;
+        // wpfgfx aberto como o carregador o abre (leitura, partilha de leitura e de apagar)
+        using (new FileStream(Path.Combine(v1, "wpfgfx_cor3.dll"), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+            f = await Relocate.Finish(t.P, Relocate.NewExe(t.P), true, t.Hooks(new Scheduler(), null, log.Add));
+        check("Pasta extraída em uso: a ProgramData antiga fica, e a pasta em uso não perde nenhuma DLL",
+            !f.ProgramData && File.Exists(Path.Combine(v1, "D3DCompiler_47_cor3.dll")) && File.Exists(Path.Combine(v1, "PenImc_cor3.dll"))
+            && log.Any(l => l.Contains("still in use by an older copy")), string.Join(" | ", log));
+        check("Pasta extraída em uso: a que estava livre já saiu", !Directory.Exists(v2));
+        var again = await Relocate.Finish(t.P, Relocate.NewExe(t.P), true, t.Hooks(new Scheduler(), null, log.Add));
+        check("Pasta extraída em uso: no arranque seguinte, já livre, a ProgramData antiga sai", again.ProgramData && !Directory.Exists(t.P.OldProgramData));
+        var relocate = Root() is string root ? File.ReadAllText(Path.Combine(root, "src", "Core", "Relocate.cs")) : "";
+        check("Pasta extraída em uso: o Relocate usa o tudo ou nada antes de apagar",
+            relocate.Contains("if (OldUnpackedInUse(p.OldProgramData))") && relocate.Contains("!SRT.Program.DeleteTreeIfFree(v)"));
     }
 
     // Um corte a meio (a luz vai abaixo) entre os passos: o arranque seguinte acaba o que ficou

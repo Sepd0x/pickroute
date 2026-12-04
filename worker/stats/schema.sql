@@ -63,6 +63,14 @@ CREATE TABLE IF NOT EXISTS iday_done (day TEXT PRIMARY KEY);
 -- test tags, from the dashboard Worker's cron. Same text as src/latest.js; made by the Workers if missing.
 CREATE TABLE IF NOT EXISTS update_checks (day TEXT NOT NULL, ch TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, ch)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS release_tags (ch TEXT PRIMARY KEY, tag TEXT, at INTEGER NOT NULL) WITHOUT ROWID;
+-- 4 Dec. 2026 (1.1.2, src/crash.js, migrations/0005-crash-reports.sql): crash reports people chose to send (POST /v1/crash). No install ID,
+-- no IP, no country: the version, the kind (dotnet, native, hang), the summary (type@place) and the text the app cleaned. Kept 90 days
+-- (deleted with each new report). crash_day: reports per UTC day, stopped at CRASH_CAP by its triggers. Same text as src/crash.js; made by the Worker if missing.
+CREATE TABLE IF NOT EXISTS crash_reports (day TEXT NOT NULL, ts INTEGER NOT NULL, app TEXT NOT NULL, kind TEXT NOT NULL, summary TEXT NOT NULL, text TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS crash_reports_day ON crash_reports (day);
+CREATE TABLE IF NOT EXISTS crash_day (day TEXT PRIMARY KEY, n INTEGER NOT NULL) WITHOUT ROWID;
+CREATE TRIGGER IF NOT EXISTS crash_cap_insert BEFORE INSERT ON crash_day WHEN NEW.n > 100 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
+CREATE TRIGGER IF NOT EXISTS crash_cap_update BEFORE UPDATE ON crash_day WHEN NEW.n > 100 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 -- Feature ideas (src/ideas.js, migrations/0006-ideas.sql): the ideas sent from the app, one vote per install (a hash of a random ideas ID,
 -- not the usage stats ID), and the budget row <day>:ideas capped at IDEAS_ROWS. Same text as src/ideas.js; made by the Stats Worker if missing.
 CREATE TABLE IF NOT EXISTS ideas (n INTEGER PRIMARY KEY, ts INTEGER NOT NULL, t TEXT NOT NULL, norm TEXT NOT NULL, s TEXT NOT NULL DEFAULT 'new', hidden INTEGER NOT NULL DEFAULT 0, merged INTEGER, k INTEGER NOT NULL DEFAULT 0, author TEXT, app TEXT);
