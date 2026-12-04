@@ -7,6 +7,7 @@ namespace SRT;
 public partial class MainWindow
 {
     readonly ConsoleTail _cs2Console = new();
+    readonly JoinWatch _joinWatch = new();
     DateTime _lastKickAt = DateTime.MinValue;
     KickKind _lastKickKind;
     DateTime? _cs2StartedAt, _cs2LogSeenAt;
@@ -27,14 +28,24 @@ public partial class MainWindow
                     if (_netReport.Feed(line) is NetReport r) LogNetReport(r);
             if (_netReport.Flush() is NetReport pending) LogNetReport(pending);
             _cs2Console.Reset();
+            _joinWatch.Reset();
             _consoleServer = null;   // a server from the last session is not where the next one goes
             _kicks.Forget();
             _cs2StartedAt = _cs2LogSeenAt = null;
             _cs2LogLen = -1;
-            _cs2LogOk = false;
+            _cs2LogOk = _condebugHinted = false;
+            _cs2Flags = null;
+            _cs2FlagsAsked = false;
             return;
         }
         _cs2StartedAt ??= Cs2Launch.StartedAt();
+        // As soon as CS2 is seen, its command line says whether it writes console.log (each CS2 start is asked once)
+        if (!_cs2FlagsAsked)
+        {
+            _cs2FlagsAsked = true;
+            _cs2Flags = Cs2Launch.WritesConsole();
+            if (_cs2Flags == false) OnCs2WithoutConsole();
+        }
         var path = Cs2ConsoleLog();
         if (path == null) return;
         CheckCondebug(path);
@@ -43,6 +54,7 @@ public partial class MainWindow
         foreach (var line in _cs2Console.ReadNew(path))
         {
             if (_netReport.Feed(line) is NetReport report) LogNetReport(report);
+            if (_joinWatch.Feed(line) is var (joined, map)) Cs2Console.RaiseJoined(joined, map);
             if (Cs2Console.IsNoSteamLogon(line)) { OnNoSteamLogon(line); continue; }
             var valveBefore = _kicks.OnValve;
             _kicks.Feed(line, DateTime.Now);
@@ -174,6 +186,62 @@ public partial class MainWindow
 
     static string Cut(string line) => line.Length > 220 ? line[..220] + "…" : line;
 
+    /// <summary>The running CS2's command line had -condebug (null: not asked yet, or Windows wouldn't say).</summary>
+    bool? _cs2Flags;
+    bool _cs2FlagsAsked;
+
+    /// <summary>
+    /// The Log line when CS2 started without -condebug. Seen on a real PC: each time it was an account that had logged in to Steam
+    /// for the first time a few minutes before (Steam makes its launch options then, empty), and the app only adds them when Steam
+    /// closes. <paramref name="optionOn"/>: the app adds them by itself (the setting); off, it says where to turn it on.
+    /// </summary>
+    public static string NoConsoleLogLine(bool optionOn) =>
+        "CS2 was started without -condebug, so kicks and bans can't be seen until it is opened again with it. "
+        + (optionOn ? "Usually an account new to Steam on this PC: the app adds -condebug -conclearlog to its launch options as soon as Steam closes. Close and reopen CS2 from Checks to have it now."
+            : "The setting See kicks and bans when Steam opens CS2 adds it to every account. Close and reopen CS2 from Checks to have it now.");
+
+    /// <summary>The toast that comes with it, with Close and reopen CS2 (CS2 restarts, Steam stays open). It never closes CS2 by itself.</summary>
+    public static string NoConsoleToast => Loc.T("CS2 opened without its console log, so kicks and bans aren't seen. Close and reopen CS2 to turn it on: Steam stays open.");
+
+    /// <summary>CS2 started without -condebug: said once for this CS2, with the button that reopens it with it (Checks keeps it).</summary>
+    void OnCs2WithoutConsole()
+    {
+        _condebugHinted = true;   // the console.log watch below has nothing to add
+        Log.Warn(NoConsoleLogLine(_s.Cs2LaunchOptions));
+        // Kicks and bans are for Servers (the rejoin) and Accounts (the ban marks): with both off, the Log line is enough
+        if (PhoneNotices(_s.Parts, _demo) || _s.PartAccounts) Toast(NoConsoleToast, Tone.Warn, "Close and reopen CS2", ReopenCs2WithConsole);
+    }
+
+    /// <summary>
+    /// What Close and reopen CS2 asks first. On a server by the console (a community one or Valve's): you leave that match.
+    /// Without a console log there is no knowing, so it says what happens if you are in one.
+    /// </summary>
+    public static string ReopenWarning(string server, bool onValve) =>
+        server != null ? Loc.F("You are on {0}: CS2 closes and you leave that match.", server)
+        : onValve ? Loc.T("You are in a Valve match: CS2 closes and you leave it.")
+        : Loc.T("If you are in a match, you will drop.");
+
+    /// <summary>
+    /// Closes CS2 and opens it again through Steam with -condebug -conclearlog (-applaunch reaches the Steam that is already
+    /// open, so Steam stays). Only from a click (the toast or Checks), and asked first: CS2 closes, and in a match you drop.
+    /// </summary>
+    async Task ReopenCs2WithConsole()
+    {
+        if (_demo) { Toast(Loc.T("Demo: CS2 reopened with its console log."), true); return; }
+        if (Steam.Cs2Running && !await Ask(Loc.T("Close and reopen CS2?"),
+                Loc.T("CS2 closes and opens again with -condebug, so kicks and bans are seen. Steam stays open.") + "\n\n" + ReopenWarning(_consoleServer, _kicks.OnValve),
+                Loc.T("Close and reopen CS2"), Loc.T("Not now")))
+            return;
+        await _cs2.Close("reopening it with its console log");
+        if (Steam.Cs2Running) { Toast(Loc.T("CS2 didn't close. Close it yourself, then open it again."), Tone.Error); return; }
+        try
+        {
+            Steam.Launch(Cs2Launch.SteamArgs);
+            Log.Ok("CS2 reopened with -condebug -conclearlog: kicks and bans are seen in this session.");
+        }
+        catch (Exception ex) { Log.Warn("Reopen CS2: " + Loc.En(ex.Message)); Toast(ex.Message, Tone.Error); }
+    }
+
     /// <summary>CS2 open for a while and console.log not written: it was started without -condebug.</summary>
     void CheckCondebug(string path)
     {
@@ -187,12 +255,13 @@ public partial class MainWindow
         if (written >= _cs2StartedAt) return;
         if (DateTime.Now - _cs2StartedAt < TimeSpan.FromSeconds(90) || DateTime.Now - _cs2LogSeenAt < TimeSpan.FromSeconds(60)) return;
         _condebugHinted = true;
-        Log.Warn("CS2 is not writing console.log, so kicks and bans can't be detected. " + (_s.Cs2LaunchOptions
-            ? "The app adds -condebug -conclearlog to CS2's launch options the next time Steam is closed (Settings > Steam has a button that does it now)."
-            : "Settings > Steam > See kicks and bans when Steam opens CS2 adds -condebug -conclearlog to CS2's launch options."));
-        // Kicks and bans are for Servers (the rejoin) and Accounts (the ban marks): with both off, the Log line is enough
-        if (PhoneNotices(_s.Parts, _demo) || _s.PartAccounts) Toast(_s.Cs2LaunchOptions ? Loc.T("CS2 was opened without its console log, so kicks and bans aren't seen. Settings > Steam adds it in one click (Steam restarts).")
-            : Loc.T("To see kicks and bans, turn on Settings > Steam > See kicks and bans when Steam opens CS2."), false);
+        // The command line said -condebug was there: then CS2 writes its console.log somewhere the app doesn't look
+        if (_cs2Flags == true)
+        {
+            Log.Warn("CS2 was started with -condebug, but the console.log the app reads isn't growing: CS2 may run from another library folder. Copy all in Log and add it to your report.");
+            return;
+        }
+        OnCs2WithoutConsole();
     }
 
     /// <summary>The demo's kicks (it has no console): the same path as a real one.</summary>

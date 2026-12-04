@@ -204,6 +204,29 @@ public static class Cs2Console
     /// </summary>
     public static bool IsJoin(string line) => IsConnectLine(line) && !IsMenu(line) && (ConnectedServer(line) != null || IsValveServer(line));
 
+    // CS2 says the map it loads right after it connects, and again at each map change: "[Client] Map: "de_anubis"". The menu's is "<empty>".
+    static readonly Regex MapLine = new(@"\[Client\]\s+Map:\s+""(?<map>[^""<>]{1,120})""", O);
+
+    /// <summary>The map on a "[Client] Map: "…"" line, or null (another line, or the menu's "&lt;empty&gt;").</summary>
+    public static string MapOf(string line)
+    {
+        var m = MapLine.Match(line ?? "");
+        return m.Success ? m.Groups["map"].Value.Trim() : null;
+    }
+
+    /// <summary>
+    /// CS2 joined a community server ("IP:port") and, a moment later and at each map change, the map it is on (null until CS2 says).
+    /// Raised from the window's thread as the console log is read; Valve's servers, the menu and local maps don't raise it. A handler
+    /// that throws is left out, so one can't stop the others or the console watch.
+    /// </summary>
+    public static event Action<string, string> Joined;
+
+    public static void RaiseJoined(string key, string map)
+    {
+        foreach (var h in Joined?.GetInvocationList() ?? Array.Empty<Delegate>())
+            try { ((Action<string, string>)h)(key, map); } catch { }
+    }
+
     static readonly Regex NoSteamLogon = new(SteamSession, O);
     static readonly Regex NoSteamLogonSaid = new(@"NOSTEAMLOGIN|no steam logon|NETWORK_DISCONNECT_STEAM_LOGON\b", O);
     static readonly Regex Elsewhere = new(@"NETWORK_DISCONNECT_STEAM_LOGGED_IN_ELSEWHERE\b", O);
@@ -279,8 +302,17 @@ public static class Cs2Console
     // VPN blockers "VPN/Proxy detected! Disconnecting...", AFK managers "You're Idle/AFK. Move or you'll be kicked". Such a line
     // only describes a disconnect that comes with a code; on its own it never counts (another player's ban is said to everyone).
     static readonly Regex VpnText = new(@"\b(vpn|proxy|proxies|vps)\b.{0,40}\b(detected|not allowed|blocked|forbidden|disable|usage|prohibited)\b|\b(detected|no|anti)[\s-]?(vpn|proxy)\b", O);
-    static readonly Regex YouBanned = new(@"\byou\s+(have\s+been|are|were|got)\s+(permanently\s+|temporarily\s+)?banned\b(?!\s+from\s+(the\s+|using\s+)?(chat|voice|mic))", O);
-    static readonly Regex YouKicked = new(@"\byou\s+(have\s+been|were|got)\s+kicked\b(?:\s+for\s+(?<why>.+?))?(?:\s+by\s|[!.]|$)", O);
+    // Also "You're banned", "You are still banned", "You've been banned", and the ban on the IP or the account itself ("Your IP address
+    // has been banned"). A ban from a team (cs2-ctban "You are banned from CT!"), the chat or the mic is not a ban from the server.
+    const string BannedTail = @"\s+(currently\s+|still\s+)?(permanently\s+|temporarily\s+)?(been\s+)?banned\b"
+        + @"(?!\s+from\s+(the\s+|using\s+)?(chat|voice|mic|ct|t|counter-terrorists?|terrorists?|team|joining\s+(ct|t|the\s+team))\b)";
+    static readonly Regex YourBanned = new(@"\byour\s+(ip(\s+address)?|account|steam\s?id(64)?)\s+(is|has\s+been|was)" + BannedTail, O);
+    static readonly Regex YouBanned = new(@"\byou('re|'ve|\s+(have\s+been|are|were|got))" + BannedTail + "|" + YourBanned, O);
+    static readonly Regex YouKicked = new(@"\byou('ve\s+been|\s+(have\s+been|were|got))\s+kicked\b(?:\s+for\s+(?<why>.+?))?(?:\s+by\s|[!.]|$)", O);
+    // CS2-AdminPlus: "You were kicked by vote. Reason: …"
+    static readonly Regex ByVote = new(@"\bkicked\s+by\s+(a\s+)?vote\b", O);
+    // CS2-AdminPlus's reservation, said to the one who makes room: "Server is full! Reservation system is active."
+    static readonly Regex Reservation = new(@"\bserver\s+is\s+full\b.{0,40}\breserv(ation|ed)\b", O);
     static readonly Regex Afk = new(@"\byou('re|\s+are)\s+(idle|afk)\b|\byou\b.{0,40}\b(afk|idle)\b|\b(afk|idle)\b.{0,40}\byou('ll|\s+will)\b", O);
     static readonly Regex Reserved = new(@"\breserved\s+slot", O);
     static readonly Regex Duration = new(@"\bfor\s+(\d{1,7})\s*(seconds?|secs?|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|w|months?|years?)\b", O);
@@ -298,15 +330,17 @@ public static class Cs2Console
     /// </summary>
     public static Hint HintOf(string line)
     {
-        if (string.IsNullOrWhiteSpace(line) || Ignore.Take(3).Any(r => r.IsMatch(line)) || ThirdPerson.IsMatch(line)) return null;
+        // "Your IP address has been banned" reads like a message about someone else ("has been banned"), but it is your own
+        if (string.IsNullOrWhiteSpace(line) || Ignore.Take(3).Any(r => r.IsMatch(line)) || (ThirdPerson.IsMatch(line) && !YourBanned.IsMatch(line))) return null;
         var you = You.IsMatch(line);
         if (VpnText.IsMatch(line) && (you || VpnFirst.IsMatch(Lead.Replace(line, ""))))
             return new Hint(Vpn: true, Ban: YouBanned.IsMatch(line), Minutes: MinutesIn(line), Reason: Loc.T("VPN or proxy blocked"));
         if (YouBanned.IsMatch(line)) return new Hint(false, true, MinutesIn(line), null);
         var k = YouKicked.Match(line);
-        if (k.Success) return new Hint(false, false, null, k.Groups["why"].Success ? Loc.F("kicked for {0}", k.Groups["why"].Value.Trim().TrimEnd('!', '.')) : null);
+        if (k.Success) return new Hint(false, false, null, ByVote.IsMatch(line) ? Loc.T("kicked by a vote")
+            : k.Groups["why"].Success ? Loc.F("kicked for {0}", k.Groups["why"].Value.Trim().TrimEnd('!', '.')) : null);
         if (Afk.IsMatch(line)) return new Hint(false, false, null, Loc.T("kicked for being AFK"));
-        if (you && Reserved.IsMatch(line) && KickWeak.IsMatch(line)) return new Hint(false, false, null, null, Full: true, Why: KickReason.ReservedSlot);
+        if ((you && Reserved.IsMatch(line) && KickWeak.IsMatch(line)) || Reservation.IsMatch(line)) return new Hint(false, false, null, null, Full: true, Why: KickReason.ReservedSlot);
         return null;
     }
 
@@ -609,4 +643,29 @@ public sealed class ConsoleTail
         catch { }
         return lines;
     }
+}
+
+/// <summary>
+/// Which community server and map CS2 is on, from the console log, for <see cref="Cs2Console.Joined"/>: Feed gives a (server, map)
+/// to raise when CS2 joins a server (map null) and when the map is said or changes there. Another "Connected to" (the menu, a
+/// local map, a Valve server) ends it, and so does CS2 closing (Reset).
+/// </summary>
+public sealed class JoinWatch
+{
+    string _server, _map;
+
+    public (string Server, string Map)? Feed(string line)
+    {
+        if (Cs2Console.IsConnectLine(line))
+        {
+            _server = Cs2Console.ConnectedServer(line);
+            _map = null;
+            return _server != null ? (_server, null) : null;
+        }
+        if (_server == null || Cs2Console.MapOf(line) is not string map || map == _map) return null;
+        _map = map;
+        return (_server, map);
+    }
+
+    public void Reset() => _server = _map = null;
 }

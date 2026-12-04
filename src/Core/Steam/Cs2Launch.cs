@@ -51,6 +51,64 @@ public sealed class Cs2Launch
         return t;
     }
 
+    /// <summary>
+    /// The running CS2 was started with -condebug: true or false from its command line, null when CS2 isn't running or Windows
+    /// won't say. Steam puts the account's launch options there, and -applaunch adds its own, so this is known as soon as CS2
+    /// starts, without waiting to see whether console.log grows.
+    /// </summary>
+    public static bool? WritesConsole()
+    {
+        bool? any = null;
+        foreach (var p in Processes())
+            using (p)
+                if (CommandLineOf(p.Id) is string cmd) any = (any ?? false) | WritesConsole(cmd);
+        return any;
+    }
+
+    /// <summary>-condebug is one of the words of <paramref name="commandLine"/> (any case).</summary>
+    public static bool WritesConsole(string commandLine) =>
+        (commandLine ?? "").Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Any(w => w.Trim('"').Equals(ConsoleFlags[0], StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// A process's command line, asked of Windows with the least access there is (PROCESS_QUERY_LIMITED_INFORMATION, what Task
+    /// Manager uses): nothing in CS2's memory is read and no other right is asked for.
+    /// </summary>
+    static string CommandLineOf(int pid)
+    {
+        using var h = OpenProcess(QueryLimited, false, pid);
+        if (h.IsInvalid) return null;
+        var size = 4096;
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            var buf = System.Runtime.InteropServices.Marshal.AllocHGlobal(size);
+            try
+            {
+                var status = NtQueryInformationProcess(h, ProcessCommandLineInformation, buf, size, out var need);
+                if (status == StatusInfoLengthMismatch && need > size && need < 1 << 20) { size = need; continue; }
+                if (status != 0) return null;
+                // A UNICODE_STRING: its length in bytes, then a pointer to the text (in this same buffer)
+                var len = (ushort)System.Runtime.InteropServices.Marshal.ReadInt16(buf);
+                var text = System.Runtime.InteropServices.Marshal.ReadIntPtr(buf, IntPtr.Size);
+                return text == IntPtr.Zero ? "" : System.Runtime.InteropServices.Marshal.PtrToStringUni(text, len / 2);
+            }
+            finally { System.Runtime.InteropServices.Marshal.FreeHGlobal(buf); }
+        }
+        return null;
+    }
+
+    const uint QueryLimited = 0x1000;
+    const int ProcessCommandLineInformation = 60;
+    const int StatusInfoLengthMismatch = unchecked((int)0xC0000004);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    static extern Microsoft.Win32.SafeHandles.SafeProcessHandle OpenProcess(uint access, bool inherit, int pid);
+
+    [System.Runtime.InteropServices.DllImport("ntdll.dll")]
+    static extern int NtQueryInformationProcess(Microsoft.Win32.SafeHandles.SafeProcessHandle h, int infoClass, IntPtr info, int length, out int returned);
+
+    /// <summary>For the tests: this process's own command line, read the same way.</summary>
+    public static string CommandLineOfThisProcess() => CommandLineOf(Environment.ProcessId);
+
     /// <summary>CS2's console.log next to <paramref name="cs2Exe"/> (the saved cs2.exe, or the one found: <see cref="Steam.FindCs2"/>). Null if CS2 isn't found.</summary>
     public static string ConsoleLog(string cs2Exe) => Cs2Console.LogPath(cs2Exe);
 
