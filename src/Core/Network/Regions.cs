@@ -368,9 +368,7 @@ public static class Regions
     public static void Apply(IEnumerable<RegionInfo> regions, IEnumerable<string> blocked, string gamePath, RegionGame game = null)
     {
         game ??= RegionGames.Cs2;
-        var rule = Rule(regions, blocked, gamePath, game);
-        if (rule == null) Firewall.Remove(game.RuleName);
-        else Firewall.Apply(rule);
+        NetworkBroker.Current.SetRegionRule(Rule(regions, blocked, gamePath, game), game);
     }
 
     // ------------------------------------------------------------ Ping

@@ -554,9 +554,10 @@ public partial class MainWindow
         {
             try
             {
-                if (list.Count == 0) { Firewall.Remove(Firewall.BannedIpRuleName); return; }
-                foreach (var r in list) Firewall.Apply(r);
-                Firewall.RemoveBannedIpExcept(list.Select(r => r.Name));
+                var net = NetworkBroker.Current;
+                if (list.Count == 0) { net.RemoveRule(Firewall.BannedIpRuleName); return; }
+                foreach (var r in list) net.ApplyRule(r);
+                net.RemoveBannedIpExcept(list.Select(r => r.Name));
             }
             catch (Exception ex) { Log.Warn("Could not update the block on servers that banned this IP: " + (ex.InnerException ?? ex).Message); }
         });

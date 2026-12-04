@@ -478,6 +478,9 @@ public static class Firewall
 
     static readonly string[] ProtectionRules = { RuleName, EchoRuleName, Cs2RuleName, DnsUdpRuleName, DnsTcpRuleName, Ipv6RuleName };
 
+    /// <summary>The protection rules (kill switch, IP test, CS2 lock, whole PC), as <see cref="RemoveProtection"/> removes them.</summary>
+    public static IReadOnlyList<string> ProtectionRuleNames => ProtectionRules;
+
     /// <summary>
     /// The Whole PC rules: DNS only from the phone's local IP, and IPv6 blocked. They survive a restart and, with the phone gone,
     /// leave the PC without names, so closing with Keep takes them off (Guard.KeepOnClose): only the kill switch and the CS2 lock stay.

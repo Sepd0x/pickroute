@@ -723,6 +723,8 @@ LocTests.Run(Check);
 TurcoTests.Run(Check);
 // Rede e proteção: "Protected" com o IP de casa, crash em Whole PC, nome das regras com migração (Rede15NovTests.cs)
 await Rede15NovTests.Run(Check);
+// Rede pelo broker: tudo o que muda a rede passa pelo INetworkBroker, ler fica direto; o diário de recuperação (NetworkBrokerTests.cs)
+await NetworkBrokerTests.Run(Check);
 // Textos, idiomas e repo: palavras sem tradução, nomes privados fora do repo, docs que não batem, SMOKE, .gitattributes, avisos de terceiros (Textos15NovTests.cs)
 Textos15NovTests.Run(Check);
 // Repo público: nada do dono, de AIs, de pacotes do plano, de caminhos deste PC nem IPv4 públicos fora da lista (RepoPublicoTests.cs)

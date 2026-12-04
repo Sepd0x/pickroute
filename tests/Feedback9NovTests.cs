@@ -134,7 +134,7 @@ static class Feedback9NovTests
         check("A regra sai no Turn off, ao fechar, no --restore e no Keep; não conta como proteção que ficou",
             Firewall.RulesToRemove(true).Contains(Firewall.BannedIpRuleName) && Firewall.RulesToRemove(false).Contains(Firewall.BannedIpRuleName)
             && !Firewall.BlockLeft(new[] { Firewall.BannedIpRuleName }) && Firewall.Meaning(Firewall.BannedIpRuleName) != "From an older version"
-            && Src("Core", "Network", "Guard.cs").Contains("Firewall.Remove(Firewall.BannedIpRuleName)"), "");
+            && Src("Core", "Network", "Guard.cs").Contains("_net.RemoveRule(Firewall.BannedIpRuleName)"), "");
 
         var text = MainWindow.IpBanText("Retakes #2", "192.0.2.20", "conta1", ban.At, onHome: false, noPhone: false);
         check("O aviso diz o IP, quando, a conta e o que fazer (Change IP; proteção desligada: ligar)",

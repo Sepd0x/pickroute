@@ -178,7 +178,7 @@ static class Rede15NovTests
             // A regra de ban passou a uma por porta; o fecho procura a família, também pelo nome antigo
             guard.Contains("Firewall.Has(rules, n)") && guard.Contains("rules.Any(Firewall.IsBannedIpRule)")
             && Firewall.IsBannedIpRule(Firewall.LegacyName(Firewall.BannedIpRuleName))
-            && guard.Contains("Firewall.RemoveAll(keepRegions);") && guard.Contains("!keepRegions || !Firewall.IsRegionRule(n)")
+            && guard.Contains("_net.RemoveAll(keepRegions);") && guard.Contains("!keepRegions || !Firewall.IsRegionRule(n)")
             && RegionGames.All.All(game => Firewall.IsRegionRule(Firewall.LegacyName(game.RuleName))), "");
     }
 
