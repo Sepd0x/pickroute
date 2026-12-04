@@ -156,6 +156,9 @@ CrashReportTests.Run(Check);
 // "--critico-112": só as correções da revisão crítica que entram na 1.1.2 (Critico112Tests.cs)
 if (args is ["--critico-112"]) { Critico112Tests.Run(Check); return fails == 0 ? 0 : 1; }
 Critico112Tests.Run(Check);
+// "--protecao-112": só as correções de segurança da 1.1.2 (Protecao112Tests.cs)
+if (args is ["--protecao-112"]) { Protecao112Tests.Run(Check); return fails == 0 ? 0 : 1; }
+Protecao112Tests.Run(Check);
 
 // Durações dos cooldowns
 Check("21h", Fmt.ParseDuration("21h") == TimeSpan.FromHours(21));
@@ -879,8 +882,10 @@ PageRegistryTests.Run(Check);
 BarraLateralTests.Run(Check);
 // A procura Ctrl+K na barra de cima: páginas, Quick actions e definições (ProcuraTests.cs)
 ProcuraTests.Run(Check);
-// Page settings abre só as definições da página; Regions não tem (DefinicoesDaPaginaTests.cs)
+// Page settings abre só as definições da página; a roda da Regions abre a faixa na página (DefinicoesDaPaginaTests.cs)
 DefinicoesDaPaginaTests.Run(Check);
+// Reorganizar sem tirar: Steam through the phone junto dos modos, a vista das Accounts sozinha (ReorganizarTests.cs)
+ReorganizarTests.Run(Check);
 // O resto da revisão crítica para a 1.2 (CriticoRestoTests.cs)
 await CriticoRestoTests.Run(Check);
 // A Firewall do Guard por comportamento: broker que grava, Firewall em memória, placas de mentira (GuardFirewallTests.cs)

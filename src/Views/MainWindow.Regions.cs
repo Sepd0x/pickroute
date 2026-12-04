@@ -110,6 +110,25 @@ public partial class MainWindow
         return over / 2 * Math.Clamp((over - DialSlack) / DialSlack, 0, 1);
     }
 
+    /// <summary>
+    /// Regions' Page settings: Regions has no settings of its own, so its gear opens a strip under the header with what else
+    /// touches the regions (blocks that stay until Allow all, Windows Firewall, the connection the ping goes through), as every
+    /// page's gear opens that page's settings. The gear and the strip's X toggle it; Esc closes it.
+    /// </summary>
+    void RegionsInfo_Click(object sender, RoutedEventArgs e) =>
+        RegionsInfo.Visibility = RegionsInfo.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+
+    /// <summary>Esc closes the strip while it is open and Regions is the page in view.</summary>
+    public static bool RegionsInfoEsc(bool open, bool regionsInView, System.Windows.Input.Key key) =>
+        open && regionsInView && key == System.Windows.Input.Key.Escape;
+
+    /// <summary>The strip's What goes through the phone link: the Connection page (its modes are there), or Settings when Connection is turned off.</summary>
+    void RegionsInfoMode_Click(object sender, RoutedEventArgs e)
+    {
+        RegionsInfo.Visibility = Visibility.Collapsed;
+        ShowPage(PageRegistry.Find("Connection") is PageEntry p && PageOn(p) ? "Connection" : "Settings");
+    }
+
     void RegionsHead_SizeChanged(object sender, SizeChangedEventArgs e) =>
         RegionsSource.MaxWidth = RegionsSourceRoom(RegionsHead.ActualWidth, RegionsRefreshBtn.ActualWidth + RegionsTestBtn.ActualWidth + 10);
 

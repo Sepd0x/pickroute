@@ -588,6 +588,23 @@ public static class Proc
         return Path.Combine(sys, file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? file : file + ".exe");
     }
 
+    /// <summary>Windows PowerShell's own modules (System32): the only place a PowerShell started by the app loads a module from.</summary>
+    public static string WindowsModules => Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "Modules");
+
+    public static bool IsPowerShell(string path) =>
+        string.Equals(Path.GetFileName(path), "powershell.exe", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Every PowerShell the app starts runs as admin. PSModulePath comes from your user environment and starts with your Documents, so a
+    /// command PowerShell loads on its own would come from a module there: only Windows' own modules are left, and no execution policy
+    /// set in your environment.
+    /// </summary>
+    public static void SafePowerShell(ProcessStartInfo psi)
+    {
+        psi.Environment["PSModulePath"] = WindowsModules;
+        psi.Environment.Remove("PSExecutionPolicyPreference");
+    }
+
     /// <summary>Runs a program with no window and without blocking the UI.</summary>
     /// <param name="setup">1.1.2: changes to the start before it runs (adb: its folder and PATH, Adb.StartIn).</param>
     public static async Task<ProcResult> Run(string file, string args, int timeoutMs = 15000, CancellationToken ct = default, Action<ProcessStartInfo> setup = null)
@@ -599,6 +616,7 @@ public static class Proc
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
+        if (IsPowerShell(psi.FileName)) SafePowerShell(psi);
         setup?.Invoke(psi);
         using var p = new Process { StartInfo = psi, EnableRaisingEvents = true };
         var sb = new StringBuilder();

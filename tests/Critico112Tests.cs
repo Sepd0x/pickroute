@@ -197,6 +197,7 @@ static class Critico112Tests
         public readonly List<string> Calls = new();
         public void ApplyRule(Firewall.FwRule rule) { lock (Calls) Calls.Add("apply " + rule.Name); }
         public void RemoveRule(string name) { lock (Calls) Calls.Add("remove " + name); }
+        public int BlockEverySource(string name) { lock (Calls) Calls.Add("block-all " + name); return 1; }
         public void RemoveBannedIpExcept(IEnumerable<string> keep) { lock (Calls) Calls.Add("banned-except"); }
         public (int Removed, int Left) RemoveLegacyRules() { lock (Calls) Calls.Add("legacy"); return (0, 0); }
         public Task<ProcResult> AddRoute(string prefix, Adapter via, int metric = 1) { lock (Calls) Calls.Add("add " + prefix); return Task.FromResult(new ProcResult(0, "")); }

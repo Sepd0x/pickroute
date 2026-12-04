@@ -178,7 +178,9 @@ once a week, or when the server doesn't answer, the app asks GitHub directly and
 `POST /v1/crash`, to the same server, since 1.1.2. Not part of the usage stats, and only when you say so: when the app closed by
 itself, the next start shows the whole report, in English, with **Send** and **Don't send** (the same weight; closing the window or
 <kbd>Esc</kbd> is Don't send). It goes only with Send, whether the usage stats are on or off, and either answer removes it from
-`SRT_Dados` (`crash.txt` keeps a copy on your PC, for Log > Save bug report). Nothing is asked after a power cut, a Windows restart
+`SRT_Dados` (`crash.txt` keeps a copy on your PC, for Log > Save bug report). With Send, the text you saw waits in
+`crash-send.json` until the server has it: if it can't get there, the app tries again at the next start, up to 3 times within 7 days,
+and then deletes it. Nothing is asked after a power cut, a Windows restart
 or the app being ended from Task Manager: there is no error to send, and the Log says what Windows recorded.
 
 What the report holds, depending on what happened:
@@ -193,7 +195,9 @@ What the report holds, depending on what happened:
 
 Before it is saved, shown or sent, the text is cleaned: your user folder becomes `%USERPROFILE%` and the app's folder `<app folder>`,
 and every IP (v4 and v6), MAC address, SteamID, e-mail, API key, sign-in token, Windows user name, PC name, Steam login and name,
-player name, carrier, city and Wi-Fi name the app knows becomes `•••`. You see the text exactly as it would go.
+player name, carrier, city and Wi-Fi name the app knows becomes `•••`. So do a company's name in a OneDrive folder, a network
+share's server, a Windows account ID (SID), a user name and password in a link, and a PC or server name on a home or company network.
+You see the text exactly as it would go.
 
 | Field | What it is | Example |
 |---|---|---|
