@@ -365,7 +365,7 @@ public partial class MainWindow
     /// <summary>Sends the changes, keeps what really changed in the history, and shows the list Steam has after.</summary>
     async Task AchSet(List<AchievementChange> changes, string action)
     {
-        if (_achBusy || _achApp == 0 || Games is not SteamGames g) return;
+        if (_achBusy || _achApp == 0 || Games is not SteamGames g || ProjectSays(ProjectSwitch.Achievements)) return;
         // Only on the account the list (and the marks) came from: Steam may have switched since (Accounts, Next account, Steam itself)
         if (AchAccountProblem(_achSteamId, Steam.ActiveSteamId()) is string other) { Toast(other, false); return; }
         var app = _achApp;
@@ -522,7 +522,7 @@ public partial class MainWindow
 
     async void AchUndo_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is not AchHistoryRow row || _achBusy || Games is not SteamGames g) return;
+        if ((sender as FrameworkElement)?.DataContext is not AchHistoryRow row || _achBusy || Games is not SteamGames g || ProjectSays(ProjectSwitch.Achievements)) return;
         var h = row.Entry;
         // Only on the Steam account it was made on: said before a helper starts
         if (SteamGames.UndoAccountProblem(h.SteamId, Steam.ActiveSteamId()) is string other) { Toast(Loc.T(other), false); return; }

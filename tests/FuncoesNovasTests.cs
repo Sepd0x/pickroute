@@ -347,7 +347,8 @@ static class FuncoesNovasTests
         check("Restauro recusa: um modelo que aponta para uma foto que não vem", No(Zip(("pickroute-backup.json", Manifest()), ("profiles/templates.json", "[{\"Id\":\"t\",\"Avatar\":\"x.jpg\"}]")), null, out why), why);
         check("Restauro recusa: uma cópia vazia", No(Zip(("pickroute-backup.json", Manifest())), "empty", out why) || Loc.Lang != "en", why);
         // Um ficheiro que se diz pequeno e descomprime em muito: lido só até ao limite
-        var bomb = ZipBytes(("pickroute-backup.json", Encoding.UTF8.GetBytes(Manifest())), ("servers.json", new byte[5 * 1024 * 1024]));
+        // (20 MB: o limite por ficheiro passou de 4 para 16 MB a 4 dez., para as cópias de quem tem muitos marcados)
+        var bomb = ZipBytes(("pickroute-backup.json", Encoding.UTF8.GetBytes(Manifest())), ("servers.json", new byte[20 * 1024 * 1024]));
         check("Restauro recusa: um ficheiro que descomprime grande demais (lê só até ao limite)", bomb.Length < 200_000 && No(bomb, "too big", out why) || Loc.Lang != "en", why);
         check("Restauro recusa: definições que não se leem", No(Zip(("pickroute-backup.json", Manifest()), ("settings.json", "{\"Mode\":{\"x\":1}}")), null, out why), why);
         var withKey = SettingsBackup.Inspect(new MemoryStream(Zip(("pickroute-backup.json", Manifest()), ("settings.json", "{\"SteamApiKey\":\"PLAINKEY123\",\"Mode\":\"servers\"}"))));

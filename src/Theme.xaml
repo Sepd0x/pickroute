@@ -709,7 +709,7 @@
     </Style>
 
     <!-- The sidebar as a list (200 px, from 1336 px of window, MainWindow.Nav.cs): a page is a 30 px row 8 px in from each side,
-         rounded 8, its icon (16 px) and its name (13 px, 12 px after the icon) in Muted. The page picked: the row in Surface2, the
+         rounded 8, its icon (16 px, 24 px in) and its name (13 px, 52 px in) in Muted. The page picked: the row in Surface2, the
          icon in the accent, the name white SemiBold, a 3 x 16 px NavMark on the sidebar's left edge. Under the pointer: Surface, Text -->
     <Style x:Key="NavRow" TargetType="RadioButton">
         <Setter Property="FocusVisualStyle" Value="{StaticResource NavFocusRing}"/>
@@ -726,7 +726,7 @@
                         <Border x:Name="b" Margin="8,0" Background="Transparent" CornerRadius="8"/>
                         <Border x:Name="bar" Width="3" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="0,2,2,0"
                                 Background="{StaticResource NavMark}" Visibility="Hidden"/>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,30,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,30,0">
                             <TextBlock x:Name="icon" Text="{TemplateBinding Tag}" FontFamily="{StaticResource Icons}" FontSize="16" Width="16"
                                        TextAlignment="Center" VerticalAlignment="Center" FontWeight="Normal"/>
                             <ContentPresenter Margin="12,0,0,0" VerticalAlignment="Center"/>
@@ -750,18 +750,19 @@
         </Setter>
     </Style>
 
-    <!-- A group's title in the list (NETWORK, STEAM...): 28 px, 11 px SemiBold capitals in Faint, a chevron on the right that folds it;
-         folded, the title in Muted with how many pages it holds (10 px mono) before the chevron -->
+    <!-- A group's title in the list (NETWORK, STEAM...): 34 px, 11 px SemiBold capitals in Faint, 24 px in and 4 px over its first
+         page's row (about 16 px of air over it), a chevron 24 px from the right edge that folds it; folded, the title in Muted with
+         how many pages it holds (10 px mono) before the chevron -->
     <Style x:Key="NavHead" TargetType="ToggleButton">
         <Setter Property="FocusVisualStyle" Value="{StaticResource NavFocusRing}"/>
         <Setter Property="Foreground" Value="{StaticResource Faint}"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Height" Value="28"/>
+        <Setter Property="Height" Value="34"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
                     <Grid Background="Transparent">
-                        <DockPanel Margin="20,6,18,0" VerticalAlignment="Center">
+                        <DockPanel Margin="24,0,24,4" VerticalAlignment="Bottom">
                             <TextBlock x:Name="chev" DockPanel.Dock="Right" Text="&#xE70D;" FontFamily="{StaticResource Icons}" FontSize="8" VerticalAlignment="Center"/>
                             <TextBlock x:Name="count" DockPanel.Dock="Right" Text="{TemplateBinding Tag}" FontFamily="{StaticResource Mono}" FontSize="10"
                                        Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed"/>
@@ -790,7 +791,7 @@
         <Setter Property="Width" Value="26"/>
         <Setter Property="Height" Value="26"/>
         <Setter Property="HorizontalAlignment" Value="Right"/>
-        <Setter Property="Margin" Value="0,0,12,0"/>
+        <Setter Property="Margin" Value="0,0,17,0"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource NavFocusRing}"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -822,10 +823,13 @@
                         <Border x:Name="b" Margin="8,2" Background="Transparent" CornerRadius="10"/>
                         <Border x:Name="bar" Width="3" Height="32" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="0,2,2,0"
                                 Background="{StaticResource NavMark}" Visibility="Hidden"/>
-                        <TextBlock Text="{Binding Uid, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="{StaticResource Mono}" FontSize="10"
-                                   Foreground="{StaticResource Faint}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,9,16,0"/>
-                        <TextBlock x:Name="chev" Text="&#xE76C;" FontFamily="{StaticResource Icons}" FontSize="8" Foreground="{StaticResource Faint}"
-                                   HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                        <!-- the count and the chevron side by side in the top right corner (stacked, they ran into each other at 200 %) -->
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,14,0">
+                            <TextBlock Text="{Binding Uid, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="{StaticResource Mono}" FontSize="10"
+                                       Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="chev" Text="&#xE76C;" FontFamily="{StaticResource Icons}" FontSize="7" Foreground="{StaticResource Faint}"
+                                       VerticalAlignment="Center" Margin="4,1,0,0"/>
+                        </StackPanel>
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0">
                             <TextBlock x:Name="icon" Text="{TemplateBinding Tag}" FontFamily="{StaticResource Icons}" FontSize="21" HorizontalAlignment="Center" FontWeight="Normal"/>
                             <ContentPresenter HorizontalAlignment="Center" Margin="0,3,0,0" TextBlock.TextAlignment="Center"/>

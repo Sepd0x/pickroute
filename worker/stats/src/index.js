@@ -14,6 +14,7 @@ import contract from '../contract.json' with { type: 'json' };
 export { contract };
 import { IDAY_DDL } from './roll.js';
 import { latest } from './latest.js';
+import { withConfig } from './config.js';
 import { ideasRoute, IDEAS_PATHS } from './ideas.js';
 import { loadDown, loadUp, loadRefused } from './load.js';
 import { crashReport } from './crash.js';
@@ -434,7 +435,8 @@ export default {
     // its per-IP limit (RL_LATEST, wide: mobile networks put many people behind one IP) gets the same answer, uncounted
     if (url.pathname === '/v1/latest') {
       if (request.method !== 'GET') return new Response('GET only', { status: 405, headers: { allow: 'GET' } });
-      return latest(url, env, { counted: await ipAllowed(request, env.RL_LATEST) });
+      // the project config rides on the same answer, in a header (src/config.js): nothing new is asked of the app
+      return withConfig(await latest(url, env, { counted: await ipAllowed(request, env.RL_LATEST) }), env);
     }
     // Feature ideas (src/ideas.js): the list, a new idea, a vote, Delete my votes; the same per-IP limit as the app's other routes
     if (IDEAS_PATHS.includes(url.pathname)) return await ipAllowed(request, env.RL_APP) ? ideasRoute(request, env, url) : slowDown();

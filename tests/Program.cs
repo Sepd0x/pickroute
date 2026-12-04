@@ -82,6 +82,8 @@ void Check(string name, bool ok, string detail = "")
 }
 // "--marcadores": só a procura de marcadores de conflito deixados por um merge (MarcadoresConflitoTests.cs)
 if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--config": só a configuração do projeto (ConfigRemotaTests.cs)
+if (args is ["--config"]) { await ConfigRemotaTests.Run(Check); return fails == 0 ? 0 : 1; }
 RegionPresetsTests.Run(Check);
 if (args is ["--region-presets"]) return fails == 0 ? 0 : 1;
 RegionGamesTests.Run(Check);
@@ -117,6 +119,8 @@ if (args is ["--settings-atualizacoes"]) { SettingsAtualizacoesTests.Run(Check);
 if (args is ["--dotnet10"]) { Dotnet10Tests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--critico-resto": só os do resto da revisão crítica (CriticoRestoTests.cs), para os correr antes e depois
 if (args is ["--critico-resto"]) { await CriticoRestoTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--consola-bans": só os de kicks e bans em contas novas (ConsolaBansTests.cs)
+if (args is ["--consola-bans"]) { ConsolaBansTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--guard-firewall": só os da Firewall do Guard por comportamento (GuardFirewallTests.cs)
 if (args is ["--guard-firewall"]) { await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--protecao-modo": só os do TurnProtectionOff e do SetMode (ProtecaoModoTests.cs)
@@ -129,7 +133,10 @@ if (args is ["--privacidade"]) { PrivacidadeTests.Run(Check); return fails == 0 
 if (args is ["--regioes-atalhos"]) { RegioesAtalhosTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--rede-extra": só os do estado da Steam, do bufferbloat e do diagnóstico (RedeExtraTests.cs)
 if (args is ["--rede-extra"]) { RedeExtraTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--escala": só os da escala (EscalaTests.cs): milhares de marcados, centenas de contas, tetos dos ficheiros, Log rápido
+if (args is ["--escala"]) { EscalaTests.Run(Check); return fails == 0 ? 0 : 1; }
 ContasDesempenhoTests.Run(Check);
+EscalaTests.Run(Check);
 PrivacidadeTests.Run(Check);
 // "--contas-configs": só os de Accounts, Configs e Settings > Steam (ContasConfigsTests.cs)
 if (args is ["--contas-configs"]) { ContasConfigsTests.Run(Check); return fails == 0 ? 0 : 1; }
@@ -165,6 +172,9 @@ CrashReportTests.Run(Check);
 // "--critico-112": só as correções da revisão crítica que entram na 1.1.2 (Critico112Tests.cs)
 if (args is ["--critico-112"]) { Critico112Tests.Run(Check); return fails == 0 ? 0 : 1; }
 Critico112Tests.Run(Check);
+// "--usb-apos-chamada": o telemóvel sai do USB com o cabo ligado (uma chamada): nada sem serial, o adb recomeça uma vez, o Phone setup diz o que fazer (UsbAposChamadaTests.cs)
+if (args is ["--usb-apos-chamada"]) { UsbAposChamadaTests.Run(Check); return fails == 0 ? 0 : 1; }
+UsbAposChamadaTests.Run(Check);
 UiSmokeTests.Run(Check);
 MarcadoresConflitoTests.Run(Check);
 // "--protecao-112": só as correções de segurança da 1.1.2 (Protecao112Tests.cs)
@@ -903,10 +913,14 @@ BarraCorrecoesTests.Run(Check);
 ReorganizarTests.Run(Check);
 // O resto da revisão crítica para a 1.2 (CriticoRestoTests.cs)
 await CriticoRestoTests.Run(Check);
+// Kicks e bans vistos também em contas novas: localconfig.vdf mudado numa linha, a Steam a fechar, o CS2 pela linha de comandos (ConsolaBansTests.cs)
+ConsolaBansTests.Run(Check);
 // A Firewall do Guard por comportamento: broker que grava, Firewall em memória, placas de mentira (GuardFirewallTests.cs)
 await GuardFirewallTests.Run(Check);
 // Desligar a proteção e mudar o modo sem um clique: TurnProtectionOff e SetMode (ProtecaoModoTests.cs)
 ProtecaoModoTests.Run(Check);
+// A configuração do projeto: só desliga a lista fechada e mostra avisos, assinada com chave própria (ConfigRemotaTests.cs)
+await ConfigRemotaTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

@@ -457,6 +457,7 @@ public static class Adb
     {
         if (!always && !PhoneWork.May("adb")) return new ProcResult(-1, PhoneOff);
         if (always && PhoneWork.Probe?.Invoke("adb-cleanup " + args) == false) return new ProcResult(-1, PhoneOff);   // the tests count the cleanup too
+        if (NoSerialIn(args)) return new ProcResult(1, NoSerial);   // never "-s  shell …": adb would read "shell" as the serial
         if (TestRun is { } fake) return (await fake(args)) is { } f ? f with { Output = MaskSerial(f.Output, args) } : new ProcResult(-1, "");
         // The copy in %ProgramData%\Pickroute\adb was checked when it was made; adb runs every few seconds, so the folder is checked
         // again each time (programs without admin rights must not have been able to swap a DLL since).
@@ -466,6 +467,20 @@ public static class Adb
         var r = await Proc.Run(adb, args, timeout, setup: psi => StartIn(psi, adb));
         return r with { Output = MaskSerial(r.Output, args) };
     }
+
+    /// <summary>A serial adb can be given: letters, digits and . : - _ only (the same rule as <see cref="PickDevice"/>).</summary>
+    public static bool ValidSerial(string serial) => !string.IsNullOrEmpty(serial) && System.Text.RegularExpressions.Regex.IsMatch(serial, @"^[\w.:-]+$");
+
+    /// <summary>
+    /// adb's answer, without running it, to a command for a phone whose serial is missing. The phone dropped while a command was on
+    /// its way (Change IP read the serial of a phone that had just gone): with "-s  shell svc data disable" adb took "shell" as the
+    /// serial and answered "unknown command svc", which the app showed as the phone refusing. Read as gone (<see cref="IsGone"/>).
+    /// </summary>
+    public const string NoSerial = "error: device not found (no phone serial)";
+
+    /// <summary>The command is for one phone ("-s SERIAL …") but the serial is missing or isn't one.</summary>
+    public static bool NoSerialIn(string args) =>
+        args != null && args.StartsWith("-s ", StringComparison.Ordinal) && !ValidSerial(args[3..].Split(' ')[0]);
 
     static readonly System.Text.RegularExpressions.Regex SerialArg = new(@"(?:^|\s)-s\s+(\S+)", System.Text.RegularExpressions.RegexOptions.Compiled);
 
@@ -607,6 +622,24 @@ public static class Adb
     }
 
     /// <summary>
+    /// Worth restarting adb's server once: it lists the phone as offline, or lists nothing while the phone, seen ready on ADB earlier in
+    /// this session, is still on the cable (Windows sees it on USB, or its tethering adapter is up). After the phone switched its USB mode
+    /// (a call, tethering turned off and on) adb could keep a dead connection to it until its server started again. Once per drop
+    /// (<paramref name="tried"/>), never in the middle of Change IP (<paramref name="busy"/>), never for unauthorized: a new server would
+    /// only close the phone's Allow question while you read it.
+    /// </summary>
+    public static bool RestartWorth(string state, bool cableSeen, bool seenBefore, bool tried, bool busy = false) =>
+        !tried && !busy && (state == "offline" || (state == "none" && cableSeen && seenBefore));
+
+    /// <summary>Stops adb's server and starts it again, then reads the phone (<see cref="Status"/>). Null when adb didn't answer.</summary>
+    public static async Task<PhoneInfo> RestartServer(string adb, PhoneInfo before = null)
+    {
+        await Run(adb, "kill-server", 5000);
+        await Run(adb, "start-server", 15000);
+        return await Status(adb, before);
+    }
+
+    /// <summary>
     /// The Wi-Fi only, for the 2 s check in a match: one light shell to the phone already seen, without "adb devices" and
     /// without the model, carrier, network and battery (those stay as the last full read had them; the 10 s tick reads them again).
     /// Null when the answer isn't one (the cable came out, an adb error, a timeout): the caller then does the full <see cref="Status"/>.
@@ -706,6 +739,8 @@ public static class Adb
     /// <param name="shell">Runs one "adb shell" command on the phone (the tests pass their own).</param>
     public static async Task<(string Error, Method Used)> Cycle(string adb, string serial, Method method, int offSeconds, bool allowAirplane = true, Func<string, Task<ProcResult>> shell = null)
     {
+        // No phone to send it to: nothing is sent, and it says the phone isn't connected (it never refused anything)
+        if (!ValidSerial(serial)) return (Gone, method);
         shell ??= cmd => Run(adb, $"-s {serial} shell {cmd}");
         string off, on;
         if (method == Method.Airplane)

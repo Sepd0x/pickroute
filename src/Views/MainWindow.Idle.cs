@@ -377,7 +377,7 @@ public partial class MainWindow
     /// <summary>Starts the games, all at once; each one's answer goes to its zone (running, waiting for your OK, or didn't start).</summary>
     async Task IdleStart(List<uint> apps, bool refundOk)
     {
-        if (apps.Count == 0 || _idleStarting) { ShowIdle(); return; }
+        if (apps.Count == 0 || _idleStarting || ProjectSays(ProjectSwitch.Idle)) { ShowIdle(); return; }
         if (Games is not SteamGames g) { if (!_demo) Toast(Loc.T("Idle and Achievements are off in Settings > Pages."), false); ShowIdle(); return; }
         _idleStarting = true;
         ShowIdle();

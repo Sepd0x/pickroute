@@ -86,6 +86,8 @@ public partial class MainWindow
     {
         var cs2 = Steam.Cs2Running;
         _cs2Since = cs2 ? _cs2Since ?? now : null;
+        if (ProjectSwitches.Off(ProjectSwitch.Discord) != null) { _dcPaused = true; StopDiscord(); return; }   // turned off by the project (Core/RemoteConfig.cs)
+        _dcPaused = false;
         var look = _s.DiscordLook ??= new DiscordLook();
         var id = DiscordText.AppIdFor(look);
         if (!_s.DiscordPresence || !DiscordPresence.IsId(id)) { StopDiscord(); return; }
@@ -107,6 +109,9 @@ public partial class MainWindow
         var name = srv == null ? null : !string.IsNullOrWhiteSpace(srv.Label) ? srv.Label : srv.ServerName;
         return new PresenceState(true, _cs2Since, _protOn, where, _cs2Map ?? srv?.Map, name);
     }
+
+    /// <summary>The project turned Discord off for now (the Discord page says so).</summary>
+    bool _dcPaused;
 
     /// <summary>The map CS2 is on, when console.log says it (null until something reads it there).</summary>
     string _cs2Map = null;

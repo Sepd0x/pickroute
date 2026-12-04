@@ -209,6 +209,14 @@ public sealed class OpenWithItem : Observable
 
 public sealed class IpHistoryEntry
 {
+    /// <summary>Previous IPs keeps this many, the newest.</summary>
+    public const int Max = 30;
+
+    /// <summary>The newest <see cref="Max"/>, newest first: a settings.json from another version or written by hand kept every one it had
+    /// (and wrote them all back at each save of the settings) until the next new IP.</summary>
+    public static List<IpHistoryEntry> Recent(IEnumerable<IpHistoryEntry> history) =>
+        (history ?? []).Where(h => h != null).OrderByDescending(h => h.Time).Take(Max).ToList();
+
     public DateTime Time { get; set; }
     public string Ip { get; set; }
     public string Isp { get; set; }
@@ -226,7 +234,13 @@ public sealed class CheckItem : Observable
     /// <summary>Settable: a row whose explanation depends on the protection state (VPN app) changes it with the state.</summary>
     public string Help { get => _help; set => Set(ref _help, value); }
     public bool? Ok { get => _ok; set { if (Set(ref _ok, value)) { Raise(nameof(Glyph)); Raise(nameof(Brush)); Raise(nameof(DetailBrush)); } } }
-    public string Detail { get => _detail; set => Set(ref _detail, value); }
+    /// <summary>What the row shows: <see cref="Masked"/> with Hide usernames on, else the text as it was set.</summary>
+    public string Detail { get => _masked ?? _detail; set => Set(ref _detail, value); }
+    /// <summary>The text as it was set, whole: the Network test reads it (and masks it the same way when it draws), and so does the bug report.</summary>
+    public string FullDetail => _detail;
+    string _masked;
+    /// <summary>With Hide usernames on, the detail with its IP and network name as ••• (<see cref="ChecksView.Hidden"/>); null shows it as it is.</summary>
+    public string Masked { get => _masked; set { if (Set(ref _masked, value)) Raise(nameof(Detail)); } }
     /// <summary>Not OK yet, but safe: blocked while waiting for the phone (amber, not red).</summary>
     public bool Waiting { get => _waiting; set { if (Set(ref _waiting, value)) { Raise(nameof(Brush)); Raise(nameof(DetailBrush)); } } }
     public string Glyph => Ok switch { true => "", false => "", _ => "" };
@@ -239,6 +253,12 @@ public sealed class CheckItem : Observable
     public bool Attention => Ok == false || (Waiting && !Chosen);
     bool _shown = true;
     public bool Shown { get => _shown; set => Set(ref _shown, value); }
+
+    string _actionText;
+    /// <summary>A button under the detail that fixes it ("Close and reopen CS2", already translated). Null: no button.</summary>
+    public string ActionText { get => _actionText; set { if (Set(ref _actionText, value)) Raise(nameof(HasAction)); } }
+    public Func<Task> Action { get; set; }
+    public bool HasAction => ActionText != null;
 }
 
 /// <summary>
@@ -277,6 +297,25 @@ public static class ChecksView
     public static string VpnHelpOff => Loc.T("A VPN carries your PC's traffic. Protection isn't on, so servers and CS2 see the VPN's IP, not the phone's. The app wasn't tested with every VPN app and its kill switch.");
 
     public static string VpnHelpFor(bool unprotected) => unprotected ? VpnHelpOff : VpnHelp;
+
+    // An IPv4 address in a row's text (the phone connection's local IP), not part of a longer dotted number
+    static readonly System.Text.RegularExpressions.Regex Ipv4 = new(@"(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?!\w|\.\d)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// A row's text as Connection's Checks and the Network test's lines show it. With Hide usernames on, every IP is •••.•••.•••.•••
+    /// (as the home IP then) and each network name in <paramref name="networks"/> (the hotspot's SSID) is •••. Off, the text as it is.
+    /// </summary>
+    public static string Hidden(string text, bool hide, IEnumerable<string> networks = null)
+    {
+        if (!hide || string.IsNullOrEmpty(text)) return text;
+        text = Ipv4.Replace(text, m => Fmt.MaskIp(m.Value, all: true));
+        // the longest first: "Casa 5G" goes whole before "Casa" could leave "••• 5G"
+        foreach (var n in (networks ?? Enumerable.Empty<string>()).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim())
+                     .Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(n => n.Length))
+            text = System.Text.RegularExpressions.Regex.Replace(text, @"(?<!\w)" + System.Text.RegularExpressions.Regex.Escape(n) + @"(?!\w)", Rec.Mask,
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        return text;
+    }
 }
 
 // ------------------------------------------------------------ Servers
@@ -383,6 +422,11 @@ public sealed class PlayerFlag : Observable
     bool _follow;
     public const string StaffColor = "#F05A4F";
     public static readonly string[] Colors = { StaffColor, "#E3BF4B", "#7CC95A", "#5BA8F0", "#B98AF0", "#9B9B9B" };
+
+    /// <summary>The most flags the app keeps (as many as a backup restores): past it, a new flag is refused with <see cref="FullText"/>.</summary>
+    public const int Max = 50_000;
+    public static bool Full(int count) => count >= Max;
+    public static string FullText() => Loc.F("You have {0} player flags, the most the app keeps. Remove some in Settings > Player flags to add more.", Max.ToString("N0", System.Globalization.CultureInfo.CurrentCulture));
 
     public string Name { get; set; }                     // the name seen on the server, or the profile name when added by link
     public string SteamId { get; set; }

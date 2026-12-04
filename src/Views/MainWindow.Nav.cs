@@ -100,8 +100,7 @@ public partial class MainWindow
         _navGroups.Clear();
         _stars.Clear();
         SideColumn.Width = new GridLength(_listNow ? 200 : 104);
-        SideLogo.HorizontalAlignment = _listNow ? HorizontalAlignment.Left : HorizontalAlignment.Center;
-        SideLogo.Margin = new Thickness(_listNow ? 32 : 0, 6, 0, 0);
+        SideLook(_listNow);
 
         var shown = PageRegistry.Shown(PageOn).ToList();
         var pinned = PageRegistry.PinnedShown(Pinned, PageOn).ToList();
@@ -135,6 +134,28 @@ public partial class MainWindow
         if (!_navs.ContainsKey(_page)) _page = "Regions";
         MarkNav();
         if (SideBar.ActualHeight > 0) FitSideNav();
+    }
+
+    /// <summary>The list's one grid: the logo, the groups' titles, the icons and the version start 24 px in, the names 52.</summary>
+    public const double SideInset = 24, SideNameAt = 52;
+
+    /// <summary>
+    /// The sidebar's top and foot for the list or the tiles. The list: the 24 px logo and the name on the top bar's line (its 40 px
+    /// band), so the top bar says only the page; the version on the left. The tiles: the 32 px logo centred 14 px down, the top bar
+    /// says "Pickroute / Page" again, the version centred.
+    /// </summary>
+    void SideLook(bool list)
+    {
+        SideLogo.Width = SideLogo.Height = list ? 24 : 32;
+        SideLogo.HorizontalAlignment = list ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+        // the drawing starts 1.5 px into its 32 px grid: at 24 px its disc begins 1 px in
+        SideLogo.Margin = new Thickness(list ? SideInset - 1 : 0, list ? 8 : 14, 0, 0);
+        SideName.Margin = new Thickness(SideNameAt, 9, 0, 0);
+        SideName.Visibility = list ? Visibility.Visible : Visibility.Collapsed;
+        CrumbApp.Visibility = CrumbSep.Visibility = list ? Visibility.Collapsed : Visibility.Visible;
+        VersionText.HorizontalAlignment = list ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+        VersionText.TextAlignment = list ? TextAlignment.Left : TextAlignment.Center;
+        VersionText.Margin = new Thickness(list ? SideInset : 0, 0, 0, 0);
     }
 
     /// <summary>The tiles' line under Pinned: 1 px of Line, 48 wide, 8 px over and under it (not a row: FitSideNav takes its room apart).</summary>

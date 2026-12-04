@@ -63,6 +63,7 @@ public partial class MainWindow
         // One stray Wi-Fi answer (an adb error, a timeout) neither flips the block nor lifts it: see Adb.SteadyWifi.
         var (read, full) = await Adb.Read(_adb, _phone, WifiOnlyRead(wifiOnly, _phone?.Ready == true, (DateTime.UtcNow - _phoneFullAt).TotalSeconds));
         if (full) _phoneFullAt = DateTime.UtcNow;
+        read = await RecoverAdb(read);
         var info = Adb.SteadyWifi(read, _phone, ref _wifiOnReads);
         _phone = info;   // SetPhone below redraws the buttons for it (PhoneFirstRun)
         if (info?.Ready == true) NotePhoneKind(false);
@@ -241,11 +242,12 @@ public partial class MainWindow
 
     async Task TurnPhoneWifiOff()
     {
-        var serial = _phone.Serial;
+        var serial = _phone?.Serial;
         // Read before Wi-Fi goes off: a phone with mobile data off would be left with no internet (Adb.PhoneNetSteps)
         var dataOn = await Adb.MobileDataOn(_adb, serial);
         var r = await Adb.DisableWifi(_adb, serial);
         if (r.Ok) { Log.Ok("Phone Wi-Fi turned off: tethering now uses mobile data."); Toast(Loc.T("Phone Wi-Fi turned off."), true); }
+        else if (Adb.IsGone(r.Output)) { Log.Warn("Turning off the phone Wi-Fi: " + Adb.Gone); Toast(Loc.T(Adb.Gone), false); return; }
         else { Log.Warn("Turning off the phone Wi-Fi: " + r.Output); Toast(Loc.T("The phone refused. Turn off Wi-Fi manually."), false); }
         await TurnPhoneDataOn(serial, dataOn);
     }
@@ -445,13 +447,15 @@ public partial class MainWindow
     {
         // Asking again while it's on resets the phone's USB link and drops the connection for up to a minute: only ask when Windows
         // doesn't see it. The phone has to say tethering is on too, so a USB modem or another phone isn't taken for this one.
-        if (Net.PickEgress(await Task.Run(Net.Scan), null, null) is Adapter on && await Adb.TetheringOn(_adb, _phone.Serial))
+        if (Net.PickEgress(await Task.Run(Net.Scan), null, null) is Adapter on && await Adb.TetheringOn(_adb, _phone?.Serial))
         {
             Log.Info($"USB tethering is already on (Windows sees the phone as {on.Name}).");
             return (on, null);
         }
         // Changing the USB mode resets the phone's USB link, so adb often reports an error even when it worked (Android 15):
         // what counts is Windows seeing the phone below, not adb's answer.
+        // The phone dropped on the way here (Change IP's airplane mode, a call): nothing to ask, and nothing to wait 30 s for
+        if (!Adb.ValidSerial(_phone?.Serial)) return (null, Loc.T(Adb.Gone));
         _tetherAskedAt = DateTime.UtcNow;
         var r = await Adb.EnableUsbTether(_adb, _phone.Serial);
         Log.Info("USB tethering request: " + (r.Ok ? "sent" : "sent (adb dropped while the phone switched its USB mode)"));
@@ -575,7 +579,7 @@ public partial class MainWindow
         foreach (var i in steps)
             _setupRows.Add(new SetupStepRow(i, now, _setupBusy == i.Step ? _setupBusyText : null, _setupBusy == null,
                 i == now ? PhoneSetup.LiveDetail(i, seconds) : null, _setupBusy == i.Step ? _setupPercent : null));
-        ShowGuide(now?.Step == PhoneStep.NoUsbDebugging && _setupBusy == null ? st : null);
+        ShowGuide(now?.Step == PhoneStep.NoUsbDebugging && _setupBusy == null && !st.SeenBefore ? st : null);
         SetupSummary.Text = SetupSummaryText(steps, now, st.Hotspot && !st.Iphone, _protOn);
         SetupFoot.Text = _s.NoPhone ? Loc.T("You picked No phone under What goes through the phone, so the app isn't using the phone right now.")
             : now == null ? Loc.T("For less lag in game:") + " " + NetReport.Tips(_last?.Egress?.IsWifi == true)
@@ -738,7 +742,8 @@ public partial class MainWindow
     async Task<PhoneSetupState> ReadSetupState()
     {
         _adb ??= Adb.Find();
-        var info = _adb == null ? null : Adb.SteadyWifi(await Adb.Status(_adb, _phone), _phone, ref _wifiOnReads);
+        var read = _adb == null ? null : await RecoverAdb(await Adb.Status(_adb, _phone));
+        var info = _adb == null ? null : Adb.SteadyWifi(read, _phone, ref _wifiOnReads);
         if (info != null) _phone = info;
         var usb = info?.Ready == true ? PhoneUsbState.None : await Task.Run(PhoneUsb.Scan);
         // The phone's own addresses first: an adapter Windows names in a way the app doesn't know is still found by its gateway
@@ -769,7 +774,34 @@ public partial class MainWindow
             WifiJoined = _hotspotAsked ? HotspotJoined(adapters, _hotspotFrom, _hotspotFromGateway)?.Ssid : null,
             WifiNameHidden = _hotspotAsked && HotspotNameHidden(adapters),
             HotspotProblem = PhoneSetup.HotspotProblemText(hotspot, phone != null, linkProblem, _s.EgressSsid),
+            SeenBefore = _phoneSeenReady,
         };
+    }
+
+    /// <summary>The phone was ready on ADB earlier in this session: when it drops, Phone setup says how to get it back, not how to plug it in.</summary>
+    bool _phoneSeenReady;
+
+    /// <summary>adb's server was already restarted for this drop (Adb.RestartWorth): once, until the phone is ready again.</summary>
+    bool _adbRestarted;
+
+    /// <summary>
+    /// adb lost the phone (offline, or nothing listed while the cable is still there): its server is restarted once and the phone read
+    /// again. The rest of the time the read comes back as it was.
+    /// </summary>
+    async Task<PhoneInfo> RecoverAdb(PhoneInfo info)
+    {
+        if (info?.Ready == true) { _phoneSeenReady = true; _adbRestarted = false; return info; }
+        if (_adb == null || info == null || !Adb.RestartWorth(info.State, true, _phoneSeenReady, _adbRestarted, _changingIp)) return info;
+        // The cable is still there when Windows sees the phone on USB or its tethering adapter is up
+        var cable = info.State == "offline" || (await Task.Run(PhoneUsb.Scan)).Seen
+            || (_last?.Adapters?.Any(a => a.IsPhone && !a.IsWifi && a.Up) ?? false);
+        if (!Adb.RestartWorth(info.State, cable, _phoneSeenReady, _adbRestarted, _changingIp)) return info;
+        _adbRestarted = true;
+        Log.Info(info.State == "offline" ? "ADB shows the phone offline: restarting ADB once." : "ADB lost the phone, but it is still on the cable: restarting ADB once.");
+        var again = await Adb.RestartServer(_adb, _phone);
+        if (again?.Ready == true) { Log.Ok("ADB sees the phone again."); _phoneSeenReady = true; }
+        else Log.Warn("ADB still doesn't see the phone after a restart. Phone setup says what to try.");
+        return again ?? info;
     }
 
     // ------------------------------------------------------------ The phone's hotspot from Phone setup's cable step
@@ -941,13 +973,13 @@ public partial class MainWindow
                 ShowProgress(how != method ? Loc.F("Attempt {0}/{1}: airplane mode for {2} s, so the phone looks for another cell…", attempt, of, _s.OffSeconds)
                     : Loc.F("Attempt {0}/{1}: phone data off for {2} s…", attempt, of, _s.OffSeconds));
                 // On the hotspot airplane mode is never used, not even as the fallback where "svc data" is missing: it drops the hotspot
-                var (err, used) = await Adb.Cycle(_adb, _phone.Serial, how, Math.Clamp(_s.OffSeconds, 1, 60), allowAirplane: !hotspot);
+                var (err, used) = await Adb.Cycle(_adb, _phone?.Serial, how, Math.Clamp(_s.OffSeconds, 1, 60), allowAirplane: !hotspot);
                 // A phone that refuses airplane mode was left as it was: the retry goes the usual way
                 if (err != null && how != method && err.StartsWith(Adb.Refused, StringComparison.Ordinal))
                 {
                     Log.Info("The phone refused airplane mode: trying again with " + (method == Adb.Method.Airplane ? "airplane mode." : "mobile data off and on."));
                     how = method;
-                    (err, used) = await Adb.Cycle(_adb, _phone.Serial, how, Math.Clamp(_s.OffSeconds, 1, 60), allowAirplane: !hotspot);
+                    (err, used) = await Adb.Cycle(_adb, _phone?.Serial, how, Math.Clamp(_s.OffSeconds, 1, 60), allowAirplane: !hotspot);
                 }
                 how = used;   // the method the phone really went through (a fallback to airplane mode too), for the tethering check below
                 if (err != null) { Log.Error(err); Toast(CycleErrorText(err), Tone.Error); return false; }

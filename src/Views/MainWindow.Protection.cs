@@ -292,6 +292,14 @@ public partial class MainWindow
     /// </summary>
     bool _ipChangeQuiet;
 
+    /// <summary>The drops of the last 10 minutes: from the third, one notification with a counter instead of an alarm each (DropSeries).</summary>
+    readonly DropSeries _dropSeries = new();
+    string _dropCounterShown;
+
+    /// <summary>The one notification of a series of drops, with how many there were.</summary>
+    public static string DropCounterText(int drops, bool cs2Locked) =>
+        Loc.F("The phone connection keeps dropping: {0} times in 10 minutes.", drops) + " " + Loc.F("{0} stay blocked while it's away.", BlockedText(cs2Locked));
+
     /// <summary>The phone's protection went away: the alarm (toast, and the sound with CS2 open). Never for an IP change.</summary>
     public static bool DropAlarm(bool wasProtected, bool protectedNow, bool changingIp) => wasProtected && !protectedNow && !changingIp;
 
@@ -331,11 +339,25 @@ public partial class MainWindow
         else if (quiet) { }
         else if (DropAlarm(_wasProtected, protectedNow, quiet))
         {
-            if (Steam.Cs2Running) System.Media.SystemSounds.Hand.Play();
             var safe = rep.KillSwitchOk && rep.FirewallProblem == null;
-            Toast(DropToast(rep.EgressProblem, safe, Cs2Locked(rep)), safe ? Tone.Warn : Tone.Error);
+            var n = _dropSeries.Drop(DateTime.Now);
+            switch (DropSeries.NoticeFor(n, safe))
+            {
+                case DropNotice.Full:
+                    if (Steam.Cs2Running) System.Media.SystemSounds.Hand.Play();
+                    Toast(DropToast(rep.EgressProblem, safe, Cs2Locked(rep)), safe ? Tone.Warn : Tone.Error);
+                    break;
+                case DropNotice.Counter:
+                    Toast(DropCounterText(n, Cs2Locked(rep)), Tone.Warn);
+                    _dropCounterShown = ToastText.Text;
+                    break;
+                default:
+                    // the counter still on screen takes the new count; nothing new pops up
+                    if (ToastBox.Visibility == Visibility.Visible && _dropCounterShown == ToastText.Text) ToastText.Text = _dropCounterShown = DropCounterText(n, Cs2Locked(rep));
+                    break;
+            }
         }
-        else if (!_wasProtected && protectedNow && _lastEgressKey != null && _everProtected)
+        else if (!_wasProtected && protectedNow && _lastEgressKey != null && _everProtected && DropSeries.TellBack(_dropSeries.InSeries(DateTime.Now)))
             Toast(Loc.T("Protection is back."), true);
         if (protectedNow) _everProtected = true;
         if (!quiet) _wasProtected = protectedNow;
@@ -1341,7 +1363,7 @@ public partial class MainWindow
         if (reason == "trocado") { Telemetry.Count("ip_changed"); FlashNewIp(); }
         var h = new IpHistoryEntry { Time = DateTime.Now, Ip = ip, Isp = info?.Short, Reason = reason };
         _history.Insert(0, h);
-        while (_history.Count > 30) _history.RemoveAt(_history.Count - 1);
+        while (_history.Count > IpHistoryEntry.Max) _history.RemoveAt(_history.Count - 1);
         _s.IpHistory = _history.ToList();
         SaveSettings();
         UpdateHistoryEmpty();

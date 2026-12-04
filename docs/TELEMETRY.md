@@ -163,7 +163,8 @@ channel, keep no IP and no ID, and you can turn the count off (Settings > Count 
 Only the query below, with the app's constant User-Agent (`Pickroute/0.1`, the same for every version): no body, no cookies, no ID, no
 version. The server answers with the newest tags only (`{"stable":"v1.1.0","test":"v1.2.0-beta.1"}`); the app checks them, never
 takes a version equal to or older than its own, and makes the GitHub links itself, so the download, its SHA-256 and its signature
-are checked exactly as before. The release notes never come from this server.
+are checked exactly as before. The release notes never come from this server. From 1.2.0 the answer can also carry the project config in a header
+(`X-Pickroute-Config`), signed on the maintainer's PC; nothing more is sent for it ([Project config](PRIVACY-AND-SECURITY.md#project-config)).
 
 | Field | What it is | Example |
 |---|---|---|
@@ -226,6 +227,7 @@ code, so the test checks them against what the code accepts. `*.` is any name un
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | The test under load on the Network test page, only when you press Test under load: up to 16 MB down and up through each connection, nothing kept |
 | GitHub | `api.github.com`, `github.com`, `*.githubusercontent.com` | The update check when the count is off, once a week, by hand or when our server doesn't answer, and the download of an update you accept |
+| GitHub | `raw.githubusercontent.com` | The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer) |
 | Steam | `api.steampowered.com` | Valve's list of regions (no key) at the start and every hour while regions are off; bans and profiles with your Steam Web API key; Steam's state and CS2 matchmaking when you run the Network test |
 | Steam | `steamcommunity.com`, `avatars.steamstatic.com`, `avatars.akamai.steamstatic.com`, `avatars.cloudflare.steamstatic.com`, `avatars.fastly.steamstatic.com`, `*.steamstatic.com`, `steamcdn-a.akamaihd.net` | Profiles, pictures and bans of your Steam accounts, and the Steam profile of a player you flag or follow on Servers |
 | Steam | `cdn.steamstatic.com` | The pictures of a game's achievements, when you open that game on the Achievements page |

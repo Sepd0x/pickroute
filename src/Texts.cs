@@ -50,6 +50,12 @@ public static class Texts
 
     public const string CableTodo = "Plug the phone into the PC with a USB data cable. The one that came with the phone is best: many cheap cables only charge, and then the PC sees nothing.";
 
+    /// <summary>
+    /// Phone setup's cable and USB debugging rows when the phone was connected earlier and dropped with the cable still in (a call, or
+    /// the phone switching its USB mode). The app already restarted ADB once; these are the steps left, from the quickest.
+    /// </summary>
+    public const string PhoneDropped = "The phone was connected and dropped off USB. A call, or the phone changing its USB mode, can do this. Try in this order:\n1. Unplug the cable and plug it back in.\n2. On the phone, tap the USB notification and pick USB tethering.\n3. In Developer options, turn USB debugging off and on again.\n4. Still nothing? Restart the phone.";
+
     /// <summary>The live line under the cable step: what the app sees right now, so it never looks stuck.</summary>
     public static string CableLive(int seconds) => Loc.F("Looking for the phone on USB every 2 s: nothing yet ({0} s).", seconds);
 

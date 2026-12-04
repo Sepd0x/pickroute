@@ -67,6 +67,16 @@ Installed copies only update to the newest stable release (and the newest test o
 2. Users who already updated: the fix goes out as the next version (`-beta.N+1`). The updater never offers an older version, so a step back is not possible from inside the app; tell them in the release notes and the issue to download the previous exe by hand if they need it now.
 3. The site and the README show `site/release.json`: run `node tools/site-pages.mjs --release v<previous> --vt <its result>` so the download lines match the release that is Latest again.
 
+## Turning a part off without a release (project config, from 1.2.0)
+
+When a part on the fixed list breaks (Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs), it can be turned off on the copies that check for updates through our server, until the fix release is out. It only turns off and shows notices; it can't turn anything on. The rules are in [Privacy and security](PRIVACY-AND-SECURITY.md#project-config) and `src/Core/RemoteConfig.cs`.
+
+1. Once: `node tools/config-key.mjs new` (its own key, not the release key; keep the `.pem` outside the repo and a copy offline), then commit `src/Core/ConfigKey.cs`. Only the releases that carry that public key take a config.
+2. `node tools/config-key.mjs example 1 > publish/config.json`, change it (each new one needs a higher `serial` than the last), then `node tools/config-key.mjs sign publish/config.json`. It checks the config with the app's rules and signs it on this PC (30 days, or `--days`, 60 at most).
+3. From `worker/stats`: `Get-Content ..\..\publish\config.block.txt | npx wrangler secret put PROJECT_CONFIG`. The Worker never signs anything; it hands the block over in a header of `/v1/latest`. An empty value takes it away, and a block stops counting by itself when it expires.
+4. `sign` also wrote the same block to `config/pickroute-config.sig`: commit it and push it to main, for the copies with Count my daily update check off, which read it from GitHub once a day. To take a config away there, delete the file in a commit.
+5. The copies take it at their next daily check and say it in their Log ("Project config 12: Idle turned off").
+
 ## The recording build
 
 `dotnet publish src/ServerRouteTool.csproj -c Release -p:Recording=true -o <folder>` gives `Pickroute-Recording.exe`: personal data never reaches the screen, and it never updates itself. It isn't part of the releases.

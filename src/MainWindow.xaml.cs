@@ -119,7 +119,8 @@ public partial class MainWindow : Window
         // The page the window opens on, before it is on screen and before the stats read the screen that is open
         PickStartPage();
         TelemetryHook();
-        CrashReportHook();   // 1.1.2: after the stats are set up, so the last session's summary is counted
+        StartProjectConfig();   // the kept project config, before anything it can turn off starts (the crash report's question)
+        CrashReportHook();  // 1.1.2: after the stats are set up, so the last session's summary is counted
         // The day the notice was accepted: the dashboard's "new users" (also once for someone coming from beta.7, who sees it once;
         // not for an older notice accepted again, that's no first start)
         if (stats.FirstStart && !_demo) { Telemetry.Count("first_start"); Telemetry.FirstRunNow(); }   // 1.1.0: the clock of tr_ starts here
@@ -133,7 +134,8 @@ public partial class MainWindow : Window
         History.ItemsSource = _history;
         AccountsPanel.ItemsSource = _accShown;
         Checks.ItemsSource = _checks;
-        foreach (var h in _s.IpHistory.OrderByDescending(h => h.Time).Take(30)) _history.Add(h);
+        _s.IpHistory = IpHistoryEntry.Recent(_s.IpHistory);
+        foreach (var h in _s.IpHistory) _history.Add(h);
 
         // The three rows that decide whether you are protected come first.
         _checks.Add(_cEgress = new CheckItem { Title = Loc.T("Phone connection"), Help = Loc.T("The phone over a USB cable, which is how the servers are reached.") });
@@ -273,8 +275,11 @@ public partial class MainWindow : Window
         await SyncNow();
         DiagTick();
         WatchCs2Console();
+        if (!_demo) UpdateKicksCheck();
+        WatchSteamForLaunchOptions();
         WatchSteamGames();
         WatchExtras();
+        WatchProject();
         CountData();
         WatchStreaming();
         // With every part on, the same conditions as before (MainWindow.Parts.cs); with the phone off, none of the three
@@ -289,18 +294,27 @@ public partial class MainWindow : Window
 
     void OnSecond()
     {
+        var ended = new List<string>();
         foreach (var a in _accounts.Where(a => a.Meta.CooldownUntil != null))
         {
-            var was = a.InCooldown;
             a.TickCooldown();
             if (a.Meta.CooldownUntil <= AppClock.Now)
             {
                 a.Meta.CooldownUntil = null;
                 a.RefreshAll();
-                SaveAccounts();
-                Toast(Loc.F("The cooldown for {0} has ended.", a.Name), true);
-                UpdateQuickInfo();   // it is back in the rotation: Next account may name it now
+                ended.Add(a.Name);
             }
         }
+        if (ended.Count == 0) return;
+        // Cooldowns that end in the same second (set together with Next account, or the PC back from sleep): one save and one
+        // notification, not one of each per account
+        SaveAccounts();
+        Toast(CooldownsEndedText(ended), true);
+        UpdateQuickInfo();   // they are back in the rotation: Next account may name one now
     }
+
+    /// <summary>What the notification says when cooldowns end: the account, or how many with the first names.</summary>
+    public static string CooldownsEndedText(IReadOnlyList<string> names) =>
+        names.Count == 1 ? Loc.F("The cooldown for {0} has ended.", names[0])
+        : Loc.F("{0} accounts are out of cooldown: {1}.", names.Count, string.Join(", ", names.Take(3)) + (names.Count > 3 ? ", …" : ""));
 }

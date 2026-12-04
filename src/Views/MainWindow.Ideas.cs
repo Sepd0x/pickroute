@@ -101,6 +101,7 @@ public partial class MainWindow
     async void IdeaVote_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is not IdeaRow row || _ideasBusy) return;
+        if (ProjectSwitches.Says(ProjectSwitch.Ideas) is string off) { IdeasNote(off); return; }
         var on = !row.Voted;
         if (IdeasOffline)
         {
@@ -122,6 +123,7 @@ public partial class MainWindow
     {
         var c = Ideas.Clean(IdeaInput.Text);
         if (c.Why != null) { IdeasNote(IdeasError(c.Why)); return; }
+        if (ProjectSwitches.Says(ProjectSwitch.Ideas) is string off) { IdeasNote(off); return; }
         if (IdeasOffline)
         {
             var n = _ideas.Select(i => i.N).DefaultIfEmpty(0).Max() + 1;

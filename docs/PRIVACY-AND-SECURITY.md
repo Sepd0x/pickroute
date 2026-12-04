@@ -18,6 +18,7 @@ There's no account and no server of ours that sees your IPs. The app talks to th
 | dl.google.com | The ADB phone tool: Phone setup downloads it by itself when you open it (not for an iPhone, and not while the PC is on the phone's mobile data, where it waits for Install); Install on the Phone page does it too | A normal download |
 | stats.cs2ipchanger.workers.dev (the same Worker) | Update check, once a day at most, since 1.1.0 (can be turned off, and its count too: Settings > Count my daily update check) | `GET /v1/latest?ch=stable` or `ch=test`, with no version, ID, body or cookies. It answers with the newest tags and counts the request per UTC day and channel; no IP, country or version is kept ([Update check](#the-update-check)) |
 | api.github.com, github.com | Update check when the count is off, once a week, when you check by hand or when our server doesn't answer; the update's download always | A normal request; release files come from GitHub's download servers |
+| raw.githubusercontent.com | From 1.2.0, the [project config](#project-config), once a day at most, only with Check for updates on and Count my daily update check off | `GET` of the file `config/pickroute-config.sig` in this repository, with no version, ID, body or cookies |
 | stats.cs2ipchanger.workers.dev (Cloudflare Worker, source in [`worker/stats`](../worker/stats)) | Usage stats with a random install ID and no name, only if you accept them at the first start (the question comes before anything is sent; Don't send there or Settings > Send usage stats any time) | What's listed in [Telemetry](../README.md#telemetry). Never IPs, servers, accounts or names |
 | stats.cs2ipchanger.workers.dev (the same Worker) | Feature ideas (Log > Feature ideas), with the usage stats on or off: the list when you open it; an idea or a vote only when you press its button | The list: nothing but the request. An idea or a vote: the app version, the text (links, e-mails, IPs and long numbers replaced first) or the idea's number, and a random ID made only for ideas, not the usage stats one; the server keeps a hash of it so a PC votes once ([Feature ideas](../README.md#feature-ideas)). No IP, country, name or account |
 | stats.cs2ipchanger.workers.dev (the same Worker) | A crash report, since 1.1.2: only when the app closed by itself and you press Send on the question at the next start, whether the usage stats are on or off ([Crash reports](#crash-reports)) | The report exactly as you saw it, with the app's version, the kind of crash and its type and place. No install ID; no IP or country kept |
@@ -54,6 +55,7 @@ DNS: names like `ipwho.is` are looked up by Windows' normal DNS, which is your h
 - **Legal basis:** legitimate interest (GDPR art. 6(1)(f)). The weighing: an added-up count of a request the app already makes, with no identifier, with its own switch, against knowing how many people use the app. For the ePrivacy rules (art. 5(3)), the app reads nothing from your PC for it beyond the channel (stable or test), which the check needs.
 - **Who is counted:** new installs, and installs from before 1.1.0 whose usage stats were on. One that had said Don't send keeps the count off.
 - **Kept:** one number per UTC day and channel, for as long as the other added-up counts. Nothing per request, so there is nothing to delete per install.
+- **The project config rides on the same answer** (from 1.2.0): nothing more is sent for it. See [Project config](#project-config).
 
 ## What stays on your PC
 
@@ -62,7 +64,8 @@ Everything is in `SRT_Dados` next to the exe, a folder only admins can change:
 - the Steam Web API key, encrypted with Windows DPAPI for your Windows user;
 - Profiles sign-ins: a Steam sign-in token per account (never the password), encrypted with DPAPI, in a folder only Administrators and SYSTEM can open, so a program of yours without admin rights can't read it;
 - config backups and snapshots;
-- after a crash: `crash.txt` (the app's errors as they happened, and each report), the report waiting for your Send or Don't send (`crash-report.json`) and a report you sent that hasn't got there yet (`crash-send.json`); the last two are cleaned as in [Crash reports](#crash-reports).
+- after a crash: `crash.txt` (the app's errors as they happened, and each report), the report waiting for your Send or Don't send (`crash-report.json`) and a report you sent that hasn't got there yet (`crash-send.json`); the last two are cleaned as in [Crash reports](#crash-reports);
+- from 1.2.0, the last good [project config](#project-config) (`project-config.json`) and the project notices you put away (`project-notices.json`).
 
 `C:\ProgramData\Pickroute` holds the copy of ADB the app runs, the Windows files the exe unpacks, and nothing personal.
 
@@ -115,6 +118,18 @@ Not used anywhere: `WriteProcessMemory`, `ReadProcessMemory`, `CreateRemoteThrea
 ## Updates
 
 The app installs an update only if the exe matches the release's SHA-256 and that `.sha256` file is signed with the project's own key, which never goes to GitHub. The signed message includes the version, so an older release can't come back under a newer tag. Every release exe is built by GitHub Actions from this source and has a [build attestation](https://github.com/Sepd0x/pickroute/attestations).
+
+## Project config
+
+From 1.2.0 the answer to the update check can carry a small config in a header (`X-Pickroute-Config`). It exists so a part that broke can be turned off in hours, instead of waiting for everyone to update. What makes it safe is how little it can do:
+
+- **Only turns off, from a fixed list:** Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs. It never turns anything on. It has no way to touch protection, the kill switch, routes, firewall rules, `--restore` or Remove, to run code or open a link, or to stop the app from opening. A stolen key could only turn those parts off and write a notice.
+- **Signed on the maintainer's own PC**, with a key of its own (not the release key), by [`tools/config-key.mjs`](../tools/config-key.mjs). The server holds no key and only hands the bytes over, so someone who got into the server's account couldn't sign one.
+- **Checked before it counts:** ECDSA P-256 signature, a number that only goes up (an older block can't come back), a date it expires (60 days at most; then everything is as it came), 8 KB at most. Fields the app doesn't know are left alone.
+- **Said, not hidden:** where a part is off the app says "Turned off by the project" and why. Every change goes in the Log, for example "Project config 12: Idle turned off".
+- **Kept on your PC** in `project-config.json` (the last good block, checked again at each start), so it works without the network. Notices you put away with Got it are in `project-notices.json`.
+- **Notices:** a security notice shows as a band at the top of the window and can't be turned off. Other notices are one a week at most, never while CS2 is open, and each shows until you click Got it. No pop-ups, no Windows notifications.
+- **Who gets it:** every copy with Check for updates on. With Count my daily update check on it comes with our server's answer; with the count off the app reads the same block once a day from `config/pickroute-config.sig` in this repository on GitHub (raw.githubusercontent.com), with nothing in the request but the file's address, under the same rules. With the update check off, nothing is asked.
 
 ## Known limits
 

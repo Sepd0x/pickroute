@@ -160,7 +160,7 @@ static class Uso27NovTests
         foreach (var (h, label) in new[] { (574.0, "1366x768 a 125 %"), (514.0, "1080p a 200 %") })
         {
             var (row, gap) = MainWindow.NavFit(h);
-            check($"Tamanhos: em {label} as oito linhas cabem (Profiles não fica por baixo de Log)", 74 + gap + 8 * row + 25 <= h && row >= 48, $"{row} {gap}");
+            check($"Tamanhos: em {label} as oito linhas cabem (Profiles não fica por baixo de Log)", MainWindow.SideEnds + gap + 8 * row + 25 <= h && row >= 48, $"{row} {gap}");
         }
         check("Tamanhos: o mosaico segue a linha (4 px em cima e em baixo), não 58 fixos",
             Src("Theme.xaml").Contains("<Border x:Name=\"b\" Margin=\"{DynamicResource NavTile}\" Background=\"Transparent\" CornerRadius=\"10\"/>") && Src("Theme.xaml").Contains("<Thickness x:Key=\"NavTile\">8,4</Thickness>") && Src("MainWindow.xaml").Contains("SizeChanged=\"SideBar_SizeChanged\""), "");

@@ -234,6 +234,7 @@ public partial class MainWindow
         var id = DiscordText.AppIdFor(Look);
         var (brush, title, line) =
             !_s.DiscordPresence ? ("Faint", Loc.T("Off"), Loc.T("Nothing goes to Discord."))
+            : _dcPaused ? ("Warn", Loc.T("Paused by Pickroute"), Loc.T("Discord is off for now while something is fixed. It comes back on by itself."))
             : _demo ? ("Good", Loc.T("Showing on Discord"), Loc.T("Changes go to Discord within 15 seconds."))   // the demo has no Discord: as it looks when it works
             : !DiscordPresence.IsId(id) ? ("Warn", Loc.T("Waiting for Pickroute's Discord application"), Loc.T("It comes with an update. Until then it works with your own Application ID, under Advanced."))
             : !Steam.Cs2Running ? ("Accent", Loc.T("On"), Loc.T("Discord shows it while CS2 is open."))

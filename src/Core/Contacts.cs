@@ -40,6 +40,8 @@ public static class Contacts
         new("GitHub", ["api.github.com", "github.com"],
             "The update check when the count is off, once a week, by hand or when our server doesn't answer, and the download of an update you accept.", s => s.CheckUpdates,
             ["*.githubusercontent.com"]),   // github.com/.../releases/download/... answers with a redirect to GitHub's file servers
+        new("GitHub", ["raw.githubusercontent.com"],
+            "The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer).", s => s.CheckUpdates && !s.CountUpdates),
         new("Steam", ["api.steampowered.com"],
             "Valve's list of regions (no key) at the start and every hour while regions are off; bans and profiles with your Steam Web API key; Steam's state and CS2 matchmaking when you run the Network test.", _ => true),
         new("Steam", ["steamcommunity.com", "avatars.steamstatic.com", "avatars.akamai.steamstatic.com", "avatars.cloudflare.steamstatic.com", "avatars.fastly.steamstatic.com"],
