@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.1.2",
- "ui": "968179c0f8cd937a57c6a27f42860144844b67ba251ffcee6a16da8d4ce13dd0",
+ "ui": "de1fc007e83d1be8dd5937ff9b044f584df4331c689e07d492c53a6626f8b9ce",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -322,10 +322,10 @@
   },
   {
    "file": "worker/stats/dashboard/ui/settings.png",
-   "sha256": "e62be5ba23ef7d901ca10049dd651652d63187730fd3baf22ad60cac94a3d878",
+   "sha256": "bc36d2bbd30230bfab6c05a15bf470a9ec9bb3988191050d5ee1c403ae9cf5e1",
    "size": [
     1240,
-    3793
+    3851
    ]
   },
   {

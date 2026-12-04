@@ -33,4 +33,7 @@ public sealed partial class Settings
     /// notices show either way.
     /// </summary>
     public bool ProjectNews { get; set; } = true;
+
+    /// <summary>When the project config file was last read from GitHub (only with the update check's count off; once a day).</summary>
+    public DateTime? LastProjectConfigFetch { get; set; }
 }

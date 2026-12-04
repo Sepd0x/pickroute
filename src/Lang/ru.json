@@ -3097,5 +3097,9 @@
  "The phone was connected and dropped off USB. A call, or the phone changing its USB mode, can do this. Try in this order:\n1. Unplug the cable and plug it back in.\n2. On the phone, tap the USB notification and pick USB tethering.\n3. In Developer options, turn USB debugging off and on again.\n4. Still nothing? Restart the phone.": "Телефон был подключён и пропал из USB. Так бывает после звонка или когда телефон меняет режим USB. Попробуйте по порядку:\n1. Отключите кабель и подключите снова.\n2. На телефоне нажмите уведомление USB и выберите USB-модем.\n3. В меню «Для разработчиков» выключите и снова включите отладку по USB.\n4. Всё равно ничего? Перезагрузите телефон.",
  "Turned off by the project: {0}. It comes back with an update.": "Отключено проектом: {0}. Вернётся с обновлением.",
  "Security notice": "Уведомление о безопасности",
- "Project notice": "Уведомление проекта"
+ "Project notice": "Уведомление проекта",
+ "Project news": "Новости проекта",
+ "One a week at most, never while CS2 is open. Security notices always show.": "Не чаще раза в неделю и никогда при открытой CS2. Уведомления о безопасности показываются всегда.",
+ "News from the project in a band at the top of the window: one a week at most, never while CS2 is open, and Got it puts each away for good. Security notices can't be turned off.": "Новости проекта полосой вверху окна: не чаще раза в неделю, никогда при открытой CS2, а Got it убирает каждую навсегда. Уведомления о безопасности отключить нельзя.",
+ "The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer).": "Конфигурация проекта, раз в день, только при включённой проверке обновлений и выключенном подсчёте (при включённом подсчёте она приходит в ответе нашего сервера)."
 }

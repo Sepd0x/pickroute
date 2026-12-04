@@ -45,6 +45,7 @@ public partial class MainWindow
             CountUpdatesBox.IsEnabled = _s.CheckUpdates;   // with no check there is nothing to count
             ShowContacts();   // Settings > Privacy > What the app contacts, when it is open
             TestVersionsBox.IsChecked = _s.TestVersions;
+            ProjectNewsBox.IsChecked = _s.ProjectNews;
             KeepOffBox.IsChecked = _s.KeepPcOffPhone;
             LockCs2Box.IsChecked = _s.LockCs2;
             SteamEgressBox.IsChecked = SteamEgressConn.IsChecked = _s.SteamOnEgress;

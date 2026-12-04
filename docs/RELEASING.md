@@ -74,7 +74,8 @@ When a part on the fixed list breaks (Idle, Achievements, Discord, Feature ideas
 1. Once: `node tools/config-key.mjs new` (its own key, not the release key; keep the `.pem` outside the repo and a copy offline), then commit `src/Core/ConfigKey.cs`. Only the releases that carry that public key take a config.
 2. `node tools/config-key.mjs example 1 > publish/config.json`, change it (each new one needs a higher `serial` than the last), then `node tools/config-key.mjs sign publish/config.json`. It checks the config with the app's rules and signs it on this PC (30 days, or `--days`, 60 at most).
 3. From `worker/stats`: `Get-Content ..\..\publish\config.block.txt | npx wrangler secret put PROJECT_CONFIG`. The Worker never signs anything; it hands the block over in a header of `/v1/latest`. An empty value takes it away, and a block stops counting by itself when it expires.
-4. The copies take it at their next daily check and say it in their Log ("Project config 12: Idle turned off").
+4. `sign` also wrote the same block to `config/pickroute-config.sig`: commit it and push it to main, for the copies with Count my daily update check off, which read it from GitHub once a day. To take a config away there, delete the file in a commit.
+5. The copies take it at their next daily check and say it in their Log ("Project config 12: Idle turned off").
 
 ## The recording build
 

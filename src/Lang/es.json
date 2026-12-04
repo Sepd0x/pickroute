@@ -3100,5 +3100,9 @@
  "The phone was connected and dropped off USB. A call, or the phone changing its USB mode, can do this. Try in this order:\n1. Unplug the cable and plug it back in.\n2. On the phone, tap the USB notification and pick USB tethering.\n3. In Developer options, turn USB debugging off and on again.\n4. Still nothing? Restart the phone.": "El móvil estaba conectado y se cayó del USB. Una llamada, o que el móvil cambie su modo USB, puede causarlo. Prueba en este orden:\n1. Desconecta el cable y vuelve a conectarlo.\n2. En el móvil, toca la notificación de USB y elige Anclaje de USB.\n3. En Opciones de desarrollador, desactiva y vuelve a activar la depuración USB.\n4. ¿Sigue sin aparecer? Reinicia el móvil.",
  "Turned off by the project: {0}. It comes back with an update.": "Desactivado por el proyecto: {0}. Vuelve con una actualización.",
  "Security notice": "Aviso de seguridad",
- "Project notice": "Aviso del proyecto"
+ "Project notice": "Aviso del proyecto",
+ "Project news": "Novedades del proyecto",
+ "One a week at most, never while CS2 is open. Security notices always show.": "Como mucho una por semana, nunca con CS2 abierto. Los avisos de seguridad se muestran siempre.",
+ "News from the project in a band at the top of the window: one a week at most, never while CS2 is open, and Got it puts each away for good. Security notices can't be turned off.": "Novedades del proyecto en una franja arriba de la ventana: como mucho una por semana, nunca con CS2 abierto, y Got it guarda cada una para siempre. Los avisos de seguridad no se pueden desactivar.",
+ "The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer).": "La configuración del proyecto, una vez al día, solo con la comprobación de actualizaciones activada y su recuento desactivado (con el recuento activado, llega en la respuesta de nuestro servidor)."
 }
