@@ -162,6 +162,9 @@ CrashReportTests.Run(Check);
 // "--critico-112": só as correções da revisão crítica que entram na 1.1.2 (Critico112Tests.cs)
 if (args is ["--critico-112"]) { Critico112Tests.Run(Check); return fails == 0 ? 0 : 1; }
 Critico112Tests.Run(Check);
+// "--usb-apos-chamada": o telemóvel sai do USB com o cabo ligado (uma chamada): nada sem serial, o adb recomeça uma vez, o Phone setup diz o que fazer (UsbAposChamadaTests.cs)
+if (args is ["--usb-apos-chamada"]) { UsbAposChamadaTests.Run(Check); return fails == 0 ? 0 : 1; }
+UsbAposChamadaTests.Run(Check);
 UiSmokeTests.Run(Check);
 MarcadoresConflitoTests.Run(Check);
 // "--protecao-112": só as correções de segurança da 1.1.2 (Protecao112Tests.cs)

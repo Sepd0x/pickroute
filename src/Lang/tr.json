@@ -3093,5 +3093,6 @@
  "Copy the code of {0}": "{0} kodunu kopyala",
  "More: {0}": "Daha fazla: {0}",
  "CS…": "CS…",
- "When the phone is back, to see the rest.": "Telefon geri geldiğinde, gerisini görmek için."
+ "When the phone is back, to see the rest.": "Telefon geri geldiğinde, gerisini görmek için.",
+ "The phone was connected and dropped off USB. A call, or the phone changing its USB mode, can do this. Try in this order:\n1. Unplug the cable and plug it back in.\n2. On the phone, tap the USB notification and pick USB tethering.\n3. In Developer options, turn USB debugging off and on again.\n4. Still nothing? Restart the phone.": "Telefon bağlıydı ve USB'den düştü. Bir arama ya da telefonun USB modunu değiştirmesi buna yol açabilir. Bu sırayla deneyin:\n1. Kabloyu çıkarıp yeniden takın.\n2. Telefonda USB bildirimine dokunun ve USB tethering'i seçin.\n3. Geliştirici seçeneklerinde USB hata ayıklamayı kapatıp yeniden açın.\n4. Hâlâ bir şey yok mu? Telefonu yeniden başlatın."
 }

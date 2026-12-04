@@ -99,7 +99,7 @@ static class OnboardingTests
         check("Onboarding depuração: ligada é dita (o telemóvel pede Allow)", PhoneSetup.DebugJustOn("nousbdebugging", "unauthorized") && PhoneSetup.DebugJustOn("nousbdebugging", "tetheroff"), "");
         check("Onboarding depuração: nada a dizer noutras mudanças", !PhoneSetup.DebugJustOn("nousb", "nousbdebugging") && !PhoneSetup.DebugJustOn(null, "unauthorized")
             && !PhoneSetup.DebugJustOn("nousbdebugging", "nousb"), "");
-        check("Onboarding depuração: o guia só aparece no passo da depuração", Src("Views", "MainWindow.Phone.cs").Contains("ShowGuide(now?.Step == PhoneStep.NoUsbDebugging && _setupBusy == null ? st : null);"), "");
+        check("Onboarding depuração: o guia só aparece no passo da depuração", Src("Views", "MainWindow.Phone.cs").Contains("ShowGuide(now?.Step == PhoneStep.NoUsbDebugging && _setupBusy == null && !st.SeenBefore ? st : null);"), "");
     }
 
     static void Visita(Action<string, bool, string> check)
