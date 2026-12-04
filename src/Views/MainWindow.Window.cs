@@ -299,12 +299,17 @@ public partial class MainWindow
         FitSideNav();
     }
 
+    /// <summary>The rows of the sidebar that take room: its children that aren't Collapsed.</summary>
+    public static int ShownIn(System.Windows.Controls.Panel p) => p.Children.OfType<UIElement>().Count(c => c.Visibility != Visibility.Collapsed);
+
     void FitSideNav()
     {
         if (SideBar.ActualHeight <= 0) return;
         // the list's rows are 30 px and scroll when they don't fit; the tiles are 54 px (NavTileRow), shorter when the window is
         var tiles = _navId.Keys.Where(n => n.Visibility == Visibility.Visible && n.Style == FindResource("Nav")).ToList();
-        var others = SideNavTop.Children.Count + SideNavBottom.Children.Count - tiles.Count;
+        // only what shows: the pages inside a closed group are there (Collapsed) but take no room, and counting them made the
+        // tiles 49 px at 1240 x 800 instead of 54
+        var others = ShownIn(SideNavTop) + ShownIn(SideNavBottom) - tiles.Count;
         var (row, gap) = _listNow ? (30, 16) : NavFit(SideBar.ActualHeight, UpdateBtnRoom(), tiles.Count + others);
         if (!_listNow) row = Math.Min(row, NavTileRow);
         foreach (var nav in tiles) nav.Height = row;

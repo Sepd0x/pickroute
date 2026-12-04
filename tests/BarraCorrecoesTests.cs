@@ -83,6 +83,12 @@ static class BarraCorrecoesTests
             tour.Contains("_navGroups.TryGetValue(p.Group, out var g) && g.Head.IsVisible) return g.Head;") && tour.IndexOf("return g.Head;") < tour.IndexOf("return Hero;"), "");
         check("Barra B4: as paragens da barra na visita são páginas do registo (Regions, Accounts)",
             Texts.Tour.Where(s => s.Target.StartsWith("Nav")).All(s => PageRegistry.All.Any(p => p.AutomationId == s.Target)), "");
+        // C1 + B5: as fichas com 54 px a 1240 x 800: a conta das linhas só leva o que se vê (9 e não 13)
+        var win = Src("Views", "MainWindow.Window.cs");
+        check("Barra C1: a altura das fichas conta só as linhas à vista", win.Contains("var others = ShownIn(SideNavTop) + ShownIn(SideNavBottom) - tiles.Count;")
+            && win.Contains("p.Children.OfType<UIElement>().Count(c => c.Visibility != Visibility.Collapsed)"), "");
+        check("Barra C1: com as 9 linhas à vista a 1240 x 800 as fichas têm os 54 px (com as 13 de antes ficavam abaixo)",
+            Math.Min(MainWindow.NavFit(750, 0, 9).Row, MainWindow.NavTileRow) == 54 && MainWindow.NavFit(750, 0, 13).Row < 54, "");
         check("Barra C7: abrir a procura (Ctrl+K) fecha o menu das Quick actions",
             Regex.Match(Src("Views", "MainWindow.Search.cs"), @"void OpenSearch\(\)[\s\S]*?\n    }").Value.Contains("QuickMenuBtn.IsChecked = false;"), "");
     }
