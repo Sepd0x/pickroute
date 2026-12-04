@@ -272,6 +272,7 @@ public partial class MainWindow : Window
         DiagTick();
         WatchCs2Console();
         WatchSteamGames();
+        WatchExtras();
         CountData();
         WatchStreaming();
         // With every part on, the same conditions as before (MainWindow.Parts.cs); with the phone off, none of the three

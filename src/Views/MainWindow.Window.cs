@@ -237,6 +237,7 @@ public partial class MainWindow
     {
         UnregisterHotkeys();
         StopSteamGames();
+        StopDiscord();
         Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;   // a static event: it would hold the window
         _tray?.Dispose();
         _tray = null;
