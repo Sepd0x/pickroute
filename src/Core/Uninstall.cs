@@ -11,7 +11,7 @@ namespace SRT.Core;
 /// </summary>
 public static class Uninstall
 {
-    /// <summary>%ProgramData%\CS2IPChanger: the ADB copy, the unpacked files of each version, the Install copy, the task's XML.</summary>
+    /// <summary>%ProgramData%\Pickroute: the ADB copy, the unpacked files of each version, the Install copy, the task's XML.</summary>
     public static string Root => AppIds.ProgramDataDir;
 
     /// <summary>What couldn't go yet because this copy still uses it: files, then folders (the deepest first).</summary>
@@ -27,7 +27,7 @@ public static class Uninstall
     /// what it points to. What is in use is added to <paramref name="left"/> and the rest still goes. As admin, a folder other programs
     /// can change is left alone (false): it isn't the app's to delete. A folder that isn't there is fine (true).
     /// </summary>
-    /// <param name="programData">%ProgramData%\CS2IPChanger, which the app makes admin-only itself (<see cref="Adb.AdminOnly"/>). The app's
+    /// <param name="programData">%ProgramData%\Pickroute, which the app makes admin-only itself (<see cref="Adb.AdminOnly"/>). The app's
     /// folder and SRT_Dados take Program Files' permissions instead, checked as at the start (<see cref="Adb.UsersCanWrite"/>).</param>
     public static bool RemoveTree(string root, Leftovers left, bool programData = true)
     {
@@ -60,13 +60,15 @@ public static class Uninstall
     public sealed record Files(bool ProgramDataRefused, bool DataRefused, bool AppRefused, Leftovers Left);
 
     /// <summary>
-    /// The app's files: %ProgramData%\CS2IPChanger, SRT_Dados when <paramref name="everything"/>, the app's exe, and the install folder
+    /// The app's files: %ProgramData%\Pickroute, SRT_Dados when <paramref name="everything"/>, the app's exe, and the install folder
     /// when it is empty then (with Keep, SRT_Dados is still in it). What is in use goes to Left.
     /// </summary>
     public static Files RemoveFiles(bool everything, string exe, string dataDir, string root = null, string installDir = null)
     {
         var left = new Leftovers();
         var pdOk = RemoveTree(root ?? Root, left);
+        // The same folder of an older copy, left when it hadn't moved yet (nothing in it is kept; refused like the other if others can change it)
+        if (root == null) pdOk &= RemoveTree(AppIds.LegacyProgramDataDir, left);
         var dataOk = !everything || RemoveTree(dataDir, left, programData: false);
         var appOk = true;
         if (exe != null && File.Exists(exe))
@@ -78,7 +80,7 @@ public static class Uninstall
             {
                 Gone(() => File.Delete(exe), exe, left.Files);
                 // The install folder goes once it is empty: with Keep, SRT_Dados stays in it, so it stays too
-                if (Installer.SameDir(dir, installDir ?? Installer.Target) && !(Directory.Exists(dataDir) && Installer.SameDir(Path.GetDirectoryName(Path.GetFullPath(dataDir))!, dir)))
+                if ((installDir != null ? Installer.SameDir(dir, installDir) : Installer.IsInstallDir(dir)) && !(Directory.Exists(dataDir) && Installer.SameDir(Path.GetDirectoryName(Path.GetFullPath(dataDir))!, dir)))
                     Gone(() => Directory.Delete(dir), dir, left.Dirs);
             }
         }
@@ -98,15 +100,17 @@ public static class Uninstall
         try { network = await restoreNetwork(); } catch (Exception ex) { network = ex.Message; }
         var task = await Autostart.TurnOff();
         var exe = Environment.ProcessPath;
-        var installed = Autostart.Allowed(exe);
+        var installed = Installer.IsInstalled(exe);
         return await System.Threading.Tasks.Task.Run(() =>
         {
             Adb.StopServer();
             // The network wasn't fully restored: the app, its Installed apps entry and SRT_Dados stay, so it can be opened (which takes
             // its rules off at the start) or --restore run, and --restore still finds the servers and owned.json
             if (KeepsApp(network)) return new Outcome(network, task, null, new Files(false, false, false, new Leftovers()), true, everything);
-            var registry = installed ? Installer.Unregister() : null;   // a copy elsewhere leaves the installed copy's entry alone
-            if (installed) Shortcuts.RemoveAll(exe);   // the Start menu and desktop links that open it
+            // A copy elsewhere leaves the installed copy's entry alone; the installed one takes its entry and the older copies' one
+            var registry = installed ? new[] { Installer.Unregister(), Installer.Unregister(key: Installer.LegacyUninstallKey) }.FirstOrDefault(r => r != null) : null;
+            // The Start menu and desktop links that open it, and the ones that opened the older installed exe
+            if (installed) { Shortcuts.RemoveAll(exe); Shortcuts.RemoveAll(Relocate.LegacyExe(Relocate.Real)); }
             if (everything) Paths.ReadOnly = true;   // nothing writes to SRT_Dados again on the way out (log, settings, crash marker)
             var files = RemoveFiles(everything, exe, Paths.Data);
             return new Outcome(network, task, registry, files, AfterExit(files.Left), everything);
