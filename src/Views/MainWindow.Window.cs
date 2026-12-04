@@ -310,7 +310,10 @@ public partial class MainWindow
         // only what shows: the pages inside a closed group are there (Collapsed) but take no room, and counting them made the
         // tiles 49 px at 1240 x 800 instead of 54
         var others = ShownIn(SideNavTop) + ShownIn(SideNavBottom) - tiles.Count;
-        var (row, gap) = _listNow ? (30, 16) : NavFit(SideBar.ActualHeight, UpdateBtnRoom(), tiles.Count + others);
+        // the line under Pinned is 17 px, not a row: its room comes off the height like the Update button's
+        var rule = SideNavTop.Children.OfType<Border>().Any(b => b.Tag as string == PinnedRuleTag) ? 1 + 2 * PinnedRuleGap : 0;
+        if (rule > 0) others--;
+        var (row, gap) = _listNow ? (30, 16) : NavFit(SideBar.ActualHeight, UpdateBtnRoom() + rule, tiles.Count + others);
         if (!_listNow) row = Math.Min(row, NavTileRow);
         foreach (var nav in tiles) nav.Height = row;
         foreach (var t in SideNavTop.Children.OfType<System.Windows.Controls.Primitives.ToggleButton>().Where(t => !_listNow)) t.Height = row;

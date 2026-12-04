@@ -108,6 +108,9 @@ public partial class MainWindow
             SideNavTop.Children.Add(pinHead);
             foreach (var p in pinned) SideNavTop.Children.Add(Track(pinItems, NavItem(p, main: false)));
             if (_listNow) Fold(pinHead as ToggleButton, pinItems, Folded(PinnedKey));
+            // the tiles: a line under the pinned ones, so a pinned page and a group's tile don't read as the same thing (the
+            // list has the groups' titles for that)
+            else SideNavTop.Children.Add(new Border { Tag = PinnedRuleTag, Height = 1, Width = 48, Background = Ui.Line, Margin = new Thickness(0, PinnedRuleGap, 0, PinnedRuleGap) });
         }
         foreach (var g in shown.Where(p => p.Group != NavGroup.Bottom).GroupBy(p => p.Group))
         {
@@ -129,6 +132,10 @@ public partial class MainWindow
         MarkNav();
         if (SideBar.ActualHeight > 0) FitSideNav();
     }
+
+    /// <summary>The tiles' line under Pinned: 1 px of Line, 48 wide, 8 px over and under it (not a row: FitSideNav takes its room apart).</summary>
+    const string PinnedRuleTag = "PinnedRule";
+    public const double PinnedRuleGap = 8;
 
     static FrameworkElement Track(List<FrameworkElement> list, FrameworkElement e) { list.Add(e); return e; }
 

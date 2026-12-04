@@ -89,6 +89,13 @@ static class BarraCorrecoesTests
             && win.Contains("p.Children.OfType<UIElement>().Count(c => c.Visibility != Visibility.Collapsed)"), "");
         check("Barra C1: com as 9 linhas à vista a 1240 x 800 as fichas têm os 54 px (com as 13 de antes ficavam abaixo)",
             Math.Min(MainWindow.NavFit(750, 0, 9).Row, MainWindow.NavTileRow) == 54 && MainWindow.NavFit(750, 0, 13).Row < 54, "");
+        // C2: nas fichas, a linha da imagem aprovada entre as fixadas e os grupos
+        check("Barra C2: nas fichas, uma linha de 1 px em Line, 48 de largura, por baixo das fixadas",
+            nav.Contains("else SideNavTop.Children.Add(new Border { Tag = PinnedRuleTag, Height = 1, Width = 48, Background = Ui.Line, Margin = new Thickness(0, PinnedRuleGap, 0, PinnedRuleGap) });")
+            && MainWindow.PinnedRuleGap == 8, "");
+        check("Barra C2: a linha não conta como uma linha de 54 px; a sua altura sai do espaço, e as fichas ficam com 54 a 1240 x 800",
+            win.Contains("if (rule > 0) others--;") && win.Contains("NavFit(SideBar.ActualHeight, UpdateBtnRoom() + rule, tiles.Count + others)")
+            && Math.Min(MainWindow.NavFit(750, 17, 9).Row, MainWindow.NavTileRow) == 54, "");
         check("Barra C7: abrir a procura (Ctrl+K) fecha o menu das Quick actions",
             Regex.Match(Src("Views", "MainWindow.Search.cs"), @"void OpenSearch\(\)[\s\S]*?\n    }").Value.Contains("QuickMenuBtn.IsChecked = false;"), "");
     }

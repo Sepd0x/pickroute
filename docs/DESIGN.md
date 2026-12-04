@@ -199,7 +199,7 @@ there.
   row pins or unpins it (`NavStar`, 12 px, `Faint`, `Accent` when pinned): it shows under the pointer, and on the page on
   screen while it is pinned. The logo stays where it was, centred on the first 104 px.
 - Under 1336 px the sidebar keeps its 104 px of tiles, 54 px tall (`NavTileRow`): a small star and PINNED (10 px SemiBold
-  capitals, `Faint`, 22 px), the pinned pages, then one tile per group (its icon over its name, how many pages in 10 px mono
+  capitals, `Faint`, 22 px), the pinned pages, a line under them (1 px `Line`, 48 px wide, 8 px over and under it; its room comes off the height, it is not a row), then one tile per group (its icon over its name, how many pages in 10 px mono
   top right, a chevron on the right; `NavGroupTile`): a click opens it in place, its pages under it, the tile in `Surface`; it stays open or closed between starts (`NavTilesOpen`).
   A group of one page is that page's tile. The page on screen inside a closed group that Pinned doesn't show puts the
   `NavMark` on the group's tile. Settings > Pages > Sidebar: Automatic (by default), Expanded (always the list), Compact
