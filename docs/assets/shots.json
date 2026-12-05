@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.1.2",
- "ui": "1dee1d06e4389879b62c9043298a99c5ef9a50a29cbfb790ddb80ef7639d2187",
+ "ui": "8b3c4fe8407e8daf95ecb8d467dc428ad6cdaa492de77a542fe76fab6e0de2df",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -274,7 +274,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/configs.png",
-   "sha256": "c6df81aec226c12d9d6538adc596f5ab2062e619673059adbea8b646e7083b99",
+   "sha256": "e73d017cd5f9b5651728a29956a46fd5ee52db2d37e503c918857f03bcc96085",
    "size": [
     1240,
     800
@@ -366,27 +366,27 @@
   "files": [
    {
     "file": "site/img/poster-1280.webp",
-    "sha256": "38e080b25ff0fda8835ea3987eec468aafa361f9ebe769d6bf224fc8fac8b79a"
+    "sha256": "26430d387d1c49ab55a37901bde3df8984d568073b21b24ad045a3ce2f298e0d"
    },
    {
     "file": "site/img/poster-1366.webp",
-    "sha256": "afda18c78d0321a874fe442f1fa667688cefbaa1878f7f368decd007667ad248"
+    "sha256": "a2072c62c5a26276a0e0c4fd1875480aa1d7006854f3febbeb4168e0dc05e894"
    },
    {
     "file": "site/img/poster-1440.webp",
-    "sha256": "dc2be223b9d849d51a0a532eb80c92b06799e81c6ba32c502a8eb2a926e0b4d6"
+    "sha256": "ed0473771b5bf8de2fcf5a617820660234ec92092e22a403a6b1b7386d7ba25e"
    },
    {
     "file": "site/img/poster-1536.webp",
-    "sha256": "7d05aa061899453bf7f392bf12565bc2894785f2c1980cf828a03e74554df5f6"
+    "sha256": "b43b7e430d45db9d3f82cda0f6e22883603d437a9ff494917a179d89ff102579"
    },
    {
     "file": "site/img/poster-1920.webp",
-    "sha256": "7cfe61eb364f0c36368ace1eef1431ac9a9377f5c26ba310c4a44728269fe308"
+    "sha256": "d43a2bb94fa2c0128b97a85001745029fc17046b1a9926e549c02d9e648d79a7"
    },
    {
     "file": "site/img/poster-390.webp",
-    "sha256": "e6a1b0efa8da08cdc9600ec24b01a32df7e2060bfc96e25c2ea02ed97d28a40c"
+    "sha256": "f729bb90505adf00b6debe847030fba36deb757f5a6bdcf55ee20d9dcccfd013"
    },
    {
     "file": "site/img/world-tower.webp",
