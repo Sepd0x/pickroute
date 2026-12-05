@@ -152,6 +152,9 @@ static class FuncoesNovasTests
         check("Avisos: todos lidos", c.Unread == 0, "");
         check("Avisos: texto vazio não entra", c.Add(NoticeArea.App, NoticeLevel.Info, "  \n ") == null && c.Items.Count == 3, "");
         check("Avisos: uma linha só, sem caracteres de controlo", NoticeCenter.Clean("a\nb\t\tc\u0001") == "a b c", NoticeCenter.Clean("a\nb\t\tc\u0001"));
+        // Um nome de outra pessoa (cópia de definições, snapshot) com a marca que inverte o texto: "gpj.exe" aparecia como "exe.jpg"
+        var bidi = NoticeCenter.Clean("foto" + (char)0x202E + "gpj.exe" + (char)0x2028 + "x" + (char)0x200B + "y" + (char)0xFEFF);
+        check("Avisos: sem marcas bidi nem invisíveis, separadores de linha viram espaço", bidi == "fotogpj.exe xy", bidi);
         var longText = NoticeCenter.Clean(new string('x', 900));
         check("Avisos: texto comprido cortado", longText.Length == NoticeCenter.MaxText && longText.EndsWith("…"), longText.Length.ToString());
         for (var i = 0; i < 250; i++) c.Add(NoticeArea.App, NoticeLevel.Info, "n" + i, t0.AddHours(1).AddSeconds(i));

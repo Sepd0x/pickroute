@@ -117,7 +117,10 @@ public sealed class NoticeCenter
     public static string Clean(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
-        var t = new string(text.Select(c => char.IsControl(c) ? ' ' : c).ToArray()).Trim();
+        // Line and paragraph separators are new lines too; format characters (the bidi marks that show "gpj.exe" as "exe.jpg", the
+        // invisible ones) are left out: these texts can come from someone else (a backup, a name in it)
+        var t = new string(text.Where(c => char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format)
+            .Select(c => char.IsControl(c) || char.GetUnicodeCategory(c) is System.Globalization.UnicodeCategory.LineSeparator or System.Globalization.UnicodeCategory.ParagraphSeparator ? ' ' : c).ToArray()).Trim();
         while (t.Contains("  ")) t = t.Replace("  ", " ");
         if (t.Length > MaxText) t = t[..(MaxText - 1)].TrimEnd() + "…";
         return t.Length == 0 ? null : t;
