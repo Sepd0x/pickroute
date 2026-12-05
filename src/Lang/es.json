@@ -3241,8 +3241,8 @@
  "In CS2: Settings > Game > Max Acceptable Matchmaking Ping.": "En CS2: Settings > Game > Max Acceptable Matchmaking Ping.",
  "CS2's max ping ({0}) fits the regions you allow.": "El ping máximo de CS2 ({0}) encaja con las regiones que permites.",
  "CS2 max ping fits the regions": "el ping máximo de CS2 encaja con las regiones",
- "Old IP blocked. New IP got in.": "IP antigo bloqueado. La IP nueva entró.",
- "Phone and home, as measured.": "Móvil y casa, tal como se midieron.",
+ "Old IP blocked.": "IP antigua bloqueada.",
+ "Home vs. mobile data": "Casa vs. datos móviles",
  "New IP, new range": "IP nueva, otro rango",
  "New IP, same range": "IP nueva, mismo rango",
  "New IP": "IP nueva",
@@ -3267,11 +3267,12 @@
  "Couldn't make the picture. Try again.": "No se pudo hacer la imagen. Inténtalo de nuevo.",
  "A picture to paste in Discord or Reddit. No IPs, carrier, network, account or server on it.": "Una imagen para pegar en Discord o Reddit. Sin IPs, operador, red, cuenta ni servidor.",
  "Hide usernames is on: no city and no date.": "Hide usernames está activado: sin ciudad ni fecha.",
- "Region only": "Solo la región",
+ "No region": "Sin región",
  "Region and city": "Región y ciudad",
  "Copy image": "Copiar imagen",
  "Save PNG…": "Guardar PNG…",
  "Picture copied. Paste it in Discord or Reddit.": "Imagen copiada. Pégala en Discord o Reddit.",
  "Picture saved.": "Imagen guardada.",
- "Couldn't save the picture there. Try another folder.": "No se pudo guardar la imagen ahí. Prueba otra carpeta."
+ "Couldn't save the picture there. Try another folder.": "No se pudo guardar la imagen ahí. Prueba otra carpeta.",
+ "Connected on a new IP.": "Conectado con una IP nueva."
 }

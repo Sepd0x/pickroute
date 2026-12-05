@@ -6,6 +6,9 @@ namespace SRT.Core;
 /// <summary>What a share card is about: the Network test's phone against home, or a server that had blocked your IP letting the phone's new one in.</summary>
 public enum ShareKind { Compare, BanBeaten }
 
+/// <summary>How much of the place goes on the card: none unless the person picks it.</summary>
+public enum SharePlace { None, Region, City }
+
 /// <summary>
 /// One connection on the card, as it was measured: the ping at rest to a Valve relay, its jitter and loss, and the bufferbloat grade
 /// under load. Null where it wasn't measured.
@@ -33,8 +36,8 @@ public sealed record ShareFacts
     /// <summary>The Valve region of the measurement: its continent (Regions.ContinentOrder) and city. Shown only as asked.</summary>
     public string Continent { get; init; }
     public string City { get; init; }
-    /// <summary>The person chose to show the city (the continent is shown either way).</summary>
-    public bool ShowCity { get; init; }
+    /// <summary>What of the place the person chose to show: nothing (the start), the continent, or the continent and the city.</summary>
+    public SharePlace Place { get; init; }
     /// <summary>Hide usernames or streamer mode: no city and no date.</summary>
     public bool Hide { get; init; }
     /// <summary>When it was measured (local), for the date in the corner (never on a ban card: with the time, a server's admin could match it).</summary>
@@ -44,8 +47,8 @@ public sealed record ShareFacts
 /// <summary>One side of the card: its name, the ping in large, and jitter, loss and bufferbloat in one line under it.</summary>
 public sealed record ShareColumn(string Label, string Ping, string Detail);
 
-/// <summary>Everything the card prints, already in words.</summary>
-public sealed record ShareCardText(string Kicker, string Headline, IReadOnlyList<string> Chips, ShareColumn Home, ShareColumn Phone, string Diff,
+/// <summary>Everything the card prints, already in words. <paramref name="HeadlineGood"/>: the headline's second sentence, in Good (null for none).</summary>
+public sealed record ShareCardText(string Kicker, string Headline, string HeadlineGood, IReadOnlyList<string> Chips, ShareColumn Home, ShareColumn Phone, string Diff,
     string Note, string Site, string Tagline, string Footer)
 {
     public bool HasNumbers => Home != null && Phone != null;
@@ -55,6 +58,7 @@ public sealed record ShareCardText(string Kicker, string Headline, IReadOnlyList
     {
         yield return Kicker;
         yield return Headline;
+        yield return HeadlineGood;
         foreach (var c in Chips) yield return c;
         foreach (var col in new[] { Home, Phone }.Where(c => c != null)) { yield return col.Label; yield return col.Ping; yield return col.Detail; }
         yield return Diff;
@@ -83,7 +87,9 @@ public static class ShareCard
     public static ShareCardText Build(ShareFacts f)
     {
         var chips = new List<string>();
-        var headline = f.Kind == ShareKind.BanBeaten ? Loc.T("Old IP blocked. New IP got in.") : Loc.T("Phone and home, as measured.");
+        var ban = f.Kind == ShareKind.BanBeaten;
+        var headline = ban ? Loc.T("Old IP blocked.") : Loc.T("Home vs. mobile data");
+        var good = ban ? Loc.T("Connected on a new IP.") : null;
         if (f.Kind == ShareKind.BanBeaten)
             chips.Add(f.NewRange switch { true => Loc.T("New IP, new range"), false => Loc.T("New IP, same range"), _ => Loc.T("New IP") });
         if (Place(f) is string place) chips.Add(place);
@@ -98,7 +104,7 @@ public static class ShareCard
         }
         var date = f.Hide || f.Kind == ShareKind.BanBeaten || f.When is not DateTime w ? null : w.ToString("d MMM yyyy", Loc.Culture);
         var footer = Loc.T("No IPs or names on this card") + (date != null ? "  ·  " + date : "");
-        return new ShareCardText(Loc.T("CS2 connection report"), headline, chips, home, phone, diff, Note(f), Site,
+        return new ShareCardText(Loc.T("CS2 connection report"), headline, good, chips, home, phone, diff, Note(f), Site,
             Loc.T("Free Windows app · CS2 through your phone's mobile data"), footer);
     }
 
@@ -118,12 +124,15 @@ public static class ShareCard
         return Loc.F("{0} ms against home", (d > 0 ? "+" : "−") + Math.Abs(d).ToString(CultureInfo.InvariantCulture));
     }
 
-    /// <summary>"Europe", or "Europe · Madrid" when asked and not hidden. Null with no continent.</summary>
+    /// <summary>
+    /// Nothing unless picked; "Europe" for the region; "Europe · Madrid" for the city, never with Hide usernames (the region then).
+    /// Null with no continent of Valve's list.
+    /// </summary>
     public static string Place(ShareFacts f)
     {
-        if (string.IsNullOrWhiteSpace(f.Continent) || !Regions.ContinentOrder.Contains(f.Continent)) return null;
+        if (f.Place == SharePlace.None || string.IsNullOrWhiteSpace(f.Continent) || !Regions.ContinentOrder.Contains(f.Continent)) return null;
         var continent = Loc.T(f.Continent);
-        return f.ShowCity && !f.Hide && !string.IsNullOrWhiteSpace(f.City) ? continent + " · " + f.City : continent;
+        return f.Place == SharePlace.City && !f.Hide && !string.IsNullOrWhiteSpace(f.City) ? continent + " · " + f.City : continent;
     }
 
     /// <summary>
@@ -190,7 +199,7 @@ public static class ShareCard
     {
         var words = personal?.Where(w => !string.IsNullOrWhiteSpace(w)).ToList() ?? new();
         bool Ok(string t) => Leak(t, words) == null;
-        if (!new[] { card.Kicker, card.Headline, card.Site, card.Tagline, card.Footer, card.Home?.Label, card.Phone?.Label }.All(Ok)) return null;
+        if (!new[] { card.Kicker, card.Headline, card.HeadlineGood, card.Site, card.Tagline, card.Footer, card.Home?.Label, card.Phone?.Label }.All(Ok)) return null;
         ShareColumn Col(ShareColumn c) => c == null ? null : c with { Ping = Ok(c.Ping) ? c.Ping : "—", Detail = Ok(c.Detail) ? c.Detail : "" };
         return card with
         {

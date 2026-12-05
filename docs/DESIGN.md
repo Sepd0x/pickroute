@@ -668,16 +668,17 @@ lower ping.
 - `Bg` ground, the `TopLine` 4 px on top, 64 px sides.
 - `CS2 CONNECTION REPORT` in 17 px SemiBold `Faint` capitals; the headline in 60 px Display SemiBold `Text`, on one line (a
   `Viewbox` shrinks a longer language), 72 px when there are no numbers (the block then sits in the middle). A ban beaten says
-  "Old IP blocked. New IP got in." with its second sentence in `Good`: the only green on the card.
-- Chips (20 px `Info`, 1 px `LineStrong`, radius 20): "New IP, new range" (or same range) and the region, its city only when
-  picked, never with Hide usernames.
-- Home and Phone: the name in 17 px SemiBold `Faint` capitals, the ping in 84 px `Numbers` SemiBold (home `Info`, the phone
+  "Old IP blocked." and, in `Good`, "Connected on a new IP.": the only green on the card. The Network test's card says
+  "Home vs. mobile data".
+- Chips (20 px `Info`, 1 px `LineStrong`, radius 20): "New IP, new range" (or same range) and, only when picked in the
+  preview (No region at the start, Region, Region and city), the region and its city; never the city with Hide usernames.
+- Home and Phone: the name in 22 px SemiBold `Faint` capitals, the ping in 84 px `Numbers` SemiBold (home `Info`, the phone
   `Text`, never green or red), the phone's difference beside it in 22 px `Muted` ("+34 ms against home"), and jitter, loss and
-  bufferbloat in 19 px `Muted` under each.
+  bufferbloat in 24 px `Muted` under each (the row shrinks in a `Viewbox` rather than cut a longer language).
 - The honest line in 20 px `Muted`, always there: mobile data usually has a higher ping than home.
-- The footer under a `Line`, 118 px: the window's logo at 52 px, "Pickroute" 28 px Display with the site in 20 px `Accent`, what
-  the app is in 17 px `Faint`; on the right "No IPs or names on this card" in 17 px `Faint`, with the date only on the Network
-  test's card and never with Hide usernames.
+- The footer under a `Line`, 118 px: the window's logo at 52 px, "Pickroute" 28 px Display with the site in 22 px `Accent`, what
+  the app is in 18 px `Faint`; on the right "No IPs or names on this card" in 18 px `Faint`, with the date only on the Network
+  test's card and never with Hide usernames. The PNG has no text, time or Exif blocks.
 
 Never on it: an IP, the carrier, a network's name, an account, a server or a path. `tests/CartaoPartilharTests.cs` checks the
 words, the picture's text and that making it touches nothing on the network. `dotnet run --project tests -- --cartao <folder>`

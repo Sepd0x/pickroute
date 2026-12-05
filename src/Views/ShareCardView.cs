@@ -68,13 +68,8 @@ public static class ShareCardView
 
         // One line, shrunk to fit: a second sentence in Good ("New IP got in.")
         var head = new TextBlock { FontSize = t.HasNumbers ? 60 : 72, FontFamily = k.Display, FontWeight = FontWeights.SemiBold, Foreground = k.Text, TextWrapping = TextWrapping.NoWrap };
-        var cut = t.Headline.IndexOf(". ", StringComparison.Ordinal);
-        if (cut > 0)
-        {
-            head.Inlines.Add(new Run(t.Headline[..(cut + 1)] + " "));
-            head.Inlines.Add(new Run(t.Headline[(cut + 2)..]) { Foreground = k.Good });
-        }
-        else head.Text = t.Headline;
+        head.Inlines.Add(new Run(t.Headline));
+        if (!string.IsNullOrEmpty(t.HeadlineGood)) head.Inlines.Add(new Run(" " + t.HeadlineGood) { Foreground = k.Good });
         s.Children.Add(new Viewbox
         {
             Child = head, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left,
@@ -101,7 +96,8 @@ public static class ShareCardView
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             g.Children.Add(Side(t.Home, null, k, k.Info, 0));
             g.Children.Add(Side(t.Phone, t.Diff, k, k.Text, 2));
-            s.Children.Add(g);
+            // a longer language shrinks the row rather than cutting it
+            s.Children.Add(new Viewbox { Child = g, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left, MaxWidth = ShareCard.Width - 128 });
         }
 
         var note = T(t.Note, k, 20, k.Muted);
@@ -117,7 +113,7 @@ public static class ShareCardView
     static FrameworkElement Side(ShareColumn c, string diff, Kit k, Brush num, int col)
     {
         var p = new StackPanel();
-        p.Children.Add(T(c.Label.ToUpper(Loc.Culture), k, 17, k.Faint, null, FontWeights.SemiBold));
+        p.Children.Add(T(c.Label.ToUpper(Loc.Culture), k, 22, k.Faint, null, FontWeights.SemiBold));
         var line = new StackPanel { Orientation = Orientation.Horizontal };
         var big = T(c.Ping, k, 84, num, k.Numbers, FontWeights.SemiBold);
         big.TextWrapping = TextWrapping.NoWrap;
@@ -133,7 +129,7 @@ public static class ShareCardView
             line.Children.Add(d);
         }
         p.Children.Add(line);
-        var detail = T(c.Detail, k, 19, k.Muted);
+        var detail = T(c.Detail, k, 24, k.Muted);
         detail.TextWrapping = TextWrapping.NoWrap;
         p.Children.Add(detail);
         Grid.SetColumn(p, col);
@@ -158,12 +154,12 @@ public static class ShareCardView
         var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         var name = new TextBlock { FontFamily = k.Display, FontSize = 28, FontWeight = FontWeights.SemiBold, Foreground = k.Text };
         name.Inlines.Add(new Run("Pickroute"));
-        name.Inlines.Add(new Run("   " + t.Site) { FontFamily = k.Ui, FontSize = 20, FontWeight = FontWeights.Normal, Foreground = k.Accent });
+        name.Inlines.Add(new Run("   " + t.Site) { FontFamily = k.Ui, FontSize = 22, FontWeight = FontWeights.Normal, Foreground = k.Accent });
         words.Children.Add(name);
-        words.Children.Add(T(t.Tagline, k, 17, k.Faint));
+        words.Children.Add(T(t.Tagline, k, 18, k.Faint));
         Grid.SetColumn(words, 1);
         g.Children.Add(words);
-        var foot = T(t.Footer, k, 17, k.Faint);
+        var foot = T(t.Footer, k, 18, k.Faint);
         foot.TextWrapping = TextWrapping.NoWrap;
         foot.VerticalAlignment = VerticalAlignment.Bottom;
         foot.Margin = new Thickness(24, 0, 0, 3);

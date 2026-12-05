@@ -17,7 +17,7 @@ static class CartaoPartilharTests
 
     static ShareFacts Ban(int? phone, int? home, bool showCity = true, bool hide = false) => new()
     {
-        Kind = ShareKind.BanBeaten, NewRange = true, Continent = "Europe", City = "Madrid", ShowCity = showCity, Hide = hide,
+        Kind = ShareKind.BanBeaten, NewRange = true, Continent = "Europe", City = "Madrid", Place = showCity ? SharePlace.City : SharePlace.Region, Hide = hide,
         When = new DateTime(2026, 12, 4, 21, 10, 0),
         Phone = phone == null ? null : new ShareSide(phone, 6, 0, BloatGrade.B), Home = home == null ? null : new ShareSide(home, 2, 0, BloatGrade.A),
     };
@@ -68,7 +68,9 @@ static class CartaoPartilharTests
                 .All(x => x == null || !Regex.IsMatch(x, @"\b(banned|bypass|evad\w*|evasion|unban\w*|account)\b", RegexOptions.IgnoreCase)), "");
         var cmpWorse = ShareCard.Build(Compare(52, 18));
         check("Cartão: comparação com o telemóvel pior também diz como é, sem promessas",
-            cmpWorse.Note == "Mobile data usually has a higher ping than home, and here it does." && cmpWorse.Headline == "Phone and home, as measured.", cmpWorse.Note);
+            cmpWorse.Note == "Mobile data usually has a higher ping than home, and here it does." && cmpWorse.Headline == "Home vs. mobile data" && cmpWorse.HeadlineGood == null, cmpWorse.Note);
+        check("Cartão: o ban é um relatório: bloqueado e ligado com um IP novo, o verde só na segunda frase",
+            worse.Headline == "Old IP blocked." && worse.HeadlineGood == "Connected on a new IP." && worse.Kicker == "CS2 connection report", worse.Headline);
         check("Cartão: casa e telemóvel tal como são", worse.Home.Ping == "18 ms" && worse.Phone.Ping == "52 ms" && worse.Phone.Detail.Contains("Bufferbloat B")
             && worse.Home.Detail == "Jitter 2 ms   Loss 0 %   Bufferbloat A", worse.Home.Detail);
         check("Cartão: ping mais baixo só quando é mais baixo por mais de 5 ms, e mesmo aí lembra que costuma ser mais alto",
@@ -88,6 +90,8 @@ static class CartaoPartilharTests
         var hidden = ShareCard.Build(Compare(52, 18) with { Hide = true });
         check("Cartão: com Hide usernames ou modo streamer, sem cidade e sem data",
             !string.Join(" ", hidden.All()).Contains("Madrid") && !hidden.Footer.Contains("2026") && hidden.Chips.Contains("Europe"), hidden.Footer);
+        check("Cartão: sem escolher, nem região nem cidade", ShareCard.Build(Ban(52, 18) with { Place = SharePlace.None }).Chips.SequenceEqual(new[] { "New IP, new range" })
+            && ShareCard.Build(Compare(52, 18) with { Place = SharePlace.None }).Chips.Count == 0, "");
         check("Cartão: um continente fora da lista não aparece", ShareCard.Place(Ban(1, 1) with { Continent = "Rua das Flores" }) == null, "");
         check("Cartão: o ban diz se o IP novo é de outra faixa, e di-lo quando é da mesma",
             ShareCard.Build(Ban(1, 1)).Chips[0] == "New IP, new range" && ShareCard.Build(Ban(1, 1) with { NewRange = false }).Chips[0] == "New IP, same range"
@@ -144,7 +148,7 @@ static class CartaoPartilharTests
         check("Ban vencido: uma marca à mão (sem IP) não conta", MainWindow.BeatenBan(accounts, "198.51.100.41:27015", "Other", null, "192.0.2.9", false) == null, "");
         bans["198.51.100.40:27015"].Until = DateTime.Now.AddMinutes(-1);
         check("Ban vencido: um ban com tempo que já acabou não conta", MainWindow.BeatenBan(accounts, "198.51.100.40:27015", null, null, "192.0.2.9", false) == null, "");
-        check("Ban vencido: a faixa nova diz-se por /16", !IpRange.Same16("203.0.113.7", "192.0.2.9") && IpRange.Same16("203.0.113.7", "203.0.200.1"), "");
+        check("Ban vencido: a faixa nova diz-se por /16", !IpRange.Same16("203.0.113.7", "192.0.2.9") && IpRange.Same16("203.0.113.7", "203.0.113.200"), "");
     }
 
     /// <summary>O cartão só lê o que já foi medido: nada nele mexe na rede, na firewall ou nas rotas, nem abre caminho ao cs2.exe.</summary>
@@ -175,6 +179,7 @@ static class CartaoPartilharTests
                     var png = ShareCardView.Png(bmp);
                     if (bmp.PixelWidth != 2400 || bmp.PixelHeight != 1260) fail = $"tamanho {bmp.PixelWidth}x{bmp.PixelHeight}";
                     else if (png.Length < 8 || png[1] != 'P' || png[2] != 'N' || png[3] != 'G') fail = "não é PNG";
+                    else if (Chunks(png).FirstOrDefault(c => c is "tEXt" or "iTXt" or "zTXt" or "eXIf" or "tIME") is string meta) fail = "metadados no PNG: " + meta;
                     else if (Texts(card).FirstOrDefault(x => ShareCard.Leak(x, Pessoal) != null) is string leak) fail = "fuga: " + leak;
                     if (fail != null) break;
                 }
@@ -184,7 +189,18 @@ static class CartaoPartilharTests
         t.SetApartmentState(ApartmentState.STA);
         t.Start();
         t.Join();
-        check("Cartão: a imagem é um PNG de 2400 por 1260 e nenhum texto dela deixa fugir nada", fail == null, fail ?? "");
+        check("Cartão: a imagem é um PNG de 2400 por 1260, sem metadados, e nenhum texto dela deixa fugir nada", fail == null, fail ?? "");
+    }
+
+    /// <summary>Os tipos dos blocos de um PNG, pela ordem.</summary>
+    static IEnumerable<string> Chunks(byte[] png)
+    {
+        for (var i = 8; i + 8 <= png.Length;)
+        {
+            var len = (png[i] << 24) | (png[i + 1] << 16) | (png[i + 2] << 8) | png[i + 3];
+            yield return System.Text.Encoding.ASCII.GetString(png, i + 4, 4);
+            i += 12 + len;
+        }
     }
 
     static IEnumerable<string> Texts(DependencyObject d)

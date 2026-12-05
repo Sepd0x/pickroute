@@ -56,7 +56,7 @@ public partial class MainWindow
     void NtShare_Click(object sender, RoutedEventArgs e) => _ = ShareCard_Open(ShareKind.Compare, null);
 
     /// <summary>The card from what the app has now: the Network test's last phone and home tests and their region.</summary>
-    ShareFacts ShareFactsNow(ShareKind kind, bool? newRange, bool showCity)
+    ShareFacts ShareFactsNow(ShareKind kind, bool? newRange)
     {
         var h = NtHistory;
         var region = h.Phone?.Region ?? h.Home?.Region;
@@ -65,7 +65,7 @@ public partial class MainWindow
         return new ShareFacts
         {
             Kind = kind, Phone = ShareSide.Of(h.Phone), Home = ShareSide.Of(h.Home), NewRange = newRange, Continent = info?.Continent, City = info?.City,
-            ShowCity = showCity, Hide = HideLogins, When = when?.ToLocalTime(),
+            Place = SharePlace.None, Hide = HideLogins, When = when?.ToLocalTime(),
         };
     }
 
@@ -84,26 +84,29 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// The preview: the picture, the choice of showing the region's city (not with Hide usernames), Copy image and Save PNG.
-    /// The Network test's card needs a phone or home test under load first: it is what puts the two side by side.
+    /// The preview: the picture, the place to show (none at the start, the region, or the region and its city, not with Hide
+    /// usernames), Copy image and Save PNG. The Network test's card needs a phone or home test under load first: it is what puts the
+    /// two side by side.
     /// </summary>
     async Task ShareCard_Open(ShareKind kind, bool? newRange)
     {
-        var facts = ShareFactsNow(kind, newRange, false);
+        var facts = ShareFactsNow(kind, newRange);
         if (kind == ShareKind.Compare && facts.Phone == null && facts.Home == null)
         {
             Toast(Loc.T("Press Test under load first: the card puts the phone and home side by side."), Tone.Info);
             return;
         }
-        var city = !facts.Hide && facts.City != null && ShareCard.Place(facts) != null;
-        BitmapSource Draw(bool showCity) => ShareCardImage(facts with { ShowCity = showCity });
-        var image = Draw(false);
+        BitmapSource Draw(SharePlace place) => ShareCardImage(facts with { Place = place });
+        var image = Draw(SharePlace.None);
         if (image == null) { Toast(Loc.T("Couldn't make the picture. Try again."), false); return; }
+        var places = new List<(SharePlace Place, string Text)> { (SharePlace.None, Loc.T("No region")) };
+        if (ShareCard.Place(facts with { Place = SharePlace.Region }) != null) places.Add((SharePlace.Region, Loc.T("Region")));
+        if (!facts.Hide && facts.City != null && places.Count > 1) places.Add((SharePlace.City, Loc.T("Region and city")));
         DialogImage.Source = image;
-        _dialogChoiceChanged = city ? n => DialogImage.Source = Draw(n == 1) ?? DialogImage.Source : null;
+        _dialogChoiceChanged = places.Count > 1 ? n => DialogImage.Source = Draw(places[n].Place) ?? DialogImage.Source : null;
         var text = Loc.T("A picture to paste in Discord or Reddit. No IPs, carrier, network, account or server on it.")
             + (facts.Hide ? "\n" + Loc.T("Hide usernames is on: no city and no date.") : "");
-        var choices = city ? new[] { Loc.T("Region only"), Loc.T("Region and city") } : null;
+        var choices = places.Count > 1 ? places.Select(p => p.Text).ToArray() : null;
         bool ok;
         try { ok = await Ask(Loc.T("Share result"), text, Loc.T("Copy image"), Loc.T("Save PNG…"), choices: choices, image: true); }
         finally { _dialogChoiceChanged = null; }

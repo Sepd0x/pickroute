@@ -3238,8 +3238,8 @@
  "In CS2: Settings > Game > Max Acceptable Matchmaking Ping.": "CS2'de: Settings > Game > Max Acceptable Matchmaking Ping.",
  "CS2's max ping ({0}) fits the regions you allow.": "CS2'nin en yüksek pingi ({0}) izin verdiğin bölgelere uyuyor.",
  "CS2 max ping fits the regions": "CS2 en yüksek pingi bölgelere uyuyor",
- "Old IP blocked. New IP got in.": "Eski IP engellendi. Yeni IP girdi.",
- "Phone and home, as measured.": "Telefon ve ev, ölçüldüğü gibi.",
+ "Old IP blocked.": "Eski IP engellendi.",
+ "Home vs. mobile data": "Ev ve mobil veri",
  "New IP, new range": "Yeni IP, yeni aralık",
  "New IP, same range": "Yeni IP, aynı aralık",
  "New IP": "Yeni IP",
@@ -3264,11 +3264,12 @@
  "Couldn't make the picture. Try again.": "Resim yapılamadı. Tekrar dene.",
  "A picture to paste in Discord or Reddit. No IPs, carrier, network, account or server on it.": "Discord ya da Reddit'e yapıştırmak için bir resim. IP, operatör, ağ, hesap ya da sunucu yok.",
  "Hide usernames is on: no city and no date.": "Hide usernames açık: şehir ve tarih yok.",
- "Region only": "Sadece bölge",
+ "No region": "Bölge yok",
  "Region and city": "Bölge ve şehir",
  "Copy image": "Resmi kopyala",
  "Save PNG…": "PNG kaydet…",
  "Picture copied. Paste it in Discord or Reddit.": "Resim kopyalandı. Discord ya da Reddit'e yapıştır.",
  "Picture saved.": "Resim kaydedildi.",
- "Couldn't save the picture there. Try another folder.": "Resim oraya kaydedilemedi. Başka bir klasör dene."
+ "Couldn't save the picture there. Try another folder.": "Resim oraya kaydedilemedi. Başka bir klasör dene.",
+ "Connected on a new IP.": "Yeni bir IP ile bağlandı."
 }
