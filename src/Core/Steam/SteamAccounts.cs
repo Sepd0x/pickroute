@@ -275,11 +275,35 @@ public static partial class Steam
     /// <para>A running cs2 counts only when it is the saved one or a CS2 inside a Steam library (<paramref name="libraries"/>): any program
     /// without admin rights can start a "cs2.exe" from %TEMP%, and the CS2 lock would then go to that one while the real game goes out
     /// from home. Null libraries: any running one, as before (only the tests).</para>
-    public static string PickCs2(string saved, bool savedExists, IEnumerable<string> running, IEnumerable<string> libraries = null)
+    /// <para>The libraries come from HKCU and libraryfolders.vdf, both written without admin rights, so a CS2 in one also needs
+    /// Valve's signature (<paramref name="valveSigned"/>; null = Adb.IsValveSigned, remembered per file). And the saved one, when it
+    /// is among the running ones, always wins: while the real CS2 runs from its saved place nothing else can take the lock.</para>
+    public static string PickCs2(string saved, bool savedExists, IEnumerable<string> running, IEnumerable<string> libraries = null, Func<string, bool> valveSigned = null)
     {
         var libs = libraries?.Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
-        bool Trusted(string p) => libs == null || saved != null && SamePath(p, saved) || InLibrary(p, libs);
-        return running.FirstOrDefault(p => p != null && Trusted(p)) ?? (savedExists ? saved : null);
+        var list = running.Where(p => p != null).ToList();
+        if (saved != null && list.FirstOrDefault(p => SamePath(p, saved)) is string same) return same;
+        valveSigned ??= ValveSignedCached;
+        bool Trusted(string p) => libs == null || InLibrary(p, libs) && valveSigned(p);
+        return list.FirstOrDefault(Trusted) ?? (savedExists ? saved : null);
+    }
+
+    static readonly Dictionary<string, (long Length, DateTime Written, bool Signed)> _signed = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Valve's Authenticode signature on a file, checked once per path, size and time written (the Guard asks on every sync).</summary>
+    static bool ValveSignedCached(string path)
+    {
+        try
+        {
+            var fi = new FileInfo(path);
+            if (!fi.Exists) return false;
+            lock (_signed)
+                if (_signed.TryGetValue(path, out var c) && c.Length == fi.Length && c.Written == fi.LastWriteTimeUtc) return c.Signed;
+            var ok = Adb.IsValveSigned(path);
+            lock (_signed) _signed[path] = (fi.Length, fi.LastWriteTimeUtc, ok);
+            return ok;
+        }
+        catch { return false; }
     }
 
     /// <summary>Where CS2 sits in a Steam library, from the library's folder.</summary>
@@ -326,7 +350,12 @@ public static partial class Steam
             catch { }
         }
         var found = PickCs2(saved, saved != null && File.Exists(saved), running, libs);
-        if (found == null) found = libs.Select(l => Path.Combine(l, Cs2InLibrary)).FirstOrDefault(File.Exists);
+        if (found == null)
+        {
+            // A library added to libraryfolders.vdf by another program could come first: one signed by Valve wins
+            var there = libs.Select(l => Path.Combine(l, Cs2InLibrary)).Where(File.Exists).ToList();
+            found = there.FirstOrDefault(ValveSignedCached) ?? there.FirstOrDefault();
+        }
         return found;
     }
 
