@@ -1512,6 +1512,349 @@ for (const p of pages) {
   put(file, html);
 }
 
+// ------------------------------------------------------------ the share page
+// site/share/: what a Pickroute share link holds. The app copies links like .../share/#r1.<code> (a regions preset) and
+// .../share/#x1.<code> (a crosshair); the code is after "#", which browsers never send, and the page reads it with
+// assets/js/share-code.js (the app's own checks, the crosshair drawn). Not a guide: no 3D world and no loading screen (it is
+// opened from Discord on phones and must show at once), not in the guides' lists; without a code it is a short page on how
+// to share and import, indexed in every language. No visit counter on it, and no script on it sends anything.
+const SHARE = {
+  slug: 'share',
+  title: 'Share a CS2 region preset or crosshair · Pickroute',
+  desc: 'Open a Pickroute share link: see the CS2 regions preset or crosshair it holds before you import it. Read in your browser, never sent anywhere.',
+  nav: 'Share',
+  // the link card: Discord, Reddit and the rest never see the part after "#", so it is the site's card with a title of its own
+  card: 'Shared from Pickroute: a CS2 region preset or crosshair',
+  cardDesc: 'Open the link to see the regions or the crosshair it holds, then import it in Pickroute, free for Windows.',
+};
+// the loading screen of every page (the home's own): here there is no world to wait for, so the page's script ends it at once
+const LOADING = home.match(/<script>\n\/\* the loading screen:[\s\S]*?<\/script>/)[0];
+const SHARE_CSS = `<style>
+/* the share page: what a link holds first, then how to share and import, the download on the right (under it on a phone) */
+.smain{position:relative;z-index:1;padding-block:clamp(1.5rem,1rem + 2vw,3rem) clamp(3rem,2rem + 4vw,6rem)}
+.sh{display:grid;grid-template-columns:minmax(0,1fr) 19rem;column-gap:clamp(2.5rem,1rem + 4vw,7rem);align-items:start}
+.sh>*{grid-column:1;min-width:0}
+.sh>.sh-get{grid-column:2;grid-row:1/span 5;position:sticky;top:5.5rem}
+.sh .crumbs{font:400 .86rem/1.4 var(--sans);color:var(--ink3);margin:0 0 1.5rem;display:flex;flex-wrap:wrap;gap:.2rem .6rem}
+.sh .crumbs a{color:var(--ink2);text-decoration:none;display:inline-flex;align-items:center;min-height:24px}
+@media (hover:hover){.sh .crumbs a:hover{color:var(--ink)}}
+@media (pointer:coarse){.sh .crumbs a{min-height:44px;margin-block:-.7rem}}
+.sh .crumbs i{font-style:normal;color:var(--line2)}
+.sh h1{font:500 clamp(2.2rem,1rem + 3vw,4.2rem)/1 var(--disp);letter-spacing:-.045em;margin:0 0 1.2rem;max-width:18ch;overflow-wrap:anywhere}
+.sh h2{font:500 clamp(1.35rem,1.1rem + .8vw,1.8rem)/1.15 var(--disp);letter-spacing:-.025em;margin:0 0 1rem}
+.sh .lead{max-width:56ch}
+/* what the link holds: a card with the accent's flat line on top, as the guides' download card */
+.sh-got{position:relative;margin:0 0 clamp(2.75rem,2rem + 2.5vw,4.5rem);padding:clamp(1.25rem,.9rem + 1.4vw,2.25rem);border:1px solid var(--line);border-top:2px solid var(--t-accent);border-radius:0 0 16px 16px;background:var(--t-surface)}
+.sh-kind{display:flex;flex-wrap:wrap;gap:.25rem .9rem;margin:0 0 .9rem;font:400 .8125rem/1.4 var(--mono);color:var(--ink3)}
+.sh-kind span+span::before{content:"";display:inline-block;width:.4rem;height:.4rem;margin:0 .9rem .1rem 0;border-radius:50%;background:var(--accent);vertical-align:middle}
+.sh-got h1{font-size:clamp(2rem,1rem + 3vw,3.6rem);max-width:none}
+/* how many of the game's regions it allows: the number in the display face, the rest under it, and a bar of the two */
+.sh-count{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem 1rem;margin:0 0 .75rem}
+.sh-count b{font:500 clamp(1.35rem,1.1rem + .9vw,1.9rem)/1.15 var(--disp);letter-spacing:-.02em}
+.sh-count span{color:var(--ink3)}
+.sh-bar{height:6px;margin:0 0 1.5rem;border-radius:3px;background:linear-gradient(90deg,var(--t-good) calc(var(--on,1)*100%),var(--line2) 0)}
+.sh-rule{margin:0 0 1rem;color:var(--ink2)}
+.sh-list .gone b{color:var(--ink2)}
+.sh-label{margin:0 0 .5rem;font:400 .8125rem/1.4 var(--mono);color:var(--ink3)}
+.sh-view .btn{margin-top:.9rem}
+/* the regions: a mark and a word each, as the comparison's drawing (the green square of the app's StatusMark for on, the red cross for off) */
+.sh-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr));border-top:1px solid var(--line)}
+.sh-list li{display:grid;grid-template-columns:.625rem minmax(0,1fr);column-gap:.75rem;align-items:baseline;padding:.75rem .75rem .75rem 0;border-bottom:1px solid var(--line)}
+.sh-list i{position:relative;width:.625rem;height:.625rem;align-self:center}
+.sh-list .on i{background:var(--t-good);border-radius:2px}
+.sh-list .off i::before,.sh-list .off i::after{content:"";position:absolute;left:50%;top:-.1rem;bottom:-.1rem;width:2px;margin-left:-1px;background:var(--t-bad);transform:rotate(45deg)}
+.sh-list .off i::after{transform:rotate(-45deg)}
+.sh-list b{font-weight:500;color:var(--ink);overflow-wrap:anywhere}
+.sh-list span{grid-column:2;font-size:.875rem;line-height:1.45;color:var(--ink3);overflow-wrap:anywhere}
+.sh-list code{font:400 .8125rem/1.4 var(--mono);color:var(--ink3)}
+/* the crosshair, drawn as CS2 draws it at 1080p on the app's dark plate, and what it is set to */
+.sh-xh{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.25rem clamp(1.25rem,1rem + 2vw,2.5rem);align-items:start}
+.sh-view{margin:0}
+.sh-plate{display:grid;place-items:center;width:12rem;height:12rem;border-radius:12px;background:var(--t-side);box-shadow:inset 0 0 0 1px var(--line)}
+.sh-plate canvas{display:block;width:11rem;height:11rem}
+.sh-view figcaption{max-width:12rem;margin-top:.6rem;font-size:.8125rem;line-height:1.45;color:var(--ink3)}
+.sh-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 1.25rem;margin:1.5rem 0 0;border-top:1px solid var(--line)}
+.sh-facts dt,.sh-facts dd{margin:0;padding:.5rem 0;border-bottom:1px solid var(--line);font-size:.9375rem;line-height:1.4}
+.sh-facts dt{color:var(--ink3)}
+.sh-facts dd{font-family:var(--mono);font-size:.875rem;color:var(--ink);display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.sh-sw{width:1rem;height:1rem;border-radius:3px;box-shadow:inset 0 0 0 1px var(--line2)}
+.sh-code{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin:0}
+.sh-code code{flex:1 1 16rem;min-width:0;padding:.8rem .95rem;font-size:.875rem!important;border:1px solid var(--line2);border-radius:8px;background:var(--bg);font:400 .8125rem/1.4 var(--mono);color:var(--ink);overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.sh-note{margin:.6rem 0 0;font-size:.875rem;line-height:1.5;color:var(--ink3)}
+/* how to open it in the app */
+.sh-open{margin-top:clamp(1.75rem,1.4rem + 1.2vw,2.5rem);padding-top:clamp(1.25rem,1rem + 1vw,1.75rem);border-top:1px solid var(--line)}
+.sh-acts{display:flex;flex-wrap:wrap;gap:.75rem;margin:0 0 1.25rem}
+.sh ol{list-style:none;margin:0;padding:0;counter-reset:s}
+.sh ol li{counter-increment:s;position:relative;padding:0 0 .9rem 2.4rem;color:var(--ink2);max-width:62ch}
+.sh ol li::before{content:counter(s,decimal-leading-zero);content:counter(s,decimal-leading-zero) / "";position:absolute;left:0;top:.2rem;font:400 .8rem/1.4 var(--mono);color:var(--accent)}
+.sh b{font-weight:500;color:var(--ink)}
+.sh-bad{display:flex;align-items:center;gap:.75rem;margin:0 0 2.5rem;padding:1rem 1.1rem;border:1px solid color-mix(in srgb,var(--t-bad) 45%,transparent);border-radius:12px;background:color-mix(in srgb,var(--t-bad) 8%,transparent);color:var(--ink)}
+.sh-bad::before{content:"";flex:none;width:.625rem;height:.625rem;border-radius:2px;background:var(--t-bad)}
+.sh-bad[hidden]{display:none}
+/* how to share and import, two lists side by side on a PC */
+.sh-how2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem clamp(1.5rem,1rem + 2vw,3rem);margin-top:clamp(2rem,1.6rem + 1.4vw,3rem)}
+.sh-how2>div{padding-top:1.1rem;border-top:1px solid var(--line)}
+.sh ul{list-style:none;margin:0;padding:0}
+.sh-how2 li{padding:0 0 .9rem;color:var(--ink2)}
+.sh-priv{margin:clamp(2rem,1.6rem + 1.4vw,3rem) 0 0;padding-top:1.1rem;border-top:1px solid var(--line);max-width:62ch;font-size:.9375rem;color:var(--ink3)}
+.sh-get .rel,.sh-get .safe{margin:.8rem 0 0}
+.sh-get .get-desk .btn{width:100%}
+.sh-no{margin:0 0 1rem;color:var(--ink2)}
+@media (max-width:900px){
+  .sh{grid-template-columns:minmax(0,1fr)}
+  .sh>.sh-get{grid-column:1;grid-row:auto;position:static;margin-top:2.75rem}
+}
+@media (max-width:760px){
+  .sh h1{font-size:clamp(2rem,1.2rem + 4.2vw,2.5rem);line-height:1.04}
+  .sh-got{margin-inline:calc(-.5*var(--gutter));border-radius:0 0 16px 16px}
+  .sh-xh{grid-template-columns:minmax(0,1fr)}
+  .sh-view{justify-self:center}
+  .sh-how2{grid-template-columns:minmax(0,1fr)}
+  .sh-acts .btn{flex:1 1 100%}
+}
+</style>`;
+// The page's own words in its script are marked /*t*/ (tools/site-i18n.mjs translates them); every value from the link is put
+// on the page as text (textContent), never as HTML.
+const SHARE_JS = `(function(d){
+  var S=window.ShareCode,got=d.getElementById('got'),bad=d.getElementById('bad'),how=d.getElementById('how-h');
+  /* no 3D world here: the loading line at the top ends at once */
+  if(window.__ldEnd)__ldEnd();
+  if(!S||!got||!bad||!how)return;
+  var W={preset:/*t*/'Regions preset',crosshair:/*t*/'Crosshair',keep:/*t*/'Keeps only these regions on:',block:/*t*/'Turns these regions off:',all:/*t*/'Keeps every region on: it turns nothing off.',
+    allows:/*t*/'Allows {n} of {m} regions',blocks:/*t*/'Blocks the remaining {k}',unknown:/*t*/"Not in Valve's list for this game",
+    continent:/*t*/'Every region on this continent, new ones too',damaged:/*t*/'This link is damaged. Ask for it again.',newer:/*t*/'This code was made by a newer version of Pickroute: update the app.',
+    game:/*t*/"This preset is for a game Pickroute doesn't pick regions for.",
+    length:/*t*/'Length',gap:/*t*/'Gap',thickness:/*t*/'Thickness',outline:/*t*/'Outline',dot:/*t*/'Center dot',t:/*t*/'T style',color:/*t*/'Color',on:/*t*/'On',off:/*t*/'Off',half:/*t*/'Top and left only'},
+    C={'Europe':/*t*/'Europe','North America':/*t*/'North America','South America':/*t*/'South America','Asia':/*t*/'Asia','Middle East':/*t*/'Middle East','Africa':/*t*/'Africa','Oceania':/*t*/'Oceania'},
+    title=d.title,cur=null,$=function(id){return d.getElementById(id)};
+  var el=function(t,c,x){var e=d.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+  var level=function(t){if(how.tagName===t)return;var h=d.createElement(t);h.id=how.id;h.className=how.className;h.textContent=how.textContent;how.parentNode.replaceChild(h,how);how=h};
+  /* the copy buttons copy their data-copy (the site's own copy code above); here it becomes the link or the CS2 code */
+  var put=function(b,v){b.setAttribute('data-copy',v)};
+  var show=function(){
+    var r=S.read(location.hash.slice(1)),name=$('got-name');
+    cur=null;
+    bad.hidden=r.kind!=='error';bad.textContent=r.kind==='error'?W[r.why]:'';
+    if(r.kind!=='preset'&&r.kind!=='crosshair'){got.hidden=true;level('H1');d.title=title;return}
+    var link=S.link(r.code);
+    put($('got-copy'),link);
+    d.querySelectorAll('[data-share]').forEach(function(b){put(b,link)});
+    var h=el('h1',null,r.name);h.id='got-name';name.parentNode.replaceChild(h,name);
+    d.title=r.name+' · Pickroute';
+    var pre=r.kind==='preset';
+    $('got-kind').textContent=pre?W.preset:W.crosshair;$('got-game').textContent=pre?r.gameName:'CS2';
+    $('got-preset').hidden=!pre;$('got-xh').hidden=pre;$('open-preset').hidden=!pre;$('open-xh').hidden=pre;
+    if(pre){
+      var n=S.counts(r);
+      $('cnt-on').textContent=W.allows.replace('{n}',n.allowed).replace('{m}',n.total);
+      $('cnt-off').textContent=W.blocks.replace('{k}',n.blocked);
+      $('cnt-bar').style.setProperty('--on',n.total?(n.allowed/n.total).toFixed(3):'1');
+      $('got-rule').textContent=r.mode==='keep'?W.keep:r.ids.length?W.block:W.all;
+      var ul=$('got-list');ul.textContent='';ul.hidden=!r.ids.length;
+      r.ids.forEach(function(id){var g=S.region(id,r.game),li=el('li',r.mode==='keep'?'on':'off');li.appendChild(el('i'));
+        if(g.continent){li.appendChild(el('b',null,C[g.continent]||g.continent));li.appendChild(el('span',null,W.continent))}
+        else{li.appendChild(el('b',null,g.city||g.id));var s=el('span');if(g.city)s.appendChild(el('code',null,g.id));
+          if(g.unknown){li.className+=' gone';s.appendChild(d.createTextNode((g.city?' · ':'')+W.unknown))}
+          li.appendChild(s)}
+        ul.appendChild(li)});
+    }else{
+      var c=r.xh;cur=r;$('xh-code').textContent=r.cs2;put($('xh-copy'),r.cs2);
+      S.draw($('xh-big'),c,176,6,window.devicePixelRatio||1);
+      var dl=$('xh-facts'),row=function(k,v,sw){dl.appendChild(el('dt',null,k));var dd=el('dd',null,sw?null:v);if(sw){var i=el('i','sh-sw');i.style.background='rgb('+c.r+','+c.g+','+c.b+')';dd.appendChild(i);dd.appendChild(d.createTextNode(v))}dl.appendChild(dd)};
+      dl.textContent='';
+      row(W.length,c.length+' px');row(W.gap,c.gap+' px');row(W.thickness,c.thickness+' px');
+      row(W.outline,c.outlineMode===2?W.half:c.outlineMode?W.on:W.off);row(W.dot,c.dot?W.on:W.off);row(W.t,c.t?W.on:W.off);
+      row(W.color,c.r+' '+c.g+' '+c.b+' · '+Math.round(c.a/2.55)+'%',1);
+    }
+    level('H2');got.hidden=false;
+  };
+  /* Save image: the crosshair as a PNG card, drawn here and saved from memory (a blob), nothing fetched */
+  $('xh-save').addEventListener('click',function(){
+    if(!cur)return;
+    var r=cur,cv=d.createElement('canvas'),cs=getComputedStyle(d.documentElement),v=function(k){return cs.getPropertyValue(k).trim()};
+    var go=function(){
+      if(!S.drawCard(cv,r.xh,r.name,r.cs2,{bg:v('--t-bg'),side:v('--t-side'),line:v('--t-line-strong'),ink:v('--t-text'),ink3:v('--t-faint'),accent:v('--t-accent'),
+        disp:'"Funnel Display","Segoe UI",sans-serif',mono:'"Fragment Mono",Consolas,monospace',label:W.crosshair+' · CS2'}))return;
+      if(!cv.toBlob)return;
+      cv.toBlob(function(b){if(!b)return;var a=d.createElement('a');a.download=S.fileName(r.name);a.href=URL.createObjectURL(b);d.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)},'image/png');
+    };
+    if(d.fonts&&d.fonts.load)Promise.all([d.fonts.load('500 64px "Funnel Display"'),d.fonts.load('400 22px "Fragment Mono"')]).then(go,go);else go();
+  });
+  show();addEventListener('hashchange',show);
+})(document);`;
+
+function renderShare(modified) {
+  const url = `${BASE}${SHARE.slug}/`;
+  const ld = { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'WebPage', '@id': `${url}#page`, url, name: SHARE.title, description: SHARE.desc, inLanguage: 'en',
+      isPartOf: { '@id': `${BASE}#website` }, about: { '@id': `${BASE}#app` }, datePublished: firstAdded(`site/${SHARE.slug}/index.html`), dateModified: modified,
+      breadcrumb: { '@id': `${url}#crumbs` } },
+    { '@type': 'BreadcrumbList', '@id': `${url}#crumbs`, itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Pickroute', item: BASE },
+      { '@type': 'ListItem', position: 2, name: SHARE.nav, item: url }] },
+  ] };
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(SHARE.title)}</title>
+<meta name="description" content="${esc(SHARE.desc)}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="canonical" href="${url}">
+<link rel="icon" href="../img/favicon.ico" sizes="32x32"><link rel="icon" href="../img/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<meta name="theme-color" content="${themeColor}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pickroute">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="${esc(SHARE.card)}">
+<meta property="og:description" content="${esc(SHARE.cardDesc)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${CARD}">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="${esc(CARD_ALT)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(SHARE.card)}">
+<meta name="twitter:description" content="${esc(SHARE.cardDesc)}">
+<meta name="twitter:image" content="${CARD}">
+<meta name="twitter:image:alt" content="${esc(CARD_ALT)}">
+<link rel="preload" href="../fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/fragment-mono.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add('js')</script>
+${LOADING}
+<script type="application/ld+json">
+${JSON.stringify(ld, null, 1)}
+</script>
+${style}
+${SHARE_CSS}
+<link rel="stylesheet" href="../assets/site-menu.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../img/icon.png" alt="" width="28" height="28"><span>Pickroute</span></a>
+    <nav aria-label="Main">
+      <details class="site-menu">
+        <summary aria-label="Page navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
+        <div class="menu-links" role="navigation" aria-label="Pickroute">
+          <p>Pickroute</p>
+          <a href="../">Overview</a><a href="../#how">How it works</a>
+          <a href="../#features">The app</a><a href="../is-it-safe/">Is it safe?</a>
+          <a href="../#vpn">Phone or VPN</a><a href="../#setup">Setup</a>
+          <a href="../#guides">Guides</a><a href="../#faq">FAQ</a>
+        </div>
+      </details>
+      <a class="hide-s" href="../#features">Features</a>
+      <a class="hide-s" href="../#how">How it works</a>
+      <a class="hide-s" href="../is-it-safe/">Is it safe?</a>
+      <a class="hide-s" href="../#guides">Guides</a>
+      <a class="btn btn-s btn-ghost" href="${REPO}" title="Star Pickroute on GitHub">${star}<span>Star<span class="hide-s"> on GitHub</span></span></a>
+      <a class="btn btn-s get-desk" href="${EXE}">Download</a>
+    </nav>
+  </div>
+</header>
+<main id="main" class="smain">
+  <div class="wrap sh">
+    <p class="crumbs"><a href="../">Pickroute</a><i aria-hidden="true">/</i><span>${esc(SHARE.nav)}</span></p>
+    <!-- what the link holds: filled in by the script at the end from the part of the address after "#" -->
+    <div class="sh-got" id="got" hidden>
+      <p class="sh-kind"><span id="got-kind"></span><span id="got-game"></span></p>
+      <div id="got-name"></div>
+      <div id="got-preset" hidden>
+        <p class="sh-count"><b id="cnt-on"></b><span id="cnt-off"></span></p>
+        <div class="sh-bar" id="cnt-bar" aria-hidden="true"></div>
+        <p class="sh-rule" id="got-rule"></p>
+        <ul class="sh-list" id="got-list"></ul>
+      </div>
+      <div id="got-xh" class="sh-xh" hidden>
+        <figure class="sh-view"><div class="sh-plate"><canvas id="xh-big" width="176" height="176" role="img" aria-label="The crosshair, as CS2 draws it"></canvas></div><figcaption>As CS2 draws it on a 1080p screen, enlarged.</figcaption><button class="btn btn-s btn-ghost" type="button" id="xh-save">Save image</button></figure>
+        <div>
+          <p class="sh-label">CS2 code</p>
+          <div class="sh-code"><code id="xh-code"></code><button class="btn" type="button" id="xh-copy" data-copy="">Copy code</button></div>
+          <p class="sh-note">This is the code CS2 imports: in CS2, open Settings &gt; Game &gt; Crosshair, press Share or Import and paste it.</p>
+          <dl class="sh-facts" id="xh-facts"></dl>
+        </div>
+      </div>
+      <div class="sh-open">
+        <h2>Open it in Pickroute</h2>
+        <div class="sh-acts"><button class="btn" type="button" id="got-copy" data-copy="">Copy link</button></div>
+        <ol id="open-preset">
+          <li>In Pickroute, open <b>Regions</b>, then <b>Preset</b>, and press <b>Import preset…</b>. The link you copied is already in the box.</li>
+          <li>Press <b>Next</b>: you see what it allows and blocks with today's regions, and what it changes from yours now. You can rename it; <b>Save preset</b> keeps it.</li>
+          <li>Nothing changes until you pick it and press <b>Apply preset</b>.</li>
+        </ol>
+        <ol id="open-xh" hidden>
+          <li>In Pickroute, open <b>Crosshairs</b> and press <b>Add crosshair</b>.</li>
+          <li>Paste the link in the box: the crosshair is drawn at once. Press <b>Save</b>.</li>
+          <li>To use it, open its <b>…</b> menu and pick <b>Apply to accounts…</b>.</li>
+        </ol>
+      </div>
+    </div>
+    <p class="sh-bad" id="bad" role="alert" hidden></p>
+    <div class="sh-how">
+      <h1 id="how-h">Share a CS2 region preset or crosshair</h1>
+      <p class="lead">A Pickroute share link carries one regions preset or one crosshair, and nothing else: no account, no IP, nothing of your PC. Open one and this page shows what it holds before you import it.</p>
+      <div class="sh-how2">
+        <div>
+          <h2>Share yours</h2>
+          <ul>
+            <li><b>A regions preset:</b> on <b>Regions</b>, open <b>Preset</b>, pick the preset and press <b>Copy share link</b>.</li>
+            <li><b>A crosshair:</b> on <b>Crosshairs</b>, open the crosshair's <b>…</b> menu and pick <b>Copy share link</b>.</li>
+            <li>Paste it in Discord or anywhere else: the message has the name and the link.</li>
+          </ul>
+        </div>
+        <div>
+          <h2>Import one</h2>
+          <ul>
+            <li><b>A regions preset:</b> copy the link or the whole message, then on <b>Regions</b> open <b>Preset</b> and press <b>Import preset…</b>. You see what it does before it is saved.</li>
+            <li><b>A crosshair:</b> on <b>Crosshairs</b>, press <b>Add crosshair</b> and paste the link.</li>
+            <li>Nothing is applied by itself: a preset waits for <b>Apply preset</b>, a crosshair for <b>Apply to accounts…</b>.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="sh-priv">The code is the part of the link after the #. Your browser reads it on this page and never sends it to a server, this site's included. The site's visit counter only learns that this page was opened, never what it showed.</p>
+    </div>
+    <aside class="sh-get gcard" aria-label="Download">
+      <p class="sh-no">No Pickroute yet? It's free, for Windows 10 and 11.</p>
+      ${download(url)}
+      ${checks}
+      <p class="req">${req}</p>
+    </aside>
+  </div>
+</main>
+${footer}
+<script src="../assets/js/footer-fold.js" defer></script>
+<script src="../assets/js/site-navigation.js" defer></script>
+<script src="../assets/js/share-code.js"></script>
+<script>
+(function(){
+  var d=document;${shared}/* /shared */
+})();
+</script>
+<script>
+${SHARE_JS}
+</script>
+</body>
+</html>
+`;
+}
+// the share page keeps its date until its content changes, as the guides
+{
+  const file = join(site, SHARE.slug, 'index.html');
+  mkdirSync(dirname(file), { recursive: true });
+  const old = existsSync(file) ? readText(file) : '';
+  const was = (old.match(/"dateModified": "(\d{4}-\d\d-\d\d)"/) || [])[1];
+  const en = (h) => stamp(h, LANGS[0], { file: `${SHARE.slug}/index.html`, dir: `${SHARE.slug}/`, group: SHARE.slug, url: `${SHARE.slug}/` }, pagesOf(site));
+  let html = was ? en(renderShare(was)) : null;
+  SHARE.modified = html === old ? was : today;
+  if (html !== old) html = en(renderShare(today));
+  put(file, html);
+}
+
 // Sitemap: the home page with its screenshots, then every guide page with the screenshot it shows. The home page's date is
 // its last change in git (today while it has changes that aren't committed yet). The images go by the names that say what
 // they show (tools/shot-names.mjs): image search had none of ours.
@@ -1529,6 +1872,10 @@ ${pages.map((p) => `  <url>
     <lastmod>${p.modified}</lastmod>
 ${p.gallery ? p.gallery.map(([s]) => imageTag(s)).join('\n') : imageTag(p.crop[0])}
   </url>`).join('\n')}
+  <url>
+    <loc>${BASE}${SHARE.slug}/</loc>
+    <lastmod>${SHARE.modified}</lastmod>
+  </url>
 </urlset>
 `;
 put(join(site, 'sitemap.xml'), sitemap);

@@ -85,6 +85,8 @@ void Check(string name, bool ok, string detail = "")
 // "--cartao": só os testes do cartão para partilhar e do CS2 max ping (CartaoPartilharTests.cs); "--cartao <pasta>": as versões em PNG
 if (args is ["--cartao"]) { CartaoPartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 if (args is ["--cartao", var cartaoDir]) return CartaoPartilharTests.Shots(cartaoDir);
+// "--partilhar": só os dos códigos para partilhar presets de regiões e miras (PartilharTests.cs)
+if (args is ["--partilhar"]) { PartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--marcadores": só a procura de marcadores de conflito deixados por um merge (MarcadoresConflitoTests.cs)
 if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--config": só a configuração do projeto (ConfigRemotaTests.cs)
@@ -158,6 +160,7 @@ if (args is ["--miras"]) { CrosshairsTests.Run(Check); return fails == 0 ? 0 : 1
 // "--modulos": só os das páginas dos módulos e das peças comuns (PaginasModulosTests.cs)
 if (args is ["--modulos"]) { PaginasModulosTests.Run(Check); return fails == 0 ? 0 : 1; }
 CrosshairsTests.Run(Check);
+PartilharTests.Run(Check);
 // "--extras": só os dos drops semanais, cópia e restauro, Discord e centro de avisos (FuncoesNovasTests.cs)
 if (args is ["--extras"]) { FuncoesNovasTests.Run(Check); SinoCopiaDropsTests.Run(Check); return fails == 0 ? 0 : 1; }
 FuncoesNovasTests.Run(Check);
