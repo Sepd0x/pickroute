@@ -97,6 +97,7 @@ const UI = {
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [269,61,104,24] },
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'NtShare', label: 'Share result', r: [964,59,78,28], note: 'o cartão para partilhar (PNG sem IPs nem nomes)' },
         { id: 'NtCopy', label: 'Copy result', r: [1050,59,76,28] },
         { id: 'NtRun', label: 'Run again / Run diagnosis', r: [1134,59,81,28], note: 'antes da 1.ª corrida é o Run diagnosis do meio da página (a captura já correu)' },
         { id: 'NtLoad', label: 'Test under load', r: [1104,202,111,28] },
