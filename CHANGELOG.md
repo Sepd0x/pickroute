@@ -47,6 +47,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - What's new: after an update, the app lists the version's new things once, each with its name, a short line and a button that opens it. A page that is turned off asks before it turns on. It waits until CS2 is closed, and Settings > About > What's new shows it again.
 
 ### Changed
+- Settings > Updates > Get test versions now says what it really does: try new features before they come to everyone. Fixes and improvements come out as stable versions right away; only new features that need trying first can come out earlier as test versions.
+- The install's Setup options step has Check for updates (on, as before), with a line that says the app checks once a day and updates only when you click Update, never by itself. Ready to install lists it, and what you pick there is what the app starts with.
 - The update notice says that updating takes a few seconds and keeps your settings, servers and accounts as they are. The Update question says the same.
 - Click the big IP on Connection to copy it, like the copy button next to it.
 - On Configs, a click on an account's Sync status turns its Auto-sync on or off, like a click on the switch next to it. The account rows no longer light up under the pointer, since a click on the row itself does nothing.
@@ -85,6 +87,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ### Fixed
 - Turkish: the app and the website read better. The Regions page is Bölgeler and regions are bölge everywhere, matchmaking and Max Acceptable Matchmaking Ping use the words of the Turkish CS2 client, Steam menus use the Turkish Steam names, every text speaks to you the same way, and page and button names inside sentences are the ones the app shows.
+- The window could stop answering for a few seconds right after the app opened, on a PC whose disk was busy: the daily update check, the check of your public IPs and the save after them now run in the background.
+- Screen readers and voice control: switches and buttons made of a title and a line under it now say their title, and Settings' sections open when picked with them, not only with a click. Settings' page links show their whole line on two lines instead of cutting it.
 - Servers > Refresh all with no servers in the list now says how to add one, instead of seeming to do nothing or blaming the phone. While a refresh runs, the button says Refreshing… and waits until it ends.
 - A new Steam account gets your CS2 config again when it shows up while CS2 is open. The copy waited for CS2 to close, then saw the config CS2 writes on an account's first start and took it for a change you made in game, so the new account kept CS2's defaults. An account that already had its own config and was changed in game is still left as it is.
 - The Log no longer says "CS2 closed with error 0x00000103" every 5 seconds while CS2 is still open. Windows sometimes reports a CS2 as exited while it still runs; the app took that for a crash, over and over. Now each CS2 that really closes gets one line, and a code that only means "still running" is never shown as an error.

@@ -140,7 +140,8 @@ public sealed class SetupWindow : Window
         s == Step.Where ? Loc.T("Install") : s == Step.Install ? (installed ? Loc.T("Open Pickroute") : Loc.T("Try again")) : Loc.T("Next");
 
     /// <summary>Ready to install: what was picked, one line each, under Install location.</summary>
-    public static List<string> Summary(Parts parts, bool desktop, bool startWithWindows, bool? stats, bool countUpdates)
+    /// <remarks>With Check for updates off nothing is checked, so nothing is counted either: the count line says No then.</remarks>
+    public static List<string> Summary(Parts parts, bool desktop, bool startWithWindows, bool? stats, bool countUpdates, bool checkUpdates = true)
     {
         var mix = Setup.ProfileOf(parts) is SetupProfile p ? ProfileRows().First(r => r.Profile == p).Title : "Custom";
         string YesNo(bool b) => Loc.T(b ? "Yes" : "No");
@@ -150,9 +151,13 @@ public sealed class SetupWindow : Window
             Loc.F("Desktop shortcut: {0}", YesNo(desktop)),
             Loc.F("Start with Windows: {0}", YesNo(startWithWindows)),
             Loc.F("Usage stats: {0}", Loc.T(stats == true ? "On" : "Off")),
-            Loc.F("Count my daily update check: {0}", YesNo(countUpdates)),
+            Loc.F("Check for updates: {0}", YesNo(checkUpdates)),
+            Loc.F("Count my daily update check: {0}", YesNo(checkUpdates && countUpdates)),
         ];
     }
+
+    /// <summary>The line under Check for updates in the install, as in Settings > Updates: how often, and that only you start an update.</summary>
+    public const string CheckUpdatesSub = "Once a day. It updates only when you click Update, never by itself.";
 
     /// <summary>Why Program Files, in one line.</summary>
     public const string WhyProgramFiles = "Pickroute uses protected Program Files folders because it runs as administrator.";
@@ -410,9 +415,18 @@ public sealed class SetupWindow : Window
         _body.Children.Add(Choice("stats", Loc.T("Send usage stats"), null, Stats == true, () => { Stats = true; _next.IsEnabled = true; }));
         _body.Children.Add(Choice("stats", Loc.T("Don't send usage stats"), null, Stats == false, () => { Stats = false; _next.IsEnabled = true; }));
         if (Stats == null) _body.Children.Add(Para(Loc.T("Pick one to go on. Settings > Privacy changes it later."), "Faint", 12));
-        // The daily update check is counted apart, whatever the answer above: its own switch, here as in Settings > Updates
-        _body.Children.Add(Check(Loc.T("Count my daily update check"), Loc.T("Separate from usage stats: no ID and no IP kept."), CountUpdates, on => CountUpdates = on, "Switch"));
+        // Check for updates, on as the app sets it, with what it does: once a day, and nothing installs until you click Update.
+        // The daily update check is counted apart, whatever the answer above: its own switch, here as in Settings > Updates,
+        // and like there it waits while there is no check to count
+        CheckBox count = null;
+        _body.Children.Add(Check(Loc.T("Check for updates"), Loc.T(CheckUpdatesSub), CheckUpdates, on => { CheckUpdates = on; if (count != null) count.IsEnabled = on; }, "Switch"));
+        count = Check(Loc.T("Count my daily update check"), Loc.T("Separate from usage stats: no ID and no IP kept."), CountUpdates, on => CountUpdates = on, "Switch");
+        count.IsEnabled = CheckUpdates;
+        _body.Children.Add(count);
     }
+
+    /// <summary>Settings > Updates > Check for updates, set here too: on for a new install, as the app sets it.</summary>
+    public bool CheckUpdates { get; set; } = true;
 
     void BuildWhere()
     {
@@ -426,7 +440,7 @@ public sealed class SetupWindow : Window
         if (Places.Count == 1)
             _body.Children.Add(Para(Loc.T("Other drives are offered only when their own Program Files folder can be changed by admins alone. None here."), "Faint", 14));
         _body.Children.Add(Sub(Loc.T("Ready to install")));
-        foreach (var line in Summary(Parts, Desktop, StartWithWindows, Stats, CountUpdates)) _body.Children.Add(Para(line, null, 2));
+        foreach (var line in Summary(Parts, Desktop, StartWithWindows, Stats, CountUpdates, CheckUpdates)) _body.Children.Add(Para(line, null, 2));
     }
 
     void BuildInstall() => _body.Children.Add(Para(Loc.F("Copying to {0}…", Target), "Muted", 0));
@@ -462,5 +476,5 @@ public sealed class SetupWindow : Window
     public bool NextEnabled => _next.IsEnabled;
 
     /// <summary>The choices the installed copy reads at its first start.</summary>
-    public Setup.Choices Choices => new(AppLanguage ?? "auto", Parts, Stats, CountUpdates);
+    public Setup.Choices Choices => new(AppLanguage ?? "auto", Parts, Stats, CountUpdates, CheckUpdates);
 }

@@ -287,7 +287,24 @@ static class InstaladorTests
                 results.Add(("Janela: Install location mostra os sítios, a razão do Program Files, o resumo e o botão Install",
                     t3.Contains(Installer.Target) && t3.Contains(other) && t3.Contains(SetupWindow.WhyProgramFiles) && t3.Contains("Install") && w.Target == Installer.Target
                     && t3.Contains("Ready to install") && t3.Contains("Features: CS2 player") && t3.Contains("Usage stats: Off"), string.Join(" | ", t3)));
-                results.Add(("Janela: as escolhas saem como a linha do ficheiro", w.Choices == new Setup.Choices("auto", Setup.PartsOf(Setup.Default), false, true), ""));
+                results.Add(("Janela: as escolhas saem como a linha do ficheiro", w.Choices == new Setup.Choices("auto", Setup.PartsOf(Setup.Default), false, true, true), ""));
+                results.Add(("Janela: o resumo diz Check for updates antes da contagem", t3.Contains("Check for updates: Yes") && t3.IndexOf("Check for updates: Yes") < t3.IndexOf("Count my daily update check: Yes"), string.Join(" | ", t3)));
+                w.Go(SetupWindow.Step.Options);
+                var opt = w.Texts();
+                var boxes = Walk(w).OfType<System.Windows.Controls.CheckBox>().ToList();
+                var checkBox = boxes.FirstOrDefault(b => Walk(b).OfType<System.Windows.Controls.TextBlock>().Any(t => t.Text == "Check for updates"));
+                var countBox = boxes.FirstOrDefault(b => Walk(b).OfType<System.Windows.Controls.TextBlock>().Any(t => t.Text == "Count my daily update check"));
+                results.Add(("Janela: Setup options tem Check for updates ligado, com a linha do uma vez por dia e só com Update, e sem Get test versions",
+                    w.CheckUpdates && checkBox?.IsChecked == true && opt.Contains(SetupWindow.CheckUpdatesSub) && !opt.Contains("Get test versions")
+                    && opt.IndexOf("Check for updates") < opt.IndexOf("Count my daily update check"), string.Join(" | ", opt)));
+                if (checkBox != null)
+                {
+                    checkBox.IsChecked = false;   // as a click leaves it, then the click itself
+                    checkBox.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                }
+                results.Add(("Janela: desligar Check for updates desliga a contagem e passa para as escolhas",
+                    checkBox != null && !w.CheckUpdates && countBox?.IsEnabled == false && w.Choices.Check == false
+                    && SetupWindow.Summary(w.Parts, true, false, false, true, w.CheckUpdates).Contains("Count my daily update check: No"), $"{w.CheckUpdates} {countBox?.IsEnabled}"));
                 results.Add(("Janela: sem caixa de texto em nenhum passo", !Walk(w).OfType<TextBox>().Any(), ""));
             }
             catch (Exception ex) { err = ex; }
@@ -303,8 +320,15 @@ static class InstaladorTests
         var sumNo = SetupWindow.Summary(new Parts(true, false, true, false, false), false, false, null, false);
         var sumYes = SetupWindow.Summary(Setup.PartsOf(SetupProfile.Everything), true, true, true, true);
         check("Janela: o resumo antes do Install diz o que foi escolhido",
-            sumNo.SequenceEqual(new[] { "Features: Custom", "Desktop shortcut: No", "Start with Windows: No", "Usage stats: Off", "Count my daily update check: No" })
-            && sumYes.SequenceEqual(new[] { "Features: Everything", "Desktop shortcut: Yes", "Start with Windows: Yes", "Usage stats: On", "Count my daily update check: Yes" }), string.Join(" | ", sumNo));
+            sumNo.SequenceEqual(new[] { "Features: Custom", "Desktop shortcut: No", "Start with Windows: No", "Usage stats: Off", "Check for updates: Yes", "Count my daily update check: No" })
+            && sumYes.SequenceEqual(new[] { "Features: Everything", "Desktop shortcut: Yes", "Start with Windows: Yes", "Usage stats: On", "Check for updates: Yes", "Count my daily update check: Yes" }), string.Join(" | ", sumNo));
+        check("Janela: sem Check for updates o resumo diz No nos dois (sem verificação não há nada para contar)",
+            SetupWindow.Summary(Setup.PartsOf(SetupProfile.Everything), true, true, true, true, checkUpdates: false).TakeLast(2)
+                .SequenceEqual(new[] { "Check for updates: No", "Count my daily update check: No" }), "");
+        check("Escolhas: Check for updates vai na linha e chega ao settings; sem ela fica ligado como antes",
+            Setup.ToText(new Setup.Choices("en", Parts.All, true, true, false)).EndsWith(";count=on;check=off", StringComparison.Ordinal)
+            && Setup.Parse("lang=en;parts=phone;check=off") is { Check: false } && Setup.Parse("lang=en;parts=phone;check=maybe") is { Check: null }
+            && ApplyCheck(false) == false && ApplyCheck(true) == true && ApplyCheck(null) == true, "");
         check("Escolhas: a contagem da atualização vai na linha e entra no settings",
             Setup.Parse("lang=en;parts=phone;count=off") is { Count: false } && ApplyCount(false) == false && ApplyCount(null) == null, "");
         var prog = Src("Program.cs");
@@ -328,6 +352,13 @@ static class InstaladorTests
                 fresh && !withData && !Setup.Needed(from, Path.Combine(tmp, "x"), null, existing: target) && !installed, $"{fresh} {withData} {installed}");
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
+    }
+
+    static bool ApplyCheck(bool? check)
+    {
+        var s = new Settings();
+        Setup.ApplyNew(s, new Setup.Choices("en", Parts.All, true, true, check), false, "1.2.0");
+        return s.CheckUpdates;
     }
 
     static bool? ApplyCount(bool? count)

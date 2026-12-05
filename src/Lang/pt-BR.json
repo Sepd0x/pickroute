@@ -807,7 +807,6 @@
  "Each account has its own CS2 settings (binds, crosshair, sensitivity, video). The app copies them between your accounts. It never copies while CS2 is open, and it saves a backup first.": "Cada conta tem as suas próprias configurações do CS2 (binds, mira, sensibilidade, vídeo). O app copia entre as suas contas. Nunca copia com o CS2 aberto e salva um backup antes.",
  "Each account needs its own custom URL: add {0} to it.": "Cada conta precisa da sua própria URL personalizada: adicione {0} a ela.",
  "Each line can be checked outside this window: you don't have to take the app's word for it.": "Cada linha pode ser conferida fora desta janela: você não precisa acreditar só no app.",
- "Each new version comes out first as a test version (a pre-release on GitHub), signed and checked like the stable ones. It becomes stable after it is tested. Turned off, the app offers the next stable version that is newer than yours.": "Cada versão nova sai primeiro como versão de teste (uma pré-release no GitHub), assinada e verificada como as estáveis. Vira estável depois de testada. Desligado, o app oferece a próxima versão estável mais nova que a sua.",
  "Each one with the date it was unlocked. Unlock or lock them, then undo from History.": "Cada uma com a data em que foi desbloqueada. Desbloqueie ou bloqueie e depois desfaça pelo Histórico.",
  "Each run is in the Log too, with the time": "Cada teste fica também no Log, com a hora",
  "Earlier runs": "Testes anteriores",
@@ -1301,7 +1300,6 @@
  "New range ({0}.x.x).": "Faixa nova ({0}.x.x).",
  "New template": "Novo modelo",
  "New template {0}": "Novo modelo {0}",
- "New versions before they are fully tested. Off: only stable versions.": "Versões novas antes de totalmente testadas. Desligado: só versões estáveis.",
  "News from the project in a band at the top of the window: one a week at most, never while CS2 is open, and Got it puts each away for good. Security notices can't be turned off.": "Novidades do projeto em uma faixa no topo da janela: no máximo uma por semana, nunca com o CS2 aberto. Clique em Entendi para dispensar cada aviso definitivamente. Os avisos de segurança não podem ser desativados.",
  "News from the project, one a week at most, never while CS2 is open. Security notices always show.": "Novidades do projeto, no máximo uma por semana, nunca com o CS2 aberto. Avisos de segurança aparecem sempre.",
  "Next": "Próximo",
@@ -3959,5 +3957,9 @@
  "Monthly data plan": "Plano de dados mensal",
  "Plan renews on day": "O plano renova no dia",
  "The usage counter resets on this day each month, or on the last day of shorter months. Changing this day does not reset current usage or previously triggered warnings.": "O contador de uso recomeça neste dia todo mês, ou no último dia dos meses mais curtos. Mudar este dia não zera o uso atual nem os avisos já mostrados.",
- "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "No PC inteiro, as atualizações do Windows e os downloads também gastam dados móveis. Mude para Só o jogo para economizar dados."
+ "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "No PC inteiro, as atualizações do Windows e os downloads também gastam dados móveis. Mude para Só o jogo para economizar dados.",
+ "Check for updates: {0}": "Procurar atualizações: {0}",
+ "Fixes and improvements come out as stable versions right away. Only new features that need trying first can come out earlier as test versions (pre-releases on GitHub), signed and checked like the stable ones. Turned off, the app offers the next stable version that is newer than yours.": "Correções e melhorias saem logo como versões estáveis. Só funções novas que precisam ser experimentadas antes podem sair mais cedo como versões de teste (pré-releases no GitHub), assinadas e verificadas como as estáveis. Desligado, o app oferece a próxima versão estável mais nova que a sua.",
+ "Once a day. It updates only when you click Update, never by itself.": "Uma vez por dia. Só atualiza quando você clica em Atualizar, nunca sozinho.",
+ "Try new features before they come to everyone. Off: only stable versions.": "Experimente funções novas antes de chegarem a todos. Desligado: só versões estáveis."
 }

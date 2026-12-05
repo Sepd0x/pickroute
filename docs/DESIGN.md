@@ -320,8 +320,9 @@ there.
   Pickroute at the end). Choices are `Choice` radios made round here (box radius 6.5, dot 2.5: one of many), ticks per page
   are the square `Check` (any of many), options are `Switch`. Ticks that match no mix pick a Custom radio that can't be
   clicked. The usage stats answer is two round radios with none picked and Next off until one is: no answer is picked for
-  you, as in the notice. Install location has only the places offered as radios, never a field to type a folder, then
-  Ready to install: one `Text` line per choice.
+  you, as in the notice. Under it Check for updates and Count my daily update check, both `Switch` and on, the second
+  disabled while the first is off (as in Settings > Updates); Get test versions stays in Settings only. Install location
+  has only the places offered as radios, never a field to type a folder, then Ready to install: one `Text` line per choice.
 - **What's new** (`WhatsNewWindow`, once after each update and from Settings > About): the same frame, the version in
   `Muted` under the title, then per new thing its name in SemiBold over one `Muted` line, its grey `Btn` on the right, all
   buttons 170 wide, a 1 px `Line` between, and Got it as the one `Primary` (Esc too).
@@ -736,7 +737,7 @@ Maintenance (with Backup and restore: Settings backup with Back up settings… a
 under them with Show in folder, Back up automatically (off; once a week into SRT_Dados\backups, the last 5 kept, its line says the last one), and Undo last restore while a recovery copy is there; then Remove Pickroute, red, last) and About (with What's new under it); it opens at the section last open, also after a restart
 (`Settings.SettingsSection`). Under them, PAGE AND MODULE SETTINGS lists Connection, Servers, Accounts and Modules (the Pages
 group); the three that open on their page carry an 11 px `Faint` open-elsewhere mark (E8A7) on the right, and their line of what
-is there stays one line, cut with an ellipsis. A page's own groups (`PageSettingsGroups`: Connection has Protection, Mobile data and Change IP;
+is there wraps onto a second line when it doesn't fit (it was cut with an ellipsis, and in English already lost "Change IP"; Polish and Russian are longer). A page's own groups (`PageSettingsGroups`: Connection has Protection, Mobile data and Change IP;
 Servers has Player flags; Accounts has View and Weekly drops) are written in Settings' XAML but move at start to `PagePanel`, a 420 px panel
 on the right of the page (`Surface`, 1 px `LineStrong` on its left), opened by the page's Page settings: title "{page} settings"
 in Display 18, one line in `Muted`, the groups, then ALSO FOR THIS PAGE, IN SETTINGS with `LinkBtn` links to the app sections

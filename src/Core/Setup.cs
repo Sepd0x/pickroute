@@ -35,7 +35,8 @@ public static class Setup
     /// <summary>What the steps picked: the language ("auto" follows Windows), the parts, and the answer to the usage stats
     /// (null = not answered: the app asks at its first start, as before).</summary>
     /// <param name="Count">Settings > Updates > Count my daily update check (null: the app decides, as before).</param>
-    public sealed record Choices(string Language, Parts Parts, bool? Stats, bool? Count = null);
+    /// <param name="Check">Settings > Updates > Check for updates (null: on, as the app sets it).</param>
+    public sealed record Choices(string Language, Parts Parts, bool? Stats, bool? Count = null, bool? Check = null);
 
     /// <summary>The file's one line: "lang=pt-BR;parts=phone,accounts,configs;stats=off".</summary>
     public static string ToText(Choices c)
@@ -43,7 +44,8 @@ public static class Setup
         var lang = Loc.Codes.FirstOrDefault(x => string.Equals(x, c.Language, StringComparison.OrdinalIgnoreCase)) ?? "auto";
         var parts = string.Join(",", Enum.GetValues<AppPart>().Where(c.Parts.Has).Select(p => p.ToString().ToLowerInvariant()));
         return "lang=" + lang + ";parts=" + parts + (c.Stats is bool s ? ";stats=" + (s ? "on" : "off") : "")
-            + (c.Count is bool k ? ";count=" + (k ? "on" : "off") : "");
+            + (c.Count is bool k ? ";count=" + (k ? "on" : "off") : "")
+            + (c.Check is bool u ? ";check=" + (u ? "on" : "off") : "");
     }
 
     /// <summary>The install writes the line into the new install's SRT_Dados (made now, in the admin-only folder; never through a link).</summary>
@@ -76,7 +78,7 @@ public static class Setup
         if (string.IsNullOrWhiteSpace(text)) return null;
         string lang = null;
         Parts? parts = null;
-        bool? stats = null, count = null;
+        bool? stats = null, count = null, check = null;
         foreach (var pair in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var kv = pair.Split('=', 2);
@@ -95,12 +97,15 @@ public static class Setup
                 case "count":
                     count = kv[1] == "on" ? true : kv[1] == "off" ? false : null;
                     break;
+                case "check":
+                    check = kv[1] == "on" ? true : kv[1] == "off" ? false : null;
+                    break;
                 case "stats":
                     stats = kv[1] == "on" ? true : kv[1] == "off" ? false : null;
                     break;
             }
         }
-        return parts is Parts got ? new(lang ?? "auto", got, stats, count) : null;
+        return parts is Parts got ? new(lang ?? "auto", got, stats, count, check) : null;
     }
 
     /// <summary>
@@ -115,6 +120,7 @@ public static class Setup
         foreach (var part in Enum.GetValues<AppPart>()) s.SetPart(part, c.Parts.Has(part));
         s.PartsChosen = true;
         if (c.Count is bool k) s.CountUpdateCheck = k;
+        if (c.Check is bool u) s.CheckUpdates = u;
         s.WhatsNewSeen = version;
         return true;
     }
