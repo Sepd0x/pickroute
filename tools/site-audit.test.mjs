@@ -64,7 +64,8 @@ test('Stats review: "Is it safe?" gives the legal basis the README and the priva
   for (const l of LANGS) {
     const h = plain(withoutUpdateCheck(read(`${l}is-it-safe/index.html`)));
     assert.ok(!/The basis is that you accept|La base es que aceptes|A base é você aceitar|Основание: вы принимаете|Dayanak, bildirimi kabul/.test(h), `${l}is-it-safe: the basis is still "you accept the notice"`);
-    assert.ok(h.includes('6(1)(a)') && !h.includes('6(1)(f)'), `${l}is-it-safe: the legal basis is consent (GDPR art. 6(1)(a))`);
+    // German and Polish cite the article the way it is written there: Art. 6 Abs. 1 lit. a DSGVO, art. 6 ust. 1 lit. a RODO
+    assert.ok(/6\(1\)\(a\)|6 Abs\. 1 lit\. a|6 ust\. 1 lit\. a/.test(h) && !/6\(1\)\(f\)|6 Abs\. 1 lit\. f|6 ust\. 1 lit\. f/.test(h), `${l}is-it-safe: the legal basis is consent (GDPR art. 6(1)(a))`);
   }
   for (const l of LANGS.slice(1)) assert.ok(!plain(read(`${l}is-it-safe/index.html`)).includes('your consent'), `${l}is-it-safe: the basis is still in English`);
 });

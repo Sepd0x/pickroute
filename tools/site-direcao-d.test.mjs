@@ -222,18 +222,18 @@ for (const lang of ['', 'ru/', 'tr/', 'de/', 'pl/']) {
       return { parts: document.querySelectorAll('.menu-links > a').length, langs: document.querySelectorAll('.menu-langs a').length, onTop: links[0] === top || links[0].contains(top), sends: sends.length,
         rows: btns.length === new Set(btns.map((b) => Math.round(b.top))).size, wide: btns.every((b) => Math.abs(b.width - btns[0].width) < 1), radius: more.borderTopLeftRadius, pad: more.paddingLeft, wider: document.documentElement.scrollWidth > innerWidth };
     });
-    assert.deepEqual(r, { parts: 8, langs: 5, onTop: true, sends: 1, rows: true, wide: true, radius: '16px', pad: '20px', wider: false });
+    assert.deepEqual(r, { parts: 8, langs: 7, onTop: true, sends: 1, rows: true, wide: true, radius: '16px', pad: '20px', wider: false });
   });
 }
 
-test('Phone: every guide in every language has the home\'s menu in its header (8 parts and 5 languages), and the header fits', async (t) => {
+test('Phone: every guide in every language has the home\'s menu in its header (8 parts and 7 languages), and the header fits', async (t) => {
   if (!browser) return t.skip(why);
   const guides = readdirSync(SITE, { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(join(SITE, d.name, 'index.html')) && readFileSync(join(SITE, d.name, 'index.html'), 'utf8').includes('class="gmain"')).map((d) => d.name);
   assert.ok(guides.length >= 14, `${guides.length} guides`);
   for (const g of guides) for (const l of ['', 'pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/']) {
     const html = readFileSync(join(SITE, l, g, 'index.html'), 'utf8'), i = html.indexOf('<details class="site-menu">'), j = html.indexOf('</details>', i);
     assert.ok(i > 0 && i < html.indexOf('</header>'), `${l}${g}: no menu in the header`);
-    assert.equal((html.slice(i, j).match(/<a href=/g) || []).length, 13, `${l}${g}: the menu's links`);
+    assert.equal((html.slice(i, j).match(/<a href=/g) || []).length, 15, `${l}${g}: the menu's links`);
     assert.ok(html.includes('assets/js/site-navigation.js"'), `${l}${g}: the menu's script`);
   }
   for (const l of ['', 'ru/', 'tr/', 'de/', 'pl/']) {

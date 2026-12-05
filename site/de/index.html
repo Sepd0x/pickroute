@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><script>window.__i18n={"IP servers see. Example, banned on this server":"IP, die Server sehen. Beispiel, auf diesem Server gebannt","Mobile data off, then on: getting a new IP":"Mobile Daten aus, dann an: neue IP wird geholt","New IP, new /16 range. Example IP":"Neue IP, neuer /16-Bereich. Beispiel-IP","Play motion":"Animation abspielen","The six pages":"Die sechs Seiten","Your phone":"Dein Handy","Example: IP servers see ":"Beispiel: IP, die Server sehen ","Your home IP":"Deine Heim-IP","Protection off":"Schutz aus","Turning on protection":"Schutz wird eingeschaltet","IP servers see":"IP, die Server sehen","Android: mobile data off":"Android: mobile Daten aus","Mobile data off":"Mobile Daten aus","No connection":"Keine Verbindung","Android: mobile data on":"Android: mobile Daten an","Mobile data on":"Mobile Daten an","Getting a new IP":"Neue IP wird geholt","New IP, checked: new /16 range":"Neue IP, geprüft: neuer /16-Bereich","New IP, new /16":"Neue IP, neues /16",", a new range. Was ":", ein neuer Bereich. Vorher ","your masked home IP":"deine verdeckte Heim-IP","one IP, example":"eine IP, Beispiel","many phones on one carrier":"viele Handys bei einem Anbieter","VPN, on the list: ban":"VPN, auf der Liste: Bann","datacenter":"Rechenzentrum","a VPN provider's addresses, example":"Adressen eines VPN-Anbieters, Beispiel","See the IP servers see. Change it and rejoin from one place.":"Sieh, welche IP Server sehen. Wechsle sie und tritt neu bei, alles an einem Ort.","Find your server, check its players and ping, then join.":"Finde deinen Server, prüf Spieler und Ping, dann tritt bei.","Switch saved Steam accounts. Keep bans and cooldowns in view.":"Wechsle zwischen gespeicherten Steam-Konten. Banns und Cooldowns immer im Blick.","Choose where CS2 can match you, with ping through your phone.":"Wähl, wo CS2 dir Matches suchen darf, mit dem Ping über dein Handy.","Take your settings to another account. Keep a backup to undo.":"Nimm deine Einstellungen auf ein anderes Konto mit. Mit Backup zum Rückgängigmachen.","One template for your Steam profiles. Preview before applying.":"Eine Vorlage für deine Steam-Profile. Vorschau vor dem Anwenden.","Explore the Windows app":"Entdecke die Windows-App","Previous detail":"Vorheriges Detail","Next detail":"Nächstes Detail","Full screenshot":"Ganzer Screenshot","More details":"Mehr Details","Windows app · Example IPs and names":"Windows-App · Beispiel-IPs und -Namen","Screenshot detail":"Screenshot-Detail","Less detail":"Weniger Details"};window.__root='../'</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pickroute: CS2-Server-Picker und IP-Wechsel über mobile Daten</title>
-<meta name="description" content="Kostenlos für Windows: CS2 läuft über die mobilen Daten deines Handys, sodass Server die IP deines Mobilfunkanbieters sehen. Du willst nur den Server-Picker nutzen? Das geht ohne Handy, VPN oder Steam-Login.">
+<title>Pickroute: CS2-Server-Picker und IP-Wechsel per mobile Daten</title>
+<meta name="description" content="CS2 über die mobilen Daten deines Handys, Server sehen die IP deines Mobilfunkanbieters. Nur der Server-Picker? Ohne Handy, VPN oder Steam-Login. Gratis.">
 <meta name="keywords" content="CS2 IP Changer, CS2 IP-Bann umgehen, CS2 IP ändern, Counter-Strike 2 IP-Bann, CS2 IP verstecken, CS2 Kill Switch, Steam Account Switcher, CS2 Zweitaccounts, CS2 Config Sync, CS2 Region Picker, USB-Tethering">
 <meta name="google-site-verification" content="UGTE4l653P1j3Qx9pOtpi_gOCKCVqaSnbbUnVe8WL3s">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -16,7 +16,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pickroute">
 <meta property="og:locale" content="de_DE">
-<meta property="og:title" content="Pickroute: CS2-Server-Picker und IP-Wechsel über mobile Daten">
+<meta property="og:title" content="Pickroute: CS2-Server-Picker und IP-Wechsel per mobile Daten">
 <meta property="og:description" content="Leite CS2 und Steam über die mobilen Daten deines Handys. Community-Server sehen die IP deines Mobilfunkanbieters, nicht deine Heim-IP. Kostenlos für Windows 10 und 11.">
 <meta property="og:url" content="https://sepd0x.github.io/pickroute/de/">
 <meta property="og:image" content="https://sepd0x.github.io/pickroute/img/social-preview.png?v=1.1.1">
@@ -24,7 +24,7 @@
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="Pickroute: Wähl aus, wo CS2 spielt, auf dem Regionen-Dial der App nach Ping">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Pickroute: CS2-Server-Picker und IP-Wechsel über mobile Daten">
+<meta name="twitter:title" content="Pickroute: CS2-Server-Picker und IP-Wechsel per mobile Daten">
 <meta name="twitter:description" content="Leite CS2 und Steam über die mobilen Daten deines Handys. Community-Server sehen die IP deines Mobilfunkanbieters, nicht deine Heim-IP.">
 <meta name="twitter:image" content="https://sepd0x.github.io/pickroute/img/social-preview.png?v=1.1.1">
 <meta name="twitter:image:alt" content="Pickroute: Wähl aus, wo CS2 spielt, auf dem Regionen-Dial der App nach Ping">
@@ -54,7 +54,7 @@ if(!(w.fetch&&w.ReadableStream&&w.Blob&&w.URL&&URL.createObjectURL))return go(sr
 fetch(src).then(function(r){if(!r.ok||!r.body)throw r.status;var rd=r.body.getReader(),bits=[],n=0,pump=function(){return rd.read().then(function(x){if(x.done)return;bits.push(x.value);n+=x.value.length;w.__ldStep&&__ldStep(.15+.32*Math.min(1,n/size));return pump()})};
 return pump().then(function(){go(URL.createObjectURL(new Blob(bits,{type:'text/javascript'})),1)})}).catch(function(){go(src)})};
 if(w.__bot)return;try{var c=d.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))return}catch(x){return}
-var q=location.pathname.replace(/index[.]html$/,'').split('/').filter(Boolean),lt=matchMedia('(pointer:coarse)').matches||!(q.length===1||q.length===2&&/^(pt-br|es|ru|tr)$/.test(q[1]));h.classList.add(lt?'ldp':'ld','ldu');var rm=matchMedia('(prefers-reduced-motion: reduce)').matches&&(function(){try{return localStorage.getItem('cs2-fx')!=='on'}catch(x){return true}})(),t0=performance.now(),seen=t0,p=0,done=false,K={32:1,33:1,34:1,35:1,36:1,37:1,38:1,39:1,40:1},O={capture:true,passive:false},EV=rm||lt?[]:['wheel','touchmove','keydown'],
+var q=location.pathname.replace(/index[.]html$/,'').split('/').filter(Boolean),lt=matchMedia('(pointer:coarse)').matches||!(q.length===1||q.length===2&&/^(pt-br|es|ru|tr|de|pl)$/.test(q[1]));h.classList.add(lt?'ldp':'ld','ldu');var rm=matchMedia('(prefers-reduced-motion: reduce)').matches&&(function(){try{return localStorage.getItem('cs2-fx')!=='on'}catch(x){return true}})(),t0=performance.now(),seen=t0,p=0,done=false,K={32:1,33:1,34:1,35:1,36:1,37:1,38:1,39:1,40:1},O={capture:true,passive:false},EV=rm||lt?[]:['wheel','touchmove','keydown'],
 hold=function(e){if(e.type!=='keydown'||K[e.keyCode]){e.preventDefault();e.stopImmediatePropagation()}},
 set=function(v){if(v>p){p=v;seen=performance.now();var e=d.querySelector('.ld-bar b');if(e)e.style.transform='scaleX('+v+')'}},
 dog=setInterval(function(){var n=performance.now();if(d.hidden){seen=n;return}if(n-seen>12e3||n-t0>45e3)end()},500),
@@ -1266,7 +1266,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
       <details class="lang-pick"><summary aria-label="Sprache: Deutsch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5s1.2-6.2 3.6-8.5z"/></svg><span>DE</span></summary><ul><li><a href="../" hreflang="en" lang="en" data-lang="en">English</a></li><li><a href="../pt-br/" hreflang="pt-BR" lang="pt-BR" data-lang="pt-br">Português (Brasil)</a></li><li><a href="../es/" hreflang="es" lang="es" data-lang="es">Español</a></li><li><a href="../ru/" hreflang="ru" lang="ru" data-lang="ru">Русский</a></li><li><a href="../tr/" hreflang="tr" lang="tr" data-lang="tr">Türkçe</a></li><li><a href="../de/" hreflang="de" lang="de" data-lang="de" aria-current="true">Deutsch</a></li><li><a href="../pl/" hreflang="pl" lang="pl" data-lang="pl">Polski</a></li></ul></details><!--/i18n:pick-->
       <a class="btn btn-s btn-ghost" href="https://github.com/Sepd0x/pickroute" title="Pickroute auf GitHub einen Stern geben"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg><span>Stern<span class="hide-s"> auf GitHub</span></span></a>
       <a class="btn btn-s get-desk" href="https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe">Download</a>
-      <button class="btn btn-s get-top" type="button" data-share data-copy="https://sepd0x.github.io/pickroute/de/">An den PC senden</button>
+      <button class="btn btn-s get-top" type="button" data-share data-copy="https://sepd0x.github.io/pickroute/de/">An PC senden</button>
     </nav>
   </div>
   <span class="prog" aria-hidden="true"></span>
@@ -1294,7 +1294,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         <p class="rel-ss">Admin-Rechte braucht sie nur für die Firewall-Regeln und Routen, die sie nutzt. Systemänderungen rückgängig in der App oder die Deinstallation nimmt alles wieder raus.</p>
       </div>
       <div class="get-phone">
-        <button class="btn" type="button" id="send-link" data-share data-copy="https://sepd0x.github.io/pickroute/de/">An den PC senden</button>
+        <button class="btn" type="button" id="send-link" data-share data-copy="https://sepd0x.github.io/pickroute/de/">An PC senden</button>
         <p class="get-note">Das ist eine Windows-App: Öffne diese Seite auf deinem PC.</p>
         <p class="get-alt"><code>sepd0x.github.io/pickroute</code><a href="https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe">Die .exe trotzdem herunterladen</a></p>
       </div>
@@ -1609,7 +1609,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         <div class="get-phone">
           <div class="copyrow">
             <code class="url">sepd0x.github.io/<wbr>pickroute/<wbr>de</code>
-            <button class="btn" type="button" data-share data-copy="https://sepd0x.github.io/pickroute/de/">An den PC senden</button>
+            <button class="btn" type="button" data-share data-copy="https://sepd0x.github.io/pickroute/de/">An PC senden</button>
           </div>
         </div>
         <div class="actions get-desk">

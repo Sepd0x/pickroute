@@ -30,7 +30,7 @@
   "Is it safe?": "Ist es sicher?",
   "Star<span1> on GitHub</span1>": "Stern<span1> auf GitHub</span1>",
   "Download": "Download",
-  "Send to PC": "An den PC senden",
+  "Send to PC": "An PC senden",
   "Download for Windows": "Für Windows herunterladen",
   "{version} · {size} · {date} · <a1>Release notes and checksums</a1>": "{version} · {size} · {date} · <a1>Release-Notes und Prüfsummen</a1>",
   "Windows may say \"Windows protected your PC\": click More info, then Run anyway. <a1>Why it's safe</a1>": "Windows zeigt vielleicht \"Der Computer wurde durch Windows geschützt\": Klick auf Weitere Informationen, dann auf Trotzdem ausführen. <a1>Warum es sicher ist</a1>",
@@ -222,7 +222,7 @@
  },
  "change-ip-with-phone": {
   "Change your CS2 IP with an Android phone (USB tethering)": "Ändere deine CS2-IP mit einem Android-Handy (USB-Tethering)",
-  "Set up your Android phone's mobile data for CS2 only: USB tethering, game-only routing, a kill switch and a new IP in one click over ADB. Free for Windows.": "Nutze die mobilen Daten deines Android-Handys gezielt für CS2: USB-Tethering, Routing nur fürs Spiel, ein Kill Switch und eine neue IP per Klick über ADB. Kostenlos für Windows.",
+  "Set up your Android phone's mobile data for CS2 only: USB tethering, game-only routing, a kill switch and a new IP in one click over ADB. Free for Windows.": "Mobile Daten deines Android-Handys nur für CS2: USB-Tethering, Routing nur fürs Spiel, Kill Switch und neue IP per Klick über ADB. Kostenlos für Windows.",
   "Set up an Android phone for CS2: USB tethering, and a new IP in one click": "Android-Handy für CS2 einrichten: USB-Tethering und eine neue IP per Klick",
   "The whole setup, start to finish: the phone shares its mobile data over USB, only CS2, Steam and your servers use it, and Change IP gets a new carrier IP from the PC.": "Die komplette Einrichtung von Anfang bis Ende: Das Handy stellt seine mobilen Daten per USB bereit. Nur CS2, Steam und deine Server nutzen diese Verbindung. Mit „IP wechseln“ bekommst du direkt vom PC aus eine neue IP deines Mobilfunkanbieters.",
   "What you need": "Was du brauchst",
@@ -254,8 +254,8 @@
   "It works as the connection: if the app doesn't pick it on its own, choose it under Connection &gt; How the PC connects to the phone. Change IP needs an Android phone with ADB, though.": "Als Internetverbindung kannst du ihn nutzen. Falls die App ihn nicht automatisch erkennt, wähl ihn unter Verbindung \\&gt; „Wie der PC das Handy erreicht“ aus. Für „IP wechseln“ brauchst du allerdings ein Android-Handy mit ADB."
  },
  "copy-cs2-config": {
-  "How to copy CS2 settings to another account (all of them)": "Alle CS2-Einstellungen auf ein anderes Konto kopieren (komplett)",
-  "How to copy your CS2 config to another account: binds, crosshair, sensitivity and video between Steam accounts in one click, with backups and undo.": "So kopierst du deine CS2-Config auf ein anderes Konto: Binds, Fadenkreuz, Empfindlichkeit und Video zwischen Steam-Konten per Klick, mit Backups und Rückgängig.",
+  "How to copy CS2 settings to another account (all of them)": "CS2-Einstellungen auf ein anderes Konto kopieren (alle)",
+  "How to copy your CS2 config to another account: binds, crosshair, sensitivity and video between Steam accounts in one click, with backups and undo.": "So kopierst du deine CS2-Config auf ein anderes Konto: Binds, Fadenkreuz, Sens und Video zwischen Steam-Konten per Klick, mit Backups und Rückgängig.",
   "Copy your CS2 settings and crosshair to another account": "Kopiere deine CS2-Einstellungen und dein Fadenkreuz auf ein anderes Konto",
   "Want to copy all CS2 settings from one account to another? Binds, crosshair, sensitivity and video, on a new account in one click. The Configs page of Pickroute copies your CS2 config between the accounts on your PC, one part at a time or all of it, keeps a backup of everything it changes, and can export CS2 settings as a .zip for another PC.": "Du willst alle CS2-Einstellungen von einem Konto auf ein anderes kopieren? Binds, Fadenkreuz, Empfindlichkeit und Video, mit einem Klick auf einem neuen Konto. Die Seite Configs von Pickroute kopiert deine CS2-Config zwischen den Konten auf deinem PC, Teil für Teil oder komplett, sichert alles, was sie ändert, und kann CS2-Einstellungen als .zip für einen anderen PC exportieren.",
   "Where CS2 keeps each account's config": "Wo CS2 die Config jedes Kontos speichert",
@@ -289,7 +289,7 @@
  },
  "cs2-config-file-location": {
   "CS2 config file location: where your settings are saved": "Speicherort der CS2-Config: wo deine Einstellungen liegen",
-  "Where CS2 saves your config on Windows: the cfg folder per Steam account, what each file holds, autoexec.cfg, and how to back it up or move it.": "Wo CS2 deine Config unter Windows speichert: der cfg-Ordner pro Steam-Konto, was in jeder Datei steht, autoexec.cfg und wie du alles sicherst oder umziehst.",
+  "Where CS2 saves your config on Windows: the cfg folder per Steam account, what each file holds, autoexec.cfg, and how to back it up or move it.": "Wo CS2 deine Config unter Windows speichert: der cfg-Ordner pro Steam-Konto, was in jeder Datei steht, autoexec.cfg und wie du sie sicherst oder umziehst.",
   "Where is the CS2 config file? The cfg folder, file by file": "Wo ist die CS2-Config-Datei? Der cfg-Ordner, Datei für Datei",
   "CS2 keeps your binds, crosshair, video and other settings in a cfg folder inside your Steam folder, one folder for each Steam account. Here is how to open it, what each file holds, where autoexec.cfg goes and how to back it all up.": "CS2 speichert deine Binds, dein Fadenkreuz, Video und andere Einstellungen in einem cfg-Ordner in deinem Steam-Ordner, einem Ordner für jedes Steam-Konto. Hier siehst du, wie du ihn öffnest, was in jeder Datei steht, wohin autoexec.cfg gehört und wie du alles sicherst.",
   "Open the cfg folder": "Den cfg-Ordner öffnen",
@@ -329,7 +329,7 @@
  },
  "cs2-crosshair-code-not-working": {
   "CS2 crosshair code not working? The 2026 code, fixed": "CS2-Fadenkreuz-Code funktioniert nicht? Die Lösung für 2026",
-  "CS2 changed its crosshair codes in September 2026, so old CSGO- codes and sizes no longer match. How to turn an old code into a new CS code, free.": "CS2 hat im September 2026 seine Fadenkreuz-Codes (Crosshair-Codes) geändert, alte CSGO-Codes und Größen passen nicht mehr. So machst du kostenlos aus einem alten Code einen neuen CS-Code.",
+  "CS2 changed its crosshair codes in September 2026, so old CSGO- codes and sizes no longer match. How to turn an old code into a new CS code, free.": "CS2 hat im September 2026 die Crosshair-Codes geändert, alte CSGO-Codes und Größen passen nicht mehr. So wird kostenlos ein neuer CS-Code daraus.",
   "CS2 crosshair code not working? What changed in 2026, and the fix": "CS2-Fadenkreuz-Code funktioniert nicht? Was sich 2026 geändert hat und die Lösung",
   "In September 2026 CS2 changed how it measures the crosshair and how it writes the share code. A code from a guide, a friend or a pro's settings page can now come out a different size, or not be the code CS2 makes today. The quick fix: paste the old code into Add crosshair on the Crosshairs page of Pickroute, and it gives you today's code. Below: what changed, and how to tell which code you have.": "Im September 2026 hat CS2 geändert, wie es das Fadenkreuz misst und wie es den Share-Code schreibt. Ein Code aus einem Guide, von einem Freund oder von der Einstellungsseite eines Profis kann jetzt eine andere Größe ergeben oder nicht mehr der Code sein, den CS2 heute erzeugt. Die schnelle Lösung: Füg den alten Code in Pickroute auf der Seite Fadenkreuze unter Fadenkreuz hinzufügen ein, und du bekommst den heutigen Code. Unten: was sich geändert hat und wie du erkennst, welchen Code du hast.",
   "What changed in September 2026": "Was sich im September 2026 geändert hat",
@@ -387,7 +387,7 @@
  },
  "cs2-crosshair-codes": {
   "Save CS2 crosshair codes and put one on every account": "CS2-Fadenkreuz-Codes speichern und auf jedes Konto setzen",
-  "Keep the CS2 crosshairs you use by name and put one on all your Steam accounts at once, with a backup first. Old CSGO codes converted. Free.": "Speichere deine CS2-Fadenkreuze (Crosshairs) mit Namen und setz eins auf einen Schlag auf alle deine Steam-Konten, vorher mit Backup. Alte CSGO-Codes werden umgewandelt. Kostenlos.",
+  "Keep the CS2 crosshairs you use by name and put one on all your Steam accounts at once, with a backup first. Old CSGO codes converted. Free.": "Speichere deine CS2-Crosshairs mit Namen und setz eins auf einmal auf alle Steam-Konten, vorher mit Backup. Alte CSGO-Codes werden umgewandelt. Kostenlos.",
   "Keep your CS2 crosshair codes and put one on every account": "Speichere deine CS2-Fadenkreuz-Codes und setz eins auf jedes Konto",
   "CS2 keeps one crosshair per Steam account, and a share code moves it to one account at a time. The Crosshairs page of Pickroute keeps the crosshairs you use by name, draws each one, and puts one on any of your accounts in one go, with a backup first.": "CS2 speichert ein Fadenkreuz pro Steam-Konto, und ein Share-Code bringt es immer nur auf ein Konto. Die Seite Fadenkreuze von Pickroute speichert die Fadenkreuze, die du nutzt, mit Namen, zeichnet jedes davon und setzt eins auf einen Schlag auf jedes deiner Konten, vorher mit Backup.",
   "What the Crosshairs page does": "Was die Seite Fadenkreuze macht",
@@ -420,7 +420,7 @@
  },
  "cs2-failed-to-reach-official-servers": {
   "CS2 &quot;failed to reach any official servers&quot;: the fix": "CS2 &quot;failed to reach any official servers&quot;: so behebst du es",
-  "CS2 says it failed to reach any official servers? Check Valve's status, a server picker's block, the firewall, DNS and your connection, in that order.": "CS2 erreicht die offiziellen Server nicht? Prüf den Status von Valve, die Sperre eines Server-Pickers, die Firewall, DNS und deine Verbindung, in dieser Reihenfolge.",
+  "CS2 says it failed to reach any official servers? Check Valve's status, a server picker's block, the firewall, DNS and your connection, in that order.": "CS2 erreicht keine offiziellen Server? Prüf den Status von Valve, die Sperre eines Server-Pickers, Firewall, DNS und Verbindung, in dieser Reihenfolge.",
   "CS2 &quot;failed to reach any official servers&quot;: what to check, in order": "CS2 &quot;failed to reach any official servers&quot;: was du prüfen solltest, der Reihe nach",
   "This message means CS2 couldn't reach Valve's servers from your PC. Sometimes Valve is down. More often something on your side is in the way: a server picker's block, a firewall rule, DNS or the connection itself. Check them in this order, the quickest first, or run the Network test of Pickroute, which checks them all in about 3 seconds.": "Diese Meldung heißt, dass CS2 die Server von Valve von deinem PC aus nicht erreicht hat. Manchmal hat Valve eine Störung. Öfter steht auf deiner Seite etwas im Weg: die Sperre eines Server-Pickers, eine Firewall-Regel, DNS oder die Verbindung selbst. Prüf die Punkte in dieser Reihenfolge, das Schnellste zuerst, oder starte den Netzwerktest von Pickroute, der alles in etwa 3 Sekunden prüft.",
   "1. Is it Valve?": "1. Liegt es an Valve?",
@@ -454,8 +454,8 @@
   "Restart CS2 after each change: it measures the regions when it starts. If it keeps happening, run the Network test again and fix the first line.": "Starte CS2 nach jeder Änderung neu: Es misst die Regionen beim Start. Passiert es weiterhin, starte den Netzwerktest noch einmal und behebe die erste Zeile."
  },
  "cs2-ip-ban": {
-  "Does CS2 IP ban? Community server bans and getting back in": "Bannt CS2 per IP? IP-Banns auf Community-Servern und wie du wieder reinkommst",
-  "Does CS2 IP ban? Valve doesn't, community servers can. Tell an IP ban from a SteamID or range ban, and get back in with your phone's mobile data.": "Bannt CS2 per IP? Valve nicht, Community-Server schon. Erkenne den Unterschied zwischen einem IP-Bann, einem SteamID-Bann und der Sperre eines ganzen IP-Bereichs und komm über die mobilen Daten deines Handys wieder rein.",
+  "Does CS2 IP ban? Community server bans and getting back in": "CS2 IP-Bann: Community-Server-Banns und wieder reinkommen",
+  "Does CS2 IP ban? Valve doesn't, community servers can. Tell an IP ban from a SteamID or range ban, and get back in with your phone's mobile data.": "Bannt CS2 per IP? Valve nicht, Community-Server schon. Unterscheide IP-, SteamID- und Bereichs-Bann und komm über die mobilen Daten vom Handy wieder rein.",
   "Does CS2 IP ban? VAC no, community servers yes": "Bannt CS2 per IP? VAC nein, Community-Server ja",
   "Valve doesn't IP ban: VAC bans, game bans and cooldowns are on your Steam account, not your IP. Community servers can: their admins and plugins ban your account, your IP or a whole range. Find out which one you have first; when it's the IP, a new one gets you back in, for example by <a1>changing your IP with your phone</a1>.": "Valve bannt keine IPs: VAC-Banns, Game-Banns und Cooldowns betreffen dein Steam-Konto, nicht deine IP. Bei Community-Servern ist das anders: Ihre Admins und Plugins können dein Konto, deine IP oder einen ganzen IP-Bereich sperren. Finde zuerst heraus, welche Art von Bann du hast. Bei einem IP-Bann kommst du mit einer neuen IP wieder rein, zum Beispiel indem du <a1>deine IP mit dem Handy wechselst</a1>.",
   "Get back in, step by step": "Wieder reinkommen, Schritt für Schritt",
@@ -505,7 +505,7 @@
   "After each change the app tells you whether the new IP is in a new /16 or in the same one as before. If you want it to keep going until the range changes, turn on Settings &gt; Keep changing until the IP is in a new range.": "Nach jedem IP-Wechsel zeigt dir die App, ob die neue IP aus einem anderen /16-Netz stammt oder noch im bisherigen liegt. Soll sie den IP-Wechsel so lange wiederholen, bis sich der IP-Bereich ändert, aktiviere unter Einstellungen \\&gt; „Wechseln, bis die IP in einem neuen Bereich liegt“ die entsprechende Option."
  },
  "cs2-iphone-hotspot": {
-  "Play CS2 on your iPhone's Personal Hotspot, not your home IP": "CS2 über den Persönlichen Hotspot vom iPhone, nicht über deine Heim-IP",
+  "Play CS2 on your iPhone's Personal Hotspot, not your home IP": "CS2 über den Persönlichen Hotspot vom iPhone statt Heim-IP",
   "Pickroute works with an iPhone: Personal Hotspot by USB or Wi-Fi, only CS2 and Steam on it, a kill switch, and a new IP with Airplane Mode.": "Pickroute funktioniert mit dem iPhone: Persönlicher Hotspot per USB oder WLAN, nur CS2 und Steam darüber, ein Kill Switch und eine neue IP per Flugmodus.",
   "Play CS2 on your iPhone's mobile data, not your home IP": "Spiel CS2 über die mobilen Daten deines iPhones, nicht über deine Heim-IP",
   "Yes, it works with an iPhone. The iPhone's USB tethering (Personal Hotspot) shows up in Windows like an Android phone, and so does its Wi-Fi hotspot, so community servers see your carrier's IP and not your home IP. One thing is different: for a new IP you switch Airplane Mode on and off on the iPhone yourself.": "Ja, es funktioniert mit einem iPhone. Das USB-Tethering des iPhones (Persönlicher Hotspot) erscheint in Windows wie ein Android-Handy, und sein WLAN-Hotspot genauso, also sehen Community-Server die IP deines Anbieters und nicht deine Heim-IP. Eins ist anders: Für eine neue IP schaltest du den Flugmodus auf dem iPhone selbst ein und aus.",
@@ -543,8 +543,8 @@
   "No. Servers see an ordinary mobile connection from your carrier, the same as someone playing on a phone hotspot, so it usually gets in on servers that block VPNs. It's not a promise: carriers share each IP between many phones, so an IP someone else misused can be flagged.": "Nein. Server sehen eine ganz normale mobile Verbindung deines Anbieters, wie bei jemandem, der über einen Handy-Hotspot spielt, deshalb kommt man damit meistens auch auf Server, die VPNs sperren. Versprechen kann man das nicht: Anbieter teilen jede IP auf viele Handys auf, also kann eine IP markiert sein, die jemand anders missbraucht hat."
  },
  "cs2-mobile-data": {
-  "CS2 on a phone hotspot or mobile data: ping and data use": "CS2 über Handy-Hotspot oder mobile Daten: Ping und Datenverbrauch",
-  "Can you play CS2 on your phone's hotspot or USB tethering? What ping to expect, how much mobile data a match uses, and how to keep the game steady.": "Kann man CS2 über den Hotspot oder USB-Tethering des Handys spielen? Welcher Ping dich erwartet, wie viele Daten ein Match braucht und wie das Spiel stabil bleibt.",
+  "CS2 on a phone hotspot or mobile data: ping and data use": "CS2 über Handy-Hotspot oder mobile Daten: Ping und Verbrauch",
+  "Can you play CS2 on your phone's hotspot or USB tethering? What ping to expect, how much mobile data a match uses, and how to keep the game steady.": "CS2 über Hotspot oder USB-Tethering vom Handy spielen? Welcher Ping dich erwartet, wie viele Daten ein Match braucht und wie das Spiel stabil bleibt.",
   "Play CS2 on mobile data: ping, lag and how much data it uses": "CS2 über mobile Daten spielen: Ping, Lag und Datenverbrauch",
   "Yes, you can play CS2 on your phone's mobile data, by USB tethering or its hotspot. The server then sees your carrier's IP, not your home IP. The price is a higher ping and a connection that changes with the signal. Here is what to expect and how to keep it steady.": "Ja, du kannst CS2 über die mobilen Daten deines Handys spielen, per USB-Tethering oder über seinen Hotspot. Der Server sieht dann die IP deines Anbieters, nicht deine Heim-IP. Der Preis dafür ist ein höherer Ping und eine Verbindung, die sich mit dem Signal ändert. Hier steht, was dich erwartet und wie du sie stabil hältst.",
   "What ping to expect": "Welcher Ping dich erwartet",
@@ -575,7 +575,7 @@
  },
  "cs2-network-test": {
   "CS2 network test: can you play right now?": "CS2-Netzwerktest: Kannst du jetzt gerade spielen?",
-  "One button checks the phone, the route, DNS, Steam and Valve's relays in about 3 seconds and says Good, Playable with issues or Broken, and what to fix.": "Ein Button prüft Handy, Route, DNS, Steam und die Relays von Valve in etwa 3 Sekunden und sagt Gut, Spielbar mit Problemen oder Kaputt, und was du beheben solltest.",
+  "One button checks the phone, the route, DNS, Steam and Valve's relays in about 3 seconds and says Good, Playable with issues or Broken, and what to fix.": "Ein Button prüft Handy, Route, DNS, Steam und Valves Relays in rund 3 Sekunden und sagt Gut, Spielbar mit Problemen oder Kaputt und was zu beheben ist.",
   "CS2 network test: can you play right now, and what to fix first": "CS2-Netzwerktest: Kannst du jetzt spielen, und was solltest du zuerst beheben?",
   "Lag, a match that won't connect, Steam acting up: is it your connection, the phone, the regions or Valve? The Network test page of Pickroute checks it all in about 3 seconds and answers first: Good, Playable with issues or Broken, on which connection, and what changed since the last run.": "Lag, ein Match, das sich nicht verbindet, Steam spinnt: Liegt es an deiner Verbindung, am Handy, an den Regionen oder an Valve? Die Seite Netzwerktest von Pickroute prüft alles in etwa 3 Sekunden und gibt dir zuerst die Antwort: Gut, Spielbar mit Problemen oder Kaputt, über welche Verbindung, und was sich seit dem letzten Lauf geändert hat.",
   "One answer first": "Zuerst die Antwort",
@@ -667,7 +667,7 @@
  },
  "cs2-ping-test": {
   "CS2 ping test: your ping to every Valve region, free": "CS2-Ping-Test: dein Ping zu jeder Valve-Region, kostenlos",
-  "Test your CS2 ping to each Valve matchmaking region before you queue, learn what a good ping is and what to do about spikes. Free for Windows.": "Teste deinen CS2-Ping zu jeder Matchmaking-Region von Valve vor der Suche, erfahr, was ein guter Ping ist und was gegen Ping-Spitzen hilft. Kostenlos für Windows.",
+  "Test your CS2 ping to each Valve matchmaking region before you queue, learn what a good ping is and what to do about spikes. Free for Windows.": "Teste deinen CS2-Ping zu jeder Matchmaking-Region von Valve vor der Suche: was ein guter Ping ist und was gegen Ping-Spitzen hilft. Kostenlos für Windows.",
   "CS2 ping test: see your ping to every Valve region": "CS2-Ping-Test: sieh deinen Ping zu jeder Valve-Region",
   "CS2 puts you in the matchmaking region where your ping to Valve's relays is good, and the game never shows you that list. The Regions page of Pickroute does: every region by continent with its ping, measured the way the game will reach it, before you queue.": "CS2 steckt dich in die Matchmaking-Region, in der dein Ping zu den Relays von Valve gut ist, und das Spiel zeigt dir diese Liste nie. Die Seite Regionen von Pickroute schon: jede Region nach Kontinent mit ihrem Ping, so gemessen, wie das Spiel sie erreichen wird, noch vor der Suche.",
   "Test your ping before you queue": "Teste deinen Ping vor der Suche",
@@ -718,8 +718,8 @@
   "No. It only measures. To get a lower ping you keep matchmaking away from the far regions: turn them off on the Regions page and CS2 only looks for a match in the ones you left on.": "Nein. Er misst nur. Für einen niedrigeren Ping hältst du das Matchmaking von weit entfernten Regionen fern: Schalte sie auf der Seite Regionen ab, und CS2 sucht nur noch in denen, die du angelassen hast."
  },
  "cs2-region-picker": {
-  "CS2 server picker and region picker: change your region": "CS2-Server-Picker und Regionsauswahl: So wechselst du deine Region",
-  "Free CS2 server picker for Windows, also for Dota 2 and Deadlock: block the matchmaking regions you don't want and see each one's ping. Easy to undo.": "Kostenloser CS2-Server-Picker für Windows, auch für Dota 2 und Deadlock: Sperr unerwünschte Matchmaking-Regionen und sieh dir den Ping jeder Region an. Alle Sperren lassen sich einfach wieder aufheben.",
+  "CS2 server picker and region picker: change your region": "CS2-Server-Picker und Regionsauswahl: Region wechseln",
+  "Free CS2 server picker for Windows, also for Dota 2 and Deadlock: block the matchmaking regions you don't want and see each one's ping. Easy to undo.": "Kostenloser CS2-Server-Picker für Windows, auch für Dota 2 und Deadlock: Sperr unerwünschte Matchmaking-Regionen und sieh ihren Ping. Jederzeit aufhebbar.",
   "CS2 server picker: how to change your region in CS2, free": "CS2-Server-Picker: So wechselst du kostenlos deine Region in CS2",
   "CS2 has no region setting: matchmaking picks the region for you, by ping. The Regions page of Pickroute lists Valve's matchmaking regions with the ping of each one, and blocks the ones you turn off. Premier, Competitive, Casual, Deathmatch and Wingman then only find matches in the regions you left on.": "In CS2 kannst du deine Region nicht direkt einstellen: Das Matchmaking wählt sie anhand des Pings aus. Die Seite „Regionen“ in Pickroute zeigt dir die Matchmaking-Regionen von Valve mit dem jeweiligen Ping und sperrt die Regionen, die du deaktivierst. Premier, Competitive, Casual, Deathmatch und Wingman finden dann nur noch Matches in den Regionen, die du aktiviert lässt.",
   "How CS2 picks your region": "Wie CS2 deine Region wählt",
@@ -801,7 +801,7 @@
  },
  "cs2-server-picker-comparison": {
   "Server Picker X vs Steam Route Tool vs Pickroute (CS2)": "Server Picker X vs Steam Route Tool vs Pickroute (CS2)",
-  "Four CS2 server pickers read in their code: which programs each firewall rule blocks, how to undo it, updates, size, licence, and where the others win.": "Vier CS2-Server-Picker im Code gelesen: welche Programme jede Firewall-Regel sperrt, wie man sie rückgängig macht, Updates, Größe, Lizenz und wo die anderen vorne liegen.",
+  "Four CS2 server pickers read in their code: which programs each firewall rule blocks, how to undo it, updates, size, licence, and where the others win.": "Vier CS2-Server-Picker im Code gelesen: was jede Firewall-Regel sperrt, wie man sie aufhebt, Updates, Größe, Lizenz und wo die anderen vorne liegen.",
   "CS2 server pickers compared, from their code": "CS2-Server-Picker im Vergleich, anhand ihres Codes",
   "Pickroute, Server Picker X, Steam Route Tool and CS2 Region Picker all pick your CS2 regions with Windows Firewall rules. What differs is what those rules block: three of them block Valve's relays for every program on the PC, Pickroute for the game's exe only. This page links each claim to the lines of code, and says where the others are the better pick.": "Pickroute, Server Picker X, Steam Route Tool und CS2 Region Picker wählen deine CS2-Regionen alle mit Regeln der Windows-Firewall. Der Unterschied ist, was diese Regeln sperren: Drei davon sperren Valves Relays für jedes Programm auf dem PC, Pickroute nur für die Exe des Spiels. Diese Seite verlinkt jede Aussage mit den Codezeilen und sagt, wo die anderen die bessere Wahl sind.",
   "Who wrote this, and what was checked": "Wer das geschrieben hat und was geprüft wurde",
@@ -922,8 +922,8 @@
   "CS2 Region Picker": "CS2 Region Picker"
  },
  "cs2-server-picker-not-working": {
-  "CS2 server picker not working? What to check, in order": "CS2-Server-Picker funktioniert nicht? Was du prüfen solltest, der Reihe nach",
-  "CS2 server picker not working and you still land in blocked regions, or never find a match? Check Windows Firewall, restart CS2, set the max ping.": "Dein CS2-Server-Picker funktioniert nicht und du landest trotzdem in gesperrten Regionen oder findest nie ein Match? Prüf die Windows-Firewall, starte CS2 neu, stell den maximalen Ping ein.",
+  "CS2 server picker not working? What to check, in order": "CS2-Server-Picker funktioniert nicht? Der Reihe nach prüfen",
+  "CS2 server picker not working and you still land in blocked regions, or never find a match? Check Windows Firewall, restart CS2, set the max ping.": "CS2-Server-Picker funktioniert nicht, du landest in gesperrten Regionen oder findest kein Match? Prüf Windows-Firewall, starte CS2 neu, setz den Max-Ping.",
   "Every CS2 server picker blocks Valve's relays in the regions you don't want with Windows Firewall rules. When you still land in a region you blocked, or the queue never finds a match, something is in the way of those rules. Go through this page in order: the first three checks fix most cases.": "Jeder CS2-Server-Picker sperrt die Relays von Valve in den Regionen, die du nicht willst, mit Regeln der Windows-Firewall. Wenn du trotzdem in einer gesperrten Region landest oder die Suche nie ein Match findet, steht diesen Regeln etwas im Weg. Geh diese Seite der Reihe nach durch: Die ersten drei Punkte lösen die meisten Fälle.",
   "Check these three first": "Prüf zuerst diese drei",
   "Still in a region you blocked?": "Immer noch in einer gesperrten Region?",
@@ -956,8 +956,8 @@
   "In Pickroute, click Allow all on the Regions page, or run Pickroute.exe --restore. Rules from other pickers have their own names: open wf.msc &gt; Outbound Rules and look for rules that block cs2.exe.": "Klick in Pickroute auf der Seite Regionen auf Alle erlauben oder starte Pickroute.exe --restore. Regeln anderer Picker haben eigene Namen: Öffne wf.msc &gt; Ausgehende Regeln und such nach Regeln, die cs2.exe blockieren."
  },
  "dota-2-deadlock-region-picker": {
-  "Dota 2 and Deadlock region picker (server picker), free": "Region-Picker für Dota 2 und Deadlock (Server-Picker), kostenlos",
-  "Free region picker for Dota 2 and Deadlock on Windows: block the matchmaking regions you don't want, see the ping of each one and keep presets.": "Kostenloser Region-Picker für Dota 2 und Deadlock unter Windows: Sperr die Matchmaking-Regionen, die du nicht willst, sieh den Ping jeder Region und speichere Presets.",
+  "Dota 2 and Deadlock region picker (server picker), free": "Dota 2 und Deadlock Region-Picker (Server-Picker), kostenlos",
+  "Free region picker for Dota 2 and Deadlock on Windows: block the matchmaking regions you don't want, see the ping of each one and keep presets.": "Kostenloser Region-Picker für Dota 2 und Deadlock unter Windows: Sperr unerwünschte Matchmaking-Regionen, sieh den Ping jeder Region, speichere Presets.",
   "Dota 2 and Deadlock region picker: choose where you play": "Region-Picker für Dota 2 und Deadlock: Wähl, wo du spielst",
   "Dota 2 and Deadlock find matches over Valve's relays (Steam Datagram Relay), like CS2. The Regions page of Pickroute has a Game box: pick Dota 2 or Deadlock and you get that game's own regions, with the ping of each one, and the ones you turn off are blocked for that game only.": "Dota 2 und Deadlock finden Matches über Valves Relays (Steam Datagram Relay), wie CS2. Die Seite Regionen von Pickroute hat ein Feld Spiel: Wähl Dota 2 oder Deadlock und du bekommst die eigenen Regionen dieses Spiels, jede mit ihrem Ping, und die, die du ausschaltest, werden nur für dieses Spiel gesperrt.",
   "How it works for each game": "So funktioniert es für jedes Spiel",
@@ -1038,7 +1038,7 @@
  },
  "hide-ip-cs2": {
   "Hide your home IP from CS2 community servers without a VPN": "Versteck deine Heim-IP vor CS2-Community-Servern ohne VPN",
-  "Who sees your IP on CS2 community servers, what they can do with it, and every way to hide it compared: VPN, gaming networks, proxies and mobile data.": "Wer deine IP auf CS2-Community-Servern sieht, was er damit machen kann, und jeder Weg, sie zu verstecken, im Vergleich: VPN, Gaming-Netzwerke, Proxys und mobile Daten.",
+  "Who sees your IP on CS2 community servers, what they can do with it, and every way to hide it compared: VPN, gaming networks, proxies and mobile data.": "IP in CS2 verstecken: wer sie auf Community-Servern sieht, was er damit tun kann, alle Wege im Vergleich: VPN, Gaming-Netzwerke, Proxys und mobile Daten.",
   "Hide your home IP from CS2 community servers, without a VPN": "Versteck deine Heim-IP vor CS2-Community-Servern, ohne VPN",
   "On a community server you join directly, the server admins and their plugins see your IP. You can't hide that an IP is there; you can choose which one it is.": "Auf einem Community-Server, dem du direkt beitrittst, sehen die Server-Admins und ihre Plugins deine IP. Dass da eine IP ist, kannst du nicht verstecken; welche es ist, kannst du wählen.",
   "Who sees your IP": "Wer deine IP sieht",
@@ -1087,8 +1087,8 @@
   "It is a console setting for streamers: with <code1/>, CS2 hides the IP of the server you are on from your own screen (console and status), so viewers can't see it. It doesn't hide your IP: the server still sees your home IP. To hide that, the server has to see another connection, like <a2>your phone's mobile data</a2>.": "Es ist eine Konsoleneinstellung für Streamer: Mit <code1/> versteckt CS2 die IP des Servers, auf dem du bist, auf deinem eigenen Bildschirm (Konsole und status), damit Zuschauer sie nicht sehen. Deine IP versteckt es nicht: Der Server sieht weiterhin deine Heim-IP. Um die zu verstecken, muss der Server eine andere Verbindung sehen, zum Beispiel <a2>die mobilen Daten deines Handys</a2>."
  },
  "index": {
-  "Pickroute: CS2 server picker and mobile data IP changer": "Pickroute: CS2-Server-Picker und IP-Wechsel über mobile Daten",
-  "Free for Windows: CS2 plays through your phone's mobile data, so servers see your carrier's IP. Just the server picker? No phone, VPN or Steam sign-in.": "Kostenlos für Windows: CS2 läuft über die mobilen Daten deines Handys, sodass Server die IP deines Mobilfunkanbieters sehen. Du willst nur den Server-Picker nutzen? Das geht ohne Handy, VPN oder Steam-Login.",
+  "Pickroute: CS2 server picker and mobile data IP changer": "Pickroute: CS2-Server-Picker und IP-Wechsel per mobile Daten",
+  "Free for Windows: CS2 plays through your phone's mobile data, so servers see your carrier's IP. Just the server picker? No phone, VPN or Steam sign-in.": "CS2 über die mobilen Daten deines Handys, Server sehen die IP deines Mobilfunkanbieters. Nur der Server-Picker? Ohne Handy, VPN oder Steam-Login. Gratis.",
   "CS2 IP changer, CS2 IP ban bypass, change IP CS2, Counter-Strike 2 IP ban, hide IP CS2, CS2 kill switch, Steam account switcher, CS2 alt accounts, CS2 config sync, CS2 region selector, USB tethering": "CS2 IP Changer, CS2 IP-Bann umgehen, CS2 IP ändern, Counter-Strike 2 IP-Bann, CS2 IP verstecken, CS2 Kill Switch, Steam Account Switcher, CS2 Zweitaccounts, CS2 Config Sync, CS2 Region Picker, USB-Tethering",
   "Route CS2 and Steam through your phone's mobile data. Community servers see your carrier's IP, not your home IP. Free for Windows 10 and 11.": "Leite CS2 und Steam über die mobilen Daten deines Handys. Community-Server sehen die IP deines Mobilfunkanbieters, nicht deine Heim-IP. Kostenlos für Windows 10 und 11.",
   "Route CS2 and Steam through your phone's mobile data. Community servers see your carrier's IP, not your home IP.": "Leite CS2 und Steam über die mobilen Daten deines Handys. Community-Server sehen die IP deines Mobilfunkanbieters, nicht deine Heim-IP.",
@@ -1317,7 +1317,7 @@
  },
  "is-it-safe": {
   "Is Pickroute safe? What it changes and how to check it": "Ist Pickroute sicher? Was es ändert und wie du es prüfst",
-  "What Pickroute changes on your PC, why it needs admin, how to verify the download (SHA-256, build attestation), signed updates, and how to undo it.": "Was Pickroute auf deinem PC ändert, warum es Adminrechte braucht, wie du den Download prüfst (SHA-256, Build-Attestation), signierte Updates und wie du alles rückgängig machst.",
+  "What Pickroute changes on your PC, why it needs admin, how to verify the download (SHA-256, build attestation), signed updates, and how to undo it.": "Was Pickroute an deinem PC ändert, wozu Adminrechte, wie du den Download prüfst (SHA-256, Build-Attestation), signierte Updates und wie du es zurücksetzt.",
   "Is Pickroute safe?": "Ist Pickroute sicher?",
   "A tool that asks for admin and changes your network should explain itself. Here is what Pickroute changes on your PC, what it never touches, and how you can check every release yourself.": "Ein Tool, das nach Adminrechten fragt und dein Netzwerk ändert, sollte sich erklären. Hier steht, was Pickroute auf deinem PC ändert, was es nie anfasst und wie du jedes Release selbst prüfen kannst.",
   "What it changes, and what it never touches": "Was es ändert und was es nie anfasst",
@@ -1420,7 +1420,7 @@
  },
  "screenshots": {
   "Pickroute screenshots: CS2 server picker and mobile data": "Pickroute-Screenshots: CS2-Serverauswahl und mobile Daten",
-  "Real screenshots of Pickroute for Windows: CS2 over your phone's mobile data with your home IP hidden, the CS2 server picker and the other pages.": "Echte Screenshots von Pickroute für Windows: CS2 über die mobilen Daten deines Handys mit versteckter Heim-IP, die CS2-Serverauswahl und die anderen Seiten.",
+  "Real screenshots of Pickroute for Windows: CS2 over your phone's mobile data with your home IP hidden, the CS2 server picker and the other pages.": "Echte Screenshots von Pickroute für Windows: CS2 über die mobilen Daten vom Handy mit versteckter Heim-IP, der CS2-Server-Picker und die anderen Seiten.",
   "Pickroute screenshots: every page of the app": "Pickroute-Screenshots: jede Seite der App",
   "Real screenshots of Pickroute on Windows. Two pages do the main work: Connection plays CS2 community servers over your phone's mobile data with your home IP hidden, and Regions is the server picker for CS2, Dota 2 and Deadlock. Select a screenshot to see it full size.": "Echte Screenshots von Pickroute unter Windows. Zwei Seiten machen die Hauptarbeit: Mit Verbindung spielst du auf CS2-Community-Servern über die mobilen Daten deines Handys mit versteckter Heim-IP, und Regionen ist die Serverauswahl für CS2, Dota 2 und Deadlock. Wähl einen Screenshot aus, um ihn in voller Größe zu sehen.",
   "Connection: community servers over mobile data": "Verbindung: Community-Server über mobile Daten",
@@ -1515,8 +1515,8 @@
   "Oceania": "Ozeanien"
  },
  "steam-account-switcher": {
-  "Steam account switcher for CS2, with ban marks per server": "Steam Account Switcher für CS2, mit Bann-Markierungen pro Server",
-  "Switch Steam accounts for CS2 without typing passwords. See VAC, game and trade bans and cooldowns, and which account is banned on which server.": "Wechsle Steam-Konten für CS2, ohne Passwörter einzutippen. Sieh VAC-, Spiel- und Handelsbanns und Cooldowns, und welches Konto auf welchem Server gebannt ist.",
+  "Steam account switcher for CS2, with ban marks per server": "Steam Account Switcher für CS2 mit Banns pro Server",
+  "Switch Steam accounts for CS2 without typing passwords. See VAC, game and trade bans and cooldowns, and which account is banned on which server.": "Wechsle Steam-Konten für CS2, ohne Passwörter einzutippen. Sieh VAC-, Spiel- und Handelsbanns, Cooldowns und welches Konto auf welchem Server gebannt ist.",
   "Pickroute switches between the Steam accounts saved on your PC without asking for passwords, and knows which account is banned where. One hotkey gets a new IP, logs into the next clean account and joins the server again.": "Pickroute wechselt zwischen den Steam-Konten, die auf deinem PC gespeichert sind, ohne nach Passwörtern zu fragen, und weiß, welches Konto wo gebannt ist. Ein Hotkey holt eine neue IP, meldet das nächste saubere Konto an und tritt dem Server wieder bei.",
   "What it does": "Was es macht",
   "Made for community servers": "Gemacht für Community-Server",
@@ -1542,7 +1542,7 @@
  },
  "steam-idle-hours": {
   "Idle Steam games for hours, without a website login": "Steam-Spiele stundenlang idlen, ohne Login auf einer Website",
-  "Idle up to 32 Steam games at once on your own PC, and Steam counts the hours while you do something else. No password, no website. Free for Windows.": "Lass bis zu 32 Steam-Spiele gleichzeitig auf deinem eigenen PC idlen, und Steam zählt die Stunden, während du etwas anderes machst. Kein Passwort, keine Website. Kostenlos für Windows.",
+  "Idle up to 32 Steam games at once on your own PC, and Steam counts the hours while you do something else. No password, no website. Free for Windows.": "Steam-Stunden idlen: bis zu 32 Spiele gleichzeitig auf deinem eigenen PC, während du was anderes machst. Ohne Passwort und Website. Kostenlos für Windows.",
   "Idle Steam games on your own PC, without giving your password to a website": "Steam-Spiele auf deinem eigenen PC idlen, ohne einer Website dein Passwort zu geben",
   "Idle websites and bots ask for your Steam login so their servers can sign in as you. The Idle page of Pickroute does it on your own PC, through the Steam you already have open: tick games, press Start, and Steam counts hours in them while you do something else. No password is asked.": "Idle-Websites und Bots wollen deinen Steam-Login, damit sich ihre Server als du anmelden können. Die Seite Idle von Pickroute macht das auf deinem eigenen PC, über das Steam, das du schon offen hast: Spiele anhaken, auf Starten klicken, und Steam zählt Stunden in diesen Spielen, während du etwas anderes machst. Ein Passwort wird nicht abgefragt.",
   "Turn it on": "Einschalten",
@@ -1576,8 +1576,8 @@
   "No. Every game stops when the app closes, even after a crash.": "Nein. Jedes Spiel stoppt, wenn die App geschlossen wird, auch nach einem Absturz."
  },
  "steam-profile-editor": {
-  "Change name and avatar on all your Steam accounts at once": "Name und Avatar auf all deinen Steam-Konten auf einmal ändern",
-  "Bulk edit Steam profiles: name, avatar, real name, bio, country, privacy and custom URL on many accounts from one template, with preview and restore.": "Steam-Profile in Massen bearbeiten: Name, Avatar, echter Name, Bio, Land, Privatsphäre und eigene URL auf vielen Konten aus einer Vorlage, mit Vorschau und Wiederherstellen.",
+  "Change name and avatar on all your Steam accounts at once": "Name und Avatar auf allen Steam-Konten auf einmal ändern",
+  "Bulk edit Steam profiles: name, avatar, real name, bio, country, privacy and custom URL on many accounts from one template, with preview and restore.": "Steam-Profile per Vorlage bearbeiten: Name, Avatar, echter Name, Bio, Land, Privatsphäre und eigene URL auf vielen Konten, mit Vorschau und Zurücksetzen.",
   "Change the name and avatar on all your Steam accounts at once": "Ändere Name und Avatar auf all deinen Steam-Konten auf einmal",
   "The Profiles page of Pickroute changes the name, picture, real name, bio, country, privacy and custom URL of the Steam accounts you pick, from templates you save. You see each account now and after before anything is sent.": "Die Seite Profile von Pickroute ändert Name, Bild, echten Namen, Bio, Land, Privatsphäre und eigene URL der Steam-Konten, die du auswählst, aus Vorlagen, die du speicherst. Du siehst jedes Konto vorher und nachher, bevor irgendetwas gesendet wird.",
   "What you can do": "Was du machen kannst",
