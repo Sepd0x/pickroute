@@ -152,7 +152,8 @@
   "CS2 packet loss test": "Тест потери пакетов в CS2",
   "Loss and jitter to every region, and what to do.": "Потери и джиттер до каждого региона и что с ними делать.",
   "Example: each region with its ping; the far ones go dark when you turn them off.": "Пример: каждый регион с пингом; дальние темнеют, когда вы их отключаете.",
-  "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping": "Pickroute, сервер пикер (выбор региона) для CS2. Страница Regions: все регионы матчмейкинга на круговой шкале и в списке по континентам, у каждого свой пинг"
+  "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping": "Pickroute, сервер пикер (выбор региона) для CS2. Страница Regions: все регионы матчмейкинга на круговой шкале и в списке по континентам, у каждого свой пинг",
+  "It asks for admin only to add the firewall rules and routes it uses. Undo system changes in the app, or uninstalling it, takes them all out.": "Права администратора нужны ему только для правил брандмауэра и маршрутов, которые он использует. Undo system changes в приложении или удаление приложения убирает их все."
  },
  "js": {
   "IP servers see. Example, banned on this server": "IP, который видят серверы. Пример: забанен на этом сервере",

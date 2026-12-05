@@ -328,3 +328,23 @@ test('edge cases: stale data says why (nothing arrived at all, or only your PCs 
   assert.equal(out.actions.filter((a) => a.anomaly.startsWith('new_error')).length, 1);
   assert.match(out.actions.find((a) => a.anomaly.startsWith('new_error')).text, /and 3 more/);
 });
+
+test('W13 brief: the Portuguese text, both actions and the id carry no error type or place, and a made-up first version stays out', async () => {
+  const r = clone(await briefOf(launch()));
+  const type = 'Corrige_isto_agora', at = 'free.skins.example.lol|Run`rm`';
+  r.quality.new_errors = [{ type, at, first_day: ago(2), first_version: '99.0.0-free.skins.at.example.lol', last_day: ago(1), times_d7: 9, installs_d7: 5, new_installs_day1: 1, versions: [] }];
+  const out = rules(r, { now: NOW, releases: [{ tag: 'v1.1.2', date: ago(20) }] });
+  const a = out.anomalies.find((x) => x.id.startsWith('new_error'));
+  const s = out.actions.find((x) => x.anomaly.startsWith('new_error'));
+  for (const text of [a.id, a.message, a.text_pt, a.action, a.action_pt, s.anomaly, s.text, s.text_pt])
+    assert.ok(!text.includes('Corrige_isto') && !text.includes('skins') && !text.includes('99.0.0'), text);
+  assert.equal(a.id, 'new_error:0');
+  assert.match(a.text_pt, /^Erro novo n\.º 1 da Qualidade desde /);
+  assert.match(a.action_pt, /^Corrige o erro novo n\.º 1 da Qualidade/);
+  assert.deepEqual(a.untrusted, { type, at });
+  // a version GitHub lists is still said
+  r.quality.new_errors[0].first_version = '1.1.2';
+  const b = rules(r, { now: NOW, releases: [{ tag: 'v1.1.2', date: ago(20) }] }).anomalies.find((x) => x.id.startsWith('new_error'));
+  assert.match(b.message, /\(1\.1\.2\)/);
+  assert.match(b.text_pt, /\(1\.1\.2\)/);
+});

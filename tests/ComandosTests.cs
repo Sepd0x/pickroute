@@ -19,6 +19,85 @@ static class ComandosTests
         Find(check);
         Pipe(check);
         Source(check);
+        Ritmo(check);
+        Aspas(check);
+    }
+
+    /// <summary>
+    /// Um programa teu sem admin em ciclo a mandar lixo pelo pipe: antes, uma linha no Log por cada recusa, sem limite (o Log roda aos
+    /// 2 MB e o que lá estava ia-se). Agora no máximo 5 linhas por minuto, e a seguinte diz quantas ficaram de fora.
+    /// </summary>
+    static void Ritmo(Action<string, bool, string> check)
+    {
+        var q = new Queue<DateTime>();
+        var t0 = new DateTime(2026, 12, 5, 20, 0, 0);
+        var said = Enumerable.Range(0, 30).Count(i => CommandServer.QuietNow(q, t0.AddSeconds(i)));
+        check("Comandos: recusas no Log, no máximo 5 por minuto", said == CommandServer.MaxQuietPerMinute && CommandServer.QuietNow(q, t0.AddSeconds(61)), said.ToString());
+
+        var me = Commands.Caller.Current();
+        var log = new List<string>();
+        var clock = t0;
+        var name = "Pickroute.Commands.teste-" + Guid.NewGuid().ToString("N");
+        using (CommandServer.Start(name, me, (_, _) => CommandReply.Yes(null), l => { lock (log) log.Add(l); }, () => clock))
+        {
+            var answers = Enumerable.Range(0, 30).Select(i => Raw(name, Encoding.UTF8.GetBytes("lixo " + i + "\n"))).ToList();
+            int written;
+            lock (log) written = log.Count;
+            check("Comandos: 30 linhas de lixo seguidas, todas recusadas, só 5 no Log", answers.All(a => a?.StartsWith("no ") == true) && written == CommandServer.MaxQuietPerMinute,
+                written + " " + answers.Count(a => a?.StartsWith("no ") == true));
+            clock = clock.AddSeconds(61);
+            Raw(name, Encoding.UTF8.GetBytes("lixo outra vez\n"));
+            string last;
+            lock (log) last = log.LastOrDefault() ?? "";
+            check("Comandos: um minuto depois volta ao Log e diz quantas ficaram de fora", last.Contains("(25 more refused or not run before it, not written.)"), last);
+        }
+    }
+
+    /// <summary>
+    /// A linha do PowerShell (Jump List, README) é código PowerShell depois de -Command: um nome de conta com ; ou $( ) corria como
+    /// código. Prova com a linha antiga (o nome a seguir, sem aspas) e a nova (entre aspas simples): só a antiga cria o ficheiro.
+    /// </summary>
+    static void Aspas(Action<string, bool, string> check)
+    {
+        check("Comandos: aspas do PowerShell, as simples e as tipográficas dobradas, as duplas fora",
+            Commands.PsQuoted("a'b\"c") == "'a''bc'" && Commands.PsQuoted("x’y") == "'x’’y'" && Commands.PsQuoted("") == "''", Commands.PsQuoted("a'b\"c"));
+        check("Comandos: um SteamID64 e um login simples ficam sem aspas (a Jump List como era)",
+            Commands.PowerShellArgs(new(CommandKind.Account, "76561198000000001")).EndsWith("\" account 76561198000000001")
+            && Commands.PowerShellArgs(new(CommandKind.Account, "alpha_login")).EndsWith("\" account alpha_login"), "");
+
+        var me = Commands.Caller.Current();
+        var ran = new List<AppCommand>();
+        var clock = new DateTime(2026, 12, 5, 21, 0, 0);
+        var name = "Pickroute.Commands.teste-" + Guid.NewGuid().ToString("N");
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var antes = Path.Combine(Path.GetTempPath(), "srtps" + tag + "a");
+        var agora = Path.Combine(Path.GetTempPath(), "srtps" + tag + "b");
+        try
+        {
+            using (CommandServer.Start(name, me, (c, _) => { lock (ran) ran.Add(c); return CommandReply.Yes(null); }, _ => { }, () => clock))
+            {
+                var mau = new AppCommand(CommandKind.Account, "a;ni $env:TEMP\\srtps" + tag + "a");
+                var velha = "-NoProfile -NonInteractive -WindowStyle Hidden -Command \"" + Commands.ClientScript(null, name) + "\" " + Commands.ToLine(mau);
+                PowerShell(velha);
+                check("Comandos: prova, na linha antiga o nome da conta corria como código", File.Exists(antes), antes);
+                clock = clock.AddSeconds(3);
+                var mau2 = new AppCommand(CommandKind.Account, "a;ni $env:TEMP\\srtps" + tag + "b");
+                var ps = PowerShell(Commands.PowerShellArgs(mau2, pipeName: name));
+                bool chegou;
+                lock (ran) chegou = ran.Contains(mau2);
+                check("Comandos: na linha nova o nome vai como texto, nada corre", ps == 0 && !File.Exists(agora) && chegou, ps + " " + string.Join(" | ", ran));
+                clock = clock.AddSeconds(3);
+                var mau3 = new AppCommand(CommandKind.Account, "a’;ni $env:TEMP\\srtps" + tag + "b;’");
+                PowerShell(Commands.PowerShellArgs(mau3, pipeName: name));
+                lock (ran) chegou = ran.Contains(mau3);
+                check("Comandos: nem com aspas tipográficas", !File.Exists(agora) && chegou, string.Join(" | ", ran));
+            }
+        }
+        finally
+        {
+            try { File.Delete(antes); } catch { }
+            try { File.Delete(agora); } catch { }
+        }
     }
 
     static AppCommand P(params string[] w) => Commands.Parse(w, out _);

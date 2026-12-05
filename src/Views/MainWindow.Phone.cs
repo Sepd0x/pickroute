@@ -1140,7 +1140,7 @@ public partial class MainWindow
         same = seen != null;
         return !same ? Loc.F("New range ({0}.x.x).", r)
             : Loc.F("Same range ({0}.x.x) as {1}.", r, seen) + " " + (_s.RequireNew16 ? Loc.T("If the server banned that range, change again.")
-                : Loc.T("If the server banned that range, change again or turn on \"Keep changing until the IP is in a new range\" in Settings."));
+                : Loc.T("If the server banned that range, change again or tick \"Keep changing until the IP is in a new range\" under Change IP."));
     }
 
     /// <summary>The new IP's ISP and country, asked through the phone and never through home (see Net.Lookup).</summary>
