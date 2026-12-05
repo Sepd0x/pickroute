@@ -46,6 +46,8 @@ public partial class MainWindow
         if (PageNetworkTest?.IsVisible == true) DrawNetworkTest();
         // The module pages show an account's name too ("Steam: name", Apply to accounts): drawn again when open
         if (PageAchievements?.IsVisible == true) ShowAchievements(list: false);
+        // The Jump List shows on screen too: its recent accounts go while logins are hidden
+        UpdateJumpList();
         if (PageIdle?.IsVisible == true) ShowIdle(library: false);
         XhRefreshNames();
     }

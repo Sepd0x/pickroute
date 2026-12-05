@@ -74,7 +74,11 @@ public partial class MainWindow
                 // You went to another server yourself: the retry on the full one stops, or it would pull you out of this one
                 if (FullRetryStops(_fullServer, _consoleServer)) _fullServer = null;
                 // Game only kept CS2 away from a server not on the list: Connection says so (MainWindow.Blocked.cs), not "you joined"
-                if (!NoteBlocked(_consoleServer)) OfferAddJoined(_consoleServer);
+                if (!NoteBlocked(_consoleServer))
+                {
+                    OfferAddJoined(_consoleServer);
+                    OfferShareAfterJoin(_consoleServer);
+                }
                 if (_kicks.OnValve && !valveBefore) Log.Info("CS2 joined a Valve server: kicks and bans there are left alone.");
                 continue;
             }

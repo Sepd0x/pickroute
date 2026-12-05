@@ -131,6 +131,28 @@ You also need a phone with mobile data (Android, or an iPhone where you change t
 2. **Open the app.** It asks for admin. At the first start, pick **Play through my phone**: it opens **Phone setup**, where each step checks itself and turns green, and where the app can do a step it has a button. Paste the servers you play on into **Servers**. Then press **Turn on protection** on the Connection page. Protection starts off each time the app opens; Connection > Page settings > Protection can turn it on by itself.
 3. **Check.** Open **Connection** with CS2 and Steam running. Every check should be green, and the IP servers see must not be your home IP.
 
+### Streamers: Stream Deck, AutoHotkey and the Jump List
+
+Right-click the app's icon on the taskbar: **Change IP**, **Next account** and the last accounts you logged in to are there, and work while the window is hidden. With Hide usernames on (or OBS open, with that option), the accounts are left out of that list. With the app closed, a click opens it.
+
+A Stream Deck button (System > Open) or an AutoHotkey `Run` can send the same commands to the open app, without asking for admin on each press. Use this line and change the last word:
+
+```
+powershell -NoProfile -NonInteractive -WindowStyle Hidden -Command "& {$t=$null;$p=[IO.Pipes.NamedPipeClientStream]::new('.','Pickroute.Commands.'+(Get-Process -Id $PID).SessionId+'.'+[Security.Principal.WindowsIdentity]::GetCurrent().User.Value,'InOut','None','Identification');try{$p.Connect(3000);$w=[IO.StreamWriter]::new($p);$w.WriteLine($args -join ' ');$w.Flush();$r=[IO.StreamReader]::new($p).ReadLine();if($r -like 'no *'){$t=$r.Substring(3)}}catch [TimeoutException]{$t='Pickroute isn''t open. Open it first.'}catch{$t=$_.Exception.Message}finally{$p.Dispose()};if($t){[void](New-Object -ComObject WScript.Shell).Popup($t,30,'Pickroute',48);exit 1}}" change-ip
+```
+
+| Last word | Does what this button does |
+|---|---|
+| `change-ip` | **Change IP** |
+| `next-account` | **Next account**, with the steps picked in Settings |
+| `account name` | **Log in** on that account (its login, Steam name or SteamID64) |
+| `protect on` | **Turn on protection** |
+| `protect off` | Opens the **Turn off protection** question in the window; only your click there turns it off |
+
+Each command asks what its button asks (with CS2 open, Change IP and Log in ask first). Every command, run or refused, is in the Log. If the app isn't open, a small box says so. A tool that already runs as admin can use `Pickroute.exe --cmd change-ip` (and the others) instead; started from anything else, that asks for admin.
+
+Only your own Windows account in the same Windows session can send commands: other users, other sessions and the network are refused, and so is anything outside the list above. At most one command every 2 seconds and 20 a minute run.
+
 > [!NOTE]
 > Windows warns once: the exe isn't code-signed yet, so SmartScreen may stop it the first time. Click **More info > Run anyway**, or [check your download](#check-your-download) first. Updates are different: the app checks them with a signature ([Is it safe?](#is-it-safe)).
 
@@ -160,9 +182,11 @@ gh attestation verify Pickroute.exe -R Sepd0x/pickroute --signer-workflow Sepd0x
 
 **Updates are checked with a signature.** Once a day at most the app looks for a new version, and you can turn that off. Since 1.1.0 it asks our server for the newest version, which counts those requests per day and channel and keeps no IP and no ID ([Update check](#update-check)); the download still comes from GitHub. From 1.2.0, while the app is open, it also sends one signal every 30 minutes, counted the same way, to know how many apps are open. It installs one only if the exe matches the release's SHA-256 and that `.sha256` file is signed with the project's own key, which is kept off GitHub. Someone who got into this repo or its releases still couldn't push an exe of their own to your PC.
 
-**The project can turn a part off, never on.** From 1.2.0 the answer to the daily update check can carry a small project config, signed on the maintainer's own PC with a key of its own (not the release key, and never on the server). It can only turn off parts of a fixed list (Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs), for example when a Steam change makes one of them risky, and show a notice. It never turns anything on, never touches protection, the kill switch, routes, firewall rules, `--restore` or Remove, never runs code and never stops the app from opening. Where a part is off the app says "Turned off by the project" and why, and every change is in the Log. With Count my daily update check off, the app reads the same signed block once a day from a file in this repository on GitHub instead; with the update check off, nothing comes. [Project config](#update-check).
+**The project can turn a part off, never on.** From 1.2.0 the answer to the daily update check can carry a small project config, signed on the maintainer's own PC with a key of its own (not the release key, and never on the server). It can only turn off parts of a fixed list (Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs, CS2 match info), for example when a Steam change makes one of them risky, and show a notice. It never turns anything on, never touches protection, the kill switch, routes, firewall rules, `--restore` or Remove, never runs code and never stops the app from opening. Where a part is off the app says "Turned off by the project" and why, and every change is in the Log. With Count my daily update check off, the app reads the same signed block once a day from a file in this repository on GitHub instead; with the update check off, nothing comes. [Project config](#update-check).
 
 **No account. Usage stats are your choice.** The first start asks, with Send stats and Don't send, before anything is sent, and closing the question counts as Don't send. The question shows what the app sends when it opens, every 30 minutes and when it closes: a random ID made for this install, with no name, versions, your country as two letters, the mode and counters. Never IPs, accounts, names or server addresses. Don't send keeps the app working the same, and Settings > Send usage stats changes it any time. [What is sent](#telemetry). The daily update check is counted apart, with no ID: [Update check](#update-check).
+
+**CS2 tells the app about your match, on this PC only.** From 1.2.0 the app puts `gamestate_integration_pickroute.cfg` in CS2's cfg folder: CS2's own Game State Integration, the file Valve made for this, so nothing reads CS2's memory. CS2 then sends the map, the mode, the round and the score to a small listener on 127.0.0.1 that only this PC can reach, with a random token made for your install; a request without it, from a web page or too big is refused. Nothing about you or other players is asked for, and nothing CS2 sends leaves your PC or is kept. Remove everything and `--restore` take the file away. [CS2 match info](docs/PRIVACY-AND-SECURITY.md#cs2-match-info-game-state-integration).
 
 **Easy to undo.** The **Turn off protection** button removes the routes and firewall rules and checks that they're gone. `Pickroute.exe --restore` removes everything, the region block too. More in [If something goes wrong](#if-something-goes-wrong).
 

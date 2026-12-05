@@ -80,6 +80,9 @@ void Check(string name, bool ok, string detail = "")
     Console.WriteLine($"{(ok ? "OK  " : "FALHA")} {name} {detail}");
     if (!ok) fails++;
 }
+// "--cartao": só os testes do cartão para partilhar e do CS2 max ping (CartaoPartilharTests.cs); "--cartao <pasta>": as versões em PNG
+if (args is ["--cartao"]) { CartaoPartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--cartao", var cartaoDir]) return CartaoPartilharTests.Shots(cartaoDir);
 // "--marcadores": só a procura de marcadores de conflito deixados por um merge (MarcadoresConflitoTests.cs)
 if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--config": só a configuração do projeto (ConfigRemotaTests.cs)
@@ -179,6 +182,7 @@ if (args is ["--usb-apos-chamada"]) { UsbAposChamadaTests.Run(Check); return fai
 UsbAposChamadaTests.Run(Check);
 UiSmokeTests.Run(Check);
 MarcadoresConflitoTests.Run(Check);
+CartaoPartilharTests.Run(Check);
 // "--protecao-112": só as correções de segurança da 1.1.2 (Protecao112Tests.cs)
 if (args is ["--protecao-112"]) { Protecao112Tests.Run(Check); return fails == 0 ? 0 : 1; }
 Protecao112Tests.Run(Check);
@@ -831,6 +835,8 @@ await NetworkBrokerTests.Run(Check);
 Textos15NovTests.Run(Check);
 // Repo público: nada do dono, de AIs, de pacotes do plano, de caminhos deste PC nem IPv4 públicos fora da lista (RepoPublicoTests.cs)
 RepoPublicoTests.Run(Check);
+// Comandos para a app aberta (--cmd) e a Jump List: regras e ataques pelo pipe (ComandosTests.cs)
+ComandosTests.Run(Check);
 // Usabilidade: as duas portas, o hotspot no passo do cabo, o botão do topo sem telemóvel, o fim do Phone setup, as
 // regras de regiões com a app fechada e o tour noutras línguas (Usabilidade24NovTests.cs)
 Usabilidade24NovTests.Run(Check);
@@ -939,6 +945,8 @@ await GuardFirewallTests.Run(Check);
 ProtecaoModoTests.Run(Check);
 // A configuração do projeto: só desliga a lista fechada e mostra avisos, assinada com chave própria (ConfigRemotaTests.cs)
 await ConfigRemotaTests.Run(Check);
+// O Game State Integration do CS2: o cfg, o servidor só em 127.0.0.1 com token, a partida, o Discord, o Idle, o Remove e um ataque (GameStateTests.cs)
+await GameStateTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

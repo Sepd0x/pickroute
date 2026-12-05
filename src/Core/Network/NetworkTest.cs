@@ -42,6 +42,11 @@ public sealed class NetLoad
     public string Via { get; set; }
     public BloatGrade Grade { get; set; }
     public int? IdleMs { get; set; }
+    /// <summary>The ping at rest's jitter and loss (null in a file from before they were kept, or with no answer).</summary>
+    public int? IdleJitterMs { get; set; }
+    public int? IdleLossPct { get; set; }
+    /// <summary>The Valve region of the relay pinged (its id in Valve's list, like "mad"): the share card's place, only if asked.</summary>
+    public string Region { get; set; }
     public int? DownMs { get; set; }
     public int? UpMs { get; set; }
     /// <summary>What the test used, in whole MB.</summary>
@@ -50,9 +55,11 @@ public sealed class NetLoad
     /// <summary>null, or Bufferbloat's own word: no-answer, limited, no-load.</summary>
     public string Error { get; set; }
 
-    public static NetLoad From(BloatResult r, DateTime utc, bool protectedOn) => r == null ? null : new NetLoad
+    public static NetLoad From(BloatResult r, DateTime utc, bool protectedOn, string region = null) => r == null ? null : new NetLoad
     {
         Utc = utc, Via = r.Via == "phone" ? "phone" : "home", Grade = r.Grade, IdleMs = r.Idle?.NoAnswer == false ? r.Idle.AvgMs : null,
+        IdleJitterMs = r.Idle?.NoAnswer == false ? r.Idle.JitterMs : null, IdleLossPct = r.Idle?.NoAnswer == false ? r.Idle.LossPct : null,
+        Region = region is { Length: > 0 and <= 8 } && region.All(char.IsAsciiLetterOrDigit) ? region : null,
         DownMs = r.DownIncreaseMs, UpMs = r.UpIncreaseMs, Mb = (int)Math.Ceiling(r.BytesUsed / 1_000_000.0), Protected = protectedOn,
         Error = r.Error is "no-answer" or "limited" or "no-load" ? r.Error : null,
     };
@@ -317,9 +324,13 @@ public static class NetworkTest
         return list;
     }
 
+    /// <summary>Lines kept in the history on this PC that the stats never count (they are never to fix): CS2's max ping against the regions.</summary>
+    public static readonly string[] LocalKeys = { "maxping" };
+
     /// <summary>A line's name by its key, for a run read back from the history.</summary>
     public static string TitleOf(string key) => key switch
     {
+        "maxping" => Loc.T("CS2 max ping"),
         "phone" => Loc.T("Phone setup"),
         "dns" => Loc.T("Names (DNS)"),
         "relays" => Loc.T("Valve relays"),
@@ -334,6 +345,7 @@ public static class NetworkTest
         "dns" => Loc.T("Restart the router or the phone's mobile data. If it keeps failing, set another DNS (like 1.1.1.1) in Windows."),
         "relays" => Loc.T("Allow a closer region on the Regions page."),
         "steamstatus" => Loc.T("Try again in a few minutes."),
+        "maxping" => Loc.T("In CS2: Settings > Game > Max Acceptable Matchmaking Ping."),
         _ => Diagnosis.CheckFix(key),
     };
 
@@ -354,6 +366,7 @@ public static class NetworkTest
         "relays" => Loc.T("relays answer"),
         "steamstatus" => Loc.T("Steam answers"),
         "regions" => Loc.T("regions as you set them"),
+        "maxping" => Loc.T("CS2 max ping fits the regions"),
         _ => null,
     };
 
@@ -462,7 +475,7 @@ public static class NetworkTest
         {
             Utc = utc, Verdict = VerdictOf(list, noInternet, steam), NoInternet = noInternet, Via = via is "usb" or "hotspot" or "home" ? via : "none",
             Protected = protectedOn, Seconds = seconds, Steam = steam, Matchmaking = matchmaking, HasKey = hasKey, Drops = drops, DnsMs = dnsMs, RelayMs = relayMs,
-            Lines = list.Select(i => new NetLine { Key = Telemetry.DiagKeys.Contains(i.Key) ? i.Key : "check", Level = i.Level }).ToList(),
+            Lines = list.Select(i => new NetLine { Key = Telemetry.DiagKeys.Contains(i.Key) || LocalKeys.Contains(i.Key) ? i.Key : "check", Level = i.Level }).ToList(),
         };
     }
 

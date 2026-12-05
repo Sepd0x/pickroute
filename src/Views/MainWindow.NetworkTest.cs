@@ -217,6 +217,18 @@ public partial class MainWindow
         return (measured.Where(r => r.Allowed).ToDictionary(r => r.Id, r => r.PingMs), closer?.City, closer?.PingMs ?? -1, measured.ToDictionary(r => r.Id, r => r.PingMs));
     }
 
+    /// <summary>
+    /// CS2's Max Acceptable Matchmaking Ping against the CS2 regions you turned off (the Regions page's advice, its own pings, CS2's last
+    /// ping table and the max ping CS2 has now), as a line of the diagnosis.
+    /// </summary>
+    DiagItem NtMaxPingLine()
+    {
+        var rows = _cs2Regions?.Rows?.ToList() ?? new();
+        var (table, current) = Cs2PingNow();
+        var regions = rows.Select(r => new RegionPing(r.City, r.Info.Codes, r.Allowed, r.PingMs)).ToList();
+        return Diagnosis.MaxPingLine(MaxPing.Range(regions, table), current, rows.Count(r => !r.Allowed));
+    }
+
     async void NtRun_Click(object sender, RoutedEventArgs e) => await RunNetworkTest();
 
     async Task RunNetworkTest()
@@ -253,6 +265,7 @@ public partial class MainWindow
             if (relays.Level == DiagLevel.Warn && pings.Allowed.Values.Where(v => v >= 0).DefaultIfEmpty(-1).Min() is int best && best >= 0)
                 relays = relays with { Detail = NetworkTest.CloserHint(relays.Detail, pings.CloserCity, pings.CloserMs, best) };
             items.Add(relays);
+            items.Add(NtMaxPingLine());
             var drops = SteamStatus.RecentDrops(_steamLog.Drops, DateTime.Now);
             var noInternet = NetworkTest.NoInternet(dns, pings.All, web);
             bool? internet = dns.Any(p => p.Answered) || pings.All.Values.Any(v => v >= 0) ? true : false;
@@ -320,7 +333,7 @@ public partial class MainWindow
                 var r = await Bufferbloat.Run(via, () => Regions.PingFrom(relay, local), SpeedLoad.Download(http, budget.Streams), SpeedLoad.Upload(http, budget.Streams),
                     budget, CancellationToken.None);
                 Telemetry.CountBufferbloat(via == "phone", r);
-                NtHistory.AddLoad(NetLoad.From(r, AppClock.UtcNow, _protOn));
+                NtHistory.AddLoad(NetLoad.From(r, AppClock.UtcNow, _protOn, st?.Infos?.FirstOrDefault(x => x.RelayIps.Contains(relay))?.Id));
                 Log.Info($"Network test under load ({via}): grade {Bufferbloat.GradeText(r.Grade)}" + (r.Error != null ? $" ({r.Error})" : "") + $", {r.BytesUsed / 1_000_000} MB.");
                 if (r.Error != null) Toast(Bufferbloat.Text(r), false);
                 if (r.Error == "limited") break;

@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.1.2",
- "ui": "992b0f502f41d3d8b22e1afbe700596d4b21fb1f8df69c53c249879b73d19296",
+ "ui": "852ccfb1c90d9150e1f325fd5d631fd8d4f1fa239ffe97090fc975b8a1cdd7c7",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -42,7 +42,7 @@
   },
   {
    "file": "docs/screenshots/accounts.png",
-   "sha256": "18ae360a39bf41eb1bc481ab3907282bdd7560560808935d683fe31f1293b1ee",
+   "sha256": "b27beca4d301eca0242a4593c849c12197bf495cc20f81d193ee06915ee68509",
    "size": [
     2480,
     1600
@@ -66,7 +66,7 @@
   },
   {
    "file": "docs/assets/shots/accounts.png",
-   "sha256": "433bb4db18a90ac2d037ebc0c1b77f601a38f4265e03eebb0004567d6fed982a",
+   "sha256": "6dfbf295e6fe4e840c7ee552e62dbb61c4007c0e7b170579389c709478224610",
    "size": [
     2572,
     1692
@@ -74,7 +74,7 @@
   },
   {
    "file": "docs/assets/shots/accounts.webp",
-   "sha256": "1d2afee03e993934dc6b99cda70d2b07c039ff27a32774ccd8cf2e720510369f"
+   "sha256": "1e79f497849a4c7f302e4ebf522bfc8ce9415fcb8c7ac9f9e15d2ad881e2a0d4"
   },
   {
    "file": "docs/assets/shots/configs.png",
@@ -250,7 +250,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/regions.png",
-   "sha256": "cb60a495071e29a90758fbb3c867063b570cf9a04028ffd4f5a596312dc7131e",
+   "sha256": "e64f440f9880a9aa0ac19273779982872d9e0a63d6a0057d9175da7ce95994eb",
    "size": [
     1240,
     800
@@ -258,7 +258,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/network-test.png",
-   "sha256": "86b9ac2a795ef4d8577a0662557f4008769dbafa11d560f07c827041ed20713d",
+   "sha256": "8874f857061083c2ddc50f238297726e0c623c76899ae3dc44f9d8e50bc13e6d",
    "size": [
     1240,
     800
@@ -266,7 +266,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/accounts.png",
-   "sha256": "faaf897dbd21f1d3720cf2be5d8ccf58be03d9c6f11f774a907fa79c9d138e81",
+   "sha256": "a48bfb93c04c53b0e423957777b2cb6c121eba06a51ff7cb4692e256a22cc123",
    "size": [
     1240,
     1076
@@ -290,10 +290,10 @@
   },
   {
    "file": "worker/stats/dashboard/ui/discord.png",
-   "sha256": "dab94098606f5846c8a7e61e4b47caac93aaa94a831795470b64a0e667f2d323",
+   "sha256": "7ae390f2c22c6bd4b7cf7311d59fbde68273d4f8e47ee0c152068ae8b9be0b24",
    "size": [
     1240,
-    1066
+    1140
    ]
   },
   {

@@ -68,7 +68,8 @@ Everything is in `SRT_Dados` next to the exe, a folder only admins can change. F
 - Profiles sign-ins: a Steam sign-in token per account (never the password), encrypted with DPAPI, in a folder only Administrators and SYSTEM can open, so a program of yours without admin rights can't read it;
 - config backups and snapshots;
 - after a crash: `crash.txt` (the app's errors as they happened, and each report), the report waiting for your Send or Don't send (`crash-report.json`) and a report you sent that hasn't got there yet (`crash-send.json`); the last two are cleaned as in [Crash reports](#crash-reports);
-- from 1.2.0, the last good [project config](#project-config) (`project-config.json`) and the project notices you put away (`project-notices.json`).
+- from 1.2.0, the last good [project config](#project-config) (`project-config.json`) and the project notices you put away (`project-notices.json`);
+- from 1.2.0, `game-state.json`: the token and port for [CS2 match info](#cs2-match-info-game-state-integration) and the cfg folders the app wrote to (nothing CS2 sends).
 
 `C:\ProgramData\Pickroute` holds the copy of ADB the app runs, the Windows files the exe unpacks, and nothing personal.
 
@@ -81,7 +82,19 @@ Routes and firewall rules are system settings that only admins can change. Becau
 - loads Windows DLLs only from System32, and runs `netsh`, `powershell`, `schtasks` and `mmc` only from System32;
 - copies ADB to an admin-only folder and runs it only if Google's signature checks out;
 - writes files in folders other programs can change (Steam's `userdata`, your Desktop) by handle, checking where each file really is, so a folder turned into a link while the app writes can't send the write or a delete somewhere else (a Desktop that already is a link is followed, as Windows does: the bug report zip goes where it points);
-- opens programs you add to Open with CS2, links and Explorer as you, never with its admin rights.
+- opens programs you add to Open with CS2, links and Explorer as you, never with its admin rights;
+- listens for [CS2 match info](#cs2-match-info-game-state-integration) only on 127.0.0.1, with a token, and reads nothing from it but a few fields of JSON.
+
+## CS2 match info (Game State Integration)
+
+From 1.2.0 the app writes `gamestate_integration_pickroute.cfg` in CS2's cfg folder (`...\game\csgo\cfg`). It is CS2's own Game State Integration, the file Valve made so programs can follow a match without reading CS2's memory. CS2 reads it when it starts.
+
+- **What CS2 sends:** the map, the mode, the match phase (warmup, live, half time, game over), the round number and phase, the score of each side and which side won the round. The file asks for nothing else: no player, no Steam ID, no names, no positions, no other players.
+- **Where it goes:** to `http://127.0.0.1:<port>/` on this PC only. The port is 33733, or one Windows picks when that one is taken (the file then says the new one, and CS2 uses it from its next start). The port is held for the app alone, so no other program can listen beside it.
+- **What the app takes:** only `POST /` from this PC, with the token, up to 64 KB (sent whole or in chunks, counted the same way), sent within 5 seconds, at most 4 at once and 20 a second. A request with an Origin, Referer or Sec-Fetch header (a web page), a Host that isn't this PC, a compressed body, both a length and chunks at once, or JSON it can't read is refused, and the Log says why once (never what was in it). The token is 32 random bytes made for your install, kept in `game-state.json` and in the cfg file, and checked in constant time before anything else is read.
+- **What the app does with it:** the map for Discord's {map}, the score for {score} (only with Share the score on, and never while Hide usernames is on), stopping games that idle when a match starts, and a line in the Log when a match starts and ends. It stays in memory while the app runs; nothing CS2 sends is written to the disk or leaves your PC. CS2's console log is still where the server and the kicks come from.
+- **Turning it off:** set `GameStateOn` to `false` in `settings.json`. The app then deletes the file from CS2's cfg folder and stops listening. Remove everything (either choice) and `--restore` delete it too, from every cfg folder the app wrote to. The project config can also turn it off.
+- **Limits:** a program of yours that can read CS2's folder can read the token and send the app a made-up match. That can only change what Discord shows or stop an idle game; it can't reach the network settings or run anything. The app writes the file by handle, and a cfg folder reached through a link or junction is left alone.
 
 The whole app runs as admin today, the window included. Only a few things need it: writing Firewall rules, adding and deleting routes, the phone adapter's metric (Save mobile data), and installing, updating and removing the app. Reading the rules, the routes and the adapters doesn't. All of the network writes already go through one place in the code, so they can move to a small Windows service of their own, with the window running as you. Until that is released:
 - the .NET environment variables of your user can still reach the first start (see Known limits);
@@ -126,7 +139,7 @@ The app installs an update only if the exe matches the release's SHA-256 and tha
 
 From 1.2.0 the answer to the update check can carry a small config in a header (`X-Pickroute-Config`). It exists so a part that broke can be turned off in hours, instead of waiting for everyone to update. What makes it safe is how little it can do:
 
-- **Only turns off, from a fixed list:** Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs. It never turns anything on. It has no way to touch protection, the kill switch, routes, firewall rules, `--restore` or Remove, to run code or open a link, or to stop the app from opening. A stolen key could only turn those parts off and write a notice.
+- **Only turns off, from a fixed list:** Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs, CS2 match info. It never turns anything on. It has no way to touch protection, the kill switch, routes, firewall rules, `--restore` or Remove, to run code or open a link, or to stop the app from opening. A stolen key could only turn those parts off and write a notice.
 - **Signed on the maintainer's own PC**, with a key of its own (not the release key), by [`tools/config-key.mjs`](../tools/config-key.mjs). The server holds no key and only hands the bytes over, so someone who got into the server's account couldn't sign one.
 - **Checked before it counts:** ECDSA P-256 signature, a number that only goes up (an older block can't come back), a date it expires (60 days at most; then everything is as it came), 8 KB at most. Fields the app doesn't know are left alone.
 - **Said, not hidden:** where a part is off the app says "Turned off by the project" and why. Every change goes in the Log, for example "Project config 12: Idle turned off".

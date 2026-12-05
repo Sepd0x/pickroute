@@ -108,13 +108,13 @@ public partial class MainWindow
         var srv = _kicks.Server is string addr ? _servers.FirstOrDefault(x => x.Key == addr) : null;
         var name = srv == null ? null : !string.IsNullOrWhiteSpace(srv.Label) ? srv.Label : srv.ServerName;
         // Hide usernames, the streamer mode and the recording build hide where you play and since when on Discord too
-        return new PresenceState(true, _cs2Since, _protOn, where, _cs2Map ?? srv?.Map, name, HideLogins);
+        return new PresenceState(true, _cs2Since, _protOn, where, _cs2Map ?? srv?.Map, name, HideLogins, Cs2GameState.ScoreForDiscord(GameScore, HideLogins));
     }
 
     /// <summary>The project turned Discord off for now (the Discord page says so).</summary>
     bool _dcPaused;
 
-    /// <summary>The map CS2 is on, when console.log says it (null until something reads it there).</summary>
+    /// <summary>The map CS2 is on, when console.log or CS2's Game State Integration says it (null until one of them does).</summary>
     string _cs2Map = null;
 
     /// <summary>Discord turned off, the extras off or the app closing: the pipe closes and Discord takes the activity away.</summary>
