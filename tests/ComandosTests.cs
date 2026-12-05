@@ -83,7 +83,7 @@ static class ComandosTests
         var net = new SecurityIdentifier(WellKnownSidType.NetworkSid, null);
         check("Comandos: o pipe só deixa entrar o teu utilizador", allow.Count == 1 && allow[0].IdentityReference.Equals(user), string.Join(", ", allow.Select(r => r.IdentityReference.Value)));
         check("Comandos: o pipe recusa quem vem pela rede", rules.Any(r => r.AccessControlType == AccessControlType.Deny && r.IdentityReference.Equals(net)), "");
-        check("Comandos: o dono do pipe é o teu utilizador", user.Equals(s.GetOwner(typeof(SecurityIdentifier))), "");
+        check("Comandos: o proprietário do pipe é o teu utilizador", user.Equals(s.GetOwner(typeof(SecurityIdentifier))), "");
         var wide = new[] { WellKnownSidType.WorldSid, WellKnownSidType.BuiltinUsersSid, WellKnownSidType.AuthenticatedUserSid, WellKnownSidType.AnonymousSid }
             .Select(t => new SecurityIdentifier(t, null));
         check("Comandos: nem Todos, nem Utilizadores, nem anónimos", !allow.Any(r => wide.Any(w => w.Equals(r.IdentityReference))), "");

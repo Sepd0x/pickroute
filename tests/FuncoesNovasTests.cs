@@ -414,9 +414,9 @@ static class FuncoesNovasTests
             var got = Task.Run(async () =>
             {
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-                await other.WaitForConnectionAsync(cts.Token);
                 var buf = new byte[1];
-                try { return await other.ReadAsync(buf, cts.Token); } catch (IOException) { return 0; }
+                // The app may let go before WaitForConnection returns ("the pipe is being closed"): that is still nothing sent
+                try { await other.WaitForConnectionAsync(cts.Token); return await other.ReadAsync(buf, cts.Token); } catch (IOException) { return 0; }
             });
             var refused = new DiscordPresence("1234567890123456789", otherPrefix, _ => false);
             await refused.Update(true, new PresenceState(true, null, true), U(2026, 12, 4, 20));
