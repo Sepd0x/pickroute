@@ -18,7 +18,7 @@ const read = (f) => readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
 const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const guides = readdirSync(SITE, { withFileTypes: true })
   .filter((d) => d.isDirectory() && !LANGS.includes(d.name + '/') && existsSync(join(SITE, d.name, 'index.html'))).map((d) => d.name);
-const GROUPS = ['Server picker', 'Community servers over mobile data', 'Accounts and configs', 'The app'];
+const GROUPS = ['Server picker and network test', 'Community servers over mobile data', 'Steam accounts', 'CS2 configs and crosshairs', 'The app'];
 const slugs = (s, re) => [...s.matchAll(re)].map((m) => m[1]);
 const SLUG = '([a-z0-9]+(?:-[a-z0-9]+)+|[a-z]+)';
 
@@ -26,18 +26,18 @@ const SLUG = '([a-z0-9]+(?:-[a-z0-9]+)+|[a-z]+)';
 const home = read('site/index.html');
 const ORDER = slugs(home.match(/<!--guides-->[\s\S]*?<!--\/guides-->/)[0], new RegExp(`<a href="${SLUG}/">`, 'g'));
 
-test('Groups: the home lists every guide once, in four groups with their headings, numbered 01 on', () => {
+test('Groups: the home lists every guide once, in five groups with their headings, numbered 01 on', () => {
   assert.deepEqual([...ORDER].sort(), [...guides].sort(), 'every guide, once');
   const block = home.match(/<!--guides-->[\s\S]*?<!--\/guides-->/)[0];
-  assert.deepEqual(slugs(block, /<h3 id="gset-\d">([^<]+)<\/h3>/g), GROUPS, 'the four group headings, in order');
-  assert.equal((block.match(/<ul class="guides"/g) || []).length, 4, 'one list per group');
+  assert.deepEqual(slugs(block, /<h3 id="gset-\d">([^<]+)<\/h3>/g), GROUPS, 'the five group headings, in order');
+  assert.equal((block.match(/<ul class="guides"/g) || []).length, GROUPS.length, 'one list per group');
   // the first group is the server picker, and the comparison is right after the region guide
   assert.deepEqual(ORDER.slice(0, 2), ['cs2-region-picker', 'cs2-server-picker-comparison']);
   assert.deepEqual(ORDER.slice(-2), ['is-it-safe', 'screenshots']);
   for (const l of LANGS) {
     const h = read(`site/${l}index.html`), b = h.match(/<!--guides-->[\s\S]*?<!--\/guides-->/)[0];
     const heads = slugs(b, /<h3 id="gset-\d">([^<]+)<\/h3>/g);
-    assert.equal(heads.length, 4, `${l}: four headings`);
+    assert.equal(heads.length, GROUPS.length, `${l}: five headings`);
     for (const g of heads) assert.ok(!GROUPS.includes(g), `${l}: "${g}" is still in English`);
   }
 });

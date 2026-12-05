@@ -242,10 +242,10 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
    (1250 px for the footer from 760 to 999 px, 120 for the last line everywhere) the page got shorter as the end came on
    screen, and on a tablet held upright or a phone in Desktop site the name at the end jumped */
 .gtext{content-visibility:auto;contain-intrinsic-size:auto 3400px}.gfaq{content-visibility:auto;contain-intrinsic-size:auto 19rem}.gmore{content-visibility:auto;contain-intrinsic-size:auto 45rem}footer .fgrid{content-visibility:auto;contain-intrinsic-size:auto 22.6rem}
-@media (min-width:600px){.gmore{contain-intrinsic-size:auto 34.5rem}}@media (min-width:760px){.gmore{contain-intrinsic-size:auto 31rem}footer .fgrid{contain-intrinsic-size:auto 60.4rem}}@media (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 31.8rem}}@media (min-width:1000px){.gtext{contain-intrinsic-size:auto 2100px}.gmore{contain-intrinsic-size:auto 20rem}}.gshot{content-visibility:auto;contain-intrinsic-size:auto 400px}.gtoc-m{content-visibility:auto;contain-intrinsic-size:auto 260px}footer .legal{content-visibility:auto;contain-intrinsic-size:auto 6rem}
+@media (min-width:600px){.gmore{contain-intrinsic-size:auto 34.5rem}}@media (min-width:760px){.gmore{contain-intrinsic-size:auto 31rem}footer .fgrid{contain-intrinsic-size:auto 78.4rem}}@media (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 47.4rem}}@media (min-width:1000px){.gtext{contain-intrinsic-size:auto 2100px}.gmore{contain-intrinsic-size:auto 20rem}}.gshot{content-visibility:auto;contain-intrinsic-size:auto 400px}.gtoc-m{content-visibility:auto;contain-intrinsic-size:auto 260px}footer .legal{content-visibility:auto;contain-intrinsic-size:auto 6rem}
 @media (min-width:600px){footer .legal{contain-intrinsic-size:auto 4.6rem}}@media (min-width:820px){footer .legal{contain-intrinsic-size:auto 3.3rem}}@media (min-width:1000px){footer .legal{contain-intrinsic-size:auto 1.3rem}}
 /* a touch screen: the links are 44 px rows, so the guides list and the footer are taller */
-@media (pointer:coarse){.gmore{contain-intrinsic-size:auto 50rem}}@media (pointer:coarse) and (min-width:600px){.gmore{contain-intrinsic-size:auto 37rem}}@media (pointer:coarse) and (min-width:760px){.gmore{contain-intrinsic-size:auto 32.5rem}footer .fgrid{contain-intrinsic-size:auto 66.1rem}}@media (pointer:coarse) and (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 33.9rem}}
+@media (pointer:coarse){.gmore{contain-intrinsic-size:auto 50rem}}@media (pointer:coarse) and (min-width:600px){.gmore{contain-intrinsic-size:auto 37rem}}@media (pointer:coarse) and (min-width:760px){.gmore{contain-intrinsic-size:auto 32.5rem}footer .fgrid{contain-intrinsic-size:auto 82.6rem}}@media (pointer:coarse) and (min-width:901px){.gmore{contain-intrinsic-size:auto 19.5rem}footer .fgrid{contain-intrinsic-size:auto 50.5rem}}
 .gtext h2::before{content:counter(sec,decimal-leading-zero);content:counter(sec,decimal-leading-zero) / "";display:inline-block;width:3.2rem;font:400 .8rem/1 var(--mono);letter-spacing:0;color:var(--ink3);vertical-align:.55em}
 .gtext h2{background:linear-gradient(var(--t-accent),var(--t-accent)) 0 0/3rem 2px no-repeat;counter-increment:sec;color:var(--ink);font:500 clamp(1.7rem,1.1rem + 1.7vw,2.8rem)/1.06 var(--disp);letter-spacing:-.035em;margin:clamp(3.25rem,2.4rem + 2.6vw,5rem) 0 1.2rem;padding-top:clamp(1rem,.8rem + .6vw,1.4rem);border-top:0}
 .gtext h2:first-child{margin-top:0;padding-top:clamp(1rem,.8rem + .6vw,1.4rem)}
@@ -463,6 +463,9 @@ const SHOT_ALT = {
   regions: 'The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones turned off blocked for cs2.exe',
   configs: 'The Configs page: copy, sync mode, Backups, snapshots and compare',
   profiles: 'The Profiles page in three steps: the look every picked account gets, the accounts, then review and apply',
+  crosshairs: 'The Crosshairs page: saved crosshairs by name, each drawn with its length, gap, thickness and colour, and its CS2 code',
+  'network-test': 'The Network test page: Playable with issues, what to do first with a button for each, phone against home under load, and Steam',
+  idle: 'The Idle page: games running now with their time and Stop, a new game waiting for your OK, and the library to pick from',
 };
 // Its captions, the two main pages first; the same words go into its ImageGallery (structured data).
 const GALLERY = [
@@ -472,6 +475,9 @@ const GALLERY = [
   ['accounts', 'Pickroute, Accounts: the Steam account switcher, with ban marks per server.'],
   ['configs', 'Pickroute, Configs: copy CS2 settings between accounts, with backups.'],
   ['profiles', 'Pickroute, Profiles: name and avatar on many Steam accounts at once.'],
+  ['crosshairs', 'Pickroute, Crosshairs: CS2 crosshair codes kept by name, one on every account.'],
+  ['network-test', 'Pickroute, Network test: can you play now, and what to fix first.'],
+  ['idle', 'Pickroute, Idle: Steam counts hours in the games you pick, no password asked.'],
 ];
 const capFor = (s) => GALLERY.find(([n]) => n === s)[1];
 const shotFig = (s, cap = esc(capFor(s))) => `<figure class="shotfig"><a class="zoom" href="../img/${shotFile(s)}.png"><picture><source type="image/webp" srcset="../img/${shotFile(s)}.webp"><img src="../img/${shotFile(s)}.png" alt="${esc(shotAlt(s, SHOT_ALT[s]))}" width="1240" height="800" loading="lazy" decoding="async"></picture></a><figcaption>${cap}</figcaption></figure>`;
@@ -1114,6 +1120,7 @@ export const pages = [
       ['Connection: community servers over mobile data', `<p>This is where you turn protection on. CS2, Steam and your community servers go through your phone's mobile data, so a server sees the carrier's IP and never your home IP. Banned by IP on a server? Change IP gets you a new one in one click (on an iPhone, Airplane Mode on and off). The kill switch blocks the game if the phone drops, so your home IP doesn't leak.</p>${shotFig('connection')}`],
       ['Regions: the server picker for CS2, Dota 2 and Deadlock', `<p>Every matchmaking region with its ping, on a dial and in a list. Turn off the ones you don't want and the game only finds matches in the rest. It is one Windows Firewall rule for the game's exe, so the block stays when the app is closed. You don't need the phone for this page.</p>${shotFig('regions')}`],
       ['The other pages', `<p>The rest of the app, for the things that come up around a match. Example names on every screenshot.</p><div class="shotgrid">${shotFig('servers')}${shotFig('accounts')}${shotFig('configs')}${shotFig('profiles')}</div>`],
+      ['New in 1.2.0', `<p>Three pages for the things around a match: CS2 crosshair codes on every account, a network test that says whether you can play now, and Steam hours in the games you pick.</p><div class="shotgrid">${shotFig('crosshairs')}${shotFig('network-test')}${shotFig('idle')}</div>`],
     ],
     faq: [
       ['Are these real screenshots of Pickroute?', 'Yes. They are taken from the app itself on Windows, with example IPs and account names, and they are taken again when the app changes.'],
@@ -1121,7 +1128,233 @@ export const pages = [
       ['Is Pickroute free?', 'Yes. It is free for Windows 10 and 11, with no account, and the app is in English, Portuguese, Spanish, Russian and Turkish.'],
     ],
   },
+  {
+    // "cs2 crosshair code not working", "old crosshair code cs2". The dates and formats are the ones src/Core/Steam/CrosshairCodes.cs
+    // reads (XhFormat: CSGO- codes of the CS:GO era, of 23 Sep and of 24 Sep 2026; the CS + 44 characters code since 30 Sep 2026),
+    // and what the conversion keeps (ToCs2). How CS2's own menu imports a code is not described here: it was not checked.
+    slug: 'cs2-crosshair-code-not-working',
+    title: 'CS2 crosshair code not working? The 2026 code, fixed',
+    desc: 'CS2 changed its crosshair codes in September 2026, so old CSGO- codes and sizes no longer match. How to turn an old code into a new CS code, free.',
+    nav: 'Crosshair code not working',
+    blurb: 'Old CSGO- codes and the new CS code.',
+    eyebrow: 'CS2 crosshair codes',
+    h1: 'CS2 crosshair code not working? What changed in 2026, and the fix',
+    lead: "In September 2026 CS2 changed how it measures the crosshair and how it writes the share code. A code from a guide, a friend or a pro's settings page can now come out a different size, or not be the code CS2 makes today. Here is what changed, how to tell which code you have, and how to turn an old one into today's code.",
+    crop: ['crosshairs', 104, 40, 680, 460, 'The Crosshairs page: saved crosshairs by name, each drawn with its length, gap, thickness and colour, and its CS2 code'],
+    related: ['cs2-crosshair-codes', 'copy-cs2-config', 'cs2-config-file-location'],
+    sections: [
+      ['What changed in September 2026', `<p>Until late September 2026 a crosshair code looked like <code>CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx</code>, the same form as in CS:GO, and the sizes were in the old units of <code>cl_crosshairsize</code>, <code>cl_crosshairgap</code> and <code>cl_crosshairthickness</code>. Then CS2 changed it three times in a week:</p><ul><li><b>23 September:</b> length, gap and thickness became whole pixels on a screen of a set height (<code>cl_crosshair_length</code>, <code>cl_crosshair_gap</code>, <code>cl_crosshair_thickness</code> and <code>cl_crosshair_screen_height</code>), and new styles came in, like Dynamic Quad, Static Square and Static Quad. The code still started with CSGO-.</li><li><b>24 September:</b> another CSGO- layout, with an outline that can go all round or only on the top and the left.</li><li><b>30 September:</b> a new code, <code>CS</code> and 44 letters and digits. It also holds the scope dot's size and colour. This is the code CS2 makes today.</li></ul><p>Most crosshair guides and lists were written before that, so the codes they show are CSGO- codes in the old units. The old commands can still be in your config file, but the pixel ones now set the size.</p>`],
+      ['Which code do you have?', `<div class="tbl"><table><thead><tr><th scope="col">The code</th><th scope="col">From</th><th scope="col">What to do</th></tr></thead><tbody>
+<tr><td><code>CS</code> and 44 characters</td><td>CS2 since 30 Sep 2026</td><td>Nothing: it is today's code.</td></tr>
+<tr><td><code>CSGO-</code> made by CS2 on 23 or 24 Sep 2026</td><td>Those two days</td><td>Already in pixels: it turns into today's code exactly (the outline becomes black).</td></tr>
+<tr><td><code>CSGO-</code> from before 23 Sep 2026</td><td>CS:GO, and CS2 before the change</td><td>Old units, no pixels: it has to be drawn again at a screen height. Length, gap and thickness come out close; the outline's width and some styles only roughly.</td></tr>
+<tr><td><code>CSGO-</code> that isn't a crosshair</td><td>A match share code</td><td>It looks the same but holds a match, not a crosshair.</td></tr>
+</tbody></table></div><p>By eye, the three kinds of CSGO- code look the same: the kind is written inside the code. Pickroute reads it and tells you.</p>`],
+      ['By hand, without the app', `<p>Valve gives no rule to turn the old units into pixels, so there is no exact way by hand. Open CS2's crosshair settings, set it until it looks like the old one at your resolution, and CS2 then makes today's code for it. To keep the same crosshair on your other accounts, copy that code, or the crosshair part of your config (<a href="../cs2-config-file-location/">where CS2 saves it</a>).</p>`],
+      ['Keep it, and put it on every account', `<p>Each Steam account has its own crosshair, so a new code has to go on every account you play on. The Crosshairs page keeps your crosshairs by name and puts one on any of your accounts in one go, with a backup first (<a href="../cs2-crosshair-codes/">keep your CS2 crosshair codes</a>). To copy the whole config, binds and sensitivity too: <a href="../copy-cs2-config/">copy your CS2 settings to another account</a>.</p>`],
+    ],
+    howto: {
+      h: 'Turn an old code into a CS2 code',
+      steps: [
+        ['Open Crosshairs', 'In Pickroute, open Crosshairs in the CS2 group of the sidebar. It is free, for Windows 10 and 11.'],
+        ['Paste the code', 'Press Add crosshair and paste the code, or the whole chat message it came in. The app finds the code, draws the crosshair at once and turns an old CSGO- code into a CS2 one. A code that was cut short, or a match code, is named as such.'],
+        ['Use it', 'Copy the new code, copy it as console commands to paste in CS2\'s console, or click the crosshair and use Apply to accounts to put it on your accounts, with a backup first.'],
+      ],
+    },
+    faq: [
+      ['Why does my CS2 crosshair code not work anymore?', 'CS2 changed its crosshair code in September 2026. Today\'s code starts with CS and has 44 more characters. A CSGO- code from before 23 September is in the old units, so it can come out a different size; turn it into today\'s code first.'],
+      ['How do I convert an old CSGO crosshair code to CS2?', 'Paste it into Add crosshair on the Crosshairs page of Pickroute. It turns it into a CS code, draws it, and copies it or puts it on your accounts. It is free, for Windows 10 and 11.'],
+      ['Why is my crosshair a different size after the update?', 'Since 23 September 2026 the crosshair is measured in pixels on a screen of a set height (cl_crosshair_screen_height). The old commands, like cl_crosshairsize, no longer set its size.'],
+      ['Is this crosshair code a match code?', 'A match share code and an old crosshair code both look like CSGO- and five groups of five characters. Paste it into Add crosshair: the app says when it is not a crosshair.'],
+      ['Does converting a code change my game files?', 'No. Converting only reads the code. Files change only when you use Apply to accounts, and a backup is made first.'],
+    ],
+  },
+  {
+    // The Crosshairs page (CHANGELOG [Unreleased] > Added > Crosshairs, src/Views/MainWindow.Crosshairs.cs). Nothing about how
+    // Steam Cloud treats a crosshair that Apply writes: not checked.
+    slug: 'cs2-crosshair-codes',
+    title: 'Save CS2 crosshair codes and put one on every account',
+    desc: 'Keep the CS2 crosshairs you use by name and put one on all your Steam accounts at once, with a backup first. Old CSGO codes converted. Free.',
+    nav: 'CS2 crosshair codes',
+    blurb: 'Keep them by name, put one on every account.',
+    eyebrow: 'CS2 crosshairs',
+    h1: 'Keep your CS2 crosshair codes and put one on every account',
+    lead: 'CS2 keeps one crosshair per Steam account, and a share code moves it to one account at a time. The Crosshairs page of Pickroute keeps the crosshairs you use by name, draws each one, and puts one on any of your accounts in one go, with a backup first.',
+    crop: ['crosshairs', 104, 40, 680, 460, 'The Crosshairs page: saved crosshairs by name, each drawn with its length, gap, thickness and colour, and its CS2 code'],
+    related: ['cs2-crosshair-code-not-working', 'copy-cs2-config', 'steam-account-switcher'],
+    sections: [
+      ['What the Crosshairs page does', `<ul><li><b>Add crosshair</b> takes a code, or a whole chat message with one in it, and draws the crosshair at once. Old CSGO- codes are turned into today's CS2 code (<a href="../cs2-crosshair-code-not-working/">what changed in September 2026</a>), and a code that was cut short says so.</li><li><b>From an account…</b> saves the crosshair an account uses now, so the one you play with is never lost.</li><li><b>By name.</b> Main, Practice, AWP, a friend's: each one shows its length, gap, thickness and colour, and you can search them.</li><li><b>Copy</b> the code, or the console commands to paste in CS2's console.</li><li><b>Export the list</b> and import it on another PC.</li><li><b>On Configs,</b> an account's … menu saves its crosshair to the list or copies its code.</li></ul>`],
+      ['Put one crosshair on all your accounts', `<ol><li>Click a crosshair. Apply to accounts opens.</li><li>It shows which accounts can change, which already have it and which need to open CS2 once first (an account that never opened CS2 has no crosshair settings yet).</li><li>Tick the accounts that get it and press Apply.</li><li>A backup is made before anything changes, and Undo last sync takes it back. If CS2 is open, the accounts change when it closes: CS2 saves its config when it closes and would undo the change.</li></ol>`],
+      ['Only the crosshair, or the whole config', `<p>Apply to accounts changes the crosshair and nothing else: binds, sensitivity and video stay as each account has them. To copy the rest too, use the Configs page (<a href="../copy-cs2-config/">copy your CS2 settings to another account</a>). CS2 keeps the crosshair in <code>cs2_user_convars_0_slot0.vcfg</code>, in each account's own cfg folder (<a href="../cs2-config-file-location/">where CS2 saves your config</a>).</p>`],
+    ],
+    faq: [
+      ['How do I use the same crosshair on all my CS2 accounts?', 'On the Crosshairs page of Pickroute, click the crosshair and use Apply to accounts: tick the accounts and press Apply. Each one gets it, with a backup first.'],
+      ['Can I import a pro player\'s crosshair code?', 'Yes. Paste the code into Add crosshair. An old CSGO- code is turned into today\'s CS2 code, and the crosshair is drawn so you see it before you use it.'],
+      ['Where does CS2 save my crosshair?', 'In cs2_user_convars_0_slot0.vcfg, in each Steam account\'s cfg folder: Steam\\userdata\\(account ID)\\730\\local\\cfg.'],
+      ['Why does an account say it needs to open CS2 first?', 'That account has no crosshair settings yet, because CS2 makes them the first time it opens on it. Open CS2 once on that account, then apply.'],
+      ['Can I move my crosshair list to another PC?', 'Yes. Export the list writes a file, and Import a list on the other PC adds its crosshairs. The list is kept on your PC.'],
+    ],
+  },
+  {
+    // The Network test page (CHANGELOG [Unreleased] > Added > Network test, src/Core/Network/NetworkTest.cs and Diagnosis.cs).
+    slug: 'cs2-network-test',
+    title: 'CS2 network test: can you play right now?',
+    desc: "One button checks the phone, the route, DNS, Steam and Valve's relays in about 3 seconds and says Good, Playable with issues or Broken, and what to fix.",
+    nav: 'CS2 network test',
+    blurb: 'Can you play now, and what to fix first.',
+    eyebrow: 'CS2 network test',
+    h1: 'CS2 network test: can you play right now, and what to fix first',
+    lead: 'Lag, a match that won\'t connect, Steam acting up: is it your connection, the phone, the regions or Valve? The Network test page of Pickroute checks it all in about 3 seconds and answers first: Good, Playable with issues or Broken, on which connection, and what changed since the last run.',
+    crop: ['network-test', 104, 40, 680, 440, 'The Network test page: Playable with issues, what to do first with a button for each, the evidence and the earlier runs'],
+    related: ['cs2-failed-to-reach-official-servers', 'cs2-packet-loss-test', 'cs2-ping-test'],
+    sections: [
+      ['One answer first', `<p>Open Network test in the Network group and press Run diagnosis (on Connection, Run diagnosis next to the Checks does the same; after that the button says Run again). In about 3 seconds the page says one of three things, with the connection it tested (the phone by USB cable or hotspot, or your home connection):</p><div class="tbl"><table><thead><tr><th scope="col">Answer</th><th scope="col">When</th></tr></thead><tbody>
+<tr><td>Good</td><td>Nothing to fix or to watch.</td></tr>
+<tr><td>Playable with issues</td><td>Something to fix or to watch, like a far region or slow DNS.</td></tr>
+<tr><td>Broken</td><td>Nothing answers, Steam or CS2 matchmaking is down at Valve, or Steam's names don't resolve.</td></tr>
+</tbody></table></div><p>Next to it: how many checks ran, and what changed since the run before ("changed since 16:05: DNS slower").</p>`],
+      ['What it checks', `<ul><li><b>The phone</b>, when one is set up: ready, on mobile data, and the route the game takes through it.</li><li><b>Protection:</b> Windows Firewall on, the kill switch, and the IP servers see.</li><li><b>Names (DNS):</b> whether Steam's names resolve, and how fast.</li><li><b>Valve's relays:</b> how far the closest region you allow is, and whether a closer one is turned off.</li><li><b>Steam:</b> whether Valve answers, CS2 matchmaking at Valve (with a Steam Web API key) and Steam's drops on this PC in the last 30 minutes.</li><li><b>A VPN app</b> that could take the game's traffic.</li></ul><p>No phone? It tests your home connection, the one CS2 uses then.</p>`],
+      ['What to do, in order', `<p>Under the answer, What to do is numbered: what to fix first, then what to watch. Each line has a button to where you fix it: Open Regions for a far region, Phone setup for the phone. A line the test found has a ? that explains it again. The Evidence line lists what is fine, so you can stop looking there.</p>`],
+      ['Phone against home, under load', `<p>Lag that comes only when someone downloads is often the ping growing under load. Test under load measures how much the ping grows while the line downloads and uploads, through the phone and at home, and says which holds the ping better. It runs only when you press it, and uses up to 16 MB on each connection.</p>`],
+      ['Your runs stay on your PC', `<p>Earlier runs keeps the last 20, with the answer and what was found, but no IPs and no network or phone names. Remove Pickroute in Settings and <code>--restore</code> delete them. Hide usernames also hides your local IP and the hotspot's name in Show all.</p>`],
+    ],
+    faq: [
+      ['Is my CS2 lag my connection or the server?', 'Run the Network test: it checks your side (phone, DNS, firewall, the regions you allow) and Valve\'s (Steam and CS2 matchmaking). If only Valve is slow, it says a new IP won\'t help.'],
+      ['How do I test my connection for CS2?', 'Open Network test in Pickroute and press Run diagnosis. In about 3 seconds it says Good, Playable with issues or Broken, with what to fix first. It is free, for Windows 10 and 11.'],
+      ['Does the Network test need a phone?', 'No. Without a phone it tests your home connection, the one CS2 uses then.'],
+      ['How much data does the test use?', 'A normal run sends only small checks. Test under load uses up to 16 MB on each connection, and only runs when you press it.'],
+    ],
+  },
+  {
+    // "failed to reach any official servers". What the app's Network test reads (Diagnosis.cs: firewall, kill switch, DNS, relays,
+    // Steam status) and the fixes it gives (NetworkTest.FixOf). Nothing here says what CS2 does inside beyond reaching Valve's servers.
+    slug: 'cs2-failed-to-reach-official-servers',
+    title: 'CS2 "failed to reach any official servers": the fix',
+    desc: "CS2 says it failed to reach any official servers? Check Valve's status, a server picker's block, the firewall, DNS and your connection, in that order.",
+    nav: 'Failed to reach official servers',
+    blurb: 'What to check, in order, when CS2 can\'t connect.',
+    eyebrow: 'CS2 connection error',
+    h1: 'CS2 "failed to reach any official servers": what to check, in order',
+    lead: 'This message means CS2 couldn\'t reach Valve\'s servers from your PC. Sometimes Valve is down. More often something on your side is in the way: a server picker\'s block, a firewall rule, DNS or the connection itself. Check them in this order, the quickest first.',
+    crop: ['network-test', 104, 40, 680, 440, 'The Network test page: Playable with issues, what to do first with a button for each, the evidence and the earlier runs'],
+    related: ['cs2-network-test', 'cs2-server-picker-not-working', 'cs2-packet-loss-test'],
+    sections: [
+      ['1. Is it Valve?', `<p>When Steam or CS2 matchmaking is down, every player sees it at once, and nothing on your PC fixes it. Wait a few minutes and try again. In Pickroute, the Network test's Steam rows say whether Valve answers and, with a Steam Web API key, whether CS2 matchmaking is up; when it's on Valve's side, the page says a new IP won't help.</p>`],
+      ['2. A server picker blocking too much', `<p>A server picker blocks Valve's relays in the regions you turn off. Turn off every region near you, or all of them, and CS2 has nothing left to reach. In Pickroute, open Regions and press Allow all, or leave a few close regions on, then restart CS2. The block stays when the app is closed, so check it even if Pickroute isn't open. Other server pickers' rules stay after you close them too, and two pickers at once each keep their own (<a href="../cs2-server-picker-not-working/">how to find and remove them</a>).</p>`],
+      ['3. Windows Firewall and the kill switch', `<ul><li><b>A rule for cs2.exe</b> you don't know about: open <code>wf.msc</code> &gt; Outbound Rules and look for rules that block <code>cs2.exe</code>.</li><li><b>Pickroute's kill switch</b> blocks CS2's game traffic on purpose when protection is on and the phone dropped: plug the phone back in, or turn protection off to play at home. The Connection page says which.</li><li><b>Some antivirus suites</b> put a firewall of their own in front of Windows'. Check its log for <code>cs2.exe</code>.</li></ul>`],
+      ['4. DNS', `<p>If Steam's names don't resolve, CS2 can't find Valve's servers. Restart the router, or the phone's mobile data on a hotspot. If it keeps failing, set another DNS (like 1.1.1.1) in Windows' network settings.</p>`],
+      ['5. The connection itself', `<ul><li>On Wi-Fi, try a cable, and stop downloads for a moment.</li><li>Turn off a VPN app: it can take the game's traffic somewhere Valve's servers don't answer.</li><li>Restart Steam, then the PC.</li><li>Test packet loss to each region: when every region is weak, the problem is your connection, not the regions (<a href="../cs2-packet-loss-test/">CS2 packet loss test</a>).</li></ul>`],
+      ['Let the Network test check it all', `<p>The Network test page of Pickroute checks all of this in about 3 seconds: Valve's side, the regions you allow, Windows Firewall and the kill switch, DNS, a VPN app and the phone. It answers Broken, Playable with issues or Good, and puts what to fix first at the top, with a button to where you fix it (<a href="../cs2-network-test/">how the Network test works</a>).</p>`],
+    ],
+    faq: [
+      ['What does "failed to reach any official servers" mean in CS2?', 'CS2 couldn\'t reach Valve\'s servers from your PC. Either Valve is down, or something on your side blocks the way: a server picker, a firewall rule, DNS or the connection.'],
+      ['Can a server picker cause "failed to reach any official servers"?', 'Yes, when it blocks every region CS2 could use. In Pickroute, open Regions and press Allow all, or leave a few close regions on, then restart CS2.'],
+      ['Will a new IP or a VPN fix it?', 'Not when Valve is down: then every player is affected and only waiting helps. The Network test says when the problem is on Valve\'s side.'],
+      ['I fixed it but CS2 still says it. Why?', 'Restart CS2 after each change: it measures the regions when it starts. If it keeps happening, run the Network test again and fix the first line.'],
+    ],
+  },
+  {
+    // The Idle page (CHANGELOG [Unreleased] > Added > Idle; src/Core/Steam/Local/SteamGames.cs: 32 at once, CS2 only while CS2 is
+    // closed, 14 days for the refund question; SteamHelper.cs and HelperLauncher.cs: one helper per game, without admin, ended with
+    // the app). No word on trading cards or on how Valve treats idling: not the app's to say.
+    slug: 'steam-idle-hours',
+    title: 'Idle Steam games for hours, without a website login',
+    desc: 'Idle up to 32 Steam games at once on your own PC, and Steam counts the hours while you do something else. No password, no website. Free for Windows.',
+    nav: 'Idle Steam hours',
+    blurb: 'Steam counts hours, no password asked.',
+    eyebrow: 'Steam idler',
+    h1: 'Idle Steam games on your own PC, without giving your password to a website',
+    lead: 'Idle websites and bots ask for your Steam login so their servers can sign in as you. The Idle page of Pickroute does it on your own PC, through the Steam you already have open: tick games, press Start, and Steam counts hours in them while you do something else. No password is asked.',
+    crop: ['idle', 104, 40, 730, 440, 'The Idle page: games running now with their time and Stop, a new game waiting for your OK, and the library to pick from'],
+    related: ['steam-account-switcher', 'steam-profile-editor', 'is-it-safe'],
+    sections: [
+      ['Turn it on', `<p>Idle is hidden when the app is new. Open Settings &gt; Pages and turn on Show Idle and Achievements: Idle then shows in the Steam group of the sidebar. The page says it once: you use these at your own risk.</p>`],
+      ['Idle your games', `<ol><li>Tick games in your library. You can search it, filter it (Installed, Never played) and order it.</li><li>Press Start (the button says how many). Up to 32 games run at once, Steam's own limit.</li><li>Running now shows each game with its time, and Stop. Stop all stops them all.</li></ol><p>Nothing starts by itself, and a game that didn't start, or stopped, says why.</p>`],
+      ['How it works', `<p>For each game, the app starts a small helper (its own exe again, without admin rights) that connects to the Steam on your PC as that game. Steam then shows you in that game and counts its hours. No password, no login and no website: it is the Steam you are already signed in to.</p><ul><li>The helpers stop when the app closes, even after a crash, when Steam closes and when Steam switches account.</li><li>The helper never runs as admin. If Windows' UAC is off it can't start, and the page says why and how to turn UAC back on.</li></ul>`],
+      ['Refunds and CS2', `<ul><li><b>A game bought less than 14 days ago</b> waits in Needs your OK, because idling can use up the 2 hours of Steam's refund window: Idle anyway or Don't idle.</li><li><b>CS2</b> can idle while CS2 isn't open. When you open CS2, its idle stops and the game counts the hours itself; Running now shows it as counted by CS2 itself.</li></ul>`],
+    ],
+    faq: [
+      ['How do I idle Steam games without giving my password?', 'Use an idler that runs on your own PC through the Steam you have open. On the Idle page of Pickroute, tick the games and press Start: Steam counts hours in them, and no password is asked.'],
+      ['How many Steam games can I idle at once?', 'Up to 32, Steam\'s own limit for games running at once.'],
+      ['Does idling count hours in CS2?', 'Yes, while CS2 isn\'t open. When you open CS2, the idle stops and the game counts its own hours.'],
+      ['Can idling cost me a refund?', 'It can: Steam refunds a game within 14 days and under 2 hours played, and idle hours count. That\'s why a game bought less than 14 days ago waits for your OK.'],
+      ['Does it keep idling when the app is closed?', 'No. Every game stops when the app closes, even after a crash.'],
+    ],
+  },
+  {
+    // every guide by group, one line each, so the menu and the footer have one page to point at as the guides grow. Its sections
+    // are filled from GROUPS below; nothing in them is typed twice.
+    slug: 'guides',
+    title: 'All Pickroute guides: CS2, Steam and mobile data',
+    desc: 'Every Pickroute guide in one place: the CS2 server picker and network test, CS2 on mobile data, Steam accounts and idling, configs and crosshair codes.',
+    nav: 'All guides',
+    blurb: 'Every guide, by topic.',
+    eyebrow: 'Pickroute guides',
+    h1: 'Every Pickroute guide, by topic',
+    lead: 'Step-by-step guides for what Pickroute does, grouped by topic. Each one answers one question, with real screenshots of the app.',
+    crop: ['regions', 104, 40, 640, 470, 'The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping'],
+    related: ['cs2-region-picker', 'change-ip-with-phone', 'is-it-safe'],
+    list: true,
+    sections: [],
+    faq: [
+      ['Which guide should I read first?', 'For the CS2 server picker, start with CS2 region picker. To play on your phone\'s mobile data, start with Change IP with your phone. Each guide links to the ones next to it.'],
+      ['Are the guides in other languages?', 'Yes. Every guide is also in Brazilian Portuguese, Spanish, Russian and Turkish: pick the language at the top of the page.'],
+    ],
+  },
 ];
+
+// Pages written and ready, kept off the site until what they describe can be downloaded: node tools/site-pages.mjs --drafts
+// renders them too (for a look in a copy, with --root). To publish one, move it into pages and give it a group.
+export const drafts = [
+  {
+    // The Discord page (CHANGELOG [Unreleased] > Added > Discord). Off the site while DiscordPresence.ApplicationId is empty: the
+    // released app can't show "Pickroute" on Discord without it.
+    slug: 'cs2-discord',
+    title: 'Show CS2 on your Discord profile, written your way',
+    desc: 'Show on Discord that you play CS2: your own two lines with the mode, the time and the map, your images and links. Your IP and accounts never go.',
+    nav: 'CS2 on Discord',
+    blurb: 'Your Discord status for CS2, your way.',
+    eyebrow: 'Discord Rich Presence for CS2',
+    h1: 'Show CS2 on your Discord profile, written your way',
+    lead: 'Discord can show the game you play. The Discord page of Pickroute lets you write what it says for CS2: two lines with the mode, how long you have played and, if you want, the map and the server, with your own images and links. Your IP, carrier, region and Steam accounts never go to Discord.',
+    crop: ['connection', 104, 40, 672, 440, 'The Connection page: protection on, the IP servers see, and the route from this PC through the phone to the servers'],
+    related: ['copy-cs2-config', 'cs2-crosshair-codes', 'is-it-safe'],
+    sections: [
+      ['Write your two lines', `<p>Write the two lines yourself and click a marker to add it:</p><ul><li><code>{game}</code>, <code>{mode}</code> (in the menu, Matchmaking or Community server), <code>{time}</code> (how long CS2 has been open) and <code>{protected}</code>.</li><li><code>{map}</code> and <code>{server}</code> stay empty until you turn on Share the map or Share the server's name, and the app asks first. The server is the name from your Servers list, never its IP.</li></ul><p>Pick the large and the small image (the small one can be a shield that follows the protection), Playing or Competing in, whether Discord counts the time, and up to two buttons with your own https links, like your stream or your team. The preview shows it as Discord will.</p>`],
+      ['What never goes to Discord', `<p>Your IP, your carrier, your region and your Steam accounts: there is no field for them. An IP or a Steam ID typed in a line or a link is taken out. Nothing talks to Discord until you turn on Show CS2 on Discord, and a backup from someone else brings it back off, so their lines and links never show on your profile without you looking first.</p>`],
+      ['Your own name on top', `<p>Discord shows the name of the application above the lines. Advanced takes your own Application ID, from Discord's Developer Portal, for another name instead of Pickroute. Reset to default puts it all back as the app comes.</p>`],
+    ],
+    faq: [
+      ['Can I show what I play in CS2 on Discord?', 'Yes. Turn on Show CS2 on Discord on the Discord page of Pickroute and write the two lines: the mode, the time, and the map and server if you want.'],
+      ['Does it show my IP or my server\'s address?', 'No. There is no field for an IP, a carrier, a region or an account, and the server is the name from your list, never its address.'],
+      ['Does it need my Discord login?', 'No. It talks to the Discord app on your PC, with no token and no sign-in.'],
+    ],
+  },
+  {
+    // winget (tools/winget/): this page goes up only once the package is accepted in microsoft/winget-pkgs. The identifier is the
+    // one in tools/winget/; check it before publishing.
+    slug: 'install-with-winget',
+    title: 'Install Pickroute with winget, in one command',
+    desc: 'Install Pickroute from Windows Package Manager with one command: winget install Sepd0x.Pickroute. No admin to install, the same exe as on GitHub.',
+    nav: 'Install with winget',
+    blurb: 'One command in Windows Terminal.',
+    eyebrow: 'Windows Package Manager',
+    h1: 'Install Pickroute with winget',
+    lead: 'winget, the Windows Package Manager, comes with Windows 10 and 11. One command downloads the same Pickroute.exe as the GitHub release, checks its SHA-256 and puts it on your PC, without asking for admin.',
+    crop: ['regions', 104, 40, 640, 470, 'The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping'],
+    related: ['is-it-safe', 'change-ip-with-phone', 'cs2-region-picker'],
+    sections: [
+      ['Install', `<ol><li>Open Windows Terminal (or PowerShell).</li><li>Run <code>winget install --id Sepd0x.Pickroute -e</code>.</li><li>Start Pickroute. It asks for admin when it runs, because routes and firewall rules are system settings. Started from winget's folder, which your user can change, it offers to install itself in <code>C:\\Program Files\\Pickroute</code> in one click, as it does from Downloads.</li></ol>`],
+      ['Update and remove', `<p>Pickroute updates itself, with a signature check. <code>winget upgrade --id Sepd0x.Pickroute</code> also works. To remove it, use Remove Pickroute in the app's Settings first (it takes out its rules and routes), then <code>winget uninstall --id Sepd0x.Pickroute</code>.</p>`],
+      ['The same file as GitHub', `<p>winget downloads the exe from the project's GitHub release and refuses it if its SHA-256 isn't the one in the package. You can check it yourself too (<a href="../is-it-safe/#check-your-download">check your download</a>).</p>`],
+    ],
+    faq: [
+      ['What is the winget command for Pickroute?', 'winget install --id Sepd0x.Pickroute -e'],
+      ['Does winget install Pickroute as admin?', 'No. Installing doesn\'t ask for admin; the app asks when you start it, because it changes routes and firewall rules.'],
+    ],
+  },
+];
+if (process.argv.includes('--drafts')) pages.push(...drafts);
 
 const bySlug = Object.fromEntries(pages.map((p) => [p.slug, p]));
 
@@ -1129,14 +1362,21 @@ const bySlug = Object.fromEntries(pages.map((p) => [p.slug, p]));
 // order everywhere: the home's list and the footer (below), README.md > Guides, site/llms.txt > Guides and each guide's
 // related guides (sorted by it). No address changes. tools/site-seo.test.mjs checks that all five follow it.
 export const GROUPS = [
-  ['Server picker', ['cs2-region-picker', 'cs2-server-picker-comparison', 'cs2-server-picker-not-working', 'cs2-ping-test', 'cs2-packet-loss-test', 'dota-2-deadlock-region-picker']],
+  ['Server picker and network test', ['cs2-region-picker', 'cs2-server-picker-comparison', 'cs2-server-picker-not-working', 'cs2-ping-test', 'cs2-packet-loss-test', 'cs2-network-test', 'cs2-failed-to-reach-official-servers', 'dota-2-deadlock-region-picker']],
   ['Community servers over mobile data', ['change-ip-with-phone', 'cs2-iphone-hotspot', 'cs2-mobile-data', 'hide-ip-cs2', 'cs2-ip-ban']],
-  ['Accounts and configs', ['steam-account-switcher', 'steam-profile-editor', 'copy-cs2-config', 'cs2-config-file-location']],
-  ['The app', ['is-it-safe', 'screenshots']],
+  ['Steam accounts', ['steam-account-switcher', 'steam-profile-editor', 'steam-idle-hours']],
+  ['CS2 configs and crosshairs', ['copy-cs2-config', 'cs2-config-file-location', 'cs2-crosshair-code-not-working', 'cs2-crosshair-codes']],
+  ['The app', ['guides', 'is-it-safe', 'screenshots']],
 ];
 const ORDER = GROUPS.flatMap(([, slugs]) => slugs);
+const isDraft = (s) => drafts.some((d) => d.slug === s);
+// A group's anchor on the guides page: "Steam accounts" is #steam-accounts.
+const groupOf = (s) => GROUPS.find(([, slugs]) => slugs.includes(s))?.[0];
+// The guides page: one section per group, one line per guide (its name and its line from the home's list).
+for (const p of pages.filter((x) => x.list))
+  p.sections = GROUPS.map(([name, slugs]) => [name, `<ul class="glist">${slugs.filter((s) => s !== p.slug).map((s) => `<li><a href="../${s}/"><b>${esc(bySlug[s].nav)}</b></a> ${esc(bySlug[s].blurb)}</li>`).join('')}</ul>`]);
 {
-  const loose = pages.map((p) => p.slug).filter((s) => !ORDER.includes(s)), gone = ORDER.filter((s) => !bySlug[s]);
+  const loose = pages.map((p) => p.slug).filter((s) => !ORDER.includes(s) && !isDraft(s)), gone = ORDER.filter((s) => !bySlug[s]);
   if (loose.length || gone.length) throw new Error(`GROUPS: ${loose.length ? `no group for ${loose.join(', ')}` : ''}${gone.length ? ` no page for ${gone.join(', ')}` : ''}`);
 }
 for (const p of pages) p.related.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
@@ -1187,7 +1427,15 @@ const SIG = {
   'steam-profile-editor': ['6/8', 'Accounts picked for one template', 'Example', 'From the Profiles page of the app, with example names.'],
   'cs2-server-picker-not-working': ['8/30', 'Regions CS2 can play in', 'Example', 'From the Regions page of the app, with the block on.'],
   'dota-2-deadlock-region-picker': ['3', 'Games on the Regions page', 'CS2, Dota 2, Deadlock', 'Each game with its own regions and its own rule.'],
-  'screenshots': ['6', 'Pages of the app on this page', 'Real screenshots', 'Taken from the app, with example IPs and names.'],
+  'screenshots': [String(GALLERY.length), 'Pages of the app on this page', 'Real screenshots', 'Taken from the app, with example IPs and names.'],
+  'cs2-crosshair-code-not-working': ['CS+44', 'Characters in a CS2 crosshair code', 'Since 30 Sep 2026', 'The code CS2 makes today. Pickroute turns old CSGO- codes into it.'],
+  'cs2-crosshair-codes': ['6', 'Crosshairs saved by name', 'Example', 'From the Crosshairs page of the app, with example names.'],
+  'cs2-network-test': ['3 s', 'One run of the Network test', 'About', 'Phone, route, DNS, Steam and Valve\'s relays, from the Network test page.'],
+  'cs2-failed-to-reach-official-servers': ['5', 'Things to check, in order', 'Quickest first', 'The Network test page of the app checks them all in one run.'],
+  'steam-idle-hours': ['32', 'Games Steam counts at once', 'Steam\'s own limit', 'From the Idle page of the app.'],
+  'guides': [String(pages.filter((x) => !x.list).length), 'Guides on this site', 'In 5 languages', 'Each one answers one question, with real screenshots of the app.'],
+  'cs2-discord': ['0', 'IPs and accounts sent to Discord', 'None', 'There is no field for them on the Discord page of the app.'],
+  'install-with-winget': ['1', 'Command to install', 'No admin to install', 'The same Pickroute.exe as the GitHub release.'],
 };
 
 // Each guide's piece of the 3D world (site/assets/guides/src/world.js): the scene, what it shows in words (on screen
@@ -1210,10 +1458,20 @@ const WORLD = {
   'cs2-server-picker-not-working': ['regions', "Example: the regions you turn off go dark, blocked for cs2.exe only; CS2 matches in the ones left on.", 'Play it again'],
   'dota-2-deadlock-region-picker': ['regions', "Example: the regions you turn off go dark, blocked for the game's exe only; it matches in the ones left on.", 'Play it again'],
   'screenshots': ['phone', "Only CS2, Steam and your servers take the phone; the browser, Discord and downloads stay home. Example IP.", 'Play it again'],
+  // the new pages take the nearest scene there is; a scene of their own is still to come
+  'cs2-crosshair-code-not-working': ['configs', "Example: binds, crosshair, settings, video and HUD go to another account, with a backup of each change.", 'Play it again'],
+  'cs2-crosshair-codes': ['configs', "Example: binds, crosshair, settings, video and HUD go to another account, with a backup of each change.", 'Play it again'],
+  'cs2-network-test': ['regions', "Example: each region with its ping; the far ones go dark when you turn them off.", 'Play it again'],
+  'cs2-failed-to-reach-official-servers': ['regions', "Example: each region with its ping; the far ones go dark when you turn them off.", 'Play it again'],
+  'steam-idle-hours': ['accounts', "Example: the account banned on that server is skipped and the next one logs in, with no password typed.", 'Play it again'],
+  'guides': ['regions', "Example: the regions you turn off go dark, blocked for cs2.exe only; CS2 matches in the ones left on.", 'Play it again'],
+  'cs2-discord': ['phone', "Only CS2, Steam and your servers take the phone; the browser, Discord and downloads stay home. Example IP.", 'Play it again'],
+  'install-with-winget': ['safe', "Public source, a GitHub Actions build with an attestation, a SHA-256 and a VirusTotal scan for each release.", 'Play it again'],
 };
 
 // The caption under the app's own screen in the text: which page of the app it is, and that it is the real one.
-const capOf = (p) => `The ${p.crop[0][0].toUpperCase() + p.crop[0].slice(1)} page of the app, a real screenshot${/accounts|profiles|configs/.test(p.crop[0]) ? ' with example names' : p.crop[0] === 'connection' ? ' with example IPs' : ''}. Select it to see it full size.`;
+const pageName = (n) => (n[0].toUpperCase() + n.slice(1)).replace('-', ' ');
+const capOf = (p) => `The ${pageName(p.crop[0])} page of the app, a real screenshot${/accounts|profiles|configs|crosshairs|idle/.test(p.crop[0]) ? ' with example names' : p.crop[0] === 'connection' ? ' with example IPs' : ''}. Select it to see it full size.`;
 
 const CARD = `${BASE}img/social-preview.png?v=${rel.version}`, CARD_ALT = "Pickroute: pick where CS2 plays, on the app's dial of regions by ping";
 function render(p, modified) {
@@ -1236,7 +1494,11 @@ function render(p, modified) {
       { '@type': 'Person', '@id': `${BASE}#author`, name: 'Sepd0x', url: 'https://github.com/Sepd0x' },
       { '@type': 'BreadcrumbList', '@id': `${url}#crumbs`, itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Pickroute', item: BASE },
-        { '@type': 'ListItem', position: 2, name: p.nav, item: url }] },
+        ...(p.list ? [] : [{ '@type': 'ListItem', position: 2, name: 'Guides', item: `${BASE}guides/` }]),
+        { '@type': 'ListItem', position: p.list ? 2 : 3, name: p.nav, item: url }] },
+      // the guides page: every guide, in the groups' order
+      ...(p.list ? [{ '@type': 'ItemList', '@id': `${url}#list`, name: p.h1, numberOfItems: ORDER.length - 1,
+        itemListElement: ORDER.filter((s) => s !== p.slug).map((s, i) => ({ '@type': 'ListItem', position: i + 1, name: bySlug[s].nav, url: `${BASE}${s}/` })) }] : []),
       ...(p.howto ? [{ '@type': 'HowTo', '@id': `${url}#howto`, name: p.howto.h, description: p.desc, inLanguage: 'en', image,
         tool: [{ '@type': 'HowToTool', name: 'Pickroute (free, Windows 10 and 11)' }],
         step: p.howto.steps.map(([n, t], i) => ({ '@type': 'HowToStep', position: i + 1, name: n, text: t, url: `${url}#step-${i + 1}` })) }] : []),
@@ -1260,7 +1522,7 @@ function render(p, modified) {
   const shotVars = [`--pa:${cw}/${ch}`, `--pw:${pc(1240 / cw)}`, `--px:${pc(-cx / cw)}`, `--py:${pc(-cy / cw)}`,
     `--da:${vw}/${ch}`, `--dw:${pc(1240 / vw)}`, `--dx:${pc(-vx / vw)}`, `--dy:${pc(-cy / vw)}`,
     `--dk:${(vw / (cx + cw - vx) / 0.92).toFixed(3)}`, `--wmax:${Math.round(vw * 1.5)}px`].join(';');
-  const page = cn[0].toUpperCase() + cn.slice(1);
+  const page = pageName(cn);
   const shot = `<figure class="gwin" style="${shotVars}"><div class="gwin-bar" aria-hidden="true"><img src="../img/icon.png" alt="" width="16" height="16">Pickroute <i>/</i> <b>${esc(page)}</b></div><a class="gwin-view zoom" href="../img/${shotFile(cn)}.png"><picture><source type="image/webp" srcset="../img/${shotFile(cn)}.webp"><img src="../img/${shotFile(cn)}.png" alt="${esc(imageAlt)}" width="1240" height="800" loading="eager" fetchpriority="high"></picture><span class="vh">, open full size</span></a><figcaption class="gshot-cap">${esc(capOf(p))}</figcaption></figure>`;
   // Steps (every ordered list in the text) become a timeline: each step comes in, and the line to the next one fills.
   const steps = (html) => html.replace(/<ol( class="howto")?>([\s\S]*?)<\/ol>/g, (m, howto, inner) => `<ol class="tl${howto ? ' howto' : ''}">${inner.replace(/<li( |>)/g, '<li class="rv"$1')}</ol>`);
@@ -1276,7 +1538,7 @@ function render(p, modified) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(p.title)}</title>
 <meta name="description" content="${esc(p.desc)}">
-<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="robots" content="${isDraft(p.slug) ? 'noindex, follow' : 'index, follow, max-image-preview:large'}">
 <link rel="canonical" href="${url}">
 <link rel="icon" href="../img/favicon.ico" sizes="32x32"><link rel="icon" href="../img/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
 <meta name="theme-color" content="${themeColor}">
@@ -1374,7 +1636,7 @@ ${style}
   <div class="gw" aria-hidden="true">${existsSync(join(site, 'img', `gp-${p.slug}.webp`)) ? `<img class="gw-poster" src="../img/gp-${p.slug}.webp" alt="" width="780" height="546" decoding="async">` : ''}<canvas class="gw-cv"></canvas></div>
   <div class="wrap ghero">
     <div class="ghero-copy">
-      <p class="crumbs"><a href="../">Pickroute</a><i aria-hidden="true">/</i><span>${esc(p.nav)}</span></p>
+      <p class="crumbs"><a href="../">Pickroute</a><i aria-hidden="true">/</i>${p.list ? '' : `<a href="../guides/#${slug(groupOf(p.slug) || '')}">Guides</a><i aria-hidden="true">/</i>`}<span>${esc(p.nav)}</span></p>
       <h1${p.h1.length > 56 ? ' class="long"' : ''}>${esc(p.h1)}</h1>
       <p class="lead">${p.leadHtml || esc(p.lead)}</p>
       <div class="guide-entry"><a class="guide-start" href="#${toc[0][0]}">Read the guide</a><details class="guide-contents"><summary>On this page</summary><nav aria-label="Guide contents"><ol>${toc.map(([id, h]) => `<li><a href="#${id}">${esc(h)}</a></li>`).join('')}</ol></nav></details></div>
