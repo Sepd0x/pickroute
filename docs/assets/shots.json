@@ -242,7 +242,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/servers.png",
-   "sha256": "3eb5a07e7adddb2c38fd636e305ad022a68adc59ef743dce9f337a5ad9779d2c",
+   "sha256": "f6ff55be3a18b4ca31d798fb1d45891ce51f20501bc87587ccd0ad7994dc7487",
    "size": [
     1240,
     1061
@@ -366,27 +366,27 @@
   "files": [
    {
     "file": "site/img/poster-1280.webp",
-    "sha256": "b99635e713e14ebf178a07bc03c1da66339799a9f0e9eac7925c612262debce3"
+    "sha256": "dd3b2b0bf1c4c07c795d6e8e6761466c1879c28be00bd9f06a5a2e264f6375ad"
    },
    {
     "file": "site/img/poster-1366.webp",
-    "sha256": "ab40dbf2bf8c91c16be8348b3958b7bfa001d319dba838d586484cd515eb20a9"
+    "sha256": "0b53b327dd416ba628769dd638e87f899d7165a68a1e76d7ba0e72bd68224ae2"
    },
    {
     "file": "site/img/poster-1440.webp",
-    "sha256": "89c95665db64267802e41b6e97039af0d5152799ce7eefce3dd1ec643b319590"
+    "sha256": "1592801315131cd2ede518eeb1e084b22f4caacd4cb9e7ab964ade1406ca27c6"
    },
    {
     "file": "site/img/poster-1536.webp",
-    "sha256": "aa6412a48b0a5252bb86b97aa789fd1da2ec2337f28abc8eb90b655e9365813c"
+    "sha256": "4d4a1dd3e29b45d6e9b81e8bddc54af1d8aa2a2dfeaf807929ac9ad78b876cd4"
    },
    {
     "file": "site/img/poster-1920.webp",
-    "sha256": "bd24a1a7facd37439e8a27fcc3053d14fd9af5f03d4133c2dc08731e4e8ee682"
+    "sha256": "d3f84fc4cdcbeb41c660d6776245f8645d447389baff9550003df53fdfc2eed8"
    },
    {
     "file": "site/img/poster-390.webp",
-    "sha256": "8c5d3b1cc3300e2681996d837e458255133b82f4fb79e95f669fc96e1dc3598e"
+    "sha256": "03661733b0250ef10018b6dbfdb81f7f04f984a30296635252c67238c6c620ac"
    },
    {
     "file": "site/img/world-tower.webp",

@@ -243,7 +243,7 @@ function Start-App([hashtable]$envs = @{}, [string]$door = 'DoorLaterBtn') {
     foreach ($w in (Windows-Of $script:App.Id)) {
       $off = ByName $w "Don't send"; $acc = ByName $w 'Send stats'
       if ($off -and $acc) { Test-Notice $w; $off = ByName $w "Don't send"; if ($off) { [void](Click $off) }; continue }   # nothing is sent
-      if (ById $w 'NavRegions') { return $w }
+      if (ById $w 'NavSettings') { return $w }
     }
     $null
   } 90
@@ -296,7 +296,22 @@ function Close-App([string]$answer) {
 
 function State { Text (ById $script:Win 'SideState') }
 function Rules { @(Get-NetFirewallRule -DisplayName $Prefixes -ErrorAction SilentlyContinue).Count }
-function Page([string]$nav) { [void](Click (ById $script:Win $nav)); Start-Sleep -Milliseconds 900 }
+# Each page's group in the sidebar (src/Core/PageRegistry.cs). Under 1336 px wide the sidebar is tiles and their groups start
+# closed (and in the list a group can be folded): a page there that isn't pinned is found after its group's title or tile opens
+# it. The toggle means open on a tile and folded on a title, so it is clicked once and clicked back when the page still hides.
+$NavGroups = @{ NavNet = 'Network'; NavServers = 'Network'; NavRegions = 'Network'; NavNetworkTest = 'Network'; NavAccounts = 'Steam'; NavProfiles = 'Steam'
+  NavIdle = 'Steam'; NavAchievements = 'Steam'; NavConfigs = 'CS2'; NavCrosshairs = 'CS2'; NavDiscord = 'CS2' }
+function Page([string]$nav) {
+  $b = ById $script:Win $nav
+  if (-not (Shown $b) -and $NavGroups[$nav]) {
+    $id = 'NavGroup_' + $NavGroups[$nav]
+    if (Click (ById $script:Win $id)) {
+      Start-Sleep -Milliseconds 500; $b = ById $script:Win $nav
+      if (-not (Shown $b)) { [void](Click (ById $script:Win $id)); Start-Sleep -Milliseconds 500; $b = ById $script:Win $nav }
+    }
+  }
+  [void](Click $b); Start-Sleep -Milliseconds 900
+}
 
 # ---------- the app's Log (SRT_Dados\registo.log, "yyyy-MM-dd HH:mm:ss [Level] text") ----------
 function Log-Since([datetime]$t) {
@@ -562,7 +577,7 @@ function Test-Tray {
   $back = Wait-For { [W32]::IsWindowVisible($h) } 10
   # Open from the menu didn't work: the window is brought back another way, so the rest of the run (and Close to tray as it was) goes on
   if (-not $back) { [void][W32]::ShowWindow($h, 9); [void][W32]::SetForegroundWindow($h); [void](Wait-For { [W32]::IsWindowVisible($h) } 5) }
-  $script:Win = Wait-For { foreach ($w in (Windows-Of 0)) { if (ById $w 'NavRegions') { return $w } }; $null } 15
+  $script:Win = Wait-For { foreach ($w in (Windows-Of 0)) { if (ById $w 'NavSettings') { return $w } }; $null } 15
   Note '3 App' 'Bandeja: Open mostra a janela' (Ok ([bool]$opened -and [bool]$back -and [bool]$script:Win)) $(if (-not $back) { 'reaberta pelo ShowWindow' } else { '' }) (Shot $script:Win 'depois-da-bandeja')
   if (-not $wasOn -and $script:Win) { Page 'NavSettings'; [void](Press (ById $script:Win 'CloseToTrayBox')) }
 }
@@ -698,7 +713,8 @@ function Phase-Jogo {
   if (-not (Start-App)) { Note '4 Jogo' 'Arranque com os dados dele' 'FALHA' 'a janela nao abriu'; return }
   $caps = foreach ($nav in 'NavNet', 'NavServers', 'NavRegions', 'NavAccounts', 'NavProfiles', 'NavLog', 'NavSettings') { Page $nav; Shot $script:Win "dele-$($nav.Substring(3).ToLower())" }
   Note '4 Jogo' 'Todas as paginas com os dados dele (nomes escondidos)' 'VER' 'Configs fica fora da barra nesta copia' ($caps -join ';')
-  $condebug = Log-Since $t0 | Where-Object { $_ -match 'CS2 is not writing console.log' } | Select-Object -First 1
+  # CS2 opened without -condebug, or with it but its console.log somewhere the app doesn't read
+  $condebug = Log-Since $t0 | Where-Object { $_ -match 'CS2 was started without -condebug|the console\.log the app reads isn''t growing' } | Select-Object -First 1
   [void](Ask 'No Steam, entra com a conta BANIDA (a que tem ban no servidor em rotacao). Se ja estiver, carrega so Enter.')
   Page 'NavNet'
   if ((State) -notmatch '^Protected') { [void](Click (ById $script:Win 'TurnOnBtn')) }
