@@ -22,7 +22,7 @@ static class PickrouteTests
         check("Pickroute: a janela, o aviso e os textos dizem Pickroute, e já não há a linha Formerly",
             keys.Contains("Pickroute is already running") && keys.Contains("Remove Pickroute") && !keys.Contains("Formerly CS2 IP Changer")
             && Src(repo, "MainWindow.xaml").Contains("Title=\"Pickroute\"") && Src(repo, "Views", "NoticeWindow.xaml").Contains("Title=\"Pickroute\""), "");
-        foreach (var code in new[] { "es", "pt-BR", "ru", "tr" })
+        foreach (var code in LocTests.Translated)
         {
             var t = Loc.Load(code);
             var bad = t.Where(kv => kv.Value.Contains("CS2 IP Changer") && !Allowed.Any(a => kv.Key.Contains(a))).Select(kv => kv.Key).ToList();

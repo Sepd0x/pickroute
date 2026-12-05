@@ -5,7 +5,7 @@ using SRT;
 // Um comando, um nome em todo o lado: Change IP, Change IP & rejoin, Next account; e os textos repetidos com o mesmo nome.
 static class NomesFixosTests
 {
-    static readonly string[] Langs = { "pt-BR", "es", "ru", "tr" };
+    static string[] Langs => LocTests.Translated;
 
     public static void Run(Action<string, bool, string> check)
     {
@@ -40,23 +40,28 @@ static class NomesFixosTests
         }
 
         // os três comandos e o menu têm o mesmo nome nas quatro línguas
-        var want = new Dictionary<string, string[]>
+        // por língua: Quick actions, Next account, Change IP & rejoin, Change IP (uma língua nova acrescenta aqui a sua linha)
+        var names = new Dictionary<string, string[]>
         {
-            ["Quick actions"] = new[] { "Ações rápidas", "Acciones rápidas", "Быстрые действия", "Hızlı işlemler" },
-            ["Next account"] = new[] { "Próxima conta", "Siguiente cuenta", "Следующий аккаунт", "Sonraki hesap" },
-            ["Change IP & rejoin"] = new[] { "Trocar IP e reentrar", "Cambiar IP y reentrar", "Сменить IP и перезайти", "IP değiştir ve yeniden katıl" },
-            ["Change IP"] = new[] { "Trocar IP", "Cambiar IP", "Сменить IP", "IP değiştir" },
+            ["pt-BR"] = new[] { "Ações rápidas", "Próxima conta", "Trocar IP e reentrar", "Trocar IP" },
+            ["es"] = new[] { "Acciones rápidas", "Siguiente cuenta", "Cambiar IP y reentrar", "Cambiar IP" },
+            ["ru"] = new[] { "Быстрые действия", "Следующий аккаунт", "Сменить IP и перезайти", "Сменить IP" },
+            ["tr"] = new[] { "Hızlı işlemler", "Sonraki hesap", "IP değiştir ve yeniden katıl", "IP değiştir" },
+            ["pl"] = new[] { "Szybkie akcje", "Następne konto", "Zmień IP i wróć", "Zmień IP" },
         };
-        for (var i = 0; i < Langs.Length; i++)
+        string[] commands = { "Quick actions", "Next account", "Change IP & rejoin", "Change IP" };
+        foreach (var code in Langs)
         {
-            var t = Loc.Load(Langs[i]);
-            var wrong = want.Where(kv => kv.Key != "Quick actions" || t.ContainsKey(kv.Key))
-                .Where(kv => !t.TryGetValue(kv.Key, out var v) || v != kv.Value[i]).Select(kv => kv.Key).ToList();
-            check($"Nomes fixos {Langs[i]}: Next account, Change IP & rejoin e Change IP com a tradução da tabela", wrong.Count == 0, string.Join(" | ", wrong));
+            var t = Loc.Load(code);
+            check($"Nomes fixos {code}: a língua tem a sua linha de nomes neste teste", names.ContainsKey(code), "");
+            if (!names.TryGetValue(code, out var n)) continue;
+            var wrong = commands.Select((c, j) => (c, j)).Where(x => x.c != "Quick actions" || t.ContainsKey(x.c))
+                .Where(x => !t.TryGetValue(x.c, out var v) || v != n[x.j]).Select(x => x.c).ToList();
+            check($"Nomes fixos {code}: Next account, Change IP & rejoin e Change IP com a tradução da tabela", wrong.Count == 0, string.Join(" | ", wrong));
             // uma frase que fala de um comando usa o nome do comando
             var named = t.Where(kv => kv.Key.Contains("Next account") && !kv.Key.StartsWith("Steps of") && !kv.Key.StartsWith("Accounts Next")
-                                       && !kv.Value.Contains(want["Next account"][i], StringComparison.OrdinalIgnoreCase)).Select(kv => kv.Key[..Math.Min(40, kv.Key.Length)]).ToList();
-            check($"Nomes fixos {Langs[i]}: as frases com Next account dizem {want["Next account"][i]}", named.Count == 0, string.Join(" | ", named.Take(4)));
+                                       && !kv.Value.Contains(n[1], StringComparison.OrdinalIgnoreCase)).Select(kv => kv.Key[..Math.Min(40, kv.Key.Length)]).ToList();
+            check($"Nomes fixos {code}: as frases com Next account dizem {n[1]}", named.Count == 0, string.Join(" | ", named.Take(4)));
         }
 
         // um verbo só para o rejoin, e as palavras que se repetiam com outra forma

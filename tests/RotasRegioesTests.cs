@@ -224,7 +224,7 @@ static class RotasRegioesTests
             && Repo("src", "Views", "MainWindow.Regions.cs").Contains("RegionsTitle(on, total, state.Error != null, state.NoGame, state.OldRule)"), $"{old} {line}");
         check("Lista anterior: sem a marca a linha é a de sempre", MainWindow.TrayRegionLine(1, 1, false, false, false) == "CS2 can play in 0 of 1 regions", "");
         var key = "\"Valve's list has none of the regions left on: the rule is still the previous list's\":";
-        check("Lista anterior: o texto nas cinco línguas", new[] { "pt-BR", "es", "ru", "tr" }.All(l => Repo("src", "Lang", l + ".json").Contains(key)), "");
+        check("Lista anterior: o texto em todas as línguas", LocTests.Translated.All(l => Repo("src", "Lang", l + ".json").Contains(key)), "");
         check("Lista anterior: a marca sai quando a regra volta a escrever-se", Body(Repo("src", "Views", "MainWindow.Regions.cs"), "async Task ApplyRegions(").Contains("state.OldRule = false;"), "");
     }
 }

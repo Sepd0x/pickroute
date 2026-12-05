@@ -12,7 +12,7 @@ static class InstaladorTests
 {
     static string Repo => SecurityTests.Repo();
     static string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { Repo, "src" }.Concat(p).ToArray())).Replace("\r\n", "\n");
-    static readonly string[] Langs = { "pt-BR", "es", "ru", "tr" };
+    static string[] Langs => LocTests.Translated;
 
     static string Body(string src, string start)
     {

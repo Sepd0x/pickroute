@@ -20,7 +20,7 @@ static class Correcao25NovTests
         return end < 0 ? src[at..] : src[at..end];
     }
 
-    static readonly string[] Langs = { "es", "pt-BR", "ru", "tr" };
+    static string[] Langs => LocTests.Translated;
     static readonly Regex CounterName = new(@"^[A-Za-z0-9_]{1,48}$");
 
     public static void Run(Action<string, bool, string> check)

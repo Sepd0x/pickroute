@@ -118,7 +118,7 @@ static class ContatosVTests
             "Diagnostics copied. No IPs, accounts, preset names or user folders in them.", "The ping on the page was measured on another connection. Press Refresh to measure it on the one the game uses now.",
             "The last test measured {0} and only {1} gave a usable result (answers, under 20% loss). Press Refresh to measure every region, then Closest 3 again." }
             .Concat(Contacts.All.Select(c => c.What)).Concat(new[] { "Pickroute's server", "Public IP", "Valve's relays", "Your servers" }).ToList();
-        foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var lang in LocTests.Translated)
         {
             var tr = Loc.Load(lang);
             var falta = keys.Where(k => !tr.ContainsKey(k) || tr[k].Length == 0).ToList();

@@ -29,7 +29,7 @@ static class RegioesAtalhosTests
     static RegionInfo City(string id, string continent = "Europe", params string[] ips) =>
         new(id, id, null, null, continent, new[] { id }, ips.Length > 0 ? ips : new[] { "192.0.2." + (Math.Abs(id.GetHashCode()) % 250 + 1) });
 
-    static readonly string[] Langs = { "es", "pt-BR", "ru", "tr" };
+    static string[] Langs => LocTests.Translated;
 
     public static void Run(Action<string, bool, string> check)
     {

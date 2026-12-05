@@ -845,7 +845,7 @@ function Phase-App([string]$exe) {
     if ((Ours).Count -gt 0) { [void](Close-App 'Turn off and close') }
 
     # SMOKE 14: every page in each language, for cut text
-    foreach ($lang in 'en', 'pt-BR', 'es', 'ru', 'tr') {
+    foreach ($lang in 'en', 'pt-BR', 'es', 'ru', 'tr', 'de', 'pl') {
       if (-not (Start-App @{ SRT_LANG = $lang })) { Note '3 App' "SMOKE 14: $lang" 'FALHA' 'a janela nao abriu'; continue }
       $caps = foreach ($nav in 'NavNet', 'NavServers', 'NavRegions', 'NavAccounts', 'NavConfigs', 'NavProfiles', 'NavLog', 'NavSettings') { Page $nav; Shot $script:Win "$lang-$($nav.Substring(3).ToLower())" }
       [void](Close-App 'Turn off and close')

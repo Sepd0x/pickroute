@@ -66,7 +66,7 @@ static class QuickActionsTests
         check("Bandeja: o Change IP & rejoin corre como a tecla (iPhone incluído)", Src("Views", "MainWindow.Tray.cs").Contains("case \"rejoin\": _ = RejoinFromHotkey(\"Tray\"); break;"), "");
 
         // Os textos novos nas 4 línguas
-        foreach (var code in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var code in LocTests.Translated)
         {
             var t = Loc.Load(code);
             check($"Quick actions {code}: os textos da linha dos passos traduzidos",

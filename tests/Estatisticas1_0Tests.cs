@@ -217,7 +217,7 @@ static class Estatisticas1_0Tests
         check("Aviso 5: o 1.º arranque não leva a frase do que mudou", App.StatsNoticeBody(0) == Telemetry.NoticeShort, "");
 
         string Read(params string[] p) => File.ReadAllText(Path.Combine(new[] { repo }.Concat(p).ToArray()));
-        foreach (var lang in new[] { "es", "pt-BR", "ru", "tr" })
+        foreach (var lang in LocTests.Translated)
         {
             var j = Read("src", "Lang", lang + ".json");
             check($"Aviso 5: {lang} tem as duas frases do que mudou",
@@ -357,7 +357,7 @@ static class Estatisticas1_0Tests
             && !Read("tests", "SecurityTests.cs").Contains("(Accept ou Quit)") && !Read("tests", "SecurityTests.cs").Contains("// Quit (ou Escape)"), "");
         var all = new[] { "src/Core/Telemetry.cs", "src/MainWindow.xaml", "src/Views/MainWindow.Telemetry.cs", "src/App.xaml.cs" }.Select(f => Read(f.Split('/'))).Aggregate((a, b) => a + b);
         check("Estatísticas 1.0: nenhum texto da app diz obrigatório ou em beta nas estatísticas", !all.Contains("required while") && !all.Contains("required in the beta") && !all.Contains("They are required") && !all.Contains("This beta sends"), "");
-        foreach (var lang in new[] { "es", "pt-BR", "ru", "tr" })
+        foreach (var lang in LocTests.Translated)
         {
             var j = Read("src", "Lang", lang + ".json");
             check($"Estatísticas 1.0: {lang} sem frases obrigatórias nas estatísticas",

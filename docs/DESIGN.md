@@ -997,7 +997,8 @@ At every release the version changes, so the captures (the sidebar shows it) are
   shows in English. XAML needs no marker: `Loc.Apply` swaps the text of each window once, when it opens. Texts the code builds go
   through `Loc.T("text")` and `Loc.F("text {0}", value)`. The Log, the telemetry and internal names stay in English
   (`Loc.En` gives the English back).
-- Spanish and Russian run about 40% longer (Turkish about 20%, with long words that cannot break): size a box for the longest language, never for English. `SRT_PSEUDO=1` stretches every
+- Spanish and Russian run about 40% longer (Turkish about 20%, with long words that cannot break; Polish and German also have
+  long words that cannot break): size a box for the longest language, never for English. `SRT_PSEUDO=1` stretches every
   text 40% to check the layout.
 - Menu names of Windows and Android that a text quotes are the ones the user sees on screen in that language.
 - Dates the app shows go through `Fmt.When` ("6 Nov 16:40", "6 нояб. 16:40"): the month in the app's language (`Loc.Culture`), never

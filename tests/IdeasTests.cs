@@ -98,7 +98,7 @@ static class IdeasTests
         check("Ideias: uma ideia à espera de revisão diz que aparece depois de vista, nova ou repetida", s3.Held && !s3.Dup && s4.Held && s4.Dup && !s1.Held && !s2.Held
             && texts[0].Contains("once it's checked") && texts[1].Contains("once it's checked") && texts[1].Contains("vote") && !texts[2].Contains("checked") && texts.Distinct().Count() == 4
             && Read("worker", "stats", "src", "ideas.js").Contains("export const HOLD_NEW = true;"), string.Join(" | ", texts));
-        var langs = new[] { "pt-BR", "es", "ru", "tr" }.Select(code => JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", code + ".json"))).ToList();
+        var langs = LocTests.Translated.Select(code => JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", code + ".json"))).ToList();
         check("Ideias: as duas frases da espera estão traduzidas", langs.All(l => l.ContainsKey("Thanks. Your idea will be on the list once it's checked.")
             && l.ContainsKey("Someone sent this idea already: your vote went to it. It will be on the list once it's checked.")), "");
 

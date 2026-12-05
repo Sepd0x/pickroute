@@ -9,7 +9,7 @@ using SRT.Core;
 static class QualidadeRegioesTests
 {
     static string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo(), "src" }.Concat(p).ToArray())).Replace("\r\n", "\n");
-    static readonly string[] Langs = { "es", "pt-BR", "ru", "tr" };
+    static string[] Langs => LocTests.Translated;
 
     static RegionInfo Region(string id, params string[] ips) => new(id, id, null, "DE", "Europe", new[] { id }, ips);
 

@@ -192,7 +192,7 @@ static class PaginasModulosTests
         var before = Loc.Lang;
         try
         {
-            foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
+            foreach (var lang in LocTests.Translated)
             {
                 Loc.Init(lang);
                 var table = Loc.Load(lang);
@@ -509,7 +509,7 @@ static class PaginasModulosTests
             && code.Contains("Telemetry.CountSteamStatus(steam);") && code.Contains("Telemetry.CountBufferbloat(via == \"phone\", r);"), "");
         check("Network test: o teste com carga e a Steam estão em What the app contacts", Contacts.All.Any(c => c.Hosts.Contains("stats.cs2ipchanger.workers.dev") && c.What.StartsWith("The test under load", StringComparison.Ordinal))
             && Contacts.All.Any(c => c.Hosts.Contains("api.steampowered.com") && c.What.Contains("Network test")), "");
-        check("Network test: os textos estão nas 4 línguas", new[] { "pt-BR", "es", "ru", "tr" }.All(l =>
+        check("Network test: os textos estão nas 4 línguas", LocTests.Translated.All(l =>
         {
             var tr = Loc.Load(l);
             return new[] { "Network test", "Playable with issues", "Broken: nothing on the internet answers", "Phone against home", "Test under load", "Run diagnosis", "Earlier runs", MainWindow.WhatItChecks }
@@ -679,7 +679,7 @@ static class PaginasModulosTests
             && Regex.IsMatch(pagesGroup, @"<CheckBox x:Name=""PartAchievementsBox"" Style=""\{StaticResource Switch\}"" Click=""PartSwitch_Click"" Tag=""Achievements"" AutomationProperties.Name=""Show Achievements"">")
             && !Regex.IsMatch(pagesGroup, @"x:Name=""Part(SteamGames|Achievements)Box""[^>]*IsChecked") && Enum.TryParse<AppPart>("SteamGames", out _) && !new Settings().PartSteamGames
             && design.Contains("`PartProfilesBox`, `PartSteamGamesBox`, `PartAchievementsBox` |"), "");
-        check("Parte: o texto dos interruptores está nas 4 línguas", new[] { "pt-BR", "es", "ru", "tr" }.All(l => Regex.IsMatch(Repo("src", "Lang", l + ".json"), @"""Show Idle"": ""[^""]+""")
+        check("Parte: o texto dos interruptores está nas 4 línguas", LocTests.Translated.All(l => Regex.IsMatch(Repo("src", "Lang", l + ".json"), @"""Show Idle"": ""[^""]+""")
             && Regex.IsMatch(Repo("src", "Lang", l + ".json"), @"""Show Achievements"": ""[^""]+""")
             && Repo("src", "Lang", l + ".json").Contains("\"Steam games idling for hours. Off from the start.\": \"")), "");
         check("Parte: o modo demo liga-a só no demo (src/Privado), nunca o código público", !Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src"), "*.cs", SearchOption.AllDirectories)
