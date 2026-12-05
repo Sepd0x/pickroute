@@ -165,6 +165,52 @@ static class SecurityTests
         check("Relatório: sem outra pasta, a junção dá erro e nada se escreve por ela", msg == SafeFile.ExportLinked && Directory.GetFiles(real).Length == 0, msg);
     }
 
+    /// <summary>
+    /// As fotos de conta vêm de um link que o perfil dá: o cliente delas não segue redirecionamentos (um 302 nunca leva a app para
+    /// fora dos servidores de imagens da Steam) e o DownloadAvatar não guarda nada de uma resposta 3xx.
+    /// </summary>
+    static void AvataresSemRedirecionamentos(CoreTests.CheckFn check)
+    {
+        var src = File.ReadAllText(Path.Combine(Repo(), "src", "Core", "Steam", "SteamProfiles.cs"));
+        var corpo = src[src.IndexOf("public static async Task<string> DownloadAvatar(", StringComparison.Ordinal)..];
+        corpo = corpo[..corpo.IndexOf("\n    }", StringComparison.Ordinal)];
+        check("Avatares: o download usa o cliente próprio e recusa um 3xx",
+            corpo.Contains("AvatarHttp.GetAsync(url, HttpCompletionOption.ResponseHeadersRead)") && !corpo.Contains(" Http.GetAsync")
+            && corpo.Contains("(int)r.StatusCode is >= 300 and < 400 || !AvatarUrl(r.RequestMessage?.RequestUri?.AbsoluteUri)) return null;"), "");
+        var criar = typeof(Steam).GetMethod("CreateAvatarHttp", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        check("Avatares: há um cliente próprio que se pode testar", criar != null, "");
+        if (criar == null) return;
+        var l = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        l.Start();
+        var port = ((System.Net.IPEndPoint)l.LocalEndpoint).Port;
+        var pedidos = 0;
+        var servidor = Task.Run(async () =>
+        {
+            while (true)
+            try
+            {
+                using var c = await l.AcceptTcpClientAsync();
+                Interlocked.Increment(ref pedidos);
+                var s = c.GetStream();
+                var buf = new byte[4096];
+                var lido = "";
+                while (!lido.Contains("\r\n\r\n")) { var n = await s.ReadAsync(buf); if (n == 0) break; lido += System.Text.Encoding.ASCII.GetString(buf, 0, n); }
+                var resposta = $"HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:{port}/outro.jpg\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+                await s.WriteAsync(System.Text.Encoding.ASCII.GetBytes(resposta));
+            }
+            catch { return; }   // o l.Stop() no fim acaba a espera
+        });
+        try
+        {
+            using var http = (System.Net.Http.HttpClient)criar.Invoke(null, null)!;
+            using var r = http.GetAsync($"http://127.0.0.1:{port}/a.jpg").GetAwaiter().GetResult();
+            check("Avatares: um 302 não é seguido (chega como 302, um só pedido)", (int)r.StatusCode == 302 && pedidos == 1, $"{(int)r.StatusCode} {pedidos}");
+        }
+        catch (Exception ex) { check("Avatares: um 302 não é seguido (chega como 302, um só pedido)", false, ex.Message); }
+        finally { l.Stop(); }
+        _ = servidor;
+    }
+
     public static void Run(CoreTests.CheckFn check)
     {
         var tmp = Path.Combine(Path.GetTempPath(), "srt-seg-" + Guid.NewGuid().ToString("N"));
@@ -173,6 +219,7 @@ static class SecurityTests
         CaminhosDaSteam(check);
         DadosCopiadosFechados(check, tmp);
         ZipDoRelatorio(check, tmp);
+        AvataresSemRedirecionamentos(check);
         try
         {
             // Uma DLL posta ao lado do exe (ou na pasta atual) deixa de ser carregada pelo nome; as do System32 continuam
