@@ -87,14 +87,27 @@ public static class Uninstall
         return new Files(!pdOk, !dataOk, !appOk, left);
     }
 
-    /// <summary>What Remove did. Network, Task, Registry: what couldn't be undone (null = done). Helper: the step after the app closes started.</summary>
-    public sealed record Outcome(string Network, string Task, string Registry, Files Files, bool Helper, bool Everything);
+    /// <summary>
+    /// What Remove did. Network, Task, Registry: what couldn't be undone (null = done). Helper: the step after the app closes started.
+    /// GameState: the CS2 Game State Integration cfg that couldn't be deleted (null = gone, or never there).
+    /// </summary>
+    public sealed record Outcome(string Network, string Task, string Registry, Files Files, bool Helper, bool Everything, string GameState = null);
+
+    /// <summary>
+    /// The cfg the app put in CS2's cfg folder (Core/Steam/Cs2GameState.cs) goes with either choice, and with --restore: it isn't the
+    /// app's own file. From every folder game-state.json names and from the CS2 found now (<paramref name="cs2Saved"/>: Settings.Cs2Path).
+    /// </summary>
+    public static string RemoveGameState(string cs2Saved)
+    {
+        try { return Cs2GameState.RemoveAll(Paths.File(Cs2GameState.FileName), Steam.FindCs2(cs2Saved)); }
+        catch (Exception ex) { return ex.Message; }
+    }
 
     /// <summary>
     /// Everything Remove does, in order: the rules and routes (<paramref name="restoreNetwork"/>, the caller's Guard), the Start with
     /// Windows task, the phone tool, the Installed apps entry, the files, and the step that deletes what is in use once the app closes.
     /// </summary>
-    public static async Task<Outcome> Run(bool everything, Func<Task<string>> restoreNetwork)
+    public static async Task<Outcome> Run(bool everything, Func<Task<string>> restoreNetwork, string cs2Saved = null)
     {
         string network;
         try { network = await restoreNetwork(); } catch (Exception ex) { network = ex.Message; }
@@ -106,16 +119,18 @@ public static class Uninstall
             Adb.StopServer();
             // The Network test's runs go in both choices (and when the network stays): they say which connection was used when
             NetworkHistory.Forget(Paths.File(NetworkHistory.FileName));
+            // CS2's Game State Integration cfg goes in both choices, before SRT_Dados (game-state.json says where it was written)
+            var gameState = RemoveGameState(cs2Saved);
             // The network wasn't fully restored: the app, its Installed apps entry and SRT_Dados stay, so it can be opened (which takes
             // its rules off at the start) or --restore run, and --restore still finds the servers and owned.json
-            if (KeepsApp(network)) return new Outcome(network, task, null, new Files(false, false, false, new Leftovers()), true, everything);
+            if (KeepsApp(network)) return new Outcome(network, task, null, new Files(false, false, false, new Leftovers()), true, everything, gameState);
             // A copy elsewhere leaves the installed copy's entry alone; the installed one takes its entry and the older copies' one
             var registry = installed ? new[] { Installer.Unregister(), Installer.Unregister(key: Installer.LegacyUninstallKey) }.FirstOrDefault(r => r != null) : null;
             // The Start menu and desktop links that open it, and the ones that opened the older installed exe
             if (installed) { Shortcuts.RemoveAll(exe); Shortcuts.RemoveAll(Relocate.LegacyExe(Relocate.Real)); }
             if (everything) Paths.ReadOnly = true;   // nothing writes to SRT_Dados again on the way out (log, settings, crash marker)
             var files = RemoveFiles(everything, exe, Paths.Data);
-            return new Outcome(network, task, registry, files, AfterExit(files.Left), everything);
+            return new Outcome(network, task, registry, files, AfterExit(files.Left), everything, gameState);
         });
     }
 
@@ -126,6 +141,7 @@ public static class Uninstall
     public static string LogLine(Outcome o) =>
         "Remove (" + (o.Everything ? "everything" : "kept SRT_Dados") + "): " + (o.Network == null ? "rules and routes gone" : "couldn't remove " + o.Network)
         + "; task " + (o.Task ?? "gone") + (o.Registry == null ? "" : "; Installed apps entry stayed: " + o.Registry)
+        + (o.GameState == null ? "" : "; CS2's " + Cs2GameState.CfgName + " stayed: " + o.GameState)
         + (o.Files.ProgramDataRefused ? $"; {Root} left alone (others can change it)" : "")
         + (KeepsApp(o.Network) ? "; the app and its files stayed to try again"
             : o.Files.Left.Count == 0 ? "; files gone" : $"; in use: {Fmt.CountEn(o.Files.Left.Count, "path")}, deleted " + (o.Helper ? "after the app closes" : "at the next restart")) + ".";

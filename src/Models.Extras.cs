@@ -15,6 +15,12 @@ public sealed partial class Settings
     /// <summary>What Discord shows, as each person writes it (Core/DiscordLook.cs). As it comes: Pickroute's lines, nothing shared.</summary>
     public SRT.Core.DiscordLook DiscordLook { get; set; } = new();
 
+    /// <summary>
+    /// CS2's Game State Integration (Core/Steam/Cs2GameState.cs): the app writes gamestate_integration_pickroute.cfg into CS2's cfg
+    /// folder and CS2 posts the map, mode, round and score to 127.0.0.1. On by default; off takes the cfg away and closes the port.
+    /// </summary>
+    public bool GameStateOn { get; set; } = true;
+
     /// <summary>A reminder when CS2's weekly drops reset, for the accounts marked in drops.json. Off by default.</summary>
     public bool DropReminders { get; set; }
 

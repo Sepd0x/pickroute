@@ -13,11 +13,11 @@ namespace SRT.Core;
 /// map and the server's name (yours, else the one it answers with; each only with its switch on in <see cref="DiscordLook"/>, links
 /// and IPs taken out first). There is no
 /// field for an IP, a carrier, a region or an account, so none can reach Discord; <see cref="Server"/> is a name from your list, never
-/// the address.
+/// the address. <see cref="Score"/> is the match's score from CS2's Game State Integration ("CT 8 : 5 T"), shown only with its switch on.
 /// </summary>
 /// <para><see cref="Hidden"/>: Hide usernames, the streamer mode or the recording build is on. Discord then gets no map, no server's name,
-/// no time and not "Community server" (DiscordText.Fill), whatever the Discord page says: a stream's viewers could follow you there.</para>
-public readonly record struct PresenceState(bool Cs2Running, DateTime? Cs2Since, bool Protected, PlayWhere Where = PlayWhere.Menu, string Map = null, string Server = null, bool Hidden = false);
+/// no score, no time and not "Community server" (DiscordText.Fill), whatever the Discord page says: a stream's viewers could follow you there.</para>
+public readonly record struct PresenceState(bool Cs2Running, DateTime? Cs2Since, bool Protected, PlayWhere Where = PlayWhere.Menu, string Map = null, string Server = null, bool Hidden = false, string Score = null);
 
 /// <summary>
 /// Discord Rich Presence through the Discord app's own local pipe (\\.\pipe\discord-ipc-0 to 9), written here instead of a library:

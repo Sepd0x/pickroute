@@ -362,8 +362,8 @@ static class FuncoesNovasTests
 
     static async Task Discord(Action<string, bool, string> check)
     {
-        check("Discord: o estado só tem sim/não, horas, onde, o mapa, o nome do servidor e se está escondido (nenhum campo para IP, operadora, região ou conta)",
-            typeof(PresenceState).GetProperties().Select(p => p.Name).OrderBy(n => n).SequenceEqual(new[] { "Cs2Running", "Cs2Since", "Hidden", "Map", "Protected", "Server", "Where" }), "");
+        check("Discord: o estado só tem sim/não, horas, onde, o mapa, o nome do servidor, o resultado e se está escondido (nenhum campo para IP, operadora, região ou conta)",
+            typeof(PresenceState).GetProperties().Select(p => p.Name).OrderBy(n => n).SequenceEqual(new[] { "Cs2Running", "Cs2Since", "Hidden", "Map", "Protected", "Score", "Server", "Where" }), "");
         check("Discord: CS2 fechado, nada a mostrar", DiscordPresence.Activity(new PresenceState(false, null, true)) == null, "");
         var plain = DiscordPresence.Activity(new PresenceState(true, null, true))!;
         check("Discord: de origem não diz se está protegido", plain.ContainsKey("details") && !plain.ToJsonString().Contains("rotected"), plain.ToJsonString());
@@ -416,9 +416,9 @@ static class FuncoesNovasTests
             var got = Task.Run(async () =>
             {
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-                await other.WaitForConnectionAsync(cts.Token);
                 var buf = new byte[1];
-                try { return await other.ReadAsync(buf, cts.Token); } catch (IOException) { return 0; }
+                // The app may let go before WaitForConnection returns ("the pipe is being closed"): that is still nothing sent
+                try { await other.WaitForConnectionAsync(cts.Token); return await other.ReadAsync(buf, cts.Token); } catch (IOException) { return 0; }
             });
             var refused = new DiscordPresence("1234567890123456789", otherPrefix, _ => false);
             await refused.Update(true, new PresenceState(true, null, true), U(2026, 12, 4, 20));
