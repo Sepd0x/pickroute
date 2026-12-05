@@ -10,7 +10,8 @@ namespace SRT.Core;
 /// <list type="bullet">
 /// <item>It listens only on 127.0.0.1, with the port held for this process alone (no other program can bind it beside the app), and
 /// each connection must come from this PC.</item>
-/// <item>Only "POST /" with a Content-Length up to <see cref="MaxBody"/>: no other method or path, no chunked body, headers up to
+/// <item>Only "POST /" with a body up to <see cref="MaxBody"/>, by Content-Length or chunked (never both, the chunks counted against
+/// the same limit before each is read): no other method or path, no other encoding, headers up to
 /// <see cref="MaxHead"/>, the whole request within <see cref="Deadline"/>, at most <see cref="MaxOpen"/> at once and
 /// <see cref="MaxPerSecond"/> a second.</item>
 /// <item>A browser can't reach it: a request with Origin, Referer or Sec-Fetch-* is refused, and so is a Host that isn't this PC (a web
@@ -164,9 +165,10 @@ public sealed class GsiServer : IDisposable
         var (status, length, expect, why) = CheckHead(Encoding.Latin1.GetString(buf, 0, end));
         if (status != 200) return (status, null, why);
         var have = n - (end + 4);
-        if (have > length) return (400, null, "more bytes than Content-Length");
-        if (expect && have == 0 && length > 0)
+        if (expect && have == 0 && length != 0)
             await s.WriteAsync("HTTP/1.1 100 Continue\r\n\r\n"u8.ToArray(), ct).ConfigureAwait(false);
+        if (length == Chunked) return await ReadChunked(new Bytes(s, buf, end + 4, n, ct)).ConfigureAwait(false);
+        if (have > length) return (400, null, "more bytes than Content-Length");
         var body = new byte[length];
         Array.Copy(buf, end + 4, body, 0, have);
         while (have < length)
@@ -178,6 +180,83 @@ public sealed class GsiServer : IDisposable
         return (200, body, null);
     }
 
+    /// <summary>What <see cref="CheckHead"/> gives as the length of a chunked body (Transfer-Encoding: chunked).</summary>
+    public const int Chunked = -1;
+    /// <summary>A chunk's size line: up to 8 hex digits and a short extension (left unread).</summary>
+    const int MaxSizeLine = 64;
+    /// <summary>The trailer lines after the last chunk: read and left alone, at most this many, each up to <see cref="MaxTrailerLine"/>.</summary>
+    const int MaxTrailers = 8, MaxTrailerLine = 256;
+
+    /// <summary>
+    /// A chunked body: each chunk's size in hex on its line, the bytes, a CRLF; a size of 0 ends it, then trailer lines up to an empty
+    /// one. The chunks together count against the same <see cref="MaxBody"/> as a Content-Length, checked before a chunk is read, so a
+    /// chunk too big is never read. A size that isn't hex, a chunk without its CRLF or more bytes after the end are refused.
+    /// </summary>
+    static async Task<(int Status, byte[] Body, string Why)> ReadChunked(Bytes b)
+    {
+        var body = new MemoryStream();
+        while (true)
+        {
+            var line = await b.Line(MaxSizeLine).ConfigureAwait(false);
+            if (line == null) return (400, null, "a chunk size line that isn't one");
+            var hex = line.Split(';')[0];
+            if (hex.Length is < 1 or > 8 || !hex.All(char.IsAsciiHexDigit)) return (400, null, "a chunk size that isn't hex");
+            var size = long.Parse(hex, System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture);
+            if (size == 0) break;
+            if (body.Length + size > MaxBody) return (413, null, "body too big");
+            for (var i = 0L; i < size; i++)
+            {
+                var c = await b.Next().ConfigureAwait(false);
+                if (c < 0) return (400, null, "closed before the body ended");
+                body.WriteByte((byte)c);
+            }
+            if (await b.Line(0).ConfigureAwait(false) != "") return (400, null, "a chunk without its CRLF");
+        }
+        for (var i = 0; ; i++)
+        {
+            if (i > MaxTrailers) return (431, null, "too many trailer lines");
+            var trailer = await b.Line(MaxTrailerLine).ConfigureAwait(false);
+            if (trailer == null) return (400, null, "a trailer line that isn't one");
+            if (trailer.Length == 0) break;
+        }
+        if (b.Buffered) return (400, null, "more bytes after the body");
+        return (200, body.ToArray(), null);
+    }
+
+    /// <summary>The bytes after the head: what the head's read already took, then the stream, one at a time (the body is 64 KB at most).</summary>
+    sealed class Bytes(Stream s, byte[] buf, int pos, int end, CancellationToken ct)
+    {
+        int _pos = pos, _end = end;
+        readonly byte[] _buf = buf;
+
+        public bool Buffered => _pos < _end;
+
+        public async ValueTask<int> Next()
+        {
+            if (_pos >= _end)
+            {
+                _pos = 0;
+                _end = await s.ReadAsync(_buf.AsMemory(), ct).ConfigureAwait(false);
+                if (_end <= 0) { _end = 0; return -1; }
+            }
+            return _buf[_pos++];
+        }
+
+        /// <summary>A line ended by CRLF, up to <paramref name="max"/> characters; null when longer, cut short, or a bare CR or LF in it.</summary>
+        public async ValueTask<string> Line(int max)
+        {
+            var sb = new StringBuilder();
+            while (true)
+            {
+                var c = await Next().ConfigureAwait(false);
+                if (c < 0 || c == '\n') return null;
+                if (c == '\r') return await Next().ConfigureAwait(false) == '\n' ? sb.ToString() : null;
+                if (sb.Length >= max || c < 0x20 && c != '\t' || c == 0x7f) return null;
+                sb.Append((char)c);
+            }
+        }
+    }
+
     static int HeadEnd(byte[] b, int from, int n)
     {
         for (var i = from; i + 3 < n; i++)
@@ -187,8 +266,9 @@ public sealed class GsiServer : IDisposable
 
     /// <summary>
     /// The rules for the head, one by one (each has its test): POST, "/", HTTP/1.x, plain header lines, at most
-    /// <see cref="MaxHeaders"/>, one Content-Length up to <see cref="MaxBody"/>, no Transfer-Encoding, nothing a browser sends, a Host
-    /// of this PC. Status 200 with the length, or the status to answer with.
+    /// <see cref="MaxHeaders"/>, either one Content-Length up to <see cref="MaxBody"/> or Transfer-Encoding: chunked (HTTP/1.1, never
+    /// both), nothing a browser sends, a Host of this PC. Status 200 with the length (<see cref="Chunked"/> for a chunked body), or the
+    /// status to answer with.
     /// </summary>
     public static (int Status, int Length, bool Expect, string Why) CheckHead(string head)
     {
@@ -201,6 +281,7 @@ public sealed class GsiServer : IDisposable
         if (lines.Length - 1 > MaxHeaders) return (431, 0, false, "too many headers");
         int? length = null;
         var expect = false;
+        var chunked = false;
         string host = null;
         foreach (var line in lines.Skip(1))
         {
@@ -215,7 +296,13 @@ public sealed class GsiServer : IDisposable
                 if (value.Length is < 1 or > 9 || !value.All(char.IsAsciiDigit)) return (400, 0, false, "a Content-Length that isn't a number");
                 length = int.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
             }
-            else if (name.Equals("Transfer-Encoding", StringComparison.OrdinalIgnoreCase)) return (411, 0, false, "chunked or encoded body");
+            else if (name.Equals("Transfer-Encoding", StringComparison.OrdinalIgnoreCase))
+            {
+                if (chunked) return (400, 0, false, "two Transfer-Encoding");
+                // Only "chunked" on its own: gzip or a list of encodings is a body the app would have to unpack
+                if (!value.Equals("chunked", StringComparison.OrdinalIgnoreCase)) return (501, 0, false, "an encoding the app doesn't take");
+                chunked = true;
+            }
             else if (name.Equals("Origin", StringComparison.OrdinalIgnoreCase) || name.Equals("Referer", StringComparison.OrdinalIgnoreCase)
                 || name.StartsWith("Sec-Fetch-", StringComparison.OrdinalIgnoreCase)) return (403, 0, false, "sent by a browser");
             else if (name.Equals("Host", StringComparison.OrdinalIgnoreCase))
@@ -230,6 +317,9 @@ public sealed class GsiServer : IDisposable
                 expect = true;
             }
         }
+        // Both at once is how one request is read as two by two readers (request smuggling): refused, never guessed
+        if (chunked && length != null) return (400, 0, false, "Content-Length and chunked together");
+        if (chunked) return first[2] == "HTTP/1.1" ? (200, Chunked, expect, null) : (400, 0, false, "chunked in HTTP/1.0");
         if (length == null) return (411, 0, false, "no Content-Length");
         if (length > MaxBody) return (413, 0, false, "body too big");
         return (200, length.Value, expect, null);
@@ -261,7 +351,7 @@ public sealed class GsiServer : IDisposable
     static string Reason(int status) => status switch
     {
         200 => "OK", 400 => "Bad Request", 401 => "Unauthorized", 403 => "Forbidden", 404 => "Not Found", 405 => "Method Not Allowed",
-        411 => "Length Required", 413 => "Content Too Large", 417 => "Expectation Failed", 429 => "Too Many Requests", 431 => "Request Header Fields Too Large",
+        411 => "Length Required", 413 => "Content Too Large", 417 => "Expectation Failed", 429 => "Too Many Requests", 431 => "Request Header Fields Too Large", 501 => "Not Implemented",
         _ => "Error",
     };
 

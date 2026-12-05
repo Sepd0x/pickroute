@@ -259,7 +259,15 @@ static class GameStateTests
             && GsiServer.CheckHead(Ok.Replace("POST /", "POST /?a=1")).Status == 404, "");
         check("GSI HTTP: só HTTP/1.x e uma linha de pedido certa", GsiServer.CheckHead(Ok.Replace("HTTP/1.1", "HTTP/2")).Status == 400 && GsiServer.CheckHead(Ok.Replace("POST / HTTP/1.1", "POST  / HTTP/1.1")).Status == 400, "");
         check("GSI HTTP: sem Content-Length, 411", GsiServer.CheckHead("POST / HTTP/1.1\r\nHost: 127.0.0.1").Status == 411, "");
-        check("GSI HTTP: chunked (Transfer-Encoding) recusado, 411", GsiServer.CheckHead(Ok + "\r\nTransfer-Encoding: chunked").Status == 411, "");
+        var chunkedHead = Ok.Replace("Content-Length: 10", "Transfer-Encoding: chunked");
+        check("GSI HTTP: Transfer-Encoding: chunked passa (o corpo lê-se aos pedaços)", GsiServer.CheckHead(chunkedHead) is (200, GsiServer.Chunked, false, null)
+            && GsiServer.CheckHead(chunkedHead.Replace("chunked", "Chunked")).Status == 200, GsiServer.CheckHead(chunkedHead).ToString());
+        check("GSI HTTP: outra codificação (gzip, lista) dá 501", GsiServer.CheckHead(chunkedHead.Replace("chunked", "gzip")).Status == 501
+            && GsiServer.CheckHead(chunkedHead.Replace("chunked", "gzip, chunked")).Status == 501 && GsiServer.CheckHead(chunkedHead.Replace("chunked", "chunked, gzip")).Status == 501, "");
+        check("GSI HTTP: Content-Length e chunked juntos (smuggling), 400", GsiServer.CheckHead(Ok + "\r\nTransfer-Encoding: chunked").Status == 400
+            && GsiServer.CheckHead(chunkedHead + "\r\nContent-Length: 10").Status == 400, "");
+        check("GSI HTTP: dois Transfer-Encoding ou chunked em HTTP/1.0, 400", GsiServer.CheckHead(chunkedHead + "\r\nTransfer-Encoding: chunked").Status == 400
+            && GsiServer.CheckHead(chunkedHead.Replace("HTTP/1.1", "HTTP/1.0")).Status == 400, "");
         check("GSI HTTP: corpo acima do limite, 413", GsiServer.CheckHead(Ok.Replace("Content-Length: 10", "Content-Length: " + (GsiServer.MaxBody + 1))).Status == 413
             && GsiServer.CheckHead(Ok.Replace("Content-Length: 10", "Content-Length: " + GsiServer.MaxBody)).Status == 200, "");
         check("GSI HTTP: Content-Length que não é número, negativo, enorme ou repetido, 400",
@@ -373,6 +381,72 @@ static class GameStateTests
         check("GSI servidor: mais bytes do que o Content-Length (outro pedido colado), 400", r5.Status == 400 && got.Count == 2, r5.Status.ToString());
         check("GSI servidor: os recusados contam-se e dizem porquê (nunca o que vinha)", srv.Refused >= 4 && refused.Contains("wrong token") && refused.Contains("not POST") && refused.Contains("sent by a browser"), string.Join("|", refused));
 
+        // O corpo chunked, de cada forma
+        static string Chunks(string body, params int[] cuts)
+        {
+            var sb = new StringBuilder();
+            var at = 0;
+            foreach (var n in cuts.Append(body.Length - cuts.Sum()))
+            {
+                if (n <= 0) continue;
+                sb.Append(n.ToString("x")).Append("\r\n").Append(body, at, n).Append("\r\n");
+                at += n;
+            }
+            return sb.Append("0\r\n\r\n").ToString();
+        }
+        string ChunkedHead(string extra = "") => $"POST / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n{extra}\r\n";
+        var cBody = Body(map: "de_overpass");
+        await Task.Delay(1100);   // os pedidos de cima não contam para o limite por segundo
+        var b0 = got.Count;
+        var c1 = await Send(port, ChunkedHead() + Chunks(cBody, 10, 200));
+        check("GSI servidor: um POST chunked com o token dá 200 e chega à app (o mesmo que com Content-Length)", c1.Status == 200 && got.Count == b0 + 1 && got[^1].Map == "de_overpass", c1.Raw);
+        var c2 = await Send(port, ChunkedHead() + $"{Encoding.UTF8.GetByteCount(cBody):x};ext=1\r\n{cBody}\r\n0\r\nX-Trailer: 1\r\n\r\n");
+        check("GSI servidor: chunked com uma linha de trailer e extensão de tamanho lê-se", c2.Status == 200 && got.Count == b0 + 2, c2.Raw);
+        using (var c = new TcpClient())
+        {
+            await c.ConnectAsync(IPAddress.Loopback, port);
+            var ns = c.GetStream();
+            var parts = (ChunkedHead() + Chunks(cBody, 7, 50)).Chunk(37).Select(x => new string(x)).ToList();
+            foreach (var p in parts) { await ns.WriteAsync(Encoding.Latin1.GetBytes(p)); await Task.Delay(5); }
+            var buf = new byte[256];
+            var n = await ns.ReadAsync(buf);
+            check("GSI servidor: chunked em muitos bocados pequenos (tamanho partido a meio) lê-se", Encoding.ASCII.GetString(buf, 0, n).StartsWith("HTTP/1.1 200") && got.Count == b0 + 3, Encoding.ASCII.GetString(buf, 0, n));
+        }
+        // Acima do teto o servidor responde 413 e fecha sem ler o resto (o Windows pode então cortar a ligação antes de a resposta
+        // chegar ao cliente: conta também o porquê que o servidor deu)
+        int TooBig() { lock (refused) return refused.Count(w => w == "body too big"); }
+        var tb = TooBig();
+        var big = await Send(port, ChunkedHead() + (GsiServer.MaxBody + 1).ToString("x") + "\r\n" + new string('x', 1000));
+        check("GSI servidor: um pedaço acima do teto dá 413 sem ser lido", big.Status is 413 or 0 && TooBig() == tb + 1 && got.Count == b0 + 3, big.Status.ToString());
+        var many = new StringBuilder();
+        for (var i = 0; i < GsiServer.MaxBody / 4096 + 1; i++) many.Append("1000\r\n").Append('x', 4096).Append("\r\n");
+        var sum = await Send(port, ChunkedHead() + many + "0\r\n\r\n");
+        check("GSI servidor: pedaços pequenos que juntos passam o teto dão 413", sum.Status is 413 or 0 && TooBig() == tb + 2 && got.Count == b0 + 3, sum.Status.ToString());
+        var exact = new StringBuilder();
+        for (var i = 0; i < GsiServer.MaxBody / 4096; i++) exact.Append("1000\r\n").Append('x', 4096).Append("\r\n");
+        var atCap = await Send(port, ChunkedHead() + exact + "0\r\n\r\n");
+        check("GSI servidor: chunked com o teto certo é lido (e o JSON que não é recusado, 400)", atCap.Status == 400 && TooBig() == tb + 2 && got.Count == b0 + 3, atCap.Status.ToString());
+        var bads = new[]
+        {
+            ("tamanho que não é hex", ChunkedHead() + "zz\r\n" + cBody + "\r\n0\r\n\r\n"),
+            ("tamanho com sinal", ChunkedHead() + "-5\r\nabcde\r\n0\r\n\r\n"),
+            ("tamanho comprido demais", ChunkedHead() + "000000001\r\nx\r\n0\r\n\r\n"),
+            ("pedaço sem o CRLF", ChunkedHead() + Chunks(cBody).Replace("}\r\n0\r\n", "}XX0\r\n")),
+            ("só LF", ChunkedHead() + Chunks(cBody).Replace("\r\n", "\n")),
+            ("bytes depois do fim", ChunkedHead() + Chunks(cBody) + "POST / HTTP/1.1\r\n\r\n"),
+            ("trailers a mais", ChunkedHead() + Chunks(cBody).Replace("0\r\n\r\n", "0\r\n" + string.Concat(Enumerable.Range(0, 12).Select(i => $"X-{i}: 1\r\n")) + "\r\n")),
+        };
+        foreach (var (what, raw) in bads)
+        {
+            var r = await Send(port, raw);
+            check("GSI servidor: chunked partido (" + what + ") é recusado e nada chega", r.Status is 400 or 431 && got.Count == b0 + 3, r.Status.ToString());
+        }
+        var cw = await Send(port, ChunkedHead() + Chunks(Body(OtherToken)));
+        check("GSI servidor: chunked com o token errado, 401", cw.Status == 401 && got.Count == b0 + 3, cw.Status.ToString());
+        var ce = await Send(port, ChunkedHead("Expect: 100-continue\r\n") + Chunks(cBody));
+        check("GSI servidor: chunked com 100-continue lê-se", ce.Raw.Contains("HTTP/1.1 200 OK") && got.Count == b0 + 4, ce.Raw);
+        await Task.Delay(1100);   // os pedidos de cima não contam para o limite por segundo do que vem a seguir
+
         // Cabeçalhos que nunca acabam: 431 sem ler mais
         using (var ms = new MemoryStream(Encoding.ASCII.GetBytes("POST / HTTP/1.1\r\n" + new string('a', GsiServer.MaxHead + 10))))
         {
@@ -477,20 +551,26 @@ static class GameStateTests
         var a4 = await Curl([.. json, "--data-binary", "@" + huge, url]);
         var a5 = await Curl([url]);
         var a6 = await Curl([.. json, "-H", "Origin: https://evil.example", "--data-binary", "@" + good, url]);
-        var a7 = await Curl([.. json, "-H", "Transfer-Encoding: chunked", "--data-binary", "@" + good, url]);
+        var a7 = await Curl([.. json, "-H", "Transfer-Encoding: chunked", "--data-binary", "@" + huge, url]);
         var a8 = await Curl([.. json, "-X", "PUT", "--data-binary", "@" + good, url]);
+        var a9 = await Curl([.. json, "-H", "Transfer-Encoding: chunked", "--data-binary", "@" + noToken, url]);
+        var a10 = await Curl([.. json, "-H", "Transfer-Encoding: gzip", "--data-binary", "@" + good, url]);
         check("GSI ataque (outro processo): sem token, 401", a1 == "401", a1);
         check("GSI ataque (outro processo): token errado, 401", a2 == "401", a2);
         check("GSI ataque (outro processo): JSON partido com o token certo, 400", a3 == "400", a3);
         check("GSI ataque (outro processo): corpo de 2 MB recusado sem ser lido (413 ou ligação cortada)", a4 is "413" or "000", a4);
         check("GSI ataque (outro processo): GET, 405", a5 == "405", a5);
         check("GSI ataque (outro processo): como um browser (Origin), 403", a6 == "403", a6);
-        check("GSI ataque (outro processo): chunked, 411", a7 == "411", a7);
+        check("GSI ataque (outro processo): 2 MB em chunked recusado no teto (413 ou ligação cortada)", a7 is "413" or "000", a7);
         check("GSI ataque (outro processo): PUT, 405", a8 == "405", a8);
+        check("GSI ataque (outro processo): chunked sem token, 401", a9 == "401", a9);
+        check("GSI ataque (outro processo): outra codificação (gzip), 501", a10 == "501", a10);
         check("GSI ataque (outro processo): nada disto chegou à app", Volatile.Read(ref got) == 0, got.ToString());
         await Task.Delay(1100);   // o limite por segundo não conta para o pedido bom
         var ok = await Curl([.. json, "--data-binary", "@" + good, url]);
         check("GSI ataque (outro processo): depois disso, o CS2 ainda é ouvido", ok == "200" && Volatile.Read(ref got) == 1, ok);
+        var okChunked = await Curl([.. json, "-H", "Transfer-Encoding: chunked", "--data-binary", "@" + good, url]);
+        check("GSI (outro processo): um POST chunked bom de um cliente HTTP a sério dá 200 e chega", okChunked == "200" && Volatile.Read(ref got) == 2, okChunked);
         // Um processo de fora a escutar na porta: o servidor da app não está em 0.0.0.0, por isso nada de outra máquina lá chega
         var lan = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
             .SelectMany(i => i.GetIPProperties().UnicastAddresses).Select(u => u.Address)
@@ -498,7 +578,7 @@ static class GameStateTests
         if (lan != null)
         {
             var viaLan = await Curl([.. json, "--connect-timeout", "2", "--data-binary", "@" + good, $"http://{lan}:{srv.Port}/"]);
-            check("GSI ataque: pelo IP da placa de rede (como viria de outra máquina) não liga", viaLan == "000" && Volatile.Read(ref got) == 1, viaLan);
+            check("GSI ataque: pelo IP da placa de rede (como viria de outra máquina) não liga", viaLan == "000" && Volatile.Read(ref got) == 2, viaLan);
         }
     }
 
