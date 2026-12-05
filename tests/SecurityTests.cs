@@ -106,6 +106,29 @@ static class SecurityTests
             var d = Path.Combine(tmp, "dados-fechados");
             check("Instalar: sem admin a pasta não é feita aqui (fica para o CopyData, como antes)", !Installer.LockedFromStart(d, tmp) && !Directory.Exists(d), "");
         }
+        // Se a pasta não nasceu fechada, fecha-se logo depois da cópia, já com o nome final; se nem assim, fica no registo e o
+        // arranque seguinte (DataLock.AtStart, sempre que a app abre) volta a tentar e regista o motivo
+        var chamadas = new List<(string Dir, string App)>();
+        string Fecha(string dir, string app, string resposta) { chamadas.Add((dir, app)); return resposta; }
+        var pasta = Path.Combine(tmp, "Pickroute", "SRT_Dados");
+        var app = Path.Combine(tmp, "Pickroute");
+        check("Instalar: pasta que já nasceu fechada não se fecha outra vez",
+            Installer.LockAfterCopy(pasta, app, true, true, (a, b) => Fecha(a, b, "x")) == null && chamadas.Count == 0, chamadas.Count.ToString());
+        check("Instalar: sem admin não se tenta fechar (como no arranque)",
+            Installer.LockAfterCopy(pasta, app, false, false, (a, b) => Fecha(a, b, "x")) == null && chamadas.Count == 0, chamadas.Count.ToString());
+        check("Instalar: pasta que não nasceu fechada fecha-se depois da cópia",
+            Installer.LockAfterCopy(pasta, app, false, true, (a, b) => Fecha(a, b, null)) == null && chamadas.Count == 1 && chamadas[0] == (pasta, app), chamadas.Count.ToString());
+        check("Instalar: se nem assim fechar, devolve o motivo",
+            Installer.LockAfterCopy(pasta, app, false, true, (a, b) => Fecha(a, b, "a link in the folder")) == "a link in the folder"
+            && Installer.LockAfterCopy(pasta, app, false, true, (_, _) => throw new UnauthorizedAccessException("negado")) == "negado", "");
+        var depois = install[..install.IndexOf("return (files, skipped, false);", StringComparison.Ordinal)];
+        check("Instalar: o resultado do LockedFromStart é usado depois de a cópia ter o nome final",
+            install.Contains("var locked = LockedFromStart(partial, target);")
+            && depois.IndexOf("LockAfterCopy(toData, target, locked, Adb.Elevated);", StringComparison.Ordinal) > depois.IndexOf("Directory.Move(partial, toData);", StringComparison.Ordinal)
+            && depois.IndexOf("Directory.Move(partial, toData);", StringComparison.Ordinal) > 0, "");
+        var arranque = File.ReadAllText(Path.Combine(Repo(), "src", "App.xaml.cs"));
+        check("Arranque: o DataLock fecha a pasta em cada arranque e regista porque não fechou",
+            arranque.Contains("var why = DataLock.AtStart();") && arranque.Contains("if (why != null && Adb.Elevated) Log.Warn(\"The data folder: left readable as it was (\" + why + \").\");"), "");
     }
 
     public static void Run(CoreTests.CheckFn check)
