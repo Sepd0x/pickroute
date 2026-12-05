@@ -20,7 +20,7 @@ public static class WhatsNew
             new(Loc.Key("Steam cleanup"), Loc.Key("Find Steam cache files, logs and crash dumps, and move them to the Recycle Bin."), Loc.Key("Open Steam cleanup"), "Cleanup"),
             new(Loc.Key("Crosshairs"), Loc.Key("Save named crosshairs and put one on any of your accounts."), Loc.Key("Open Crosshairs"), "Crosshairs"),
             new(Loc.Key("Idle and Achievements"), Loc.Key("Count Steam playtime hours, and unlock or reset achievements."), Loc.Key("Open Idle"), "Idle"),
-            new(Loc.Key("Backup"), Loc.Key("Save your settings, servers and configs in one ZIP file."), Loc.Key("Open Backup"), "Settings:Backup"),
+            new(Loc.Key("Backup"), Loc.Key("Save your settings, servers and configs in one ZIP file."), Loc.Key("Open Backup"), "Settings:Backup and restore"),
         ],
     };
 

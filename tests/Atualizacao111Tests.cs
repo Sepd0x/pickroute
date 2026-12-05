@@ -154,6 +154,10 @@ static class Atualizacao111Tests
         ("DropsShown", true, "as drops semanais à vista em Accounts, como numa instalação nova"),
         ("LastBackupAt", null, "nenhuma cópia feita nesta versão"),
         ("LastBackupFile", null, "nenhuma cópia feita nesta versão"),
+        ("WhatsNewSeen", null, "o What's new ainda não foi visto: quem atualiza da 1.1.1 vê-o uma vez"),
+        ("PartsChosen", false, "as partes não foram escolhidas no instalador: as portas perguntam como antes"),
+        ("PartCleanup", null, "null: a Steam cleanup segue Accounts, a parte onde estava"),
+        ("PartAchievements", null, "null: Achievements segue o Idle (PartSteamGames), a parte onde estava"),
     ];
 
     /// <summary>

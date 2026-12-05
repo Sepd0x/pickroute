@@ -84,6 +84,7 @@ public partial class MainWindow
             var ips = _servers.Select(x => x.Ip).Distinct().ToList();
             var cs2Running = Steam.Cs2Running;
             if (cs2Running) WatchCs2Exit();
+            CheckCs2Gone();
             WatchOtherRegionGames();
             if (cs2Running != _cs2WasRunning)
             {
