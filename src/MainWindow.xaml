@@ -2784,18 +2784,14 @@
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                                 <Setter Property="Foreground" Value="{StaticResource Info}"/>
                             </Style>
-                            <!-- An account's row: 54 px, 8 px in, the hairline above, Surface under the pointer -->
+                            <!-- An account's row: 54 px, 8 px in, the hairline above. No Surface under the pointer: the row itself
+                                 does nothing on a click (its switch, the Sync status as the switch's label and More do), and the light said it did -->
                             <Style x:Key="CfgRowBox" TargetType="Border">
                                 <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
                                 <Setter Property="BorderThickness" Value="0,1,0,0"/>
                                 <Setter Property="Padding" Value="8,0"/>
                                 <Setter Property="MinHeight" Value="54"/>
                                 <Setter Property="Background" Value="Transparent"/>
-                                <Style.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Background" Value="{StaticResource Surface}"/>
-                                    </Trigger>
-                                </Style.Triggers>
                             </Style>
                             <!-- Auto-sync: the switch of Settings (32 x 18; on in the accent with a dark 12 px knob, off a RouteOff ring with a
                                  Muted 10 px knob), on its own without the option's line -->
@@ -3146,8 +3142,17 @@
                                                     </StackPanel>
                                                     <TextBlock Grid.Column="6" Text="{Binding ChangedText}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" MaxHeight="34"
                                                                TextTrimming="CharacterEllipsis" LineHeight="16.8" LineStackingStrategy="BlockLineHeight" VerticalAlignment="Center" ToolTip="{Binding ChangedText}"/>
-                                                    <!-- Sync status: its mark and a short line (MainWindow.CfgStatus); the main account's line has no mark -->
-                                                    <DockPanel Grid.Column="8" VerticalAlignment="Center">
+                                                    <!-- Sync status: its mark and a short line (MainWindow.CfgStatus); the main account's line has no mark.
+                                                         It is the Auto-sync switch's label: a click on it flips the switch, as a CheckBox's own text would -->
+                                                    <DockPanel Grid.Column="8" VerticalAlignment="Center" Background="Transparent" MouseLeftButtonUp="CfgStatus_Click">
+                                                        <DockPanel.Style>
+                                                            <Style TargetType="DockPanel">
+                                                                <Setter Property="Cursor" Value="Hand"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsMain}" Value="True"><Setter Property="Cursor" Value="{x:Null}"/></DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </DockPanel.Style>
                                                         <local:StatusMark DockPanel.Dock="Left" Brush="{Binding StatusBrush}" Margin="0,0,8,0" Visibility="{Binding HasStatusMark, Converter={StaticResource Vis}}"/>
                                                         <TextBlock Text="{Binding StatusText}" FontSize="12.5" TextWrapping="Wrap" MaxHeight="36" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding StatusText}">
                                                             <TextBlock.Style>
@@ -6589,10 +6594,21 @@
                                             <DockPanel>
                                                 <TextBox x:Name="DataWarnBox" DockPanel.Dock="Right" Style="{StaticResource FieldBox}" Width="64" Margin="24,1,0,0" VerticalAlignment="Top"
                                                          FontFamily="{StaticResource Mono}" FontSize="12" LostFocus="DataWarn_Changed"
-                                                         ToolTip="The app counts what goes through the phone's adapter (shown under Phone on the Connection page) and warns once a month when it passes this."/>
+                                                         ToolTip="Counts data transferred through the phone's network adapter on this PC, not your total carrier usage. Warns once at 80% and again at 100% each month of your plan. Warnings are deferred until CS2 closes."/>
                                                 <StackPanel>
-                                                    <TextBlock Text="Warn me after"/>
-                                                    <TextBlock Text="GB a month, 0 = off" Style="{StaticResource OptSub}"/>
+                                                    <TextBlock Text="Monthly data plan"/>
+                                                    <TextBlock Text="GB per month · 0 = no warnings" Style="{StaticResource OptSub}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <TextBox x:Name="DataResetBox" DockPanel.Dock="Right" Style="{StaticResource FieldBox}" Width="64" Margin="24,1,0,0" VerticalAlignment="Top"
+                                                         FontFamily="{StaticResource Mono}" FontSize="12" LostFocus="DataReset_Changed"
+                                                         ToolTip="The usage counter resets on this day each month, or on the last day of shorter months. Changing this day does not reset current usage or previously triggered warnings."/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Plan renews on day"/>
+                                                    <TextBlock Text="1 to 31 · the day your carrier's month starts" Style="{StaticResource OptSub}"/>
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
@@ -7045,7 +7061,7 @@
                                                   ToolTip="While the app is in the notification area, its warnings and the weekly drops reminder also come as Windows notifications, a few an hour at most. Off: only problems and protection. The bell keeps everything either way.">
                                             <StackPanel>
                                                 <TextBlock Text="Windows notifications"/>
-                                                <TextBlock Text="Warnings and reminders while the app is in the notification area. Problems and protection always show." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="Show warnings and reminders in Windows while Pickroute is hidden. Problems and protection always show." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <Border Style="{StaticResource SetRow}">
@@ -7057,7 +7073,7 @@
                                                 </ComboBox>
                                                 <StackPanel>
                                                     <TextBlock Text="Keep notifications for"/>
-                                                    <TextBlock Text="The bell's history stays on this PC only, 200 at most." Style="{StaticResource OptSub}"/>
+                                                    <TextBlock Text="Stored only on this PC. Up to 200 notifications." Style="{StaticResource OptSub}"/>
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
@@ -7147,7 +7163,7 @@
                                                   ToolTip="Once a week, the same backup as Back up settings is saved in SRT_Dados\backups on this PC. The oldest go when there are more than 5. Restore from backup opens them like any other.">
                                             <StackPanel>
                                                 <TextBlock Text="Back up automatically"/>
-                                                <TextBlock x:Name="AutoBackupText" Text="Once a week, in SRT_Dados\backups. The last 5 are kept." Style="{StaticResource OptSub}"/>
+                                                <TextBlock x:Name="AutoBackupText" Text="Saves a backup every week. Keeps the latest 5 automatic backups." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <Border x:Name="UndoRestoreRow" Style="{StaticResource SetRow}" Visibility="Collapsed">

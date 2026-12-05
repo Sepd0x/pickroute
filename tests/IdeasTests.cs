@@ -37,6 +37,13 @@ static class IdeasTests
     {
         var cases = JsonDocument.Parse(Read("worker", "stats", "test", "ideas-cases.json")).RootElement.GetProperty("cases").EnumerateArray().ToList();
         check("Ideias: há casos partilhados com o servidor", cases.Count >= 15, cases.Count.ToString());
+        // A lista traz texto de outras pessoas: sem a marca que inverte o texto, sem quebras, nunca meio emoji no corte
+        var lista = Ideas.ParseList(JsonSerializer.Serialize(new { ideas = new object[] {
+            new { n = 1, t = "dark" + (char)0x202E + "edom" + (char)0x2028 + "x", s = "new", k = 2 },
+            new { n = 2, t = new string('y', Ideas.Max - 1) + char.ConvertFromUtf32(0x1F600), s = "new", k = 0 },
+            new { n = 3, t = "" + (char)0x200B + (char)0x202E, s = "new", k = 0 } } }));
+        check("Ideias: a lista vem sem marcas bidi nem quebras, e o corte não parte um emoji",
+            lista.Count == 2 && lista[0].T == "darkedom x" && lista[1].T == new string('y', Ideas.Max - 1), string.Join(" | ", lista.Select(i => i.T)));
         var bad = new List<string>();
         foreach (var c in cases)
         {

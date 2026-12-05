@@ -64,10 +64,19 @@ public sealed class Tray : IDisposable
         return text.Length <= 127 ? text : text[..126] + "…";
     }
 
+    /// <summary>
+    /// What a click on the next notification does instead of opening the window (the caller sets it just before the notification and
+    /// clears it after, so a notification that wasn't shown leaves nothing behind for another one).
+    /// </summary>
+    public Action NextBalloonClick { get; set; }
+
+    Action _balloonClick;
+
     /// <summary>A Windows notification from the icon (what the app does when it goes to the notification area).</summary>
     public void Balloon(string title, string text)
     {
         if (!_added) return;
+        _balloonClick = NextBalloonClick;
         var d = Data(NifInfo);
         d.szInfoTitle = title.Length > 63 ? title[..63] : title;
         d.szInfo = text.Length > 255 ? text[..255] : text;
@@ -105,6 +114,15 @@ public sealed class Tray : IDisposable
             var mouse = (int)(lParam.ToInt64() & 0xFFFF);
             if (mouse == WmLButtonUp || mouse == WmLButtonDblClk) { handled = true; if (_open != null) _win.Dispatcher.BeginInvoke(_open); }
             else if (mouse == WmRButtonUp) { handled = true; ShowMenu(); }
+            else if (mouse == NinBalloonUserClick)
+            {
+                // A click on the notification: what it set (the data plan warning opens its box), or the window
+                handled = true;
+                var click = _balloonClick ?? _open;
+                _balloonClick = null;
+                if (click != null) _win.Dispatcher.BeginInvoke(click);
+            }
+            else if (mouse is NinBalloonTimeout or NinBalloonHide) _balloonClick = null;
         }
         else if (_taskbarCreated != 0 && msg == (int)_taskbarCreated) Add();   // Explorer restarted: the icon is put back
         return IntPtr.Zero;
@@ -185,6 +203,8 @@ public sealed class Tray : IDisposable
     const uint NifMessage = 1, NifIcon = 2, NifTip = 4, NifInfo = 0x10;
     const uint NiifInfo = 1, NiifLargeIcon = 0x20;
     const int WmLButtonUp = 0x202, WmLButtonDblClk = 0x203, WmRButtonUp = 0x205;
+    // NIN_BALLOONHIDE, NIN_BALLOONTIMEOUT and NIN_BALLOONUSERCLICK (WM_USER + 3, 4, 5): the notification closed, timed out or was clicked
+    const int NinBalloonHide = 0x403, NinBalloonTimeout = 0x404, NinBalloonUserClick = 0x405;
     public const uint MfString = 0, MfGrayed = 1, MfSeparator = 0x800;
     const uint TpmRightButton = 2, TpmNoNotify = 0x80, TpmReturnCmd = 0x100;
     const uint MsgFltAllow = 1;

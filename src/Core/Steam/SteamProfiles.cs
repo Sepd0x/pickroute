@@ -22,7 +22,8 @@ public static partial class Steam
 
     static HttpClient CreateHttp()
     {
-        var h = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
+        // Profile pages and the Web API answers are read whole: at most 4 MB each
+        var h = new HttpClient { Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = 4 * 1024 * 1024 };
         h.DefaultRequestHeaders.UserAgent.ParseAdd(ProfileUserAgent);
         h.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en-US,en;q=0.8");
         return h;

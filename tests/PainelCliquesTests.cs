@@ -95,7 +95,7 @@ static class PainelCliquesTests
         var overlays = new[] { "Dialog", "IdeasPane" };
         var unmarked = x.Descendants()
             .Where(el => el.Attribute("MouseLeftButtonUp") != null || el.Attribute("MouseLeftButtonDown") != null)
-            .Where(el => (string)el.Attribute("Cursor") != "Hand" && (string)el.Attribute("Style") != "{StaticResource XhRowBox}")
+            .Where(el => (string)el.Attribute("Cursor") != "Hand" && (string)el.Attribute("Style") != "{StaticResource XhRowBox}" && !HandInOwnStyle(el))
             .Select(el => (string)el.Attribute(xn + "Name") ?? el.Name.LocalName)
             .Where(n => !shades.Contains(n + ",") && !shades.Contains(n + "]") && !overlays.Contains(n) && n != "EgressIp")
             .ToList();
@@ -109,5 +109,31 @@ static class PainelCliquesTests
 
         check("Regions: o fim de um nome comprido à volta do mostrador muda a região; entre nomes e fora não",
             RegionDial.InReach(200, 30) && RegionDial.InReach(300, 2) && !RegionDial.InReach(300, 8) && !RegionDial.InReach(330, 0) && !RegionDial.InReach(40, 0), "");
+
+        Configs(check, x);
+    }
+
+    /// <summary>The element's own Style (Element.Style) sets the hand pointer.</summary>
+    static bool HandInOwnStyle(XElement el) =>
+        el.Elements().Where(c => c.Name.LocalName == el.Name.LocalName + ".Style").Descendants()
+            .Any(s => s.Name.LocalName == "Setter" && (string)s.Attribute("Property") == "Cursor" && (string)s.Attribute("Value") == "Hand");
+
+    // Configs: clicks fell beside the Auto-sync switch, on the Sync status, and the row lit up under the pointer with no action
+    static void Configs(Action<string, bool, string> check, XDocument x)
+    {
+        check("Configs: um clique no estado do sync muda o Auto-sync; na conta principal (sem interruptor) não",
+            MainWindow.CfgStatusFlips(new CfgAccountRow { IsMain = false }) && !MainWindow.CfgStatusFlips(new CfgAccountRow { IsMain = true }) && !MainWindow.CfgStatusFlips(null), "");
+        var cfg = Src("Views", "MainWindow.Configs.cs");
+        var at = cfg.IndexOf("void CfgStatus_Click(", StringComparison.Ordinal);
+        var body = at < 0 ? "" : cfg[at..cfg.IndexOf("\n    }\n", at, StringComparison.Ordinal)];
+        check("Configs: o clique no estado faz o mesmo que o interruptor (vira o Sync e passa pelo CfgOptOut_Click)",
+            body.Contains("r.Sync = !r.Sync;") && body.Contains("CfgOptOut_Click(sender, e);") && body.IndexOf("r.Sync = !r.Sync;") < body.IndexOf("CfgOptOut_Click(sender, e);"), body);
+        var status = x.Descendants().FirstOrDefault(el => (string)el.Attribute("MouseLeftButtonUp") == "CfgStatus_Click");
+        check("Configs: o estado do sync é a coluna ao lado do interruptor, com a mão menos na conta principal",
+            status != null && status.Name.LocalName == "DockPanel" && (string)status.Attribute("Grid.Column") == "8" && (string)status.Attribute("Background") == "Transparent"
+            && HandInOwnStyle(status) && status.ToString().Contains("Binding IsMain"), "");
+        var row = x.Descendants().FirstOrDefault(el => el.Name.LocalName == "Style" && el.Attributes().Any(a => a.Name.LocalName == "Key" && a.Value == "CfgRowBox"));
+        check("Configs: a linha já não acende ao passar o rato (a linha em si não faz nada)",
+            row != null && !row.Descendants().Any(el => el.Name.LocalName == "Trigger") && !row.ToString().Contains("IsMouseOver"), "");
     }
 }

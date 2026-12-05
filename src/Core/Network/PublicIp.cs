@@ -52,7 +52,8 @@ public static partial class Net
                 catch { s.Dispose(); throw; }
             },
         };
-        var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(timeoutSec + 1) };
+        // An IP, a trace or a small JSON: at most 256 KB is read
+        var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(timeoutSec + 1), MaxResponseContentBufferSize = 256 * 1024 };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
         return http;
     }
@@ -110,7 +111,7 @@ public static partial class Net
     /// <summary>Public IP with no conditions (tests and diagnostics).</summary>
     public static async Task<string> AnyPublicIp()
     {
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 256 * 1024 };
         foreach (var url in HomeEndpoints)
         {
             try

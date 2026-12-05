@@ -29,6 +29,22 @@ public static class SafeFile
     }
 
     /// <summary>
+    /// An export to a folder you picked (Desktop, Documents, Pictures): as <see cref="Write(string, byte[])"/>, but the folder must really
+    /// be where its path says. A junction on the way (put there by a program without admin rights) would send the file, written as
+    /// admin, into a folder only admins can change; it is refused instead, and the caller says to pick another folder.
+    /// </summary>
+    public static void WriteExport(string path, byte[] data)
+    {
+        var dir = Path.GetDirectoryName(Path.GetFullPath(path))!;
+        using var hd = OpenDir(dir);
+        var real = FinalPath(hd) ?? throw new IOException("can't read the folder's real path");
+        if (!Same(real, dir)) throw new IOException(ExportLinked);
+        Write(real, Path.GetFileName(path), data);
+    }
+
+    public const string ExportLinked = "that folder goes through a link or junction; pick another folder";
+
+    /// <summary>
     /// Writes to <paramref name="rel"/> under <paramref name="realDir"/>, a folder's real path (from GetFinalPathNameByHandle, held
     /// open by the caller). Replaces a file that is there; never writes anywhere else.
     /// </summary>

@@ -62,9 +62,12 @@ public partial class MainWindow
         AutoBackupText.Text = AutoBackupLine(_s.AutoBackup, _s.LastAutoBackupAt, DateTime.Now);
     }
 
-    /// <summary>"Once a week, in SRT_Dados\backups. The last 5 are kept." and, once one was made, "Last backup: today 14:32".</summary>
+    /// <summary>
+    /// "Saves a backup every week. Keeps the latest 5 automatic backups." and, once one was made, "Last backup: today 14:32". The
+    /// folder (SRT_Dados\backups) is in the tip: its name means little to most people.
+    /// </summary>
     public static string AutoBackupLine(bool on, DateTime? last, DateTime now) =>
-        Loc.F("Once a week, in SRT_Dados\\{0}. The last {1} are kept.", SettingsBackup.AutoFolder, SettingsBackup.AutoKeep)
+        Loc.F("Saves a backup every week. Keeps the latest {0} automatic backups.", SettingsBackup.AutoKeep)
         + (on && last is DateTime l ? " " + LastBackupText(l, now) : "");
 
     DateTime? _autoBackupRetry;
