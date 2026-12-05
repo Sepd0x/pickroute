@@ -88,7 +88,7 @@ static class Auditoria26NovTests
             xaml.Contains("<Setter Property=\"ToolTip\" Value=\"{Binding SyncTip}\"/>") && Src("Views", "MainWindow.Configs.cs").Contains("public string SyncTip =>"), "");
 
         // As frases de segurança nomeiam os botões pelo texto que eles têm
-        foreach (var c in new[] { "pt-BR", "es", "ru" })
+        foreach (var c in LocTests.Translated.Where(c => c != "tr"))
         {
             var t = Loc.Load(c);
             var allow = t["Allow all"];

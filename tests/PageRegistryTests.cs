@@ -23,7 +23,7 @@ static class PageRegistryTests
             && PageRegistry.Find("Profiles").Module == "pickroute.profiles" && PageRegistry.Find("Log").Module == null && PageRegistry.Find("Settings").Module == null, "");
         check("Registo: os nomes que o teste real e a visita procuram ficam (NavNet...)",
             new[] { "NavNet", "NavServers", "NavRegions", "NavAccounts", "NavConfigs", "NavProfiles", "NavLog", "NavSettings" }.All(a => PageRegistry.All.Any(p => p.AutomationId == a)), "");
-        check("Registo: os nomes das páginas da app nas 4 línguas", new[] { "pt-BR", "es", "ru", "tr" }.All(c => Loc.Load(c) is var t
+        check("Registo: os nomes das páginas da app nas 4 línguas", LocTests.Translated.All(c => Loc.Load(c) is var t
             && PageRegistry.All.All(p => t.ContainsKey(p.Name)) && new[] { NavGroup.Network, NavGroup.Steam, NavGroup.CS2, NavGroup.Automation, NavGroup.Integrations }.All(g => t.ContainsKey(PageRegistry.GroupLook(g).Name))), "");
         check("Registo: por ordem de grupo, o pé no fim", PageRegistry.Shown(_ => true).Select(p => p.Id).SequenceEqual(new[] { "Connection", "Servers", "Regions", "NetworkTest", "Accounts", "Profiles", "Idle", "Achievements", "Cleanup", "Configs", "Crosshairs", "Discord", "Log", "Settings" }), "");
         check("Registo: fixadas de origem Connection, Regions e Accounts", PageRegistry.DefaultPinned.SequenceEqual(new[] { "Connection", "Regions", "Accounts" }), "");

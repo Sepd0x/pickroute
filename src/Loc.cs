@@ -10,7 +10,7 @@ using System.Windows.Documents;
 namespace SRT;
 
 /// <summary>
-/// The app's languages (beta.13): English (the source and the fallback), pt-BR, es (neutral, Latin America), ru and tr.
+/// The app's languages: English (the source and the fallback), pt-BR, es (neutral, Latin America), ru, tr, de and pl.
 /// One mechanism: the English text is the key. src/Lang/*.json map each English text to its translation, and a text with no
 /// entry shows in English. XAML needs no change: <see cref="Apply"/> swaps the text of a window's elements once, when the window
 /// opens (changing the language in Settings > General restarts the window). Texts the code makes go through <see cref="T"/> and
@@ -19,10 +19,10 @@ namespace SRT;
 /// </summary>
 public static class Loc
 {
-    public static readonly string[] Codes = { "en", "pt-BR", "es", "ru", "tr" };
+    public static readonly string[] Codes = { "en", "pt-BR", "es", "ru", "tr", "de", "pl" };
 
     /// <summary>The language names as each speaker writes them (the Settings > App box).</summary>
-    public static readonly string[] Names = { "English", "Português (Brasil)", "Español", "Русский", "Türkçe" };
+    public static readonly string[] Names = { "English", "Português (Brasil)", "Español", "Русский", "Türkçe", "Deutsch", "Polski" };
 
     public static string Lang { get; private set; } = "en";
 
@@ -30,13 +30,13 @@ public static class Loc
     static readonly ConditionalWeakTable<string, string> _english = new();
     static readonly bool Pseudo = Environment.GetEnvironmentVariable("SRT_PSEUDO") == "1";
 
-    /// <summary>The language for a saved choice: null or "auto" follows Windows (pt → pt-BR, es, ru, tr, anything else English).</summary>
+    /// <summary>The language for a saved choice: null or "auto" follows Windows (pt → pt-BR, es, ru, tr, de, pl, anything else English).</summary>
     public static string Resolve(string saved)
     {
         if (Environment.GetEnvironmentVariable("SRT_LANG") is { Length: > 0 } forced) saved = forced;   // captures and layout checks
         if (!string.IsNullOrEmpty(saved) && saved != "auto")
             foreach (var c in Codes) if (string.Equals(c, saved, StringComparison.OrdinalIgnoreCase)) return c;
-        return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLowerInvariant() switch { "pt" => "pt-BR", "es" => "es", "ru" => "ru", "tr" => "tr", _ => "en" };
+        return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLowerInvariant() switch { "pt" => "pt-BR", "es" => "es", "ru" => "ru", "tr" => "tr", "de" => "de", "pl" => "pl", _ => "en" };
     }
 
     /// <summary>The app language's culture for dates ("6 Nov", "6 нояб.", "6 Kas"); invariant in English or when Windows lacks it.</summary>
@@ -109,19 +109,23 @@ public static class Loc
     }
 
     /// <summary>"3 accounts" in the app's language. The key is the singular noun; its entry holds the forms joined by "|":
-    /// one|other (pt-BR, es; tr writes the same noun twice, Turkish keeps it singular after a number) or one|few|many (ru: 1, 2-4, 5+). Null when the language has no entry (English builds it).</summary>
+    /// one|other (pt-BR, es, de; tr writes the same noun twice, Turkish keeps it singular after a number) or one|few|many
+    /// (ru: 1, 21, 31... | 2-4, 22-24... | the rest; pl: only 1 | 2-4, 22-24... | the rest, 12-14 and 21 included). Null when the language has no entry (English builds it).</summary>
     public static string Plural(int n, string one)
     {
         if (!_t.TryGetValue(one, out var forms)) return null;
         var f = forms.Split('|');
-        int i;
-        if (Lang == "ru" && f.Length >= 3)
-        {
-            var m10 = n % 10; var m100 = n % 100;
-            i = m10 == 1 && m100 != 11 ? 0 : m10 is >= 2 and <= 4 && m100 is not (>= 12 and <= 14) ? 1 : 2;
-        }
-        else i = n == 1 ? 0 : Math.Min(1, f.Length - 1);
-        return n + " " + f[i];
+        return n + " " + f[PluralIndex(Lang, n, f.Length)];
+    }
+
+    /// <summary>Which of the "|" forms goes with <paramref name="n"/> in <paramref name="lang"/> (see <see cref="Plural"/>).</summary>
+    public static int PluralIndex(string lang, int n, int forms)
+    {
+        var m10 = n % 10; var m100 = n % 100;
+        var few = m10 is >= 2 and <= 4 && m100 is not (>= 12 and <= 14);
+        if (lang == "ru" && forms >= 3) return m10 == 1 && m100 != 11 ? 0 : few ? 1 : 2;
+        if (lang == "pl" && forms >= 3) return n == 1 ? 0 : few ? 1 : 2;
+        return n == 1 ? 0 : Math.Min(1, forms - 1);
     }
 
     /// <summary>The noun alone, in the singular ("game ban" -> "игровой бан"): its entry holds all the forms joined by "|", see <see cref="Plural"/>.</summary>

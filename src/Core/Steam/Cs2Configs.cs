@@ -58,6 +58,12 @@ public sealed class CfgJob
     public List<string> Categories { get; set; } = new();
     public string Reason { get; set; }
     public DateTime At { get; set; }
+    /// <summary>
+    /// When it went to the queue, the target had a config of its own (false: none yet, or only what the CS2 open then wrote for a
+    /// new account). Without one, what CS2 saves in game after that is its first-run config, not a choice to keep. Null: queued by an
+    /// older version (the old rule).
+    /// </summary>
+    public bool? TargetHadConfig { get; set; }
 }
 
 public sealed class CfgState
@@ -529,6 +535,8 @@ public sealed class Cs2ConfigStore
     public string UserData { get; }
     public string Root { get; }
     public Func<bool> Cs2Running { get; set; } = () => Steam.Cs2Running;
+    /// <summary>When the CS2 open now started (null: Windows won't say). A new account's file written since then is CS2's first-run config.</summary>
+    public Func<DateTime?> Cs2StartedAt { get; set; } = Cs2Launch.StartedAt;
     public int KeepBackups { get; set; } = 20;
     public CfgState State { get; }
 
@@ -864,6 +872,7 @@ public sealed class Cs2ConfigStore
         {
             State.Pending.RemoveAll(j => j.Target == job.Target);   // the newest copy for an account replaces the older one
             if (job.At == default) job.At = AppClock.Now;            // when it was decided: a change in game after that wins (FlushPending)
+            job.TargetHadConfig ??= HadOwnConfig(job);
             State.Pending.Add(job);
             SaveState();
             return new CfgResult(CfgOutcome.Queued, job.Target, cats, "CS2 is open");
@@ -949,6 +958,29 @@ public sealed class Cs2ConfigStore
         return new CfgResult(CfgOutcome.Copied, job.Target, Cs2Config.Categories.Where(done.Contains).ToList());
     }
 
+    /// <summary>
+    /// The target has a config of its own as the copy goes to the queue. A new account's files written since the CS2 open now started
+    /// are CS2's first-run config, not the player's (Steam Cloud brings an account's own files before CS2 starts). A config that
+    /// can't be read counts as one, so it is never overwritten by mistake.
+    /// </summary>
+    bool HadOwnConfig(CfgJob job)
+    {
+        if (Dir(job.Target) is not string d) return false;
+        var started = job.Reason == CfgTrigger.New ? Cs2StartedAt() : null;
+        foreach (var p in Enum.GetValues<CfgPart>())
+        {
+            var path = Path.Combine(d, Cs2Config.PathsOf(p).Local);
+            try
+            {
+                if (!File.Exists(path)) continue;
+                if (started is DateTime s && File.GetLastWriteTime(path) >= s) continue;
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
+        }
+        return false;
+    }
+
     /// <summary>The queue, once CS2 is closed. Returns what ran (empty while CS2 is still open).</summary>
     public List<CfgResult> FlushPending(string syncId, Func<CfgJob, string> label = null)
     {
@@ -962,8 +994,10 @@ public sealed class Cs2ConfigStore
             // An automatic copy decided before the account was played: what it saved in game since then wins.
             // A Copy or Sync now the player asked for in this run still goes in; one left from an earlier run is treated the same way
             // (the account may have been played since without the app).
+            // A target with no config of its own when queued (a new account) has no choice in game to keep: the first config CS2
+            // wrote for it doesn't stop the copy.
             var asked = CfgTrigger.Asked(j.Reason) && j.At >= _opened;
-            if (!asked && Changed(j.Target) is DateTime c && c > j.At)
+            if (!asked && j.TargetHadConfig != false && Changed(j.Target) is DateTime c && c > j.At)
             {
                 results.Add(new CfgResult(CfgOutcome.Skipped, j.Target, j.Categories, "it changed in game after the copy was queued"));
                 continue;

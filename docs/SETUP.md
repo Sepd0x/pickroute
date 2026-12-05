@@ -8,7 +8,7 @@ The [Quick start](../README.md#quick-start) has the two ways to use it, with the
 
 ## Where to put the exe
 
-It runs as admin, so it only starts from a folder that programs without admin rights can't change. A file put next to the exe in Downloads, on the Desktop or in a folder you made yourself would run with admin rights, so from there the app shows what to do and closes (`--restore` still works). Started from Downloads or the Desktop, it opens a window that offers to install it in `C:\Program Files\Pickroute` (Install copies the exe and your `SRT_Dados` and starts it from there; nothing is moved).
+It runs as admin, so it only starts from a folder that programs without admin rights can't change. A file put next to the exe in Downloads, on the Desktop or in a folder you made yourself would run with admin rights, so from there the app shows what to do and closes (`--restore` still works). Started from Downloads or the Desktop, it opens a window that installs it in `C:\Program Files\Pickroute`. A new install goes through four short steps: language, your features (Network essentials, CS2 player, Everything, or one by one), options (desktop shortcut, Start with Windows, usage stats) and where (another disk only through its own `Program Files` folder, and only when only admins can change it; never a folder you made yourself). Installing over a copy you have, or a copy with its own `SRT_Dados`, only asks to confirm: Install copies the exe and your `SRT_Dados` and starts it from there; nothing is moved.
 
 Already used it from another folder? Close it and copy the exe (`Pickroute.exe`) together with its `SRT_Dados` folder to the new one: copying, not moving, gives the folder the new place's permissions.
 

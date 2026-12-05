@@ -33,7 +33,7 @@ static class Textos15NovTests
         return JsonSerializer.Deserialize<string[]>(json).ToHashSet();
     }
 
-    static readonly string[] Codes = { "pt-BR", "es", "ru", "tr" };
+    static string[] Codes => LocTests.Translated;
 
     static void Todas(Action<string, bool, string> check, string name, params string[] texts)
     {

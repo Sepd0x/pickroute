@@ -22,10 +22,13 @@ public sealed partial class Settings
     public bool TourSeen { get; set; }
     /// <summary>The first start's "How Pickroute works" page was shown (once, before the doors; never to someone updating, see MainWindow.SafeDue).</summary>
     public bool SafeSeen { get; set; }
+    /// <summary>The version whose What's new was shown (or that was installed new, which has nothing to show). Null in a settings file
+    /// from before: that copy was updated, so What's new shows once (Core/WhatsNew.cs).</summary>
+    public string WhatsNewSeen { get; set; }
     /// <summary>The first start's door: "regions", "phone", or null (none picked). With no phone yet the app opens on
     /// Regions, unless "phone" was picked (MainWindow.StartOnRegions).</summary>
     public string StartDoor { get; set; }
-    /// <summary>App language: null or "auto" follows Windows, else en, pt-BR, es, ru or tr (Settings > General, Loc.cs).</summary>
+    /// <summary>App language: null or "auto" follows Windows, else en, pt-BR, es, ru, tr, de or pl (Settings > General, Loc.cs).</summary>
     public string Language { get; set; }
     /// <summary>The sidebar's Pinned pages by id, in order; null = PageRegistry.DefaultPinned. An id whose page is gone stays (it comes back pinned).</summary>
     public List<string> PinnedPages { get; set; }

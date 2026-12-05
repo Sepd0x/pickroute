@@ -1552,6 +1552,8 @@
                                                 <TextBlock x:Name="EgressDetail" Text="" Visibility="Collapsed" Foreground="{StaticResource Faint}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
                                                 <TextBlock x:Name="DataUsage" Text="" Visibility="Collapsed" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0" Background="Transparent"
                                                            ToolTip="Everything that went through the phone's adapter (CS2, Steam and, in Whole PC, the rest of the PC), counted by Windows. Your carrier's count can differ a little. Warning: Page settings > Mobile data."/>
+                                                <!-- Did it work with your phone? (MainWindow.PhoneAsk.cs), once the phone's connection is checked; only with the usage stats on -->
+                                                <ContentControl x:Name="NetAsk" Margin="0,12,0,0" Focusable="False" Visibility="Collapsed"/>
                                             </StackPanel>
                                         </HeaderedContentControl>
                                     </Border>
@@ -6932,6 +6934,13 @@
                                                 <TextBlock Text="Steam accounts in one click, with ban and cooldown marks." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
+                                        <!-- 1.2: a part of its own (it was in Accounts); a settings file from before follows Accounts (Models.Parts.cs) -->
+                                        <CheckBox x:Name="PartCleanupBox" Style="{StaticResource Switch}" Click="PartSwitch_Click" Tag="Cleanup">
+                                            <StackPanel>
+                                                <TextBlock Text="Steam cleanup"/>
+                                                <TextBlock Text="Free up space by moving Steam cache files to the Recycle Bin." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
                                         <CheckBox x:Name="PartConfigsBox" Style="{StaticResource Switch}" Click="PartSwitch_Click" Tag="Configs">
                                             <StackPanel>
                                                 <TextBlock Text="Configs"/>
@@ -6944,10 +6953,17 @@
                                                 <TextBlock Text="The same look on several Steam accounts." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
-                                        <CheckBox x:Name="PartSteamGamesBox" Style="{StaticResource Switch}" Click="PartSwitch_Click" Tag="SteamGames" AutomationProperties.Name="Show Idle and Achievements">
+                                        <CheckBox x:Name="PartSteamGamesBox" Style="{StaticResource Switch}" Click="PartSwitch_Click" Tag="SteamGames" AutomationProperties.Name="Show Idle">
                                             <StackPanel>
-                                                <TextBlock Text="Show Idle and Achievements"/>
-                                                <TextBlock Text="Steam games idling for hours, and achievements unlocked or locked. Off from the start." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="Show Idle"/>
+                                                <TextBlock Text="Steam games idling for hours. Off from the start." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <!-- 1.2: a part of its own (it was with Idle); a settings file from before follows Idle (Models.Parts.cs) -->
+                                        <CheckBox x:Name="PartAchievementsBox" Style="{StaticResource Switch}" Click="PartSwitch_Click" Tag="Achievements" AutomationProperties.Name="Show Achievements">
+                                            <StackPanel>
+                                                <TextBlock Text="Show Achievements"/>
+                                                <TextBlock Text="A game's achievements unlocked or locked. Off from the start." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <Border Style="{StaticResource SetRow}">
@@ -7214,6 +7230,22 @@
                                         <Border Style="{StaticResource SetRow}">
                                             <TextBlock Style="{StaticResource OptSub}" Margin="0" TextWrapping="Wrap"
                                                        Text="No Authenticode signature (a paid code-signing certificate), so Windows SmartScreen may warn on download. The hash, the signature and the attestation are how to check it yourself: Check your download, in the README on GitHub, with the project's public key."/>
+                                        </Border>
+                                    </StackPanel>
+                                </HeaderedContentControl>
+
+                                <!-- What's new, as it showed once after the update (MainWindow.WhatsNew.cs): in the About section, its own group,
+                                     so About keeps its 7 things -->
+                                <HeaderedContentControl x:Name="WhatsNewGroup" Style="{StaticResource Group}" Header="What's new">
+                                    <StackPanel>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button x:Name="AboutWhatsNewBtn" DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Click="AboutWhatsNew_Click" Content="What's new"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="New in this version"/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="The new things in short lines, each with a button to where it is. It shows once after each update, never with CS2 open."/>
+                                                </StackPanel>
+                                            </DockPanel>
                                         </Border>
                                     </StackPanel>
                                 </HeaderedContentControl>
@@ -7538,6 +7570,8 @@
                                 <Button x:Name="SetupTurnOnBtn" Style="{StaticResource Primary}" Content="Turn on protection" Click="SetupTurnOn_Click" Margin="6,0,0,0" Visibility="Collapsed"/>
                             </StackPanel>
                         </Grid>
+                        <!-- Did it work with your phone? (MainWindow.PhoneAsk.cs): ready, or a step red for a while; only with the usage stats on -->
+                        <ContentControl x:Name="SetupAsk" DockPanel.Dock="Bottom" Margin="0,12,0,0" Focusable="False" Visibility="Collapsed"/>
                         <ScrollViewer x:Name="SetupScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                         <StackPanel>
                         <ItemsControl x:Name="SetupSteps">

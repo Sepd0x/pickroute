@@ -767,6 +767,8 @@ Check("No Steam logon no chat não conta", !Cs2Console.IsNoSteamLogon("[ALL] Bob
 RegionTests.Run(Check, Env);
 // Configs do CS2 entre contas (pastas temporárias, nunca o Steam deste PC)
 ConfigTests.Run((n, ok, d) => Check(n, ok, d), (n, ok, d) => Env(n, ok, d));
+// Saídas do CS2: 0x103 (ainda a correr) não é saída, uma linha por saída (SaidasCs2Tests.cs)
+SaidasCs2Tests.Run(Check);
 // Página Profiles (ProfileTests.cs): sem rede, Steam falso
 await ProfileTests.Run(Check, Env);
 // O núcleo (CoreTests.cs)
@@ -894,6 +896,8 @@ await SoOQueUsasTests.Run(Check);
 EstatisticasGTests.Run(Check);
 // Os primeiros passos contados uma vez por instalação e o pedido de estrela no centro de avisos (FunilEstrelaTests.cs)
 FunilEstrelaTests.Run(Check);
+// Did it work with your phone? e a ajuda do Phone setup onde mais falha (TelemoveisTests.cs)
+TelemoveisTests.Run(Check);
 // A procura de atualizações pelo Worker, contada por dia e canal, sem ID nem IP (ContagemUTests.cs)
 ContagemUTests.Run(Check);
 // Quantas apps estão abertas: um sinal a cada 30 minutos, sem ID nem IP, com a procura e a contagem ligadas (AbertasTests.cs)
@@ -968,6 +972,8 @@ await ConfigRemotaTests.Run(Check);
 await GameStateTests.Run(Check);
 // Is Pickroute safe? no primeiro arranque, uma vez e só em instalações novas; a frase da faixa manda para o Change IP (PrimeiroArranqueTests.cs)
 PrimeiroArranqueTests.Run(Check);
+// A instalação em passos (língua, o que entra, opções, onde), as portas sem repetir a escolha e o What's new (InstaladorTests.cs)
+InstaladorTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

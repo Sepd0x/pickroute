@@ -187,7 +187,7 @@ static class Correcoes27NoiteTests
             {
                 Loc.Init("en"); var en = (MainWindow.MaxTip(false), MainWindow.MaxTip(true));
                 Loc.Init("es"); var es = MainWindow.MaxTip(true);
-                var all = new[] { "pt-BR", "es", "ru", "tr" }.All(l => Loc.Load(l).ContainsKey("Restore down"));
+                var all = LocTests.Translated.All(l => Loc.Load(l).ContainsKey("Restore down"));
                 return en == ("Maximize", "Restore down") && es == "Restaurar tamaño" && all && Src("MainWindow.xaml.cs").Contains("MaxBtn.ToolTip = MaxTip(");
             }
             finally { Loc.Init(before); }
@@ -225,7 +225,7 @@ static class Correcoes27NoiteTests
 
         Case("Sem contas, as launch options dizem que não há contas (diziam que todas já as tinham)", () =>
             MainWindow.LaunchOptsToast(0, 0, 0).StartsWith("No Steam account") && MainWindow.LaunchOptsToast(3, 0, 0) == "Every account already has them."
-            && MainWindow.LaunchOptsToast(3, 2, 0).StartsWith("Added on 2 accounts") && new[] { "pt-BR", "es", "ru", "tr" }.All(l => Loc.Load(l).ContainsKey("No Steam account on this PC yet. Log in to Steam once, then try again.")));
+            && MainWindow.LaunchOptsToast(3, 2, 0).StartsWith("Added on 2 accounts") && LocTests.Translated.All(l => Loc.Load(l).ContainsKey("No Steam account on this PC yet. Log in to Steam once, then try again.")));
         Case("Com a única conta escondida e Show hidden, o aviso de lista vazia sai", () =>
             !MainWindow.AccEmptyShows(0, true, 1) && MainWindow.AccEmptyShows(0, false, 1) && MainWindow.AccEmptyShows(0, true, 0) && !MainWindow.AccEmptyShows(2, false, 0));
 
@@ -245,12 +245,12 @@ static class Correcoes27NoiteTests
         Case("A volta de Whole PC while CS2 is open não diz que o PC inteiro já está no telemóvel", () =>
             MainWindow.WholePcBackText("all") == "Mobile connection is fine again: Whole PC is back on."
             && MainWindow.WholePcBackText("game").Contains("Whole PC while CS2 is open") && MainWindow.WholePcBackText("game").Contains("when CS2 opens")
-            && new[] { "pt-BR", "es", "ru", "tr" }.All(l => Loc.Load(l).ContainsKey("Mobile connection is fine again: Whole PC while CS2 is open is back on. The whole PC uses the phone when CS2 opens.")
+            && LocTests.Translated.All(l => Loc.Load(l).ContainsKey("Mobile connection is fine again: Whole PC while CS2 is open is back on. The whole PC uses the phone when CS2 opens.")
                 && Loc.Load(l).ContainsKey("Couldn't read that file. Choose it again with Import.")));
 
         Case("A dica da caixa de Servers começa pelo atalho e cabe a 1080p a 200 % (o fim é o exemplo)", () =>
             xaml.Contains("Tag=\"Ctrl+Enter adds · e.g. 1.2.3.4:27015\"")
-            && Loc.Codes.Where(l => l != "en").All(l => Loc.Load(l).TryGetValue("Ctrl+Enter adds · e.g. 1.2.3.4:27015", out var v) && v.StartsWith("Ctrl+Enter") && v.Length <= 42));
+            && LocTests.Translated.All(l => Loc.Load(l).TryGetValue("Ctrl+Enter adds · e.g. 1.2.3.4:27015", out var v) && v.StartsWith("Ctrl+Enter") && v.Length <= 42));
         Case("A explicação das cópias de Configs quebra a linha em vez de esconder o Original", () =>
             Regex.IsMatch(xaml, "x:Name=\"CfgBackupsNote\"[^>]*TextWrapping=\"Wrap\"") && !Regex.IsMatch(xaml, "x:Name=\"CfgBackupsNote\"[^>]*TextTrimming"));
         Case("A pesquisa das Settings em pt-BR cabe na caixa", () => Loc.Load("pt-BR")["Find a setting"].Length <= 20);

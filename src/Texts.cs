@@ -2,7 +2,7 @@ namespace SRT;
 
 /// <summary>
 /// Every visible text added with the onboarding (first-run tour, Phone setup's ADB download, cable and USB
-/// debugging guides, the Regions note), in one place, so the app can be translated (pt-BR, es, ru, tr) without hunting through the XAML.
+/// debugging guides, the Regions note), in one place, so the app can be translated (pt-BR, es, ru, tr, de, pl) without hunting through the XAML.
 /// XAML reads these with {x:Static local:Texts.Name}. Older texts still live where they are used; move them here as they are touched.
 /// Menu names on the phone ("About phone", "Developer options"...) are the ones the phone shows in English: a translation uses the
 /// names the phone shows in that language.
@@ -137,6 +137,24 @@ public static class Texts
     public const int AllowHelpAfterSeconds = 15;
     public const string AllowNoQuestion =
         "No question on the phone? Unlock it and look in the notifications. Still nothing: unplug the cable and plug it back in, or in Developer options tap \"Revoke USB debugging authorizations\" and plug in again.";
+
+    // ------------------------------------------------------------ Phone setup: help where phones fail most (1.2.0)
+
+    /// <summary>After this long on USB tethering, the row adds what stops it most: a greyed out switch, then a missing driver.</summary>
+    public const int TetherHelpAfterSeconds = 30;
+    // Each starts with the question it answers, so the step's own line stays the first thing to read
+    public const string TetherGreyedOut = "USB tethering greyed out? Use a data cable, not a charge-only one, and turn on mobile data. Some plans block it: use the hotspot.";
+    public const string TetherNoDriver = "On in the phone, but Windows doesn't see it? Device Manager > the \"RNDIS\" line with a yellow mark > Update driver > Browse my computer > Let me pick > Network adapters > Microsoft > Remote NDIS Compatible Device.";
+    /// <summary>Code 28 (no driver) on an Android: often the tethering's own driver (RNDIS), which Windows has but doesn't pick.</summary>
+    public const string RndisFix = "If the line is \"RNDIS\" or \"Remote NDIS\": Update driver > Browse my computer > Let me pick > Network adapters > Microsoft > \"Remote NDIS Compatible Device\".";
+    public const string IphoneTrustReset = "Tapped Don't Trust, or no question? On the iPhone, open Settings, then General > Transfer or Reset iPhone > Reset > Reset Location & Privacy, then plug it in again. This also resets location and privacy permissions for other apps.";
+
+    // ------------------------------------------------------------ Did Pickroute work on this phone? (1.2.0)
+
+    public const string AskQuestion = "Did Pickroute work on this phone?";
+    public const string AskWhy = "Help us improve phone compatibility.";
+    public const string AskThanks = "Thanks, sent.";
+    public const string AskNotSent = "Couldn't send it now. It asks again later.";
 
     // ------------------------------------------------------------ Regions: what the phone adds (shown once)
 

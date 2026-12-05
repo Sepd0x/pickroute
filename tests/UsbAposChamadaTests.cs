@@ -135,7 +135,7 @@ static class UsbAposChamadaTests
         var phone = Src("Views/MainWindow.Phone.cs");
         check("Phone setup: o guia de ativar a depuração USB não aparece para quem já a tinha", phone.Contains("_setupBusy == null && !st.SeenBefore ? st : null") && phone.Contains("SeenBefore = _phoneSeenReady,"));
 
-        foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var lang in LocTests.Translated)
         {
             var json = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Lang", lang + ".json"));
             var map = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(json.TrimStart((char)0xFEFF))!;

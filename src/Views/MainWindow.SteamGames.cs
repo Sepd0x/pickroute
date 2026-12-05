@@ -15,7 +15,7 @@ public partial class MainWindow
     {
         get
         {
-            if (_games != null || _s?.PartSteamGames != true || _demo || Environment.ProcessPath is not string exe) return _games;
+            if (_games != null || _s?.Parts.GamesEngine != true || _demo || Environment.ProcessPath is not string exe) return _games;
             _gamesLauncher = new HelperLauncher(exe);
             _games = new SteamGames(_gamesLauncher);
             _games.Changed += g =>
@@ -33,7 +33,7 @@ public partial class MainWindow
     AchievementHistory AchievementHistoryFile => _achievementHistory ??= AchievementHistory.Load(Paths.File(AchievementHistory.FileName));
 
     /// <summary>Idle and Achievements were turned off: the games the engine runs stop now (the helpers too).</summary>
-    void SteamGamesOff() => _ = _games?.StopAll("Idle and Achievements were turned off.");
+    void SteamGamesOff() => _ = _games?.StopAll("Idle was turned off.");
 
     /// <summary>Every tick: CS2 opening stops CS2's idle, another account or Steam closed stops them all. Nothing when nothing runs.</summary>
     void WatchSteamGames()

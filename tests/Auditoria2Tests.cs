@@ -123,7 +123,7 @@ static class Auditoria2Tests
             && Src("Views", "MainWindow.Players.cs").Contains("ShowContacts();   // D15"), "");
         check("O seguimento só corre depois da porta da Servers", Body(Src("Views", "MainWindow.Servers.cs"), "async Task QueryServers(").Contains("await CheckFollowed();")
             && Body(Src("Views", "MainWindow.Servers.cs"), "async Task QueryServers(").Contains("if (_demo || !ServersAsked(_s.Parts)) return;"), "");
-        foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var lang in LocTests.Translated)
         {
             var tr = Loc.Load(lang);
             var what = Contacts.All.Single(c => c.Hosts.Contains("steamcommunity.com")).What;

@@ -211,6 +211,7 @@ static class EstatisticasGTests
             ("The 5-minute signal", Fields(Telemetry.LiveBody(new string('a', 32), "game", "usb", "regions", true, true, false, false))),
             ("The setup report", Fields(Telemetry.EnvBody("pt", 1240, 1.25, 26100, null, false))),
             ("Delete my stats", Fields(Telemetry.ForgetBody(new string('a', 32)))),
+            ("Did Pickroute work on this phone?", Fields(PhoneAsk.Body(new PhoneFacts("samsung", "SM-S918B", "android", "14", "usb"), false, "tetheroff", false))),
         };
         foreach (var (section, sent) in bodies)
         {
@@ -273,7 +274,7 @@ static class EstatisticasGTests
                     }
                 if (tele && (line.Contains("list.Add(") || line.Contains("new List<string> {") || line.Contains("Counts[\"") || line.Contains("\"chk_\""))) Take(line);
             }
-            foreach (var fn in new[] { "public static List<string> IphoneChangeCounts(", "public static string[] ClosedCounts(", "public static string[] TourCounts(", "public static string DoorCount(", "public const string SetUpPhoneCount" })
+            foreach (var fn in new[] { "public static List<string> IphoneChangeCounts(", "public static string[] ClosedCounts(", "public static string[] TourCounts(", "public static string DoorCount(", "public const string SetUpPhoneCount", "public static string SetupCount(" })
                 Take(string.Join("\n", Body(src, fn).Split('\n').Select(Code)));
             var now = Body(src, "(string, string, Dictionary<string, int>) TelemetryNow()");
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(now, "\\[\"([a-z_]+)\"\\]")) set.Add(m.Groups[1].Value);
@@ -320,7 +321,7 @@ static class EstatisticasGTests
             && !Telemetry.NoticeShort.Contains("Turn off") && !Telemetry.NoticeChangedFor(1).Contains("Turn off"), "");
 
         // as 4 línguas têm os dois botões, e o "Don't send" não é a palavra do "Turn off" (em turco "Kapat" é também "Close")
-        foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var lang in LocTests.Translated)
         {
             var t = JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", lang + ".json"))!;
             check($"Aviso das estatísticas: {lang} tem Send stats e Don't send, diferentes do Turn off e um do outro",

@@ -106,7 +106,7 @@ static class QaManualTests
         check("Textos: a dica de Start with Windows sem o nome antigo, sem a pasta partida e sem --restore",
             box.Contains("ToolTip=\"A scheduled task opens the app") && !box.Contains("CS2 IP Changer") && !box.Contains("--restore") && !box.Contains("C:\\"), box.Length.ToString());
         var tip = Regex.Match(box, "ToolTip=\"([^\"]*)\"").Groups[1].Value.Replace("&gt;", ">");
-        foreach (var code in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var code in LocTests.Translated)
         {
             var t = Loc.Load(code);
             check($"Textos: {code} tem a dica nova, sem CS2 IP Changer", t.TryGetValue(tip, out var v) && !v.Contains("CS2 IP Changer") && !v.Contains("--restore"), "");
