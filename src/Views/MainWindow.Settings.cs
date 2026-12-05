@@ -63,6 +63,7 @@ public partial class MainWindow
             LanguageBox.SelectedIndex = _s.Language is null or "auto" ? 0 : Math.Max(0, Array.FindIndex(Loc.Codes, c => string.Equals(c, _s.Language, StringComparison.OrdinalIgnoreCase)) + 1);
             SideModeBox.SelectedIndex = (int)_s.SideMode;
             LaunchOptsBox.IsChecked = _s.Cs2LaunchOptions;
+            GameStateBox.IsChecked = _s.GameStateOn;
             (_s.DataWarnGb, DataWarnBox.Text) = DataWarnOnOpen(_s.DataWarnGb);
             ApiKeyBox.Text = _s.SteamApiKey ?? "";
             ApiKeyPwd.Password = _s.SteamApiKey ?? "";

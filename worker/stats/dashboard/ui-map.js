@@ -97,6 +97,7 @@ const UI = {
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [269,61,104,24] },
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'NtShare', label: 'Share result', r: [964,59,78,28], note: 'o cartão para partilhar (PNG sem IPs nem nomes)' },
         { id: 'NtCopy', label: 'Copy result', r: [1050,59,76,28] },
         { id: 'NtRun', label: 'Run again / Run diagnosis', r: [1134,59,81,28], note: 'antes da 1.ª corrida é o Run diagnosis do meio da página (a captura já correu)' },
         { id: 'NtLoad', label: 'Test under load', r: [1104,202,111,28] },
@@ -179,10 +180,10 @@ const UI = {
       buttons: [
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
         { id: 'DcOn', label: 'Show CS2 on Discord', r: [1037,63,178,19] },
-        { id: 'DcMarker', label: 'Marcador ({game})', r: [129,313,55,24], more: [[190,313,56,24],[252,313,49,24],[307,313,77,24],[390,313,49,24],[445,313,57,24]], note: '{game} {mode} {time} {protected} {map} {server}' },
-        { id: 'DcPick', label: 'Show time played', r: [129,410,682,57], more: [[129,515,682,56],[129,571,682,74]], note: 'depois Share the map e Share the server\'s name' },
-        { id: 'DcAdvanced', label: 'Show / Hide (Advanced)', r: [766,935,45,28] },
-        { id: 'DcReset', label: 'Reset to default', r: [697,981,114,28] },
+        { id: 'DcMarker', label: 'Marcador ({game})', r: [129,313,55,24], more: [[190,313,56,24],[252,313,49,24],[307,313,77,24],[390,313,49,24],[445,313,57,24],[508,313,53,24]], note: '{game} {mode} {time} {protected} {map} {server} {score}' },
+        { id: 'DcPick', label: 'Show time played', r: [129,410,682,57], more: [[129,515,682,56],[129,571,682,74],[129,645,682,74]], note: 'depois Share the map, Share the score e Share the server\'s name' },
+        { id: 'DcAdvanced', label: 'Show / Hide (Advanced)', r: [766,1009,45,28] },
+        { id: 'DcReset', label: 'Reset to default', r: [697,1055,114,28] },
         { id: 'DcPortal', label: 'Open the Developer Portal', note: 'em Advanced aberto (a captura tem-no fechado)' },
       ] },
     { id: 'profiles', name: 'Profiles', img: 'ui/profiles.png', icon: 'person',

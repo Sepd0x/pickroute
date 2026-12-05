@@ -79,8 +79,8 @@ static class ConnectionModoTests
             && page.IndexOf("x:Name=\"BlockedStrip\"") < page.IndexOf("x:Name=\"NetLeft\""), "");
         var kick = Src("Views", "MainWindow.Kick.cs");
         var blocked = Src("Views", "MainWindow.Blocked.cs");
-        check("Bloqueado: vem da linha de ligação do console.log e, bloqueado, não diz 'You joined'",
-            kick.Contains("if (!NoteBlocked(_consoleServer)) OfferAddJoined(_consoleServer);"), "");
+        check("Bloqueado: vem da linha de ligação do console.log e, bloqueado, não diz 'You joined' nem oferece partilhar",
+            Regex.IsMatch(kick, @"if \(!NoteBlocked\(_consoleServer\)\)\s*\{\s*OfferAddJoined\(_consoleServer\);\s*OfferShareAfterJoin\(_consoleServer\);\s*\}"), "");
         // Regions: "no answer" was cut in the ping's 56 px (and is longer in pt-BR, es, ru); it takes the bar's room too
         check("Regions: 'no answer' ocupa também o sítio da barra, a barra e a palavra do teste saem, e por baixo do rato dá lugar ao Only this region",
             new RegionItem { PingMs = -1 }.NoPing && !new RegionItem { PingMs = 24 }.NoPing && !new RegionItem { PingMs = -2 }.NoPing

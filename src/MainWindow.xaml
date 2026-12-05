@@ -4118,6 +4118,7 @@
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{protected}" Tag="{}{protected}" Click="DcMarker_Click" ToolTip="Protected, and nothing when you aren't: no one learns when your home IP shows"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{map}" Tag="{}{map}" Click="DcMarker_Click" ToolTip="The map. Empty unless Share the map is on"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{server}" Tag="{}{server}" Click="DcMarker_Click" ToolTip="The server's name. Empty unless Share the server's name is on"/>
+                                                    <Button Style="{StaticResource DcMarker}" Content="{}{score}" Tag="{}{score}" Click="DcMarker_Click" ToolTip="The score: CT 8 : 5 T. Empty unless Share the score is on"/>
                                                 </WrapPanel>
                                             </StackPanel>
                                         </Border>
@@ -4150,6 +4151,13 @@
                                             <StackPanel>
                                                 <TextBlock Text="Share the map"/>
                                                 <TextBlock Text="{}{map} shows the map of a server in your Servers list. Everyone who sees your profile sees it." Style="{StaticResource DcSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="DcScoreBox" Style="{StaticResource DcSwitch}" Click="DcPick_Click">
+                                            <StackPanel>
+                                                <TextBlock Text="Share the score"/>
+                                                <TextBlock Text="{}{score} shows your match's score as CS2 says it: CT 8 : 5 T. Everyone who sees your profile sees it. Empty while Hide usernames is on."
+                                                           Style="{StaticResource DcSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <CheckBox x:Name="DcServerBox" Style="{StaticResource DcSwitch}" Click="DcPick_Click">
@@ -5687,6 +5695,8 @@
                                                 ToolTip="The Steam Web API key (for CS2 matchmaking) and mobile data"/>
                                     </StackPanel>
                                     <StackPanel x:Name="NtHeadRight" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                                        <Button x:Name="NtShareBtn" Style="{StaticResource LinkBtn}" Content="Share result" Foreground="{StaticResource Text}" Margin="0,0,8,0" Click="NtShare_Click"
+                                                ToolTip="A picture of phone and home side by side, to paste in Discord or Reddit. No IPs or names on it."/>
                                         <Button x:Name="NtCopyBtn" Style="{StaticResource LinkBtn}" Content="Copy result" Foreground="{StaticResource Text}" Margin="0,0,8,0" Click="NtCopy_Click"
                                                 ToolTip="The answer and every line, to paste in a bug report. No IPs in it."/>
                                         <Button x:Name="NtRunBtn" Style="{StaticResource PrimaryFill}" Content="Run again" Margin="0" Click="NtRun_Click"
@@ -6696,6 +6706,14 @@
                                                     ToolTip="Closes Steam if it is open (it asks first), adds the two options to every account, and opens Steam again."/>
                                             <TextBlock x:Name="LaunchOptsText" FontSize="12" Foreground="{StaticResource Muted}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                         </StackPanel>
+                                        <!-- CS2's Game State Integration (MainWindow.GameState.cs): on from the start, off takes its cfg out at once -->
+                                        <CheckBox x:Name="GameStateBox" Style="{StaticResource Switch}" Click="GameStateBox_Click"
+                                                  ToolTip="Puts gamestate_integration_pickroute.cfg in CS2's cfg folder. CS2 then sends the match to the app on 127.0.0.1 with the app's own token. For Discord's {map} and {score}, and to stop Idle when a match starts.">
+                                            <StackPanel>
+                                                <TextBlock Text="Read the match from CS2"/>
+                                                <TextBlock Text="CS2 sends the map, mode, round and score to the app on this PC only (Game State Integration). Off takes its file out of CS2's cfg folder." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
                                     </StackPanel>
                                 </HeaderedContentControl>
 
@@ -7447,13 +7465,17 @@
             </Grid>
             <!-- Below the top bar: its Cancel stops the command that asked, so the question never hides the way out -->
             <Grid x:Name="Dialog" Grid.Row="1" Margin="0,40,0,0" Background="#B0000000" Visibility="Collapsed" local:Look.Round="True" MouseLeftButtonDown="DialogBackdrop_MouseDown">
-                <Grid Width="480" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <!-- 480 wide; 640 with a picture (the share card's preview, MainWindow.Share.cs) -->
+                <Grid x:Name="DialogBox" Width="480" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <HeaderedContentControl Style="{StaticResource DialogGroup}" Padding="18,12,18,16">
                     <HeaderedContentControl.Header>
                         <TextBlock x:Name="DialogTitle" Style="{StaticResource DialogTitle}" TextWrapping="Wrap"/>
                     </HeaderedContentControl.Header>
                     <StackPanel>
                         <TextBlock x:Name="DialogText" Style="{StaticResource Sub}" LineHeight="19"/>
+                        <Border x:Name="DialogImageBox" Margin="0,14,0,0" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" Visibility="Collapsed">
+                            <Image x:Name="DialogImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Share card preview"/>
+                        </Border>
                         <StackPanel x:Name="DialogChoices" Margin="0,14,0,0" Visibility="Collapsed"/>
                         <TextBlock x:Name="DialogLabel1" Style="{StaticResource Key}" Margin="0,14,0,4" Visibility="Collapsed"/>
                         <TextBox x:Name="DialogInput" Margin="0,4,0,0" Visibility="Collapsed"/>

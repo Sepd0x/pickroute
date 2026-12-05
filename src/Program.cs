@@ -39,6 +39,15 @@ public static class Program
             MessageBoxW(IntPtr.Zero, dllWhy, "Pickroute", 0x10);
             return 1;
         }
+        // "--cmd ...": only passes the command to the copy that is open (Core/Commands.cs) and ends. No window, nothing written, no
+        // folder or network touched here; the open copy runs it as its button would. Said in a box only when it didn't go through.
+        if (Commands.IsCommand(args))
+        {
+            Loc.Init(Store.Peek<Settings>(Paths.File(AppIds.Files.Settings))?.Language);
+            var (code, text) = CommandClient.FromCommandLine(args);
+            if (text != null) MessageBoxW(IntPtr.Zero, text, "Pickroute", 0x30 | 0x10000 | 0x40000);   // warning, to the front, on top
+            return code;
+        }
         // As admin from a folder any program can change (Downloads, Desktop): a DLL put next to the exe would run as admin on the next
         // start, before any check here. So the app doesn't run there, and writes nothing next to it (not even the log). It offers to
         // install itself in Program Files instead: this process only copies itself to an admin-only folder and starts that copy, which
@@ -567,6 +576,7 @@ public static class Program
     // Every MessageBoxW here stays Windows' own box on purpose. Each runs where the app's window must not load:
     // DLL search not locked, a folder others can change (Downloads), files not unpacked to the admin-only folder, or runtime variables
     // that load code into .NET. WPF loads dozens of DLLs; user32 is already in. The app's own window starts at RunFolderProblem/RunInstall.
+    // The --cmd start's box too: it only passes a command on and ends, so it never loads the window.
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     static extern int MessageBoxW(IntPtr hWnd, string text, string caption, uint type);
 

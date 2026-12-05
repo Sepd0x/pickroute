@@ -20,6 +20,36 @@ static class PrimeiroArranqueTests
         Pagina(check);
         Textos(check);
         RangeNote(check);
+        CaixaGsi(check);
+    }
+
+    // Settings > Steam and CS2 > Read the match from CS2: a caixa do GameStateOn, aplicada logo, nas 4 línguas
+    static void CaixaGsi(Action<string, bool, string> check)
+    {
+        var xaml = Src("MainWindow.xaml");
+        var steam = xaml[xaml.IndexOf("Header=\"Steam\">", StringComparison.Ordinal)..];
+        steam = steam[..steam.IndexOf("</HeaderedContentControl>", StringComparison.Ordinal)];
+        check("GSI caixa: no grupo Steam da secção Steam and CS2, um Switch com o texto combinado",
+            steam.Contains("<CheckBox x:Name=\"GameStateBox\" Style=\"{StaticResource Switch}\" Click=\"GameStateBox_Click\"")
+            && steam.Contains("<TextBlock Text=\"Read the match from CS2\"/>")
+            && steam.Contains("Text=\"CS2 sends the map, mode, round and score to the app on this PC only (Game State Integration). Off takes its file out of CS2's cfg folder.\""), "");
+        check("GSI caixa: a secção continua a ter só Steam e Open with CS2 (nada novo no SettingsSections)",
+            Src("Views", "MainWindow.Settings.cs").Contains("(\"Steam and CS2\", [\"Steam\", \"Open with CS2\"]),"), "");
+        check("GSI caixa: mostra o que está guardado", Src("Views", "MainWindow.Settings.cs").Contains("GameStateBox.IsChecked = _s.GameStateOn;"), "");
+        var gs = Src("Views", "MainWindow.GameState.cs");
+        var click = gs[gs.IndexOf("void GameStateBox_Click", StringComparison.Ordinal)..];
+        check("GSI caixa: o clique guarda, diz no Log e aplica logo (desligar fecha a porta e tira o cfg sem esperar pelo tick)",
+            click.Contains("_s.GameStateOn = GameStateBox.IsChecked == true;") && click.Contains("SaveSettings();") && click.Contains("Log.Info(")
+            && click.Contains("WatchGameState();"), "");
+        check("GSI caixa: ligada pela pessoa mas desligada pelo projeto, diz porquê (e guarda a escolha)",
+            click.Contains("if (_s.GameStateOn && ProjectSays(ProjectSwitch.GameState)) return;"), "");
+        var keys = new[] { "Read the match from CS2", "CS2 sends the map, mode, round and score to the app on this PC only (Game State Integration). Off takes its file out of CS2's cfg folder.",
+            "Puts gamestate_integration_pickroute.cfg in CS2's cfg folder. CS2 then sends the match to the app on 127.0.0.1 with the app's own token. For Discord's {map} and {score}, and to stop Idle when a match starts." };
+        check("GSI caixa: os textos nas 4 línguas, com os marcadores {map} e {score} intactos",
+            Langs.All(l => Loc.Load(l) is var t && keys.All(t.ContainsKey) && t[keys[2]].Contains("{map}") && t[keys[2]].Contains("{score}")), "");
+        check("GSI caixa: a PRIVACY e o CHANGELOG dizem onde desligar, não só no settings.json",
+            File.ReadAllText(Path.Combine(Repo, "docs", "PRIVACY-AND-SECURITY.md")).Contains("Settings > Steam and CS2 > Read the match from CS2")
+            && File.ReadAllText(Path.Combine(Repo, "CHANGELOG.md")).Contains("untick Settings > Steam and CS2 > Read the match from CS2"), "");
     }
 
     // Quando abre: uma vez, numa instalação nova, antes das portas; nunca a quem atualiza
