@@ -215,8 +215,9 @@ there.
   (always the tiles). When the tiles still scroll at their shortest (1080p at 200 % with Integrations: its tile was cut
   under Log), Log and Settings share one row, side by side, 52 px each, their icons only, the name in the tooltip and kept
   for a screen reader, the `NavMark` only on Log's (on the sidebar's edge); measured from the scroll after the rows are set,
-  not counted, and back one under the other as soon as Log's row fits (`NavFootSide`). Never in the list. If the pages
-  still don't fit, they scroll; Log and Settings stay at the foot.
+  not counted, and back one under the other once Log's row fits with 16 px to spare (`NavFootSide`, `FootSlack`), so
+  dragging the edge near the limit doesn't make them flip. Never in the list. If the pages still don't fit, they scroll,
+  the page on screen's tile scrolled into view; Log and Settings stay at the foot.
 - The keyboard focus ring (`FocusRing`, 1 px `Accent`, 2 px out) shows only after Tab or an arrow key, and goes at the next
   click or when the window is activated again (otherwise a blue rectangle stayed on the sidebar after Alt+Tab; WPF
   draws it whenever the last input was a key, Alt included). `FocusRingShown` in `Theme.xaml` holds it for every ring.

@@ -90,12 +90,18 @@ static class BarraLateralTests
         // A 200 % (1080p, 960x508) a ficha nova ficava cortada debaixo do Log: Log e Settings lado a lado só quando as páginas fazem scroll
         check("Barra: Log e Settings lado a lado quando as fichas fazem scroll", MainWindow.NavFootSide(false, 420, 398, false, 44), "");
         check("Barra: um em cima do outro quando cabem (hoje a 200 %)", !MainWindow.NavFootSide(false, 398, 398, false, 44) && !MainWindow.NavFootSide(false, 380, 398, false, 44), "");
-        check("Barra: lado a lado só voltam quando a fila do Log cabe", MainWindow.NavFootSide(false, 380, 398, true, 44) && !MainWindow.NavFootSide(false, 350, 398, true, 44), "");
+        check("Barra: lado a lado só voltam quando a fila do Log cabe com 16 px de folga (não saltam ao arrastar a borda)",
+            MainWindow.FootSlack == 16 && MainWindow.NavFootSide(false, 380, 398, true, 44) && MainWindow.NavFootSide(false, 350, 398, true, 44)
+            && !MainWindow.NavFootSide(false, 338, 398, true, 44), "");
         check("Barra: nunca na lista", !MainWindow.NavFootSide(true, 900, 300, false, 30) && !MainWindow.NavFootSide(true, 900, 300, true, 30), "");
         var window = Src("Views", "MainWindow.Window.cs");
         check("Barra: lado a lado, 52 px cada, o nome no tooltip e para o leitor de ecrã, a marca só na da esquerda",
             window.Contains("b.Width = on ? 52 : double.NaN;") && window.Contains("AutomationProperties.SetName(b, name);") && window.Contains("b.ToolTip = name;")
             && window.Contains("if (b != foot[0] && b.Template?.FindName(\"bar\", b) is FrameworkElement bar)"), "");
         check("Barra: medido depois de pôr as filas, não contado", window.Contains("var want = NavFootSide(_listNow, SideNavScroll.ExtentHeight, SideNavScroll.ViewportHeight, side, row);"), "");
+        check("Barra: com as fichas em scroll, a página aberta fica à vista (ao mudar de página e ao mudar a altura)",
+            window.Contains("tile.BringIntoView();")
+            && System.Text.RegularExpressions.Regex.IsMatch(window, @"_footSide = want;\s+PageIntoView\(\);")
+            && System.Text.RegularExpressions.Regex.IsMatch(Src("Views", "MainWindow.Nav.cs"), @"LightGroupTile\(head, lit\);\s+\}\s+PageIntoView\(\);"), "");
     }
 }

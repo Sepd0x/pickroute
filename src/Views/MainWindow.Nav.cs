@@ -342,6 +342,7 @@ public partial class MainWindow
             // Steam closed no tile was lit, only the 3 px mark showed where you are
             LightGroupTile(head, lit);
         }
+        PageIntoView();
     }
 
     /// <summary>A closed group's tile lit like the page picked (the Nav tile's IsChecked look), or back to its own look.</summary>
