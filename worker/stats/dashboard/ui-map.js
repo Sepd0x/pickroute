@@ -276,9 +276,9 @@ const UI = {
       ] },
     { id: 'cleanup', name: 'Steam cleanup', img: 'ui/cleanup.png', icon: 'books',
       buttons: [
-        { id: 'PageSettingsLink', label: 'Page settings', r: [256,58,104,24] },
+        { id: 'PageSettingsLink', label: 'Page settings', r: [285,61,104,24] },
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
-        { id: 'NoticeBell', label: 'Notifications (bell)', r: [553,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
+        { id: 'NoticeBell', label: 'Notifications (bell)', r: [572,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
         { id: 'CleanGo', label: 'Send N to Recycle Bin', r: [1022,59,193,28], note: 'com a Steam aberta diz Close Steam and clean (tamanho)' },
         { id: 'CleanAll', label: 'Select all', r: [1013,174,63,24] },
         { id: 'CleanNone', label: 'Deselect all', r: [1080,174,76,24] },

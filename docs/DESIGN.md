@@ -320,8 +320,9 @@ there.
   Pickroute at the end). Choices are `Choice` radios made round here (box radius 6.5, dot 2.5: one of many), ticks per page
   are the square `Check` (any of many), options are `Switch`. Ticks that match no mix pick a Custom radio that can't be
   clicked. The usage stats answer is two round radios with none picked and Next off until one is: no answer is picked for
-  you, as in the notice. Install location has only the places offered as radios, never a field to type a folder, then
-  Ready to install: one `Text` line per choice.
+  you, as in the notice. Under it Check for updates and Count my daily update check, both `Switch` and on, the second
+  disabled while the first is off (as in Settings > Updates); Get test versions stays in Settings only. Install location
+  has only the places offered as radios, never a field to type a folder, then Ready to install: one `Text` line per choice.
 - **What's new** (`WhatsNewWindow`, once after each update and from Settings > About): the same frame, the version in
   `Muted` under the title, then per new thing its name in SemiBold over one `Muted` line, its grey `Btn` on the right, all
   buttons 170 wide, a 1 px `Line` between, and Got it as the one `Primary` (Esc too).

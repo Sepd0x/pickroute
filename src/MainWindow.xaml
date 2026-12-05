@@ -7082,10 +7082,10 @@
                                             </StackPanel>
                                         </CheckBox>
                                         <CheckBox x:Name="TestVersionsBox" Style="{StaticResource Switch}" Click="TestVersions_Click"
-                                                  ToolTip="Each new version comes out first as a test version (a pre-release on GitHub), signed and checked like the stable ones. It becomes stable after it is tested. Turned off, the app offers the next stable version that is newer than yours.">
+                                                  ToolTip="Fixes and improvements come out as stable versions right away. Only new features that need trying first can come out earlier as test versions (pre-releases on GitHub), signed and checked like the stable ones. Turned off, the app offers the next stable version that is newer than yours.">
                                             <StackPanel>
                                                 <TextBlock Text="Get test versions"/>
-                                                <TextBlock Text="New versions before they are fully tested. Off: only stable versions." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="Try new features before they come to everyone. Off: only stable versions." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <!-- A check by hand (before, the only way to force an update was turning on Get test versions) on
