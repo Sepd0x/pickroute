@@ -571,12 +571,20 @@ public static partial class Steam
     /// </summary>
     static bool Redirected(string path) => SafeFile.Linked(path, Path.GetDirectoryName(Path.GetFullPath(path)));
 
-    /// <summary>A dated copy before each write (loginusers.vdf.srt-backup-yyyyMMdd-HHmmss), in the same pinned folder.</summary>
+    /// <summary>
+    /// A dated copy before each write (loginusers.vdf.srt-backup-yyyyMMdd-HHmmss-xxxxxxxx), in the same pinned folder. Always a new
+    /// file with a name nobody can guess (CREATE_NEW): Steam's folder is one programs without admin rights can change, and a file put
+    /// under a name known to the second (a hard link to a file only admins can change) would have been written through, as admin.
+    /// </summary>
     static void BackupLoginUsers(PinnedFolder folder, string name, byte[] bytes)
     {
-        using var f = folder.Open($"{name}.srt-backup-{DateTime.Now:yyyyMMdd-HHmmss}", FileMode.Create, FileAccess.Write);
+        using var f = folder.Open(BackupName(name, DateTime.Now), FileMode.CreateNew, FileAccess.Write);
         f.Write(bytes);
     }
+
+    /// <summary>The name of a dated copy: the time, then 8 random hex characters.</summary>
+    public static string BackupName(string name, DateTime local) =>
+        $"{name}.srt-backup-{local:yyyyMMdd-HHmmss}-{Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(4)).ToLowerInvariant()}";
 
     /// <summary>Only the 10 newest backups are kept, deleted through their own handle: a link in their place goes, never what it points to.</summary>
     public static void TidyBackups(PinnedFolder folder, string name)
