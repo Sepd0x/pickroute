@@ -1,6 +1,6 @@
 # What the usage stats send, field by field
 
-Pickroute sends usage stats only if you pick **Send stats** at the first start (or turn on Settings > Send usage stats later).
+Pickroute sends usage stats only if you pick **Send stats** at the first start, or **Send usage stats** in the install's Setup options step (or turn on Settings > Send usage stats later). The question opens with: "If you choose to send usage stats, Pickroute sends them when it opens and closes and every 30 minutes while it's open, so bugs get found and fixed."
 **Don't send**, <kbd>Esc</kbd> or closing the question sends no usage stats, and the app works the same. The daily update
 check, and the open-app signal every 30 minutes, are apart from the stats: [Update check](#update-check), at the end. Settings > Privacy >
 **See what is sent** shows the next report exactly as it would go out, and when the last one went. Why the stats exist, who
@@ -98,6 +98,8 @@ an exact number: the server refuses a name in a family below that isn't one of i
 | `phone_hotspot_ask`, `phone_hotspot_ok` | Use the hotspot was pressed in Phone setup, and a hotspot was confirmed |
 | `adb_auto`, `adb_ok`, `adb_fail` | Phone setup's own download of the phone tool (ADB) started, worked or failed |
 | `tour_safe_shown`, `tour_safe_check` | The first start's How Pickroute works page was shown (once, on a new install), and its Check this file was pressed |
+| `tour_setup_network`, `tour_setup_player`, `tour_setup_everything`, `tour_setup_own` | Which pages the install's What goes in step picked: Only the network, CS2 player, Everything, or ticks changed by hand. Once, with the first start |
+| `tour_whatsnew_shown`, `tour_whatsnew_open` | What's new was shown after an update (once per version), and one of its buttons was clicked. Never which one |
 | `tour_door_shown`, `tour_door_<door>` | The first start's question was shown, and what was picked: `regions`, `phone`, `tour`, `later` |
 | `tour_shown`, `tour_again`, `tour_done`, `tour_setup`, `tour_skip_<stop>` | The first-run tour was shown, opened again, read to the end (and Phone setup opened from it) or skipped at a stop (1 to 5) |
 | `pitch_shown` | The note on Regions about the phone was shown |

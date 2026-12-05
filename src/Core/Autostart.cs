@@ -23,7 +23,7 @@ public static class Autostart
 
     /// <summary>Only the installed copy may start with Windows.</summary>
     public static bool Allowed(string exe, string target = null) =>
-        exe != null && Installer.SameDir(Path.GetDirectoryName(exe), target ?? Installer.Target);
+        exe != null && (target != null ? Installer.SameDir(Path.GetDirectoryName(exe), target) : Installer.IsHome(Path.GetDirectoryName(exe)));
 
     /// <summary>
     /// The task: when this Windows user signs in (15 s later, so the network is up), the exe with --tray, with the highest rights the

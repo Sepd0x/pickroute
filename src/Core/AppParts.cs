@@ -6,12 +6,39 @@ namespace SRT.Core;
 /// ipv4.icanhazip.com, checkip.amazonaws.com, ipwho.is). Accounts, Configs and Profiles share the Steam accounts watcher.
 /// SteamGames is Idle and Achievements: off from the start, for everyone (also settings saved before it), until it is turned on.
 /// </summary>
-public enum AppPart { Phone, Accounts, Configs, Profiles, SteamGames }
+/// Since 1.2 Steam cleanup (Cleanup) and Achievements are parts of their own, apart from Accounts and Idle (SteamGames): a settings
+/// file from before has neither, and each follows the part it was in, so an update shows the same pages.
+public enum AppPart { Phone, Accounts, Configs, Profiles, SteamGames, Cleanup, Achievements }
 
-/// <summary>Which parts are on (Settings.PartPhone and the rest). <see cref="All"/> is how the app always worked: Idle and Achievements off.</summary>
-public readonly record struct Parts(bool Phone, bool Accounts, bool Configs, bool Profiles, bool SteamGames = false)
+/// <summary>Which parts are on (Settings.PartPhone and the rest). <see cref="All"/> is how the app always worked: Idle and Achievements off.
+/// Cleanup and Achievements left out follow Accounts and SteamGames (Idle), as they did when they were in those parts.</summary>
+public readonly record struct Parts
 {
+    public Parts(bool Phone, bool Accounts, bool Configs, bool Profiles, bool SteamGames = false, bool? Cleanup = null, bool? Achievements = null)
+    {
+        this.Phone = Phone;
+        this.Accounts = Accounts;
+        this.Configs = Configs;
+        this.Profiles = Profiles;
+        this.SteamGames = SteamGames;
+        this.Cleanup = Cleanup ?? Accounts;
+        this.Achievements = Achievements ?? SteamGames;
+    }
+
+    public bool Phone { get; init; }
+    public bool Accounts { get; init; }
+    public bool Configs { get; init; }
+    public bool Profiles { get; init; }
+    /// <summary>Idle (the name stays: settings files and the project config know it).</summary>
+    public bool SteamGames { get; init; }
+    /// <summary>Steam cleanup.</summary>
+    public bool Cleanup { get; init; }
+    public bool Achievements { get; init; }
+
     public static readonly Parts All = new(true, true, true, true);
+
+    /// <summary>The games engine (Core/Steam/Local) may run: Idle or Achievements is on.</summary>
+    public bool GamesEngine => SteamGames || Achievements;
 
     public bool Has(AppPart part) => part switch
     {
@@ -20,6 +47,8 @@ public readonly record struct Parts(bool Phone, bool Accounts, bool Configs, boo
         AppPart.Configs => Configs,
         AppPart.Profiles => Profiles,
         AppPart.SteamGames => SteamGames,
+        AppPart.Cleanup => Cleanup,
+        AppPart.Achievements => Achievements,
         _ => true,
     };
 
@@ -30,6 +59,8 @@ public readonly record struct Parts(bool Phone, bool Accounts, bool Configs, boo
         AppPart.Configs => this with { Configs = on },
         AppPart.Profiles => this with { Profiles = on },
         AppPart.SteamGames => this with { SteamGames = on },
+        AppPart.Cleanup => this with { Cleanup = on },
+        AppPart.Achievements => this with { Achievements = on },
         _ => this,
     };
 

@@ -77,6 +77,9 @@ public static class AppIds
         public const string CrashOutbox = "crash-send.json";
         /// <summary>1.1.2: the window is stuck right now; gone when it answers again (<see cref="HangWatch"/>).</summary>
         public const string HangPending = "hang.json";
+        /// <summary>What a new install's steps picked (language, pages, usage stats), read once by the installed copy's first start
+        /// and then deleted (Core/Setup.cs).</summary>
+        public const string Setup = "setup.txt";
         /// <summary>A save is written here first, then swapped in.</summary>
         public const string TmpSuffix = ".tmp";
         /// <summary>A file that didn't read as JSON is kept as name.broken-date.</summary>

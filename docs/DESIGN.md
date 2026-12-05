@@ -301,6 +301,17 @@ there.
   by itself last time") is the other one, for the same reason: Send and Don't send the same grey `Btn`, Esc and closing are
   Don't send, and the report is in view from the start in the window's scrolling box (`moreShown`: up to 300 px high, the
   same `Muted` text as See the full list, no button to hide it).
+- **The install's steps** (`SetupWindow`, `src/Views/SetupWindow.cs`, a new install only; an update keeps the one
+  `NoticeWindow`): the same frame as `NoticeWindow` (3 px `TopLine`, one `Group`, 560 wide), a `Faint` "Step 2 of 4" line
+  over the step, Back (`Ghost`) on the left, Cancel (`Btn`) and one `Primary` on the right (Next, Install on Where, Open
+  Pickroute at the end). Choices are `Choice` radios made round here (box radius 6.5, dot 2.5: one of many), ticks per page
+  are the square `Check` (any of many), options are `Switch`. Ticks that match no mix pick a Custom radio that can't be
+  clicked. The usage stats answer is two round radios with none picked and Next off until one is: no answer is picked for
+  you, as in the notice. Install location has only the places offered as radios, never a field to type a folder, then
+  Ready to install: one `Text` line per choice.
+- **What's new** (`WhatsNewWindow`, once after each update and from Settings > About): the same frame, the version in
+  `Muted` under the title, then per new thing its name in SemiBold over one `Muted` line, its grey `Btn` on the right, all
+  buttons 170 wide, a 1 px `Line` between, and Got it as the one `Primary` (Esc too).
 - **See what is sent** (Settings > Privacy): a grey `Btn`, first in the row with Delete my stats, that
   turns into Hide what is sent. Under the row it opens one line in `Text` (on or off, and when the last report went), one
   `OptSub` line (the server adds the country; docs/TELEMETRY.md), and a read-only box (`StatsPreviewText`: `Field`, 1 px
@@ -322,8 +333,8 @@ there.
   checked yet, the latest version and when, a newer one, or why it failed), and a plain `Button` on the right. Greyed while
   Check for updates is off or a check runs. No colour of its own.
 - **Settings > Modules**: a group of its own between Privacy and App (so App keeps
-  its 7 things), with its row in the list. Five `Switch` rows in the sidebar's order, Connection and Servers, Accounts,
-  Configs, Profiles, Show Idle and Achievements (off from the start), each with one `OptSub` line, then a `SetRow` with one `OptSub` line: Regions is always on, and a page
+  its 7 things), with its row in the list. Seven `Switch` rows in the sidebar's order, Connection and Servers, Accounts,
+  Steam cleanup, Configs, Profiles, Show Idle and Show Achievements (both off from the start), each with one `OptSub` line, then a `SetRow` with one `OptSub` line: Regions is always on, and a page
   that is off leaves the sidebar and runs nothing in the background. Connection and Servers stays on while protection is on
   (a toast says to turn protection off first). No colour of its own.
 - The route's colours (`Top1` to `Top3`) only on the window's top line and the toast's strip, the brand's mark. Gradients elsewhere looked cheap, so the sidebar's mark, the route on Connection (`RouteOn`, `RouteMid`) and the
@@ -629,7 +640,7 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Steam cleanup | `PageCleanup` | list | `24,16,24,18` | `CleanList` | | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |
 | Log | `PageLog` | list | `24,16,24,18` | `LogList` | | |
-| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, CS2, Privacy, Pages, Appearance, General, Updates, Maintenance, Backup, Remove Pickroute, About, View, Weekly drops | |
+| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, CS2, Privacy, Pages, Appearance, General, Updates, Maintenance, Backup, Remove Pickroute, About, What's new, View, Weekly drops | |
 
 ### Settings, option by option
 
@@ -651,7 +662,7 @@ its ends (`Look.WheelOut`), like Profiles.
 | Steam | `ApiKeyPwd`, `ApiKeyBox` |
 | CS2 | `LaunchOptsBox`, `GameStateBox` |
 | Privacy | `OptStreamer`, `AutoStreamerBox`, `StatsBox`, `StatsPreviewText`, `ContactsText` |
-| Pages | `PartPhoneBox`, `PartAccountsBox`, `PartConfigsBox`, `PartProfilesBox`, `PartSteamGamesBox` |
+| Pages | `PartPhoneBox`, `PartAccountsBox`, `PartCleanupBox`, `PartConfigsBox`, `PartProfilesBox`, `PartSteamGamesBox`, `PartAchievementsBox` |
 | Appearance | `SideModeBox` |
 | General | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox` |
 | Updates | `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox`, `CheckNowBtn`, `ProjectNewsBox` |
@@ -659,6 +670,7 @@ its ends (`Look.WheelOut`), like Profiles.
 | Backup | |
 | Remove Pickroute | |
 | About | |
+| What's new | |
 | View | `AccViewBox` |
 | Weekly drops | `DropRemindersBox` |
 
@@ -666,7 +678,7 @@ To move or add an option: change it here and in `MainWindow.xaml` in the same st
 (the test lists them).
 **Three levels.** Settings shows the app's own settings, one section at a time (`SettingsSections`): General, Appearance,
 Quick actions and keys (Next account and Hotkeys and sounds), Steam and CS2 (Steam, CS2 and Open with CS2), Privacy, Updates,
-Maintenance (with Backup, then Remove Pickroute, red, last) and About; it opens at the section last open, also after a restart
+Maintenance (with Backup, then Remove Pickroute, red, last) and About (with What's new under it); it opens at the section last open, also after a restart
 (`Settings.SettingsSection`). Under them, PAGE AND MODULE SETTINGS lists Connection, Servers, Accounts and Modules (the Pages
 group); the three that open on their page carry an 11 px `Faint` open-elsewhere mark (E8A7) on the right, and their line of what
 is there stays one line, cut with an ellipsis. A page's own groups (`PageSettingsGroups`: Connection has Protection, Mobile data and Change IP;

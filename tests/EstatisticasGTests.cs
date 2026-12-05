@@ -273,7 +273,7 @@ static class EstatisticasGTests
                     }
                 if (tele && (line.Contains("list.Add(") || line.Contains("new List<string> {") || line.Contains("Counts[\"") || line.Contains("\"chk_\""))) Take(line);
             }
-            foreach (var fn in new[] { "public static List<string> IphoneChangeCounts(", "public static string[] ClosedCounts(", "public static string[] TourCounts(", "public static string DoorCount(", "public const string SetUpPhoneCount" })
+            foreach (var fn in new[] { "public static List<string> IphoneChangeCounts(", "public static string[] ClosedCounts(", "public static string[] TourCounts(", "public static string DoorCount(", "public const string SetUpPhoneCount", "public static string SetupCount(" })
                 Take(string.Join("\n", Body(src, fn).Split('\n').Select(Code)));
             var now = Body(src, "(string, string, Dictionary<string, int>) TelemetryNow()");
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(now, "\\[\"([a-z_]+)\"\\]")) set.Add(m.Groups[1].Value);

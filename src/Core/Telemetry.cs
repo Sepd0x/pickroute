@@ -108,7 +108,9 @@ public static class Telemetry
     /// docs/PRIVACY-AND-SECURITY.md.
     /// </summary>
     public static string NoticeShort =>
-        Loc.T("Pickroute sends usage stats when it opens and closes and every 30 minutes while it's open, so bugs get found and fixed. You can turn them off here or any time in Settings.") + "\n\n"
+        // 1.2: "If you choose to..." in place of "Pickroute sends usage stats...", which read as if they were sent already. The words
+        // only: what is sent is the same, so NoticeVersion stays 5 and nobody who answered is asked again
+        Loc.T("If you choose to send usage stats, Pickroute sends them when it opens and closes and every 30 minutes while it's open, so bugs get found and fixed. You can turn them off here or any time in Settings.") + "\n\n"
         + NoticeSent + "\n"
         + Loc.T("Never sent: IPs, servers, accounts, Steam names or IDs, your carrier, anything you type.") + "\n"
         + Loc.T("Kept by the author (Sepd0x on GitHub) on Cloudflare, only to fix bugs and improve the app, for 90 days. "
@@ -127,7 +129,7 @@ public static class Telemetry
 
     /// <summary>The full list (the notice until beta.10), shown under See the full list. README > Telemetry has the same list.</summary>
     public static string NoticeText =>
-        Loc.T("Pickroute sends usage stats when it opens and closes (and every 30 minutes while it's open), so bugs get found and fixed. You can turn them off in Settings:") + "\n\n"
+        Loc.T("If you choose to send usage stats, Pickroute sends them when it opens and closes (and every 30 minutes while it's open), so bugs get found and fixed. You can turn them off in Settings:") + "\n\n"
         + NoticeList + "\n\n"
         + Loc.T("Never IPs, servers, accounts, Steam names or IDs, your carrier or anything you type.") + "\n\n"
         + Loc.T(NoticeDontSend);

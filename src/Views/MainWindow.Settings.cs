@@ -284,7 +284,7 @@ public partial class MainWindow
         ("Privacy", ["Privacy"]),
         ("Updates", ["Updates"]),
         ("Maintenance", ["Maintenance", "Backup", "Remove Pickroute"]),
-        ("About", ["About"]),
+        ("About", ["About", "What's new"]),
     ];
 
     /// <summary>The pages on and off: the lower list's Modules shows them in Settings, as a section of their own.</summary>
