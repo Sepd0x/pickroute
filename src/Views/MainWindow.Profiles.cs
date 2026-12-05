@@ -309,8 +309,14 @@ public partial class MainWindow
         {
             if (ProfilePaths.Redirected(ProfilePaths.Avatars)) throw new IOException("the data folder goes through a link or junction");
             Directory.CreateDirectory(ProfilePaths.Avatars);
+            // The id names the file: one the app wouldn't make (a template from an older backup, "..\" in it) gets a new id first,
+            // and the file must land in the avatars folder itself
+            if (!ProfileTemplate.GoodId(t.Id)) t.Id = Guid.NewGuid().ToString("N");
             var name = $"{t.Id}-{DateTime.Now:yyyyMMddHHmmss}.jpg";
-            File.WriteAllBytes(Path.Combine(ProfilePaths.Avatars, name), jpg);
+            var file = Path.GetFullPath(Path.Combine(ProfilePaths.Avatars, name));
+            if (!string.Equals(Path.GetDirectoryName(file), Path.TrimEndingDirectorySeparator(Path.GetFullPath(ProfilePaths.Avatars)), StringComparison.OrdinalIgnoreCase))
+                throw new IOException("the picture's name points outside the avatars folder");
+            File.WriteAllBytes(Paths.NoLink(file, ProfilePaths.Avatars), jpg);
             t.Avatar = name;
         }
         if (old != null && old != t.Avatar) DeleteTemplateAvatar(t, old);

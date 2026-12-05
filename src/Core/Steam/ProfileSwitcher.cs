@@ -62,6 +62,12 @@ public sealed class PrivacyPreset
 public sealed class ProfileTemplate
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
+
+    /// <summary>
+    /// An id the app could have made: 1 to 64 ASCII letters, digits, - and _. It names the template's picture file in the avatars
+    /// folder, so one from a backup with "..\" in it would put that file somewhere else, as admin.
+    /// </summary>
+    public static bool GoodId(string id) => id is { Length: >= 1 and <= 64 } && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
     public string Title { get; set; } = "New template";
     public string Name { get; set; } = "{name}";
     public string RealName { get; set; } = "";

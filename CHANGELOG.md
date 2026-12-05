@@ -110,6 +110,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 
 ### Security
 - Restoring a settings backup never turns protection down. If the backup has no phone, CS2 or Steam outside the protected connection, the phone part off or "use with protection off", those stay as they are on this PC and the restore question says so. A backup someone shared, or an old one of yours, can no longer put your home IP in the next match.
+- A restore also keeps this PC's own phone, hotspot and closing choices (protection off when the app closes, the close question), and a protection setting the backup doesn't have stays as it is here instead of going back to its default.
+- A profile template from a backup needs a plain name (letters, digits, `-` and `_`), and its picture is always saved inside the app's avatars folder.
 - Save PNG on the share card and Export the list on Crosshairs now write the file the same careful way as the other exports, so a file another program left under that name can't make the app write somewhere else.
 - Saving a settings backup, a config snapshot, the crosshair list or the share card refuses a folder that goes through a link or junction, and says to pick another folder.
 - Steam cleanup holds the folders above each one while it goes to the Recycle Bin, so none of them can be swapped for a link half way.
