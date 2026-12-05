@@ -268,6 +268,7 @@ public partial class MainWindow
     {
         _ = Updater.CleanupOld();
         if (!_justUpdated) return;
+        if (_startArgs.Contains(AppIds.Args.Restored)) { AfterRestoreStart(); return; }   // a restart for a backup, not an update
         Telemetry.Count("upd_done");
         Log.Ok($"Updated to {AppInfo.Version}.");
         Toast(Loc.F("Updated to {0}.", AppInfo.Version), true);
