@@ -88,6 +88,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - With the phone on your home Wi-Fi (so the phone's IP is your home IP), the sidebar showed that IP whole, even with Hide usernames on or OBS open. It is now hidden there like in the home box: half hidden, all hidden with Hide usernames.
 - With Hide usernames on, Wi-Fi names no longer show on screen: in the Log (and Copy all), in the phone's box on Connection and in the hotspot question. A home Wi-Fi name can find a home on public maps, and an iPhone's hotspot often carries its owner's name. The Checks already hid them.
 - When OBS or Streamlabs opens with Hide usernames while it's open on, Discord stops showing the map, the server and the time at once. Before, it could take up to 20 seconds.
+- With Hide usernames while OBS or Streamlabs is open on, the taskbar icon's Jump List is written without your accounts when the app closes. Windows keeps that list after the app closes, when the app can't see OBS open, so the accounts showed there on stream.
 
 ### Security
 - The Download buttons on the website, the links in the README and the download in `llms.txt` now point at one version (for example `releases/download/v1.1.1/Pickroute.exe`) instead of "whatever GitHub marks Latest". A release that someone else marks Latest, or an exe swapped on one, no longer changes what you download, and the file you get is the one whose SHA-256 the website shows. The links move to a new version when it comes out.

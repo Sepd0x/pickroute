@@ -296,6 +296,9 @@ public partial class MainWindow
     protected override void OnClosed(EventArgs e)
     {
         UnregisterHotkeys();
+        // The Jump List stays on the taskbar after the app closes: with Hide usernames while OBS is open, without the accounts
+        _closing = true;
+        if (_s?.AutoStreamer == true) UpdateJumpList();
         StopCommands();
         StopSteamGames();
         StopDiscord();
