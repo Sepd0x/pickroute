@@ -192,8 +192,8 @@ static class ContagemUTests
         foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/", "de/", "pl/" })
         {
             var page = Read(("site/" + l + "is-it-safe/index.html").Split('/'));
-            // German and Polish name the app's switches as the app shows them in that language (src/Lang/<code>.json)
-            var named = l is "de/" or "pl/"
+            // German, Polish and Turkish name the app's switches as the app shows them in that language (src/Lang/<code>.json)
+            var named = l is "de/" or "pl/" or "tr/"
                 ? !Loc.Load(l.TrimEnd('/')).TryGetValue("Count my daily update check", out var own) || page.Contains(own)
                 : page.Contains("Count my daily update check");
             check($"Update check: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} fala da contagem e não diz que desligar não manda nada", named
