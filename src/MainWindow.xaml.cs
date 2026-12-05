@@ -291,6 +291,7 @@ public partial class MainWindow : Window
         WatchSteamForLaunchOptions();
         WatchSteamGames();
         WatchExtras();
+        WatchStar();
         WatchProject();
         CountData();
         WatchStreaming();

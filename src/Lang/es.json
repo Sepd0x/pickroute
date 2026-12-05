@@ -3467,6 +3467,8 @@
  "Pickroute is open but didn't answer the command. If it runs in another Windows account or is an older version, use its window.": "Pickroute está abierto, pero no respondió al comando. Si se ejecuta en otra cuenta de Windows o es una versión anterior, usa su ventana.",
  "Pickroute only takes commands from your own Windows account, in the same Windows session.": "Pickroute solo acepta comandos de tu propia cuenta de Windows, en la misma sesión de Windows.",
  "Too many commands at once. Try again in a moment.": "Demasiados comandos a la vez. Inténtalo de nuevo en un momento.",
+ "Pickroute helps? A star on GitHub helps others find it.": "¿Pickroute te ayuda? Una estrella en GitHub ayuda a que otros lo encuentren.",
+ "Star on GitHub": "Dar estrella en GitHub",
  "Share result": "Compartir resultado",
  "A picture of phone and home side by side, to paste in Discord or Reddit. No IPs or names on it.": "Una imagen con el móvil y casa lado a lado, para pegar en Discord o Reddit. Sin IPs ni nombres.",
  "CS2 max ping": "Ping máximo de CS2",
