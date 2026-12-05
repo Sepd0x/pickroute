@@ -1,0 +1,152 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using SRT.Core;
+
+namespace SRT;
+
+// Settings > Maintenance > Backup (Core/SettingsBackup.cs does the work): Back up settings… saves one .zip where you choose; Restore from
+// backup… reads and checks it all first, asks with what comes, puts what you have now aside in SRT_Dados\before-restore-…, and restarts
+// the app, which still holds the old settings in memory and would save them over the backup.
+public partial class MainWindow
+{
+    bool _backingUp;
+
+    void Backup_Click(object sender, RoutedEventArgs e)
+    {
+        if (_demo) { Toast("Demo: backup saved.", true); return; }
+        if (Rec.On) { Toast(Loc.T("Off in the recording build: Windows' file window isn't filtered. Use the normal app to export."), false); return; }
+        if (_backingUp) return;
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = Loc.T("Pickroute backup") + " (*.zip)|*.zip",
+            FileName = SettingsBackup.SuggestedName(DateTime.Now),
+            Title = Loc.T("Back up settings"),
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        _backingUp = true;
+        try
+        {
+            SaveSettings();   // what the window holds goes to the disk first: the backup reads the files
+            var parts = SettingsBackup.Export(Paths.Data, dlg.FileName, DateTime.Now);
+            Log.Ok("Backup saved: " + string.Join(", ", parts.Select(p => $"{p.Id} {p.Count}")) + ".");
+            Toast(BackupSavedText(Path.GetFileName(dlg.FileName)), true);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Backup: " + ex.Message);
+            Toast(Loc.F("Couldn't save the backup: {0}", ex.Message), Tone.Error);
+        }
+        finally { _backingUp = false; }
+    }
+
+    /// <summary>What a saved backup says: the file, and that the key isn't in it.</summary>
+    public static string BackupSavedText(string file) =>
+        Loc.F("Backup saved: {0}. Your Steam Web API key isn't in it.", file);
+
+    async void RestoreBackup_Click(object sender, RoutedEventArgs e)
+    {
+        if (_demo) { Toast("Demo: nothing restored.", true); return; }
+        if (Rec.On) { Toast(Loc.T("Off in the recording build: Windows' file window isn't filtered. Use the normal app to import."), false); return; }
+        if (_backingUp) return;
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = Loc.T("Pickroute backup") + " (*.zip)|*.zip",
+            Title = Loc.T("Restore from backup"),
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        _backingUp = true;
+        try
+        {
+            var plan = SettingsBackup.Inspect(dlg.FileName);
+            if (!plan.Ok)
+            {
+                var why = plan.Problems.FirstOrDefault() ?? Loc.T("The backup is empty.");
+                Log.Warn("Restore: refused, " + Loc.En(why) + (plan.Problems.Count > 1 ? $" (and {plan.Problems.Count - 1} more)" : ""));
+                Toast(Loc.F("Nothing restored: {0}", why), Tone.Warn);
+                return;
+            }
+            if (!await Ask(Loc.T("Replace with this backup?"), RestoreQuestion(plan), Loc.T("Restore and restart"))) return;
+            SaveSettings();
+            string aside;
+            try { aside = SettingsBackup.Restore(plan, Paths.Data, DateTime.Now); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
+            {
+                Toast(Loc.F("Nothing restored: {0}", ex.Message), Tone.Error);
+                return;
+            }
+            Log.Ok("Backup restored" + (aside == null ? "." : $"; what was here before is in {Path.GetFileName(aside)}.") + " Restarting.");
+            RestartAfterRestore();
+        }
+        finally { _backingUp = false; }
+    }
+
+    /// <summary>
+    /// The restore's question: when the backup was made, what comes (each part with how many), what comes back off for you to turn on
+    /// again, and that what you have now moves aside and the app restarts.
+    /// </summary>
+    public static string RestoreQuestion(BackupPlan plan)
+    {
+        var lines = new List<string>();
+        if (plan.Created is DateTime at) lines.Add(Loc.F("Made {0}.", Fmt.When(at.ToLocalTime())));
+        lines.AddRange(plan.Parts.Select(p => p.Count > 1 ? $"• {p.Title}: {p.Count}" : $"• {p.Title}"));
+        if (plan.ComesBackOff.Count > 0)
+        {
+            lines.Add("");
+            lines.Add(Loc.T("Comes back off, for you to turn on again:"));
+            lines.AddRange(plan.ComesBackOff.Select(c => "• " + c));
+        }
+        lines.Add("");
+        lines.Add(Loc.T("What you have now moves to SRT_Dados\\before-restore-… The app restarts. Your Steam Web API key and this PC's own settings stay as they are."));
+        return string.Join("\n", lines);
+    }
+
+    /// <summary>
+    /// The new copy reads the restored files: this one hands over as an update does (the hotkeys, the lock, the crash marker, the
+    /// stats), writes nothing more (its settings in memory are the old ones) and closes. Protection stays as it is.
+    /// </summary>
+    void RestartAfterRestore()
+    {
+        Telemetry.BeforeRestart();
+        _tick.Stop();
+        Paths.ReadOnly = true;   // from here nothing this copy holds is saved over the backup
+        try
+        {
+            PrepareExitForUpdate();
+            Process.Start(new ProcessStartInfo(Environment.ProcessPath!, AppIds.Args.ForRestore(AppIds.Args.UpdateState(_protOn))) { UseShellExecute = false, WorkingDirectory = Paths.AppDir });
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            // The files are restored but this copy can't start the next: it stays open, writing nothing, until you close it
+            Telemetry.AfterFailedRestart();
+            _closingDone = false;
+            RegisterHotkeys();
+            App.ReacquireSingleInstance();
+            Crash.Resume();
+            Log.Error("Restore: the app couldn't restart (" + ex.Message + ").");
+            Toast(Loc.T("Backup restored. Close Pickroute and open it again to finish."), Tone.Warn);
+        }
+    }
+
+    /// <summary>The copy started after a restore: says so, with the folder that has what was there before.</summary>
+    void AfterRestoreStart()
+    {
+        var aside = LatestAside(Paths.Data);
+        Log.Ok("Started again after restoring a backup.");
+        Toast(aside == null ? Loc.T("Backup restored.") : Loc.F("Backup restored. What you had before is in SRT_Dados\\{0}.", aside), true);
+    }
+
+    /// <summary>The newest before-restore folder in the data folder (its name), or null.</summary>
+    public static string LatestAside(string dataDir)
+    {
+        try
+        {
+            return Directory.EnumerateDirectories(dataDir, SettingsBackup.AsideFolder + "*").Select(Path.GetFileName)
+                .OrderByDescending(n => n, StringComparer.Ordinal).FirstOrDefault();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+}

@@ -20,7 +20,7 @@ public partial class MainWindow
         // Protection first on Servers too, as the whole page showed before (CS2 only through the phone, Use the app with protection
         // off, on and off with CS2). There is one panel: the same group shows on both pages, and Find a setting opens it on Connection.
         ["servers"] = ["Protection", "Player flags"],
-        ["accounts"] = ["View"],
+        ["accounts"] = ["View", "Weekly drops"],
         // the network the test runs on
         ["networktest"] = ["Mobile data"],
     };

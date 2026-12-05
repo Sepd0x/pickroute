@@ -725,9 +725,65 @@ public static class SessionProcesses
         return mine.ToArray();
     }
 
+    // One look shared by the questions of one moment. Each look lists every process on the PC (10 to 15 ms with 500 of them,
+    // on the window's thread), and the 5 s tick asks whether CS2, Steam and the rest run several times in a row. Inside Reuse()
+    // the yes/no questions (Any, AppOpenNow) on this thread share one look for at most ReuseMs; outside, every question looks again.
+    [ThreadStatic] static List<(string Name, int Session)> _seen;
+    [ThreadStatic] static long _seenAt;
+    [ThreadStatic] static int _reuse;
+
+    /// <summary>How long a shared look counts: a question asked later (a nested wait, a slow step) looks again.</summary>
+    public const int ReuseMs = 250;
+
+    /// <summary>How many times the processes were listed (the tests count them).</summary>
+    public static int Looks { get; private set; }
+
+    /// <summary>The yes/no questions on this thread share one look until the block ends (and for at most <see cref="ReuseMs"/>).</summary>
+    public static IDisposable Reuse()
+    {
+        _reuse++;
+        return new ReuseEnd();
+    }
+
+    sealed class ReuseEnd : IDisposable
+    {
+        bool _done;
+        public void Dispose()
+        {
+            if (_done) return;
+            _done = true;
+            if (--_reuse <= 0) { _reuse = 0; _seen = null; }
+        }
+    }
+
+    /// <summary>Every process's name and session: the shared look inside Reuse(), a new one otherwise.</summary>
+    static List<(string Name, int Session)> Seen()
+    {
+        if (_reuse > 0 && _seen != null && Environment.TickCount64 - _seenAt <= ReuseMs) return _seen;
+        var all = Process.GetProcesses();
+        Looks++;
+        var list = new List<(string, int)>(all.Length);
+        foreach (var p in all)
+        {
+            try { list.Add((p.ProcessName, p.SessionId)); } catch { }
+            p.Dispose();
+        }
+        if (_reuse > 0) { _seen = list; _seenAt = Environment.TickCount64; }
+        return list;
+    }
+
+    /// <summary>The names of every process on the PC (every session), shared inside Reuse().</summary>
+    public static IEnumerable<string> AllNames() => Seen().Select(s => s.Name);
+
     /// <summary>A process called <paramref name="name"/> runs in this session.</summary>
     public static bool Any(string name)
     {
+        if (_reuse > 0)
+        {
+            var mine = Current;
+            return Seen().Any(s => s.Session == mine && string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+        }
+        Looks++;
         var ps = Named(name);
         foreach (var p in ps) p.Dispose();
         return ps.Length > 0;
@@ -745,12 +801,7 @@ public static class Streaming
     /// <summary>Checks the running processes by name only (no handle to any of them).</summary>
     public static bool AppOpenNow()
     {
-        try
-        {
-            var ps = Process.GetProcesses();
-            try { return AppOpen(ps.Select(p => p.ProcessName)); }
-            finally { foreach (var p in ps) p.Dispose(); }
-        }
+        try { return AppOpen(SessionProcesses.AllNames()); }
         catch { return false; }
     }
 }

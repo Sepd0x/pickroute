@@ -176,6 +176,6 @@ static class EscalaListasTests
             && !MainWindow.IdleSameRows(had, new List<IdleGameRow> { Row(10, picked: true), Row(20) }) && !MainWindow.IdleSameRows(had, new List<IdleGameRow> { Row(10) })
             && !MainWindow.IdleSameRows(null!, had), "");
         check("Idle: ShowIdleLibrary só troca as linhas quando mudaram", Regex.IsMatch(Src("Views", "MainWindow.Idle.cs"),
-            @"if \(!IdleSameRows\(IdleList\.ItemsSource as List<IdleGameRow>, shown\)\)\s*\n\s*\{\s*\n[^\n]*\n\s*IdleList\.ItemsSource = shown;"), "");
+            @"if \(!IdleSameRows\(_idleLib, shown\)\)\s*\n\s*\{\s*\n[^\n]*\n\s*_idleLib = shown;\s*\n\s*IdleRowsFit\(reset: true\);"), "");
     }
 }

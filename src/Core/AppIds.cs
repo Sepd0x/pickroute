@@ -128,6 +128,15 @@ public static class AppIds
 
         /// <summary>What the new copy is started with after an update.</summary>
         public static string ForUpdate(string state) => IsUpdateState(state) ? Updated + " " + state : Updated;
+
+        /// <summary>
+        /// After <see cref="Updated"/>: the copy before restored a backup (Settings > Maintenance > Backup) and started this one to
+        /// read it. It waits for the lock and keeps protection as an update does; it says "Backup restored", not "Updated".
+        /// </summary>
+        public const string Restored = "--restored";
+
+        /// <summary>What the new copy is started with after a restore: as after an update, with <see cref="Restored"/>.</summary>
+        public static string ForRestore(string state) => ForUpdate(state) + " " + Restored;
     }
 
     /// <summary>Every Firewall rule of the app starts with this and " - " (1.0.0; tools/restore.cmd removes them by it too).</summary>

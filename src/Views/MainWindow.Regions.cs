@@ -643,6 +643,7 @@ public partial class MainWindow
                 settings.RegionsRevision = rev;
                 SaveSettings();
                 if (rule != null && !_demo) Telemetry.RegionRule();   // the first rule since the first start, once (tr_)
+                if (rule != null && !quiet) WentWell();   // 1.2.0: a region you turned off; the star request may follow
                 Log.Ok(rule == null ? $"Regions: {game.Name}, all allowed, rule removed."
                     : $"Regions: {game.Exe} blocked from {rule.RemoteIps.Count} Valve relays ({state.Rows.Count(r => !r.Allowed)} regions off).");
             }

@@ -170,6 +170,7 @@ public partial class MainWindow
         await SyncNow(force: true);
         _ = RefreshPublicIps();
         await ConnectPhoneAfterTurnOn(openSetup: ask);
+        if (_protOn) WentWell();   // 1.2.0: the star request may follow (Core/StarAsk.cs)
         return true;
     }
 
@@ -766,7 +767,7 @@ public partial class MainWindow
     void SetHero(string kind, string title, string sub)
     {
         _heroWanted = (kind, title, sub);
-        if (kind == "good") Telemetry.ProtectedNow();
+        if (kind == "good") { Telemetry.ProtectedNow(); if (!_demo) Telemetry.First("firstprot"); }   // 1.2.0: the first Protected ever, once
         if (_changingTitle != null)
             (kind, title, sub) = ("warn", _changingTitle, ChangingSub(IpChangeDrops));
         var (fg, bg, glyph, side) = kind switch
@@ -1359,12 +1360,13 @@ public partial class MainWindow
             _history[0] = new IpHistoryEntry { Time = seen.Time, Ip = ip, Isp = info?.Short ?? seen.Isp, Reason = reason };
             Telemetry.Count("ip_changed");
             FlashNewIp();
+            WentWell("firstip");
             _s.IpHistory = _history.ToList();
             SaveSettings();
             return;
         }
         if (_history.Count > 0 && _history[0].Ip == ip) return;
-        if (reason == "trocado") { Telemetry.Count("ip_changed"); FlashNewIp(); }
+        if (reason == "trocado") { Telemetry.Count("ip_changed"); FlashNewIp(); WentWell("firstip"); }
         var h = new IpHistoryEntry { Time = DateTime.Now, Ip = ip, Isp = info?.Short, Reason = reason };
         _history.Insert(0, h);
         while (_history.Count > IpHistoryEntry.Max) _history.RemoveAt(_history.Count - 1);

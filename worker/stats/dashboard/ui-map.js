@@ -14,6 +14,7 @@ const UI = {
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [256,58,104,24] },
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'NoticeBell', label: 'Notices (bell)', r: [553,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
         { id: 'CopyEgressIp', label: 'Copy IP', r: [448,217,28,28] },
         { id: 'Reveal', label: 'Show home IP', r: [223,343,22,18] },
         { id: 'ChangeIp', label: 'Change IP', r: [129,420,83,28] },
@@ -50,6 +51,7 @@ const UI = {
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [213,58,104,24] },
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'NoticeBell', label: 'Notices (bell)', r: [529,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
         { id: 'AddServers', label: 'Add', r: [945,117,53,28] },
         { id: 'PasteServers', label: 'Paste', r: [1006,117,44,28] },
         { id: 'ImportServers', label: 'Import', r: [1058,117,52,28] },
@@ -76,6 +78,7 @@ const UI = {
       buttons: [
         { id: 'RegionsInfo', label: 'Page settings', r: [218,58,104,24], note: '4 dez.: abre na página a faixa com o que mexe nas regiões (antes abria o grupo Protection; numa versão de 4 dez. não existia)' },
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'NoticeBell', label: 'Notices (bell)', r: [533,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
         { id: 'RegionsTest', label: 'Test the connection', r: [1039,75,119,28], note: '28 nov.: 20 ecos ICMP por região permitida; a correr diz Stop the test' },
         { id: 'RegionsRefresh', label: 'Refresh', r: [1168,75,55,28] },
         { id: 'RegionsClosest', label: 'Closest 3', r: [542,118,77,28] },
@@ -97,6 +100,7 @@ const UI = {
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [269,61,104,24] },
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'NoticeBell', label: 'Notices (bell)', r: [562,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
         { id: 'NtShare', label: 'Share result', r: [964,59,78,28], note: 'o cartão para partilhar (PNG sem IPs nem nomes)' },
         { id: 'NtCopy', label: 'Copy result', r: [1050,59,76,28] },
         { id: 'NtRun', label: 'Run again / Run diagnosis', r: [1134,59,81,28], note: 'antes da 1.ª corrida é o Run diagnosis do meio da página (a captura já correu)' },
@@ -111,6 +115,8 @@ const UI = {
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [234,58,104,24] },
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'AccDrop', label: 'Drop claimed this week', r: [1062,172,24,24], more: [[1060,214,24,24],[1060,256,24,24],[1060,298,24,24],[1060,340,24,24],[1060,382,24,24],[1060,424,24,24],[1060,466,24,24],[1060,508,24,24],[1060,550,24,24],[1060,592,24,24],[1060,634,24,24],[1060,676,24,24],[1060,718,24,24],[1060,760,24,24],[1060,802,24,24],[1060,844,24,24],[1060,886,24,24],[1060,928,24,24],[1060,970,24,24],[1060,1012,24,24]], note: '1.2: a marca do drop semanal, ao lado da estrela' },
+        { id: 'NoticeBell', label: 'Notices (bell)', r: [540,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
         { id: 'AccView', label: 'Table ou Cards', r: [841,122,41,24], more: [[882,122,44,24]] },
         { id: 'AccOpt', label: 'Opções ao entrar', r: [760,81,77,17], more: [[851,81,146,17],[1011,81,94,17]] },
         { id: 'AccAdd', label: 'Add', r: [1134,75,51,28] },
@@ -129,6 +135,7 @@ const UI = {
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [217,58,104,24] },
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'NoticeBell', label: 'Notices (bell)', r: [531,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
         { id: 'CfgCompareOpen', label: 'Compare', r: [1020,129,78,28], note: '26 nov.: abre o painel Compare' },
         { id: 'CfgCopyOpen', label: 'Copy config…', r: [1114,129,101,28], note: '26 nov.: abre o painel Copy config…' },
         { id: 'CfgMore', label: 'More (…) de uma conta', r: [1179,210,28,28], more: [[1179,318,28,28],[1179,372,28,28],[1179,426,28,28]], note: '26 nov.: o menu da linha' },
@@ -157,6 +164,7 @@ const UI = {
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [244,61,104,24] },
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'NoticeBell', label: 'Notices (bell)', r: [546,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
         { id: 'XhAdd', label: 'Add crosshair', r: [1098,59,117,28] },
         { id: 'XhFrom', label: 'From an account…', r: [337,128,129,28] },
         { id: 'XhListMore', label: 'More (…) da lista', r: [474,128,28,28] },
@@ -179,6 +187,7 @@ const UI = {
     { id: 'discord', name: 'Discord', img: 'ui/discord.png', icon: 'monitor',
       buttons: [
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'NoticeBell', label: 'Notices (bell)', r: [531,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
         { id: 'DcOn', label: 'Show CS2 on Discord', r: [1037,63,178,19] },
         { id: 'DcMarker', label: 'Marcador ({game})', r: [129,313,55,24], more: [[190,313,56,24],[252,313,49,24],[307,313,77,24],[390,313,49,24],[445,313,57,24],[508,313,53,24]], note: '{game} {mode} {time} {protected} {map} {server} {score}' },
         { id: 'DcPick', label: 'Show time played', r: [129,410,682,57], more: [[129,515,682,56],[129,571,682,74],[129,645,682,74]], note: 'depois Share the map, Share the score e Share the server\'s name' },
@@ -190,6 +199,7 @@ const UI = {
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [214,58,104,24] },
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'NoticeBell', label: 'Notices (bell)', r: [530,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
         { id: 'TplNew', label: 'Novo modelo', r: [539,165,28,28] },
         { id: 'TplCopyFrom', label: 'Duplicar modelo', r: [1018,125,191,28] },
         { id: 'TplDelete', label: 'Apagar modelo', r: [573,165,28,28] },
@@ -222,6 +232,7 @@ const UI = {
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [176,61,104,24] },
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'NoticeBell', label: 'Notices (bell)', r: [508,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
         { id: 'IdleStart', label: 'Start N games', r: [1115,59,100,28] },
         { id: 'IdleGotIt', label: 'Got it (aviso)', r: [458,119,42,22] },
         { id: 'IdleStopAll', label: 'Stop all', r: [1136,158,55,24] },
@@ -244,6 +255,7 @@ const UI = {
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [280,61,104,24] },
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'NoticeBell', label: 'Notices (bell)', r: [569,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
         { id: 'AchDiscard', label: 'Discard', r: [1040,59,55,28] },
         { id: 'AchApply', label: 'Apply N changes', r: [1099,59,116,28] },
         { id: 'AchGame', label: 'Pick a game', r: [125,92,66,19], note: 'também ao meio sem jogo escolhido' },
@@ -266,16 +278,19 @@ const UI = {
       buttons: [
         { id: 'PageSettingsLink', label: 'Page settings', r: [285,61,104,24] },
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
-        { id: 'CleanGo', label: 'Send N to Recycle Bin', r: [1022,59,193,28], note: 'com a Steam aberta diz Close Steam and clean' },
-        { id: 'CleanAll', label: 'Tick all', r: [1035,158,52,24] },
-        { id: 'CleanNone', label: 'Untick all', r: [1091,158,65,24] },
-        { id: 'CleanRefresh', label: 'Refresh', r: [1160,158,55,24], note: 'também ao meio, sem Steam ou sem nada para limpar' },
+        { id: 'NoticeBell', label: 'Notices (bell)', r: [572,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
+        { id: 'CleanGo', label: 'Send N to Recycle Bin', r: [1022,59,193,28], note: 'com a Steam aberta diz Close Steam and clean (tamanho)' },
+        { id: 'CleanAll', label: 'Select all', r: [1013,174,63,24] },
+        { id: 'CleanNone', label: 'Deselect all', r: [1080,174,76,24] },
+        { id: 'CleanRefresh', label: 'Refresh', r: [1160,174,55,24], note: 'também ao meio, sem Steam ou sem nada para limpar' },
+        { id: 'CleanPick', label: 'Pick the Steam folder…', note: 'só quando a Steam não é encontrada' },
         { id: 'CleanCloseSteam', label: 'Close Steam', note: 'só com a Steam aberta' },
         { id: 'CleanOpenBin', label: 'Open Recycle Bin', note: 'só depois de limpar' },
       ] },
     { id: 'log', name: 'Log', img: 'ui/log.png', icon: 'clock',
       buttons: [
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26] },
+        { id: 'NoticeBell', label: 'Notices (bell)', r: [508,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
         { id: 'LogCopy', label: 'Copy all', r: [129,725,74,28] },
         { id: 'AppChanges', label: 'What the app changed', r: [211,725,154,28] },
         { id: 'ExportReport', label: 'Save bug report', r: [373,725,117,28] },
@@ -286,6 +301,7 @@ const UI = {
     { id: 'settings', name: 'Settings', img: 'ui/settings.png', icon: 'gear',
       buttons: [
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26] },
+        { id: 'NoticeBell', label: 'Notices (bell)', r: [534,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
         { id: 'SettingChanged', label: 'Opções (ligar/desligar)', note: 'reorganização: o Settings mostra uma secção de cada vez; a captura é a General' },
         { id: 'SetNav', label: 'Secções da app (General … About)', r: [147,213,160,28], more: [[147,242,160,28],[147,271,160,28],[147,300,160,28],[147,329,160,28],[147,358,160,28],[147,387,160,28],[147,416,160,28]], note: '26 nov.: salta para o grupo' },
         { id: 'SetPageNav', label: 'Page and module settings (Connection, Servers, Accounts, Modules)', r: [147,501,160,47], more: [[147,549,160,47],[147,597,160,47],[147,645,160,47]], note: 'reorganização: as definições de cada página abrem na página' },
