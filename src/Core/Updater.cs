@@ -166,7 +166,8 @@ public static partial class Updater
 
     static HttpClient Http(int timeoutSec)
     {
-        var h = new HttpClient { Timeout = TimeSpan.FromSeconds(timeoutSec) };
+        // The release list is read whole: at most 8 MB of it (the exe itself comes as a stream, with its own limits)
+        var h = new HttpClient { Timeout = TimeSpan.FromSeconds(timeoutSec), MaxResponseContentBufferSize = 8 * 1024 * 1024 };
         h.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
         h.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return h;

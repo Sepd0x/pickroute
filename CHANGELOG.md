@@ -145,6 +145,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - A Steam library added by another program counts only when its cs2.exe is signed by Valve, so a fake library can't take the CS2 lock either.
 - Only ADB and its two files come out of Google's download, each with a size limit.
 - Names in a share code with marks that turn text around or hide it are refused, and the ideas list and notices drop those marks, including the ones above the usual range, without ever cutting an emoji in half.
+- Sending an idea or a stats report never follows a redirect, so it can't be sent again somewhere else, and answers the app reads whole (the release list, Steam's relays and profiles, the public IP, the ideas list) have a size limit.
 - A Steam folder or library on a network share (`\\server\share`) is never looked at: the app no longer reaches out to it as admin.
 - Installing from an older folder copies its data into a folder that is admins-only from the start, instead of until the next start.
 - The copy of Steam's sign-in list made before each change is always a new file with a name nobody can guess, so a file left in Steam's folder under that name can't be written through.

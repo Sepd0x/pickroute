@@ -50,6 +50,29 @@ static class SecurityTests
     }
 
     /// <summary>
+    /// Respostas lidas inteiras têm teto (MaxResponseContentBufferSize: o GetStringAsync e o ReadAsStringAsync de uma resposta
+    /// guardada param nele), e os envios com o ID (ideias, relatórios) não seguem 307/308, que reenviariam o corpo para outro sítio.
+    /// </summary>
+    static void LeiturasERedirecionamentos(CoreTests.CheckFn check)
+    {
+        string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { Repo(), "src" }.Concat(p).ToArray()));
+        var comTeto = new (string Nome, string Texto, int Quantos)[]
+        {
+            ("Ideas.cs", Src("Core", "Ideas.cs"), 1), ("Regions.cs", Src("Core", "Network", "Regions.cs"), 1),
+            ("PublicIp.cs", Src("Core", "Network", "PublicIp.cs"), 2), ("SteamProfiles.cs", Src("Core", "Steam", "SteamProfiles.cs"), 1),
+            ("Updater.cs", Src("Core", "Updater.cs"), 1), ("MainWindow.NetworkTest.cs", Src("Views", "MainWindow.NetworkTest.cs"), 1),
+        };
+        var falta = comTeto.Where(f => System.Text.RegularExpressions.Regex.Matches(f.Texto, @"MaxResponseContentBufferSize = ").Count < f.Quantos).Select(f => f.Nome).ToList();
+        check("Rede: as respostas lidas inteiras têm teto", falta.Count == 0, string.Join(", ", falta));
+        var ideias = Src("Core", "Ideas.cs");
+        var tele = Src("Core", "Telemetry.cs");
+        var envio = tele[tele.IndexOf("static async Task<bool> PostNow", StringComparison.Ordinal)..];
+        envio = envio[..envio.IndexOf("PostAsync", StringComparison.Ordinal)];
+        check("Rede: ideias e relatórios não seguem redirecionamentos", ideias.Contains("AllowAutoRedirect = false") && envio.Contains("AllowAutoRedirect = false")
+            && Ideas.MaxListBytes <= 4 * 1024 * 1024, "");
+    }
+
+    /// <summary>
     /// O SteamPath do HKCU e o libraryfolders.vdf mudam-se sem admin: um \\servidor\pasta ali fazia a app (como admin) ir à rede antes
     /// de qualquer verificação. Só caminhos com letra de disco contam.
     /// </summary>
@@ -89,6 +112,7 @@ static class SecurityTests
     {
         var tmp = Path.Combine(Path.GetTempPath(), "srt-seg-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tmp);
+        LeiturasERedirecionamentos(check);
         CaminhosDaSteam(check);
         DadosCopiadosFechados(check, tmp);
         try
