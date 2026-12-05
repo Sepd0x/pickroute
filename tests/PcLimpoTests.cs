@@ -39,6 +39,12 @@ static class PcLimpoTests
         var upd = Src("Views", "MainWindow.Update.cs");
         var tick = upd[upd.IndexOf("void OpenSignalTick()", StringComparison.Ordinal)..];
         check("PC limpo: o sinal de app aberta também sai da thread da janela", tick.Contains("_ = Task.Run(() => Updater.SignalOpen(worker, test));"), "");
+        // O ui-smoke viu o mesmo aviso de 6 s na procura dos IPs públicos depois de a procura de atualizações sair da janela
+        var prot = Src("Views", "MainWindow.Protection.cs");
+        var ips = prot[prot.IndexOf("async Task RefreshPublicIpsCore()", StringComparison.Ordinal)..];
+        ips = ips[..ips.IndexOf("try { e = await tE; }", StringComparison.Ordinal)];
+        check("PC limpo: os IPs públicos procuram-se fora da thread da janela",
+            ips.Contains("var tE = Task.Run(() => Net.EgressPublicIp(candidate));") && ips.Contains("var tH = Task.Run(() => Net.HomePublicIp(homeIf));"), "");
     }
 
     // ---------------- As secções das Settings por UI Automation

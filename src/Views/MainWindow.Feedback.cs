@@ -31,7 +31,8 @@ public partial class MainWindow
         NoteNotice(text, tone.ToString());   // the notice center (MainWindow.Extras.cs), only with the extras on
         // The window is in the notification area: what a tray command or the tick has to say comes as a Windows notification.
         // At most a few an hour, never the same text twice in 10 minutes (BalloonGate): the Log and the window keep the rest
-        if (!IsVisible && tone != Tone.Info && _tray != null && _balloons.Allow(text, DateTime.Now)) _tray.Balloon(tone == Tone.Error ? Loc.T("Pickroute: problem") : "Pickroute", text);
+        // Settings > General > Notifications > Windows notifications off: only problems and the protection notices (NoticeCenter.WindowsNotice)
+        if (!IsVisible && NoticeCenter.WindowsNotice(NoticeCenter.LevelOf(tone.ToString()), _noticeKind, _s?.WindowsNotices != false) && _tray != null && _balloons.Allow(text, DateTime.Now)) _tray.Balloon(tone == Tone.Error ? Loc.T("Pickroute: problem") : "Pickroute", text);
         ToastText.Text = text;
         _toastAction = null;
         ToastActionBtn.Visibility = Visibility.Collapsed;

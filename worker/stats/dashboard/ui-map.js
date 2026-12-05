@@ -323,6 +323,8 @@ const UI = {
         { id: 'CountUpdates', label: 'Count my daily update check (App)', note: '1.1.0: a procura contada' },
         { id: 'TestVersions', label: 'Get test versions (App)', note: 'beta.12: canal de teste' },
         { id: 'TourAgain', label: 'Show the tour again (General)', r: [339,273,140,28], note: 'beta.13: a visita guiada outra vez' },
+        { id: 'WindowsNotices', label: 'Windows notifications (General > Notifications)', r: [339,370,851,58], note: '1.2: avisos e lembretes como notificação do Windows; problemas e proteção vêm sempre' },
+        { id: 'AutoBackup', label: 'Back up automatically (Maintenance)', note: '1.2: uma cópia por semana em SRT_Dados\\backups, ficam 5; a captura é a General' },
         { id: 'StatsSwitch', label: 'Send usage stats (Privacy)', note: '1.0.0: interruptor das estatisticas' },
         { id: 'AutoStreamer', label: 'AutoStreamer', note: 'reorganização: o Settings mostra uma secção de cada vez; a captura é a General' },
         { id: 'CheckUpdates', label: 'CheckUpdates', note: 'reorganização: o Settings mostra uma secção de cada vez; a captura é a General' },

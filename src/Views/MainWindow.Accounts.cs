@@ -389,6 +389,7 @@ public partial class MainWindow
         if (FBan.IsChecked == true) list = list.Where(a => a.HasVac || a.HasGameBan || a.HasTradeBan || a.HasCommunityBan);
         if (FCool.IsChecked == true) list = list.Where(a => a.InCooldown);
         if (FOut.IsChecked == true) list = list.Where(a => !a.InRotation);
+        list = DropFiltered(list);   // the weekly drops link: marked, not marked, reminder on (MainWindow.Drops.cs)
 
         var ordered = list.OrderByDescending(a => a.Favorite);
         ordered = _s.AccountSort switch
