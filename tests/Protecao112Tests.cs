@@ -398,13 +398,14 @@ static class Protecao112Tests
         check("P2: e o passo do Remove também", Body(Src("Core/Uninstall.cs"), "public static bool AfterExit(").Contains("Proc.SafePowerShell(psi);"));
         check("P2: o broker de rede corre o PowerShell pelo Proc.Run (Save mobile data e o restauro da placa)",
             Src("Core/Network/NetworkBroker.cs").Contains("_powershell = powershell ?? ((args, ms) => Proc.Run(\"powershell\", args, ms));"));
-        // Nenhum outro sítio arranca o powershell.exe por fora do Proc.Run sem o SafePowerShell
+        // Nenhum outro sítio arranca o powershell.exe por fora do Proc.Run sem o SafePowerShell. O Commands.cs só escreve a linha da
+        // Jump List: quem a arranca é o Explorer, como tu e sem admin (a app nunca corre esse PowerShell; ComandosTests confere)
         var srcDir = Path.Combine(Repo, "src");
         var sep = Path.DirectorySeparatorChar;
         var direct = Directory.GetFiles(srcDir, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(sep + "Privado" + sep) && !f.Contains(sep + "obj" + sep) && !f.Contains(sep + "bin" + sep))
             .Select(f => (f, t: File.ReadAllText(f)))
-            .Where(x => x.t.Contains("\"powershell.exe\"", StringComparison.OrdinalIgnoreCase) && Path.GetFileName(x.f) != "Util.cs" && !x.t.Contains("Proc.SafePowerShell(", StringComparison.Ordinal))
+            .Where(x => x.t.Contains("\"powershell.exe\"", StringComparison.OrdinalIgnoreCase) && Path.GetFileName(x.f) is not ("Util.cs" or "Commands.cs") && !x.t.Contains("Proc.SafePowerShell(", StringComparison.Ordinal))
             .Select(x => Path.GetFileName(x.f)).ToList();
         check("P2: nenhum PowerShell arrancado à mão fica sem o SafePowerShell", direct.Count == 0, string.Join(", ", direct));
 

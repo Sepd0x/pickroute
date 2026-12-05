@@ -463,6 +463,7 @@ public partial class MainWindow
         SideQuick.ToolTip = main == QuickAction.Next ? tip : Loc.T("Change IP & rejoin") + ": " + RejoinLineNow().Plain;
         ShowQuickMenu(line);
         ShowAccInUse();
+        UpdateJumpList();   // its Next account and recent accounts follow the same list
 
         ApplyServerBans();   // the ban marks on Servers follow the account in use
     }
