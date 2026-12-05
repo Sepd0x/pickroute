@@ -174,18 +174,31 @@ public partial class MainWindow
         _ = Task.Run(() => Updater.SignalOpen(worker, test));
     }
 
-    /// <summary>The toast when the check finds a newer version; a test version (pre-release) says so.</summary>
+    /// <summary>
+    /// The toast when the check finds a newer version; a test version (pre-release) says so. 1.2.0: it also says that what you
+    /// set stays and how long it takes (9 saw it in a week, 1 updated: it only said where to click).
+    /// </summary>
     public static string UpdateToast(string v, bool test) => test
         ? Loc.F("Test version {0} is out. Click Update under the version number.", v)
-        : Loc.F("Pickroute {0} is available. Click Update under the version number.", v);
+        : Loc.F("Pickroute {0} is available. Click Update under the version number: it takes a few seconds and keeps your settings.", v);
 
     /// <summary>The Update button's tooltip.</summary>
     public static string UpdateTip(string v, bool test) =>
         test ? Loc.F("Test version {0} is available. Downloads it from GitHub, checks its SHA-256 and restarts the app.", v)
-        : Loc.F("Version {0} is available. Downloads it from GitHub, checks its SHA-256 and restarts the app.", v);
+        : Loc.F("Version {0} is available. Downloads it from GitHub, checks its SHA-256 and restarts the app.", v)
+          + " " + Loc.T("Your settings, servers and accounts stay as they are.");
 
     /// <summary>The version in the Update question: "test version 0.1.0-beta.12" or "version 0.1.0-beta.12".</summary>
     public static string UpdateWhat(string v, bool test) => test ? Loc.F("test version {0}", v) : Loc.F("version {0}", v);
+
+    /// <summary>
+    /// The Update question's text: what it downloads, that the file is checked before it replaces the app, that what you set
+    /// stays; then what happens to protection. <paramref name="note"/> is MobileDataNote.
+    /// </summary>
+    public static string UpdateQuestion(string v, bool test, string size, string note, bool protOn) =>
+        Loc.F("Download {0}{1} from GitHub, check its SHA-256 and restart the app?{2}", UpdateWhat(v, test), size, note)
+        + "\n\n" + Loc.T("Your settings, servers and accounts stay as they are.")
+        + "\n\n" + (!protOn ? Loc.T("Protection stays off, as now.") : Loc.T("Protection stays on while it restarts. If you are on a server, you will be disconnected for a few seconds while the new version checks the phone's IP."));
 
     void ShowUpdateNotice()
     {
@@ -227,7 +240,7 @@ public partial class MainWindow
             }
             HideProgress();
             var size = r.Size > 0 ? Loc.F(" (about {0} MB)", Math.Max(1, (r.Size + 500_000) / 1_000_000)) : "";
-            if (!await Ask(Loc.T("Update Pickroute"), Loc.F("Download {0}{1} from GitHub, check its SHA-256 and restart the app?{2}", UpdateWhat(r.Version, r.Test), size, MobileDataNote()) + "\n\n" + (!_protOn ? Loc.T("Protection stays off, as now.") : Loc.T("Protection stays on while it restarts. If you are on a server, you will be disconnected for a few seconds while the new version checks the phone's IP.")), Loc.T("Update"))) { Telemetry.Count("upd_declined"); return; }
+            if (!await Ask(Loc.T("Update Pickroute"), UpdateQuestion(r.Version, r.Test, size, MobileDataNote(), _protOn), Loc.T("Update"))) { Telemetry.Count("upd_declined"); return; }
             Telemetry.Count("upd_accepted");
             ShowProgress(Loc.T("Downloading the update…"));
             var sha = await Updater.Download(r, new Progress<string>(t => ProgressText.Text = t));

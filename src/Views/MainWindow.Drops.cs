@@ -60,18 +60,32 @@ public partial class MainWindow
             i.Click += (_, _) => run();
             return i;
         }
+        // a title over each part, not a thing to click: SHOW (the filter), then ACTIONS
+        System.Windows.Controls.MenuItem Title(string text) =>
+            new() { Header = Loc.T(text).ToUpper(Loc.Culture), IsEnabled = false, FontSize = 10.5, Foreground = Ui.Faint };
+        m.Items.Add(Title("Show"));
         foreach (var f in Enum.GetValues<DropFilter>())
         {
             var label = f switch { DropFilter.Marked => "Marked as claimed", DropFilter.NotMarked => "Not marked", DropFilter.Reminder => "Reminder on", _ => "All accounts" };
             m.Items.Add(Item(label, f == _dropFilter ? "" : null, () => SetDropFilter(f)));
         }
         m.Items.Add(new System.Windows.Controls.Separator());
+        m.Items.Add(Title("Actions"));
+        // every account the search and filters show, the ones out of the scroll too; how many each action changes, off at 0
         var shown = _accShown.Where(a => !a.Meta.Hidden).Select(a => a.SteamId).ToList();
-        m.Items.Add(Item("Mark shown as claimed", "", () => MarkShownDrops(shown, true), shown.Count > 0));
-        m.Items.Add(Item("Unmark shown", "", () => MarkShownDrops(shown, false), shown.Count > 0));
+        var (toMark, toUnmark) = MarkShownCounts(shown.Select(id => Drops.Claimed(id, AppClock.UtcNow)));
+        m.Items.Add(Item(Loc.F("Mark shown as claimed ({0})", toMark), "", () => MarkShownDrops(shown, true), toMark > 0));
+        m.Items.Add(Item(Loc.F("Unmark shown ({0})", toUnmark), "", () => MarkShownDrops(shown, false), toUnmark > 0));
         m.Items.Add(new System.Windows.Controls.Separator());
         m.Items.Add(Item("Drop history…", "", ShowDropHistory));
         m.IsOpen = true;
+    }
+
+    /// <summary>How many of the shown accounts Mark shown as claimed and Unmark shown would change (the not marked, the marked).</summary>
+    public static (int ToMark, int ToUnmark) MarkShownCounts(IEnumerable<bool> marked)
+    {
+        var l = marked.ToList();
+        return (l.Count(m => !m), l.Count(m => m));
     }
 
     void SetDropFilter(DropFilter f)

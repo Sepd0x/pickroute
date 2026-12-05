@@ -158,11 +158,16 @@ public sealed partial class Settings
     public bool CloseToTray { get; set; }
     /// <summary>The "still running in the notification area" notice was shown once.</summary>
     public bool TrayHinted { get; set; }
-    /// <summary>Mobile data counted through the phone's adapter this month ("2026-11"), and the warning (GB a month, 0 = off).</summary>
+    /// <summary>Mobile data counted through the phone's adapter this month ("2026-11"), and the monthly plan (GB, 0 = off).</summary>
     public string DataMonth { get; set; }
     public long DataMonthBytes { get; set; }
     public double DataWarnGb { get; set; }
+    /// <summary>The month the plan's used-up warning was shown.</summary>
     public string DataWarnedMonth { get; set; }
+    /// <summary>The month the 80 % warning was shown (or passed over by the used-up one).</summary>
+    public string DataNearMonth { get; set; }
+    /// <summary>The day of the month the mobile data plan renews (1 = the calendar month): the plan's month runs from it.</summary>
+    public int DataResetDay { get; set; } = 1;
     /// <summary>The close question (keep protection or turn it off) was answered once: the answer is CleanupOnExit, changed in Settings.</summary>
     public bool CloseAsked { get; set; }
     public int DefaultPort { get; set; } = 27015;

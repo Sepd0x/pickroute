@@ -28,7 +28,7 @@ public partial class MainWindow
 
     /// <summary>
     /// The buttons of a notice that asks, under its text in the notice center (ShowNoticeList), or null for a kind this version
-    /// doesn't know. The star request: Star on GitHub opens the project's page, Not now only takes the line away; both for good.
+    /// doesn't know. The star request: Star on GitHub opens the project's page, Dismiss only takes the line away; both for good.
     /// Their handlers have no name the usage stats count.
     /// </summary>
     FrameworkElement NoticeAskButtons(Notice n)
@@ -41,7 +41,7 @@ public partial class MainWindow
             if (OpenUrl(StarAsk.Url) is string why) { Toast(why, Tone.Warn); return; }
             Notices.Remove(n.Id);
         };
-        var later = new Button { Content = Loc.T(StarAsk.NotNow), Style = (Style)FindResource("RowBtn"), Margin = new Thickness(8, 0, 0, 0) };
+        var later = new Button { Content = Loc.T(StarAsk.Dismiss), Style = (Style)FindResource("RowBtn"), Margin = new Thickness(8, 0, 0, 0) };
         later.Click += (_, _) => Notices.Remove(n.Id);
         bar.Children.Add(star);
         bar.Children.Add(later);

@@ -106,7 +106,11 @@ public sealed class NoticeCenter
     /// <summary>Newest first.</summary>
     public IReadOnlyList<Notice> Items { get { lock (_lock) return _items.OrderByDescending(n => n.At).ToList(); } }
 
-    public int Unread { get { lock (_lock) return _items.Count(n => !n.Read); } }
+    /// <summary>
+    /// The bell's number: unread notices, but never one that asks (the star request is not news: it keeps its row and dot, and never
+    /// counts). Nothing that asks goes to Windows either: AddAsk shows no toast.
+    /// </summary>
+    public int Unread { get { lock (_lock) return _items.Count(n => !n.Read && n.Ask == null); } }
 
     /// <summary>
     /// Adds a notice, or counts it on the same unread-or-read row from the last <see cref="Merge"/> (same area, level and text). Returns

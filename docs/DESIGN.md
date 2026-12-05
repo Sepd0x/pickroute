@@ -500,8 +500,10 @@ there.
   "2.5 h played this week" under the level and hours when the public profile has them (the table has it in the gift's tip).
   The page's panel (Weekly drops) has Show weekly drops (on; off hides the line, the gifts and the menu lines and stops the
   reminders) and the reminders' switch. After the weekly drops line, 10 px on, a 12 px `Info` link with what shows ("Show: all
-  accounts ▾", gone with the line): its menu picks All accounts, Marked as claimed, Not marked or Reminder on (a check on the
-  one in use; not kept after a restart), then Mark shown as claimed and Unmark shown (the toast has Undo) and Drop history…, a
+  accounts ▾", gone with the line): its menu, under SHOW (10.5 px `Faint` capitals, not clickable), picks All accounts, Marked
+  as claimed, Not marked or Reminder on (a check on the one in use; not kept after a restart), then under ACTIONS Mark shown as
+  claimed (n) and Unmark shown (n), n the accounts each would change among all the search and filters show, off at 0 (the toast
+  has Undo), and Drop history…, a
   window with the last 8 weeks ("This week: 2 of 8 marked (Ana, Rui)") and that a mark is not proof.
 - **Configs:** the Sync line ("Sync: from main account nightfall · last run …") opens its menu (the four modes, When,
   What it copies, Sync now, Undo last sync); the bar with the search (from 8 accounts), the count, Compare and Copy
@@ -702,7 +704,7 @@ its ends (`Look.WheelOut`), like Profiles.
 | Group | Options |
 |---|---|
 | Protection | `LockCs2Box`, `UseOffBox`, `ProtectOnStartBox`, `CleanupBox` |
-| Mobile data | `SteamEgressBox`, `KeepOffBox`, `AutoModeBox`, `DataWarnBox` |
+| Mobile data | `SteamEgressBox`, `KeepOffBox`, `AutoModeBox`, `DataWarnBox`, `DataResetBox` |
 | Change IP | `MethodCombo`, `OffSecondsBox`, `AttemptsBox`, `New16Box`, `GoodLinkBox` |
 | Next account | `SwIpBox`, `SwAccountBox`, `SwRejoinBox`, `SwOpenWithBox` |
 | Hotkeys and sounds | `HotkeySwitchBox`, `HotkeyRejoinBox`, `SoundsBox` |

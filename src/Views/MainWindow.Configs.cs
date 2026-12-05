@@ -597,6 +597,19 @@ public partial class MainWindow
         Toast(r.Sync ? Loc.F("The sync copies to {0} again.", r.Name) : Loc.F("The sync won't touch {0}'s config.", r.Name), true);
     }
 
+    /// <summary>
+    /// The Sync status beside the Auto-sync switch is the switch's label: a click on it flips the switch, as a CheckBox's own text
+    /// would (people clicked there and nothing happened). The main account has no switch, so its line does nothing.
+    /// </summary>
+    public static bool CfgStatusFlips(CfgAccountRow r) => r is { IsMain: false };
+
+    void CfgStatus_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not CfgAccountRow r || !CfgStatusFlips(r)) return;
+        r.Sync = !r.Sync;
+        CfgOptOut_Click(sender, e);
+    }
+
     void CfgSyncNow_Click(object sender, RoutedEventArgs e)
     {
         if (_s.ConfigMode == CfgMode.Off) { Toast(Loc.T("Pick a mode under Sync first, or use Copy."), false); return; }
