@@ -352,7 +352,11 @@ function Read-Settings { $f = Join-Path $DataDir 'settings.json'; if (Test-Path 
 # --restore of the test copy: it ends on a window that waits for a click, so the script waits for the rules
 # to go (up to 60 s) and then closes that copy itself; before, it waited 2 minutes and left the last one open as admin.
 function Restore-Test([int]$before) {
-  $r = Start-Process -FilePath (Join-Path $AppDir 'Pickroute.exe') -ArgumentList '--restore' -PassThru -WindowStyle Hidden
+  # Not through the shell (Start-Process): this script already runs as admin; if it doesn't, this fails with 740 instead of asking for UAC
+  $psi = New-Object System.Diagnostics.ProcessStartInfo((Join-Path $AppDir 'Pickroute.exe'), '--restore')
+  $psi.UseShellExecute = $false
+  $psi.WindowStyle = 'Hidden'
+  $r = [System.Diagnostics.Process]::Start($psi)
   $t = Get-Date
   while (((Get-Date) - $t).TotalSeconds -lt 60 -and -not $r.HasExited -and (Rules) -gt $before) { Start-Sleep -Milliseconds 500 }
   Start-Sleep 2
