@@ -1,7 +1,7 @@
 // Feature ideas: in the app (Log > Ideas), people write an idea, see everyone else's and vote, with no account. The developer
 // moderates them on the dashboard (/sugestoes): hides one, merges duplicates, sets the state (new, planned, done, wont).
 //
-// Endpoints on the stats Worker (index.js routes /v1/ideas* here, behind the same per-IP limit as the app's other routes, RL_APP):
+// Endpoints on the stats Worker (index.js routes /v1/ideas* here, behind the per-IP limit of the app's side routes, RL_SIDE):
 //   GET  /v1/ideas          the visible ideas, most votes first: [{ n, t, s, k }] (number, text, state, votes). No ID is sent.
 //   POST /v1/ideas          { v: 1, id, app, t }      a new idea (the sender's vote comes with it); the same text again is a vote
 //   POST /v1/ideas/vote     { v: 1, id, app, n, on }  a vote, or taking it back
@@ -16,6 +16,7 @@
 
 import { readCapped } from './index.js';
 import { ALL_ROWS, allKey } from './all.js';
+import { appVersion, OTHER_VERSION } from './versions.js';
 
 export const IDEA_MIN = 10;          // letters and digits at least, links and the like not counted
 export const IDEA_MAX = 300;         // characters, after cleaning
@@ -27,7 +28,14 @@ export const IDEAS_VOTE_ROWS = 3000;
 // in minutes. Real ideas get far fewer in a day; past this the vote waits for tomorrow (429), and the dashboard shows the week's votes
 export const VOTES_PER_IDEA_DAY = 50;
 export const IDEAS_PER_ID = 3;       // new ideas a day from one install
-export const IDEAS_PER_DAY = 60;     // new ideas a day from everyone, so the list can't be flooded
+export const IDEAS_PER_DAY = 60;     // new ideas a day from everyone not hidden on the dashboard, so the list can't be flooded
+// New ideas a day from everyone, the hidden ones too: Hide today gives the day's places back (an idea hidden there doesn't count in
+// IDEAS_PER_DAY), and this stops a flood that comes back after each Hide today
+export const IDEAS_PER_DAY_ALL = 180;
+// Ideas one install can vote on or take its vote back from in a day. A vote taken back stays as a row with ts = -(the day) until the
+// next day, so on, off and on again is two changes and no more: one ID turning a vote on and off used to spend the whole of
+// IDEAS_VOTE_ROWS for everyone in 19 minutes
+export const VOTE_IDEAS_PER_ID_DAY = 30;
 export const IDEAS_LIST = 200;       // the most the app is sent
 export const IDEAS_FORGET_MAX = 500; // votes one forget deletes (an install with more asks again)
 export const IDEAS_FORGET_ROWS = 2000; // writes a day for Delete my votes (budget row <day>:iforget), apart from Delete my stats'
@@ -184,18 +192,45 @@ async function target(db, n) {
   return row && row.merged == null ? row : null;
 }
 
+/** This voter's row for idea <n>: { on, today, back } (on: a vote; today: cast today; back: taken back today). */
+async function voteOf(db, n, voter, now) {
+  const r = await db.prepare('SELECT ts FROM idea_votes WHERE n = ? AND voter = ?').bind(n, voter).first();
+  const start = Date.parse(day(now));
+  return { on: !!r && r.ts >= 0, today: !!r && r.ts === start, back: !!r && r.ts === -start };
+}
+
 /** Whether idea <n> may take one more new vote today (VOTES_PER_IDEA_DAY). */
 async function voteRoom(db, n, now) {
   const c = await db.prepare('SELECT COUNT(*) AS c FROM idea_votes WHERE n = ? AND ts >= ?').bind(n, Date.parse(day(now))).first();
   return (c?.c || 0) < VOTES_PER_IDEA_DAY;
 }
 
-// A new vote, written only while the idea has room today: the check is in the INSERT itself, inside the batch (one transaction), so votes
-// sent at the same moment can't all pass on the same reading (voteRoom before it only saves the write when the idea is already full)
-const addVote = (db, n, voter, now) => db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM idea_votes WHERE n = ? AND ts >= ?) < ?')
-  .bind(n, voter, Date.parse(day(now)), n, Date.parse(day(now)), VOTES_PER_IDEA_DAY);
+// The ideas this voter changed today (a vote cast today, or taken back today), for VOTE_IDEAS_PER_ID_DAY
+const TOUCHED = '(SELECT COUNT(*) FROM idea_votes WHERE voter = ? AND ts IN (?, ?))';
 
-const recount = (db, n) => db.prepare('UPDATE ideas SET k = (SELECT COUNT(*) FROM idea_votes WHERE n = ?) WHERE n = ?').bind(n, n);
+// A new vote, written only while the idea has room today and the voter hasn't changed VOTE_IDEAS_PER_ID_DAY ideas today: the checks are
+// in the INSERT itself, inside the batch (one transaction), so votes sent at the same moment can't all pass on the same reading (voteRoom
+// before it only saves the write when the idea is already full). A vote taken back before today comes back; one taken back today doesn't.
+const addVote = (db, n, voter, now) => {
+  const start = Date.parse(day(now));
+  return db.prepare(`INSERT INTO idea_votes (n, voter, ts) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM idea_votes WHERE n = ? AND ts >= ?) < ? AND ${TOUCHED} < ? `
+    + 'ON CONFLICT (n, voter) DO UPDATE SET ts = excluded.ts WHERE idea_votes.ts < 0 AND idea_votes.ts <> ?')
+    .bind(n, voter, start, n, start, VOTES_PER_IDEA_DAY, voter, start, -start, VOTE_IDEAS_PER_ID_DAY, -start);
+};
+// Taking a vote back: the row stays, marked with ts = -(today), so it can't be cast again before tomorrow. A vote cast today can always be
+// taken back (it changes no other idea); an older one only while the voter has room in VOTE_IDEAS_PER_ID_DAY
+const takeBack = (db, n, voter, now) => {
+  const start = Date.parse(day(now));
+  return db.prepare(`UPDATE idea_votes SET ts = ? WHERE n = ? AND voter = ? AND ts >= 0 AND (ts = ? OR ${TOUCHED} < ?)`)
+    .bind(-start, n, voter, start, voter, start, -start, VOTE_IDEAS_PER_ID_DAY);
+};
+const touchedToday = async (db, voter, now) => {
+  const start = Date.parse(day(now));
+  return (await db.prepare(`SELECT ${TOUCHED} AS c`).bind(voter, start, -start).first())?.c || 0;
+};
+
+// Only votes count (ts >= 0): a vote taken back today is a row with a negative ts
+const recount = (db, n) => db.prepare('UPDATE ideas SET k = (SELECT COUNT(*) FROM idea_votes WHERE n = ? AND ts >= 0) WHERE n = ?').bind(n, n);
 
 /** The JSON body of an app request, or a Response: { v: 1, id, app } at least. */
 async function appBody(request) {
@@ -227,9 +262,9 @@ async function submit(request, env, now) {
     const to = await target(db, same.n);
     // One waiting for the dashboard takes the vote too, and says so; one hidden there is closed
     if (!to || (to.hidden && to.hidden !== HELD)) return json({ error: 'closed' }, 409);
-    const had = await db.prepare('SELECT 1 AS y FROM idea_votes WHERE n = ? AND voter = ?').bind(to.n, voter).first();
-    if (!had && ['new', 'planned'].includes(to.s)) {
-      if (!await voteRoom(db, to.n, now)) return json({ error: 'later' }, 429);
+    const mine = await voteOf(db, to.n, voter, now);
+    if (!mine.on && !mine.back && ['new', 'planned'].includes(to.s)) {
+      if (!await voteRoom(db, to.n, now) || await touchedToday(db, voter, now) >= VOTE_IDEAS_PER_ID_DAY) return json({ error: 'later' }, 429);
       const refused = await spend(db, now, [addVote(db, to.n, voter, now), recount(db, to.n)], 4, { vote: true });
       if (refused) return refused;
     }
@@ -239,14 +274,17 @@ async function submit(request, env, now) {
   const start = Date.parse(day(now));
   const mine = await db.prepare('SELECT COUNT(*) AS c FROM ideas WHERE author = ? AND ts >= ?').bind(voter, start).first();
   if ((mine?.c || 0) >= IDEAS_PER_ID) return json({ error: 'limit' }, 429);
-  const all = await db.prepare('SELECT COUNT(*) AS c FROM ideas WHERE ts >= ?').bind(start).first();
-  if ((all?.c || 0) >= IDEAS_PER_DAY) return json({ error: 'full' }, 429);
-  const app = b.app.split('-')[0];
+  // Ideas hidden on the dashboard (Hide today) give their places back; IDEAS_PER_DAY_ALL counts them all
+  const all = await db.prepare('SELECT COUNT(*) AS c, SUM(hidden <> 1) AS shown FROM ideas WHERE ts >= ?').bind(start).first();
+  if ((all?.shown || 0) >= IDEAS_PER_DAY || (all?.c || 0) >= IDEAS_PER_DAY_ALL) return json({ error: 'full' }, 429);
+  const v = await appVersion(db, b.app, now);
+  const app = v === OTHER_VERSION ? v : v.split('-')[0];
   // The two caps again inside the INSERT (one transaction with the budget), so ideas sent at the same moment can't all pass on the
   // same reading above; nothing written means a cap was reached in between
   const ins = db.prepare('INSERT INTO ideas (ts, t, norm, s, hidden, k, author, app) SELECT ?, ?, ?, \'new\', ?, 1, ?, ? '
-    + 'WHERE (SELECT COUNT(*) FROM ideas WHERE author = ? AND ts >= ?) < ? AND (SELECT COUNT(*) FROM ideas WHERE ts >= ?) < ?')
-    .bind(start, c.t, norm, HOLD_NEW ? HELD : 0, voter, app, voter, start, IDEAS_PER_ID, start, IDEAS_PER_DAY);
+    + 'WHERE (SELECT COUNT(*) FROM ideas WHERE author = ? AND ts >= ?) < ? AND (SELECT COUNT(*) FROM ideas WHERE ts >= ? AND hidden <> 1) < ? '
+    + 'AND (SELECT COUNT(*) FROM ideas WHERE ts >= ?) < ?')
+    .bind(start, c.t, norm, HOLD_NEW ? HELD : 0, voter, app, voter, start, IDEAS_PER_ID, start, IDEAS_PER_DAY, start, IDEAS_PER_DAY_ALL);
   const vote = db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) SELECT n, ?, ? FROM ideas WHERE norm = ?').bind(voter, start, norm);
   let refused;
   try { refused = await spend(db, now, [ins, vote], 9); } catch (e) {
@@ -269,11 +307,14 @@ async function vote(request, env, now) {
   if (!to || to.hidden) return json({ error: 'gone' }, 404);
   if (!['new', 'planned'].includes(to.s)) return json({ error: 'closed', s: to.s }, 409);
   const voter = await voterOf(b.id);
-  const had = !!(await db.prepare('SELECT 1 AS y FROM idea_votes WHERE n = ? AND voter = ?').bind(to.n, voter).first());
-  if (had !== b.on) {
+  const mine = await voteOf(db, to.n, voter, now);
+  if (mine.on !== b.on) {
+    // Taken back today: no more changes on this idea before tomorrow. Over the ideas one ID may change in a day, the same
+    // (a vote cast today can always be taken back)
+    if (b.on && mine.back) return json({ error: 'later' }, 429);
+    if (!(!b.on && mine.today) && await touchedToday(db, voter, now) >= VOTE_IDEAS_PER_ID_DAY) return json({ error: 'later' }, 429);
     if (b.on && !await voteRoom(db, to.n, now)) return json({ error: 'later' }, 429);
-    const change = b.on ? addVote(db, to.n, voter, now)
-      : db.prepare('DELETE FROM idea_votes WHERE n = ? AND voter = ?').bind(to.n, voter);
+    const change = b.on ? addVote(db, to.n, voter, now) : takeBack(db, to.n, voter, now);
     const refused = await spend(db, now, [change, recount(db, to.n)], 4, { vote: true });
     if (refused) return refused;
   }
@@ -364,7 +405,9 @@ export async function moderate(db, b, now = Date.now()) {
     if (row.merged != null) return { error: 'already merged', status: 409 };
     const into = await target(db, b.into);
     if (!into || into.n === b.n) return { error: 'no such idea to merge into', status: 404 };
-    stmts.push(db.prepare('INSERT OR IGNORE INTO idea_votes (n, voter, ts) SELECT ?, voter, ts FROM idea_votes WHERE n = ?').bind(into.n, b.n));
+    // Only votes move (a vote taken back today stays behind); a vote replaces the other idea's taken-back row
+    stmts.push(db.prepare('INSERT INTO idea_votes (n, voter, ts) SELECT ?, voter, ts FROM idea_votes WHERE n = ? AND ts >= 0 '
+      + 'ON CONFLICT (n, voter) DO UPDATE SET ts = excluded.ts WHERE idea_votes.ts < 0').bind(into.n, b.n));
     stmts.push(db.prepare('DELETE FROM idea_votes WHERE n = ?').bind(b.n));
     stmts.push(db.prepare('UPDATE ideas SET merged = ?, hidden = 1, k = 0 WHERE n = ?').bind(into.n, b.n));
     // Ideas merged into this one before follow it

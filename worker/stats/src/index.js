@@ -20,6 +20,7 @@ import { withConfig } from './config.js';
 import { ideasRoute, IDEAS_PATHS } from './ideas.js';
 import { loadDown, loadUp, loadRefused } from './load.js';
 import { crashReport } from './crash.js';
+import { appVersion } from './versions.js';
 import { liveKey, liveReady, oldLive, LIVE_DDL } from './livekey.js';
 import { keptFrom } from './retain.js';
 
@@ -130,10 +131,15 @@ export async function ipAllowed(request, limiter, keyOf = ipKey) {
     return success !== false;
   } catch { return true; }
 }
-/** Under both the sender's limit (RL_APP, or the one given) and its network's (RL_NET: /24 or /48, wider), for the routes that write. */
+/**
+ * Under both the sender's limit (RL_APP, or the one given) and its network's (RL_NET: /24 or /48, wider), for the routes that write.
+ * The ideas, crash reports and Delete my stats use RL_SIDE instead of RL_APP (sideLimiter): mobile networks put many players behind one
+ * IP, and someone there flooding ideas or crash reports used up the minute's requests of the reports and live signals of everyone else.
+ */
 async function appAllowed(request, env, limiter = env.RL_APP) {
   return await ipAllowed(request, limiter) && await ipAllowed(request, env.RL_NET, netKey);
 }
+const sideLimiter = (env) => env.RL_SIDE || env.RL_APP;
 const slowDown = (headers = {}) => new Response('later', { status: 429, headers: { 'retry-after': '60', ...headers } });
 // The database's budget table and triggers made once per database here (a no-op when schema.sql already made them)
 const budgetReady = new WeakSet();
@@ -333,6 +339,7 @@ async function live(request, env) {
   if (!k) return new Response(null, { status: 204 });
   const now = Date.now();
   const day = new Date(now).toISOString().slice(0, 10);
+  b.app = await appVersion(env.DB, b.app, now);
   await liveReady(env.DB);
   const lastOf = () => env.DB.prepare('SELECT ts, real FROM live WHERE id = ?').bind(k).first();
   let last;
@@ -507,7 +514,7 @@ export default {
       return open(url, env, { counted: openFromApp(request) && await ipAllowed(request, env.RL_OPEN) });
     }
     // Feature ideas (src/ideas.js): the list, a new idea, a vote, Delete my votes; the same per-IP limit as the app's other routes
-    if (IDEAS_PATHS.includes(url.pathname)) return await appAllowed(request, env) ? ideasRoute(request, env, url) : slowDown();
+    if (IDEAS_PATHS.includes(url.pathname)) return await appAllowed(request, env, sideLimiter(env)) ? ideasRoute(request, env, url) : slowDown();
     // The bufferbloat test's load (src/load.js): bytes down and up, nothing kept
     if (url.pathname === '/v1/load/down' || url.pathname === '/v1/load/up') {
       const down = url.pathname === '/v1/load/down';
@@ -520,8 +527,9 @@ export default {
     }
     if (request.method !== 'POST') return new Response('Pickroute stats. See the README.', { status: 404 });
     // 1.1.2 (src/crash.js): a crash report the person chose to send. Its own day budget, outside the reports'; the same per-IP limit
-    if (url.pathname === '/v1/crash') return crashReport(request, env, { allowed: await appAllowed(request, env) });
-    if (['/v1', '/v1/live', '/v1/env', '/v1/forget'].includes(url.pathname) && !await appAllowed(request, env)) return slowDown();
+    if (url.pathname === '/v1/crash') return crashReport(request, env, { allowed: await appAllowed(request, env, sideLimiter(env)) });
+    if (url.pathname === '/v1/forget' && !await appAllowed(request, env, sideLimiter(env))) return slowDown();
+    if (['/v1', '/v1/live', '/v1/env'].includes(url.pathname) && !await appAllowed(request, env)) return slowDown();
     if (request.method === 'POST' && url.pathname === '/v1/live') return live(request, env);
     if (request.method === 'POST' && url.pathname === '/v1/env') return envReport(request, env);
     if (request.method === 'POST' && url.pathname === '/v1/forget') return forget(request, env);
@@ -530,6 +538,8 @@ export default {
     if (b instanceof Response) return b;
     const now = Date.now();
     const day = new Date(now).toISOString().slice(0, 10);
+    // A version that can't be one (newer than the newest release, a made-up pre-release) is kept as 0.0.0-other (versions.js)
+    b.app = await appVersion(env.DB, b.app, now);
     const dev = b.dev === true ? 1 : 0;
     const cc = request.cf && typeof request.cf.country === 'string' && COUNTRY.test(request.cf.country) ? request.cf.country : null;
     const hosting = !!(request.cf && HOSTING.has(request.cf.asn));
