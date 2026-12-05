@@ -91,6 +91,7 @@ public partial class MainWindow
                 _cs2WasRunning = cs2Running;
                 if (_s.GameMode && !_s.NoPhone && _protOn) Log.Info(cs2Running ? "CS2 open: the whole PC goes through the phone." : "CS2 closed: the rest of the PC is back on the home network.");
                 if (!cs2Running) QualityOnCs2Closed();
+                else AutoRaise(new AutoEvent(AutoTrigger.Cs2Opened, DateTime.Now));
                 force = true;
             }
             var rep = await _guard.Sync(_s, new SyncRequest(ips)

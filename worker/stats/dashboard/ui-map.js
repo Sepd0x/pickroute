@@ -287,6 +287,17 @@ const UI = {
         { id: 'CleanCloseSteam', label: 'Close Steam', note: 'só com a Steam aberta' },
         { id: 'CleanOpenBin', label: 'Open Recycle Bin', note: 'só depois de limpar' },
       ] },
+    { id: 'automations', name: 'Automations', img: 'ui/automations.png', icon: 'pulse',
+      buttons: [
+        { id: 'NoticeBell', label: 'Notices (bell)', r: [562,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
+        { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'AutoOn', label: 'Ligar uma das tuas', r: [137,204,183,17], more: [[137,308,218,17],[137,432,176,17]], note: 'o ban pergunta antes de ligar' },
+        { id: 'AutoTest', label: 'Preview actions', r: [1109,198,98,28], more: [[1109,302,98,28],[1001,426,98,28],[990,570,98,28],[990,658,98,28],[972,746,98,28],[992,834,98,28],[1109,922,98,28],[1038,1066,98,28],[1109,1135,98,28],[1109,1204,98,28]], note: 'um por linha: as 3 tuas, as 5 da app e as 3 Quick actions; não muda nada' },
+        { id: 'AutoIdleGames', label: 'Choose games in Idle', r: [1077,426,130,28] },
+        { id: 'AutoEdit', label: 'Change in … / Edit steps', r: [1092,570,115,28], more: [[1092,658,115,28],[1074,746,133,28],[1094,834,113,28],[1140,1066,67,28]], note: 'abre onde se muda (Regions, Settings, Connection, Configs)' },
+        { id: 'AutoOnWeak', label: 'Weak connection (interruptor)', r: [137,752,250,17], note: 'o mesmo campo de Connection > Mobile data' },
+        { id: 'AutoCopy', label: 'Copy (Run history)', r: [1172,1291,43,24] },
+      ] },
     { id: 'log', name: 'Log', img: 'ui/log.png', icon: 'clock',
       buttons: [
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26] },
