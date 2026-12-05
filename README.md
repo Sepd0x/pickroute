@@ -18,14 +18,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe">
+  <a href="https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/download-button-dark.svg">
       <img src="docs/assets/download-button-light.svg" alt="Download for Windows" width="284" height="56">
     </picture>
   </a>
   <br>
-  <sub><!--rel:line--><a href="https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe">Pickroute.exe</a> · v1.1.1 · 64.0 MB · 29 Nov 2026 · <a href="https://github.com/Sepd0x/pickroute/releases/latest">release notes and checksums</a><!--/rel--></sub>
+  <sub><!--rel:line--><a href="https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe">Pickroute.exe</a> · v1.1.1 · 64.0 MB · 29 Nov 2026 · <a href="https://github.com/Sepd0x/pickroute/releases/tag/v1.1.1">release notes and checksums</a><!--/rel--></sub>
   <br>
   <sub>Official downloads only here, on the website and on <a href="https://gamebanana.com/tools/25148">GameBanana</a>. <a href="#check-your-download">Check your download</a>.</sub>
 </p>
@@ -39,7 +39,7 @@
     <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="docs/assets/demo-mobile.png">
     <source media="(max-width: 600px)" srcset="docs/assets/demo-mobile.gif">
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/demo.png">
-    <img src="docs/assets/demo.gif" alt="Pickroute for CS2. Banned on a community server, on the IP and the Steam account. One click on Change IP and rejoin: the phone gets a new IP, the app logs in to the next account the server hasn't banned, and CS2 is back on the server. Your home IP never reaches the server." width="900">
+    <img src="docs/assets/demo.gif" alt="Pickroute for CS2. Banned on a community server, on the IP and the Steam account. One click on Change IP & rejoin: the phone gets a new IP, the app logs in to the next account the server hasn't banned, and CS2 is back on the server. Your home IP never reaches the server." width="900">
   </picture>
 </p>
 
@@ -60,7 +60,7 @@ So those servers only see the carrier's IP. Your home IP stays out of their logs
 ## IP banned?
 
 1. **Banned.** A server bans your IP, your Steam account, or both. The app sees it in CS2's console.
-2. **Change IP and rejoin.** Click it, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> in game. The phone's mobile data goes off and on until the carrier hands you a new IP.
+2. **Change IP & rejoin.** Click it, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> in game. The phone's mobile data goes off and on until the carrier hands you a new IP.
 3. **Back in.** After a ban, the app logs into the next account that server hasn't banned and joins the server again. After a kick, it rejoins with the same account.
 
 On an iPhone you get the new IP yourself, with Airplane Mode: only Android lets a PC do it.
@@ -75,7 +75,7 @@ Click a picture for the details of that page.
 
 <p align="center">
   <a href="docs/FEATURES.md#protection"><picture><source srcset="docs/assets/shots/crop-protection.webp" type="image/webp"><img src="docs/assets/shots/crop-protection.png" alt="Pickroute, CS2 over your phone's mobile data. Protection: Turn off protection, and what goes through the phone: Game only, Whole PC while CS2 is open, or Whole PC always" width="408"></picture></a>
-  <a href="docs/FEATURES.md#change-ip"><picture><source srcset="docs/assets/shots/crop-change-ip.webp" type="image/webp"><img src="docs/assets/shots/crop-change-ip.png" alt="Pickroute, a new IP on CS2 community servers. Change IP: Protected, the IP servers see, the route from this PC through the phone to the servers with your home IP hidden, and the Change IP and Change IP and rejoin buttons" width="408"></picture></a>
+  <a href="docs/FEATURES.md#change-ip"><picture><source srcset="docs/assets/shots/crop-change-ip.webp" type="image/webp"><img src="docs/assets/shots/crop-change-ip.png" alt="Pickroute, a new IP on CS2 community servers. Change IP: Protected, the IP servers see, the route from this PC through the phone to the servers with your home IP hidden, and the Change IP and Change IP & rejoin buttons" width="408"></picture></a>
 </p>
 
 **Protection.** Game only or the whole PC. If the phone drops, a Windows Firewall rule blocks CS2 (the kill switch). Live checks, a leak test, connection quality every 30 seconds, and a No phone mode for days you play without the phone.
@@ -103,7 +103,7 @@ The app is in English, Brazilian Portuguese, Spanish, Russian and Turkish, and f
   <a href="docs/FEATURES.md#accounts"><picture><source media="(max-width: 600px)" srcset="docs/assets/shots/crop-accounts-mobile.webp" type="image/webp"><source srcset="docs/assets/shots/crop-accounts.webp" type="image/webp"><img src="docs/assets/shots/crop-accounts.png" alt="Pickroute, the Steam account switcher. Accounts: Steam accounts with the one in use, a ban on one server, a cooldown and a VAC ban" width="838"></picture></a>
 </p>
 
-**Accounts.** Switch saved Steam accounts without passwords, with VAC, game and trade bans, cooldowns and ban marks per server. **New IP + next account** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F9</kbd>) moves on to the next account that isn't banned or on cooldown, whether or not you were banned.
+**Accounts.** Switch saved Steam accounts without passwords, with VAC, game and trade bans, cooldowns and ban marks per server. **Next account** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F9</kbd>) moves on to the next account that isn't banned or on cooldown, whether or not you were banned.
 
 **Profiles.** Change the name, picture and privacy of many Steam accounts at once from templates, with a preview and Restore original ([Profiles](docs/FEATURES.md#profiles)).
 
@@ -113,13 +113,13 @@ The app is in English, Brazilian Portuguese, Spanish, Russian and Turkish, and f
 
 Two ways to use it, and you can do both. Either way you need Windows 10 or 11 (64-bit), admin rights and Windows Firewall on.
 
-**Download** [`Pickroute.exe`](https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe) (<!--rel:size-->64.0 MB<!--/rel-->, from the [latest release](https://github.com/Sepd0x/pickroute/releases/latest)). Put it in a folder only admins can change, like `C:\Program Files\CS2 IP Changer`. Started from Downloads or the Desktop, it offers to install itself there in one click.
+**Download** [`Pickroute.exe`](https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe) (<!--rel:size-->64.0 MB<!--/rel-->, from the [latest release](https://github.com/Sepd0x/pickroute/releases/tag/v1.1.1)). Put it in a folder only admins can change, like `C:\Program Files\Pickroute`. Started from Downloads or the Desktop, it offers to install itself there in one click.
 
 ### Pick your CS2 regions (no phone)
 
 1. **Open the app.** It asks for admin. The first start asks about usage stats (Send stats or Don't send) and what you want to do first: pick **Pick my regions**.
 2. **Turn off the regions you don't want** on Regions, one by one or with a shortcut: Only this region, Closest 3, your continent only or Ping under X ms. Keep at least one on.
-3. **Close the app, start CS2 and queue.** The block stays with the app closed, for `cs2.exe` only, until you click **Allow all (block off)**.
+3. **Close the app, start CS2 and queue.** The block stays with the app closed, for `cs2.exe` only, until you click **Allow all**.
 
 No phone, no VPN and no Steam sign-in. Step by step, with Dota 2 and Deadlock too: [the CS2 server picker guide](https://sepd0x.github.io/pickroute/cs2-region-picker/).
 
@@ -128,8 +128,30 @@ No phone, no VPN and no Steam sign-in. Step by step, with Dota 2 and Deadlock to
 You also need a phone with mobile data (Android, or an iPhone where you change the IP by hand), the `IP:port` of the server you play on (in CS2's console: `status`), and no VPN on the PC while you play.
 
 1. **Connect the phone.** Plug it in by USB, turn on USB tethering (Personal Hotspot on an iPhone) and turn off the phone's Wi-Fi.
-2. **Open the app.** It asks for admin. At the first start, pick **Play through my phone**: it opens **Phone setup**, where each step checks itself and turns green, and where the app can do a step it has a button. Paste the servers you play on into **Servers**. Then press **Turn on protection** on the Connection page. Protection starts off each time the app opens; Settings > Protection can turn it on by itself.
+2. **Open the app.** It asks for admin. At the first start, pick **Play through my phone**: it opens **Phone setup**, where each step checks itself and turns green, and where the app can do a step it has a button. Paste the servers you play on into **Servers**. Then press **Turn on protection** on the Connection page. Protection starts off each time the app opens; Connection > Page settings > Protection can turn it on by itself.
 3. **Check.** Open **Connection** with CS2 and Steam running. Every check should be green, and the IP servers see must not be your home IP.
+
+### Streamers: Stream Deck, AutoHotkey and the Jump List
+
+Right-click the app's icon on the taskbar: **Change IP**, **Next account** and the last accounts you logged in to are there, and work while the window is hidden. With Hide usernames on (or OBS open, with that option), the accounts are left out of that list. With the app closed, a click opens it.
+
+A Stream Deck button (System > Open) or an AutoHotkey `Run` can send the same commands to the open app, without asking for admin on each press. Use this line and change the last word:
+
+```
+powershell -NoProfile -NonInteractive -WindowStyle Hidden -Command "& {$t=$null;$p=[IO.Pipes.NamedPipeClientStream]::new('.','Pickroute.Commands.'+(Get-Process -Id $PID).SessionId+'.'+[Security.Principal.WindowsIdentity]::GetCurrent().User.Value,'InOut','None','Identification');try{$p.Connect(3000);$w=[IO.StreamWriter]::new($p);$w.WriteLine($args -join ' ');$w.Flush();$r=[IO.StreamReader]::new($p).ReadLine();if($r -like 'no *'){$t=$r.Substring(3)}}catch [TimeoutException]{$t='Pickroute isn''t open. Open it first.'}catch{$t=$_.Exception.Message}finally{$p.Dispose()};if($t){[void](New-Object -ComObject WScript.Shell).Popup($t,30,'Pickroute',48);exit 1}}" change-ip
+```
+
+| Last word | Does what this button does |
+|---|---|
+| `change-ip` | **Change IP** |
+| `next-account` | **Next account**, with the steps picked in Settings |
+| `account name` | **Log in** on that account (its login, Steam name or SteamID64) |
+| `protect on` | **Turn on protection** |
+| `protect off` | Opens the **Turn off protection** question in the window; only your click there turns it off |
+
+Each command asks what its button asks (with CS2 open, Change IP and Log in ask first). Every command, run or refused, is in the Log. If the app isn't open, a small box says so. A tool that already runs as admin can use `Pickroute.exe --cmd change-ip` (and the others) instead; started from anything else, that asks for admin.
+
+Only your own Windows account in the same Windows session can send commands: other users, other sessions and the network are refused, and so is anything outside the list above. At most one command every 2 seconds and 20 a minute run.
 
 > [!NOTE]
 > Windows warns once: the exe isn't code-signed yet, so SmartScreen may stop it the first time. Click **More info > Run anyway**, or [check your download](#check-your-download) first. Updates are different: the app checks them with a signature ([Is it safe?](#is-it-safe)).
@@ -150,17 +172,21 @@ Every detail of the setup (where the exe can run, the phone, ADB, launch options
 | Windows Firewall rules: the region block and the kill switch | Only admins can add or change them |
 | Windows routes and the phone connection's metric (what goes through the phone) | Only admins can change them |
 | The Start with Windows task | It starts the app with its admin rights, without a UAC prompt each time |
-| The ADB folder in `C:\ProgramData\CS2IPChanger` | Made so only admins can change it, because the app runs ADB as admin |
+| The ADB folder in `C:\ProgramData\Pickroute` | Made so only admins can change it, because the app runs ADB as admin |
 
 Measuring ping, reading Valve's relay list, the usage stats, Configs, Accounts and Profiles don't need admin, but the app is one process, so they run with the same rights. It doesn't split them out today. Before you run it, you can check that the exe was built from this repository's code:
 
 ```powershell
-gh attestation verify Pickroute.exe -R Sepd0x/pickroute
+gh attestation verify Pickroute.exe -R Sepd0x/pickroute --signer-workflow Sepd0x/pickroute/.github/workflows/release.yml
 ```
 
-**Updates are checked with a signature.** Once a day at most the app looks for a new version, and you can turn that off. Since 1.1.0 it asks our server for the newest version, which counts those requests per day and channel and keeps no IP and no ID ([Update check](#update-check)); the download still comes from GitHub. It installs one only if the exe matches the release's SHA-256 and that `.sha256` file is signed with the project's own key, which is kept off GitHub. Someone who got into this repo or its releases still couldn't push an exe of their own to your PC.
+**Updates are checked with a signature.** Once a day at most the app looks for a new version, and you can turn that off. Since 1.1.0 it asks our server for the newest version, which counts those requests per day and channel and keeps no IP and no ID ([Update check](#update-check)); the download still comes from GitHub. From 1.2.0, while the app is open, it also sends one signal every 30 minutes, counted the same way, to know how many apps are open. It installs one only if the exe matches the release's SHA-256 and that `.sha256` file is signed with the project's own key, which is kept off GitHub. Someone who got into this repo or its releases still couldn't push an exe of their own to your PC.
+
+**The project can turn a part off, never on.** From 1.2.0 the answer to the daily update check can carry a small project config, signed on the maintainer's own PC with a key of its own (not the release key, and never on the server). It can only turn off parts of a fixed list (Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs, CS2 match info), for example when a Steam change makes one of them risky, and show a notice. It never turns anything on, never touches protection, the kill switch, routes, firewall rules, `--restore` or Remove, never runs code and never stops the app from opening. Where a part is off the app says "Turned off by the project" and why, and every change is in the Log. With Count my daily update check off, the app reads the same signed block once a day from a file in this repository on GitHub instead; with the update check off, nothing comes. [Project config](#update-check).
 
 **No account. Usage stats are your choice.** The first start asks, with Send stats and Don't send, before anything is sent, and closing the question counts as Don't send. The question shows what the app sends when it opens, every 30 minutes and when it closes: a random ID made for this install, with no name, versions, your country as two letters, the mode and counters. Never IPs, accounts, names or server addresses. Don't send keeps the app working the same, and Settings > Send usage stats changes it any time. [What is sent](#telemetry). The daily update check is counted apart, with no ID: [Update check](#update-check).
+
+**CS2 tells the app about your match, on this PC only.** From 1.2.0 the app puts `gamestate_integration_pickroute.cfg` in CS2's cfg folder: CS2's own Game State Integration, the file Valve made for this, so nothing reads CS2's memory. CS2 then sends the map, the mode, the round and the score to a small listener on 127.0.0.1 that only this PC can reach, with a random token made for your install; a request without it, from a web page or too big is refused. Nothing about you or other players is asked for, and nothing CS2 sends leaves your PC or is kept. Remove everything and `--restore` take the file away. [CS2 match info](docs/PRIVACY-AND-SECURITY.md#cs2-match-info-game-state-integration).
 
 **Easy to undo.** The **Turn off protection** button removes the routes and firewall rules and checks that they're gone. `Pickroute.exe --restore` removes everything, the region block too. More in [If something goes wrong](#if-something-goes-wrong).
 
@@ -168,21 +194,23 @@ gh attestation verify Pickroute.exe -R Sepd0x/pickroute
 
 ### Check your download
 
-Official downloads are only on this page's [Releases](https://github.com/Sepd0x/pickroute/releases), on the [website](https://sepd0x.github.io/pickroute/) and on [GameBanana](https://gamebanana.com/tools/25148), where the file is the same exe. Releases built by GitHub Actions come with a `Pickroute.exe.sha256` file and a [build attestation](https://github.com/Sepd0x/pickroute/attestations), which shows the exe was built from this repository's code.
+Official downloads are only on this page's [Releases](https://github.com/Sepd0x/pickroute/releases), on the [website](https://sepd0x.github.io/pickroute/) and on [GameBanana](https://gamebanana.com/tools/25148), where the file is the same exe. Releases built by GitHub Actions come with a [build attestation](https://github.com/Sepd0x/pickroute/attestations), which shows the exe was built from this repository's code.
+
+The SHA-256 of the exe the Download buttons give: <!--rel:sha-->`c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c`<!--/rel-->. The [website](https://sepd0x.github.io/pickroute/is-it-safe/#check-your-download) shows the same one. A `.sha256` file that comes with the exe proves nothing on its own: whoever makes a fake exe makes its `.sha256` too.
 
 <details>
 <summary><b>How to check them</b></summary>
 
-To check the attestation, install the [GitHub CLI](https://cli.github.com/), sign in once with `gh auth login` and run:
+To check the hash, run this in PowerShell in the folder with the exe. It prints `True` only for that exact file:
 
 ```powershell
-gh attestation verify Pickroute.exe -R Sepd0x/pickroute
+(Get-FileHash .\Pickroute.exe).Hash -eq 'c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c'
 ```
 
-To check only the hash, put the `.sha256` file next to the exe and run this in PowerShell. It prints `True` if they match:
+To check the attestation, install the [GitHub CLI](https://cli.github.com/), sign in once with `gh auth login` and run this. It also checks that the exe came from the project's Release workflow:
 
 ```powershell
-(Get-FileHash .\Pickroute.exe).Hash -eq (Get-Content .\Pickroute.exe.sha256).Split()[0]
+gh attestation verify Pickroute.exe -R Sepd0x/pickroute --signer-workflow Sepd0x/pickroute/.github/workflows/release.yml
 ```
 </details>
 
@@ -196,7 +224,7 @@ An exe that isn't code-signed, asks for admin and changes firewall rules gets fl
 
 ## Where it is in the code
 
-Other pickers block the relay IPs for every program on the PC ([read in their code, line by line](https://sepd0x.github.io/pickroute/cs2-server-picker-comparison/)). Pickroute writes one outbound Windows Firewall rule per game, for that game's exe only, so Steam and everything else are not touched. The rule stays when Pickroute is closed, is read back every 30 seconds while it is open, and comes out with **Allow all (block off)** or `Pickroute.exe --restore`, without resetting Windows Firewall or touching other rules.
+Other pickers block the relay IPs for every program on the PC ([read in their code, line by line](https://sepd0x.github.io/pickroute/cs2-server-picker-comparison/)). Pickroute writes one outbound Windows Firewall rule per game, for that game's exe only, so Steam and everything else are not touched. The rule stays when Pickroute is closed, is read back every 30 seconds while it is open, and comes out with **Allow all** or `Pickroute.exe --restore`, without resetting Windows Firewall or touching other rules.
 
 What the app promises, and the file and function that do it, so you can check it yourself. The links go to the code on `main`.
 
@@ -255,9 +283,9 @@ More answers (bans and range bans, CGNAT, hotspots and dongles, root, mobile dat
 <a id="setup"></a>
 ## If something goes wrong
 
-The firewall rules stay in place when you close the app, on purpose, so your IP can't leak while it's closed. To undo everything:
+The firewall rules stay in place when you close the app, on purpose. Nothing watches the phone's connection while the app is closed, so with CS2 closed they block your servers and CS2's game traffic from every connection, the phone's too, until the app opens again (with CS2 still open the app tells you first, see the [FAQ](docs/FAQ.md)). To undo everything:
 
-- **The app is open:** press **Turn off protection**, on Connection or in the icon's menu next to the clock. Regions you turned off stay off: **Allow all (block off)** on Regions lifts them.
+- **The app is open:** press **Turn off protection**, on Connection or in the icon's menu next to the clock. Regions you turned off stay off: **Allow all** on Regions lifts them.
 - **The window won't open:** run `Pickroute.exe --restore`. It removes everything, the region block too.
 - **You already deleted the app:** run [tools/restore.cmd](tools/restore.cmd) as administrator, then restart the PC. It removes the app's rules and its Start with Windows task.
 
@@ -278,8 +306,9 @@ There's no account. Besides the usage stats ([Telemetry](#telemetry)), the app o
 | Regions: Valve's relay list (at every start, and every hour while regions are off) | api.steampowered.com (`GetSDRConfig`, no key), plus pings to Valve's relays through the phone (your home connection in No phone mode) |
 | Changing your profiles (only accounts you sign in to on the Profiles page) | steamcommunity.com, login.steampowered.com, api.steampowered.com and Steam's avatar servers |
 | Downloading ADB (Phone setup does it by itself when you open it, unless the phone is an iPhone or the PC is on the phone's mobile data; Install on the Phone page does it too) | dl.google.com |
-| Checking for updates (can be turned off) | the project's Cloudflare Worker, which gives the newest version and counts the request per day and channel ([Update check](#update-check)); api.github.com and github.com when the count is off, once a week, when you check by hand or when the Worker doesn't answer; the download always from github.com |
+| Checking for updates (can be turned off) | the project's Cloudflare Worker, which gives the newest version and counts the request per day and channel ([Update check](#update-check)), and from 1.2.0 one signal every 30 minutes while the app is open, counted per half hour; api.github.com and github.com when the count is off, once a week, when you check by hand or when the Worker doesn't answer; the download always from github.com |
 | Usage stats, only if you accept them at the first start, and off with one switch any time ([Telemetry](#telemetry)) | the project's Cloudflare Worker (source in [`worker/stats`](worker/stats)) |
+| Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button ([Feature ideas](#feature-ideas)) | the same Cloudflare Worker |
 
 The app measures the phone's IP by asking 1.0.0.1 (Cloudflare's `/cdn-cgi/trace`). A firewall rule keeps the app's own requests to it on the phone connection, and leaves other programs alone. Windows routes can't be set per program, though: while the phone is connected, anything on your PC that talks to 1.0.0.1 (for example, if you use it as your DNS server) goes through the phone too.
 </details>
@@ -291,27 +320,32 @@ Pickroute sends usage stats so bugs can be found and the parts people use get be
 - **You decide first.** At the first start, before the app opens, a notice lists what is sent, with Send stats and Don't send, two buttons of the same weight: neither is highlighted and Enter picks neither. Until you answer, nothing is sent and no ID is made. Don't send (or <kbd>Esc</kbd>) opens the app the same, and no usage stats are sent. The daily update check is apart: [Update check](#update-check).
 - **A switch, any time.** Settings > Send usage stats. Off: no report, no 5-minute signal, no setup report, no errors, and nothing new is counted. The ID and what was already counted and waiting to go stay on your PC, so turning it on again carries on with the same ID. The choice is saved with the other settings. Anyone who accepted in a beta sees the notice once more after updating, with Send stats and Don't send, and keeps what they choose.
 - **Never sent:** IPs (yours, the phone's or servers'), server names or addresses, Steam accounts, logins, names or IDs, your carrier, city or region, players' names, file paths or anything you typed.
-- **A random ID**, made once for this install, never from your PC, Windows, Steam or you. It isn't tied to your name, PC, Steam or anything else.
+- **A random ID**, made once for this install, never from your PC, Windows, Steam or you. It isn't made from your name, PC, Steam or anything else, though what goes with it (country, Windows build, the settings you changed, the regions you turned off) can be rare enough to tell your install apart from the others in the database.
 - **Delete it any time.** Settings > Delete my stats deletes everything the server keeps under your ID and gives the app a new one.
 - **See it, field by field.** Settings > Privacy > See what is sent shows the next report exactly as it would go out, and when the last one went. [docs/TELEMETRY.md](docs/TELEMETRY.md) lists every field and counter the app can send, one line each; a test checks it against the code.
+- **Crash reports only with Send.** When the app closed by itself (an error, a crash in a DLL, a window that stopped responding), the next start shows the whole report with Send and Don't send. Your user folder, accounts, Steam names, IPs and IDs are taken out first, and it carries no install ID. It goes only if you press Send, with the usage stats on or off; the stats themselves get only its type and place. [docs/TELEMETRY.md](docs/TELEMETRY.md#crash-report) has it field by field.
 
 ### Update check
 
 The update check asks our server for the latest version once a day, at most. We count those requests per day and channel, keep no IP and no ID, and you can turn the count off (Settings > Count my daily update check) or the whole check off (Settings > Check for updates).
+
+From 1.2.0, while the app is open it also tells our server every 30 minutes, so we can count how many apps are open. We count those signals per half hour and channel, keep no IP and no ID, delete them after 90 days, and the same switches turn it off.
 
 - **What goes:** `GET /v1/latest?ch=stable` (or `ch=test` with Get test versions), with the app's constant User-Agent. No version, no ID, no body, no cookies. [docs/TELEMETRY.md](docs/TELEMETRY.md#update-check) has it field by field.
 - **What comes back:** only the newest tags. The app checks them, never takes a version equal to or older than its own, and makes the GitHub links itself: the download, its SHA-256 and its signature are checked as before, and the release notes never come from our server.
 - **What is kept:** one number per UTC day and channel. No IP, no country, no version, nothing per request. Why the server: GitHub allows 60 requests an hour per IP, and mobile data puts many people behind one IP; one server with the answer kept doesn't run into that. Counting how many apps check each day is the second use, said here.
 - **Who is counted:** on for a new install (the first start's question says so, whatever you answer) and for an install from before 1.1.0 whose usage stats were on. An install from before 1.1.0 that had said Don't send keeps it off; nothing turns it on for you.
 - **Not counted:** with the count off, a check by hand, once a week (so a server that stopped can't keep anyone on an old version), or when the server doesn't answer: the app then asks GitHub directly.
+- **Open apps (1.2.0):** `GET /v1/open?ch=stable` (or `ch=test`), one when the app opens and then one every 30 minutes (a few minutes either way) while it is open, in the notification area too. The same User-Agent and a header `x-pickroute-open: 1` (so no web page can count its visitors), no version, no ID, no body, no cookies, and the answer is empty. The server keeps one number per 30-minute UTC window and channel, nothing per request, and deletes windows older than 90 days. Each open app sends one a half hour, so a window's number is about how many apps were open in it; that is all it is for. It stops with Count my daily update check or Check for updates off, and the demo never sends it. [docs/TELEMETRY.md](docs/TELEMETRY.md#open-apps) has it field by field.
 - **Legal basis:** legitimate interest (GDPR art. 6(1)(f)). Our weighing in one line: an added-up count of a request the app already makes, with no identifier, with its own switch. The app reads nothing from your PC for it beyond the channel, which the check needs.
+- **Project config (from 1.2.0):** the server's answer can carry, in a header, a block signed on the maintainer's PC with its own key ([`RemoteConfig.cs`](src/Core/RemoteConfig.cs), [`tools/config-key.mjs`](tools/config-key.mjs)). The request stays the same. The app takes it only when the signature checks out, its number is higher than the last one it took, it hasn't expired (60 days at most) and it is no bigger than 8 KB. It can turn off parts of a fixed list and show a notice, nothing else; an expired block turns nothing off. The last good one is kept on your PC, so it works without the network. Security notices show as a band in the window; other notices are one a week at most, never while CS2 is open, and Got it puts each away for good. With the count off, the app reads the same block once a day from `config/pickroute-config.sig` on GitHub (raw.githubusercontent.com), sending nothing but the request for that file, under the same rules. With the update check off, it asks for nothing.
 
 <details>
 <summary><b>The notice, the ID and the bands</b></summary>
 
 Your answer is saved and the notice doesn't show again, except once when what is sent or your choice changes: after beta.9, because the ID changed (below), after beta.11, because the notice got shorter and now says who keeps the stats and for how long, and after 1.0.0, because the stats are no longer required: the notice asks again, and Settings > Send usage stats changes the answer any time. If you already turned them off, the notice doesn't come back. In 1.1.0 the notice's buttons became Send stats and Don't send (replacing Accept / Turn off) and the time until the first region rule joined the counters, in bands like the time until Protected: neither changes the kind of thing that is sent, so the notice doesn't show again for them.
 
-The ID says nothing about who you are. Because it is kept, the usage report is pseudonymous rather than anonymous (that is the word the GDPR uses): one install's reports link up, but never to a person. Only the click map and the separate setup report below, which carry no ID, are anonymous. Since beta.9 it is kept (before, it was new every day), so the stats can tell a returning install from a new one and count how many use the app. The first report of each day also says how long ago the app was set up, only in rough bands (the same day, 1 day, 2 to 3, 4 to 6, 7 to 13, 14 to 29, 30 or more), never the date. List sizes go in rough bands, not exact numbers, for the same reason.
+The ID says nothing about who you are. Because it is kept, the usage report is pseudonymous rather than anonymous (that is the word the GDPR uses): one install's reports link up. Nothing in them names you, but someone holding both the database and Cloudflare's view of the requests (each with its IP and time) could try to match them, so the server keeps each report with its hour, never the exact time, and in no order that follows the requests. Only the click map and the separate setup report below, which carry no ID, are anonymous, and on a day with very few installs even a count can be one person's. Since beta.9 it is kept (before, it was new every day), so the stats can tell a returning install from a new one and count how many use the app. The first report of each day also says how long ago the app was set up, only in rough bands (the same day, 1 day, 2 to 3, 4 to 6, 7 to 13, 14 to 29, 30 or more), never the date. List sizes go in rough bands, not exact numbers, for the same reason.
 </details>
 
 <details>
@@ -338,7 +372,7 @@ When the app has been open for 20 seconds, every 30 minutes while it stays open 
 - the mode (Game only, Whole PC while CS2 is open, Whole PC always, No phone) and how the phone is connected (USB, hotspot; the best seen since the last report)
 - minutes the app was open
 - how many times each button and hotkey was used, counted by the name of its code (for example `ChangeIp_Click`), never by what's on it
-- a few counters: IP changes that worked, that got the same IP or no network, kicks, bans and VPN blocks the app saw, errors in the Log, where Phone setup stopped when you opened it and when you closed it (the step's name, like `phone_setup_tetheroff` and `phone_left_tetheroff`), whether Phone setup's own download of ADB started and worked (`adb_auto`, `adb_ok`, `adb_fail`), whether "Use the hotspot" was pressed there and a hotspot confirmed (`phone_hotspot_ask`, `phone_hotspot_ok`), "Set up the phone" pressed before any phone was set up (`phone_btn_setup`), the first start's question shown and what was picked (`tour_door_shown`, `tour_door_regions`, `tour_door_phone`, `tour_door_tour`, `tour_door_later`), the first-run tour shown, opened again, read to the end or skipped at a stop (`tour_shown`, `tour_again`, `tour_done`, `tour_setup`, `tour_skip_1` to `tour_skip_5`), the note on Regions shown (`pitch_shown`), and `first_start` on the day you accept this notice (so new users can be counted)
+- a few counters: IP changes that worked, that got the same IP or no network, kicks, bans and VPN blocks the app saw, errors in the Log, where Phone setup stopped when you opened it and when you closed it (the step's name, like `phone_setup_tetheroff` and `phone_left_tetheroff`), whether Phone setup's own download of ADB started and worked (`adb_auto`, `adb_ok`, `adb_fail`), whether "Use the hotspot" was pressed there and a hotspot confirmed (`phone_hotspot_ask`, `phone_hotspot_ok`), "Phone setup" pressed before any phone was set up (`phone_btn_setup`), the first start's question shown and what was picked (`tour_door_shown`, `tour_door_regions`, `tour_door_phone`, `tour_door_tour`, `tour_door_later`), the first-run tour shown, opened again, read to the end or skipped at a stop (`tour_shown`, `tour_again`, `tour_done`, `tour_setup`, `tour_skip_1` to `tour_skip_5`), the note on Regions shown (`pitch_shown`), and `first_start` on the day you accept this notice (so new users can be counted)
 - how many servers, accounts, flagged players and "Open with CS2" programs are in your lists, and how many regions are turned off, in rough bands (0, 1, 2 to 5, 6 to 20, 21 to 100, more), never the exact number
 - errors as their type and place in the app's code (for example `NullReferenceException` in `MainWindow.QueryServers`), never their message
 - minutes with each screen open (Connection, Servers…) while the window is on screen, and how often people go from one screen to another
@@ -346,7 +380,7 @@ When the app has been open for 20 seconds, every 30 minutes while it stays open 
 - how long ago the app was set up, in the bands above, and on how many of the last 7 days it was open (a number from 1 to 7; the days themselves stay on your PC)
 - for each CS2 match, from the network summary CS2 writes when you leave a server: whether it was a Valve or a community server, whether it was on your home connection (No phone, or protection off), and, for a match through the phone, whether it lagged and the ping, jitter, late messages and lost packets in rough bands (for example ping 50 to 80 ms). Never the server, the map or the time
 - how many times CS2 joined a server (`join`, from CS2's console log), only the number, never which server
-- how the app started (with Windows or by you), how long each session lasted, how long the start took and how long until Protected, all in rough bands, and, once per install (since 1.1.0, and only if the stats were on from the first start), how long from the first start until the first region rule, in rough bands too (under 2 minutes, 2 to 10, 10 to 30, 30 to 120, more), and whether the last session ended without closing (a crash or a forced close). A crash that closes the app goes as its type and place in the code, like the errors
+- how the app started (with Windows or by you), how long each session lasted, how long the start took and how long until Protected, all in rough bands, and, once per install (since 1.1.0, and only if the stats were on from the first start), how long from the first start until the first region rule, in rough bands too (under 2 minutes, 2 to 10, 10 to 30, 30 to 120, more), and since 1.2.0, on the same terms, how long until the first time Protected, the first Change IP with a new IP and the first account switch (under 10 minutes, 10 to 60, 1 to 24 hours, 1 to 7 days, more) and whether the app was opened again the next day and a week or more later (never a date), and whether the last session ended without closing (a crash or a forced close). A crash that closes the app goes as its type and place in the code, like the errors
 - how far down each screen you scroll, in quarters, and the update notice: seen, accepted, declined, failed, done
 - the settings you changed from how they come, by name only (for example `CloseToTray`). Only on/off settings and the mode, never a text, a path or a list
 - for each Change IP that gave a new IP: airplane mode or mobile data off and on, how long it took and how many attempts (in bands), and the quality measured after it; how many times the phone's connection dropped in a session (0, 1, 2, 3 or more) and whether the app told you to check the USB cable; mobile data used through the phone that day (under 250 MB, up to 500 MB, 1 GB, 2 GB, more)
@@ -355,12 +389,22 @@ When the app has been open for 20 seconds, every 30 minutes while it stays open 
 
 The list sizes, the regions turned off, the settings changed, how long ago the app was set up, the days it was open and the mobile data band go in the first report of each day, and again only when one of them changes.
 
-Once a day it also sends a separate report about your setup, with **no ID and no country**, that the server only adds into counts for the day (nothing links it to the report above): the Windows language (two letters), the window size and the screen scale in bands (small, medium, large; 100, 125, 150, 175%+), the Windows build number, the phone's brand from a short list (Samsung, Google, Xiaomi…, any other is "other"; never the model) and its Android version, and 4G or 5G.
+Once a day it also sends a separate report about your setup, with **no ID and no country**, that the server only adds into counts for the day (it has no ID; on a day with very few installs a count can still be one person's): the Windows language (two letters), the window size and the screen scale in bands (small, medium, large; 100, 125, 150, 175%+), the Windows build number, the phone's brand from a short list (Samsung, Google, Xiaomi…, any other is "other"; never the model) and its Android version, and 4G or 5G.
 
-While the app is open, every 5 minutes it also sends a short signal: this install's ID, the app version, the mode, how the phone is connected, the screen open (or that it's in the tray), whether CS2 is open and whether protection is on. The server keeps one line per ID, written over each time, and the stats page only counts them ("3 using it now").
+While the app is open, every 5 minutes it also sends a short signal: this install's ID, the app version, the mode, how the phone is connected, the screen open (or that it's in the tray), whether CS2 is open and whether protection is on. The server keeps one line per install, written over each time, and the stats page only counts them ("3 using it now"). From 1.2.0 that line doesn't hold the ID: it is filed under a key made from the ID with a secret only the server has, so a copy of the database can't tie it to the reports.
 
-The server is a Cloudflare Worker whose code is in this repo ([`worker/stats`](worker/stats)). Cloudflare has to see your IP to deliver the request, like with any website, and gives the Worker only the country. The Worker reads the IP for one thing, a rate limit that slows down floods of requests: it turns the IP into a SHA-256 hash for Cloudflare's rate limiter and never writes or logs it, and the Worker's request logs are off. The stats are stored per day in a database with no IP column ([`schema.sql`](worker/stats/schema.sql)). The recording build sends nothing.
+The server is a Cloudflare Worker whose code is in this repo ([`worker/stats`](worker/stats)). Cloudflare has to see your IP to deliver the request, like with any website, and gives the Worker only the country. The Worker reads the IP for one thing, a rate limit that slows down floods of requests: it turns the IP (for IPv6, its first half, the part one connection gets) into a SHA-256 hash for Cloudflare's rate limiter and never writes or logs it, and the Worker's request logs are off. The stats are stored per day in a database with no IP column ([`schema.sql`](worker/stats/schema.sql)). The recording build sends nothing.
 </details>
+
+### Feature ideas
+
+Log > Feature ideas lists what people would like the app to do next. You can vote, or write an idea, with no account. It works with the usage stats off, and nothing goes out until you open it or press a button in it.
+
+- **Opening it:** `GET /v1/ideas`, with no ID, no version and no body. What comes back: each idea's number, text, state (New, Planned, Done, Won't do) and votes.
+- **Sending an idea or a vote:** `POST /v1/ideas` or `/v1/ideas/vote`, only when you press Send idea or Vote: the app version, your text (or the idea's number) and a random ID made only for ideas, the first time you send or vote (`SRT_Dados/ideas.json`). It is not the usage stats ID, and from 1.2.0 the usage stats don't count the Send idea, Vote and Delete my votes buttons, so nothing kept ties an idea or a vote to an install's stats. Before it goes, links, e-mails, IPs and long numbers in the text are replaced by `[link]`, `[e-mail]`, `[IP]` and `[number]`, by the app and again by the server.
+- **What is kept:** the idea's text, its state, the app version it came from and the day (from 1.2.0, not the time). For each vote, the day too, and a hash of the ideas ID (so a PC votes once), never the ID itself. No IP, country, name or account. Each PC can send 3 ideas a day; ideas have their own daily limit on the server.
+- **Delete my votes** in the same panel takes back every vote from your PC and removes it as the sender of its ideas (the text stays on the list), then the app forgets the ideas ID.
+- **Moderation:** a new idea is listed once the developer has checked it (until then the panel says it will be on the list once it's checked), so spam and scam links never reach the list. The developer can hide an idea, merge two that are the same (their votes add up, one per PC), fix its text, and mark it Planned, Done or Won't do. Code: [`worker/stats/src/ideas.js`](worker/stats/src/ideas.js).
 
 ## Guides
 
@@ -395,7 +439,7 @@ Step by step, on the website:
 - [Is it safe?](https://sepd0x.github.io/pickroute/is-it-safe/): What it changes and how to check the download.
 - [Screenshots](https://sepd0x.github.io/pickroute/screenshots/): Every page of the app, as it really looks.
 
-The app is in English, Português (Brasil), Español, Русский and Türkçe: Settings > App > Language. The website is also in [Português](https://sepd0x.github.io/pickroute/pt-br/), [Español](https://sepd0x.github.io/pickroute/es/), [Русский](https://sepd0x.github.io/pickroute/ru/) and [Türkçe](https://sepd0x.github.io/pickroute/tr/).
+The app is in English, Português (Brasil), Español, Русский and Türkçe: Settings > General > Language. The website is also in [Português](https://sepd0x.github.io/pickroute/pt-br/), [Español](https://sepd0x.github.io/pickroute/es/), [Русский](https://sepd0x.github.io/pickroute/ru/) and [Türkçe](https://sepd0x.github.io/pickroute/tr/).
 
 ## Support
 
@@ -421,7 +465,7 @@ Not affiliated with Valve. Counter-Strike and Steam are trademarks of Valve Corp
 </p>
 
 <p align="center">
-  <a href="https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe">
+  <a href="https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/download-button-dark.svg">
       <img src="docs/assets/download-button-light.svg" alt="Download for Windows" width="284" height="56">

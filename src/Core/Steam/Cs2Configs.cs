@@ -19,6 +19,8 @@ public sealed class CfgSet
     public Dictionary<CfgPart, string> Files { get; } = new();
     public string Get(CfgPart p) => Files.TryGetValue(p, out var t) ? t : null;
     public bool Empty => Files.Count == 0;
+    /// <summary>M2 (1.1.2): the account's files are there but couldn't be read (one in use or locked): empty, but not "no config".</summary>
+    public bool ReadFailed { get; set; }
 }
 
 /// <summary>The sync modes, as saved in settings.json (ConfigMode) and as the Tags of the Sync choices on the Configs page.</summary>
@@ -36,6 +38,11 @@ public static class CfgMode
 public static class CfgTrigger
 {
     public const string New = "new", Login = "login", Cs2 = "cs2", Closed = "closed", Manual = "manual", Copy = "copy", Restore = "restore", Queued = "queued";
+    /// <summary>A crosshair code put on accounts (<see cref="CfgJob.Crosshair"/>): asked for by the player, like Copy.</summary>
+    public const string Crosshair = "crosshair";
+
+    /// <summary>The player asked for it: it stays in the queue when the sync is turned off, and goes in after CS2 closes.</summary>
+    public static bool Asked(string reason) => reason is Copy or Manual or Crosshair;
 }
 
 /// <summary>A copy to do: from an account or a snapshot, to one account. Waits in the queue while CS2 is open.</summary>
@@ -44,6 +51,10 @@ public sealed class CfgJob
     public string SourceId { get; set; }
     public string Snapshot { get; set; }
     public string Target { get; set; }
+    /// <summary>A crosshair share code to put in the target's own settings, instead of a source (category "crosshair" only).</summary>
+    public string Crosshair { get; set; }
+    /// <summary>The name it has in the crosshair library, for the backups and the Log (null for a code pasted as it is).</summary>
+    public string CrosshairName { get; set; }
     public List<string> Categories { get; set; } = new();
     public string Reason { get; set; }
     public DateTime At { get; set; }
@@ -179,8 +190,13 @@ public static class Cs2Config
     /// <summary>The category of one setting: its file's, or in the shared convars crosshair or game by the key.</summary>
     public static string CategoryOf(CfgPart part, string key) => part == CfgPart.Convars ? (IsCrosshairKey(key) ? "crosshair" : "game") : Map.First(m => m.Part == part).Category;
 
+    /// <summary>
+    /// The crosshair's keys. The scope dot's scale and colour count too: CS2 shows them in its Crosshair/Scopes settings and puts
+    /// them in the crosshair share code since its update of 30 Sep 2026.
+    /// </summary>
     public static bool IsCrosshairKey(string k) => k.StartsWith("cl_crosshair", StringComparison.OrdinalIgnoreCase)
-        || k.Equals("crosshair", StringComparison.OrdinalIgnoreCase) || k.Equals("cl_fixedcrosshairgap", StringComparison.OrdinalIgnoreCase);
+        || k.Equals("crosshair", StringComparison.OrdinalIgnoreCase) || k.Equals("cl_fixedcrosshairgap", StringComparison.OrdinalIgnoreCase)
+        || k.Equals("cl_ironsight_dot_scale", StringComparison.OrdinalIgnoreCase) || k.Equals("cl_ironsight_usecrosshaircolor", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// The user convars the target gets: everything from the source (crosshair and game), or only one side merged into the target's file
@@ -491,9 +507,11 @@ public static class Cs2Config
     }
 
     /// <summary>"size 1 · gap -4 · thick 1 · cyan · dot off", or null without crosshair settings.</summary>
-    public static string CrosshairSummary(CfgSet s)
+    public static string CrosshairSummary(CfgSet s) => CrosshairSummary(ReadCrosshair(s));
+
+    /// <summary>The same line for a crosshair already read (a saved one on the Crosshairs page, from <see cref="CrosshairCode.Preview"/>).</summary>
+    public static string CrosshairSummary(Crosshair c)
     {
-        var c = ReadCrosshair(s);
         if (c == null) return null;
         string N(double? v) => v?.ToString("0.##", CultureInfo.InvariantCulture) ?? "?";
         var color = c.Color >= 0 && c.Color < ColorNames.Length - 1 ? Loc.T(ColorNames[c.Color]) : ColorWord(c.R, c.G, c.B);
@@ -630,7 +648,7 @@ public sealed class Cs2ConfigStore
             bool first;
             lock (WarnedLinked) first = WarnedLinked.Add(steamId);   // the Configs page reads off the UI thread
             if (first) Log.Warn("Config: an account's CS2 folder goes through a link or junction, so it was not read.");
-            return set;
+            return set;   // (a copy into it is refused when it writes, with its own reason: SafeFile.SteamLinked)
         }
         // Many accounts: what an earlier read found, while no file of it changed since (see ReadStamp)
         var writes = Volatile.Read(ref _ownWrites);
@@ -662,6 +680,7 @@ public sealed class Cs2ConfigStore
             // A file in use or locked is not "no file": nothing is read rather than half a config (a copy from it would leave a part out).
             // Otherwise the page only says "No CS2 config" with no reason. Once per account until a read works again (pages read often).
             set.Files.Clear();
+            set.ReadFailed = true;
             bool first;
             lock (WarnedRead) first = WarnedRead.Add(steamId);
             if (first) Log.Warn($"Config: an account's CS2 config couldn't be read ({Why(ex)}), so it shows as having none.");
@@ -802,7 +821,40 @@ public sealed class Cs2ConfigStore
 
     static bool ReadOnly(string path) => File.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReadOnly);
 
-    public CfgSet Source(CfgJob job) => job.Snapshot != null ? ReadSnapshot(job.Snapshot) : Read(job.SourceId);
+    public CfgSet Source(CfgJob job) => job.Crosshair != null ? CrosshairSource(job) : job.Snapshot != null ? ReadSnapshot(job.Snapshot) : Read(job.SourceId);
+
+    /// <summary>
+    /// For a crosshair code: the target's own game settings file with the crosshair put in, so <see cref="Push"/> does what a Copy
+    /// of the crosshair does (backup, the Steam Cloud twins, the queue while CS2 is open, Undo). Empty when the target has no such
+    /// file yet; throws when the code isn't one or the file can't be changed without losing something.
+    /// </summary>
+    CfgSet CrosshairSource(CfgJob job)
+    {
+        var set = new CfgSet();
+        if (!CrosshairCode.TryDecode(job.Crosshair, out var x)) throw new InvalidDataException("not a crosshair code");
+        if (Read(job.Target).Get(CfgPart.Convars) is not string mine) return set;
+        set.Files[CfgPart.Convars] = CrosshairCode.Apply(mine, x) ?? throw new InvalidDataException("its game settings file has content this version can't change");
+        return set;
+    }
+
+    /// <summary>
+    /// Puts a crosshair code on each account, as a Copy of the crosshair: a backup first, only the crosshair keys change, and while CS2
+    /// is open each one waits in the queue. One sync id for all, so Undo last sync takes them all back.
+    /// </summary>
+    public List<CfgResult> ApplyCrosshair(string code, IEnumerable<string> targets, string syncId, string name = null, Func<CfgJob, string> label = null)
+    {
+        var results = new List<CfgResult>();
+        foreach (var t in targets.Where(t => t != null).Distinct())
+        {
+            var job = new CfgJob { Target = t, Crosshair = code?.Trim(), CrosshairName = name, Categories = new() { "crosshair" }, Reason = CfgTrigger.Crosshair, At = AppClock.Now };
+            try { results.Add(Push(job, syncId, (label ?? CrosshairLabel)(job))); }
+            catch (Exception ex) { results.Add(new CfgResult(CfgOutcome.Failed, t, job.Categories, Why(ex))); }
+        }
+        return results;
+    }
+
+    /// <summary>"crosshair Main" or "crosshair code CS...": what a backup says it came from (the Log stays in English).</summary>
+    public static string CrosshairLabel(CfgJob j) => j.CrosshairName != null ? $"crosshair {j.CrosshairName}" : $"crosshair code {j.Crosshair}";
 
     /// <summary>Runs one copy: backup of what changes, then the new files. With CS2 open it goes to the queue instead.</summary>
     public CfgResult Push(CfgJob job, string syncId, string fromLabel = null)
@@ -819,7 +871,7 @@ public sealed class Cs2ConfigStore
         var dir = Dir(job.Target);
         if (dir == null) return new CfgResult(CfgOutcome.Failed, job.Target, cats, "no Steam userdata folder");
         var src = Source(job);
-        if (src.Empty) return new CfgResult(CfgOutcome.Skipped, job.Target, cats, "the source has no CS2 config yet");
+        if (src.Empty) return new CfgResult(CfgOutcome.Skipped, job.Target, cats, job.Crosshair != null ? "it has no game settings file yet (open CS2 once with it)" : "the source has no CS2 config yet");
         // A part the source doesn't have (a snapshot with some files only, an account that never saved its video) isn't "the same".
         var missing = cats.Where(c => Cs2Config.PartsOf(c).All(p => src.Get(p) == null)).ToList();
         if (missing.Count > 0 && missing.Count == cats.Count) return new CfgResult(CfgOutcome.Skipped, job.Target, cats, $"the source has no {Cs2Config.CategoryList(missing, en: true)}");
@@ -830,6 +882,9 @@ public sealed class Cs2ConfigStore
         var done = new List<string>();
         var clouded = File.Exists(Path.Combine(dir, "remotecache.vdf"));   // Steam already syncs this account's cloud files on this PC
         var current = Read(job.Target);
+        // M2 (1.1.2): a target that couldn't be read is not an empty one. Copy only the crosshair (or game) merges into what it has: with
+        // nothing read, the merge wrote the crosshair alone and the rest of its settings (sensitivity, viewmodel...) were gone
+        if (current.ReadFailed) return new CfgResult(CfgOutcome.Failed, job.Target, cats, "its CS2 config couldn't be read (a file in use or locked), so nothing was written");
         CfgResult skipped = null;   // why nothing was written, when it isn't "already the same"
         bool Put(CfgPart p, string text)
         {
@@ -907,7 +962,7 @@ public sealed class Cs2ConfigStore
             // An automatic copy decided before the account was played: what it saved in game since then wins.
             // A Copy or Sync now the player asked for in this run still goes in; one left from an earlier run is treated the same way
             // (the account may have been played since without the app).
-            var asked = j.Reason is CfgTrigger.Copy or CfgTrigger.Manual && j.At >= _opened;
+            var asked = CfgTrigger.Asked(j.Reason) && j.At >= _opened;
             if (!asked && Changed(j.Target) is DateTime c && c > j.At)
             {
                 results.Add(new CfgResult(CfgOutcome.Skipped, j.Target, j.Categories, "it changed in game after the copy was queued"));
@@ -922,7 +977,7 @@ public sealed class Cs2ConfigStore
     /// <summary>Takes sync copies out of the queue (Sync turned off, an account opted out). A Copy the player asked for stays.</summary>
     public int DropQueued(Func<CfgJob, bool> which)
     {
-        var n = State.Pending.RemoveAll(j => j.Reason != CfgTrigger.Copy && which(j));
+        var n = State.Pending.RemoveAll(j => j.Reason is not (CfgTrigger.Copy or CfgTrigger.Crosshair) && which(j));
         if (n > 0) SaveState();
         return n;
     }

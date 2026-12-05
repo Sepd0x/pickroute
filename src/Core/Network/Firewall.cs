@@ -56,7 +56,7 @@ public static class Firewall
     public static string LegacyName(string name) => Renamed.FirstOrDefault(r => r.New == name).Old;
 
     /// <summary>
-    /// Every name a rule had before: under "ServerRouteTool v9" (alpha.1 to beta.13) and under "CS2 IP Changer" (the 1.0.0 builds
+    /// Every name a rule had before: under each of AppIds.LegacyRulePrefixes (alpha.1 to beta.13, and the 1.0.0 builds
     /// before the name Pickroute, on test PCs only). Apply and Remove take them all out.
     /// </summary>
     public static IEnumerable<string> LegacyNames(string name)
@@ -76,7 +76,7 @@ public static class Firewall
         name != null && (name.StartsWith(AppIds.RulePrefix + " - ", StringComparison.OrdinalIgnoreCase)
             || AppIds.LegacyRulePrefixes.Any(p => name.StartsWith(p, StringComparison.OrdinalIgnoreCase)));
 
-    /// <summary>A name from before (any "ServerRouteTool v9..." or "CS2 IP Changer - ..." rule, known or not).</summary>
+    /// <summary>A name from before (any rule under AppIds.LegacyRulePrefixes, known or not).</summary>
     public static bool IsLegacyName(string name) =>
         name != null && AppIds.LegacyRulePrefixes.Any(p => name.StartsWith(p, StringComparison.OrdinalIgnoreCase));
 
@@ -89,7 +89,7 @@ public static class Firewall
         if (name == null) return null;
         foreach (var (old, now) in Renamed)
             if (name == old || name.StartsWith(old + Updating, StringComparison.Ordinal)) return now + name[old.Length..];
-        // "CS2 IP Changer - ...": only a name the app still writes (a test rule or one no version writes stays as it is, so it goes)
+        // FormerRulePrefix: only a name the app still writes (a test rule or one no version writes stays as it is, so it goes)
         if (name.StartsWith(AppIds.FormerRulePrefix + " - ", StringComparison.Ordinal))
         {
             var renamed = AppIds.RulePrefix + name[AppIds.FormerRulePrefix.Length..];
@@ -461,6 +461,25 @@ public static class Firewall
         catch (Exception ex) { Log.Warn($"Remove {name}: " + (ex.InnerException ?? ex).Message); }
     }
 
+    /// <summary>
+    /// The rule <paramref name="name"/> (under any name it had, and an interrupted <see cref="Apply"/>'s copy) blocks from every local
+    /// IP, the phone's too: its source filter becomes "*", in place, so it never blocks less in between. Nothing is made when the rule
+    /// isn't there. For when the app stops watching the phone's connection (closing with Keep, a crash): the phone can join a Wi-Fi
+    /// network and keep its local IP. The next sync writes the rule back with the trusted phone. Returns how many were changed.
+    /// </summary>
+    public static int BlockEverySource(string name)
+    {
+        try
+        {
+            var found = new List<object>();
+            foreach (var r in (IEnumerable)Get(Policy(), "Rules"))
+                if (BaseName(Current((string)Get(r, "Name"))) == name) found.Add(r);
+            foreach (var r in found) SetP(r, "LocalAddresses", "*");
+            return found.Count;
+        }
+        catch (Exception ex) { Log.Warn($"Block {name} from every connection: " + (ex.InnerException ?? ex).Message); return 0; }
+    }
+
     /// <summary>Removes the banned-IP rules of ports that aren't in <paramref name="keep"/> (their bans went), with their leftovers.</summary>
     public static void RemoveBannedIpExcept(IEnumerable<string> keep)
     {
@@ -477,6 +496,9 @@ public static class Firewall
     }
 
     static readonly string[] ProtectionRules = { RuleName, EchoRuleName, Cs2RuleName, DnsUdpRuleName, DnsTcpRuleName, Ipv6RuleName };
+
+    /// <summary>The protection rules (kill switch, IP test, CS2 lock, whole PC), as <see cref="RemoveProtection"/> removes them.</summary>
+    public static IReadOnlyList<string> ProtectionRuleNames => ProtectionRules;
 
     /// <summary>
     /// The Whole PC rules: DNS only from the phone's local IP, and IPv6 blocked. They survive a restart and, with the phone gone,

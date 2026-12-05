@@ -38,13 +38,14 @@ public static class SafeFile
         var name = Path.GetFileName(path);
         var tmp = path + ".srt-tmp";
         Delete(realDir, rel + ".srt-tmp");   // a leftover (or something put there) is deleted as itself, never opened through a link
-        using var h = CreateFileW(tmp, GenericWrite | DeleteAccess | ReadAttributes, 0, IntPtr.Zero, CreateNew, OpenReparsePoint, IntPtr.Zero);
+        using var h = CreateFileW(tmp, GenericWrite | DeleteAccess | ReadAttributes | WriteDac | WriteOwner, 0, IntPtr.Zero, CreateNew, OpenReparsePoint, IntPtr.Zero);
         if (h.IsInvalid) throw new IOException("couldn't create " + Path.GetFileName(tmp), Marshal.GetHRForLastWin32Error());
         var done = false;
         try
         {
             if (!Same(FinalPath(h), tmp)) throw new IOException(Moved);
             RandomAccess.Write(h, data, 0);
+            KeepSecurity(path, h);
             Rename(h, path);
             if (!Same(FinalPath(h), path)) throw new IOException(Moved);
             done = true;
@@ -169,6 +170,31 @@ public static class SafeFile
             throw new IOException("couldn't put " + name + " in place", Marshal.GetHRForLastWin32Error());
     }
 
+    /// <summary>
+    /// The file written in place of <paramref name="path"/> keeps that file's owner and permissions. The new file is made by the app as
+    /// admin, so its owner was Administrators and the old file's own permissions were gone: where Steam doesn't let Users write to
+    /// userdata, CS2 (as you) could no longer save its config. Read from the old file itself (never through a link, one name only);
+    /// a file that isn't there, or can't be read, leaves the new one as Windows made it. An owner the app may not set (another
+    /// account's) stays Administrators, with the old permissions; said in the Log.
+    /// </summary>
+    static void KeepSecurity(string path, SafeFileHandle tmp)
+    {
+        using var old = CreateFileW(path, ReadControl | ReadAttributes, 7, IntPtr.Zero, OpenExisting, OpenReparsePoint, IntPtr.Zero);
+        if (old.IsInvalid || !Same(FinalPath(old), path) || !GetFileInformationByHandle(old, out var info)
+            || (info.Attributes & (ReparsePointAttr | DirectoryAttr)) != 0 || info.Links != 1) return;
+        if (GetSecurityInfo(old, FileObject, OwnerInfo | DaclInfo, out var owner, out _, out var dacl, out _, out var sd) != 0) return;
+        try
+        {
+            var flags = GetSecurityDescriptorControl(sd, out var control, out _) && (control & DaclProtected) != 0 ? ProtectedDacl : UnprotectedDacl;
+            if (SetSecurityInfo(tmp, FileObject, OwnerInfo | DaclInfo | flags, owner, IntPtr.Zero, dacl, IntPtr.Zero) == 0) return;
+            var err = SetSecurityInfo(tmp, FileObject, DaclInfo | flags, IntPtr.Zero, IntPtr.Zero, dacl, IntPtr.Zero);
+            Log.Warn(err == 0
+                ? $"{Path.GetFileName(path)}: kept its permissions, but its owner (another account) couldn't be kept."
+                : $"{Path.GetFileName(path)}: its permissions couldn't be kept (error {err}).");
+        }
+        finally { LocalFree(sd); }
+    }
+
     /// <summary>Marks the open file for deletion (it goes when the handle closes).</summary>
     static bool Dispose(SafeFileHandle h)
     {
@@ -190,6 +216,19 @@ public static class SafeFile
     const uint CreateNew = 1, OpenExisting = 3;
     const uint BackupSemantics = 0x02000000, OpenReparsePoint = 0x00200000;
     const int FileRenameInfo = 3, FileDispositionInfo = 4;
+    const uint ReadControl = 0x00020000, WriteDac = 0x00040000, WriteOwner = 0x00080000;
+    const int FileObject = 1;   // SE_FILE_OBJECT
+    const uint OwnerInfo = 0x1, DaclInfo = 0x4, ProtectedDacl = 0x80000000, UnprotectedDacl = 0x20000000;
+    const ushort DaclProtected = 0x1000;   // SE_DACL_PROTECTED
+
+    [DllImport("advapi32.dll")]
+    static extern uint GetSecurityInfo(SafeFileHandle h, int type, uint info, out IntPtr owner, out IntPtr group, out IntPtr dacl, out IntPtr sacl, out IntPtr sd);
+    [DllImport("advapi32.dll")]
+    static extern uint SetSecurityInfo(SafeFileHandle h, int type, uint info, IntPtr owner, IntPtr group, IntPtr dacl, IntPtr sacl);
+    [DllImport("advapi32.dll", SetLastError = true)]
+    static extern bool GetSecurityDescriptorControl(IntPtr sd, out ushort control, out uint revision);
+    [DllImport("kernel32.dll")]
+    static extern IntPtr LocalFree(IntPtr mem);
 
     // The file calls of Windows, here once (Steam.PinnedFolder uses them too).
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]

@@ -99,7 +99,7 @@ static class OnboardingTests
         check("Onboarding depuração: ligada é dita (o telemóvel pede Allow)", PhoneSetup.DebugJustOn("nousbdebugging", "unauthorized") && PhoneSetup.DebugJustOn("nousbdebugging", "tetheroff"), "");
         check("Onboarding depuração: nada a dizer noutras mudanças", !PhoneSetup.DebugJustOn("nousb", "nousbdebugging") && !PhoneSetup.DebugJustOn(null, "unauthorized")
             && !PhoneSetup.DebugJustOn("nousbdebugging", "nousb"), "");
-        check("Onboarding depuração: o guia só aparece no passo da depuração", Src("Views", "MainWindow.Phone.cs").Contains("ShowGuide(now?.Step == PhoneStep.NoUsbDebugging && _setupBusy == null ? st : null);"), "");
+        check("Onboarding depuração: o guia só aparece no passo da depuração", Src("Views", "MainWindow.Phone.cs").Contains("ShowGuide(now?.Step == PhoneStep.NoUsbDebugging && _setupBusy == null && !st.SeenBefore ? st : null);"), "");
     }
 
     static void Visita(Action<string, bool, string> check)
@@ -109,8 +109,10 @@ static class OnboardingTests
             !MainWindow.TourDue(true, false, false) && !MainWindow.TourDue(false, true, false) && !MainWindow.TourDue(false, false, true), "");
         check("Onboarding visita: 4 a 6 paragens", Texts.Tour.Length is >= 4 and <= 6, Texts.Tour.Length.ToString());
         var xaml = Src("MainWindow.xaml");
-        check("Onboarding visita: cada paragem aponta para um controlo real da janela", Texts.Tour.All(s => xaml.Contains($"x:Name=\"{s.Target}\"")),
-            string.Join(",", Texts.Tour.Where(s => !xaml.Contains($"x:Name=\"{s.Target}\"")).Select(s => s.Target)));
+        // um controlo do XAML, ou uma página da barra lateral (o registo dá-lhe o nome que o FindName encontra)
+        bool Real(string id) => xaml.Contains($"x:Name=\"{id}\"") || SRT.Core.PageRegistry.All.Any(p => p.AutomationId == id);
+        check("Onboarding visita: cada paragem aponta para um controlo real da janela", Texts.Tour.All(s => Real(s.Target)),
+            string.Join(",", Texts.Tour.Where(s => !Real(s.Target)).Select(s => s.Target)));
         check("Onboarding visita: acaba no Phone setup", Texts.Tour.Last().Target == "PhoneGroup", "");
         check("Onboarding visita: as contas ao fechar", MainWindow.TourCounts(MainWindow.TourEnd.Skip, 1).SequenceEqual(new[] { "tour_skip_2" })
             && MainWindow.TourCounts(MainWindow.TourEnd.Later, 4).SequenceEqual(new[] { "tour_done" })
@@ -125,8 +127,8 @@ static class OnboardingTests
         check("Onboarding visita: senão por baixo", below.X == 100 && below.Y == 214, below.ToString());
         var inside = MainWindow.TourBoxAt(new Rect(0, 0, 1240, 756), box, win);
         check("Onboarding visita: sempre dentro da janela", inside.X >= 12 && inside.Y >= 12 && inside.X + box.Width <= win.Width - 12 + 0.1 && inside.Y + box.Height <= win.Height, inside.ToString());
-        check("Onboarding visita: Skip, Esc e Settings > App > Show the tour again", xaml.Contains("Click=\"TourSkip_Click\"") && Src("Views", "MainWindow.Feedback.cs").Contains("TourKey(e.Key)")
-            && xaml.Contains("Click=\"TourAgain_Click\"") && Texts.TourAgainHint.Contains("Settings > App > Show the tour again"), "");
+        check("Onboarding visita: Skip, Esc e Settings > General > Show the tour again", xaml.Contains("Click=\"TourSkip_Click\"") && Src("Views", "MainWindow.Feedback.cs").Contains("TourKey(e.Key)")
+            && xaml.Contains("Click=\"TourAgain_Click\"") && Texts.TourAgainHint.Contains("Settings > General > Show the tour again"), "");
         check("Onboarding visita: vista fica guardada ao abrir", Src("Views", "MainWindow.Tour.cs").Contains("_s.TourSeen = true;"), "");
         check("Onboarding visita: as definições antigas não a trazem a quem já tem telemóvel (PhoneSeen)", !new Settings().TourSeen && !MainWindow.TourDue(new Settings().TourSeen, true, false), "");
     }
@@ -146,8 +148,10 @@ static class OnboardingTests
         check("Onboarding textos: sem travessões", !texts.Contains('—') && !texts.Contains('–'), "");
         // Os textos novos vêm de Texts (a tradução a seguir só procura lá): nenhum literal novo no XAML da visita, da nota e do botão
         var xaml = Src("MainWindow.xaml");
-        foreach (var t in new[] { Texts.TourSkip, Texts.TourAgain, Texts.RegionsPitch, Texts.RegionsPitchSetup })
+        foreach (var t in new[] { Texts.TourSkip, Texts.TourAgain, Texts.RegionsPitch })
             check($"Onboarding textos: \"{t[..Math.Min(20, t.Length)]}\" não está escrito no XAML", !xaml.Contains($"\"{t}\""), "");
+        // o botão da nota chama-se Phone setup, como o botão do Phone setup da Connection: lê o nome de Texts
+        check("Onboarding textos: o botão da nota lê o nome de Texts", xaml.Contains("Click=\"RegionsPitchSetup_Click\" Content=\"{x:Static local:Texts.RegionsPitchSetup}\""), "");
         check("Onboarding textos: o XAML lê-os de Texts", Regex.Matches(xaml, @"\{x:Static local:Texts\.").Count >= 8, "");
     }
 

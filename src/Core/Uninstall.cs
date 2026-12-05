@@ -11,7 +11,7 @@ namespace SRT.Core;
 /// </summary>
 public static class Uninstall
 {
-    /// <summary>%ProgramData%\CS2IPChanger: the ADB copy, the unpacked files of each version, the Install copy, the task's XML.</summary>
+    /// <summary>%ProgramData%\Pickroute: the ADB copy, the unpacked files of each version, the Install copy, the task's XML.</summary>
     public static string Root => AppIds.ProgramDataDir;
 
     /// <summary>What couldn't go yet because this copy still uses it: files, then folders (the deepest first).</summary>
@@ -27,7 +27,7 @@ public static class Uninstall
     /// what it points to. What is in use is added to <paramref name="left"/> and the rest still goes. As admin, a folder other programs
     /// can change is left alone (false): it isn't the app's to delete. A folder that isn't there is fine (true).
     /// </summary>
-    /// <param name="programData">%ProgramData%\CS2IPChanger, which the app makes admin-only itself (<see cref="Adb.AdminOnly"/>). The app's
+    /// <param name="programData">%ProgramData%\Pickroute, which the app makes admin-only itself (<see cref="Adb.AdminOnly"/>). The app's
     /// folder and SRT_Dados take Program Files' permissions instead, checked as at the start (<see cref="Adb.UsersCanWrite"/>).</param>
     public static bool RemoveTree(string root, Leftovers left, bool programData = true)
     {
@@ -60,13 +60,15 @@ public static class Uninstall
     public sealed record Files(bool ProgramDataRefused, bool DataRefused, bool AppRefused, Leftovers Left);
 
     /// <summary>
-    /// The app's files: %ProgramData%\CS2IPChanger, SRT_Dados when <paramref name="everything"/>, the app's exe, and the install folder
+    /// The app's files: %ProgramData%\Pickroute, SRT_Dados when <paramref name="everything"/>, the app's exe, and the install folder
     /// when it is empty then (with Keep, SRT_Dados is still in it). What is in use goes to Left.
     /// </summary>
     public static Files RemoveFiles(bool everything, string exe, string dataDir, string root = null, string installDir = null)
     {
         var left = new Leftovers();
         var pdOk = RemoveTree(root ?? Root, left);
+        // The same folder of an older copy, left when it hadn't moved yet (nothing in it is kept; refused like the other if others can change it)
+        if (root == null) pdOk &= RemoveTree(AppIds.LegacyProgramDataDir, left);
         var dataOk = !everything || RemoveTree(dataDir, left, programData: false);
         var appOk = true;
         if (exe != null && File.Exists(exe))
@@ -78,38 +80,57 @@ public static class Uninstall
             {
                 Gone(() => File.Delete(exe), exe, left.Files);
                 // The install folder goes once it is empty: with Keep, SRT_Dados stays in it, so it stays too
-                if (Installer.SameDir(dir, installDir ?? Installer.Target) && !(Directory.Exists(dataDir) && Installer.SameDir(Path.GetDirectoryName(Path.GetFullPath(dataDir))!, dir)))
+                if ((installDir != null ? Installer.SameDir(dir, installDir) : Installer.IsInstallDir(dir)) && !(Directory.Exists(dataDir) && Installer.SameDir(Path.GetDirectoryName(Path.GetFullPath(dataDir))!, dir)))
                     Gone(() => Directory.Delete(dir), dir, left.Dirs);
             }
         }
         return new Files(!pdOk, !dataOk, !appOk, left);
     }
 
-    /// <summary>What Remove did. Network, Task, Registry: what couldn't be undone (null = done). Helper: the step after the app closes started.</summary>
-    public sealed record Outcome(string Network, string Task, string Registry, Files Files, bool Helper, bool Everything);
+    /// <summary>
+    /// What Remove did. Network, Task, Registry: what couldn't be undone (null = done). Helper: the step after the app closes started.
+    /// GameState: the CS2 Game State Integration cfg that couldn't be deleted (null = gone, or never there).
+    /// </summary>
+    public sealed record Outcome(string Network, string Task, string Registry, Files Files, bool Helper, bool Everything, string GameState = null);
+
+    /// <summary>
+    /// The cfg the app put in CS2's cfg folder (Core/Steam/Cs2GameState.cs) goes with either choice, and with --restore: it isn't the
+    /// app's own file. From every folder game-state.json names and from the CS2 found now (<paramref name="cs2Saved"/>: Settings.Cs2Path).
+    /// </summary>
+    public static string RemoveGameState(string cs2Saved)
+    {
+        try { return Cs2GameState.RemoveAll(Paths.File(Cs2GameState.FileName), Steam.FindCs2(cs2Saved)); }
+        catch (Exception ex) { return ex.Message; }
+    }
 
     /// <summary>
     /// Everything Remove does, in order: the rules and routes (<paramref name="restoreNetwork"/>, the caller's Guard), the Start with
     /// Windows task, the phone tool, the Installed apps entry, the files, and the step that deletes what is in use once the app closes.
     /// </summary>
-    public static async Task<Outcome> Run(bool everything, Func<Task<string>> restoreNetwork)
+    public static async Task<Outcome> Run(bool everything, Func<Task<string>> restoreNetwork, string cs2Saved = null)
     {
         string network;
         try { network = await restoreNetwork(); } catch (Exception ex) { network = ex.Message; }
         var task = await Autostart.TurnOff();
         var exe = Environment.ProcessPath;
-        var installed = Autostart.Allowed(exe);
+        var installed = Installer.IsInstalled(exe);
         return await System.Threading.Tasks.Task.Run(() =>
         {
             Adb.StopServer();
+            // The Network test's runs go in both choices (and when the network stays): they say which connection was used when
+            NetworkHistory.Forget(Paths.File(NetworkHistory.FileName));
+            // CS2's Game State Integration cfg goes in both choices, before SRT_Dados (game-state.json says where it was written)
+            var gameState = RemoveGameState(cs2Saved);
             // The network wasn't fully restored: the app, its Installed apps entry and SRT_Dados stay, so it can be opened (which takes
             // its rules off at the start) or --restore run, and --restore still finds the servers and owned.json
-            if (KeepsApp(network)) return new Outcome(network, task, null, new Files(false, false, false, new Leftovers()), true, everything);
-            var registry = installed ? Installer.Unregister() : null;   // a copy elsewhere leaves the installed copy's entry alone
-            if (installed) Shortcuts.RemoveAll(exe);   // the Start menu and desktop links that open it
+            if (KeepsApp(network)) return new Outcome(network, task, null, new Files(false, false, false, new Leftovers()), true, everything, gameState);
+            // A copy elsewhere leaves the installed copy's entry alone; the installed one takes its entry and the older copies' one
+            var registry = installed ? new[] { Installer.Unregister(), Installer.Unregister(key: Installer.LegacyUninstallKey) }.FirstOrDefault(r => r != null) : null;
+            // The Start menu and desktop links that open it, and the ones that opened the older installed exe
+            if (installed) { Shortcuts.RemoveAll(exe); Shortcuts.RemoveAll(Relocate.LegacyExe(Relocate.Real)); }
             if (everything) Paths.ReadOnly = true;   // nothing writes to SRT_Dados again on the way out (log, settings, crash marker)
             var files = RemoveFiles(everything, exe, Paths.Data);
-            return new Outcome(network, task, registry, files, AfterExit(files.Left), everything);
+            return new Outcome(network, task, registry, files, AfterExit(files.Left), everything, gameState);
         });
     }
 
@@ -120,6 +141,7 @@ public static class Uninstall
     public static string LogLine(Outcome o) =>
         "Remove (" + (o.Everything ? "everything" : "kept SRT_Dados") + "): " + (o.Network == null ? "rules and routes gone" : "couldn't remove " + o.Network)
         + "; task " + (o.Task ?? "gone") + (o.Registry == null ? "" : "; Installed apps entry stayed: " + o.Registry)
+        + (o.GameState == null ? "" : "; CS2's " + Cs2GameState.CfgName + " stayed: " + o.GameState)
         + (o.Files.ProgramDataRefused ? $"; {Root} left alone (others can change it)" : "")
         + (KeepsApp(o.Network) ? "; the app and its files stayed to try again"
             : o.Files.Left.Count == 0 ? "; files gone" : $"; in use: {Fmt.CountEn(o.Files.Left.Count, "path")}, deleted " + (o.Helper ? "after the app closes" : "at the next restart")) + ".";
@@ -146,6 +168,7 @@ public static class Uninstall
                     WorkingDirectory = sys,   // not one of the folders it deletes (a process holds its working folder)
                 };
                 foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-Command", script }) psi.ArgumentList.Add(a);
+                Proc.SafePowerShell(psi);
                 using var p = Process.Start(psi);
                 if (p != null) return true;
             }
@@ -166,17 +189,19 @@ public static class Uninstall
         if (left.Files.Concat(left.Dirs).Any(p => !Path.IsPathFullyQualified(p) || p.Any(char.IsControl) || p.StartsWith(@"\\", StringComparison.Ordinal)
             || p.IndexOfAny(['‘', '’', '‚', '‛']) >= 0)) return null;
         static string List(IEnumerable<string> paths) => "@(" + string.Join(",", paths.Select(p => "'" + p.Replace("'", "''") + "'")) + ")";
+        // Only .NET and the language itself, never a command PowerShell would load a module for: it runs as admin, and a module of the
+        // same name in your Documents would be found first (Proc.SafePowerShell also leaves only Windows' own modules to it)
         return "$ErrorActionPreference='SilentlyContinue'; " +
-            $"Wait-Process -Id {pid} -Timeout 600; " +
+            $"try {{ [void][Diagnostics.Process]::GetProcessById({pid}).WaitForExit(600000) }} catch {{ }}; " +
             $"$f={List(left.Files)}; $d={List(left.Dirs)}; " +
             "for($i=0; $i -lt 40; $i++){ foreach($p in $f){ if([IO.File]::Exists($p)){ [IO.File]::Delete($p) } }; " +
-            "if(-not ($f | Where-Object { [IO.File]::Exists($_) })){ break }; Start-Sleep -Milliseconds 500 }; " +
+            "if(-not @($f).Where({ [IO.File]::Exists($_) })){ break }; [Threading.Thread]::Sleep(500) }; " +
             "foreach($p in $d){ [IO.Directory]::Delete($p, $false) }; " +
-            "$left=@($f | Where-Object { [IO.File]::Exists($_) }) + @($d | Where-Object { [IO.Directory]::Exists($_) }); " +
-            "if($left.Count -gt 0){ $k='HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager'; " +
-            "$v=@((Get-ItemProperty -LiteralPath $k -Name PendingFileRenameOperations).PendingFileRenameOperations | Where-Object { $_ -ne $null }); " +
+            "$left=@(@($f).Where({ [IO.File]::Exists($_) })) + @(@($d).Where({ [IO.Directory]::Exists($_) })); " +
+            "if($left.Count -gt 0){ $k=[Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SYSTEM\\CurrentControlSet\\Control\\Session Manager', $true); " +
+            "$v=@(@($k.GetValue('PendingFileRenameOperations')).Where({ $_ -ne $null })); " +
             "foreach($p in $left){ $v += ('\\??\\' + $p); $v += '' }; " +
-            "Set-ItemProperty -LiteralPath $k -Name PendingFileRenameOperations -Value ([string[]]$v) -Type MultiString }";
+            "$k.SetValue('PendingFileRenameOperations', [string[]]$v, [Microsoft.Win32.RegistryValueKind]::MultiString); $k.Close() }";
     }
 
     /// <summary>The last resort: Windows deletes them at the next restart (files first, then the folders, deepest first).</summary>

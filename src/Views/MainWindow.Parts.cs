@@ -18,11 +18,17 @@ public partial class MainWindow
     /// watcher and the quality check every tick (each has its own wait), the phone every other tick, the IPs after 90 s (15 s with CS2
     /// open), never while Change IP runs or a check is still running.
     /// </summary>
-    public static TickJobs JobsAt(Parts parts, bool changingIp, int ipRunning, double secondsSinceIpCheck, bool cs2Running, int second) => new(
+    /// <param name="unwatched">A2 (1.1.2): protection is on and no phone is ready on adb, so nothing checks the phone's Wi-Fi every 2 s
+    /// (an Android without USB debugging, an iPhone). An Android that joins your home Wi-Fi by itself moves its USB sharing onto it while the
+    /// PC's adapter stays the same; only the IP check sees it. With CS2 open the IPs are then checked every tick (5 s) instead of every 15 s.</param>
+    public static TickJobs JobsAt(Parts parts, bool changingIp, int ipRunning, double secondsSinceIpCheck, bool cs2Running, int second, bool unwatched = false) => new(
         parts.SteamAccounts,
         parts.Phone,
         parts.Phone && !changingIp && second % 10 < 5,
-        parts.Phone && !changingIp && ipRunning == 0 && secondsSinceIpCheck > (cs2Running ? 15 : 90));
+        parts.Phone && !changingIp && ipRunning == 0 && secondsSinceIpCheck > (cs2Running ? (unwatched ? FastIpEvery : 15) : 90));
+
+    /// <summary>A2: the IP check's wait with CS2 open and no phone watched on adb (every 5 s tick, a little under it to never skip one).</summary>
+    public const double FastIpEvery = 4;
 
     /// <summary>
     /// In a match, the phone's Wi-Fi coming back on is checked every 2 s (the 1 s timer). Only with the phone part on, and
@@ -31,6 +37,13 @@ public partial class MainWindow
     /// </summary>
     public static bool PhoneInMatch(Parts parts, bool demo, bool changingIp, bool adbFound, int second, bool cs2Running, bool phoneReady) =>
         parts.Phone && !demo && !changingIp && adbFound && second % 2 == 0 && cs2Running && phoneReady;
+
+    /// <summary>
+    /// The same rule, with CS2 looked for only when everything else says yes. Looking for cs2.exe lists every process on the PC:
+    /// 10 to 15 ms on the window's thread, every second, was most of what the app did at rest (in the window and in the tray).
+    /// </summary>
+    public static bool PhoneInMatch(Parts parts, bool demo, bool changingIp, bool adbFound, int second, Func<bool> cs2Running, bool phoneReady) =>
+        PhoneInMatch(parts, demo, changingIp, adbFound, second, true, phoneReady) && cs2Running();
 
     /// <summary>Longest wait for a full phone read in a match: the 10 s tick's read, plus room for one it skipped while the 2 s one ran.</summary>
     public const double FullReadEvery = 15;
@@ -46,9 +59,10 @@ public partial class MainWindow
     public static AppPart? PartOfPage(string page) => page switch
     {
         "Connection" or "Servers" => AppPart.Phone,
-        "Accounts" => AppPart.Accounts,
+        "Accounts" or "Cleanup" => AppPart.Accounts,
         "Configs" => AppPart.Configs,
         "Profiles" => AppPart.Profiles,
+        "Idle" or "Achievements" => AppPart.SteamGames,
         _ => null,
     };
 
@@ -69,7 +83,8 @@ public partial class MainWindow
         // What turned it off goes right after "are off", so "(Settings > Pages)" no longer reads as where Phone setup is
         if (part == AppPart.Phone && !on)
             return "Phone features (Connection, Servers) are off" + by
-                + ": no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Pages or open Phone setup.";
+                + ": no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Modules or open Phone setup.";
+        if (part == AppPart.SteamGames) return "Idle and Achievements are " + (on ? "on" : "off") + by + ".";
         return (part != AppPart.Phone ? part + (on ? " is on" : " is off") : "Phone features (Connection, Servers) are on") + by + ".";
     }
 
@@ -94,6 +109,7 @@ public partial class MainWindow
         Log.Info(PartLogText(part, on, why));
         if (on) StartPart(part);
         else if (part == AppPart.Phone && !_demo) PhonePartOff();
+        else if (part == AppPart.SteamGames) SteamGamesOff();
         ShowContacts();   // Settings > Privacy > What the app contacts follows the parts
         ApplyPartsUi();
     }
@@ -110,7 +126,7 @@ public partial class MainWindow
     public static bool PhoneBarsShown(Parts parts) => parts.Phone;
 
     /// <summary>
-    /// New IP + next account with the parts as they are: with the phone off it is only the account switch (no IP, no rejoin), and only
+    /// Next account with the parts as they are: with the phone off it is only the account switch (no IP, no rejoin), and only
     /// with Accounts on; with Accounts off it has no account step.
     /// </summary>
     public static SwitchSteps PartSteps(SwitchSteps steps, Parts parts) =>
@@ -142,22 +158,20 @@ public partial class MainWindow
     /// <summary>The window follows the parts: the sidebar, a page that went off, the bars and the Settings > Pages switches.</summary>
     void ApplyPartsUi()
     {
-        if (_s == null || NavNet == null) return;
+        if (_s == null || SideNavTop == null) return;
         var p = _s.Parts;
-        var navs = new (System.Windows.Controls.RadioButton Nav, string Page)[]
-            { (NavNet, "Connection"), (NavServers, "Servers"), (NavAccounts, "Accounts"), (NavConfigs, "Configs"), (NavProfiles, "Profiles") };
-        var lost = false;
-        foreach (var (nav, page) in navs)
-        {
-            nav.Visibility = Shown(NavShown(p, page));
-            if (!NavShown(p, page) && nav.IsChecked == true) lost = true;
-        }
-        if (lost) NavRegions.IsChecked = true;   // the page on screen went off: Regions, which is always there
+        // The sidebar is drawn again from the registry with the parts that are on (PageOn); a page on screen that went off
+        // goes to Regions, which is always there
+        var before = _page;
+        if (ActualWidth > 0) _listNow = PageRegistry.ShowList(_s.SideMode, ActualWidth / _zoom, _listNow);   // Settings > Appearance > Sidebar, now read
+        BuildNav();
+        if (_page != before) ShowPage(_page);
         SideStatusChip.Visibility = StatusLine.Visibility = Shown(PhoneBarsShown(p));
         PartPhoneBox.IsChecked = p.Phone;
         PartAccountsBox.IsChecked = p.Accounts;
         PartConfigsBox.IsChecked = p.Configs;
         PartProfilesBox.IsChecked = p.Profiles;
+        PartSteamGamesBox.IsChecked = p.SteamGames;
         if (IsLoaded) UpdateQuickInfo();
     }
 
@@ -172,7 +186,7 @@ public partial class MainWindow
             Toast(Loc.T("Turn protection off first: it uses the phone."), false);
             return;
         }
-        SetPart(part, on, "Settings > Pages");
+        SetPart(part, on, "Settings > Modules");
     }
 
     // The doors' Choose what shows: the ticks start as the parts are; the phone's tick counts only if it was changed
@@ -206,7 +220,9 @@ public partial class MainWindow
         if (sender == DoorPartPhone) _doorPhoneTouched = true;
     }
 
-    Parts DoorTicks() => new(DoorPartPhone.IsChecked == true, DoorPartAccounts.IsChecked == true, DoorPartConfigs.IsChecked == true, DoorPartProfiles.IsChecked == true);
+    // Idle and Achievements have no tick at the doors: they stay as they are
+    Parts DoorTicks() => new(DoorPartPhone.IsChecked == true, DoorPartAccounts.IsChecked == true, DoorPartConfigs.IsChecked == true, DoorPartProfiles.IsChecked == true,
+        _s.PartSteamGames);
 
     /// <summary>Turns a part on if it was off (a page of it opened, Phone setup, protection turned on). Nothing happens when it is on.</summary>
     void PartWanted(AppPart part, string why) => SetPart(part, true, why);
@@ -228,7 +244,7 @@ public partial class MainWindow
     /// <summary>A part just turned on: its work runs now. Before the start is done (no tick yet) the start itself runs it.</summary>
     void StartPart(AppPart part)
     {
-        if (_demo || !_tick.IsEnabled) return;
+        if (_demo || !_tick.IsEnabled || part == AppPart.SteamGames) return;   // the games engine starts only when a page asks for it
         if (part == AppPart.Phone)
         {
             _qualityAt = DateTime.MinValue;

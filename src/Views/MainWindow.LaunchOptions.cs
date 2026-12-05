@@ -38,8 +38,35 @@ public partial class MainWindow
         });
     }
 
-    static List<Cs2LaunchOptions.AccountResult> ApplyLaunchOptions() =>
-        Cs2LaunchOptions.ApplyAll(SteamUserData, Paths.File("launch-options"), () => !Steam.Closed);
+    static readonly object LaunchOptsLock = new();
+
+    /// <summary>One pass at a time: the pass of an app-made close and the one of the watch below can meet on the same file.</summary>
+    static List<Cs2LaunchOptions.AccountResult> ApplyLaunchOptions()
+    {
+        lock (LaunchOptsLock) return Cs2LaunchOptions.ApplyAll(SteamUserData, Paths.File("launch-options"), () => !Steam.Closed);
+    }
+
+    /// <summary>Steam was seen open since the last pass.</summary>
+    bool _steamSeenOpen;
+
+    /// <summary>
+    /// Every tick: Steam closing by any way (you, its own update, Windows signing out), not only when the app closes it, gets the
+    /// launch options in. An account added in Steam itself has no options until then: its localconfig.vdf is made at its first login.
+    /// </summary>
+    void WatchSteamForLaunchOptions()
+    {
+        if (_demo || !_s.Cs2LaunchOptions) return;   // off: not even a look at the processes
+        if (SteamWentAway(ref _steamSeenOpen, Steam.Closed) && !_launchOptsManual) AddLaunchOptionsIfSteamClosed();
+    }
+
+    /// <summary>True once each time Steam goes from open to closed (never at the start, when it was never seen open).</summary>
+    public static bool SteamWentAway(ref bool seenOpen, bool closedNow)
+    {
+        if (!closedNow) { seenOpen = true; return false; }
+        if (!seenOpen) return false;
+        seenOpen = false;
+        return true;
+    }
 
     /// <summary>
     /// What Add to CS2's launch options now says. With no account in Steam's userdata it said "Every account already

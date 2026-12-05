@@ -5,18 +5,24 @@
 // public API (stars and downloads, never the traffic). No scripts and no outside files on the /classic page.
 // The cron (scheduled below, triggers in wrangler.dashboard.jsonc): every 10 minutes the live signal is counted into
 // live_hourly; once a day a picture of GitHub's public numbers goes into gh_daily and rows with an install ID older than
-// RETAIN_DAYS are deleted (added-up counts with no ID stay). The cron is the only thing here that writes report data; the
+// RETAIN_DAYS are deleted (added-up counts with no ID stay). Every 10 minutes it also checks that the release GitHub marks Latest
+// is signed with the project's key (release-watch.js). The cron is the only thing here that writes report data; the
 // pages also keep their added-up answers in the memo table (memo.js), to stay inside D1's free reads.
 
 import { verifyAccess } from './access.js';
 import { RETAIN_DAYS } from './retain.js';
-import { params, summary, live, livePeaks, liveReal, who, compareVersions } from './api.js';
+import { params, summary, live, livePeaks, who, compareVersions } from './api.js';
+import { liveKeys, oldLive, liveOff } from './livekey.js';
 import { memo, fnv, pruneMemo, forgetMemo } from './memo.js';
 import { rollMissing, lastRolled } from './roll.js';
 import { ASSETS } from './assets.js';
 import { buildBrief, renderMd } from './brief.js';
 import { annotations } from './annotations.js';
-import { refreshTags, readChecks } from './latest.js';
+import { refreshTags, readChecks, readOpen, pruneOpen, windowOf, OPEN_WINDOW_MS } from './latest.js';
+import { ideasApi } from './ideas-admin.js';
+import { listCrashes, listCrashSeen, crashesPage } from './crash.js';
+import { impact } from './impact.js';
+import { watchRelease, readReleaseWatch } from './release-watch.js';
 
 export { compareVersions };
 
@@ -59,6 +65,8 @@ export default {
       let failed = null;
       try { await prune(env.DB, now); } catch (e) { failed = e; }
       await pruneMemo(env.DB, now).catch(() => 0);
+      // 1.2.0 (latest.js): the open-app windows, no ID in them, kept 90 days
+      await pruneOpen(env.DB, now).catch(() => 0);
       // roll.js: the days that have ended, written once for the summary to read (a few a run while the first ones are made)
       await rollMissing(env.DB, now, 2);
       await snapshotGithub(env.DB, env, fetch, now).catch(() => false);
@@ -69,9 +77,12 @@ export default {
       if (failed) throw failed;
       return;
     }
-    await sampleLive(env.DB, { now, exclude });
+    // The live table has no install IDs: the developer's PCs are found there by their live keys (src/livekey.js)
+    await sampleLive(env.DB, { now, exclude: await liveKeys(env.LIVE_SALT, exclude) });
     // 1.1.0 (latest.js): the newest release tags for the stats Worker's /v1/latest, so a request there never asks GitHub
     await refreshTags(env.DB, env, fetch, now, repoOf(env)).catch(() => false);
+    // 1.2.0 (release-watch.js): the release marked Latest has to carry the project's signature; if not, a red band on the dashboard
+    await watchRelease(env.DB, env, fetch, now, repoOf(env)).catch(() => null);
     await rollMissing(env.DB, now, 1);   // one day a run until the days that have ended are written; after that one read
     // The daily picture failed (GitHub's public API has a small limit per address): tried again once an hour until there is one
     if (new Date(now).getUTCMinutes() < 10 && new Date(now).getUTCHours() >= 4) {
@@ -87,6 +98,8 @@ export default {
     if (!gate.ok) return text('Forbidden', 403);
     // v4: a service token (the agent) reads the brief and nothing else
     if (gate.service && url.pathname !== '/api/brief') return text('Forbidden', 403);
+    // Feature ideas (ideas-admin.js): the list and the moderation, the only route here that takes a POST
+    if (url.pathname === '/api/ideas') return ideasApi(request, env, url);
     if (request.method !== 'GET' && request.method !== 'HEAD') return text('Method not allowed', 405);
     if (url.pathname === '/') return new Response(null, { status: 302, headers: { location: '/dashboard' } });
     // beta.9: the new dashboard (worker/stats/dashboard, packed into assets.js) and its JSON. The old page stays at /classic.
@@ -96,7 +109,7 @@ export default {
       try {
         // The developer's own PCs (EXCLUDE_IDS) stay out of everyone's numbers here too, as on /classic; with ?dev=1 they are in
         const exclude = excludeIds(env.EXCLUDE_IDS);
-        const data = url.pathname === '/api/live' ? await live(env.DB, { dev: p.dev, now: now0, exclude, peaks: cachedPeaks(now0) })
+        const data = url.pathname === '/api/live' ? await live(env.DB, { dev: p.dev, now: now0, exclude: await liveKeys(env.LIVE_SALT, exclude), peaks: cachedPeaks(now0), off: liveOff(env) })
           : await cachedSummary(env.DB, { ...p, now: now0, exclude }, now0);
         return json(data);
       } catch (e) { return json({ error: String(e?.message || e) }, 500); }
@@ -110,12 +123,23 @@ export default {
       try {
         const b0 = await cachedBrief(env, { now: now0, dev: q.get('dev') === '1', date });
         // ?definitions=0: the same brief without the 6 KB of definitions (the agent keeps them from one full call)
-        const b = q.get('definitions') === '0' ? { ...b0, definitions: {}, definitions_omitted: true } : b0;
+        // (the warning about text from outside stays: notice, and untrusted_text in the definitions)
+        const b = q.get('definitions') === '0' ? { ...b0, definitions: { untrusted_text: b0.definitions.untrusted_text }, definitions_omitted: true } : b0;
         // Signed-in data, so not kept by the browser either (SAFE says no-store, like the rest of the API)
         const head = { ...SAFE };
         if (fmt === 'md') return new Response(request.method === 'HEAD' ? null : renderMd(b), { headers: { 'content-type': 'text/markdown; charset=utf-8', ...head } });
         return new Response(request.method === 'HEAD' ? null : JSON.stringify(b), { headers: { 'content-type': 'application/json; charset=utf-8', ...head } });
       } catch (e) { return json({ error: String(e?.message || e) }, 500); }
+    }
+    // The Impact block (impact.js): active per day, 7 and 30 days with the period before, new and returning, the peaks, versions
+    // and countries. Counts only; kept in the memo table like the summary
+    // 1.2.0: the last check of the release marked Latest (release-watch.js), for the red band at the top of /dashboard
+    if (url.pathname === '/api/release-check') {
+      try { return json(await readReleaseWatch(env.DB)); } catch (e) { return json({ error: String(e?.message || e) }, 500); }
+    }
+    if (url.pathname === '/api/impact') {
+      try { return json(await cachedImpact(env.DB, { now: now0, dev: url.searchParams.get('dev') === '1', exclude: excludeIds(env.EXCLUDE_IDS) })); }
+      catch (e) { return json({ error: String(e?.message || e) }, 500); }
     }
     if (url.pathname === '/api/github') {
       // The daily pictures (gh_daily): downloads and stars per day. GitHub's answer is cached in the isolate; the
@@ -125,12 +149,27 @@ export default {
       // v4: the markers of the time series (videos, posts, incidents; the releases come with GitHub's answer)
       return json({ ...gh, history, annotations: annotations() });
     }
+    // 1.1.2 (crash.js): the crash reports people chose to send, newest first: a page with each whole text, and the same as JSON
+    if (url.pathname === '/crashes' || url.pathname === '/api/crashes') {
+      try {
+        const rows = await listCrashes(env.DB, { limit: 100 });
+        const seen = await listCrashSeen(env.DB, { now: now0 });
+        if (url.pathname === '/api/crashes') return json({ reports: rows, seen });
+        return new Response(request.method === 'HEAD' ? null : crashesPage(rows, now0, seen), {
+          headers: {
+            'content-type': 'text/html; charset=utf-8',
+            'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            ...SAFE,
+          },
+        });
+      } catch (e) { return json({ error: String(e?.message || e) }, 500); }
+    }
     // Only the packed files: a name like __proto__ or toString is not one of them (Object.hasOwn)
     const file = (name) => (Object.hasOwn(ASSETS, name) ? ASSETS[name] : null);
     // v5: two pages. /dashboard is the main page (v5/: a few big numbers, one chart, plain sentences); /data (and
     // /dados) is the developer's page with every detail (the v4, its files under /d/v4/, now opening on the brief). The v3 (/v3),
     // the v2 (/v2) and /classic still answer by address, but no page links to them any more.
-    const PAGES = { '/dashboard': 'v5/index.html', '/data': 'v4/index.html', '/dados': 'v4/index.html', '/v3': 'index.html', '/v2': 'v2/index.html' };
+    const PAGES = { '/sugestoes': 'sug/index.html', '/dashboard': 'v5/index.html', '/data': 'v4/index.html', '/dados': 'v4/index.html', '/v3': 'index.html', '/v2': 'v2/index.html' };
     const asset = Object.hasOwn(PAGES, url.pathname) ? file(PAGES[url.pathname]) : url.pathname.startsWith('/d/') ? file(url.pathname.slice(3))
       : url.pathname.startsWith('/ui/') ? file(url.pathname.slice(1)) : null;
     if (asset) return serveAsset(request, asset, url);
@@ -226,6 +265,14 @@ export async function updateChecks(db, now, until = null) {
   return readChecks(db, ymd(now - 44 * 864e5), until);
 }
 
+/**
+ * 1.2.0: the open-app windows (no ID in the table) from 7 days before the UTC midnight of <now>'s day, to the window <now> is in (a
+ * past day's brief stops there). At most 8 days × 48 windows × 2 channels = 768 rows. Null before the stats Worker made the table.
+ */
+export async function openWindows(db, now, historical = false) {
+  return readOpen(db, Date.parse(ymd(now) + 'T00:00:00Z') - 7 * 864e5, historical ? windowOf(now) + OPEN_WINDOW_MS : null);
+}
+
 export async function tableNames(db) {
   try { return ((await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()).results ?? []).map((r) => r.name); } catch { return null; }
 }
@@ -240,15 +287,16 @@ export async function readBrief(env, { now, dev = false, date = null, fetchFn = 
   const exclude = excludeIds(env.EXCLUDE_IDS);
   let at = now, historical = false;
   if (date && date < ymd(now) && date >= ymd(now - BRIEF_BACK_DAYS * 864e5)) { at = Date.parse(date + 'T23:59:59Z'); historical = true; }
-  const [S, L, G, GH, tables, UC] = await Promise.all([
+  const [S, L, G, GH, tables, UC, OW] = await Promise.all([
     cachedSummary(env.DB, { period: 30, f: ALL, dev, now: at, exclude, until: historical ? date : null }, now),
-    historical ? null : live(env.DB, { dev, now: at, exclude, peaks: cachedPeaks(now) }).catch(() => null),
+    historical ? null : liveKeys(env.LIVE_SALT, exclude).then((keys) => live(env.DB, { dev, now: at, exclude: keys, peaks: cachedPeaks(now), off: liveOff(env) })).catch(() => null),
     historical ? null : github(env, fetchFn, now).catch(() => null),
     cachedGithubHistory(env.DB, at, now, 120, historical ? date : null).catch(() => ({ days: [] })),
     tableNames(env.DB),
     updateChecks(env.DB, at, historical ? date : null).catch(() => null),
+    openWindows(env.DB, at, historical).catch(() => null),
   ]);
-  return buildBrief({ S, L, G, GH, tables, now: at, dev, excluded: exclude.length, historical, requested: date, UC });
+  return buildBrief({ S, L, G, GH, tables, now: at, dev, excluded: exclude.length, historical, requested: date, UC, OW });
 }
 // To stay inside D1's free reads (see memo.js): what a load reads, kept in the memo table. The summary is worked out again
 // when it is SUMMARY_MAX_AGE old and something was written since (the day's budget rows, the live share left out: it changes every
@@ -277,6 +325,11 @@ export function cachedSummary(db, opt, clock = opt.now) {
     return r;
   };
   return memo(db, { key, now: clock, maxAge: opt.until ? 6 * 3600_000 : SUMMARY_MAX_AGE, maxStale: SUMMARY_MAX_STALE, stamp, compute });
+}
+/** impact() through the memo: one read of the kept pings, worked out again every SUMMARY_MAX_AGE (or a new UTC day). */
+export function cachedImpact(db, { now, dev = false, exclude = [] }) {
+  const key = ['impact', ymd(now), dev ? 1 : 0, exclude.length ? fnv(exclude.join(',')) : ''].join('|');
+  return memo(db, { key, now, maxAge: SUMMARY_MAX_AGE, compute: () => impact(db, { now, dev, exclude }) });
 }
 /** livePeaks() through the memo: the cron adds a sample every 10 minutes, the pages ask every minute. */
 export function cachedPeaks(clock) {
@@ -361,11 +414,10 @@ export async function sampleLive(db, { now, exclude = [] }) {
     const W = who(dev, exclude);
     let r = null;
     try {
-      // Only real installs, as on Agora (liveReal), so a sandbox never makes an hour's peak
-      const R = liveReal(now);
-      r = await db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(cs2 = 1), 0) AS game, COALESCE(SUM(prot = 1), 0) AS prot FROM live WHERE ${W.sql} AND ts >= ? AND ${R.sql}`)
-        .bind(...W.args, now - 6 * 60_000, ...R.args).first();
-    } catch (e) { if (!noTable(e)) throw e; }
+      // Only real installs, as on Agora (real = 1, src/livekey.js), so a sandbox never makes an hour's peak
+      r = await db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(cs2 = 1), 0) AS game, COALESCE(SUM(prot = 1), 0) AS prot FROM live WHERE ${W.sql} AND ts >= ? AND real = 1`)
+        .bind(...W.args, now - 6 * 60_000).first();
+    } catch (e) { if (!noTable(e) && !oldLive(e)) throw e; }
     stmts.push(db.prepare('INSERT INTO live_hourly (hour, dev, n, game, prot) VALUES (?, ?, ?, ?, ?) ON CONFLICT (hour, dev) DO UPDATE SET '
       + 'n = MAX(n, excluded.n), game = MAX(game, excluded.game), prot = MAX(prot, excluded.prot)').bind(hour, dev ? 1 : 0, r?.n || 0, r?.game || 0, r?.prot || 0));
   }
@@ -377,21 +429,23 @@ export async function sampleLive(db, { now, exclude = [] }) {
  * time), in slices so one run never holds the database long. The added-up tables with no ID (heat, env, site, live_hourly,
  * gh_daily) stay; budget rows older than 30 days go too (they only guard their own day).
  * Pings go last, so a run cut short (an error, a limit) never leaves clicks, counts or errors
- * whose day Delete my stats can't find any more (it looks the days up in pings). And at most maxRows a run: deletes are writes
- * too (D1 free: 100,000 a day, index rows included), and the free plan stops a run at 50 queries. A day can write about 20,000
- * rows (DAILY_ROWS counts each with its index), so one run takes a whole day; a backlog goes over the next days.
+ * whose day Delete my stats can't find any more (it looks the days up in pings). And at most maxWrites a run: deletes are writes
+ * too, each row with its indexes (PRUNE_WRITES: pings and counts 3, clicks and errors 2; D1 free: 100,000 a day), and the free plan
+ * stops a run at 50 queries. maxWrites is part of the sum of the day budgets (all.js, test/orcamentos.test.mjs); a full day of
+ * reports goes over two or three runs, and a backlog over the next days.
  */
-export async function prune(db, now, { slice = 5000, maxRows = 20000 } = {}) {
+export const PRUNE_WRITES = { clicks: 2, counts: 3, errors: 2, pings: 3 };
+export async function prune(db, now, { slice = 5000, maxWrites = 15000 } = {}) {
   const cut = ymd(now - RETAIN_DAYS * 864e5);
   const out = {};
-  let left = maxRows;
+  let left = maxWrites;
   for (const t of ['clicks', 'counts', 'errors', 'pings']) {
     out[t] = 0;
-    while (left > 0) {
-      const take = Math.min(slice, left);
+    while (left >= PRUNE_WRITES[t]) {
+      const take = Math.min(slice, Math.floor(left / PRUNE_WRITES[t]));
       const r = await db.prepare(`DELETE FROM ${t} WHERE rowid IN (SELECT rowid FROM ${t} WHERE day < ? LIMIT ${take})`).bind(cut).run();
       const n = Number(r?.meta?.changes ?? 0);
-      out[t] += n; left -= n;
+      out[t] += n; left -= n * PRUNE_WRITES[t];
       if (n < take) break;
     }
   }

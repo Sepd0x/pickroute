@@ -1,0 +1,24 @@
+{
+  "Id": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+  "Install": true,
+  "Mine": false,
+  "LastSent": "2026-11-20T16:30:00Z",
+  "Minutes": 12.5,
+  "Clicks": {},
+  "Counts": {},
+  "Errors": {},
+  "Heat": {},
+  "Screens": {},
+  "Paths": {},
+  "FirstDay": "2026-11-01",
+  "Active": [
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-20"
+  ],
+  "DataBytes": 0,
+  "LastApp": "1.1.1",
+  "BestLink": "usb",
+  "FirstRun": "2026-11-01T09:00:00Z",
+  "RegionTimed": true
+}

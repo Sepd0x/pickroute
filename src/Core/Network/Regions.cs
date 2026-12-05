@@ -137,6 +137,9 @@ public static class Regions
         ["Australia"] = "Oceania", ["Guam"] = "Oceania", ["New Zealand"] = "Oceania",
     };
 
+    /// <summary>The countries this table knows, in English (share codes read a region's id back into its city with them).</summary>
+    public static IEnumerable<string> KnownCountries => ContinentOf.Keys;
+
     /// <summary>
     /// The country in the app's language, for the Regions list (it said "Spain", "United States · Virginia" in pt-BR). The
     /// literals are here so tools/loc-keys.mjs and tests/LocTests.cs find them; a country Valve adds later shows in English.
@@ -368,9 +371,7 @@ public static class Regions
     public static void Apply(IEnumerable<RegionInfo> regions, IEnumerable<string> blocked, string gamePath, RegionGame game = null)
     {
         game ??= RegionGames.Cs2;
-        var rule = Rule(regions, blocked, gamePath, game);
-        if (rule == null) Firewall.Remove(game.RuleName);
-        else Firewall.Apply(rule);
+        NetworkBroker.Current.SetRegionRule(Rule(regions, blocked, gamePath, game), game);
     }
 
     // ------------------------------------------------------------ Ping

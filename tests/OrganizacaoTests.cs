@@ -4,6 +4,7 @@ using System.IO;
 using System.Net;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using SRT;
 
 // Organização da app: cada página segue docs/DESIGN.md >
 // App layout. As páginas não têm caixas: uma secção é um título com uma linha fina (Connection, Configs,
@@ -25,7 +26,7 @@ using System.Xml.Linq;
 static class OrganizacaoTests
 {
     static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
-    static readonly string[] PageNames = { "Connection", "Servers", "Regions", "Accounts", "Configs", "Profiles", "Log", "Settings" };
+    static readonly string[] PageNames = { "Connection", "Servers", "Regions", "Network test", "Accounts", "Configs", "Crosshairs", "Discord", "Achievements", "Idle", "Steam cleanup", "Profiles", "Log", "Settings" };
     static readonly HashSet<string> Inputs = new() { "CheckBox", "RadioButton", "TextBox", "PasswordBox", "ComboBox", "Slider" };
     static readonly HashSet<string> Doers = new() { "Button", "ToggleButton", "CheckBox", "RadioButton", "TextBox", "PasswordBox", "ComboBox", "Slider", "ItemsControl", "ListBox" };
     // Expanders que não são secções: a pílula que abre um painel (Regions > Preset) e a linha de uma nota (o aviso e a dica de Regions)
@@ -54,7 +55,7 @@ static class OrganizacaoTests
         var pages = Table(sec.Groups[1].Value, "Page");
         var options = Table(sec.Groups[1].Value, "Group");
         var external = Regex.Matches(Regex.Match(sec.Groups[1].Value, @"Outside the app[^\n]*(\n[^\n-][^\n]*)*").Value, "`([^`]+)`").Select(m => m.Groups[1].Value).ToList();
-        check("Organização: as tabelas Pages e Settings leem-se do DESIGN.md", pages.Count == 8 && pages.All(r => r.Count >= 6) && options.Count >= 10 && external.Count > 0,
+        check("Organização: as tabelas Pages e Settings leem-se do DESIGN.md", pages.Count == PageNames.Length && pages.All(r => r.Count >= 6) && options.Count >= 10 && external.Count > 0,
             $"{pages.Count} páginas, {options.Count} grupos, {external.Count} externos");
         if (pages.Any(r => r.Count < 6)) return;
 
@@ -122,8 +123,11 @@ static class OrganizacaoTests
             var listed = options.Select(r => r[0]).ToList();
             var headers = groupsOf.GetValueOrDefault("Settings")?.Select(Header).ToList() ?? new();
             if (!listed.SequenceEqual(headers)) bad.Add($"grupos da tabela ({string.Join(", ", listed)}) não são os da página ({string.Join(", ", headers)})");
+            // a lista mostra as secções da app (uma de cada vez), não os grupos: cada grupo está numa secção, nos módulos ou numa página
             var nav = ById("SetNav")?.Elements().Where(e => e.Name.LocalName == "RadioButton").Select(e => Resolve((string?)e.Attribute("Content")) ?? "").ToList() ?? new();
-            if (!nav.SequenceEqual(headers)) bad.Add($"a lista de grupos (SetNav: {string.Join(", ", nav)}) não é a dos grupos da página");
+            if (!nav.SequenceEqual(MainWindow.SettingsSections.Select(s => s.Name))) bad.Add($"a lista (SetNav: {string.Join(", ", nav)}) não é a das secções da app");
+            var homes = MainWindow.SettingsSections.SelectMany(s => s.Groups).Concat(MainWindow.ModuleGroups).Concat(MainWindow.PageSettingsGroups.Values.SelectMany(g => g)).ToList();
+            foreach (var h in headers.Where(h => !homes.Contains(h))) bad.Add($"o grupo {h} não está em nenhuma secção nem página");
             // Find a setting (SetFind) procura nas opções, não é uma delas
             foreach (var e in settings.Descendants().Where(e => Inputs.Contains(e.Name.LocalName) && e.Attribute(X + "Name") != null && (string?)e.Attribute(X + "Name") != "SetFind" && !InTemplate(e)))
             {

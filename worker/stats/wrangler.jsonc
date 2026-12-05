@@ -1,9 +1,10 @@
 // Anonymous usage stats for Pickroute, on the project's own Cloudflare account. Deploy (from this folder): first
 // npx wrangler d1 execute cs2ipc-stats --remote --file=schema.sql (new tables and indexes, safe to run again; it has the CREATEs of every
-// migration), then once each the migrations that change what exists (migrations/0003-site-budget.sql: the site counter's trigger; 0004-update-checks.sql: the update check's two tables), then npx wrangler deploy.
+// migration), then once each the migrations that change what exists (migrations/0003-site-budget.sql: the site counter's trigger; 0004-update-checks.sql: the update check's two tables; 0005-crash-reports.sql and 0006-ideas.sql: the crash reports, the
+// feature ideas and their triggers and index), then npx wrangler deploy. The entry is src/main.js, which exports only the handler.
 {
   "name": "stats",
-  "main": "src/index.js",
+  "main": "src/main.js",
   "compatibility_date": "2026-06-01",
   "workers_dev": true,
   // No preview URLs: other addresses for the same code that write to the same database
@@ -13,11 +14,19 @@
   // Nov. 2026 (security audit): requests per sender IP and minute, keyed on a SHA-256 of the IP (src/index.js ipAllowed; the IP is
   // never written). RL_APP: the app's routes together (an install sends about one every 4 minutes, so this leaves room for many
   // installs behind one mobile network IP). RL_SITE: the website's visit counter. RL_LATEST (1.1.0): the daily update check
-  // (GET /v1/latest); over it the answer is the same but not counted, so it is wide (an install asks once a day). The namespace_id only has to be unique in the account.
+  // (GET /v1/latest); over it the answer is the same but not counted, so it is wide. RL_OPEN (1.2.0): the open-app signal (GET /v1/open,
+  // every 30 minutes from an open app), its own so neither route can use up the other's; 6 a minute is 180 open apps behind one mobile IP. RL_LOAD: the bufferbloat test's load (GET /v1/load/down, POST /v1/load/up, src/load.js), 8 requests a test. RL_NET (1.2.0): the routes that write (reports, ideas, crash reports, the site), keyed on the sender's /24 (IPv4) or /48 (IPv6), so
+  // one network can't send from thousands of addresses; 120 a minute leaves room for many installs behind one mobile network. RL_SIDE (1.2.0): the
+  // feature ideas, crash reports and Delete my stats, apart from RL_APP's reports and live signals, so a flood of one behind a shared mobile IP
+  // can't take the other's requests. The namespace_id only has to be unique in the account.
   "ratelimits": [
     { "name": "RL_APP", "namespace_id": "1106", "simple": { "limit": 20, "period": 60 } },
     { "name": "RL_SITE", "namespace_id": "1107", "simple": { "limit": 30, "period": 60 } },
-    { "name": "RL_LATEST", "namespace_id": "1108", "simple": { "limit": 30, "period": 60 } }
+    { "name": "RL_LATEST", "namespace_id": "1108", "simple": { "limit": 30, "period": 60 } },
+    { "name": "RL_LOAD", "namespace_id": "1109", "simple": { "limit": 16, "period": 60 } },
+    { "name": "RL_OPEN", "namespace_id": "1110", "simple": { "limit": 6, "period": 60 } },
+    { "name": "RL_NET", "namespace_id": "1111", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_SIDE", "namespace_id": "1112", "simple": { "limit": 20, "period": 60 } }
   ],
   "d1_databases": [
     { "binding": "DB", "database_name": "cs2ipc-stats", "database_id": "4c55f7d0-849d-4e6b-8b46-b8a0b7a9e19f" }

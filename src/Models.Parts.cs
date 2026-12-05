@@ -14,8 +14,11 @@ public sealed partial class Settings
     public bool PartAccounts { get; set; } = true;
     public bool PartConfigs { get; set; } = true;
     public bool PartProfiles { get; set; } = true;
+    /// <summary>Idle and Achievements: off from the start, and a settings file from before has it off too. On, the games engine
+    /// (Core/Steam/Local) may start a Steam helper; off, it never does and the games it runs stop.</summary>
+    public bool PartSteamGames { get; set; }
 
-    [JsonIgnore] public Parts Parts => new(PartPhone, PartAccounts, PartConfigs, PartProfiles);
+    [JsonIgnore] public Parts Parts => new(PartPhone, PartAccounts, PartConfigs, PartProfiles, PartSteamGames);
 
     public void SetPart(AppPart part, bool on)
     {
@@ -25,6 +28,7 @@ public sealed partial class Settings
             case AppPart.Accounts: PartAccounts = on; break;
             case AppPart.Configs: PartConfigs = on; break;
             case AppPart.Profiles: PartProfiles = on; break;
+            case AppPart.SteamGames: PartSteamGames = on; break;
         }
     }
 }

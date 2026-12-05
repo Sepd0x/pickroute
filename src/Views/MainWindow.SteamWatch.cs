@@ -141,6 +141,7 @@ public partial class MainWindow
         if (_cs2Regions?.PendingPreset?.Pid == p.Id) _cs2Regions.PendingPreset = null;
         p.Dispose();
         ConfigsCs2Closed();   // queued config copies, and Latest change wins (Configs page)
+        if (PageCrosshairs.IsVisible) ShowCrosshairs();   // "CS2 closed" on its title line, the crosshairs that waited are on
         var min = (int)(DateTime.Now - start).TotalMinutes;
         var hex = code == null ? "?" : $"0x{(uint)code.Value:X8}";
         var name = code is int c && CrashCodes.TryGetValue((uint)c, out var n) ? n : null;

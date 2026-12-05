@@ -51,7 +51,7 @@ static class Textos15NovTests
     // O estado de cada servidor sai de um ternário dentro de Loc.T; o extrator só via literais logo a seguir a "Loc.T(".
     static void ChavesEmTernarios(Action<string, bool, string> check)
     {
-        Todas(check, "Idiomas: estados dos servidores", "Blocked", "Unprotected", "No kill switch", "Route failed", "Protected");
+        Todas(check, "Idiomas: estados dos servidores", "Blocked", "Protection off", "No kill switch", "Route failed", "Protected");
         Todas(check, "Idiomas: passos do telemóvel", "ADB installed.", "Using the phone's hotspot…", "Using the phone over USB…",
             "Airplane Mode on: now turn it off on the iPhone…", "the iPhone is back: checking the new IP…");
     }
@@ -191,13 +191,15 @@ static class Textos15NovTests
     {
         var n = Repo("THIRD-PARTY-NOTICES");
         foreach (var part in new[] { "three.js", "Copyright © 2010-2026 three.js authors", "Lenis", "darkroom.engineering", "Permission is hereby granted", "GSAP", "GreenSock", "Kenney", "CC0",
-            "Funnel Display", "Fragment Mono", "SIL Open Font License", "ProtectedData" })
+            "Funnel Display", "Fragment Mono", "SIL Open Font License", "ProtectedData", "csgo-sharecode", "Copyright (c) 2017-present AkiVer", "for the four components above" })
             check("Avisos de terceiros: THIRD-PARTY-NOTICES tem '" + part + "'", n.Contains(part), "");
         var license = Repo("LICENSE");
         check("Avisos de terceiros: o LICENSE só ganha uma linha à parte (os termos não mudam)", license.Contains("see THIRD-PARTY-NOTICES") && license.Contains("All rights reserved"), "");
         // o que o aviso diz que está no repo existe
         foreach (var f in new[] { "site/assets/js/lenis.min.js", "site/assets/js/gsap.min.js", "src/Assets/Sounds/LICENSE-kenney.txt", "site/fonts/OFL-funnel-display.txt" })
             check("Avisos de terceiros: existe " + f, File.Exists(Path.Combine(SecurityTests.Repo(), f)), "");
-        check("Avisos de terceiros: o csproj usa mesmo o ProtectedData 8.0.0", Repo("src", "ServerRouteTool.csproj").Contains("System.Security.Cryptography.ProtectedData\" Version=\"8.0.0\""), "");
+        // .NET 10: o ProtectedData vem com o runtime do Windows Desktop (o pacote 8.0.0 dava NU1510); o aviso diz isso
+        check("Avisos de terceiros: o ProtectedData vem com o .NET 10 e o aviso diz isso", !Repo("src", "ServerRouteTool.csproj").Contains("PackageReference Include=\"System.Security.Cryptography.ProtectedData\"")
+            && n.Contains("System.Security.Cryptography.ProtectedData (part of .NET 10)") && n.Contains("inside Pickroute.exe, with the rest of .NET"), "");
     }
 }

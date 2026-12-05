@@ -186,7 +186,10 @@ public static partial class Steam
     public static bool SteamClosed(IEnumerable<string> processNames) =>
         !(processNames ?? Enumerable.Empty<string>()).Any(n => n.Equals("steam", StringComparison.OrdinalIgnoreCase) || n.Equals("steamwebhelper", StringComparison.OrdinalIgnoreCase));
 
-    static bool SteamClosedNow() => SteamClosed(Process.GetProcessesByName("steam").Select(_ => "steam").Concat(Process.GetProcessesByName("steamwebhelper").Select(_ => "steamwebhelper")).ToList());
+    // Only this Windows session's: another user's Steam (fast user switching) is neither waited for nor closed
+    static bool SteamClosedNow() => SteamClosed(SteamProcessNames.Where(SessionProcesses.Any).ToList());
+
+    static readonly string[] SteamProcessNames = { "steam", "steamwebhelper" };
 
     public static string ActiveSteamId()
     {
@@ -269,8 +272,31 @@ public static partial class Steam
     /// The cs2.exe that runs wins over the saved one: with two copies on the disk (an old library left behind) the CS2 lock must be on
     /// the one Steam started, or CS2 goes out from home. With CS2 closed the saved one, while it is still there. Null = search.
     /// </summary>
-    public static string PickCs2(string saved, bool savedExists, IEnumerable<string> running) =>
-        running.FirstOrDefault(p => p != null) ?? (savedExists ? saved : null);
+    /// <para>A running cs2 counts only when it is the saved one or a CS2 inside a Steam library (<paramref name="libraries"/>): any program
+    /// without admin rights can start a "cs2.exe" from %TEMP%, and the CS2 lock would then go to that one while the real game goes out
+    /// from home. Null libraries: any running one, as before (only the tests).</para>
+    public static string PickCs2(string saved, bool savedExists, IEnumerable<string> running, IEnumerable<string> libraries = null)
+    {
+        var libs = libraries?.Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
+        bool Trusted(string p) => libs == null || saved != null && SamePath(p, saved) || InLibrary(p, libs);
+        return running.FirstOrDefault(p => p != null && Trusted(p)) ?? (savedExists ? saved : null);
+    }
+
+    /// <summary>Where CS2 sits in a Steam library, from the library's folder.</summary>
+    public static readonly string Cs2InLibrary = Path.Combine("steamapps", "common", "Counter-Strike Global Offensive", "game", "bin", "win64", "cs2.exe");
+
+    /// <summary><paramref name="exe"/> is the CS2 of one of <paramref name="libraries"/> (Steam's folder and libraryfolders.vdf's).</summary>
+    public static bool InLibrary(string exe, IEnumerable<string> libraries)
+    {
+        try { return libraries.Any(l => SamePath(exe, Path.Combine(l, Cs2InLibrary))); }
+        catch { return false; }
+    }
+
+    static bool SamePath(string a, string b)
+    {
+        try { return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase); }
+        catch { return false; }
+    }
 
     /// <summary>
     /// Path to cs2.exe: the one of the running process, else <paramref name="saved"/> (Settings.Cs2Path) if it is still there, else
@@ -286,10 +312,10 @@ public static partial class Steam
                 using (p) running.Add(ImagePath(p.Id));
         }
         catch { }
-        var found = PickCs2(saved, saved != null && File.Exists(saved), running);
-        if (found == null && InstallDir() is string dir)
+        var libs = new List<string>();
+        if (InstallDir() is string dir)
         {
-            var libs = new List<string> { dir };
+            libs.Add(dir);
             var lf = Path.Combine(dir, "steamapps", "libraryfolders.vdf");
             try
             {
@@ -298,9 +324,9 @@ public static partial class Steam
                         if (v is VdfNode n && n.Get("path") is string path) libs.Add(path);
             }
             catch { }
-            found = libs.Select(l => Path.Combine(l, "steamapps", "common", "Counter-Strike Global Offensive", "game", "bin", "win64", "cs2.exe"))
-                .FirstOrDefault(File.Exists);
         }
+        var found = PickCs2(saved, saved != null && File.Exists(saved), running, libs);
+        if (found == null) found = libs.Select(l => Path.Combine(l, Cs2InLibrary)).FirstOrDefault(File.Exists);
         return found;
     }
 
@@ -321,7 +347,7 @@ public static partial class Steam
         if (err != null) throw new InvalidOperationException(Loc.F("Explorer could not open {0} ({1}).", url, err));
     }
 
-    public static bool IsRunning => Process.GetProcessesByName("steam").Length > 0;
+    public static bool IsRunning => SessionProcesses.Any("steam");
     public static bool Cs2Running => Cs2Launch.Running;
 
     /// <summary>
@@ -331,8 +357,22 @@ public static partial class Steam
     /// <paramref name="whileClosed"/> runs once Steam is closed and before it opens again: files Steam rewrites when it exits (CS2's
     /// launch options) can only be changed then. The caller passes it; null = nothing.
     /// </summary>
+    /// <summary>
+    /// Runs before the app closes Steam (account switch, restart, adding an account): the Steam helpers stop first, so no game is
+    /// left "in game" on the old account. Up to 5 s; a failure is logged and the close goes on.
+    /// </summary>
+    public static Func<Task> BeforeClose { get; set; }
+
+    static async Task StopBeforeClose()
+    {
+        if (BeforeClose is not { } stop) return;
+        try { await Task.WhenAny(stop(), Task.Delay(TimeSpan.FromSeconds(5))); }
+        catch (Exception ex) { Log.Warn("Stopping the Steam games before closing Steam: " + ex.Message); }
+    }
+
     static async Task CloseSteam(Action whileClosed)
     {
+        await StopBeforeClose();
         // Already closed (by you): the files are changed now all the same, before the app opens it again
         if (SteamClosedNow()) { await WhileClosed(whileClosed); return; }
         // "-shutdown" only signals the running Steam, but it is still steam.exe started by this process: through Explorer, like the rest.
@@ -341,9 +381,10 @@ public static partial class Steam
         if (!SteamClosedNow())
         {
             Log.Warn("Steam didn't close within 20 s; closing it the hard way.");
-            foreach (var name in new[] { "steam", "steamwebhelper" })
-                foreach (var p in Process.GetProcessesByName(name))
-                    try { p.Kill(true); } catch { }
+            foreach (var name in SteamProcessNames)
+                foreach (var p in SessionProcesses.Named(name))
+                    using (p)
+                        try { p.Kill(true); } catch { }
             for (var i = 0; i < 20 && !SteamClosedNow(); i++) await Task.Delay(250);
         }
         await Task.Delay(1000);

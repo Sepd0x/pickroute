@@ -82,9 +82,10 @@ test('1.1.1: the dashboard puts a button cell on that button\'s box, the index-t
   const p = btnBox(ui, acc, 'AccFav', 3, -16, 15);
   assert.deepEqual([p.px, p.py], [fav[0] - 16 * ui.STEPPX, fav[1] + 15 * ui.STEPPX]);
   assert.equal(p.h, ui.ROWPX);
-  // Settings: the 5th switch is the 5th box, not a height in the page
-  const set = ui.screens.find((s) => s.id === 'settings'), ch = set.buttons.find((b) => b.id === 'SettingChanged');
-  assert.deepEqual(btnBox(ui, set, 'SettingChanged', 4, null, null).y, ch.more[3][1]);
+  // Settings: the 5th section of the list is the 5th box, not a height in the page (one section at a time, its switches
+  // aren't all in the capture)
+  const set = ui.screens.find((s) => s.id === 'settings'), ch = set.buttons.find((b) => b.id === 'SetNav');
+  assert.deepEqual(btnBox(ui, set, 'SetNav', 4, null, null).y, ch.more[3][1]);
   // a button with no box in the capture: nothing drawn, listed under the map
   assert.equal(btnBox(ui, acc, 'ShowHidden', 0, null, null), null);
   assert.equal(btnName(ui, acc, 'ShowHidden', 0, null, null), 'ShowHidden (sem lugar na captura)');

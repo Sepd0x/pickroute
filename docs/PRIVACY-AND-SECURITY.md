@@ -6,7 +6,7 @@ No software is risk-free, and this app runs as admin. Read this, [check your dow
 
 ## What leaves your PC, and to whom
 
-There's no account and no server of ours that sees your IPs. The app talks to these services, all over HTTPS with normal certificate checks (the app never turns them off):
+There's no account, and no server of ours keeps your IPs (Cloudflare, which runs our server, sees the IP of each request, like any website). The app talks to these services, all over HTTPS with normal certificate checks (the app never turns them off):
 
 | Service | When | What it receives |
 |---|---|---|
@@ -17,9 +17,14 @@ There's no account and no server of ours that sees your IPs. The app talks to th
 | steamcommunity.com, login.steampowered.com, Steam's picture servers (`*.steamstatic.com`) | Account profiles, avatars and bans; profile changes on the Profiles page | Public profile requests; for accounts you signed in to on Profiles, that account's Steam session |
 | dl.google.com | The ADB phone tool: Phone setup downloads it by itself when you open it (not for an iPhone, and not while the PC is on the phone's mobile data, where it waits for Install); Install on the Phone page does it too | A normal download |
 | stats.cs2ipchanger.workers.dev (the same Worker) | Update check, once a day at most, since 1.1.0 (can be turned off, and its count too: Settings > Count my daily update check) | `GET /v1/latest?ch=stable` or `ch=test`, with no version, ID, body or cookies. It answers with the newest tags and counts the request per UTC day and channel; no IP, country or version is kept ([Update check](#the-update-check)) |
+| stats.cs2ipchanger.workers.dev (the same Worker) | Open apps, since 1.2.0: while the app is open, one signal every 30 minutes (off with Count my daily update check or Check for updates) | `GET /v1/open?ch=stable` or `ch=test`, with no version, ID, body or cookies. It counts the signal per 30-minute UTC window and channel; no IP, country or version is kept, and windows older than 90 days are deleted ([The update check](#the-update-check)) |
 | api.github.com, github.com | Update check when the count is off, once a week, when you check by hand or when our server doesn't answer; the update's download always | A normal request; release files come from GitHub's download servers |
+| raw.githubusercontent.com | From 1.2.0, the [project config](#project-config), once a day at most, only with Check for updates on and Count my daily update check off | `GET` of the file `config/pickroute-config.sig` in this repository, with no version, ID, body or cookies |
 | stats.cs2ipchanger.workers.dev (Cloudflare Worker, source in [`worker/stats`](../worker/stats)) | Usage stats with a random install ID and no name, only if you accept them at the first start (the question comes before anything is sent; Don't send there or Settings > Send usage stats any time) | What's listed in [Telemetry](../README.md#telemetry). Never IPs, servers, accounts or names |
+| stats.cs2ipchanger.workers.dev (the same Worker) | Feature ideas (Log > Feature ideas), with the usage stats on or off: the list when you open it; an idea or a vote only when you press its button | The list: nothing but the request. An idea or a vote: the app version, the text (links, e-mails, IPs and long numbers replaced first) or the idea's number, and a random ID made only for ideas, not the usage stats one; the server keeps a hash of it so a PC votes once ([Feature ideas](../README.md#feature-ideas)). No IP, country, name or account |
+| stats.cs2ipchanger.workers.dev (the same Worker) | A crash report, since 1.1.2: only when the app closed by itself and you press Send on the question at the next start, whether the usage stats are on or off ([Crash reports](#crash-reports)) | The report exactly as you saw it, with the app's version, the kind of crash and its type and place. No install ID; no IP or country kept |
 | stats.cs2ipchanger.workers.dev, from the website (not the app) | Each page of the website you open, and a click on Download. Never with Do Not Track or Global Privacy Control on | The page, the name of the site you came from, visit or Download, and the country Cloudflare works out, added into counts per day. No cookies, no ID, no IP |
+| Discord, the app on your PC (its local pipe, not the internet) | Only with Show CS2 on Discord on (off by default) | What the Discord page shows: that you play CS2, the mode and since when, and with their own switches the map and the server's name (never its address). Discord shows it to everyone who can see your profile, also people in Discord servers you share. With Hide usernames on (or while OBS or Streamlabs is open with that switch, or in the recording build), the map, the server's name, the time and "Community server" never go, whatever the Discord page says |
 
 Pings and A2S queries go to the game servers in your list and to Valve's relays, through the phone (through home in No phone mode). Links like Leetify or csstats.gg open in your browser; the app itself doesn't contact them.
 
@@ -31,9 +36,19 @@ DNS: names like `ipwho.is` are looked up by Windows' normal DNS, which is your h
 - **What for:** finding and fixing bugs and making the app better. Never sold, shared or used for ads.
 - **Legal basis:** your consent (GDPR art. 6(1)(a)). The app asks before it sends anything, you can change your answer any time in Settings > Send usage stats, and Delete my stats removes what was kept. Off, nothing is sent and nothing is counted (the update check is apart: [The update check](#the-update-check)).
 - **Where:** Cloudflare (Workers and D1) processes and stores them for the project.
-- **How long:** rows with an install ID are deleted after 90 days. Counts added up for everyone with no ID (the click map, the setup report, the website counter) stay.
-- **Your rights:** Settings > Delete my stats deletes everything kept under your ID at once. For anything else (what is kept, a correction), open an issue. You can also complain to your data protection authority (in Portugal, the CNPD).
+- **How long:** rows with an install ID are deleted after 90 days. Counts added up for everyone with no ID (the click map, the setup report, the website counter) stay. A copy of the database made before a change to the server, and Cloudflare's own restore points, keep what they hold until they are deleted in turn.
+- **Your rights:** Settings > Delete my stats deletes everything kept under your ID in the database at once (copies made before keep it until they go, see How long). Votes on feature ideas have their own Delete my votes, and crash reports have no ID to find them by. For anything else (what is kept, a correction), open an issue. You can also complain to your data protection authority (in Portugal, the CNPD).
 - **The website** counts visits and Download clicks with no cookies and no ID, only as counts per day, and sends nothing with Do Not Track or Global Privacy Control on. GitHub Pages, which hosts it, keeps its own logs.
+
+## Crash reports
+
+- **When:** only after the app closed by itself (an error in its code, a crash in a DLL, a window that stopped responding). The next start asks, with **Send** and **Don't send** side by side and the whole report under them. Closing the question or <kbd>Esc</kbd> is Don't send. Nothing is asked after a power cut, a Windows restart or the app being ended in Task Manager.
+- **What it holds:** what happened and where in the app's code, Windows' own record of the crash for this app, the app's and Windows' versions, the screen that was open, how long the app had been open, and whether CS2 was open and protection was on. Field by field in [TELEMETRY.md](TELEMETRY.md#crash-report).
+- **What it never holds:** your Windows user and PC name, folders with your name, IPs, MAC addresses, SteamIDs, logins, Steam and player names, e-mails, keys and sign-in tokens, carrier, city and Wi-Fi name. They are taken out before you see it, and you see every line that would go.
+- **Only with Send:** Don't send sends nothing. Send sends that report once, whether the usage stats are on or off. It has no install ID. Its type and place in the code also go in the usage stats' error counts (with your ID, when the stats are on), so on a day with few crashes the two could be matched.
+- **If it can't get there:** the app keeps the text you saw in `SRT_Dados` and tries again at the next start, up to 3 times within 7 days, then deletes it.
+- **Who keeps it, and for how long:** the author of this project, on Cloudflare (Workers and D1), only to find and fix the crash. Legal basis: your consent (GDPR art. 6(1)(a)), given by pressing Send. The server keeps at most 100 reports a day and deletes each one after 90 days. Because it has no ID, a report can't be found again as yours to delete it sooner.
+- **On your PC:** either answer removes the question. The app's errors, and each report, also stay in `crash.txt` in `SRT_Dados` (the last 64,000 characters), for Log > Save bug report, which never sends anything by itself.
 
 ## The update check
 
@@ -42,27 +57,51 @@ DNS: names like `ipwho.is` are looked up by Windows' normal DNS, which is your h
 - **Legal basis:** legitimate interest (GDPR art. 6(1)(f)). The weighing: an added-up count of a request the app already makes, with no identifier, with its own switch, against knowing how many people use the app. For the ePrivacy rules (art. 5(3)), the app reads nothing from your PC for it beyond the channel (stable or test), which the check needs.
 - **Who is counted:** new installs, and installs from before 1.1.0 whose usage stats were on. One that had said Don't send keeps the count off.
 - **Kept:** one number per UTC day and channel, for as long as the other added-up counts. Nothing per request, so there is nothing to delete per install.
+- **The project config rides on the same answer** (from 1.2.0): nothing more is sent for it. See [Project config](#project-config).
+- **Open apps (1.2.0):** From 1.2.0, while the app is open it also tells our server every 30 minutes, so we can count how many apps are open. We count those signals per half hour and channel, keep no IP and no ID, delete them after 90 days, and the same switches turn it off. It is for one number only: how many apps are open at a time. The same legal basis and the same switches as the update check; field by field in [TELEMETRY.md](TELEMETRY.md#open-apps).
 
 ## What stays on your PC
 
-Everything is in `SRT_Dados` next to the exe, a folder only admins can change:
+Everything is in `SRT_Dados` next to the exe, a folder only admins can change. From 1.2.0 only admins, SYSTEM and your own Windows account can read it too (before, installed in Program Files, every account on the PC and Store apps could read it): the app sets that at each start, as admin, when it runs from a folder only admins can change:
 - settings, servers, accounts list, ban marks, flags, logs (they hold your home IP, Steam names and servers; Settings > Delete log files removes them, and names any file another program keeps open so you can try again);
 - the Steam Web API key, encrypted with Windows DPAPI for your Windows user;
 - Profiles sign-ins: a Steam sign-in token per account (never the password), encrypted with DPAPI, in a folder only Administrators and SYSTEM can open, so a program of yours without admin rights can't read it;
-- config backups and snapshots.
+- config backups and snapshots;
+- after a crash: `crash.txt` (the app's errors as they happened, and each report), the report waiting for your Send or Don't send (`crash-report.json`) and a report you sent that hasn't got there yet (`crash-send.json`); the last two are cleaned as in [Crash reports](#crash-reports);
+- from 1.2.0, the last good [project config](#project-config) (`project-config.json`) and the project notices you put away (`project-notices.json`);
+- from 1.2.0, `game-state.json`: the token and port for [CS2 match info](#cs2-match-info-game-state-integration) and the cfg folders the app wrote to (nothing CS2 sends).
 
-`C:\ProgramData\CS2IPChanger` holds the copy of ADB the app runs, the Windows files the exe unpacks, and nothing personal.
+`C:\ProgramData\Pickroute` holds the copy of ADB the app runs, the Windows files the exe unpacks, and nothing personal.
 
 Save bug report writes a `.zip` to your Desktop and sends nothing. It leaves out your current and last home IP, the API key, logins, names, SteamIDs, e-mails, Wi-Fi names and your Windows user. Older log lines can still hold an older home IP: look through the zip before you post it.
 
 ## Why it needs admin, and what it does with it
 
 Routes and firewall rules are system settings that only admins can change. Because it runs as admin, the app:
-- only starts from a folder that programs without admin rights can't change (`C:\Program Files\CS2 IP Changer`); started from Downloads it offers to install itself there and doesn't run;
+- only starts from a folder that programs without admin rights can't change (`C:\Program Files\Pickroute`); started from Downloads it offers to install itself there and doesn't run;
 - loads Windows DLLs only from System32, and runs `netsh`, `powershell`, `schtasks` and `mmc` only from System32;
 - copies ADB to an admin-only folder and runs it only if Google's signature checks out;
 - writes files in folders other programs can change (Steam's `userdata`, your Desktop) by handle, checking where each file really is, so a folder turned into a link while the app writes can't send the write or a delete somewhere else (a Desktop that already is a link is followed, as Windows does: the bug report zip goes where it points);
-- opens programs you add to Open with CS2, links and Explorer as you, never with its admin rights.
+- opens programs you add to Open with CS2, links and Explorer as you, never with its admin rights;
+- listens for [CS2 match info](#cs2-match-info-game-state-integration) only on 127.0.0.1, with a token, and reads nothing from it but a few fields of JSON.
+
+## CS2 match info (Game State Integration)
+
+From 1.2.0 the app writes `gamestate_integration_pickroute.cfg` in CS2's cfg folder (`...\game\csgo\cfg`). It is CS2's own Game State Integration, the file Valve made so programs can follow a match without reading CS2's memory. CS2 reads it when it starts.
+
+- **What CS2 sends:** the map, the mode, the match phase (warmup, live, half time, game over), the round number and phase, the score of each side and which side won the round. The file asks for nothing else: no player, no Steam ID, no names, no positions, no other players.
+- **Where it goes:** to `http://127.0.0.1:<port>/` on this PC only. The port is 33733, or one Windows picks when that one is taken (the file then says the new one, and CS2 uses it from its next start). The port is held for the app alone, so no other program can listen beside it.
+- **What the app takes:** only `POST /` from this PC, with the token, up to 64 KB (sent whole or in chunks, counted the same way), sent within 5 seconds, at most 4 at once and 20 a second. A request with an Origin, Referer or Sec-Fetch header (a web page), a Host that isn't this PC, a compressed body, both a length and chunks at once, or JSON it can't read is refused, and the Log says why once (never what was in it). The token is 32 random bytes made for your install, kept in `game-state.json` and in the cfg file, and checked in constant time before anything else is read.
+- **What the app does with it:** the map for Discord's {map}, the score for {score} (only with Share the score on, and never while Hide usernames is on), stopping games that idle when a match starts, and a line in the Log when a match starts and ends. It stays in memory while the app runs; nothing CS2 sends is written to the disk or leaves your PC. CS2's console log is still where the server and the kicks come from.
+- **Turning it off:** Settings > Steam and CS2 > CS2 > Read live match data from CS2 (`GameStateOn` in `settings.json`). Off, the app deletes the file from CS2's cfg folder and stops listening. Remove everything (either choice) and `--restore` delete it too, from every cfg folder the app wrote to. The project config can also turn it off.
+- **Limits:** a program of yours that can read CS2's folder can read the token and send the app a made-up match. That can only change what Discord shows or stop an idle game; it can't reach the network settings or run anything. The app writes the file by handle, and a cfg folder reached through a link or junction is left alone.
+
+The whole app runs as admin today, the window included. Only a few things need it: writing Firewall rules, adding and deleting routes, the phone adapter's metric (Save mobile data), and installing, updating and removing the app. Reading the rules, the routes and the adapters doesn't. All of the network writes already go through one place in the code, so they can move to a small Windows service of their own, with the window running as you. Until that is released:
+- the .NET environment variables of your user can still reach the first start (see Known limits);
+- the bug report zip and the Desktop shortcut are written as admin in your folders (see Known limits);
+- the language and icon setup at start loads parts of WPF before the app has moved its unpacked DLLs to an admin-only folder. No DLL from the unpacked folder is known to load that early, but it isn't proven either.
+
+With the service, the window and everything it writes in your folders run without admin, and the service has no window, no WPF and none of your user's environment.
 
 ## Why an antivirus may flag it
 
@@ -78,10 +117,10 @@ Heuristics look at what a program can do, not why. Every sensitive thing the app
 | `OpenProcess` with `PROCESS_QUERY_LIMITED_INFORMATION` only | Finds where `cs2.exe` is installed. The app never reads or writes CS2's memory and never injects anything |
 | `Process.Kill` on `cs2.exe`, `steam.exe` | Closes CS2 or Steam when you switch account or restart Steam through the phone. It asks first |
 | Registry `HKCU\Software\Valve\Steam` (`AutoLoginUser`, `RememberPassword`) | Switches the Steam account, the same keys Steam's login screen sets |
-| `schtasks` (scheduled task "CS2 IP Changer") | Start with Windows, only if you turn it on and only for the installed copy |
+| `schtasks` (scheduled task "Pickroute") | Start with Windows, only if you turn it on and only for the installed copy |
 | `powershell.exe` (System32), once, after Remove | Waits for the app to close, then deletes the files it still used, one by one (never a folder with what is in it) |
 | `MoveFileEx` (delete at restart) | Remove: only a file Windows still holds after that is deleted at the next restart |
-| Registry `HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\CS2IPChanger` | The installed copy's entry in Windows Settings > Installed apps. Remove deletes it |
+| Registry `HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\Pickroute` | The installed copy's entry in Windows Settings > Installed apps. Remove deletes it |
 | `Shell_NotifyIcon` | The icon next to the clock |
 | `RegisterHotKey` | Your hotkeys. Not a keyboard hook and not a keylogger |
 | WMI `root\SecurityCenter2` (read) | Only when Windows Firewall is off: which antivirus firewall took over, to tell you |
@@ -96,13 +135,26 @@ Not used anywhere: `WriteProcessMemory`, `ReadProcessMemory`, `CreateRemoteThrea
 
 The app installs an update only if the exe matches the release's SHA-256 and that `.sha256` file is signed with the project's own key, which never goes to GitHub. The signed message includes the version, so an older release can't come back under a newer tag. Every release exe is built by GitHub Actions from this source and has a [build attestation](https://github.com/Sepd0x/pickroute/attestations).
 
+## Project config
+
+From 1.2.0 the answer to the update check can carry a small config in a header (`X-Pickroute-Config`). It exists so a part that broke can be turned off in hours, instead of waiting for everyone to update. What makes it safe is how little it can do:
+
+- **Only turns off, from a fixed list:** Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs, CS2 match info. It never turns anything on. It has no way to touch protection, the kill switch, routes, firewall rules, `--restore` or Remove, to run code or open a link, or to stop the app from opening. A stolen key could only turn those parts off and write a notice.
+- **Signed on the maintainer's own PC**, with a key of its own (not the release key), by [`tools/config-key.mjs`](../tools/config-key.mjs). The server holds no key and only hands the bytes over, so someone who got into the server's account couldn't sign one.
+- **Checked before it counts:** ECDSA P-256 signature, a number that only goes up (an older block can't come back), a date it expires (60 days at most; then everything is as it came), 8 KB at most. Fields the app doesn't know are left alone.
+- **Said, not hidden:** where a part is off the app says "Turned off by the project" and why. Every change goes in the Log, for example "Project config 12: Idle turned off".
+- **Kept on your PC** in `project-config.json` (the last good block, checked again at each start), so it works without the network. Notices you put away with Got it are in `project-notices.json`.
+- **Notices:** a security notice shows as a band at the top of the window and can't be turned off. Other notices are one a week at most, never while CS2 is open, and each shows until you click Got it. No pop-ups, no Windows notifications.
+- **Who gets it:** every copy with Check for updates on. With Count my daily update check on it comes with our server's answer; with the count off the app reads the same block once a day from `config/pickroute-config.sig` in this repository on GitHub (raw.githubusercontent.com), with nothing in the request but the file's address, under the same rules. With the update check off, nothing is asked.
+
 ## Known limits
 
 - **Programs you already run with admin rights** can do anything on your PC, this app included. The protections above are against programs without admin rights.
-- **Environment variables set for your Windows user** (the .NET profiler ones) can load a DLL into the first process before the app's own code runs. The app restarts itself without them, so the window and everything after is clean, but that first moment isn't. A native launcher that would close this isn't built yet.
+- **Environment variables set for your Windows user** (the .NET profiler ones) can load a DLL into the first process before the app's own code runs. The app restarts itself without them, so the window and everything after is clean, but that first moment isn't. Nothing inside the app can close this, because it happens before the app's code runs.
+- **Files the app writes in your own folders, as admin.** Save bug report writes its zip to the folder your Windows user settings call the Desktop, and Install puts a shortcut to the app on that Desktop (the Start menu one is in the folder for all users, which only admins change). The zip goes by handle and checks where the file really is; the shortcut is saved by Windows' shortcut API, by name, as a `.lnk.tmp` that is then renamed. A Desktop that your settings point somewhere else is followed, as Windows does, even to a folder only admins can change, and a program of yours could swap the folder for a link while the shortcut is written. What is written is always the same kind of file (the report zip, a shortcut to the app), never a program.
 - **Started as admin from Downloads**, Windows and .NET load some DLLs from the exe's folder before the app can check anything; this is why it only runs from Program Files. Keep Downloads clean of DLLs you don't know.
 - **The kill switch needs Windows Firewall on.** A third-party firewall that turns it off leaves the app without one, and the app says so.
 - **IPv6 isn't routed through the phone.** CS2's game traffic is IPv4; in Whole PC mode IPv6 is blocked so nothing leaves from home.
 - **Steam's web sign-ins on the Profiles page** use your normal connection outside Whole PC mode.
-- **The usage stats** reach Cloudflare from your IP, like any website; the Worker gets only the country and stores no IP (it reads the IP only to rate-limit, as a SHA-256 hash that is never written or logged). The daily report about your setup (`/v1/env`: Windows language, window and scale bands, Windows build, phone brand and Android version, 4G/5G) has no ID and the Worker doesn't read its country: it is only added into counts per day, so it can't be tied to the usage report. The usage report goes 20 seconds after the start, every 30 minutes while the app is open (when something new was counted), before the PC sleeps, when Windows signs out or shuts down, and at close. Its ID is random and kept per install since beta.9, so returns can be counted: that makes it pseudonymous (one install's reports link up, never to a person), not anonymous. Settings > Delete my stats deletes everything kept under it (`/v1/forget`), and rows with an ID are deleted after 90 days anyway. Numbers that could tell installs apart (ping, jitter, session length, install age, list sizes) go in rough bands.
+- **The usage stats** reach Cloudflare from your IP, like any website; the Worker gets only the country and stores no IP (it reads the IP only to rate-limit, as a SHA-256 hash that is never written or logged). The daily report about your setup (`/v1/env`: Windows language, window and scale bands, Windows build, phone brand and Android version, 4G/5G) has no ID and the Worker doesn't read its country: it is only added into counts per day, with nothing that points at the usage report (on a day with very few installs a count can still be one person's). The usage report goes 20 seconds after the start, every 30 minutes while the app is open (when something new was counted), before the PC sleeps, when Windows signs out or shuts down, and at close. Its ID is random and kept per install since beta.9, so returns can be counted: that makes it pseudonymous (one install's reports link up), not anonymous. Nothing in them names you, but your setup can be rare enough to tell your install apart, and Cloudflare sees each request's IP and time: so each report is kept with its hour, never the exact time, and its rows in no order that follows the requests. Settings > Delete my stats deletes everything kept under it (`/v1/forget`), and rows with an ID are deleted after 90 days anyway. Numbers that could tell installs apart (ping, jitter, session length, install age, list sizes) go in rough bands.
 - The exe isn't code-signed with an Authenticode certificate, so SmartScreen may warn you.

@@ -49,7 +49,7 @@ static class SoOQueUsasTests
         var raw = File.ReadAllText(file);
         check("Partes desligadas: o telemóvel desligado fica guardado (o false escreve-se, não volta a ligar ao abrir)",
             !back.PartPhone && back.PartAccounts && !back.PartConfigs && back.PartProfiles && raw.Contains("\"PartPhone\": false"), raw.Length.ToString());
-        check("Partes desligadas: os quatro interruptores e mais nenhum", typeof(Settings).GetProperties().Count(p => p.Name.StartsWith("Part", StringComparison.Ordinal) && p.PropertyType == typeof(bool)) == 4, "");
+        check("Partes desligadas: os cinco interruptores (Idle e Achievements o quinto) e mais nenhum", typeof(Settings).GetProperties().Count(p => p.Name.StartsWith("Part", StringComparison.Ordinal) && p.PropertyType == typeof(bool)) == 5, "");
         check("Partes desligadas: Parts.With e Has batem certo", Parts.All.With(AppPart.Phone, false) is { Phone: false, Accounts: true, Configs: true, Profiles: true }
             && !Parts.All.With(AppPart.Profiles, false).Has(AppPart.Profiles) && Parts.All.With(AppPart.Phone, false).With(AppPart.Phone, true) == Parts.All, "");
     }
@@ -163,13 +163,14 @@ static class SoOQueUsasTests
         var main = Src("MainWindow.xaml.cs");
         var tick = Body(main, "async Task OnTick()");
         check("Partes desligadas: o tique passa pelo JobsAt (as condições antigas saíram do OnTick)",
-            tick.Contains("var jobs = JobsAt(_s.Parts, _changingIp, _ipRunning, (DateTime.Now - _lastIpCheck).TotalSeconds, Steam.Cs2Running, DateTime.Now.Second);")
+            tick.Contains("var jobs = JobsAt(_s.Parts, _changingIp, _ipRunning, (DateTime.Now - _lastIpCheck).TotalSeconds, Steam.Cs2Running, DateTime.Now.Second,")   // 1.1.2 (A2): + unwatched
             && tick.Contains("if (jobs.Quality) _ = WatchQuality();") && tick.Contains("if (jobs.Phone) _ = RefreshPhone();") && tick.Contains("if (jobs.PublicIps) _ = RefreshPublicIps();")
             && tick.Contains("if (_s.Parts.SteamAccounts) WatchSteamAccounts();") && !tick.Contains("DateTime.Now.Second % 10 < 5"), "");
         check("Partes desligadas: a leitura de 2 s num jogo passa pelo PhoneInMatch",
-            main.Contains("if (PhoneInMatch(_s.Parts, _demo, _changingIp, _adb != null, DateTime.Now.Second, Steam.Cs2Running, _phone?.Ready == true)) _ = RefreshPhone(wifiOnly: true);"), "");
+            main.Contains("if (PhoneInMatch(_s.Parts, _demo, _changingIp, _adb != null, DateTime.Now.Second, () => Steam.Cs2Running, _phone?.Ready == true)) _ = RefreshPhone(wifiOnly: true);"), "");
         check("Partes desligadas: o porteiro segue a definição guardada logo a seguir a ler as definições",
-            main.Contains("_s = _demo ? new Settings() : Store.Load(Paths.File(AppIds.Files.Settings), () => new Settings());\n        ApplyPartsAtStart();"), "");
+            // 1.1.2 (M4): as listas a null passam pelo FillLists
+            main.Contains("_s = _demo ? new Settings() : Store.FillLists(Store.Load(Paths.File(AppIds.Files.Settings), () => new Settings()));   // M4: no null lists\n        ApplyPartsAtStart();"), "");
         check("Partes desligadas: as três entradas do telemóvel param com ele desligado (mudança de rede, volta do repouso e Change IP também passam por aqui)",
             Body(Src("Views", "MainWindow.Phone.cs"), "async Task RefreshPhone(").Contains("if (_demo || _phoneBusy || !_s.PartPhone) return;")
             && Body(Src("Views", "MainWindow.Protection.cs"), "async Task RefreshPublicIps()").Contains("if (!_s.PartPhone) return;")
@@ -185,7 +186,7 @@ static class SoOQueUsasTests
             && Body(parts, "void StartPart(AppPart part)").Contains("WatchSteamAccounts();") && Body(parts, "void SetPart(AppPart part, bool on, string why)").Contains("if (on) StartPart(part);")
             && Body(parts, "void SetPart(AppPart part, bool on, string why)").Contains("PhoneWork.Set(on || _demo)"), "");
         check("Partes desligadas: abrir Connection, Servers ou a página de uma parte liga-a",
-            Body(Src("Views", "MainWindow.Window.cs"), "void Nav_Checked(").Contains("if (nav.IsChecked == true && PartOfPage(title) is AppPart part) PartWanted(part, title + \" opened\");"), "");
+            Body(Src("Views", "MainWindow.Window.cs"), "void ShowPage(string id)").Contains("if (PartOfPage(id) is AppPart part) PartWanted(part, id + \" opened\");"), "");
         check("Partes desligadas: Phone setup, ligar a proteção (também da bandeja), Change IP e a proteção ao arrancar ligam o telemóvel",
             Body(Src("Views", "MainWindow.Phone.cs"), "async Task RunPhoneSetup()").Contains("PartWanted(AppPart.Phone, \"Phone setup opened\");")
             && Body(Src("Views", "MainWindow.Protection.cs"), "async Task<bool> TurnProtectionOn(bool ask)").Contains("PartWanted(AppPart.Phone, \"protection turned on\");")
@@ -195,7 +196,7 @@ static class SoOQueUsasTests
             Body(parts, "void SetPart(AppPart part, bool on, string why)").Contains("if (_s == null || _s.Parts.Has(part) == on) return;"), "");
         check("Partes desligadas: a linha do Log diz o que fica parado e como voltar",
             // O porquê logo a seguir a "are off", para não se ler como o sítio do Phone setup
-            MainWindow.PartLogText(AppPart.Phone, false, "Pick my regions") == "Phone features (Connection, Servers) are off (Pick my regions): no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Pages or open Phone setup."
+            MainWindow.PartLogText(AppPart.Phone, false, "Pick my regions") == "Phone features (Connection, Servers) are off (Pick my regions): no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Modules or open Phone setup."
             && MainWindow.PartLogText(AppPart.Phone, true, "Connection opened") == "Phone features (Connection, Servers) are on (Connection opened)."
             && MainWindow.PartLogText(AppPart.Accounts, false, null) == "Accounts is off.", MainWindow.PartLogText(AppPart.Accounts, false, null));
     }
@@ -254,13 +255,15 @@ static class SoOQueUsasTests
         // O XAML
         var xaml = Src("MainWindow.xaml");
         var pages = xaml.IndexOf("Header=\"Pages\"", StringComparison.Ordinal);
-        var app = xaml.IndexOf("Header=\"App\"", StringComparison.Ordinal);
+        // desde os três níveis o grupo Pages é o Modules da lista de baixo (PAGE AND MODULE SETTINGS)
+        var app = xaml.IndexOf("Header=\"Appearance\"", StringComparison.Ordinal);
         var privacy = xaml.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal);
-        check("Partes na janela: Settings tem o grupo Pages entre Privacy e App, e a sua linha na lista da esquerda antes de App",
-            privacy > 0 && pages > privacy && app > pages && xaml.Contains("Click=\"SetNav_Click\" Content=\"Pages\"/>\n                                <RadioButton Style=\"{StaticResource SetNavItem}\" Click=\"SetNav_Click\" Content=\"App\"/>"), "");
+        check("Partes na janela: Settings tem o grupo Pages, e Modules leva a ele na lista de baixo",
+            privacy > 0 && pages > privacy && app > pages && xaml.Contains("Tag=\"modules\" Click=\"SetPageNav_Click\"") && MainWindow.SectionGroups("Modules").SequenceEqual(new[] { "Pages" }), "");
         var group = pages < 0 ? "" : xaml[pages..app];
         var tags = System.Text.RegularExpressions.Regex.Matches(group, "Click=\"PartSwitch_Click\" Tag=\"(\\w+)\"").Select(m => m.Groups[1].Value).ToList();
-        check("Partes na janela: quatro interruptores, um por parte, pela ordem da barra lateral", tags.SequenceEqual(new[] { "Phone", "Accounts", "Configs", "Profiles" })
+        // Show Idle and Achievements (Tag="SteamGames") a seguir ao de Profiles
+        check("Partes na janela: um interruptor por parte, pela ordem da barra lateral", tags.SequenceEqual(new[] { "Phone", "Accounts", "Configs", "Profiles", "SteamGames" })
             && tags.All(t => Enum.TryParse<AppPart>(t, out _)) && group.Contains("Text=\"Connection and Servers\"")
             && group.Contains("Regions is always on. A page that is off leaves the sidebar and runs nothing in the background."), string.Join(",", tags));
         check("Partes na janela: as portas têm Choose what shows (palavra simples) e os vistos fechados por baixo",
@@ -273,7 +276,9 @@ static class SoOQueUsasTests
         var parts = Src("Views", "MainWindow.Parts.cs");
         var ui = Body(parts, "void ApplyPartsUi()");
         check("Partes na janela: a janela segue as partes (barra lateral, página que saiu, barras, interruptores, atalho)",
-            ui.Contains("nav.Visibility = Shown(NavShown(p, page));") && ui.Contains("if (lost) NavRegions.IsChecked = true;")
+            ui.Contains("BuildNav();") && ui.Contains("if (_page != before) ShowPage(_page);")
+            && Src("Views", "MainWindow.Nav.cs").Contains("bool PageOn(PageEntry p) => p.Group == NavGroup.Bottom || _s == null || NavShown(_s.Parts, p.Id);")
+            && Src("Views", "MainWindow.Nav.cs").Contains("if (!_navs.ContainsKey(_page)) _page = \"Regions\";")
             && ui.Contains("SideStatusChip.Visibility = StatusLine.Visibility = Shown(PhoneBarsShown(p));") && ui.Contains("UpdateQuickInfo();")
             && Body(parts, "void SetPart(AppPart part, bool on, string why)").Contains("ApplyPartsUi();"), "");
         check("Partes na janela: o interruptor do telemóvel não desliga com a proteção ligada, e diz porquê",
@@ -281,7 +286,7 @@ static class SoOQueUsasTests
         check("Partes na janela: a janela abre em Regions quando Connection está desligada",
             Body(Src("Views", "MainWindow.Start.cs"), "void PickStartPage()").Contains("if (!NavShown(_s.Parts, \"Connection\")) NavRegions.IsChecked = true;"), "");
         check("Partes na janela: o atalho de cima passa pelas partes", Src("Views", "MainWindow.Kick.cs").Contains("SwitchSteps QuickChoice => PartSteps(QuickSteps(")
-            && Src("Views", "MainWindow.Accounts.cs").Contains("&& QuickShown(_s.Parts, c);"), "");
+            && Src("Views", "MainWindow.Accounts.cs").Contains("&& QuickShown(_s.Parts, c) ?") && Src("Views", "MainWindow.QuickActions.cs").Contains("parts.Phone ? QuickAction.Rejoin : QuickAction.None"), "");
         check("Partes na janela: Find a setting encontra Pages por sidebar e hide", MainWindow.SettingWords.TryGetValue("Pages", out var w) && w.Contains("sidebar") && w.Contains("hide"), "");
     }
 }

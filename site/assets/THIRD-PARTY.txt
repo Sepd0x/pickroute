@@ -19,15 +19,24 @@ License: MIT
 Copyright (c) 2024 darkroom.engineering
 
 ----------------------------------------------------------------------------------------------------
-System.Security.Cryptography.ProtectedData (8.0.0)    https://github.com/dotnet/runtime
-Where: inside CS2IPChanger.exe (the NuGet package the app uses to seal the Steam Web API key and the Profiles
-       sign-ins with Windows DPAPI).
+System.Security.Cryptography.ProtectedData (part of .NET 10)    https://github.com/dotnet/runtime
+Where: inside Pickroute.exe, with the rest of .NET's Windows Desktop runtime (what the app uses to seal the
+       Steam Web API key and the Profiles sign-ins with Windows DPAPI).
 License: MIT
 
 Copyright (c) .NET Foundation and Contributors
 
 ----------------------------------------------------------------------------------------------------
-The MIT License, for the three components above
+csgo-sharecode (7.0.0)    https://github.com/akiver/csgo-sharecode
+Where: src/Core/Steam/CrosshairCodes.cs (the layouts of CS2's crosshair share codes and how they are read and
+       written, ported to C#), and the codes of its tests in tests/CrosshairsTests.cs; site/assets/js/share-code.js
+       (the same reading, ported to JavaScript, for the website's share page).
+License: MIT
+
+Copyright (c) 2017-present AkiVer
+
+----------------------------------------------------------------------------------------------------
+The MIT License, for the four components above
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
 documentation files (the "Software"), to deal in the Software without restriction, including without limitation
@@ -62,6 +71,34 @@ Fragment Mono                     https://github.com/weiweihuanghuang/fragment-m
 Copyright 2022 The Fragment-Mono Project Authors
 Where: site/fonts/*.woff2 (the website's fonts).
 License: SIL Open Font License 1.1, https://openfontlicense.org. The full text of each is in site/fonts/OFL-*.txt.
+
+----------------------------------------------------------------------------------------------------
+Steam Achievement Manager (7.0)    https://github.com/gibbed/SteamAchievementManager
+Where: inside Pickroute.exe, altered: src/Core/Steam/Local/SteamClientNative.cs (from SAM.API: how the
+       running Steam client is reached) and src/Core/Steam/Local/StatsSchema.cs (from SAM.Game: the binary
+       KeyValues reader and the achievements schema). Each file says what was changed.
+License: zlib
+
+Copyright (c) 2024 Rick (rick 'at' gibbed 'dot' us)
+
+This software is provided 'as-is', without any express or implied
+warranty. In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would
+   be appreciated but is not required.
+
+2. Altered source versions must be plainly marked as such, and must not
+   be misrepresented as being the original software.
+
+3. This notice may not be removed or altered from any source
+   distribution.
 
 ----------------------------------------------------------------------------------------------------
 Not included, only used when you ask or by the build:

@@ -36,6 +36,11 @@ static class TelemetryTests
         check("Contrato: as definições contadas são as do contrato, todas on/off ou texto curto da app",
             Telemetry.SettingNames.SequenceEqual(Names(c.GetProperty("settings")))
             && Telemetry.SettingNames.All(n => typeof(SRT.Settings).GetProperty(n)?.PropertyType is Type t && (t == typeof(bool) || t == typeof(string))), "");
+        // Cada página da app (as dos módulos também: Network test, Crosshairs, Idle, Achievements) é um ecrã do contrato, com o nome que a app manda
+        var sent = PageRegistry.All.Select(p => SRT.MainWindow.TelemetryScreenOf(p.Id)).ToList();
+        check("Contrato: cada página da app é um ecrã do contrato, com o nome que a app manda (networktest, crosshairs, idle, achievements)",
+            sent.All(s => s != null) && sent.OrderBy(s => s).SequenceEqual(Names(c.GetProperty("screens")).OrderBy(s => s))
+            && Names(c.GetProperty("screens")).SequenceEqual(Band("fs")) && sent.Contains("networktest") && sent.Contains("achievements"), string.Join(", ", sent));
         var lim = c.GetProperty("limits");
         check("Contrato: os minutos e o intervalo dos relatórios são os do contrato",
             Telemetry.MaxMinutes == lim.GetProperty("maxMinutes").GetInt32() && Telemetry.Gap == TimeSpan.FromMinutes(lim.GetProperty("reportGapMinutes").GetInt32()), "");

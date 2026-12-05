@@ -65,18 +65,19 @@ static class Rede15NovTests
     static void CrashEmWholePc(Action<string, bool, string> check)
     {
         var removed = new List<string>();
-        var ok = Guard.RemoveOnCrash(TimeSpan.FromSeconds(2), n => { lock (removed) removed.Add(n); });
+        static void NoClose(string _) { }   // the crash also closes the kill switch and the CS2 lock (Protecao112Tests R2); never the real Firewall here
+        var ok = Guard.RemoveOnCrash(TimeSpan.FromSeconds(2), n => { lock (removed) removed.Add(n); }, NoClose);
         check("No crash saem as 3 regras do Whole PC (DNS UDP, DNS TCP, IPv6), e só essas",
             ok && removed.Count == 3 && removed.ToHashSet().SetEquals(Firewall.WholePcRules) && !removed.Contains(Firewall.RuleName) && !removed.Contains(Firewall.Cs2RuleName), string.Join(", ", removed));
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var slow = Guard.RemoveOnCrash(TimeSpan.FromMilliseconds(300), _ => Thread.Sleep(3000));
+        var slow = Guard.RemoveOnCrash(TimeSpan.FromMilliseconds(300), _ => Thread.Sleep(3000), NoClose);
         check("Nunca espera mais do que o limite (uma Firewall presa não segura o fecho)", !slow && sw.ElapsedMilliseconds < 2000, sw.ElapsedMilliseconds + " ms");
-        check("Nada rebenta se a remoção lançar", !Guard.RemoveOnCrash(TimeSpan.FromSeconds(1), _ => throw new InvalidOperationException()), "");
+        check("Nada rebenta se a remoção lançar", !Guard.RemoveOnCrash(TimeSpan.FromSeconds(1), _ => throw new InvalidOperationException(), NoClose), "");
         var app = Src("App.xaml.cs");
         var handler = app[app.IndexOf("AppDomain.CurrentDomain.UnhandledException", StringComparison.Ordinal)..];
         handler = handler[..handler.IndexOf("};", StringComparison.Ordinal)];
         check("O handler do crash tira as regras do Whole PC com limite de 2 s, só como admin e fora do demo",
-            handler.Contains("Guard.RemoveOnCrash(TimeSpan.FromSeconds(2))") && handler.Contains("Adb.Elevated") && handler.Contains("AppIds.Args.Demo")
+            handler.Contains("Guard.RemoveOnCrash(TimeSpan.FromSeconds(2))") && handler.Contains("Adb.Elevated") && handler.Contains("AppIds.Args.IsDemo(args)")
             && handler.IndexOf("Crash.Write", StringComparison.Ordinal) < handler.IndexOf("RemoveOnCrash", StringComparison.Ordinal), handler);
         check("O FAQ diz o que fazer depois de matar a app no Gestor de Tarefas ou de uma falta de luz",
             Repo("docs", "FAQ.md").Contains("ended in Task Manager or the PC loses power while Whole PC is on"), "");
@@ -178,7 +179,7 @@ static class Rede15NovTests
             // A regra de ban passou a uma por porta; o fecho procura a família, também pelo nome antigo
             guard.Contains("Firewall.Has(rules, n)") && guard.Contains("rules.Any(Firewall.IsBannedIpRule)")
             && Firewall.IsBannedIpRule(Firewall.LegacyName(Firewall.BannedIpRuleName))
-            && guard.Contains("Firewall.RemoveAll(keepRegions);") && guard.Contains("!keepRegions || !Firewall.IsRegionRule(n)")
+            && guard.Contains("_net.RemoveAll(keepRegions);") && guard.Contains("!keepRegions || !Firewall.IsRegionRule(n)")
             && RegionGames.All.All(game => Firewall.IsRegionRule(Firewall.LegacyName(game.RuleName))), "");
     }
 

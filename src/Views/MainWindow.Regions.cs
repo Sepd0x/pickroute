@@ -28,7 +28,7 @@ public partial class MainWindow
             foreach (var state in _regionGames.Where(g => g.Settings.BlockedRegions.Count == 0 && Regions.RuleLeft(remaining, game: g.Game)))
             {
                 if (_restored) return;
-                await Task.Run(() => Firewall.Remove(state.Game.RuleName));
+                await Task.Run(() => NetworkBroker.Current.RemoveRule(state.Game.RuleName));
                 Log.Warn($"Regions: removed a leftover {state.Game.Name} rule from another copy of the app.");
             }
         }
@@ -108,6 +108,25 @@ public partial class MainWindow
         if (room <= 0 || tall <= 0) return 0;
         var over = room - Math.Min(room, tall);
         return over / 2 * Math.Clamp((over - DialSlack) / DialSlack, 0, 1);
+    }
+
+    /// <summary>
+    /// Regions' Page settings: Regions has no settings of its own, so its gear opens a strip under the header with what else
+    /// touches the regions (blocks that stay until Allow all, Windows Firewall, the connection the ping goes through), as every
+    /// page's gear opens that page's settings. The gear and the strip's X toggle it; Esc closes it.
+    /// </summary>
+    void RegionsInfo_Click(object sender, RoutedEventArgs e) =>
+        RegionsInfo.Visibility = RegionsInfo.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+
+    /// <summary>Esc closes the strip while it is open and Regions is the page in view.</summary>
+    public static bool RegionsInfoEsc(bool open, bool regionsInView, System.Windows.Input.Key key) =>
+        open && regionsInView && key == System.Windows.Input.Key.Escape;
+
+    /// <summary>The strip's What goes through the phone link: the Connection page (its modes are there), or Settings when Connection is turned off.</summary>
+    void RegionsInfoMode_Click(object sender, RoutedEventArgs e)
+    {
+        RegionsInfo.Visibility = Visibility.Collapsed;
+        ShowPage(PageRegistry.Find("Connection") is PageEntry p && PageOn(p) ? "Connection" : "Settings");
     }
 
     void RegionsHead_SizeChanged(object sender, SizeChangedEventArgs e) =>
@@ -423,7 +442,7 @@ public partial class MainWindow
 
     void RegionsAllowAll_Click(object sender, RoutedEventArgs e) => _ = AllowAll(_regionGame);
 
-    /// <summary>Allow all (block off) for <paramref name="state"/>, with or without Valve's list.</summary>
+    /// <summary>Allow all for <paramref name="state"/>, with or without Valve's list.</summary>
     async Task<bool> AllowAll(RegionGameState state)
     {
         if (state == null) return false;
@@ -449,7 +468,7 @@ public partial class MainWindow
             var game = state.Game;
             left = await Task.Run(() =>
             {
-                Firewall.Remove(game.RuleName);
+                NetworkBroker.Current.RemoveRule(game.RuleName);
                 return Firewall.Remaining() is var rules && (rules.Error != null || rules.Any(n => Firewall.IsRegionRule(n, game)));
             });
         }
@@ -607,9 +626,8 @@ public partial class MainWindow
             {
                 try
                 {
-                    if (rule == null) Firewall.Remove(game.RuleName);
-                    else Firewall.Apply(rule);
-                    // Removing never throws (Firewall.Remove only logs), so read it back like a written rule.
+                    NetworkBroker.Current.SetRegionRule(rule, game);
+                    // Removing never throws (RemoveRule only logs), so read it back like a written rule.
                     if (rule == null) return Regions.RuleLeft(Firewall.Remaining(), unreadableCounts: true, game: game) ? Loc.T("the old rule is still there after removing it") : null;
                     return Firewall.Verify(rule) ? null : Loc.T("the rule didn't check out after writing it");
                 }
@@ -625,6 +643,7 @@ public partial class MainWindow
                 settings.RegionsRevision = rev;
                 SaveSettings();
                 if (rule != null && !_demo) Telemetry.RegionRule();   // the first rule since the first start, once (tr_)
+                if (rule != null && !quiet) WentWell();   // 1.2.0: a region you turned off; the star request may follow
                 Log.Ok(rule == null ? $"Regions: {game.Name}, all allowed, rule removed."
                     : $"Regions: {game.Exe} blocked from {rule.RemoteIps.Count} Valve relays ({state.Rows.Count(r => !r.Allowed)} regions off).");
             }
@@ -817,7 +836,7 @@ public partial class MainWindow
         RegionsSummaryCount.Text = Loc.F("{0} allowed", on);
         RegionsSummaryCount.Foreground = RegionsStatus.Foreground;
         RegionsSummaryRest.Text = (best >= 0 ? Loc.F(" · best {0} ms", best) : "")
-            + (off == 0 ? Loc.T(" · block off") : state.RuleOn && state.Error == null ? Loc.T(" · block on") : Loc.T(" · block not on"));
+            + (off > 0 && state.RuleOn && state.Error == null ? Loc.T(" · region blocking on") : Loc.T(" · region blocking off"));
         RegionsSummary.ToolTip = RegionsStatus.Text + "\n" + RegionsRule.Text;
 
         var src = Loc.F("Region list updated {0}", Fmt.Ago(_sdr.FetchedAt));

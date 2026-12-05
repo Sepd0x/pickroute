@@ -2,7 +2,7 @@
 
 Pickroute sends usage stats only if you pick **Send stats** at the first start (or turn on Settings > Send usage stats later).
 **Don't send**, <kbd>Esc</kbd> or closing the question sends no usage stats, and the app works the same. The daily update
-check is apart from the stats: [Update check](#update-check), at the end. Settings > Privacy >
+check, and the open-app signal every 30 minutes, are apart from the stats: [Update check](#update-check), at the end. Settings > Privacy >
 **See what is sent** shows the next report exactly as it would go out, and when the last one went. Why the stats exist, who
 keeps them, for how long and how to delete them is in [README > Telemetry](../README.md#telemetry) and
 [the privacy page](PRIVACY-AND-SECURITY.md).
@@ -35,7 +35,7 @@ Fields with nothing to say are left out.
 | `exit` | The report was sent at close, sleep or sign-out, inside the 10 minutes | `true` |
 | `clicks` | How many times each button, menu item and hotkey was used, by the name of its code, never by what is written on it | `{"ChangeIp_Click": 4}` |
 | `counts` | The counters below | `{"app_start": 1, "tp_10_30": 1}` |
-| `errors` | Errors as their type and the place in the app's code (`type`, `at`, `n`), never their message. A crash's type starts with `Fatal_` | `[{"type": "IOException", "at": "Store.Save", "n": 2}]` |
+| `errors` | Errors as their type and the place in the app's code (`type`, `at`, `n`), never their message. A crash's type starts with `Fatal_`. Since 1.1.2 a DLL that couldn't load adds its file name to the place, never its folder (`unknown\|wpfgfx_cor3.dll`), and the start after the app closed by itself adds the summary of [the crash report](#crash-report): `Fatal_Native_<code>` at the module that failed, `Fatal_StackOverflow` (or the type .NET ended it with) at `unknown`, `Hang_ended` or `Hang_closed` at the screen and the method that was stuck, or `Unclean_Power`, `Unclean_Shutdown`, `Unclean_Restart`, `Unclean_Bugcheck` or `Unclean_Ended` at `windows`. A window that stopped responding for 5 seconds or more and then answered again is `Hang_5s`, `Hang_15s` or `Hang_60s` at the screen and the method | `[{"type": "IOException", "at": "Store.Save", "n": 2}]` |
 | `heat` | Clicks on each page as a cell of a coarse grid (24 columns, rows of about 40 pixels down the page), whether the click hit nothing (`d`) or was a quick repeat (`r`). Since 1.1.1 a click on a button is sent as that button instead: the name of its Click handler in the code (the same name the `clicks` list has) and which of the buttons with that name it is, counted down the page; a click beside a list row's buttons (an account card, a server row) is sent as the row's first button and how far from it, in steps of 8 pixels. No text from the page, no account or server, and the number is never above 47. The server adds these up for everyone, with no ID | `[["regions", "c", "s3,5", 2], ["accounts", "c", "bAccSwitch.3", 1], ["accounts", "d", "bAccFav.0@-20,9", 1]]` |
 | `screens` | Minutes with each page open while the window was on screen | `{"connection": 20}` |
 | `paths` | How often people went from one page to another | `{"connection>regions": 1}` |
@@ -64,12 +64,18 @@ an exact number: the server refuses a name in a family below that isn't one of i
 | `st_<band>` | Time from the start until the window is ready: `lt1`, `1_2`, `2_4`, `4_8`, `gt8` seconds |
 | `tp_<band>` | Time from the start until Status first says Protected: `lt10`, `10_30`, `30_60` seconds, `1_3m`, `gt3m` |
 | `tr_<band>` | Since 1.1.0, once per install and only when the stats were on from the first start: minutes from the first start until the first region rule: `lt2`, `2_10`, `10_30`, `30_120`, `gt120` |
+| `firstprot_<band>`, `firstip_<band>`, `firstacc_<band>` | Since 1.2.0, once per install each and only when the stats were on from the first start (never after they were turned off): the time from the first start until Status first said Protected (`firstprot`), the first Change IP that gave a new IP (`firstip`) and the first account switch that logged in (`firstacc`), in bands: `lt10`, `10_60` minutes, `1_24h`, `1_7d`, `gt7d`. Never the date or the hour |
+| `back_d2`, `back_d7` | Since 1.2.0, once per install each and on the same terms: the app was open again on the day after the first start (`back_d2`), and on the 7th day after it or a later one (`back_d7`). The days are your PC's; never the date |
 | `sess_<band>` | How long a session lasted: `lt5`, `5_15`, `15_30`, `30_60` minutes, `1_2h`, `gt2h` |
 | `scl_<page>_<band>` | How far down a page was scrolled on a visit: `0`, `25`, `50`, `75`, `100` percent |
 | `fs_<page>` | The first page opened after the start |
 | `servers`, `accounts`, `flags`, `open_with`, `open_with_admin`, `regions_blocked` | How many servers, Steam accounts, flagged players, Open with CS2 programs (and of those, how many as administrator) and turned-off regions there are, in bands: `0`, `1`, `2` (2 to 5), `6` (6 to 20), `21` (21 to 100), `101` (more). First report of each day, or when they change |
 | `chk_<row>` | A row of the Checks panel is red when the report is made, by its short name: `egress`, `routes`, `cs2`, `kill`, `firewall`, `diff`, `data`, `quality`, `steam`, `pc`, `regions` |
 | `leak_ok`, `leak_bad` | Run leak test passed or failed |
+| `ss_<answer>` | Steam status was checked, and its answer only: `ok`, `net` (your connection), `steam` (Steam down), `cs2down`, `cs2slow`, `drops` (Steam on this PC keeps dropping), `unknown`. Never your Steam Web API key or how long it took |
+| `bbph_<grade>`, `bbhm_<grade>` | A bufferbloat test through the phone (`bbph`) or the home network (`bbhm`), its grade only: `ap` (A+), `a`, `b`, `c`, `d`, `f`, `none` (not measured), `lim` (the speed test server asked to wait). Never the ping, the speed or the relay |
+| `diag_<band>` | The connection diagnosis was run, with how many lines were red: `0`, `1`, `2_3`, `4p` |
+| `diagk_<line>` | One count per red line of that diagnosis, by its short name: the Checks rows above plus `phone`, `vpn`, `dns`, `relays`, `steamstatus`. Never the text of the line |
 | `ip_changed`, `ip_same`, `ip_no_network`, `ip_home_back` | Change IP gave a new IP, the same IP or no network, or the home IP came back on the phone's connection |
 | `chg_air`, `chg_data`, `chg_retry` | A Change IP that gave a new IP used airplane mode or mobile data off and on, and whether it tried again for the jitter |
 | `chgt_<band>` | How long that Change IP took: `lt5`, `5_10`, `10_20`, `20_40`, `gt40` seconds |
@@ -90,9 +96,10 @@ an exact number: the server refuses a name in a family below that isn't one of i
 | `upd_seen`, `upd_accepted`, `upd_declined`, `upd_failed`, `upd_done` | The update notice: seen, accepted, declined, failed, done |
 | `updfrom_<version>` | After an update, the version it came from (once) |
 | `phone_setup_<step>`, `phone_left_<step>` | Where Phone setup stood when it was opened and when it was closed, by the step's name (like `tetheroff`) |
-| `phone_btn_setup` | Set up the phone was pressed before any phone was set up |
+| `phone_btn_setup` | Connection's first button, Phone setup, was pressed before any phone was set up |
 | `phone_hotspot_ask`, `phone_hotspot_ok` | Use the hotspot was pressed in Phone setup, and a hotspot was confirmed |
 | `adb_auto`, `adb_ok`, `adb_fail` | Phone setup's own download of the phone tool (ADB) started, worked or failed |
+| `tour_safe_shown`, `tour_safe_check` | The first start's How Pickroute works page was shown (once, on a new install), and its Check this file was pressed |
 | `tour_door_shown`, `tour_door_<door>` | The first start's question was shown, and what was picked: `regions`, `phone`, `tour`, `later` |
 | `tour_shown`, `tour_again`, `tour_done`, `tour_setup`, `tour_skip_<stop>` | The first-run tour was shown, opened again, read to the end (and Phone setup opened from it) or skipped at a stop (1 to 5) |
 | `pitch_shown` | The note on Regions about the phone was shown |
@@ -103,7 +110,8 @@ The server keeps a few counters of its own made from the fields above, which the
 ## The 5-minute signal
 
 `POST /v1/live`. Every 5 minutes while the app is open (and once 30 seconds after the start), so the dashboard knows how many
-use the app right now. The server keeps only the last one of each install.
+use the app right now. The server keeps only the last one of each install, and from 1.2.0 not with the ID: under a key made from it
+with a secret only the server has (HMAC-SHA-256), so nothing in the database ties the time it keeps to the install's reports.
 
 | Field | What it is | Example |
 |---|---|---|
@@ -120,7 +128,7 @@ use the app right now. The server keeps only the last one of each install.
 
 ## The setup report
 
-`POST /v1/env`. Once a UTC day, separate from the report and with **no ID and no country**, so it can't be tied to an install.
+`POST /v1/env`. Once a UTC day, separate from the report and with **no ID and no country**, so nothing in it points at an install (on a day with very few installs a count can still be one person's).
 The server keeps only how many reports said each value that day.
 
 | Field | What it is | Example |
@@ -150,16 +158,17 @@ it is saved, so a restart can't go back to the old ID.
 
 ## Update check
 
-`GET /v1/latest?ch=stable` (or `ch=test` with Settings > App > Get test versions), to the same server, since 1.1.0. Not part of
+`GET /v1/latest?ch=stable` (or `ch=test` with Settings > Updates > Get test versions), to the same server, since 1.1.0. Not part of
 the usage stats: it is how the app finds a new version, so it goes with Don't send too, as long as
-Settings > App > Count my daily update check is on (on for a new install, and for an install from before 1.1.0 whose stats were on; off for one that had said
+Settings > Updates > Count my daily update check is on (on for a new install, and for an install from before 1.1.0 whose stats were on; off for one that had said
 Don't send). The update check asks our server for the latest version once a day, at most. We count those requests per day and
 channel, keep no IP and no ID, and you can turn the count off (Settings > Count my daily update check) or the whole check off.
 
-Only the query below, with the app's constant User-Agent (`CS2IPChanger/0.1`, the same for every version): no body, no cookies, no ID, no
+Only the query below, with the app's constant User-Agent (`Pickroute/0.1`, the same for every version): no body, no cookies, no ID, no
 version. The server answers with the newest tags only (`{"stable":"v1.1.0","test":"v1.2.0-beta.1"}`); the app checks them, never
 takes a version equal to or older than its own, and makes the GitHub links itself, so the download, its SHA-256 and its signature
-are checked exactly as before. The release notes never come from this server.
+are checked exactly as before. The release notes never come from this server. From 1.2.0 the answer can also carry the project config in a header
+(`X-Pickroute-Config`), signed on the maintainer's PC; nothing more is sent for it ([Project config](PRIVACY-AND-SECURITY.md#project-config)).
 
 | Field | What it is | Example |
 |---|---|---|
@@ -168,6 +177,66 @@ are checked exactly as before. The release notes never come from this server.
 The server keeps one number per UTC day and channel, adding 1 for each request, and nothing else: no IP, no country, no version,
 nothing per request. A sender over its per-IP limit gets the same answer and isn't counted. With the count off, a check by hand,
 once a week, or when the server doesn't answer, the app asks GitHub directly and nothing is counted.
+
+## Open apps
+
+From 1.2.0, while the app is open it also tells our server every 30 minutes, so we can count how many apps are open. We count those signals per half hour and channel, keep no IP and no ID, delete them after 90 days, and the same switches turn it off.
+
+`GET /v1/open?ch=stable` (or `ch=test`), to the same server, since 1.2.0: one when the app opens and then one every 30 minutes
+(a few minutes either way, so apps opened together don't all ask at once) while the app is open, in the notification area too. It
+goes only with Settings > Updates > Check for updates and Count my daily update check both on, and never from the demo. The real update
+check stays once a day.
+
+Only the query below, with the same constant User-Agent and a header `x-pickroute-open: 1` (a web page can't add it to a
+request to our server, so no page can make its visitors count as open apps): no body, no cookies, no ID, no version. The server
+answers 204 with nothing in it, counted or not.
+
+| Field | What it is | Example |
+|---|---|---|
+| `ch` | The channel: `stable`, or `test` with Get test versions on | `stable` |
+
+The server keeps one number per 30-minute UTC window and channel, adding 1 for each signal, and nothing else: no IP, no country,
+no version, nothing per request. Windows older than 90 days are deleted. Each open app sends one signal a half hour on average,
+so a window's number is about how many apps were open in it. There is no ID, so an app closed and opened again in the same half
+hour counts twice. A sender over its per-IP limit, a request from a browser or one without the header gets the same answer and
+isn't counted.
+
+## Crash report
+
+`POST /v1/crash`, to the same server, since 1.1.2. Not part of the usage stats, and only when you say so: when the app closed by
+itself, the next start shows the whole report, in English, with **Send** and **Don't send** (the same weight; closing the window or
+<kbd>Esc</kbd> is Don't send). It goes only with Send, whether the usage stats are on or off, and either answer removes it from
+`SRT_Dados` (`crash.txt` keeps a copy on your PC, for Log > Save bug report). With Send, the text you saw waits in
+`crash-send.json` until the server has it: if it can't get there, the app tries again at the next start, up to 3 times within 7 days,
+and then deletes it. Nothing is asked after a power cut, a Windows restart
+or the app being ended from Task Manager: there is no error to send, and the Log says what Windows recorded.
+
+What the report holds, depending on what happened:
+- **An error in the app's code** that nothing caught: its type, message and the whole stack, with the errors inside it.
+- **A crash .NET can't catch** (a DLL failing, the stack running out): Windows' own record of it for this app since that session
+  started (Application Error, event 1000: the module's file name and version, the exception code and offset; .NET Runtime, event
+  1026: its text). Never the record's folders.
+- **A window that stopped responding** for more than 5 seconds and was then closed: the screen, the method that was running and the
+  last button pressed, and Windows' Application Hang record (event 1002) when Windows closed it.
+- **Always:** the app's and Windows' versions, the screen that was open, how long the app had been open, and whether CS2 was open
+  and protection was on.
+
+Before it is saved, shown or sent, the text is cleaned: your user folder becomes `%USERPROFILE%` and the app's folder `<app folder>`,
+and every IP (v4 and v6), MAC address, SteamID, e-mail, API key, sign-in token, Windows user name, PC name, Steam login and name,
+player name, carrier, city and Wi-Fi name the app knows becomes `•••`. So do a company's name in a OneDrive folder, a network
+share's server, a Windows account ID (SID), a user name and password in a link, and a PC or server name on a home or company network.
+You see the text exactly as it would go.
+
+| Field | What it is | Example |
+|---|---|---|
+| `v` | The format's version | `1` |
+| `app` | The app's version | `"1.1.2"` |
+| `kind` | `dotnet` (an error in the app's code), `native` (a crash .NET can't catch) or `hang` (a window that stopped responding) | `"native"` |
+| `summary` | The same type and place the usage stats get (`errors` above) | `"Fatal_Native_c0000005@wpfgfx_cor3.dll"` |
+| `text` | The report as you saw it, at most 16,000 characters | `"Pickroute crash report\nWhen: ..."` |
+
+No install ID, no IP kept (the per-IP limit uses a hash of it, as for the other requests), no country. The server keeps at most
+100 reports a day, apart from the usage stats' budget, and deletes each one after 90 days.
 
 ## What the app contacts
 
@@ -181,13 +250,19 @@ code, so the test checks them against what the code accepts. `*.` is any name un
 | Service | Addresses | What for, and when |
 |---|---|---|
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | The daily update check, counted per day and channel with no ID and no IP kept (Settings > Count my daily update check) |
+| Pickroute's server | `stats.cs2ipchanger.workers.dev` | While the app is open, a signal every 30 minutes, counted per half hour and channel with no ID and no IP kept, to know how many apps are open (Settings > Count my daily update check) |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Usage stats, only with Settings > Send usage stats on |
+| Pickroute's server | `stats.cs2ipchanger.workers.dev` | Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button |
+| Pickroute's server | `stats.cs2ipchanger.workers.dev` | The test under load on the Network test page, only when you press Test under load: up to 16 MB down and up through each connection, nothing kept |
 | GitHub | `api.github.com`, `github.com`, `*.githubusercontent.com` | The update check when the count is off, once a week, by hand or when our server doesn't answer, and the download of an update you accept |
-| Steam | `api.steampowered.com` | Valve's list of regions (no key) at the start and every hour while regions are off; bans and profiles with your Steam Web API key |
+| GitHub | `raw.githubusercontent.com` | The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer) |
+| Steam | `api.steampowered.com` | Valve's list of regions (no key) at the start and every hour while regions are off; bans and profiles with your Steam Web API key; Steam's state and CS2 matchmaking when you run the Network test |
 | Steam | `steamcommunity.com`, `avatars.steamstatic.com`, `avatars.akamai.steamstatic.com`, `avatars.cloudflare.steamstatic.com`, `avatars.fastly.steamstatic.com`, `*.steamstatic.com`, `steamcdn-a.akamaihd.net` | Profiles, pictures and bans of your Steam accounts, and the Steam profile of a player you flag or follow on Servers |
+| Steam | `cdn.steamstatic.com` | The pictures of a game's achievements, when you open that game on the Achievements page |
 | Steam | `login.steampowered.com` | Signing in to an account on the Profiles page, only when you do |
 | Public IP | `api.ipify.org`, `ipv4.icanhazip.com`, `checkip.amazonaws.com`, `1.0.0.1` | Your home IP and the phone's IP, only with the phone features on |
 | ipwho.is | `ipwho.is` | The carrier and city of your home IP and of the phone's IP, each asked through its own connection, only with the phone features on |
 | Google | `dl.google.com` | The ADB phone tool, when Phone setup or Install downloads it |
+| Discord | `discord.com` | The public name of the Discord application whose ID you typed under Discord > Advanced, once, so the preview shows the name Discord will show; nothing about you goes with it |
 | Valve's relays | (from Valve's list) | Their IPs from Valve's list: the ping and Test the connection on the Regions page (ICMP) |
 | Your servers | (from your Servers page) | The game servers on your Servers page: their name, map and players (A2S) and their ping |

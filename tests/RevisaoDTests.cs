@@ -66,8 +66,8 @@ static class RevisaoDTests
         check("O tooltip de Close to the notification area não diz que protege", !xaml.Contains("keeps protecting") && xaml.Contains("ToolTip=\"The X hides the window and the app keeps running in the notification area (next to the clock)."), "");
 
         // Start with Windows não diz "with protection off"
-        check("Start with Windows diz que a proteção arranca como está em Settings > Protection",
-            !xaml.Contains("with protection off (see Protection)") && xaml.Contains("Text=\"Opens in the notification area when you sign in. Protection starts as set in Settings > Protection.\""), "");
+        check("Start with Windows diz que a proteção arranca como está no Protection (Connection > Page settings)",
+            !xaml.Contains("with protection off (see Protection)") && xaml.Contains("Text=\"Opens in the notification area when you sign in. Protection starts as set in Connection > Page settings > Protection.\""), "");
 
         // Open Windows Firewall: o erro não é tapado e o nome das regras serve sempre
         var settings = Src("Views", "MainWindow.Settings.cs");

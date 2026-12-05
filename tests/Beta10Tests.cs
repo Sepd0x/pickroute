@@ -56,7 +56,12 @@ static class Beta10Tests
         check("Desligada e No phone não protegem nada", new GuardReport { EffectiveMode = "off" }.Unprotected && new GuardReport { EffectiveMode = "home" }.Unprotected
             && !new GuardReport { EffectiveMode = "servers" }.Unprotected && !new GuardReport { EffectiveMode = "all" }.Unprotected, "");
         var prot = File.ReadAllText(Path.Combine(repo, "src", "Views", "MainWindow.Protection.cs"));
-        check("Proteção: uma queda do telemóvel com ela ligada bloqueia, não a desliga", !prot.Contains("_protOn = false"), "");
+        // Só o TurnProtectionOff (o Turn off protection, que estava no Settings) a desliga
+        var protN = prot.Replace("\r\n", "\n");
+        var offAt = protN.IndexOf("async Task<bool> TurnProtectionOff(bool ask)", StringComparison.Ordinal);
+        var offEnd = offAt < 0 ? -1 : protN.IndexOf("\n    }\n", offAt, StringComparison.Ordinal);
+        var outsideOff = offAt < 0 || offEnd < 0 ? protN : protN[..offAt] + protN[offEnd..];
+        check("Proteção: uma queda do telemóvel com ela ligada bloqueia, não a desliga", offAt > 0 && !outsideOff.Contains("_protOn = false"), "");
         check("Status: um só botão principal (Turn on quando desligada; depois o rejoin ou o Change IP)",
             SRT.MainWindow.StatusPrimary(false, false, true) == ("Btn", "Btn") && SRT.MainWindow.StatusPrimary(true, false, true) == ("Primary", "Btn")
             && SRT.MainWindow.StatusPrimary(true, false, false) == ("Btn", "Primary") && SRT.MainWindow.StatusPrimary(false, true, false) == ("Btn", "Primary"), "");

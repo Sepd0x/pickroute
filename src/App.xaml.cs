@@ -7,17 +7,20 @@ namespace SRT;
 public partial class App : Application
 {
     static Mutex _single;
-    const string InstanceName = @"Global\CS2IPChanger.Instance";
+    const string InstanceName = AppIds.InstanceLock;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         Loc.Init(Store.Peek<Settings>(Paths.File(AppIds.Files.Settings))?.Language);   // before any window
+#if DEBUG
+        UiSmoke.Start();   // tools/ui-smoke.ps1: cut text and failed bindings, only with SRT_UI_SMOKE set
+#endif
         var args = e.Args.Where(a => a != AppIds.Args.NetMoved).ToArray();   // Program.Main's own marker, not an option
         // Before the single-instance lock: it's the way out when a stuck copy holds the lock and its window won't open.
         if (AppIds.Args.IsRestore(args)) { Paths.Ensure(); RestoreAndExit(); return; }
         // One instance only: two would fight over the same Firewall rules (the demo touches nothing).
         var first = true;
-        if (!args.Contains(AppIds.Args.Demo)) _single = new Mutex(true, InstanceName, out first);
+        if (!AppIds.Args.IsDemo(args)) _single = new Mutex(true, InstanceName, out first);
         // Started by an update: the old copy is still closing, give it a few seconds.
         if (!first && args.Contains(AppIds.Args.Updated))
         {
@@ -50,36 +53,76 @@ public partial class App : Application
         Paths.Ensure();
         // This copy holds the lock, so no other copy runs from the older unpacked folders (the demo touches nothing).
         // The installed copy keeps its entry in Windows Settings > Installed apps (after an Install or an update: the version)
-        if (!args.Contains(AppIds.Args.Demo)) Task.Run(() =>
+        if (!AppIds.Args.IsDemo(args)) Task.Run(async () =>
         {
-            Program.CleanOldUnpacked();
+            // 1.1.2: not right after an update, while the old copy may still be closing from its folder: the next start does it
+            if (!updated) Program.CleanOldUnpacked();
             Installer.CleanStage();
-            if (Installer.KeepRegistered(Environment.ProcessPath, Updater.Clean(AppInfo.Version)) is string why) Log.Warn("The entry in Windows Settings > Installed apps couldn't be written: " + why);
+            // Saved Steam sign-ins in a folder others can read (copied by Install) are locked now, not when Profiles opens
+            try { SessionStore.SecureAtStart(); } catch (Exception ex) { Log.Warn("Saved Steam sign-ins: couldn't lock the folder for admins only: " + ex.Message); }
+            // The data folder (log, settings, IDs) readable only by admins and you, not by every account on the PC (Core/DataLock.cs)
+            try { DataLock.AtStart(); } catch (Exception ex) { Log.Warn("The data folder: couldn't make it readable by admins and you only: " + ex.Message); }
+            var entry = Installer.KeepRegistered(Environment.ProcessPath, Updater.Clean(AppInfo.Version));
+            if (entry != null) Log.Warn("The entry in Windows Settings > Installed apps couldn't be written: " + entry);
             // In the Start menu (and Windows search), also for copies installed before Install made the link
             if (Shortcuts.KeepStartMenu(Environment.ProcessPath) is string link) Log.Warn("The Start menu shortcut couldn't be made: " + link);
+            // A copy that moved from the older install folder: what still points there follows it (Core/Relocate.cs)
+            if (Adb.Elevated)
+                try { await Relocate.Finish(Relocate.Real, Environment.ProcessPath, entry == null); }
+                catch (Exception ex) { Log.Warn("Moving to the new folder: " + ex.Message); }
         });
         DispatcherUnhandledException += OnUiError;
         AppDomain.CurrentDomain.UnhandledException += (_, a) =>
         {
             Crash.Write(a.ExceptionObject as Exception, "fatal");
+            // 1.1.2: the report the next start asks to send (type, message, the whole stack, the errors inside; cleaned)
+            if (!AppIds.Args.IsDemo(args)) CrashReport.Fatal(a.ExceptionObject as Exception);
             // Whole PC's DNS and IPv6 rules would leave the PC without names once the phone is gone (2 s at most; kill switch and CS2 lock stay)
-            if (Adb.Elevated && !args.Contains(AppIds.Args.Demo)) Guard.RemoveOnCrash(TimeSpan.FromSeconds(2));
+            if (Adb.Elevated && !AppIds.Args.IsDemo(args)) Guard.RemoveOnCrash(TimeSpan.FromSeconds(2));
             Telemetry.Fatal(a.ExceptionObject as Exception);
         };
-        if (!args.Contains(AppIds.Args.Demo)) Crash.Started();
+        if (!AppIds.Args.IsDemo(args)) Crash.Started();
         Exit += (_, _) => { Crash.Ended(); Adb.SendPendingOn(); Adb.KillOwnServer(); };
         TaskScheduler.UnobservedTaskException += (_, a) => { Log.Error("Task: " + a.Exception?.GetBaseException().Message); Crash.Write(a.Exception, "task"); Telemetry.Error(a.Exception); a.SetObserved(); };
         base.OnStartup(e);
-        var w = new MainWindow(args, stats);
-        MainWindow = w;
-        w.Show();
+        // M4 (1.1.2): an error while the window is made used to be swallowed by OnUiError, leaving a process with no window that held the
+        // single-instance lock (every later start said the app was already open). Now it is said, written for the next start's crash
+        // report question, and the app closes.
+        MainWindow w;
+        try
+        {
+            w = new MainWindow(args, stats);
+            MainWindow = w;
+            w.Show();
+        }
+        catch (Exception ex)
+        {
+            StartFailed(ex, AppIds.Args.IsDemo(args));
+            return;
+        }
+    }
+
+    void StartFailed(Exception ex, bool demo)
+    {
+        Crash.Write(ex, "start");
+        if (!demo) CrashReport.Fatal(ex);
+        Telemetry.Error(ex);
+        Log.Error("The window couldn't be made: " + ex.GetBaseException().Message);
+        try
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            NoticeWindow.Ask(Loc.T("Pickroute couldn't open"), Loc.F("Its window couldn't be made: {0}", ex.GetBaseException().Message) + "\n\n"
+                + Loc.T("The details are in crash.txt, in the SRT_Dados folder next to the app. The next start offers to send them."), Loc.T("Close"), problem: true);
+        }
+        catch { }
+        Shutdown(1);
     }
 
     /// <summary>Set by a second start: the running copy shows its window (MainWindow.ListenForShow).</summary>
-    public const string ShowEventName = @"Local\CS2IPChanger.Show";
+    public const string ShowEventName = AppIds.ShowEvent;
 
     /// <summary>Set by Uninstall in Windows Settings while a copy runs: that copy opens the Remove question (MainWindow.ListenForUninstall).</summary>
-    public const string UninstallEventName = @"Local\CS2IPChanger.Uninstall";
+    public const string UninstallEventName = AppIds.UninstallEvent;
 
     static bool ShowRunning() => Signal(ShowEventName);
 
@@ -129,7 +172,7 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// "CS2IPChanger.exe --restore": undoes the rules and routes without opening the window
+    /// "Pickroute.exe --restore": undoes the rules and routes without opening the window
     /// (for when the window won't open, or before deleting the folder). The way out: the Regions rule goes too.
     /// </summary>
     void RestoreAndExit()
@@ -141,6 +184,11 @@ public partial class App : Application
             left = new Guard().RestoreAll(servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: false).GetAwaiter().GetResult();
         }
         catch (Exception ex) { left = ex.Message; }
+        // The Network test's runs go too: the way out leaves no record of which connection was used when
+        NetworkHistory.Forget(Paths.File(NetworkHistory.FileName));
+        // CS2's Game State Integration cfg goes too (it stops CS2 posting to a port the app no longer listens on); only the Log says it
+        if (Uninstall.RemoveGameState(Store.Peek<Settings>(Paths.File(AppIds.Files.Settings))?.Cs2Path) is string gsi)
+            Log.Warn("--restore: CS2's " + Cs2GameState.CfgName + " stayed: " + gsi);
         // Start with Windows goes too: --restore is the way out, the task would start the app (and its rules) again at sign-in.
         // Off the UI thread: Proc.Run's awaits would come back to this thread, which is blocked waiting here.
         // Said on its own: "restart the PC to clear routes" is no help for a task.
@@ -154,7 +202,7 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// "CS2IPChanger.exe --uninstall" (Uninstall in Windows Settings > Installed apps) with no copy running: the same question as
+    /// "Pickroute.exe --uninstall" (Uninstall in Windows Settings > Installed apps) with no copy running: the same question as
     /// Settings > Remove everything, then the same removal, without opening the main window or setting anything up first.
     /// </summary>
     void UninstallAndExit()
@@ -167,7 +215,7 @@ public partial class App : Application
             return;
         }
         Uninstall.Outcome o = null;
-        var ask = new NoticeWindow(Uninstall.Title, Uninstall.Text(), Loc.T("Remove"), Loc.T("Cancel"), choices: Uninstall.Choices(Paths.Data, Autostart.Allowed(Environment.ProcessPath)), danger: true,
+        var ask = new NoticeWindow(Uninstall.Title, Uninstall.Text(), Loc.T("Remove"), Loc.T("Cancel"), choices: Uninstall.Choices(Paths.Data, Installer.IsInstalled(Environment.ProcessPath)), danger: true,
             action: async w =>
             {
                 w.Working = true;
@@ -175,7 +223,9 @@ public partial class App : Application
                 try
                 {
                     var servers = Store.Load<List<ServerItem>>(Paths.File(AppIds.Files.Servers), () => new());
-                    o = await Uninstall.Run(w.Choice == 1, () => new Guard().RestoreAll(servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: false));
+                    SRT.MainWindow.ClearJumpList();   // its lines would start a copy that is gone
+                    o = await Uninstall.Run(w.Choice == 1, () => new Guard().RestoreAll(servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: false),
+                        Store.Peek<Settings>(Paths.File(AppIds.Files.Settings))?.Cs2Path);
                 }
                 catch (Exception ex)
                 {
@@ -218,7 +268,7 @@ public partial class App : Application
     /// </summary>
     public static StatsConsent StatsGate(string[] args, Func<bool> ask, string settingsFile)
     {
-        if (args.Contains(AppIds.Args.Demo) || Rec.On) return new(true);
+        if (AppIds.Args.IsDemo(args) || Rec.On) return new(true);
         var had = StatsNoticeIn(settingsFile);
         if (had >= Telemetry.NoticeVersion || had > 0 && StatsOffIn(settingsFile)) return new(true);
         var on = ask();
@@ -298,7 +348,7 @@ public partial class App : Application
             (left == null
                 ? Loc.T("The Firewall rules and routes from Pickroute are gone.")
                 : Loc.F("Couldn't remove: {0}.", left) + "\n\n" + Loc.F("Restart the PC to clear routes. Rules can be removed in Windows Firewall > Outbound Rules (names start with {0}).", AppIds.RulePrefix))
-            + (task != null ? "\n\n" + Loc.F("The Start with Windows task wasn't removed: {0}. Open the app and turn off Settings > App > Start with Windows, or delete the task \"CS2 IP Changer\" in Task Scheduler.", task.TrimEnd().TrimEnd('.')) : "")
+            + (task != null ? "\n\n" + Loc.F("The Start with Windows task wasn't removed: {0}. Open the app and turn off Settings > General > Start with Windows, or delete the task \"Pickroute\" in Task Scheduler.", task.TrimEnd().TrimEnd('.')) : "")
             + (running ? "\n\n" + Loc.T("Another copy of the app is still running: close it, or it puts the rules back.") : ""));
 
     static void OnUiError(object sender, DispatcherUnhandledExceptionEventArgs e)

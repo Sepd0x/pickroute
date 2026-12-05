@@ -50,6 +50,12 @@ public static class Texts
 
     public const string CableTodo = "Plug the phone into the PC with a USB data cable. The one that came with the phone is best: many cheap cables only charge, and then the PC sees nothing.";
 
+    /// <summary>
+    /// Phone setup's cable and USB debugging rows when the phone was connected earlier and dropped with the cable still in (a call, or
+    /// the phone switching its USB mode). The app already restarted ADB once; these are the steps left, from the quickest.
+    /// </summary>
+    public const string PhoneDropped = "The phone was connected and dropped off USB. A call, or the phone changing its USB mode, can do this. Try in this order:\n1. Unplug the cable and plug it back in.\n2. On the phone, tap the USB notification and pick USB tethering.\n3. In Developer options, turn USB debugging off and on again.\n4. Still nothing? Restart the phone.";
+
     /// <summary>The live line under the cable step: what the app sees right now, so it never looks stuck.</summary>
     public static string CableLive(int seconds) => Loc.F("Looking for the phone on USB every 2 s: nothing yet ({0} s).", seconds);
 
@@ -135,16 +141,16 @@ public static class Texts
     // ------------------------------------------------------------ Regions: what the phone adds (shown once)
 
     public const string RegionsPitch = "Regions works without a phone. Plug your phone in and servers see your carrier's IP instead of your home IP, and Change IP gets you a new one in seconds.";
-    public const string RegionsPitchSetup = "Set up the phone";
+    public const string RegionsPitchSetup = "Phone setup";
     public const string RegionsPitchHide = "Hide";
 
     // ------------------------------------------------------------ The first start's doors, Regions and Phone setup
 
     /// <summary>Regions: the rule's line says it stays when the app is closed, and how to lift it.</summary>
-    public const string RegionsStaysOn = "It stays on after you close the app: Allow all (block off) removes it.";
+    public const string RegionsStaysOn = "It stays on after you close the app: Allow all removes it.";
 
     /// <summary>Connection's top button while no phone was ever checked on this PC: it only opens Phone setup, and blocks nothing.</summary>
-    public const string SetUpPhone = "Set up the phone";
+    public const string SetUpPhone = "Phone setup";
     public const string SetUpPhoneTip = "No phone has been checked on this PC yet. Phone setup walks you through it, then Turn on protection takes its place.";
 
     /// <summary>The first start's two doors (replace the tour opening by itself; the tour stays behind Show me around).</summary>
@@ -171,11 +177,25 @@ public static class Texts
     /// <summary>The network the PC's Wi-Fi joined after Use the hotspot, to confirm (the app can't tell a phone's hotspot from a router).</summary>
     public static string HotspotSeen(string ssid) => Loc.F("The PC's Wi-Fi is now on \"{0}\". Is that the phone's hotspot?", ssid);
 
+    /// <summary>
+    /// The first start's short safety page, before the doors (MainWindow.Safe.cs): admin and the firewall in plain words, what the
+    /// app changes and how it goes, and Check this file. The same facts as Settings > About, said for someone who just clicked Yes.
+    /// </summary>
+    // Not a question: asking whether it is safe puts the doubt there first (About keeps its "Is it safe?")
+    public const string SafeTitle = "How Pickroute works";
+    public const string SafeSub = "What it changes on your PC, and how you stay in control.";
+    public const string SafeAdmin = "Why it needs admin";
+    public const string SafeAdminText = "Only an admin can add Windows firewall rules and routes. Pickroute uses them to block the regions you turn off and to send CS2 through your phone. Programs you add open without admin unless you tick As admin.";
+    public const string SafeUndo = "You can undo it all";
+    public const string SafeUndoText = "Settings > About shows every rule and route it made, and Undo system changes takes them all out. Uninstalling Pickroute removes them too.";
+    public const string SafeCheckText = "Checks that this file is the official release, signed on GitHub.";
+    public const string SafeContinue = "Continue";
+
     /// <summary>The usage counters of the doors (tour_*: the Worker keeps them per install, no deploy needed).</summary>
     public enum Door { Regions, Phone, Tour, Later }
     public static string DoorCount(Door d) => "tour_door_" + d.ToString().ToLowerInvariant();
 
-    // ------------------------------------------------------------ First-run tour (Settings > App > Show the tour again)
+    // ------------------------------------------------------------ First-run tour (Settings > General > Show the tour again)
 
     public const string TourSkip = "Skip tour";
     public const string TourBack = "Back";
@@ -185,7 +205,7 @@ public static class Texts
     public const string TourOpenSetup = "Open Phone setup";
     public const string TourAgain = "Show the tour again";
     public const string TourAgainTip = "The short tour of the app from the first start: Status, Change IP, Regions, Accounts and Phone setup.";
-    public const string TourAgainHint = "Again in Settings > App > Show the tour again.";
+    public const string TourAgainHint = "Again in Settings > General > Show the tour again.";
 
     public static string TourCount(int step, int of) => Loc.F("{0} of {1}", step, of);
 
@@ -195,9 +215,9 @@ public static class Texts
     public static readonly TourStop[] Tour =
     {
         new("Hero", "Status", "What servers see right now. Today that's your home IP. With the phone connected and protection on, they see the phone's IP, and if the phone drops they are blocked instead of seeing your home IP."),
-        new("ChangeIpBtn", "Change IP", "Once the phone is set up, this gets a new IP from your carrier in a few seconds. Change IP and rejoin also takes you back to the server."),
+        new("ChangeIpBtn", "Change IP", "Once the phone is set up, this gets a new IP from your carrier in a few seconds. Change IP & rejoin also takes you back to the server."),
         new("NavRegions", "Regions", "Pick the matchmaking regions CS2 may use. Works with or without the phone."),
-        new("NavAccounts", "Accounts", "Your Steam accounts, one click to log in. New IP + next account at the top does both at once."),
+        new("NavAccounts", "Accounts", "Your Steam accounts, one click to log in. Next account at the top does both at once."),
         new("PhoneGroup", "Phone setup", "The phone is what changes your IP. Plug it in with a USB data cable and open Phone setup: it installs the phone tool and checks each step for you."),
     };
 }

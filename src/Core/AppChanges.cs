@@ -42,7 +42,7 @@ public static class AppChanges
             if (p.Length != 3 || !int.TryParse(p[1], out var idx)) continue;
             sb.AppendLine(Loc.F("• {0} through {1}", p[0], adapterName(idx) ?? Loc.F("interface {0}", idx)) + (p[2] is "0.0.0.0" ? "" : $" ({p[2]})"));
         }
-        if (metricIf >= 0) sb.AppendLine(Loc.F("• Metric of {0} raised, so the rest of the PC stays at home (gone after a restart).", adapterName(metricIf) ?? Loc.F("interface {0}", metricIf)));
+        if (metricIf >= 0) sb.AppendLine(Loc.F("• The priority of {0} lowered (its metric), so the rest of the PC stays at home (gone after a restart).", adapterName(metricIf) ?? Loc.F("interface {0}", metricIf)));
         sb.AppendLine();
         sb.Append(Loc.T("To undo all of it, close the app and run as admin:") + "\n" + RestoreCommand(exe));
         return sb.ToString();

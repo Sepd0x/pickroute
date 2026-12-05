@@ -96,6 +96,8 @@ const AGE = { age_0: '0', age_1: '1', age_2_3: '2-3', age_4_6: '4-6', age_7_13: 
 // Counted by the app, not real counters for the charts (list sizes in bands, the beta.9 extras)
 const NOT_COUNTERS = /^(servers|accounts|flags|open_with|open_with_admin|regions_blocked|scr_.*|path_.*|age_.*|act_.*|set_.*|reg_.*|data_.*|chk_.*|id_install|net_dc)$/;
 // beta.9 part 2: the bands the app sends (same as index.js BANDS), in the order the charts draw them, with their labels
+// 1.2.0: the bands of time from the first start to a first step (Telemetry.FirstBand in the app)
+const FIRST_BANDS = [['lt10', '<10 min'], ['10_60', '10-60 min'], ['1_24h', '1-24 h'], ['1_7d', '1-7 dias'], ['gt7d', '>7 dias']];
 const BANDS = {
   ping: [['lt30', '<30'], ['30_50', '30-50'], ['50_80', '50-80'], ['80_120', '80-120'], ['gt120', '>120']],
   jit: [['lt5', '<5'], ['5_10', '5-10'], ['10_20', '10-20'], ['20_40', '20-40'], ['gt40', '>40']],
@@ -110,6 +112,8 @@ const BANDS = {
   tp: [['lt10', '<10 s'], ['10_30', '10-30 s'], ['30_60', '30-60 s'], ['1_3m', '1-3 min'], ['gt3m', '>3 min']],
   // 1.1.0: minutes from the first start to the first region rule, sent once per install (tr_)
   tr: [['lt2', '<2 min'], ['2_10', '2-10 min'], ['10_30', '10-30 min'], ['30_120', '30 min-2 h'], ['gt120', '>2 h']],
+  // 1.2.0: time from the first start to a first step, sent once per install (firstprot_, firstip_, firstacc_)
+  firstprot: FIRST_BANDS, firstip: FIRST_BANDS, firstacc: FIRST_BANDS,
 };
 // v4: the counters read per install-day (funnel, cohorts, real or automated, per day, per version, list sizes); every other one is
 // summed by D1 (summary's sums 'sql')
@@ -487,6 +491,16 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
     // 1.1.0: minutes from the first start to the first region rule, once per install (tr_), installs not app starts
     toRegions: bandRows('tr', (b) => ({ n: C(`tr_${b}`) })),
   };
+  // 1.2.0: the first steps, each counted once per install by the app with the band of time since its first start, and the
+  // returns on the 2nd day and on the 7th or later. Sums only: nothing here puts an install's days together. The base is the
+  // first starts of the same period, so a step can belong to an install that started before it (the page says so).
+  const sumFam = (fam) => BANDS[fam].reduce((t, [b]) => t + C(`${fam}_${b}`), 0);
+  const firsts = {
+    starts: C('first_start'),
+    steps: [['regions', 'tr'], ['protected', 'firstprot'], ['ip', 'firstip'], ['account', 'firstacc']]
+      .map(([id, fam]) => ({ id, n: sumFam(fam), when: bandRows(fam, (b) => ({ n: C(`${fam}_${b}`) })) })),
+    back2: C('back_d2'), back7: C('back_d7'),
+  };
   const updates = { seen: C('upd_seen'), accepted: C('upd_accepted'), done: C('upd_done'), declined: C('upd_declined'), failed: C('upd_failed') };
   const scroll = {};
   for (const s of SCREENS) {
@@ -763,7 +777,7 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
     errors: errOut,
     // v3: added, nothing above changed
     fresh, recentDays, hourly, sameTime, funnelProtected, funnelDays, cohortsDaily, site,
-    cs2: { ...cs2, rejoin, regions, regionsDen: inWin.length, sessions: C('cs2_start'), hoursProtected: Math.round(C('min_prot') / 60), hoursCs2: Math.round(C('min_cs2') / 60) }, phone, firstScreen, sessions, updates, scroll, settings: Object.entries(settings).map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1)),
+    cs2: { ...cs2, rejoin, regions, regionsDen: inWin.length, sessions: C('cs2_start'), hoursProtected: Math.round(C('min_prot') / 60), hoursCs2: Math.round(C('min_cs2') / 60) }, phone, firstScreen, sessions, firsts, updates, scroll, settings: Object.entries(settings).map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1)),
     active, setup, setupOpened: opened, cohorts: cohortList, cohortsExact, installs, env,
     checks, versionMetrics, adoption,
     crashPlaces: Object.values(crashPlaces).sort((a, b) => b.n - a.n).slice(0, 20),
@@ -792,9 +806,13 @@ export function liveReal(now, t = 'live') {
   };
 }
 
-/** Who has the app open now: installs with a signal in the last 6 minutes, only as counts, and when the last signal came. */
-export async function live(db, { dev, now, exclude = [], peaks = livePeaks }) {
-  const W = who(dev, exclude), R = liveReal(now);
+/**
+ * Who has the app open now: installs with a signal in the last 6 minutes, only as counts, and when the last signal came.
+ * 1.2.0: a live row has no install ID (src/livekey.js): only real ones (real = 1, marked when written, by liveReal's rule) count,
+ * and exclude holds the live keys of the developer's PCs (liveKeys), not their IDs.
+ */
+export async function live(db, { dev, now, exclude = [], peaks = livePeaks, off = null }) {
+  const W = who(dev, exclude), R = { sql: 'real = 1', args: [] };
   let rows = [], lastTs = null;
   // The three reads at once, one D1 round trip instead of three in a row
   // Peaks can be the dashboard's kept copy (memo.js), so a poll every minute doesn't read 15 days of samples
@@ -810,7 +828,8 @@ export async function live(db, { dev, now, exclude = [], peaks = livePeaks }) {
   } catch (e) {
     // Only a database without the live table yet counts as nobody: any other error (a broken query, D1 down) goes up, so the
     // page says it couldn't read instead of "0 now".
-    if (!/no such table/i.test(String(e && e.message))) throw e;
+    // A live table from before 1.2.0 (no real column) is nobody too: the stats Worker makes it again at the next signal (livekey.js).
+    if (!/no such table|no such column: real/i.test(String(e && e.message))) throw e;
     rows = []; lastTs = null;
   }
   const count = (get) => { const m = {}; for (const r of rows) { const k = get(r) ?? '?'; m[k] = (m[k] || 0) + 1; } return Object.entries(m).map(([k, n]) => ({ k, n })).sort((a, b) => b.n - a.n); };
@@ -819,6 +838,8 @@ export async function live(db, { dev, now, exclude = [], peaks = livePeaks }) {
     byVersion: count((r) => r.app), byMode: count((r) => r.mode), byLink: count((r) => r.link),
     byScreen: count((r) => (r.tray === 1 ? 'tray' : r.screen)),
     peaks: await peaksP,
+    // 1.2.0: the dashboard Worker has no LIVE_SALT (src/livekey.js LIVE_OFF): the numbers above are 0 because nothing is kept
+    ...(off ? { off } : {}),
   };
 }
 

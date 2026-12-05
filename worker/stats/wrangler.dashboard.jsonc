@@ -8,7 +8,7 @@
 // the daily cron then keeps Google's search impressions and clicks per day (src/dashboard.js snapshotSearch).
 {
   "name": "stats-dashboard",
-  "main": "src/dashboard.js",
+  "main": "src/dashboard-main.js",
   "compatibility_date": "2026-06-01",
   "workers_dev": true,
   // Preview URLs would be other addresses for the same code, outside the Access application

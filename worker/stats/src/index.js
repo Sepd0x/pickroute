@@ -13,7 +13,16 @@
 import contract from '../contract.json' with { type: 'json' };
 export { contract };
 import { IDAY_DDL } from './roll.js';
-import { latest } from './latest.js';
+import { ALL_ROWS, allKey } from './all.js';
+export { ALL_ROWS };
+import { latest, open, openFromApp } from './latest.js';
+import { withConfig } from './config.js';
+import { ideasRoute, IDEAS_PATHS } from './ideas.js';
+import { loadDown, loadUp, loadRefused } from './load.js';
+import { crashReport } from './crash.js';
+import { appVersion } from './versions.js';
+import { liveKey, liveReady, oldLive, LIVE_DDL } from './livekey.js';
+import { keptFrom } from './retain.js';
 
 const MAX_BODY = contract.limits.bodyBytes;
 // Rows written a day, index updates included (D1 counts them). Well under D1's free 100,000: the per-install limit below is keyed
@@ -22,7 +31,18 @@ export const DAILY_ROWS = 40000;
 // The live signal (every 5 minutes from each open app) may use at most this much of the day, so it can never
 // leave nothing for the reports. Delete my stats has its own small budget outside the day's, so a flood can't stop it.
 export const LIVE_ROWS = 12000;
+// The live signal of an install with no report before today has its own share (budget row <day>:live-new) and doesn't touch LIVE_ROWS:
+// a flood of made-up IDs (each new, a signal every 5 minutes) stops there, and LIVE_ROWS stays for the installs that were already here.
+// 6,000 is a new install's app open all day (288 signals) a few times over.
+export const LIVE_NEW_ROWS = 6000;
 export const FORGET_ROWS = 2000;
+// Of FORGET_ROWS, what IDs with nothing before today may use (budget row <day>:forget-new): a flood of made-up IDs created and
+// deleted the same day stops there, and the installs that were already here keep the rest for Delete my stats
+export const FORGET_NEW_ROWS = 500;
+// The most one Delete my stats takes from those budgets, whatever it deletes. A report writes new rows each time (about 280 for
+// the app's real one), so the real cost of a few hours of use was over the whole FORGET_ROWS and Delete my stats was refused every day.
+// What it deletes was paid for when it came in, and each row is deleted once.
+export const FORGET_CHARGE = 60;
 // Reports from installs with nothing before today may use at most this much of the day. A flood of
 // made-up reports always comes with fresh IDs, so the installs that were already here keep the rest (10,000 rows) whatever happens.
 export const NEW_ROWS = 30000;
@@ -40,17 +60,19 @@ export const SITE_ROWS = 20000;
 // in English and under /pt-br/, /es/, /ru/ and /tr/ (tools/site-i18n.mjs): the same pages, one folder down
 export const SITE_ORIGIN = 'https://sepd0x.github.io';
 const SITE_EN = ['/', '/change-ip-with-phone/', '/copy-cs2-config/', '/cs2-ip-ban/', '/cs2-iphone-hotspot/', '/cs2-mobile-data/', '/cs2-ping-test/', '/cs2-packet-loss-test/', '/cs2-config-file-location/', '/cs2-region-picker/', '/cs2-server-picker-comparison/', '/hide-ip-cs2/', '/is-it-safe/',
-  '/steam-account-switcher/', '/steam-profile-editor/', '/cs2-server-picker-not-working/', '/dota-2-deadlock-region-picker/', '/screenshots/'];
+  '/steam-account-switcher/', '/steam-profile-editor/', '/cs2-server-picker-not-working/', '/dota-2-deadlock-region-picker/', '/screenshots/', '/share/'];
 export const SITE_PAGES = ['', '/pt-br', '/es', '/ru', '/tr'].flatMap((l) => SITE_EN.map((p) => l + p));
 const SITE_TABLE = 'CREATE TABLE IF NOT EXISTS site (day TEXT NOT NULL, page TEXT NOT NULL, ref TEXT NOT NULL, country TEXT NOT NULL, event TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, page, ref, country, event))';
 const HOSTNAME = /^(?=.{3,80}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const REF_TAG = /^ref:[a-z0-9-]{1,20}$/;   // ?ref=<name> on a link to the site
+// A referrer host kept as it is: its last label is letters (so no IP) and not one of the private or reserved endings
+const PUBLIC_HOST = /\.(?!(?:internal|local|lan|home|corp|localdomain|intranet|private|test|example|invalid|localhost|arpa)$)[a-z]{2,24}$/;
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|preview/i;
 // Same as schema.sql. wrangler deploy doesn't run the schema, so a database made before the budget existed gets the table here.
 const BUDGET_TABLE = 'CREATE TABLE IF NOT EXISTS budget (day TEXT PRIMARY KEY, rows INTEGER NOT NULL)';
 // The cap inside the database (schema.sql has the same text): the budget row can't go over its cap, and since every write is in
 // one batch (a transaction) with its budget row, requests sent at the same moment can't all pass on the same reading.
-const CAP = `CASE WHEN NEW.day LIKE '%:live' THEN ${LIVE_ROWS} WHEN NEW.day LIKE '%:forget' THEN ${FORGET_ROWS} ELSE ${DAILY_ROWS} END`;
+const CAP = `CASE WHEN NEW.day LIKE '%:live' THEN ${LIVE_ROWS} WHEN NEW.day LIKE '%:forget' THEN ${FORGET_ROWS} WHEN NEW.day LIKE '%:all' THEN ${ALL_ROWS} ELSE ${DAILY_ROWS} END`;
 // The website's share has triggers of its own (a database made before keeps the two above as they were, and these
 // add the site's cap next to them, so nothing old has to be dropped)
 export const BUDGET_TRIGGERS = [...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_cap_${op.toLowerCase()} BEFORE ${op} ON budget `
@@ -58,29 +80,80 @@ export const BUDGET_TRIGGERS = [...['INSERT', 'UPDATE'].map((op) => `CREATE TRIG
 ...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_site_${op.toLowerCase()} BEFORE ${op} ON budget `
   + `WHEN NEW.day LIKE '%:site' AND NEW.rows > ${SITE_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
 ...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_new_${op.toLowerCase()} BEFORE ${op} ON budget `
-  + `WHEN NEW.day LIKE '%:new' AND NEW.rows > ${NEW_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`)];
+  + `WHEN NEW.day LIKE '%:new' AND NEW.rows > ${NEW_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
+...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_forgetnew_${op.toLowerCase()} BEFORE ${op} ON budget `
+  + `WHEN NEW.day LIKE '%:forget-new' AND NEW.rows > ${FORGET_NEW_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
+...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_livenew_${op.toLowerCase()} BEFORE ${op} ON budget `
+  + `WHEN NEW.day LIKE '%:live-new' AND NEW.rows > ${LIVE_NEW_ROWS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`)];
+
+/**
+ * The part of an IP one sender holds: an IPv4 address as it is, an IPv6 one cut to its /64. A home line or a server gets a whole
+ * /64 (2^64 addresses) and can send each request from a new one, so keying on the full IPv6 address limited nothing.
+ * An IPv4 written inside an IPv6 (::ffff:203.0.113.5) is that IPv4.
+ */
+export function ipKey(ip) {
+  const s = String(ip).trim().toLowerCase().replace(/%.*$/, '');
+  if (!s.includes(':')) return s;
+  const v4 = /(\d{1,3}(?:\.\d{1,3}){3})$/.exec(s);
+  if (v4) return v4[1];
+  const [left, right] = s.split('::');
+  const l = left ? left.split(':') : [];
+  const r = right === undefined ? [] : right ? right.split(':') : [];
+  const groups = right === undefined ? l : [...l, ...Array(Math.max(0, 8 - l.length - r.length)).fill('0'), ...r];
+  return groups.slice(0, 4).map((g) => (g || '0').replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+
+/**
+ * The network around a sender, for the wider limit (RL_NET): an IPv4 address's /24, an IPv6 one's /48. A free IPv6 tunnel hands out a
+ * whole /48 (65,536 /64s) and many home lines a /56, so the per-/64 key alone let one sender use thousands of keys.
+ */
+export function netKey(ip) {
+  const k = ipKey(ip);
+  if (k.endsWith('::/64')) return k.split(':').slice(0, 3).join(':') + '::/48';
+  const p = k.split('.');
+  return p.length === 4 ? `${p[0]}.${p[1]}.${p[2]}.0/24` : k;
+}
 
 /**
  * Requests per sender IP, through Cloudflare's Rate Limiting bindings (RL_APP for the app's routes,
- * RL_SITE for the website's, both in wrangler.jsonc). The key is a SHA-256 of the IP: the IP itself never leaves this request, is
- * never written and never logged. Without the binding (tests, an older deploy) or when it fails, the request goes on as before.
+ * RL_SITE for the website's, both in wrangler.jsonc). The key is a SHA-256 of the IP (an IPv6 one cut to its /64, see ipKey; or the
+ * network around it with netKey, for RL_NET): the IP itself never leaves this request, is never written and never logged. Without the
+ * binding (tests, an older deploy) or when it fails, the request goes on as before.
  */
-export async function ipAllowed(request, limiter) {
+export async function ipAllowed(request, limiter, keyOf = ipKey) {
   if (!limiter || typeof limiter.limit !== 'function') return true;
   const ip = request.headers.get('cf-connecting-ip');
   if (!ip) return true;
   try {
-    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cs2ipc-rl|' + ip)));
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cs2ipc-rl|' + keyOf(ip))));
     const key = Array.from(hash.slice(0, 16), (x) => x.toString(16).padStart(2, '0')).join('');
     const { success } = await limiter.limit({ key });
     return success !== false;
   } catch { return true; }
 }
+/**
+ * Under both the sender's limit (RL_APP, or the one given) and its network's (RL_NET: /24 or /48, wider), for the routes that write.
+ * The ideas, crash reports and Delete my stats use RL_SIDE instead of RL_APP (sideLimiter): mobile networks put many players behind one
+ * IP, and someone there flooding ideas or crash reports used up the minute's requests of the reports and live signals of everyone else.
+ */
+async function appAllowed(request, env, limiter = env.RL_APP) {
+  return await ipAllowed(request, limiter) && await ipAllowed(request, env.RL_NET, netKey);
+}
+const sideLimiter = (env) => env.RL_SIDE || env.RL_APP;
 const slowDown = (headers = {}) => new Response('later', { status: 429, headers: { 'retry-after': '60', ...headers } });
 // The database's budget table and triggers made once per database here (a no-op when schema.sql already made them)
 const budgetReady = new WeakSet();
-// One report per install every 10 minutes; one more, marked exit, inside that time for the report at close, sleep or sign-out
-const GAP = contract.limits.reportGapMinutes * 60 * 1000;
+// One report per install every 10 minutes (the app's own gap), counted per UTC hour since reports keep only their hour: 6 an
+// hour; one more, marked exit, for the report at close, sleep or sign-out
+const PER_HOUR = Math.floor(60 / contract.limits.reportGapMinutes);
+/** The start of the UTC hour of a time in ms: the finest time kept next to an install ID (reports, the day summaries). */
+export const hourOf = (t) => Math.floor(t / 3600_000) * 3600_000;
+// Rows with an install ID get a random rowid, not the next one: in the order they were written, the rows would line up with the
+// requests Cloudflare sees (each with its IP) as well as an exact time would. Below 2^53, so a number in JS; a clash is about
+// one in 10^10 at a million rows, and fails only that report.
+export const ANY_ROWID = '(random() & 9007199254740991)';
+/** Buttons never kept with the install ID (contract.json notCounted): the feature ideas' send, vote and delete. */
+const NOT_COUNTED = new Set(contract.notCounted.clicks);
 const ID = /^[0-9a-f]{32}$/;
 const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]{1,30})?$/;
 const NAME = /^[A-Za-z0-9_]{1,48}$/;
@@ -122,7 +195,7 @@ const AGES = { '0': '0', '1': '1', '2-3': '2_3', '4-6': '4_6', '7-13': '7_13', '
 // Datacamp, Contabo, Scaleway, netcup). Online virus scanners run the exe there. Only a yes/no is kept (count net_dc), never the network.
 const HOSTING = new Set([15169, 396982, 16509, 14618, 8075, 8068, 16276, 24940, 14061, 63949, 20473, 45102, 132203, 31898, 9009, 212238, 60068, 51167, 12876, 197540]);
 const HEAT_TABLE = 'CREATE TABLE IF NOT EXISTS heat (day TEXT NOT NULL, app TEXT NOT NULL, screen TEXT NOT NULL, kind TEXT NOT NULL, cell TEXT NOT NULL, n INTEGER NOT NULL, dev INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, app, screen, kind, cell, dev))';
-const LIVE_TABLE = 'CREATE TABLE IF NOT EXISTS live (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, app TEXT NOT NULL, mode TEXT, link TEXT, screen TEXT, cs2 INTEGER, prot INTEGER, tray INTEGER, dev INTEGER NOT NULL DEFAULT 0)';
+const LIVE_TABLE = LIVE_DDL[0];
 // The app sends every liveEveryMinutes; a little less here so a late tick isn't refused
 const LIVE_GAP = contract.limits.liveGapMinutes * 60 * 1000;
 // beta.9 part 2: counters the app sends in bands (src/Core/Telemetry.cs). A name in one of these families must be one of its bands,
@@ -205,16 +278,21 @@ async function body(request) {
 /** The budget rows a kind of request uses, with their caps: a report the day's, the live signal also its share, Delete my stats its own. */
 function budgetKeys(day, kind) {
   if (kind === 'forget') return [[`${day}:forget`, FORGET_ROWS]];
+  if (kind === 'forget-new') return [[`${day}:forget`, FORGET_ROWS], [`${day}:forget-new`, FORGET_NEW_ROWS]];
   if (kind === 'site') return [[`${day}:site`, SITE_ROWS]];
-  if (kind === 'live') return [[day, DAILY_ROWS], [`${day}:live`, LIVE_ROWS]];
-  // The live signal of an ID with no live row yet, and the environment report (no ID at all), also spend the
+  // Reports, live signals and environment reports also add to the sum of the day budgets (all.js ALL_ROWS)
+  const all = [allKey(day), ALL_ROWS];
+  if (kind === 'live') return [[day, DAILY_ROWS], [`${day}:live`, LIVE_ROWS], all];
+  // The live signal of an install with no report before today, and the environment report (no ID at all), spend the
   // share of new installs, so a flood of either can't take the rows NEW_ROWS keeps for the installs already here
-  if (kind === 'live-new') return [[day, DAILY_ROWS], [`${day}:live`, LIVE_ROWS], [`${day}:new`, NEW_ROWS]];
-  if (kind === 'new') return [[day, DAILY_ROWS], [`${day}:new`, NEW_ROWS]];
-  return [[day, DAILY_ROWS]];
+  if (kind === 'live-new') return [[day, DAILY_ROWS], [`${day}:live-new`, LIVE_NEW_ROWS], [`${day}:new`, NEW_ROWS], all];
+  if (kind === 'new') return [[day, DAILY_ROWS], [`${day}:new`, NEW_ROWS], all];
+  return [[day, DAILY_ROWS], all];
 }
 
 const overBudget = (e) => /over budget/i.test(String(e && e.message));
+// A report past its install's hourly limit inside the batch (see the reports' INSERT INTO pings)
+const perHourRefused = (e) => /NOT NULL constraint failed: pings\.day/i.test(String(e && e.message));
 
 /** Writes the batch inside the day's row budget (see DAILY_ROWS). cost = rows the statements write, index updates included. */
 async function withinBudget(env, day, stmts, cost, kind = 'report') {
@@ -237,7 +315,7 @@ async function withinBudget(env, day, stmts, cost, kind = 'report') {
   for (const [k] of keys)
     stmts.unshift(env.DB.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(k, cost));
   try { await env.DB.batch(stmts); } catch (e) {
-    if (overBudget(e)) return new Response('later', { status: 429 });
+    if (overBudget(e) || perHourRefused(e)) return new Response('later', { status: 429 });
     // wrangler deploy doesn't run schema.sql: the beta.9 tables are made the first time they're needed
     if (!/no such table/i.test(String(e && e.message))) throw e;
     await env.DB.prepare(HEAT_TABLE).run();
@@ -245,29 +323,46 @@ async function withinBudget(env, day, stmts, cost, kind = 'report') {
     await env.DB.prepare(ENV_TABLE).run();
     await env.DB.prepare(SITE_TABLE).run();
     for (const s of IDAY_DDL) await env.DB.prepare(s).run();
-    try { await env.DB.batch(stmts); } catch (e2) { if (overBudget(e2)) return new Response('later', { status: 429 }); throw e2; }
+    try { await env.DB.batch(stmts); } catch (e2) { if (overBudget(e2) || perHourRefused(e2)) return new Response('later', { status: 429 }); throw e2; }
   }
   return new Response(null, { status: 204 });
 }
 
-/** POST /v1/live, every 5 minutes while the app is open: what is on now. One row per install-day ID, written over. */
+/**
+ * POST /v1/live, every 5 minutes while the app is open: what is on now. One row per install, written over, keyed by an HMAC of the
+ * install ID (src/livekey.js), never the ID itself: the row keeps the time to the millisecond, which the dashboard's Agora needs.
+ * real: 1 once the install has a report with a minute (any kept day), or once a report marked it (an account or a click, in the
+ * report below), so antivirus sandboxes never count as open. Without LIVE_SALT nothing is kept.
+ */
 async function live(request, env) {
   const b = await body(request);
   if (b instanceof Response) return b;
+  const k = await liveKey(env.LIVE_SALT, b.id);
+  if (!k) return new Response(null, { status: 204 });
   const now = Date.now();
   const day = new Date(now).toISOString().slice(0, 10);
-  let last = null;
-  try { last = await env.DB.prepare('SELECT ts FROM live WHERE id = ?').bind(b.id).first(); } catch (e) {
-    if (!/no such table/i.test(String(e && e.message))) throw e;
+  b.app = await appVersion(env.DB, b.app, now);
+  await liveReady(env.DB);
+  const lastOf = () => env.DB.prepare('SELECT ts, real FROM live WHERE id = ?').bind(k).first();
+  let last;
+  // The table dropped since this isolate checked it (migrations/0009), or an old one made again by an older copy of the Worker
+  try { last = await lastOf(); } catch (e) {
+    if (!/no such table/i.test(String(e && e.message)) && !oldLive(e)) throw e;
+    await liveReady(env.DB, true);
+    last = await lastOf();
   }
   if (last && now - last.ts < LIVE_GAP) return new Response('later', { status: 429 });
+  const real = last?.real === 1
+    || !!await env.DB.prepare('SELECT 1 AS y FROM pings WHERE id = ? AND minutes >= 1 AND day >= ? LIMIT 1').bind(b.id, keptFrom(now)).first();
   const yes = (x) => (x === true ? 1 : x === false ? 0 : null);
   const screen = typeof b.screen === 'string' && SCREEN.test(b.screen) ? b.screen : null;
-  const stmts = [env.DB.prepare('INSERT INTO live (id, ts, app, mode, link, screen, cs2, prot, tray, dev) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
+  const stmts = [env.DB.prepare('INSERT INTO live (id, ts, app, mode, link, screen, cs2, prot, tray, dev, real) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
     + 'ON CONFLICT (id) DO UPDATE SET ts = excluded.ts, app = excluded.app, mode = excluded.mode, link = excluded.link, screen = excluded.screen, '
-    + 'cs2 = excluded.cs2, prot = excluded.prot, tray = excluded.tray, dev = excluded.dev')
-    .bind(b.id, now, b.app, word(b.mode), word(b.link), screen, yes(b.cs2), yes(b.prot), yes(b.tray), b.dev === true ? 1 : 0)];
-  return withinBudget(env, day, stmts, 3, last ? 'live' : 'live-new');
+    + 'cs2 = excluded.cs2, prot = excluded.prot, tray = excluded.tray, dev = excluded.dev, real = MAX(real, excluded.real)')
+    .bind(k, now, b.app, word(b.mode), word(b.link), screen, yes(b.cs2), yes(b.prot), yes(b.tray), b.dev === true ? 1 : 0, real ? 1 : 0)];
+  // An install with a report before today spends LIVE_ROWS; any other (made today, or never reported) the new share (LIVE_NEW_ROWS)
+  const before = await env.DB.prepare('SELECT 1 AS y FROM pings WHERE id = ? AND day < ? LIMIT 1').bind(b.id, day).first();
+  return withinBudget(env, day, stmts, 3, before ? 'live' : 'live-new');
 }
 
 /**
@@ -306,10 +401,13 @@ async function forget(request, env) {
   if (b instanceof Response) return b;
   const day = new Date().toISOString().slice(0, 10);
   const kept = await env.DB.prepare('SELECT 1 AS y FROM pings WHERE id = ? LIMIT 1').bind(b.id).first();
+  // The live row is under the ID's key (src/livekey.js); with no secret there is none
+  const lk = await liveKey(env.LIVE_SALT, b.id);
   let liveRow = null;
-  try { liveRow = await env.DB.prepare('SELECT 1 AS y FROM live WHERE id = ?').bind(b.id).first(); } catch (e) {
-    if (!/no such table/i.test(String(e && e.message))) throw e;
-  }
+  if (lk)
+    try { liveRow = await env.DB.prepare('SELECT 1 AS y FROM live WHERE id = ?').bind(lk).first(); } catch (e) {
+      if (!/no such table/i.test(String(e && e.message))) throw e;
+    }
   // A summary row left with no reports behind it (one written by a roll-up while an older
   // delete ran) still counts as kept, so asking again removes it instead of answering at once
   let idayRow = null;
@@ -322,10 +420,33 @@ async function forget(request, env) {
   const days = 'SELECT DISTINCT day FROM pings WHERE id = ?';
   const stmts = ['clicks', 'counts', 'errors'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE day IN (${days}) AND id = ?`).bind(b.id, b.id));
   stmts.push(env.DB.prepare('DELETE FROM pings WHERE id = ?').bind(b.id));
-  if (liveRow) stmts.push(env.DB.prepare('DELETE FROM live WHERE id = ?').bind(b.id));
+  if (liveRow) stmts.push(env.DB.prepare('DELETE FROM live WHERE id = ?').bind(lk));
   // The copy of the install's days the dashboard keeps (roll.js), by its own index on the ID
   stmts.push(env.DB.prepare('DELETE FROM iday WHERE id = ?').bind(b.id));
-  return withinBudget(env, day, stmts, 60, 'forget');
+  // The real cost (the rows it deletes, index updates included), so an ID with one live row of today costs a few rows, but never more
+  // than FORGET_CHARGE on the budget: an install with weeks of reports deletes them all in one go (its rows already paid the day's
+  // budget when they came in), and a few fat IDs can't use up the day's Delete my stats for everyone. An ID with nothing before
+  // today also spends the share of new IDs (FORGET_NEW_ROWS)
+  const cost = Math.min(await forgetCost(env.DB, b.id, !!liveRow), FORGET_CHARGE);
+  const before = await env.DB.prepare('SELECT 1 AS y FROM pings WHERE id = ? AND day < ? LIMIT 1').bind(b.id, day).first();
+  let idayBefore = null;
+  if (!before) try { idayBefore = await env.DB.prepare('SELECT 1 AS y FROM iday WHERE id = ? AND day < ? LIMIT 1').bind(b.id, day).first(); } catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; }
+  return withinBudget(env, day, stmts, cost, before || idayBefore ? 'forget' : 'forget-new');
+}
+
+/** What a Delete my stats writes: each row it deletes and its index entries (pings 3, counts 4, the others 2), at least 2. */
+async function forgetCost(db, id, live) {
+  const n = async (sql, ...args) => {
+    try { return (await db.prepare(sql).bind(...args).first())?.c || 0; } catch (e) { if (/no such table/i.test(String(e && e.message))) return 0; throw e; }
+  };
+  const days = 'SELECT DISTINCT day FROM pings WHERE id = ?';
+  const rows = 3 * await n('SELECT COUNT(*) AS c FROM pings WHERE id = ?', id)
+    + 2 * await n(`SELECT COUNT(*) AS c FROM clicks WHERE day IN (${days}) AND id = ?`, id, id)
+    + 4 * await n(`SELECT COUNT(*) AS c FROM counts WHERE day IN (${days}) AND id = ?`, id, id)
+    + 2 * await n(`SELECT COUNT(*) AS c FROM errors WHERE day IN (${days}) AND id = ?`, id, id)
+    + 2 * await n('SELECT COUNT(*) AS c FROM iday WHERE id = ?', id)
+    + (live ? 1 : 0);
+  return Math.max(2, rows);
 }
 
 /** The CORS headers for the website: only its origin, and answers vary with the Origin header. No credentials. */
@@ -340,7 +461,7 @@ const siteHeaders = (extra = {}) => ({ 'access-control-allow-origin': SITE_ORIGI
 async function siteHit(request, env) {
   if (request.headers.get('origin') !== SITE_ORIGIN) return new Response('origin', { status: 403 });
   const h = siteHeaders();
-  if (!await ipAllowed(request, env.RL_SITE)) return slowDown(h);
+  if (!await appAllowed(request, env, env.RL_SITE)) return slowDown(h);
   const drop = () => new Response(null, { status: 204, headers: h });
   if (request.headers.get('dnt') === '1' || request.headers.get('sec-gpc') === '1') return drop();
   if (BOT.test(request.headers.get('user-agent') || '') || (request.cf && HOSTING.has(request.cf.asn))) return drop();
@@ -359,6 +480,9 @@ async function siteHit(request, env) {
   if (ref === new URL(SITE_ORIGIN).hostname) ref = '';
   // A link that names where it was put (?ref=tiktok in a bio: TikTok's own browser sends no referrer) comes as "ref:tiktok"
   if (ref && !HOSTNAME.test(ref) && !REF_TAG.test(ref)) ref = 'other';
+  // An IP or a name with no public ending (an intranet's jira.corp.internal, a router's address) is the visitor's own network,
+  // not a site that sent them: never kept
+  if (HOSTNAME.test(ref) && !PUBLIC_HOST.test(ref)) ref = 'other';
   const cc = request.cf && typeof request.cf.country === 'string' && COUNTRY.test(request.cf.country) ? request.cf.country : '?';
   const day = new Date().toISOString().slice(0, 10);
   const stmt = env.DB.prepare('INSERT INTO site (day, page, ref, country, event, n) VALUES (?, ?, ?, ?, ?, 1) ON CONFLICT (day, page, ref, country, event) DO UPDATE SET n = n + 1')
@@ -381,10 +505,33 @@ export default {
     // its per-IP limit (RL_LATEST, wide: mobile networks put many people behind one IP) gets the same answer, uncounted
     if (url.pathname === '/v1/latest') {
       if (request.method !== 'GET') return new Response('GET only', { status: 405, headers: { allow: 'GET' } });
-      return latest(url, env, { counted: await ipAllowed(request, env.RL_LATEST) });
+      // the project config rides on the same answer, in a header (src/config.js): nothing new is asked of the app
+      return withConfig(await latest(url, env, { counted: await ipAllowed(request, env.RL_LATEST) }), env);
+    }
+    // 1.2.0 (src/latest.js): an open app, every 30 minutes. Counted per 30-minute UTC window and channel, nothing else. Only the
+    // app's signal counts (its header, nothing a browser adds), under its own per-IP limit (RL_OPEN, shared with no other route);
+    // anything else, and a sender over the limit, gets the same 204 and isn't counted, so the app never retries or shows anything
+    if (url.pathname === '/v1/open') {
+      if (request.method !== 'GET') return new Response('GET only', { status: 405, headers: { allow: 'GET' } });
+      return open(url, env, { counted: openFromApp(request) && await ipAllowed(request, env.RL_OPEN) });
+    }
+    // Feature ideas (src/ideas.js): the list, a new idea, a vote, Delete my votes; the same per-IP limit as the app's other routes
+    if (IDEAS_PATHS.includes(url.pathname)) return await appAllowed(request, env, sideLimiter(env)) ? ideasRoute(request, env, url) : slowDown();
+    // The bufferbloat test's load (src/load.js): bytes down and up, nothing kept
+    if (url.pathname === '/v1/load/down' || url.pathname === '/v1/load/up') {
+      const down = url.pathname === '/v1/load/down';
+      if (request.method !== (down ? 'GET' : 'POST')) return new Response(down ? 'GET only' : 'POST only', { status: 405, headers: { allow: down ? 'GET' : 'POST' } });
+      // Only the app: never a browser on another site, before the per-IP limit so those requests don't use it up
+      const refused = loadRefused(request, !down);
+      if (refused) return refused;
+      if (!await ipAllowed(request, env.RL_LOAD)) return slowDown();
+      return down ? loadDown(url) : loadUp(request);
     }
     if (request.method !== 'POST') return new Response('Pickroute stats. See the README.', { status: 404 });
-    if (['/v1', '/v1/live', '/v1/env', '/v1/forget'].includes(url.pathname) && !await ipAllowed(request, env.RL_APP)) return slowDown();
+    // 1.1.2 (src/crash.js): a crash report the person chose to send. Its own day budget, outside the reports'; the same per-IP limit
+    if (url.pathname === '/v1/crash') return crashReport(request, env, { allowed: await appAllowed(request, env, sideLimiter(env)) });
+    if (url.pathname === '/v1/forget' && !await appAllowed(request, env, sideLimiter(env))) return slowDown();
+    if (['/v1', '/v1/live', '/v1/env'].includes(url.pathname) && !await appAllowed(request, env)) return slowDown();
     if (request.method === 'POST' && url.pathname === '/v1/live') return live(request, env);
     if (request.method === 'POST' && url.pathname === '/v1/env') return envReport(request, env);
     if (request.method === 'POST' && url.pathname === '/v1/forget') return forget(request, env);
@@ -393,32 +540,44 @@ export default {
     if (b instanceof Response) return b;
     const now = Date.now();
     const day = new Date(now).toISOString().slice(0, 10);
+    // A version that can't be one (newer than the newest release, a made-up pre-release) is kept as 0.0.0-other (versions.js)
+    b.app = await appVersion(env.DB, b.app, now);
     const dev = b.dev === true ? 1 : 0;
     const cc = request.cf && typeof request.cf.country === 'string' && COUNTRY.test(request.cf.country) ? request.cf.country : null;
     const hosting = !!(request.cf && HOSTING.has(request.cf.asn));
 
-    // One report per install every 10 minutes at most: more is a loop or someone playing with the endpoint. One more
-    // inside those 10 minutes when it is marked exit (the app closing, the PC going to sleep or Windows signing out), so a short
-    // session isn't lost. Apps before that never mark it and get the old rule.
-    const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM pings WHERE id = ? AND ts > ?').bind(b.id, now - GAP).first();
-    if ((recent ? recent.n : 0) > (b.exit === true ? 1 : 0)) return new Response('later', { status: 429 });
+    // A report is kept with the start of its UTC hour, never the exact time: Cloudflare sees each request's IP and time, and an
+    // exact time here would put that IP on the install ID. So the limit is per hour: as many reports as one every 10 minutes
+    // (6), one more when it is marked exit (the app closing, the PC going to sleep or Windows signing out), so a short session
+    // isn't lost. More is a loop or someone playing with the endpoint.
+    const hour = hourOf(now);
+    const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM pings WHERE id = ? AND ts = ?').bind(b.id, hour).first();
+    if ((recent ? recent.n : 0) >= PER_HOUR + (b.exit === true ? 1 : 0)) return new Response('later', { status: 429 });
 
+    // The same limit again inside the batch (one transaction), so reports sent at the same moment can't all pass on the reading
+    // above: past it the day is NULL, the NOT NULL of pings.day refuses the row and the whole batch writes nothing (perHourRefused)
     const stmts = [
-      env.DB.prepare('INSERT INTO pings (day, ts, id, app, os, mode, link, minutes, country, dev) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(day, now, b.id, b.app, word(b.os), word(b.mode), word(b.link), int(b.minutes, MAX_MINUTES), cc, dev),
+      env.DB.prepare(`INSERT INTO pings (rowid, day, ts, id, app, os, mode, link, minutes, country, dev) VALUES (${ANY_ROWID}, `
+        + 'CASE WHEN (SELECT COUNT(*) FROM pings WHERE id = ? AND ts = ?) < ? THEN ? END, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(b.id, hour, PER_HOUR + (b.exit === true ? 1 : 0), day, hour, b.id, b.app, word(b.os), word(b.mode), word(b.link), int(b.minutes, MAX_MINUTES), cc, dev),
     ];
     // Caps a little above what the app sends (it stops at 140 buttons and 90 counters with their bands, 30 errors). The good
     // names are picked before the cap, so junk first in the body can't push real counters out.
     // a name Object.prototype has (toString, __proto__...) is never kept: it broke the dashboard's sums
-    for (const [table, obj, max, cap, ok] of [['clicks', b.clicks, 100000, contract.limits.clicks, (x) => NAME.test(x) && !(x in Object.prototype)], ['counts', b.counts, 1000000, contract.limits.counts, (x) => counterOk(x) && !(x in Object.prototype)]]) {
+    let clicksKept = 0;
+    let countRows = 0;   // counts has two indexes (and a third for id_install), so each of its rows writes 3
+    for (const [table, obj, max, cap, ok] of [['clicks', b.clicks, 100000, contract.limits.clicks, (x) => NAME.test(x) && !(x in Object.prototype) && !NOT_COUNTED.has(x)], ['counts', b.counts, 1000000, contract.limits.counts, (x) => counterOk(x) && !(x in Object.prototype)]]) {
       if (!plain(obj)) continue;
-      for (const [name, n] of Object.entries(obj).filter(([name, n]) => ok(name) && int(n, max) !== null).slice(0, cap))
-        stmts.push(env.DB.prepare(`INSERT INTO ${table} (day, id, name, n, dev) VALUES (?, ?, ?, ?, ?)`).bind(day, b.id, name, Math.min(n, MAX_COUNT), dev));
+      for (const [name, n] of Object.entries(obj).filter(([name, n]) => ok(name) && int(n, max) !== null).slice(0, cap)) {
+        stmts.push(env.DB.prepare(`INSERT INTO ${table} (rowid, day, id, name, n, dev) VALUES (${ANY_ROWID}, ?, ?, ?, ?, ?)`).bind(day, b.id, name, Math.min(n, MAX_COUNT), dev));
+        if (table === 'counts') countRows += name === 'id_install' ? 2 : 1;
+        else clicksKept++;
+      }
     }
     if (Array.isArray(b.errors))
       for (const e of b.errors.slice(0, contract.limits.errors))
         if (e && NAME.test(e.type || '') && LOCATION.test(e.at || '') && int(e.n, 100000) !== null)
-          stmts.push(env.DB.prepare('INSERT INTO errors (day, id, app, type, at, n, dev) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(day, b.id, b.app, e.type, e.at, Math.min(e.n, MAX_COUNT), dev));
+          stmts.push(env.DB.prepare(`INSERT INTO errors (rowid, day, id, app, type, at, n, dev) VALUES (${ANY_ROWID}, ?, ?, ?, ?, ?, ?, ?)`).bind(day, b.id, b.app, e.type, e.at, Math.min(e.n, MAX_COUNT), dev));
     // beta.9 extras, kept as counters of this install-day: minutes per screen, moves between screens, the install's age band,
     // and whether it came from a hosting network (an online scanner, most likely)
     const extra = [];
@@ -443,10 +602,23 @@ export default {
     if (Number.isInteger(b.active7) && b.active7 >= 1 && b.active7 <= 7) extra.push([`act_${b.active7}`, 1]);
     if (Array.isArray(b.settings))
       for (const s of [...new Set(b.settings)].slice(0, SETTINGS.size)) if (typeof s === 'string' && SETTINGS.has(s)) extra.push([`set_${s}`, 1]);
-    for (const [name, n] of extra)
-      stmts.push(env.DB.prepare('INSERT INTO counts (day, id, name, n, dev) VALUES (?, ?, ?, ?, ?)').bind(day, b.id, name, n, dev));
-    // pings has two indexes, the other tables one: 3 rows for the ping, 2 for each other row
-    let cost = 3 + 2 * (stmts.length - 1);
+    for (const [name, n] of extra) {
+      stmts.push(env.DB.prepare(`INSERT INTO counts (rowid, day, id, name, n, dev) VALUES (${ANY_ROWID}, ?, ?, ?, ?, ?)`).bind(day, b.id, name, n, dev));
+      countRows += name === 'id_install' ? 2 : 1;
+    }
+    // pings has two indexes, clicks and errors one, counts two more (countRows): 3 rows for the ping, 2 for each other row, 1 more a
+    // count (and one more for id_install). Measured against D1's rows_written in test/orcamentos.test.mjs: never under it
+    let cost = 3 + 2 * (stmts.length - 1) + countRows;
+    // 1.2.0: a report with a minute, an account or a click makes the install real for Agora (liveReal's rule): it marks the
+    // install's live row, kept under the ID's key (src/livekey.js), so the dashboard never joins the live table to the reports
+    const real = (int(b.minutes, MAX_MINUTES) ?? 0) >= 1 || (plain(b.counts) && (int(b.counts.accounts, 1000000) ?? 0) >= 1)
+      || clicksKept > 0;
+    const lk = real ? await liveKey(env.LIVE_SALT, b.id) : null;
+    if (lk) {
+      await liveReady(env.DB);
+      stmts.push(env.DB.prepare('UPDATE live SET real = 1 WHERE id = ? AND real = 0').bind(lk));
+      cost += 1;
+    }
     // The heat map, added into the day's totals without the ID. Not from hosting networks: a scanner clicking around isn't a person.
     if (Array.isArray(b.heat) && !hosting)
       for (const h of b.heat.slice(0, contract.limits.heat)) {

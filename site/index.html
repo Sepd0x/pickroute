@@ -99,7 +99,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
       "operatingSystem": "Windows 10, Windows 11 (64-bit)",
       "softwareRequirements": "Administrator rights, Windows Firewall on, an Android phone or iPhone with mobile data (USB tethering or Wi-Fi hotspot)",
       "url": "https://sepd0x.github.io/pickroute/",
-      "downloadUrl": "https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe",
+      "downloadUrl": "https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe",
       "installUrl": "https://sepd0x.github.io/pickroute/change-ip-with-phone/",
       "softwareVersion": "1.1.1",
       "datePublished": "2026-10-27",
@@ -120,7 +120,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
       ],
       "featureList": [
         "Game-only routing of CS2, Steam and your servers through the phone's mobile data",
-        "Change IP over ADB, and Change IP and rejoin after a kick or an IP ban, with the next account that server hasn't banned",
+        "Change IP over ADB, and Change IP & rejoin after a kick or an IP ban, with the next account that server hasn't banned",
         "Windows Firewall kill switch: no fallback to the home IP when the phone disconnects",
         "Live checks and a leak test",
         "Server list with name, map, players and ping through the phone",
@@ -339,7 +339,7 @@ h3{font:500 1.12rem/1.35 var(--disp);letter-spacing:-.01em;margin:0 0 .35rem}
 .win[data-pg=regions] .ring{--rx:10.04%;--ry:10.8%;--rw:15.6%;--rh:2.2%}
 .win[data-pg=configs] .ring{--rx:89.8%;--ry:16.0%;--rw:8.3%;--rh:3.8%}
 .win[data-pg=profiles] .ring{--rx:10.04%;--ry:15.6%;--rw:9.1%;--rh:3.6%}
-.p-bar{left:65.85%;top:1.6%;width:7.4%;height:2.2%;background:#111e19;font:400 .92cqw/1 "Cascadia Mono","Cascadia Code",Consolas,var(--mono);color:#cfcfcf}
+.p-bar{left:65.85%;top:1.6%;width:7.86%;height:2.2%;background:#111e19;font:400 .92cqw/1 "Cascadia Mono","Cascadia Code",Consolas,var(--mono);color:#cfcfcf}
 /* FAQ */
 :root{interpolate-size:allow-keywords}
 details{position:relative;border-top:1px solid var(--line);counter-increment:q}
@@ -571,7 +571,7 @@ code{font-size:max(12px,.86em)}
 .win .patch{visibility:visible}
 .win[data-pg]:not([data-pg=connection]) .patch{visibility:hidden}
 .p-ip{left:10.24%;top:26.2%;width:25%;height:4.7%;background:var(--t-bg);font:400 3cqw/1 "Cascadia Mono","Cascadia Code",Consolas,var(--mono);color:var(--t-text);letter-spacing:.01em}
-.p-bar{left:65.85%;top:1.6%;width:7.4%;height:2.2%;background:#111e19;font:400 .92cqw/1 "Cascadia Mono","Cascadia Code",Consolas,var(--mono);color:var(--t-muted)}
+.p-bar{left:65.85%;top:1.6%;width:7.86%;height:2.2%;background:#111e19;font:400 .92cqw/1 "Cascadia Mono","Cascadia Code",Consolas,var(--mono);color:var(--t-muted)}
 .views{position:relative}
 .views picture+picture{position:absolute;inset:0}
 .views picture{transition:opacity .35s var(--ease-out)}
@@ -1180,7 +1180,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
       <a class="hide-s" href="#guides">Guides</a><!--i18n:pick-->
       <details class="lang-pick"><summary aria-label="Language: English"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5s1.2-6.2 3.6-8.5z"/></svg><span>EN</span></summary><ul><li><a href="./" hreflang="en" lang="en" data-lang="en" aria-current="true">English</a></li><li><a href="pt-br/" hreflang="pt-BR" lang="pt-BR" data-lang="pt-br">Português (Brasil)</a></li><li><a href="es/" hreflang="es" lang="es" data-lang="es">Español</a></li><li><a href="ru/" hreflang="ru" lang="ru" data-lang="ru">Русский</a></li><li><a href="tr/" hreflang="tr" lang="tr" data-lang="tr">Türkçe</a></li></ul></details><!--/i18n:pick-->
       <a class="btn btn-s btn-ghost" href="https://github.com/Sepd0x/pickroute" title="Star Pickroute on GitHub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg><span>Star<span class="hide-s"> on GitHub</span></span></a>
-      <a class="btn btn-s get-desk" href="https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe">Download</a>
+      <a class="btn btn-s get-desk" href="https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe">Download</a>
       <button class="btn btn-s get-top" type="button" data-share data-copy="https://sepd0x.github.io/pickroute/">Send to PC</button>
     </nav>
   </div>
@@ -1198,19 +1198,20 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
       <p class="lead">CS2 and Steam go through your phone, so community servers see your carrier's IP, not your home IP. IP banned? One click gets a new IP and puts you back on the server.</p>
       <div class="get-desk">
         <div class="actions">
-          <a class="btn" href="https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe">
+          <a class="btn" href="https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
             Download for Windows
           </a>
           <a class="link" href="is-it-safe/">Is it safe?</a>
         </div>
-        <p class="rel nowrap-bits"><!--rel:line-->v1.1.1 · 64.0 MB · 29 Nov 2026 · <a href="https://github.com/Sepd0x/pickroute/releases/latest">Release notes and checksums</a><!--/rel--></p>
+        <p class="rel nowrap-bits"><!--rel:line-->v1.1.1 · 64.0 MB · 29 Nov 2026 · <a href="https://github.com/Sepd0x/pickroute/releases/tag/v1.1.1">Release notes and checksums</a><!--/rel--></p>
         <p class="rel-ss">Windows may say "Windows protected your PC": click More info, then Run anyway. <a href="is-it-safe/">Why it's safe</a></p>
+        <p class="rel-ss">It asks for admin only to add the firewall rules and routes it uses. Undo system changes in the app, or uninstalling it, takes them all out.</p>
       </div>
       <div class="get-phone">
         <button class="btn" type="button" id="send-link" data-share data-copy="https://sepd0x.github.io/pickroute/">Send to PC</button>
         <p class="get-note">It's a Windows app: open this page on your PC.</p>
-        <p class="get-alt"><code>sepd0x.github.io/pickroute</code><a href="https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe">Download the .exe anyway</a></p>
+        <p class="get-alt"><code>sepd0x.github.io/pickroute</code><a href="https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe">Download the .exe anyway</a></p>
       </div>
       <p class="facts">Free · Windows 10/11 · <b>Android or iPhone</b> · USB cable or hotspot · never touches cs2.exe · not for VAC or game bans</p>
     <a class="story-next" href="#how">Follow the route</a>
@@ -1285,7 +1286,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
         <ol class="log" id="ban-log">
           <li><time>21:14:02</time><span class="w">Kicked from EU Retakes #1: banned</span></li>
           <li><time>21:14:02</time><span><b>main</b> marked as banned on this server</span></li>
-          <li><time>21:14:03</time><span><kbd>Ctrl+Shift+F10</kbd> Change IP and rejoin</span></li>
+          <li><time>21:14:03</time><span><kbd>Ctrl+Shift+F10</kbd> Change IP &amp; rejoin</span></li>
           <li><time>21:14:04</time><span>Android: mobile data off, then on</span></li>
           <li><time>21:14:12</time><span>New IP <b>192.0.2.140</b>, new range (was 198.51)</span></li>
           <li><time>21:14:20</time><span>After a ban: Steam logs in as <b>alt_2</b></span></li>
@@ -1333,7 +1334,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
           <figcaption>The real app, with example IPs and names. <span class="tap">Tap the picture to open it full size.</span></figcaption>
         </figure>
         <ol class="pages" id="pages">
-          <li class="on" data-pg="connection"><h3><span aria-hidden="true">01</span> Connection</h3><p class="big"><span class="bn">192.0.2.140</span><small>IP servers see after Change IP, example</small></p><p>Protection status, the IP servers see next to your home IP, the phone, live checks and a leak test. Change IP lives here.</p><ol class="mk-key"><li><span>IP servers see, your carrier's</span></li><li><span>Your home IP, masked</span></li><li><span><b>Change IP and rejoin</b>, also <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> in game</span></li></ol><a href="change-ip-with-phone/">Change IP with your phone</a></li>
+          <li class="on" data-pg="connection"><h3><span aria-hidden="true">01</span> Connection</h3><p class="big"><span class="bn">192.0.2.140</span><small>IP servers see after Change IP, example</small></p><p>Protection status, the IP servers see next to your home IP, the phone, live checks and a leak test. Change IP lives here.</p><ol class="mk-key"><li><span>IP servers see, your carrier's</span></li><li><span>Your home IP, masked</span></li><li><span><b>Change IP &amp; rejoin</b>, also <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> in game</span></li></ol><a href="change-ip-with-phone/">Change IP with your phone</a></li>
           <li data-pg="servers"><h3><span aria-hidden="true">02</span> Servers</h3><p class="big"><span class="bn">14/16</span><small>players on EU Retakes #1, example</small></p><p>Paste <code>IP:port</code> or <code>steam://connect</code> links. Name, map, players and ping through the phone, and it can wait for a slot on a full server.</p><ol class="mk-key"><li><span>Players, live through the phone</span></li><li><span>Join</span></li><li><span>Paste <code>IP:port</code> or <code>steam://</code> links</span></li></ol><a href="cs2-ip-ban/">Banned on one? CS2 IP ban</a></li>
           <li data-pg="accounts"><h3><span aria-hidden="true">03</span> Accounts</h3><p class="big"><span class="bn">8/8</span><small>accounts saved on this PC, example</small></p><p>Switch between the Steam accounts saved on your PC without passwords. VAC, game and trade bans, cooldowns and server ban marks.</p><ol class="mk-key"><li><span>The account in use</span></li><li><span>A server's ban mark</span></li><li><span>Log in, no password</span></li></ol><a href="steam-account-switcher/">Steam account switcher</a></li>
           <li data-pg="regions"><h3><span aria-hidden="true">04</span> Regions</h3><p class="big"><span class="bn">8/30</span><small>regions CS2 can play in, example</small></p><p>Choose where matchmaking puts you, with each region's ping. One firewall rule for <code>cs2.exe</code> blocks the regions you turn off. Only want the CS2 server picker? It works without a phone, a VPN or a Steam sign-in.</p><ol class="mk-key"><li><span>Regions CS2 can play in</span></li><li><span>Block the ones slower than a ping</span></li><li><span>Turn one region off</span></li></ol><a href="cs2-region-picker/">CS2 region picker</a></li>
@@ -1432,7 +1433,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
       <p class="sub rv" style="--i:1">Windows 10 or 11 (64-bit), admin rights, Windows Firewall on, and a phone with mobile data.</p>
       <figure class="still still-219 rv"><img src="img/world-plug.webp" alt="" width="2100" height="900" loading="lazy" decoding="async"><figcaption>One USB cable from the PC to the phone, with USB tethering on (Personal Hotspot on an iPhone).</figcaption></figure>
       <ol class="steps4">
-        <li class="rv"><b>Download <code>Pickroute.exe</code></b> from the <a href="https://github.com/Sepd0x/pickroute/releases/latest">latest release</a>. Started from Downloads, it offers to install itself in <code>C:\Program Files\CS2 IP Changer</code> in one click. The file and the folder keep their old name.</li>
+        <li class="rv"><b>Download <code>Pickroute.exe</code></b> from the <a href="https://github.com/Sepd0x/pickroute/releases/tag/v1.1.1">latest release</a>. Started from Downloads, it offers to install itself in <code>C:\Program Files\Pickroute</code> in one click. The file and the folder keep their old name.</li>
         <li class="rv" style="--i:1"><b>Plug the phone in by USB,</b> turn on USB tethering (Personal Hotspot on an iPhone) and turn off the phone's Wi-Fi. Using a VPN on the PC? Turn it off first.</li>
         <li class="rv" style="--i:2"><b>Run the app</b> as admin. <b>Phone setup</b> shows each step in green or red and what's missing. Paste the servers you play on into Servers (the <code>IP:port</code> from CS2's console, <code>status</code>), then press <b>Turn on protection</b>: it starts off each time the app opens.</li>
         <li class="rv" style="--i:3"><b>Open Connection.</b> With CS2 and Steam running, every check should be green, including Phone IP is not your home IP.</li>
@@ -1440,7 +1441,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
       <h3 class="duo-h rv" id="phones-h">Android or iPhone. <span class="m">Only Change IP differs.</span></h3>
       <p class="sub rv">The protection is the same on both.</p>
       <div class="duo" role="group" aria-labelledby="phones-h">
-        <div class="rv"><img class="ph-still" src="img/world-android.webp" alt="An Android phone on its stand: Mobile data on, USB tethering on" width="1250" height="1250" loading="lazy" decoding="async"><p class="mini" aria-hidden="true"><span class="sw"><i></i>Mobile data</span> off and on, from the PC</p><h4>Android <span>USB or hotspot</span></h4><p>Change IP in one click from the PC, and Change IP and rejoin from inside the game. Needs USB debugging on the phone.</p></div>
+        <div class="rv"><img class="ph-still" src="img/world-android.webp" alt="An Android phone on its stand: Mobile data on, USB tethering on" width="1250" height="1250" loading="lazy" decoding="async"><p class="mini" aria-hidden="true"><span class="sw"><i></i>Mobile data</span> off and on, from the PC</p><h4>Android <span>USB or hotspot</span></h4><p>Change IP in one click from the PC, and Change IP &amp; rejoin from inside the game. Needs USB debugging on the phone.</p></div>
         <div class="rv" style="--i:1"><img class="ph-still" src="img/world-iphone.webp" alt="An iPhone on its stand: Airplane Mode off, Personal Hotspot on" width="1250" height="1250" loading="lazy" decoding="async"><p class="mini" aria-hidden="true"><span class="sw off"><i></i>Airplane Mode</span> on and off, on the phone</p><h4>iPhone <span>USB or hotspot</span></h4><p>Protection, the kill switch and the other pages work, and Phone setup has the iPhone's own steps. For a new IP you switch Airplane Mode on and off on the phone (only Android lets a PC do it), and the app tells you when.</p></div>
       </div>
       <div class="setup-foot">
@@ -1518,14 +1519,15 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
           </div>
         </div>
         <div class="actions get-desk">
-          <a class="btn" href="https://github.com/Sepd0x/pickroute/releases/latest/download/Pickroute.exe">
+          <a class="btn" href="https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
             Download for Windows
           </a>
           <a class="btn btn-ghost" href="https://github.com/Sepd0x/pickroute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>Star on GitHub</a>
         </div>
-        <p class="rel get-desk"><!--rel:line-->v1.1.1 · 64.0 MB · 29 Nov 2026 · <a href="https://github.com/Sepd0x/pickroute/releases/latest">Release notes and checksums</a><!--/rel--></p>
+        <p class="rel get-desk"><!--rel:line-->v1.1.1 · 64.0 MB · 29 Nov 2026 · <a href="https://github.com/Sepd0x/pickroute/releases/tag/v1.1.1">Release notes and checksums</a><!--/rel--></p>
         <p class="rel-ss get-desk">Windows may say "Windows protected your PC": click More info, then Run anyway. <a href="is-it-safe/">Why it's safe</a></p>
+        <p class="rel-ss get-desk">It asks for admin only to add the firewall rules and routes it uses. Undo system changes in the app, or uninstalling it, takes them all out.</p>
       </div>
     </div>
   </section>

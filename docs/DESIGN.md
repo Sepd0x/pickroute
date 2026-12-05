@@ -108,6 +108,7 @@ the mast and its site, the racks, the router) and off the route's line: it picks
 longer stem (44, 76, 112 or 150 px; 30, 62, 98 or 136 on a phone) to clear them (`tools/world-3d.test.mjs`).
 The floor mirrors every object that stands on it, sharper near the camera's eye line and never above 9.5 m (the arc is
 mirrored only where it comes down); the racks' lights are rows of short dashes with a halo of their own, not the bloom's. The loading screen is `--t-bg` with the top line, the name and a 2 px `--t-top` bar on a `--t-line` track, only on the home on a PC (a mouse). On a touch screen, and on every guide and the 404, there is no screen: the page shows at once over the poster, input is free, the same bar fills as a 3 px line at the very top (`html.ldp`), and the live scene fades in over the poster at `worldready` (on a phone the screen had held the page 4 to 9 s).
+The 3D has three levels, and full is everyone's unless a device shows it cannot keep up (`site/assets/src/world.js`, `tools/site-3d-tiers.test.mjs`): full; lite, the same scene, shots, colours and glow with fewer pixels (at most 1.25 per CSS pixel on a phone and 1 on a PC, the floor's mirror and the bloom's render at a third); and none, the page's poster, as without WebGL. WebGL drawn in software gets none from the start; the oldest GPUs and a Chromium device with 2 GB or 2 cores start at lite. Then the first 2 s of motion decide: a median frame over 22 ms (or one in five over 34 ms) drops full to lite, over 45 ms drops lite to none, and the canvas fades back to the poster. The level is kept for the tab only; reduced motion measures nothing. `?3d=full|lite|off` or `localStorage cs2-3d` sets it by hand.
 
 ### Where they differ, and what was aligned
 
@@ -148,8 +149,8 @@ paper.js 0.12.18, see the top of the script; `--out <folder>` is a trial):
 | `docs/assets/icon.png` (256) | the README header; the site's `img/icon.png` (header, loading screen, guide window bars) |
 | `docs/assets/favicon.svg`, `favicon.ico`, `apple-touch-icon.png` | the site's `<head>` (the Pages workflow copies them to `img/`) |
 
-The window draws the logo at the top of the sidebar, above Connection (`SideLogo` in `src/MainWindow.xaml`, 26 px, the
-paths of `logo-24.svg` with the theme's brushes): change both together. The README card (`docs/assets/src/social-preview.html`)
+The window draws the logo at the top of the sidebar, above Pinned (`SideLogo` in `src/MainWindow.xaml`, 24 px in the list
+and 32 px in the tiles, the paths of `logo-24.svg` with the theme's brushes): change both together. The README card (`docs/assets/src/social-preview.html`)
 signs with `logo.svg` in its lower left corner, and so does `banner.png` (`docs/assets/src/banner.html`, `render.cmd`). The
 README's animated demo (`demo.gif`, `demo-mobile.gif` and their `.png` stills) draws `logo-24.svg` (desktop) and `logo.svg`
 (phone) in its header; it is made outside git, so record it again when the logo
@@ -175,8 +176,10 @@ there.
 - A 2 px line across the very top, over the sidebar and the top bar: `TopLine` in full, no glow.
 - The sidebar, 104 px (168 px was too wide to the left and right of the icons), `Side` with a 1 px `Line` on its right (a logo
   in a corner read weak, with the pages stuck under it and an empty black below; so the logo and the version centred, the icon
-  over the name, the pages under the logo with a clean gap, and Log and Settings at the foot): the logo centred on top, 40 px; 24 px of air; the six
-  pages you use (Connection to Profiles); at the foot Log and Settings, then Update and the version, centred. Everything fits
+  over the name, the pages under the logo with a clean gap, and Log and Settings at the foot): the logo centred on top, 32 px,
+  14 px down; 24 px of air; the six
+  pages you use (Connection to Profiles); at the foot Log and Settings, then Update and the version (11 px `Faint`, the app's
+  font, not mono), centred, 20 px over the bottom (`SideEnds`, 66, is the logo with its margins and those 20). Everything fits
   at the 660 px minimum height. A page: a 66 px row with a 58 px tile 8 px in from each side (`NavTile`), rounded 10, holding the icon
   (`Tag`, Segoe Fluent 22 px) over the name (12 px, 6 px under), `Muted`; under the pointer the tile in `Surface` and the name
   in `Text`; the page picked has the tile in `Surface2`, the icon in `Accent`, the name white SemiBold and a 3 x 32 px
@@ -184,21 +187,90 @@ there.
   The tile is the row less 4 px over and under. A window under 660 px (1366x768 at 125 % leaves 576, 1080p at 200 %
   leaves 516) takes the gap under the logo to 8 and shares the rest between the eight rows, down to 44 px (`NavFit`; at 48, Update showing at 1080p and 200 % still pushed Profiles under Log); under 56 px the tile keeps 2 px over and under and the name sits 2 px under the icon (`NavTileFit`, `NavNameGap`), so the icon never touches the tile, and
   Profiles never goes under Log.
+- The pages come from `src/Core/PageRegistry.cs` (id, name, icon, group, order, the module that brings it), never from the
+  XAML; a page that isn't on (its part or module off, or not made yet) isn't drawn. They show in groups: Network (Connection,
+  Servers, Regions, Network test), Steam (Accounts, Profiles, Idle and Achievements with Idle and Achievements on, Steam cleanup with Accounts), CS2
+  (Configs, Crosshairs), Automation, Integrations (Discord; the app talking to another app, so not in CS2, and the place
+  for the next ones, like Stream Deck; its icon a plug, U+E95F, as a chain read as a web link); from the app's core out,
+  the outside last, next to the foot; Log and Settings at the foot (Modules joins them
+  when it exists, with Suggestions as its tab). Pinned on top: Connection, Regions and Accounts to start with; each one pins
+  its own. A pinned page shows in Pinned and in its group, lit in both. A page's icon is a Segoe Fluent character, except
+  another company's symbol: Discord's page draws Discord's own symbol (the path of the Symbol SVG on discord.com/branding,
+  `PageRegistry.DiscordSymbol`, `Look.Mark`), 26 px in the tiles, 18 px in the list (1 px out on each side, so the name stays
+  52 px in), 15 px in search, `Stretch="Uniform"`, always white, also picked and under the pointer: Discord's brand allows
+  "color, black or white" and no recolouring, so it never takes `Muted` or `Accent` like the other icons (the picked page
+  shows by its tile and its `NavMark`). A bubble read as chat. A module from outside brings a character, never a shape.
+- From 1336 px of window (in DIP, at the window's zoom: the page is never narrower than at 1240 with the tiles) the sidebar
+  is a 200 px list, and stays one down to 1312 so dragging the edge doesn't make it jump (`PageRegistry.ShowList`). A page:
+  a 30 px row 8 px in from each side, rounded 8, its 16 px icon 24 px in and its 13 px name 52 px in, `Muted`; under the pointer
+  `Surface` and `Text`; the page picked `Surface2`, the icon in `Accent`, the name white SemiBold, a 3 x 16 px `NavMark` on
+  the left edge (`NavRow`). A group's title: 34 px, 11 px SemiBold capitals in `Faint` 24 px in, 4 px over its first page's
+  row (so about 16 px of air over it and the title reads with its own pages), a chevron 24 px from the right edge that folds
+  it; folded, the title in `Muted` with how many pages it holds in 10 px mono (`NavHead`; kept). A star on the right of a
+  row pins or unpins it (`NavStar`, 12 px, `Faint`, `Accent` when pinned, in the chevrons' column): it shows under the pointer,
+  and on the page on screen while it is pinned. One grid (`SideInset` 24, `SideNameAt` 52): the logo, 24 px, starts 24 px in
+  and sits on the top bar's line (its centre 20 px down), "Pickroute" (15 px Display SemiBold, `Text`) 52 px in beside it, so
+  the top bar says only the page while the list shows; the version 24 px in. A centred logo over a list that starts on the
+  left read as two axes, and the 40 px logo pushed the pages down (`SideLook` in `MainWindow.Nav.cs`).
+- Under 1336 px the sidebar keeps its 104 px of tiles, 54 px tall (`NavTileRow`): a small star and PINNED (10 px SemiBold
+  capitals, `Faint`, 22 px), the pinned pages, a line under them (1 px `Line`, 48 px wide, 8 px over and under it; its room comes off the height, it is not a row), then one tile per group (its icon over its name, how many pages in 10 px mono
+  and a 7 px chevron side by side in the top right corner, 7 px down and 14 in, so at 200 % they no longer run into each other; `NavGroupTile`): a click opens it in place, its pages under it, the tile in `Surface`; it stays open or closed between starts (`NavTilesOpen`).
+  A group of one page is that page's tile. The page on screen inside a closed group that Pinned doesn't show puts the
+  `NavMark` on the group's tile and lights it as the page picked is (`Surface2`, the icon in `Accent`, the name white SemiBold). Settings > Appearance > Sidebar: Automatic (by default), Expanded (always the list), Compact
+  (always the tiles). When the tiles still scroll at their shortest (1080p at 200 % with Integrations: its tile was cut
+  under Log), Log and Settings share one row, side by side, 52 px each, their icons only, the name in the tooltip and kept
+  for a screen reader, the `NavMark` only on Log's (on the sidebar's edge); measured from the scroll after the rows are set,
+  not counted, and back one under the other once Log's row fits with 16 px to spare (`NavFootSide`, `FootSlack`), so
+  dragging the edge near the limit doesn't make them flip. Never in the list. If the pages still don't fit, they scroll,
+  the page on screen's tile scrolled into view; Log and Settings stay at the foot.
 - The keyboard focus ring (`FocusRing`, 1 px `Accent`, 2 px out) shows only after Tab or an arrow key, and goes at the next
   click or when the window is activated again (otherwise a blue rectangle stayed on the sidebar after Alt+Tab; WPF
   draws it whenever the last input was a key, Alt included). `FocusRingShown` in `Theme.xaml` holds it for every ring.
-- The top bar, 40 px: "Pickroute / Page" in 13 px (`Muted`, the "/" in `Faint`, the page in `Text`), the activity pill
+- The top bar, 40 px: "Pickroute / Page" in 13 px (`Muted`, the "/" in `Faint`, the page in `Text`; only the page while the
+  sidebar is the list, which has the name beside it), 24 px after it the
+  search (a 250 x 26 field in `Field` with a 1 px `Line`, rounded 6: a 12 px magnifier, "Search pages and actions" in
+  12.5 px `Faint` and Ctrl+K in a 10.5 px mono key box; a click or Ctrl+K opens it under the field, 420 wide like the
+  Quick actions menu: a box to type in, then up to eight results, each its icon, its name and, on the right in `Faint`,
+  where and what it is ("Network · Page", "Protection · Setting"); the arrows pick, Enter opens, Esc closes. Empty, it
+  lists the pages and the Quick actions; the settings come with a word), 8 px after it the notice center's bell (a 26 px
+  round button, 1 px `Line`, a 13 px bell in `Muted`, `Surface` and `Text` under the mouse; the unread count on its top right
+  in a 14 px `Accent` pill, 9.5 px SemiBold `AccentText`, "99+" past 99, nothing at 0). A click opens the list under it, 432
+  wide with 8 px inside, over the page and never a page of its own: NOTIFICATIONS (10.5 px `Faint` capitals) with Mark all
+  as read and Clear all (`LinkBtn`) on its right, then one row per notification by time, newest first, 12 px in and 9 over and
+  under, rounded 8 with `Lift` under the mouse: the toast's icon in its colour, the text in 12.5 px `Text` (`Muted` once
+  read), under it where and when in 11.5 px `Muted` ("Connection · 14:02", "Pickroute" for what came while the window was in
+  the notification area, "yesterday 09:30", "· ×3" when it repeated), and a 6 px `Accent` dot while unread; a row opens its
+  page, and its right-click has Mark as read or unread, Dismiss and Copy message. The arrows move from row to row, Enter opens
+  one, Esc closes the list. At most 480 tall, then it scrolls. Empty: "No notifications." No coloured backgrounds, no
+  animation on the bell. A toast that says OK or tells something while the window is open comes in read; a warning, an
+  error, what came while the window was in the notification area and the weekly drops' reminder count on the bell. Opening a
+  page reads its notices. Then the activity pill
   while something runs, then on the right the state chip (24 px, rounded, a 10 % wash of the state's colour, its
-  `StatusMark`, the state SemiBold and the IP in mono; a click goes to Connection), the quick switch (`TopPill`, 26 px:
-  New IP + next account and the next account's name after a person mark, both in `Accent`) and the window buttons (`Chrome`).
-  A dialog covers the page, not this bar (`Dialog`, Phone setup's `SetupPane` and the doors' `StartPane`, all 40 px from
+  `StatusMark`, the state SemiBold and the IP in mono; a click goes to Connection), Quick actions (26 px, one pill in two
+  halves on a 1 px `LineStrong`: a lightning mark in `Muted`, the main command SemiBold in `Text` (Next account, then the
+  account it logs in to in `Accent`; Change IP & rejoin with fewer than 2 accounts), then a 26 px arrow that opens the
+  Quick actions menu) and the window buttons (`Chrome`).
+- The Quick actions menu: `Surface`, 1 px `LineStrong`, rounded 10, 420 wide, under the pill. A 10.5 px `Faint` title in
+  capitals, then one row per command (Next account, Change IP & rejoin, Change IP; rounded 8, `Lift` under the mouse):
+  a 15 px icon in `Muted`, the name in 13 px `Text` over its line of steps in 12 px `Faint` (" › " between steps), and
+  the key in an 11.5 px mono box with a 1 px `LineStrong` outline on the right, in `Text` ("no key" in `Faint` when it has none). A step left out is
+  struck through, and why follows in `Warn` ("new IP off: iPhone"); a command that can't run has its name in `Faint` and
+  the line says what it needs in `Warn` ("Needs Phone setup · a click opens it"). Under a hairline: Steps of Next
+  account… and Keys: Settings > Hotkeys and sounds (`LinkBtn`).
+  A dialog covers the page, not this bar (`Dialog`, Phone setup's `SetupPane`, the safety page's `SafePane` and the doors' `StartPane`, all 40 px from
   the top, so the bar keeps its colours and the window buttons stay clickable). A dialog box (`DialogGroup`: a question, Phone
   setup, the two doors, the tour) is square, `Surface` with the `Edge` rim and a `LineStrong` line inside it, its title inside
   the box (`DialogTitle`: 16 px Display SemiBold on a 20 px line, 8 px over the text), the X 8 px from its right edge; its
   overlay has `Look.Round`, so its buttons are the pages' pills and its one `Primary` is filled (a title chip
-  on the border and a square OK read as a Windows group box).
+  on the border and a square OK read as a Windows group box). The question box is 480 px wide; with a picture in it (the share
+  card's preview, `DialogImage` in a 1 px `LineStrong` frame under the text) it is 640 px.
+- The project's notice band (`MainWindow.ProjectConfig.cs`, only while the project config has a notice to show; otherwise the
+  window is as without it): a row of its own under the top bar, over the page, never covering it. `Surface`, a 1 px `Line`
+  under it, 16 px in and 10 px over and under: a 3 px strip on the left (`Warn` for a security notice, `Info` for news), 12 px
+  after it the text in `Text`, wrapping, and on the right Update (`RowPrimary`, only when the notice asks for it and a newer
+  version is known) and Got it (`RowBtn`). One notice at a time. Never a dialog or a Windows notification.
 - The status bar, 28 px, `Side` with a 1 px `Line` above it, 24 px in: the phone as Connection > Phone shows it (its mark,
-  the state SemiBold, the detail in `Muted`) and the mobile data, and on the right New IP + next account with its hotkey in
+  the state SemiBold, the detail in `Muted`) and the mobile data, and on the right Next account with its hotkey in
   a key box (Settings > Hotkeys and sounds). It only repeats what the app already shows. Its left part is a `DockPanel`: in a narrow window the phone's detail and the mobile data end in "..." (a `StackPanel` cut them in the middle of a word).
 - Big windows (maximised on a 2560x1440 screen, it was very small): everything inside the window grows in
   steps with the window, the sidebar, the bars and the text together, so the proportions stay the ones drawn at 1240x800.
@@ -225,7 +297,7 @@ there.
   28 in Settings); the rows in it divided by `Line`, a table's rows by `LineSoft`. A list has no box round it: its head
   (26 px, 12 px `Faint`, a line under it) and its rows (a row under the mouse or picked in `Lift`, rounded 8).
 - One filled button per page and state (`Primary`, `PrimaryFill`: the accent with dark text). On Connection: Turn on
-  protection while it is off, Change IP, or Change IP and rejoin when there is a last server, and Phone setup while no
+  protection while it is off, Change IP, or Change IP & rejoin when there is a last server, and Phone setup while no
   phone is ready (see First run). Regions: Block slower. Servers: Join, on the row under the mouse or picked. Accounts:
   Log in, on the card under the mouse. Configs: Copy config…, and Copy to N accounts in its panel. Profiles: Apply to N
   accounts. Log: Save bug report. Settings has none. The rest are pills (`Pill`; `Btn` and `Primary` turn into pills on a
@@ -234,7 +306,10 @@ there.
 - The app's own message windows (`NoticeWindow`: install, already running, --restore, the usage stats question) have one
   `Primary` button, taken by Enter, and Esc on the other. The usage stats question is the one exception:
   Send stats and Don't send are both the grey `Btn` and Enter presses neither, so no answer is picked for you
-  (`NoticeWindow.OkLook`, `even`); Esc and closing it are Don't send.
+  (`NoticeWindow.OkLook`, `even`); Esc and closing it are Don't send. The crash report question (1.1.2, "Pickroute closed
+  by itself last time") is the other one, for the same reason: Send and Don't send the same grey `Btn`, Esc and closing are
+  Don't send, and the report is in view from the start in the window's scrolling box (`moreShown`: up to 300 px high, the
+  same `Muted` text as See the full list, no button to hide it).
 - **See what is sent** (Settings > Privacy): a grey `Btn`, first in the row with Delete my stats, that
   turns into Hide what is sent. Under the row it opens one line in `Text` (on or off, and when the last report went), one
   `OptSub` line (the server adds the country; docs/TELEMETRY.md), and a read-only box (`StatsPreviewText`: `Field`, 1 px
@@ -247,17 +322,17 @@ there.
 - **Copy diagnostics** (Regions): a `LinkBtn` inside the warning's fold, under the rule's line (the fold
   opens by itself when the rule failed, which is when it is needed). Not in the top row: in Russian it pushed Refresh off the
   page. Copies text; a toast says so. No colour of its own.
-- **Count my daily update check** (Settings > App): a `Switch` right under Check for updates, with
-  one `OptSub` line, the same as the switches around it. Greyed (`IsEnabled` false) while Check for updates is off: with no
+- **Count my daily update check** (Settings > Updates): a `Switch` right under Check for updates, with
+  one `OptSub` line (it also says the half-hour open-app count, which goes with it), the same as the switches around it. Greyed (`IsEnabled` false) while Check for updates is off: with no
   check there is nothing to count. No colour of its own.
 - **Check now** (Settings > Maintenance; in 1.1.0 a check could only be forced by turning on Get test
   versions): the first `SetRow` of Maintenance, right under App's update switches (App already has its 7 things), the same
   shape as Language and Remove Pickroute: its name, one `OptSub` line under it that says what the last check found (not
   checked yet, the latest version and when, a newer one, or why it failed), and a plain `Button` on the right. Greyed while
   Check for updates is off or a check runs. No colour of its own.
-- **Settings > Pages**: a group of its own between Privacy and App (so App keeps
-  its 7 things), with its row in the list. Four `Switch` rows in the sidebar's order, Connection and Servers, Accounts,
-  Configs, Profiles, each with one `OptSub` line, then a `SetRow` with one `OptSub` line: Regions is always on, and a page
+- **Settings > Modules**: a group of its own between Privacy and App (so App keeps
+  its 7 things), with its row in the list. Five `Switch` rows in the sidebar's order, Connection and Servers, Accounts,
+  Configs, Profiles, Show Idle and Achievements (off from the start), each with one `OptSub` line, then a `SetRow` with one `OptSub` line: Regions is always on, and a page
   that is off leaves the sidebar and runs nothing in the background. Connection and Servers stays on while protection is on
   (a toast says to turn protection off first). No colour of its own.
 - The route's colours (`Top1` to `Top3`) only on the window's top line and the toast's strip, the brand's mark. Gradients elsewhere looked cheap, so the sidebar's mark, the route on Connection (`RouteOn`, `RouteMid`) and the
@@ -267,10 +342,44 @@ there.
 - Fields are `FieldBox`, `FieldCombo` and `FieldPwd` (28 px, `Field`, rounded 6), ticks `Check` (a 14 px square) or
   `RoundCheck` (Regions), switches the Settings `Switch` (32 x 18), tabs `Tabs` (the game tabs on Regions), filters a capsule of
   radio buttons (the one picked in `Surface3`, SemiBold).
+- The module pages (Crosshairs, and Idle, Achievements and Network test after it) share four parts, styles in `Theme.xaml`, so
+  each page says the same thing the same way:
+  - **A zone is** one part of a page's list that does its own thing (Idle: Running now, Needs your OK, Library): its title
+    (`ZoneTitle`, 14 px Display SemiBold), how many in 11.5 px mono `Faint` 8 px after it (`ZoneCount`), its words on the right,
+    and a 1 px `Line` under it; 28 px, 20 px over it (`Zone`). Its rows follow it with no box.
+  - **An error on a page is** one block, the same on every page (`ErrorBlock`: `Field`, 1 px `BadLine`, the red at 35 %, rounded
+    8, 16,14 inside): a red `StatusMark`, the title in `Bad` (`ErrorTitle`, 14 px Display SemiBold) that says what went wrong,
+    one line in `Muted` (`ErrorText`) that says what it means for you, then the way out: the main button (`PrimaryFill`), a
+    word (`LinkBtn`) and Copy details on the right. A field that is wrong says it in a red line under itself instead (a mark and
+    the sentence in `Bad`, the field's edge `BadDim`), as Crosshairs' paste box does.
+  - **An empty page is** centred (`EmptyCentre`: at most 520 px, 110 px under the title's line): one sentence
+    (`EmptyTitle`, 16 px Display SemiBold), one line (`EmptyText`, 13 px `Muted`), the button that starts it and a second way
+    in; more ways in are a list under a `Line` (`EmptyOpts`), each a row with a `LineSoft` under it (`EmptyOpt`: its button or
+    name in a 150 px column, what it does in 12.5 px `Muted`). The line under the title says it too ("None saved yet").
+  - **A question asked on the page** (not a dialog) sits where the thing it asks about is: `Field`, 1 px `LineStrong`,
+    rounded 8, 12,10 inside (`Ask`); the question in `Text`, what it means in `Muted`, the buttons on the right. One that
+    can't be undone the same way (Achievements' Lock all) has the red at 50 % round it (`AskDanger`, `BadAskLine`) and its
+    button is the red one.
+  - **The frame** (24,16,24,18) is the margin of the page's content, not the `ScrollViewer`'s padding, so a long list runs
+    down to the status bar instead of stopping 18 px over it with a slice of the next row showing.
+  - **A list that can grow to hundreds** (Servers, Log, Accounts) scrolls itself and makes only the rows on the screen
+    (`VirtualizingStackPanel`, recycling, never inside the page's `ScrollViewer`). Things side by side (Accounts' cards,
+    Profiles' two columns) go in lines of as many as fit (`ListLine`), so the lines are what the list makes. Inside a
+    page of steps (Profiles) such a list has a `MaxHeight` (step 2: 10 lines of 42 px, so up to 20 accounts show whole)
+    and `Look.WheelOut`, so the wheel goes on to the page at its top and bottom. A list of fixed-height rows that scrolls
+    with the page under other zones (Idle's Library) stays in the page's `ScrollViewer` and holds only the rows around the
+    view, in blocks of 16; the rows above and below are the list's padding, the same height, so nothing moves.
+  - **A panel from the right** (Apply to accounts, History) and a question on the page take the keyboard when they open (the
+    panel's ×, the question's Cancel), keep Tab inside them, close with Esc and give the keyboard back to the button they were
+    opened from (the row's or the bar's …). A tick in a list only redraws the counts, never the list, so the keyboard stays
+    on it, and a screen reader's Toggle counts as a click.
+  - The words a language says differently by what they are about ("All" of achievements or of games is masculine in es,
+    of accounts feminine) use their own key with the use after "::" (`Loc.In("All::games")`); English never shows it.
+  - Plain words (`LinkBtn`) are 12 px, as in the rest of the app; the approved pictures drew them at 13.
 
 ### Four page shapes
 
-1. **List** (Servers, Regions, Accounts, Configs, Log): the title, a bar, then the list down to the bottom. What you do
+1. **List** (Servers, Regions, Accounts, Configs, Crosshairs, Idle, Achievements, Log): the title, a bar, then the list down to the bottom. What you do
    before the list sits on the title's line or in the bar (Add, Paste and Import on Servers; On login and Add on
    Accounts; the game tabs, Preset and the quick picks on Regions; the Sync line on Configs). The bar: search first, then
    filters, the count, view and order, then the actions on the whole list, the red one last. Regions has its dial on the
@@ -284,15 +393,21 @@ there.
 4. **Options** (Settings): the groups' names in a list on the left (`SetNav`, 196 px; the group in view lit in `Lift`, a
    click goes to it; over it, Find a setting, 28 px, whose results take the list's place while it has text: the name over
    its group, a click scrolls to it and blinks it twice; Ctrl+F on the page; a notification that names a group or an option
-   gets Open Settings; each of the six pages has Settings for this page beside its title, `PageSettingsLink`: a 12 px gear
-   and the words in `LinkBtn`, 10 px after the title, which opens Settings with that page's groups listed in the list's
+   gets Open Settings; every page has Page settings beside its title, `PageSettingsLink`: a 12 px gear
+   and the words in `LinkBtn`, 10 px after the title, which opens Settings with only that page's groups: listed in the list's
    place, "Settings for Accounts" and All groups on top, then each group's name once in 11 px SemiBold capitals with its
-   options under it, `PageSettingsGroups` in `MainWindow.SettingsFind.cs`), the groups one under the other on the right, at most 900 px wide; on a wide
+   options under it, and on the right only those groups; All groups, or leaving Settings, brings every group back
+   (`PageSettingsGroups` in `MainWindow.SettingsFind.cs`; Regions has no settings of its own, so its gear opens a strip in
+   the page instead, `RegionsInfo`, under the header, the list moving down and nothing covered: `Surface`, `LineStrong`
+   1 px, radius 10, three columns of a 12.5 SemiBold line over a 12 px `Faint` one, blocks stay until Allow all also with
+   protection off and the app closed, Windows Firewall must be on with Open Windows Firewall, the ping goes the way CS2 goes
+   with What goes through the phone, and an X; the gear or the X toggle it, Esc closes it; it never points at another
+   page's group), the groups one under the other on the right, at most 850 px wide (one section alone read empty when wider); on a wide
    window the list and the groups sit together in the middle, the scroll bar at the window's edge (`SettingsPad`); the list
    scrolls when the window is short. The list picks the group under a line 40 px from the top, and in the last screen of
    scroll that line slides to the bottom, so the end picks the last group: how you play first (protection,
    mobile data, the IP, the commands and their keys), then what is around the game (programs, flags, Steam), then the
-   app; Remove the app last, in red. A new group goes next to the group it changes. Each option is a row with the line
+   app; Remove Pickroute last, in red. A new group goes next to the group it changes. Each option is a row with the line
    above it: the name 13 px, the grey line in 12 px `Faint` under it, the switch or the field on the right.
 
 ### Page by page
@@ -300,19 +415,33 @@ there.
 - **Connection:** under the title, the mode and how the PC reaches the phone ("Game only · USB cable"). Left: the state
   (its mark, a 16 px title in the state's colour, one sentence), IP SERVERS SEE and the IP at 40 px mono with Copy, the
   route This PC > phone > Servers (each with one or two short lines: the home IP hidden, the phone and its carrier, what
-  the servers see), the row of buttons with Turn off protection as a red word at its right end, then What goes through the
-  phone (the four modes, the one picked in `Field` with an `AccentLine` outline). Right: Checks (only the rows that need
-  you, unless Show all), Phone (its buttons on the title's line), Previous IPs, How it works (it folds).
+  the servers see), the row of buttons with Turn off protection as a red word at its right end, Keep changing until the IP
+  is in a new range under it (a `Check` with a `ModeHelp` "?", hidden with Change IP), then What goes through the phone: the
+  four modes as cards, two by two (`UniformGrid`, 8 px between them), rounded 8 with no outline (a 1 px `Line` one under the pointer), its name, one
+  `Faint` 12 px line on what it means (No phone's in `Warn`) and a 16 px round "?" on the right (`ModeHelp`) with the long
+  text in its tooltip; the one picked in `Field` with a 1 px `Accent` outline, so it stands out from the three others. Under them Steam through the phone too and a
+  line with a Page settings link to Mobile data. Right: Checks first (only the rows that need you, unless Show all, with Run diagnosis before it: it opens Network test; a
+  row that can be fixed from there has its button under the detail, a `LinkBtn` at 20 px and 12 px: Kicks and bans, amber
+  while CS2 runs without its console log, has Close and reopen CS2), then Leak protection with no outline, a 1 px `Line` over
+  it like Phone: the shield, its name in 14 px Display, a `ModeHelp` "?" with what it is, its state on the right (On for CS2
+  in `Good`, Off in `Muted`, Off: no phone in `Warn`), CS2 only through the phone and Advanced › to the panel's Protection;
+  then Phone (its buttons on the title's line), Previous IPs, How it works (it folds). A server Game only blocked puts an amber strip between the title and
+  the columns (`WarnSoft`, a 1 px `Warn` outline, rounded 8): "Game only blocked a server:" in `Warn` SemiBold, the address
+  in mono, how long ago in `Muted`, the reason under it, and Add to my servers (`Primary`), Change mode and Not now on the
+  right. The Game only card says how many were blocked; Checks has an Unlisted servers row only for the blocks the strip
+  isn't showing, so one block is never said three times at once. The settings shown here (CS2 only through the phone, Keep changing) are the panel's own, kept in step both ways.
 - **Servers:** the paste box with Default port, Add, Paste, Import and Where to find IPs? on one line; the bar with the
   search, Refresh every 30 s, Refresh all, Copy IPs and Remove; the follow and slot bars when they show (`Field`, rounded 8,
   an `AccentLine` outline); the table Server (up to 560), Map 116, Players 140, Ping 78, Route 112, Join 80 (46 px rows, Protected
   with its mark, cut with an ellipsis 8 px before Join; the ping in mono coloured against Regions > Ping under). A wider window
   puts its extra room between Route and Join, so the numbers stay next to their server; "—" (nothing yet) in
   Map, Players and Ping is the same mono dash.
-- **Searches:** 200 px on every page (Servers, Accounts, Configs, Log).
-- **Regions:** the title's line counts (8 allowed · best 24 ms · block on), the list's source and Refresh on its right;
+- **Searches:** 200 px on every page (Servers, Accounts, Configs, Crosshairs, Idle, Achievements, Log).
+- **Regions:** the title's line counts (8 allowed · best 24 ms · region blocking on), the list's source and Refresh on its right;
   the bar with the game tabs, Preset (a pill that opens the presets; the preset's name in a 96 px slot, so the pills after
-  it never move) and the pills Closest 3, Europe only and Allow all
+  it never move; in it two rows of buttons, the picker with Apply preset and Save current selection, then Copy share link,
+  Import preset… and Manage (a menu: Rename preset, then Remove preset under a line), then Apply when CS2 starts) and the
+  pills Closest 3, Europe only and Allow all
   (block off); Ping under with Block slower; the regions by continent (a continent folds to one line), each with a round
   tick, its ping and a short bar; Only this region on the row under the mouse; the warning and the tip as one line each
   that opens; the dial on the right (as tall as the room; in a wider window than 1240 x 800 it sits in the middle of what is
@@ -320,19 +449,135 @@ there.
   pixel more, up to 600 (`RegionListWidth`), so on a big window the list grows too and not only the dial. Test the connection is a `LinkBtn` word before Refresh, and Stop the test
   while it runs; it adds no block of text: a tested row has, in its bar's place, the word (good, fair, weak in `Good`, `Warn`,
   `Bad`; no answer in `Faint`, never weak) at 12 px and then ` ±jitter · loss%` in 11 px mono `Faint`, the whole result in its
-  tooltip; the test's average is the row's ping; the dial puts a 4 px dot of the same colour in the 8 px gap between the ping and the
-  city (a 1.2 px `Faint` ring for no answer); the source line says "tested 2 min ago (ICMP, not the game's ping)". The notification area
+  tooltip; a region whose ping got no answer says "no answer" in `UiFont` over the bar's room and the ping's (`NoPing`; the
+  bar, empty anyway, goes; the ping's 56 px cut it); the test's average is the row's ping; the dial puts a 4 px dot of the same colour in the 8 px gap between the ping and the
+  city (a 1.2 px `Faint` ring for no answer); the source line says "tested 2 min ago (estimated ping, not the game's own ping)". The notification area
   menu has CS2's regions too (the title line, the quick picks, the saved presets, Allow all), the same words as the page.
+- **Network test:** in the Network group after Regions, always there (names, relays and Steam don't need the phone). The
+  title's line says the last run ("Last run 16:42 · 3 s · USB cable · protected"; "no connection" when nothing answered), Share
+  result and Copy result (`LinkBtn`s in `Text`, no IPs in what they make) and Run again on its right, the page's one filled button, a `Pill`
+  when Phone setup is the way out. The answer first, as Connection's state: its mark, an 18 px Display title in the state's
+  colour (Good `Good`, Playable with issues `Warn`, Broken `Bad`; Broken says why when it is one thing: "Broken: nothing on
+  the internet answers"), one 12.5 px `Muted` line that always starts with the connection tested ("Phone, USB cable: …") and,
+  on the right in 12 px `Faint`, the counts ("7 checks · 1 to fix · 1 to watch") over what changed since the run before
+  ("changed since 16:05: DNS slower"), a `Line` under it. Then two columns, 400 px on the right, 44 between. Left: What to do
+  (numbered in a 20 px `LineStrong` ring, each line with where it goes: Open Regions, Phone setup; or a ? that says it again;
+  with nothing answering, Run it again last), Evidence (what is fine in one 12.5 px `Muted` line with a `Good` mark; Show
+  all N opens every line, with its mark, name and what it found), Earlier runs (time 118 in 12 px mono `Faint` | mark |
+  the answer and why in `Muted`; the last 20, kept in `network-tests.json` without IPs or network names, gone with Remove
+  everything and `--restore`; Open Log). Right: Phone against home (Phone | Home, 90 px each: Ping at rest, Downloading,
+  Uploading, Grade, 31 px rows; the numbers 12 px mono `Info`, the grade 13 px mono SemiBold, A `Good`, B and C `Warn`, D
+  and F `Bad`; a 12 px `Faint` note under it; Test under load runs only when pressed, up to 16 MB on each connection;
+  with nothing answering the table goes for "Not tested: no connection." in `Bad` and the phone's last grade) and Steam
+  (150 | what it says, with its mark: Steam, CS2 matchmaking with a Steam Web API key, Steam on this PC; the note says when
+  a new IP won't help and when it was checked). Empty: "Not run yet." with Run diagnosis and What it checks, and Under load
+  in the list of ways in. Connection's Checks has Run diagnosis next to Show all, which opens this page.
 - **Accounts:** the title's line counts and says the account in use; On login (Open CS2, Start Steam minimized, Offline
-  mode) and Add on its right (its arrow holds New IP + next account and Choose what New IP + next account does); the bar
+  mode) and Add on its right (its arrow holds Next account and Steps of Next account…); the bar
   with the search, the filters, the cards or rows switch, Most recent, Refresh and Show hidden (its place kept, as wide as
   the longer of Show hidden and Hide hidden, so nothing on the bar moves when an account is hidden); cards 236 px wide
-  (`Surface`, rounded 10, the account in use with an accent outline).
+  (`Surface`, rounded 10, the account in use with an accent outline). Rows by themselves from 8 accounts, cards under, until the cards or rows
+  switch is used, and then its pick stays (`ShowRows`); nothing on the page offers it. Under the title's line, a line of
+  its own in 12 px `Faint` for CS2's weekly drops: "Weekly drops · 2 of 8 marked · reset in about 4 d 13 h" ("resetting
+  about now" within an hour of it; always "about", Valve publishes no time, and its tip says so). Marked, never claimed as a
+  fact: the app can't check Steam. Each account has a gift left of its star (`AccDrop`, the `DropMark` drawing, 16 px, a
+  1.2 px line in `RouteOff`; `Good` with an 8 px `Good` circle and a check on its corner once this week's drop is marked,
+  so it is never the colour alone); a click marks or unmarks it and the toast has Undo. With its reminder on, a 5 px `Accent`
+  dot on the gift's top right; the right-click menu has Mark weekly drop as claimed and Remind me each week; a card adds
+  "2.5 h played this week" under the level and hours when the public profile has them (the table has it in the gift's tip).
+  The page's panel (Weekly drops) has Show weekly drops (on; off hides the line, the gifts and the menu lines and stops the
+  reminders) and the reminders' switch.
 - **Configs:** the Sync line ("Sync: from main account nightfall · last run …") opens its menu (the four modes, When,
   What it copies, Sync now, Undo last sync); the bar with the search (from 8 accounts), the count, Compare and Copy
-  config…; the table Account (up to 600, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Gets sync (54 px rows, the crosshair in a 36 px box, … for more;
-  a custom crosshair colour said as a word, the box draws it; with Sync off every Gets sync switch draws off at 40 % and keeps
-  its value); Backups and snapshots folded under it (Backups, then Snapshots folded inside).
+  config…; the table Account (up to 600, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Auto-sync (54 px rows, the crosshair in a 36 px box, … for more;
+  a custom crosshair colour said as a word, the box draws it; with Sync off every Auto-sync switch draws off at 40 % and keeps
+  its value); Backups and snapshots folded under it (Backups, then Snapshots folded inside). An account's … also has Save
+  crosshair to library and Copy crosshair code.
+- **Crosshairs:** the title's line counts ("6 saved · 6 accounts · CS2 closed", CS2 open in `Warn`); Add crosshair on its
+  right, the page's one filled button, opens the paste box under it (`Field`, `LineStrong`, rounded 8: a 420 px field on `Bg`
+  that takes the code or the whole message with it, Save and Cancel; a good code is drawn at once with its line in mono, an
+  old CSGO code says it was turned into a CS2 one, a code cut short says so in a red line under the field). The bar: the
+  search (200 px, a 12 px magnifier in it), From an account… (the accounts with a crosshair, a click saves it under the
+  account's Steam name, or "Crosshair" without one, never its login) and … (Import a list…, Export the list…). The table: the crosshair drawn in a 36 px box (`#0E0E10`,
+  `LineStrong`, rounded 6), the name over its line in 12.5 px mono `Muted` (as Configs says a crosshair), the code in 12 px mono
+  cut with "...", Copy and … (Apply to accounts…, Rename…, Copy code, Copy share link, Copy console commands, then Remove under
+  a line); the paste box also takes a share link, and says "From a share link · “name”" in `Text` right after the crosshair
+  drawn, before its line in mono (an old CSGO code's note stays on the right in `Faint`); 54 px
+  rows with `LineSoft` under them, the row under the pointer or picked in `Lift`, rounded 8. A click on a row opens Apply to
+  accounts as a 440 px panel from the right over the page dimmed at 50 %, like Configs' Copy config…: the crosshair, then the
+  accounts in three groups, Can change (ticked; All and None), Already has it and Needs one CS2 launch (no CS2 settings file
+  yet), each a 36 px row with its own crosshair at 22 px; at its foot "3 accounts will change." in `Text`, the backup and Undo
+  last sync, and Apply to N accounts. With CS2 open a `Warn` state under the list says Apply to accounts waits until CS2
+  closes. Empty: No crosshairs yet. with its three ways in (paste a code with Add, From an account…, Import a list…).
+- **Discord:** in the CS2 group after Crosshairs, always there; nothing talks to Discord until Show CS2 on Discord (the
+  page's switch, on the title's right) is on. Under the title, Discord's state as Network test's last run: its mark, then
+  "Showing on Discord · Changes go to Discord within 15 seconds." (Off `Faint`, On with CS2 closed `Accent`, Showing `Good`,
+  no application or no answer `Warn`). Two columns, 360 px on the right, 44 between. Left, in `Zone`s: What it says (two
+  `FieldBox` lines with their counts in 11.5 px mono `Faint` only from 100 characters, the markers as 12 px pills on `Field`
+  that go in at the cursor, each tip saying what it writes now, {map}, {server} and {score} at 45 % while their switch is off; then
+  Shown as and Show time played as Settings rows), What it shares right under it (Share the map, Share the score, Share the server's name:
+  switch rows; the map and the server ask first, the score is empty while Hide usernames is on), Images (two `FieldCombo`s), Buttons (text 180 px and link, a `Bad` line under a wrong one),
+  Advanced (folded, Show and Hide on its title's line, open when an own Application ID is set: the ID in mono, Open the
+  Developer Portal a `Pill`), then Reset to default (a `Pill`, asks first). Right: Preview (with the switch off, "Preview
+  only · not on Discord" in 12 px `Faint` on its title's line), drawn as Discord draws an activity, in Discord's
+  own dark colours (the page's `Dc*` brushes, not the app's: card `#232428`, name `#F2F3F5`, text `#DBDEE1`, buttons
+  `#4E5058`): "Playing", the 72 px image rounded 8 with the small one in a ring on its corner, the name, the two lines, the
+  time, the buttons at full width, rounded 8; at 50 % with the switch off. Preview as picks the example, and a 12 px `Faint`
+  line says what the example is and that IP, carrier, region and accounts never go. The images are the site's
+  (`site/img/discord`, made by `tools/discord-images.mjs` from the logo and the 3D renders) with a copy in the app for the
+  preview. {protected} and the shield say only "protected", never "not protected".
+- **Idle:** in the Steam group before Achievements, shown only with Idle and Achievements on. The title's line counts what
+  runs ("4 running · 5.2 h this session · Steam: atlas · 4 of 32 at once"; with nothing running only "0 running · Steam:
+  atlas"); Start N games, the page's one filled button, sits on the title's right only while games are ticked. The same
+  grey line as Achievements the first time. Then three zones (`Zone`), and each game is in one of them only: **Running
+  now** (36 px rows: the game's two letters in a 24 px `Surface3` box rounded 4, its name, Running in `Good` with the time
+  in 12 px mono `Info` right after it ("1:24", hours:minutes, a clock that runs only while the page is open and a game
+  idles), its hours in all in 12.5 px mono `Faint` and Stop; CS2 open is the last row, a hollow mark and "Counted by CS2
+  itself" in `Muted`, no Stop; Stop all and an arrow that folds the zone on its right; 5 rows, 2 when the page is under 700 px high, then Show
+  all N, so Library stays in sight at 150 and 200 % scale), **Needs your OK** (44 px rows: a
+  game still in Steam's refund window, its name over "Bought 2 days ago:" in `Warn` and "idling can use up Steam's 2 hours
+  for a refund." in `Muted`, with Idle anyway (`Pill`) and Don't idle) and **Library** (the search, 200 px; All / Installed
+  / Never played in a capsule with counts; the order (Last played, Most hours, Name) as a `Pill` with a chevron; … with
+  Refresh and Untick all; then 40 px rows: tick 28 | letters 34 | name | Hours 110 in mono `Info` | Last played 140 in
+  `Faint` ("Last week", "3 weeks ago", "Oct 2026") | 300 for a red mark and Didn't start, or a hollow mark and Stopped,
+  the reason in the row's tooltip). Steam closed: the empty page, "Steam isn't running." with Open Steam and "Steam is
+  open? Refresh". The helper can't start (UAC off): the ErrorBlock "Couldn't start the Steam helper" with Try again, How to
+  turn UAC back on (Windows' own UAC settings) and Copy details, and the ticked rows say Didn't start.
+- **Achievements:** in the Steam group, shown only with Idle and Achievements on (Settings > Modules, off from the start). The
+  title's line starts with the game, its name SemiBold `Text` with a 9 px chevron, which opens the picker (the games played
+  last first, then the rest; never CS2), then "Steam: atlas · 31 of 51 unlocked · 1 set by the game's servers" and the changes
+  waiting in `Text` ("3 changes: 2 to unlock, 1 to lock"). Discard and Apply N changes (the page's one filled button) sit on
+  the title's right only while there are changes. The first time, a 12 px `Faint` line with an info icon says "You use these
+  at your own risk; Pickroute isn't responsible." with Got it (one flag for Idle and Achievements). The bar: the search (200
+  px), All / Unlocked / Locked in a capsule (`LineStrong`, rounded 14; the one picked in `Surface3`, SemiBold) with each count
+  in 11 px mono, and … (Unlock all, Refresh, History, then Lock all… in `Bad` under a line). The table: the picture in a 32 px
+  box rounded 4 (Steam's own picture; while it doesn't come, a flag: unlocked `Surface3` with the flag in `Text`, locked
+  `Field` with a `Line` round it and the flag in `#5D5F64`), the name over its line in 12 px `Muted`, Unlocked (190 px: the
+  date in 12.5 px mono `Info`, or Locked in `Faint`) and the tick (`Check`); 52 px rows, `Lift` under the pointer. A tick only
+  marks: its row says Unlocks on Apply (`Accent`) or Locks on Apply (`Warn`) and its picture follows. One the game's servers
+  set has a lock in its box and "Set by the game's servers" with a lock, and no tick (its words take the tick's column too). Apply, Unlock all and
+  Lock all change only the Steam account the list was read on; with Steam on another one they say so and change nothing. Unlock all only ticks; Lock all… asks on
+  the page under the bar (`AskDanger`: "Locks 31 achievements in Portal 2 now. Undo from History unlocks them again, with
+  today's date." with Lock 31, `Bad` with dark text, and Cancel). History is a 440 px panel from the right, like Apply to
+  accounts: each change with what it did, its date in mono and Undo (only on the Steam account it was made on). Empty: Pick a
+  game to see its achievements., Pick a game and Recent with the games played last. An error: the ErrorBlock ("Steam didn't
+  send this game's stats in time", Try again, Open Steam, Copy details) with the bar and the columns under it, counts "—".
+- **Steam cleanup:** in the Steam group after Achievements, shown with Accounts. The title's line: "6 folders · 2.41 GB ·
+  Steam closed" ("Measuring…" while it measures); the page's one filled button on the title's right only while folders are
+  ticked, always with the size: "Send 3 to Recycle Bin (2.41 GB)", or "Close Steam and clean (2.41 GB)" while Steam is open
+  (asks first, as the launch options do, saying CS2, a game started from Steam and a download stop with it, then opens Steam
+  again). Under it the grey line with an info icon, always there: only Steam's temporary files and diagnostic data, never
+  games, saves, settings or screenshots, everything to the Recycle Bin where you can restore it (no promise about sign-ins:
+  the web cache can ask for one). Steam open: a `Warn` state as Crosshairs' CS2 one, "Steam is open" with Close Steam (a
+  `LinkBtn`, closes only). After a run: a `Good` mark, what moved ("3 folders (1.79 GB) moved to the Recycle Bin. You can
+  restore them there.") and Open Recycle Bin. Then the zone Files available for cleanup (Select all, Deselect all, Refresh
+  on its right) and 52 px rows as Idle's: tick 28 | the name over its 12 px `Muted` line (what Steam does without it) |
+  Location 260 in 12 px mono `Faint` | Size 110 in 12.5 px mono `Info`, on the right. The rows ticked from the start come
+  first (the library and store cache, logs, crash dumps), then the download cache, the shader caches (one row per library,
+  named with its disk: "Shader cache (D:)") and the Steam web cache. A folder that can't go has a red mark in the tick's
+  place and its line in `Bad` (a link or junction on its path or inside, no Recycle Bin on its disk); the full path in the
+  row's tooltip. Empty: Steam wasn't found on this PC. with Pick the Steam folder… (the filled button; only a real folder
+  with steam.exe, for this run of the app) and Refresh, or Nothing to clean. with Refresh.
 - **Profiles:** 1 The look (the template and its fields, the picture, Privacy; Copy the look of an account…), 2 Accounts
   (Pick All, Signed in, None and the count on the step's line; two columns of accounts with Sign in), 3 Review and apply
   (Fields to change, Now, After and Status for the accounts picked, Use this template on new accounts, Apply; Restore
@@ -349,15 +594,21 @@ there.
   Refresh every 30 s on Servers, Sync on Configs).
 - An option that changes the app, or more than one page, lives in Settings. When it fits two groups, it goes in the
   group of the thing it changes.
-- One option, one place. A command can show in more than one place (New IP + next account in the top bar and under
-  Accounts' Add); an option can't. Another page can point to it (Choose what New IP + next account does, under Accounts'
-  Add, opens Settings > New IP + next account; the grey line under the modes on Connection names Settings > Mobile data).
+- One option, one place. A command can show in more than one place (Next account in the top bar and under
+  Accounts' Add); an option can't. Another page can point to it (Steps of Next account…, under Accounts'
+  Add, opens Settings > Next account; the grey line under the modes on Connection names Connection > Page settings > Mobile data).
 - A button that only makes sense sometimes shows only then (Show hidden, while some accounts are hidden), in a place kept
   for it when it sits before other buttons, so showing it never moves what was under the mouse.
 - A button that shows something switches back with the opposite name (Show hidden, then Hide hidden), never a one-way
   button that disappears.
-- A command's name says every step a click runs (New IP + atlas + rejoin), so it never does more than it says.
-- A state that exposes the home IP on purpose (Settings > Use the app with protection off, with protection off) is red
+- A command has one name, the same everywhere it shows (the top bar, the status bar, Connection, Accounts, Settings, the
+  notification area menu, the dialogs and the Log): Change IP, Change IP & rejoin, Next account. The name never changes
+  with the steps. What a click runs is said next to the name: the line under it in the Quick actions menu ("new IP ›
+  log in to atlas › rejoin last server"), its tooltip, and the activity pill while it runs ("Next account · new IP… 1
+  of 3"). A step left out is struck through on that line, with why in `Warn` ("new IP off: iPhone"), so a click never
+  does more or less than the screen says.
+- The account a command logs in to may follow its name in `Accent` (Next account atlas): that is the target, not a step.
+- A state that exposes the home IP on purpose (Connection > Page settings > Protection > Use the app with protection off, with protection off) is red
   in the top bar's chip and in Connection's state for as long as it lasts: "Home IP: servers see it".
 - A section has something to do in it. Text that only explains goes under the option it explains (the grey line) or in
   its tooltip. The one exception is How it works, on Connection.
@@ -390,35 +641,63 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Connection | `PageNet` | two columns | `24,16,24,18` | | What goes through the phone | Checks, Phone, Previous IPs, How it works |
 | Servers | `PageServers` | list | `24,16,24,18` | `ServerList` | | |
 | Regions | `PageRegions` | list | `24,16,24,0` | `RegionList` | | |
+| Network test | `PageNetworkTest` | two columns | `24,16,24,18` | | | |
 | Accounts | `PageAccounts` | list | `24,16,24,0` | `AccountsPanel` | | |
 | Configs | `PageConfigs` | list | `24,16,24,18` | `CfgAccountsList` | Backups and snapshots, Snapshots | |
+| Crosshairs | `PageCrosshairs` | list | `24,16,24,18` | `XhList` | | |
+| Discord | `PageDiscord` | two columns | `24,16,24,18` | | | |
+| Achievements | `PageAchievements` | list | `24,16,24,18` | `AchList` | | |
+| Idle | `PageIdle` | list | `24,16,24,18` | `IdleList` | | |
+| Steam cleanup | `PageCleanup` | list | `24,16,24,18` | `CleanList` | | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |
 | Log | `PageLog` | list | `24,16,24,18` | `LogList` | | |
-| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, New IP + next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, Privacy, Pages, App, Maintenance, Remove the app | |
+| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, CS2, Privacy, Pages, Appearance, General, Updates, Maintenance, Backup and restore, Remove Pickroute, About, View, Weekly drops | |
 
 ### Settings, option by option
 
 Every named option in Settings (a switch, a box, a list to pick from) is in this table, in its group. The lists (flags,
-programs) and the buttons are not named here.
+programs) and the buttons are not named here. From 12 flags, Player flags has a search (`FlagSearch`, a
+`FieldBox` 240 wide) with the count in `OptSub` on its right, and the list (`FlagList`) makes only the rows on the screen:
+up to 10 rows it shows them all (`MaxHeight` 540), past that it scrolls inside itself and the wheel goes on to the panel at
+its ends (`Look.WheelOut`), like Profiles.
 
 | Group | Options |
 |---|---|
-| Protection | `LockCs2Box`, `SteamEgressBox`, `UseOffBox`, `ProtectOnStartBox`, `CleanupBox` |
-| Mobile data | `KeepOffBox`, `AutoModeBox`, `DataWarnBox` |
+| Protection | `LockCs2Box`, `UseOffBox`, `ProtectOnStartBox`, `CleanupBox` |
+| Mobile data | `SteamEgressBox`, `KeepOffBox`, `AutoModeBox`, `DataWarnBox` |
 | Change IP | `MethodCombo`, `OffSecondsBox`, `AttemptsBox`, `New16Box`, `GoodLinkBox` |
-| New IP + next account | `SwIpBox`, `SwAccountBox`, `SwRejoinBox`, `SwOpenWithBox` |
+| Next account | `SwIpBox`, `SwAccountBox`, `SwRejoinBox`, `SwOpenWithBox` |
 | Hotkeys and sounds | `HotkeySwitchBox`, `HotkeyRejoinBox`, `SoundsBox` |
 | Open with CS2 | |
-| Player flags | `AutoJoinBox` |
-| Steam | `ApiKeyPwd`, `ApiKeyBox`, `LaunchOptsBox` |
+| Player flags | `FlagSearch`, `AutoJoinBox` |
+| Steam | `ApiKeyPwd`, `ApiKeyBox` |
+| CS2 | `LaunchOptsBox`, `GameStateBox` |
 | Privacy | `OptStreamer`, `AutoStreamerBox`, `StatsBox`, `StatsPreviewText`, `ContactsText` |
-| Pages | `PartPhoneBox`, `PartAccountsBox`, `PartConfigsBox`, `PartProfilesBox` |
-| App | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox`, `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox` |
-| Maintenance | `CheckNowBtn` |
-| Remove the app | |
+| Pages | `PartPhoneBox`, `PartAccountsBox`, `PartConfigsBox`, `PartProfilesBox`, `PartSteamGamesBox` |
+| Appearance | `SideModeBox` |
+| General | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox` |
+| Updates | `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox`, `CheckNowBtn`, `ProjectNewsBox` |
+| Maintenance | |
+| Backup and restore | |
+| Remove Pickroute | |
+| About | |
+| View | `AccViewBox` |
+| Weekly drops | `DropsShownBox`, `DropRemindersBox` |
 
 To move or add an option: change it here and in `MainWindow.xaml` in the same step, and the texts that point to it
 (the test lists them).
+**Three levels.** Settings shows the app's own settings, one section at a time (`SettingsSections`): General, Appearance,
+Quick actions and keys (Next account and Hotkeys and sounds), Steam and CS2 (Steam, CS2 and Open with CS2), Privacy, Updates,
+Maintenance (with Backup and restore: Settings backup with Back up settings… and Restore from backup…, the last backup
+under them with Show in folder, and Undo last restore while a recovery copy is there; then Remove Pickroute, red, last) and About; it opens at the section last open, also after a restart
+(`Settings.SettingsSection`). Under them, PAGE AND MODULE SETTINGS lists Connection, Servers, Accounts and Modules (the Pages
+group); the three that open on their page carry an 11 px `Faint` open-elsewhere mark (E8A7) on the right, and their line of what
+is there stays one line, cut with an ellipsis. A page's own groups (`PageSettingsGroups`: Connection has Protection, Mobile data and Change IP;
+Servers has Player flags; Accounts has View and Weekly drops) are written in Settings' XAML but move at start to `PagePanel`, a 420 px panel
+on the right of the page (`Surface`, 1 px `LineStrong` on its left), opened by the page's Page settings: title "{page} settings"
+in Display 18, one line in `Muted`, the groups, then ALSO FOR THIS PAGE, IN SETTINGS with `LinkBtn` links to the app sections
+that touch the page (`PageSettingsAlso`). Behind it the page dims (`#80000000`, `PagePanelShade`). X, Esc, a click on the dimmed page or another page closes it. Each setting lives in one place; Find a setting and
+Ctrl+K find both levels and open the setting where it lives. A section keeps 7 things to click at most, like every group.
 
 ### First run, notes and drawn phone screens
 
@@ -430,6 +709,12 @@ To move or add an option: change it here and in `MainWindow.xaml` in the same st
   4 to 6 stops; the buttons are Skip tour, Back and Next, the last stop's are Later and Open Phone setup. Nothing in it
   is clickable but its box. The box stays 360 px in every language: "2 of 5" sits in its title (`Faint`, Cascadia Mono), and
   the buttons go to a second line when a language doesn't fit them (ru, es and pt-BR cut them otherwise).
+- **How Pickroute works** (`SafePane`, the first start's answer to "is it safe?"; About keeps the question, `src/Views/MainWindow.Safe.cs`): on a new install only, once, just before the doors and
+  under the same `#B0000000` shade (Continue or Esc closes it and the doors open in its place). A `DialogGroup` box 560 px wide:
+  the title, one line in `Sub`, then three rows 14 px apart, each a 32 px square tile (`Surface2`, 1 px `LineStrong`) with a
+  15 px icon in `Accent` (shield, undo, fingerprint), 12 px to its right the title SemiBold and its line in 12 px `Sub`.
+  The third row is About's Check this file (the same check and tip, one plain line instead of About's technical one), a grey `Btn` on the right and the answer under the line (the SHA-256 in its tip), then, when there was a release to compare with, Compare on GitHub in `LinkBtn` in `Accent` with the open-outside icon.
+  At the bottom, Privacy and security in `LinkBtn` in `Accent` with the 10 px open-outside icon on the left and Continue, the box's one `Primary`, on the right.
 - **The first start's two doors** (`StartPane`, `src/Views/MainWindow.Start.cs`): where the tour opened by itself,
   a `DialogGroup` box 640 px wide over the same `#B0000000` shade, titled with the question. Two equal tiles in the `Door` style
   (`Surface2`, 1 px `LineStrong`, `Accent` border under the mouse or the keyboard, square), 12 px apart: a 112 px drawing of
@@ -442,13 +727,13 @@ To move or add an option: change it here and in `MainWindow.xaml` in the same st
   Connection and Servers, Accounts, Configs, Profiles, ticked as the parts are. Closed at every start. The door still decides
   the phone (Pick my regions off, Play through my phone on) unless its tick was changed by hand; the ticks decide the rest
   (`DoorParts`). Nothing else is asked there.
-- **Pages that are off** (`MainWindow.Parts.cs`): a part turned off in Settings > Pages (or by Pick my regions)
+- **Pages that are off** (`MainWindow.Parts.cs`): a part turned off in Settings > Modules (or by Pick my regions)
   leaves the sidebar, and the rows under it move up; Regions, Log and Settings never leave. A page on screen that goes off
   goes to Regions. With the phone off the top bar has no state chip and the status line under the page goes (all of it is
-  the phone's); the quick switch stays only as the account switch ("Log in to atlas"), and only with Accounts on.
+  the phone's); Quick actions keep only Next account (its line has only the account step), and only with Accounts on.
 - **The page the window opens on:** Connection, but Regions while no phone was ever checked on this PC (unless the phone door
-  was picked). Until then Connection's first button is "Set up the phone" in grey, and Phone setup (on the title's line of
-  Connection > Phone) is the page's filled button; the notification area menu says "Set up the phone" on that line too.
+  was picked). Until then Connection's first button is "Phone setup" in grey, and Phone setup (on the title's line of
+  Connection > Phone) is the page's filled button; the notification area menu says "Phone setup" on that line too.
   The same with the phone lost and protection on: Change IP greyed out, Phone setup filled.
 - **The page never changes by itself**: the page the window opens on is picked before the window is on screen
   (`PickStartPage`, in the constructor), and after that only a click changes it. Later on the doors closes them and leaves
@@ -463,11 +748,36 @@ To move or add an option: change it here and in `MainWindow.xaml` in the same st
   it (Regions' warning and tip, `FoldLine`; it opens by itself when the rule failed). The tip about CS2's max ping turns into a
   warning when the max ping CS2 has now is outside the range: its sign and its line go `Warn`, and it opens once. The sign is drawn, 16 px: a 1.5 px ring in `Warn` or `Accent` with a 1.75 px stroke and a dot inside (a 10 px "!" of text sat low with its dot on the stem). What the app offers is `Surface2` with
   a 2 px `Accent` left border, rounded 6 on the right (the phone's offer under the Regions list, `RegionsPitch`); a bar that
-  asks something now (Servers' follow and slot bars, Accounts' Show as rows) is `Field`, rounded 8. Buttons on its right.
+  asks something now (Servers' follow and slot bars) is `Field`, rounded 8. Buttons on its right.
   One note per page part.
 - **Drawn phone screens** (Phone setup's USB debugging, `src/Views/PhoneGuide.cs`): square, 132x150, `Bg` with a 1 px `LineStrong` border and a short `Line` bar for the earpiece. Only the line to tap has words
   (`AccentSoft`, 2 px `Accent` left border, its mark in `Accent`: "tap 7×", a switch that is on, or Allow); the other
   lines are `Surface3` bars, since they differ from model to model. Three screens in a row, the step's text under each.
+
+## Share card
+
+The picture Share result makes (`src/Core/ShareCard.cs` has its words, `src/Views/ShareCardView.cs` draws it): 1200 by 630,
+saved and copied at 2x, made to read at Discord's 400 px preview. A connection report, never a boast and never a promise of a
+lower ping.
+
+- `Bg` ground, the `TopLine` 4 px on top, 64 px sides.
+- `CS2 CONNECTION REPORT` in 17 px SemiBold `Faint` capitals; the headline in 60 px Display SemiBold `Text`, on one line (a
+  `Viewbox` shrinks a longer language), 72 px when there are no numbers (the block then sits in the middle). A ban beaten says
+  "Old IP blocked." and, in `Good`, "Connected on a new IP.": the only green on the card. The Network test's card says
+  "Home vs. mobile data".
+- Chips (20 px `Info`, 1 px `LineStrong`, radius 20): "New IP, new range" (or same range) and, only when picked in the
+  preview (No region at the start, Region, Region and city), the region and its city; never the city with Hide usernames.
+- Home and Phone: the name in 22 px SemiBold `Faint` capitals, the ping in 84 px `Numbers` SemiBold (home `Info`, the phone
+  `Text`, never green or red), the phone's difference beside it in 22 px `Muted` ("+34 ms against home"), and jitter, loss and
+  bufferbloat in 24 px `Muted` under each (the row shrinks in a `Viewbox` rather than cut a longer language).
+- The honest line in 20 px `Muted`, always there: mobile data usually has a higher ping than home.
+- The footer under a `Line`, 118 px: the window's logo at 52 px, "Pickroute" 28 px Display with the site in 22 px `Accent`, what
+  the app is in 18 px `Faint`; on the right "No IPs or names on this card" in 18 px `Faint`, with the date only on the Network
+  test's card and never with Hide usernames. The PNG has no text, time or Exif blocks.
+
+Never on it: an IP, the carrier, a network's name, an account, a server or a path. `tests/CartaoPartilharTests.cs` checks the
+words, the picture's text and that making it touches nothing on the network. `dotnet run --project tests -- --cartao <folder>`
+draws the cases as PNG to look at.
 
 ## Captures
 
@@ -481,7 +791,7 @@ the Debug build has no UAC prompt). The window is 1240x800:
   the feature's name in `Text` on `BgColor` (Segoe UI Semibold 13 px). The two of a pair (Protection | Change IP,
   Regions | Configs) keep the same shape; Servers and Accounts are wide strips;
 - `docs/assets/src/social-preview-status.png` and `docs/assets/social-preview.png`: the README/og card, rendered with
-  Chrome (upload it by hand on GitHub: Settings > General > Social preview);
+  Chrome (upload it by hand on GitHub: the repository's Settings, General, Social preview);
 - `worker/stats/dashboard/ui/<page>.png` at 1x: the dashboard's click map (1x so the Worker bundle stays small), packed by
   `tools/dashboard-assets.mjs`. The button boxes of each page go to `publish/ui-mapa/*.json`, and the script lists the
   buttons of `ui-map.js` that moved: fix those by hand;
@@ -586,7 +896,7 @@ boxes, things cut, the spacing of the 01s, the borders, the guides). So, under 7
 - **One name for the button that sends the page to the PC**: "Send to PC" in the header, on the cover, in the
   bar at the bottom, on the close, on the 404 and in the guides (it was Send to PC, Send the link to my PC and Send to my PC),
   with the line "It's a Windows app: open this page on your PC." under the cover's. The old name, CS2 IP Changer, is shown
-  nowhere on the site but in the install folder's path; it stays for machines in the JSON-LD `alternateName` and `llms.txt`.
+  nowhere on the site; it stays for machines in the JSON-LD `alternateName` and `llms.txt`.
 - **Other languages:** nothing is cut or shortened for them; a long word may run past a heading's measure (the close's
   11ch), never past the screen (`overflow-wrap: normal` there). Checked at 360 px in the five languages by
   `tools/site-direcao-d.test.mjs`.
@@ -666,7 +976,7 @@ At every release the version changes, so the captures (the sidebar shows it) are
 ### Languages
 
 - The app is in English (the source and the fallback), pt-BR, es (neutral, Latin America), ru and tr. The language follows Windows the
-  first time; Settings > App > Language changes it (it applies the next time the app opens).
+  first time; Settings > General > Language changes it (it applies the next time the app opens).
 - One mechanism, `src/Loc.cs`: the English text is the key, `src/Lang/<code>.json` hold the translations, and a text with no entry
   shows in English. XAML needs no marker: `Loc.Apply` swaps the text of each window once, when it opens. Texts the code builds go
   through `Loc.T("text")` and `Loc.F("text {0}", value)`. The Log, the telemetry and internal names stay in English

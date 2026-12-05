@@ -14,30 +14,28 @@ namespace SRT.Core;
 /// </summary>
 public static partial class Updater
 {
-    public const string Repo = "Sepd0x/cs2-ip-changer";
+    public const string Repo = "Sepd0x/pickroute";
     public const string ApiUrl = "https://api.github.com/repos/" + Repo + "/releases";
     public const string ReleasesPage = "https://github.com/" + Repo + "/releases";
     const string ExeName = AppIds.ExeName;
 
     /// <summary>
-    /// Ready for the move to the name Pickroute: the repo may be renamed to
-    /// Sepd0x/pickroute (GitHub then answers the old address with links under the new one) and a release may carry Pickroute.exe.
-    /// Both are accepted from now on, so a copy that has this version keeps updating by itself after the rename.
+    /// The repo's name and the one it had before it was renamed (GitHub still answers the old address with links under the new one):
+    /// links under either are accepted.
     /// </summary>
-    public static readonly string[] Repos = [Repo, "Sepd0x/pickroute"];
+    public static readonly string[] Repos = [Repo, "Sepd0x/cs2-ip-changer"];
 
     /// <summary>The exe names a release may carry, the new one first: with both, Pickroute.exe (with its .sha256 and .sig) is taken.</summary>
-    public static readonly string[] AssetNames = [ReleaseExe, ExeName];
+    public static readonly string[] AssetNames = [ReleaseExe, AppIds.LegacyExeName];
 
     /// <summary>
-    /// The exe a release carries from 1.1.0 on, alone (the old name confused people downloading). Only its name on
-    /// GitHub: the installed copy keeps its own name (<see cref="AppIds.ExeName"/>). CS2IPChanger.exe stays in <see cref="AssetNames"/>
-    /// so the releases up to 1.0.1 are still read.
+    /// The exe a release carries from 1.1.0 on, alone; the installed copy has the same name. The older name
+    /// (<see cref="AppIds.LegacyExeName"/>) stays in <see cref="AssetNames"/> so the releases up to 1.0.1 are still read.
     /// </summary>
-    public const string ReleaseExe = "Pickroute.exe";
+    public const string ReleaseExe = AppIds.ExeName;
 
     /// <summary>A release on GitHub. <see cref="Size"/> is the exe's size in bytes (0 = not known). <see cref="Test"/>: marked
-    /// pre-release, a test version (Settings > App > Get test versions). <see cref="Asset"/>: the exe's name in the release.</summary>
+    /// pre-release, a test version (Settings > Updates > Get test versions). <see cref="Asset"/>: the exe's name in the release.</summary>
     public sealed record Release(string Version, string Tag, string PageUrl, string ExeUrl, string ShaUrl, long Size = 0, string SigUrl = null, bool Test = false, string Asset = ExeName);
 
     // ------------------------------------------------------------ Versions (SemVer 2.0)
@@ -94,7 +92,7 @@ public static partial class Updater
 
     /// <summary>
     /// The highest version in the /releases answer. Drafts never (a release taken back is a draft, docs/RELEASING.md). Pre-releases
-    /// are the test channel: left out unless <paramref name="test"/> (Settings > App > Get test versions). Links outside this repo are dropped.
+    /// are the test channel: left out unless <paramref name="test"/> (Settings > Updates > Get test versions). Links outside this repo are dropped.
     /// The highest one the app can install (an exe with its .sha256 and .sig), as the Worker picks (worker/stats/src/latest.js),
     /// so a newer release still without its files doesn't hide a signed one; only when none can be installed, the highest (Update opens its page).
     /// </summary>
@@ -152,7 +150,7 @@ public static partial class Updater
         && Repos.Any(repo => u.AbsolutePath.StartsWith("/" + repo + under, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// "&lt;sha256&gt;  CS2IPChanger.exe" (sha256sum format, also with "*"), and nothing else in the file. Null otherwise.
+    /// "&lt;sha256&gt;  Pickroute.exe" (sha256sum format, also with "*"), and nothing else in the file. Null otherwise.
     /// A file with more lines is refused: tools/release-key.mjs only signs the exact line the Release workflow writes, and a second
     /// line could carry another hash past it.
     /// </summary>
@@ -310,7 +308,7 @@ public static partial class Updater
 
     /// <summary>The release of a tag, with the links the redirect of releases/latest gives (<see cref="FromLatestRedirect"/>), under the repo's name now.</summary>
     public static Release FromTag(string tag, bool test = false) =>
-        TagOk(tag) && FromLatestRedirect(new Uri($"https://github.com/{Repos[1]}/releases/tag/{tag}")) is { } r ? r with { Test = test } : null;
+        TagOk(tag) && FromLatestRedirect(new Uri($"https://github.com/{Repo}/releases/tag/{tag}")) is { } r ? r with { Test = test } : null;
 
     /// <summary>
     /// GET <see cref="LatestUrl"/>, with only the app's constant User-Agent (no version in it), no cookies and no body. Throws when the
@@ -329,10 +327,16 @@ public static partial class Updater
         try
         {
             using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, limit.Token);
+            RemoteConfig.Arrived(resp);   // the project config, when the answer carries it (a header; nothing more is sent)
             if (resp.StatusCode != System.Net.HttpStatusCode.OK) throw new HttpRequestException($"the server said {(int)resp.StatusCode}");
             if (resp.Content.Headers.ContentType?.MediaType != "application/json") throw new InvalidDataException("not JSON");
             if (resp.Content.Headers.ContentLength > 4096) throw new InvalidDataException("too big");
-            var body = await resp.Content.ReadAsStringAsync(limit.Token);
+            // Refused past 4096 bytes while it is still coming, never read whole first (an answer with no Content-Length)
+            // WaitAsync: a body that only starts after a while (buffered by its content) still ends with the limit
+            using var src = await resp.Content.ReadAsStreamAsync(limit.Token).WaitAsync(limit.Token);
+            using var ms = new MemoryStream();
+            await CopyWithIdle(src, ms, WorkerLimit, 4096, null, limit.Token);
+            var body = Encoding.UTF8.GetString(ms.ToArray());
             if (body.Length > 4096) throw new InvalidDataException("too big");
             return FromWorker(body, test, current);
         }
@@ -344,6 +348,59 @@ public static partial class Updater
 
     /// <summary>How long the Worker has for its whole answer, headers and body (tests make it shorter).</summary>
     public static TimeSpan WorkerLimit { get; set; } = TimeSpan.FromSeconds(15);
+
+    // ------------------------------------------------------------ 1.2.0: the open-app signal
+
+    /// <summary>
+    /// While the app is open: GET &lt;worker&gt;/v1/open?ch=stable or ?ch=test, one when it opens and then one every
+    /// <see cref="OpenEvery"/>. The Worker adds 1 to the 30-minute window it arrives in, so a window's number is about the apps open
+    /// in it (README > Telemetry > Open apps). Never the app's version, an ID or anything else; the answer is empty.
+    /// </summary>
+    public static string OpenUrl(string worker, bool test) => worker.TrimEnd('/') + "/v1/open?ch=" + (test ? "test" : "stable");
+
+    /// <summary>Sent as "1" with each signal. A web page can't add it to a request to another site without asking first (and the
+    /// Worker never allows that), so no page can make its visitors' browsers count as open apps; without it the Worker doesn't count.</summary>
+    public const string OpenHeader = "x-pickroute-open";
+
+    /// <summary>One signal a window on average: every 30 minutes, give or take <see cref="OpenJitter"/>, so apps opened at the same
+    /// moment don't all ask together.</summary>
+    public static readonly TimeSpan OpenEvery = TimeSpan.FromMinutes(30);
+    public static readonly TimeSpan OpenJitter = TimeSpan.FromMinutes(3);
+
+    /// <summary>
+    /// The signal is sent: Check for updates and Count my daily update check both on (turning either off stops it), a build with the
+    /// project's server (<see cref="WorkerInUse"/>: never Debug, the dev build or the tests), not the demo and not the recording build.
+    /// </summary>
+    public static bool OpenSignalOn(bool checkUpdates, bool? count, bool demo, string worker) =>
+        checkUpdates && count == true && !demo && !Rec.On && !string.IsNullOrEmpty(worker);
+
+    /// <summary>When the next signal goes, after one sent at <paramref name="now"/> (UTC): <see cref="OpenEvery"/> with
+    /// <paramref name="u"/> in [0, 1) moving it up to <see cref="OpenJitter"/> either way, so the average stays 30 minutes.</summary>
+    public static DateTime NextOpenSignal(DateTime now, double u) =>
+        now + OpenEvery + TimeSpan.FromTicks((long)((Math.Clamp(u, 0, 1) * 2 - 1) * OpenJitter.Ticks));
+
+    /// <summary>A signal is due: its time came, or it is further away than one gap can be (the clock was put back).</summary>
+    public static bool OpenSignalDue(DateTime next, DateTime now) => now >= next || next - now > OpenEvery + OpenJitter;
+
+    /// <summary>
+    /// One open-app signal: GET <see cref="OpenUrl"/> with only the app's constant User-Agent, no cookies, no body, no redirects, 15 s
+    /// at most. True when the server took it (204). Never throws: a signal that doesn't arrive is just not counted.
+    /// </summary>
+    public static async Task<bool> SignalOpen(string worker, bool test, HttpMessageHandler handler = null, CancellationToken ct = default)
+    {
+        try
+        {
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            limit.CancelAfter(TimeSpan.FromSeconds(15));
+            using var http = new HttpClient(handler ?? new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }, handler == null) { Timeout = Timeout.InfiniteTimeSpan };
+            using var req = new HttpRequestMessage(HttpMethod.Get, OpenUrl(worker, test));
+            req.Headers.UserAgent.ParseAdd(AppIds.UserAgent);
+            req.Headers.Add(OpenHeader, "1");
+            using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, limit.Token);
+            return resp.StatusCode == System.Net.HttpStatusCode.NoContent;
+        }
+        catch (Exception) { return false; }
+    }
 
     /// <summary>What one check found: the release (null: nothing newer from the Worker), and whether the Worker answered (then it was counted).</summary>
     public sealed record CheckResult(Release Release, bool Worker);
@@ -367,9 +424,9 @@ public static partial class Updater
 
     // ------------------------------------------------------------ The release signature
 
-    /// <summary>What the key signs: "CS2IPChanger &lt;version&gt;\n" followed by the .sha256 file as it is. The version is in it,
-    /// so an old signed release can't come back under a newer tag.</summary>
-    public static byte[] SignedMessage(string version, byte[] shaFile) => [.. Encoding.UTF8.GetBytes($"CS2IPChanger {Clean(version)}\n"), .. shaFile];
+    /// <summary>What the key signs: <see cref="AppIds.SignedName"/>, a space, the version and "\n", followed by the .sha256 file as
+    /// it is. The version is in it, so an old signed release can't come back under a newer tag.</summary>
+    public static byte[] SignedMessage(string version, byte[] shaFile) => [.. Encoding.UTF8.GetBytes($"{AppIds.SignedName} {Clean(version)}\n"), .. shaFile];
 
     /// <summary>ECDSA P-256 / SHA-256, signature in DER and base64 (what Node's crypto.sign gives). False with no key in the build.</summary>
     public static bool SignedByProject(string version, byte[] shaFile, string sigBase64, string publicKey = PublicKey)
@@ -430,13 +487,31 @@ public static partial class Updater
         }
     }
 
-    /// <summary>Downloads the exe as CS2IPChanger.new.exe next to the app. Returns its SHA-256, already checked.</summary>
+    /// <summary>The most a release's .sha256 or .sig may be (the real ones are about 100 bytes).</summary>
+    public const int SmallLimit = 4096;
+
+    /// <summary>
+    /// U4 (1.1.2): a release's .sha256 or .sig, refused past <see cref="SmallLimit"/> bytes while it is still coming (never read whole
+    /// into memory first), and after 30 s without a byte.
+    /// </summary>
+    public static async Task<byte[]> GetSmall(HttpClient http, string url, CancellationToken ct = default)
+    {
+        using var resp = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+        resp.EnsureSuccessStatusCode();
+        if (resp.Content.Headers.ContentLength > SmallLimit) throw new InvalidDataException(Loc.T("the file is too big"));
+        using var src = await resp.Content.ReadAsStreamAsync(ct);
+        using var ms = new MemoryStream();
+        await CopyWithIdle(src, ms, DownloadIdle, SmallLimit, null, ct);
+        return ms.ToArray();
+    }
+
+    /// <summary>Downloads the exe as Pickroute.new.exe next to the app. Returns its SHA-256, already checked.</summary>
     public static async Task<string> Download(Release r, IProgress<string> progress, CancellationToken ct = default)
     {
         using var http = Http(600);
         if (r.SigUrl == null) throw new InvalidDataException(Loc.T("the release isn't signed, so nothing was installed"));
-        var shaFile = await http.GetByteArrayAsync(r.ShaUrl, ct);
-        if (!SignedByProject(r.Version, shaFile, await http.GetStringAsync(r.SigUrl, ct)))
+        var shaFile = await GetSmall(http, r.ShaUrl, ct);
+        if (!SignedByProject(r.Version, shaFile, Encoding.UTF8.GetString(await GetSmall(http, r.SigUrl, ct))))
             throw new InvalidDataException(Loc.T("the release isn't signed with the project's key, so nothing was installed"));
         var want = ParseSha256(Encoding.UTF8.GetString(shaFile), r.Asset ?? ExeName)
             ?? throw new InvalidDataException(Loc.F("the release's .sha256 file has no hash for {0}", r.Asset ?? ExeName));

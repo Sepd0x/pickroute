@@ -17,6 +17,16 @@ public static class Look
     public static void SetRound(DependencyObject d, bool v) => d.SetValue(RoundProperty, v);
 
     /// <summary>
+    /// A sidebar page's icon drawn from a shape instead of a Segoe Fluent character (another company's symbol, like Discord's):
+    /// the Nav and NavRow tiles draw it in white, the size of their icons, in place of the character. Null: the character.
+    /// </summary>
+    public static readonly DependencyProperty MarkProperty = DependencyProperty.RegisterAttached("Mark", typeof(System.Windows.Media.Geometry), typeof(Look),
+        new PropertyMetadata(null));
+
+    public static System.Windows.Media.Geometry GetMark(DependencyObject d) => (System.Windows.Media.Geometry)d.GetValue(MarkProperty);
+    public static void SetMark(DependencyObject d, System.Windows.Media.Geometry v) => d.SetValue(MarkProperty, v);
+
+    /// <summary>
     /// A text that can end in "..." shows its whole self as a tip, only while it is cut. On a TextBlock, or on a
     /// control whose text is a TextBlock inside it (a Settings list item). An element with a tip of its own keeps it.
     /// </summary>
@@ -33,6 +43,44 @@ public static class Look
             fe.SetBinding(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding(fe is System.Windows.Controls.TextBlock ? "Text" : "Content")
             { RelativeSource = System.Windows.Data.RelativeSource.Self });
         fe.ToolTipOpening += (_, a) => { if (!Trimmed(fe)) a.Handled = true; };
+    }
+
+    /// <summary>
+    /// A list with its own scroll inside a page that scrolls (Profiles' steps): at its top or bottom the wheel moves the page,
+    /// instead of stopping on the list. On the ScrollViewer, or on an ItemsControl whose template has one.
+    /// </summary>
+    public static readonly DependencyProperty WheelOutProperty = DependencyProperty.RegisterAttached("WheelOut", typeof(bool), typeof(Look),
+        new PropertyMetadata(false, OnWheelOut));
+
+    public static bool GetWheelOut(DependencyObject d) => (bool)d.GetValue(WheelOutProperty);
+    public static void SetWheelOut(DependencyObject d, bool v) => d.SetValue(WheelOutProperty, v);
+
+    /// <summary>The list can't move that way (at its top going up, at its bottom going down, or nothing to scroll).</summary>
+    public static bool WheelGoesOut(double offset, double scrollable, int delta) =>
+        scrollable <= 0 || (delta > 0 ? offset <= 0 : offset >= scrollable - 0.5);
+
+    static void OnWheelOut(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not UIElement el || e.NewValue is not true) return;
+        el.PreviewMouseWheel += (_, a) =>
+        {
+            var sv = el as System.Windows.Controls.ScrollViewer ?? FindScroll(el);
+            if (sv == null || a.Handled || !WheelGoesOut(sv.VerticalOffset, sv.ScrollableHeight, a.Delta)) return;
+            a.Handled = true;
+            var up = System.Windows.Media.VisualTreeHelper.GetParent(sv) as UIElement;
+            up?.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(a.MouseDevice, a.Timestamp, a.Delta) { RoutedEvent = UIElement.MouseWheelEvent, Source = el });
+        };
+    }
+
+    static System.Windows.Controls.ScrollViewer FindScroll(DependencyObject d)
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(d); i++)
+        {
+            var c = System.Windows.Media.VisualTreeHelper.GetChild(d, i);
+            if (c is System.Windows.Controls.ScrollViewer s) return s;
+            if (FindScroll(c) is { } found) return found;
+        }
+        return null;
     }
 
     /// <summary>Whether the element's text (its own, or the first TextBlock inside it) doesn't fit in the room it was given.</summary>

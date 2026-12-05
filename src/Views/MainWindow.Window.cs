@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -18,29 +19,40 @@ public partial class MainWindow
 {
     void Nav_Checked(object sender, RoutedEventArgs e)
     {
-        if (PageNet == null) return;
-        var map = new (RadioButton nav, FrameworkElement page, string title)[]
-        {
-            (NavNet, PageNet, "Connection"), (NavServers, PageServers, "Servers"), (NavRegions, PageRegions, "Regions"), (NavAccounts, PageAccounts, "Accounts"),
-            (NavConfigs, PageConfigs, "Configs"), (NavProfiles, PageProfiles, "Profiles"), (NavLog, PageLog, "Log"), (NavSettings, PageSettings, "Settings"),
-        };
-        foreach (var (nav, page, title) in map)
-        {
-            page.Visibility = nav.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-            if (nav.IsChecked == true) PageTitle.Text = Loc.T(title);
-            // Opening a part's page turns that part on, without a restart
-            if (nav.IsChecked == true && PartOfPage(title) is AppPart part) PartWanted(part, title + " opened");
-        }
+        if (_marking || PageNet == null || sender is not RadioButton b || !_navId.TryGetValue(b, out var id)) return;
+        ShowPage(id);
+    }
+
+    /// <summary>Opens a page of the sidebar by its id: its element shows, the others go, its buttons are checked (Pinned and its group).</summary>
+    void ShowPage(string id)
+    {
+        if (PageRegistry.Find(id) is not PageEntry entry) return;
+        _page = id;
+        if (!PanelStays(_panelPage, id)) ClosePagePanel();
+        MarkNav();
+        foreach (var p in PageRegistry.All)
+            if (PageOf(p.Id) is FrameworkElement el) el.Visibility = p.Id == id ? Visibility.Visible : Visibility.Collapsed;
+        PageTitle.Text = PageText(entry, entry.Name);
+        if (IsVisible) NoticesSeen(id);   // the bell: what came from this page is read now
+        // Opening a part's page turns that part on, without a restart
+        if (PartOfPage(id) is AppPart part) PartWanted(part, id + " opened");
         if (IsVisible) Telemetry.Screen(TelemetryScreen());
-        if (NavAccounts.IsChecked == true && !_demo)
+        if (id == "Accounts" && !_demo)
         {
             var stale = _accounts.Where(a => a.Meta.Profile == null || Fmt.Stale(a.Meta.Profile.Checked, TimeSpan.FromHours(12))).ToList();
             if (stale.Count > 0) _ = RefreshAccounts(stale);
         }
-        if (NavLog.IsChecked == true) UpdateDiagInfo();
-        if (NavConfigs.IsChecked == true) ShowConfigs();
-        if (NavSettings.IsChecked == true) ShowLaunchOptions();
-        if (NavRegions.IsChecked == true) ShowRegionsPitch();
+        if (id == "Log") UpdateDiagInfo();
+        if (id == "Accounts") ShowDrops(AppClock.UtcNow);
+        if (id == "Configs") ShowConfigs();
+        if (id == "Crosshairs") ShowCrosshairs();
+        if (id == "Discord") ShowDiscordPage();
+        if (id == "Idle") ShowIdlePage();
+        if (id == "NetworkTest") ShowNetworkTest();
+        if (id == "Achievements") ShowAchievementsPage();
+        if (id == "Cleanup") ShowCleanupPage();
+        if (id == "Settings") { ShowLaunchOptions(); ShowAbout(); ShowBackupLast(); }
+        if (id == "Regions") ShowRegionsPitch();
     }
 
     void LogCopy_Click(object sender, RoutedEventArgs e)
@@ -120,9 +132,32 @@ public partial class MainWindow
         var text = e.Text ?? "";
         foreach (var ip in _homeIpsSeen)
             text = Regex.Replace(text, @"(?<![\d.])" + Regex.Escape(ip) + @"(?![\d])", "•••");
-        foreach (var login in _accounts.Select(a => a.Login).Where(l => !string.IsNullOrWhiteSpace(l)).Distinct(StringComparer.OrdinalIgnoreCase))
-            text = Regex.Replace(text, @"(?<![\w])" + Regex.Escape(login) + @"(?![\w])", "•••", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (LoginMask() is Regex logins) text = logins.Replace(text, "•••");
         e.Shown = text == e.Text ? null : text;
+    }
+
+    Regex _loginMask;
+    string _loginMaskKey;
+
+    /// <summary>The accounts' logins as one pattern, made again only when the logins change (MaskLog runs on every Log line and on all
+    /// 600 at each account list read: one pattern per login per line froze the window with hundreds of accounts).</summary>
+    Regex LoginMask()
+    {
+        var logins = _accounts.Select(a => a.Login).Where(l => !string.IsNullOrWhiteSpace(l)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var key = string.Join("\n", logins);
+        if (key != _loginMaskKey) { _loginMaskKey = key; _loginMask = LoginsPattern(logins); }
+        return _loginMask;
+    }
+
+    /// <summary>
+    /// Every login as a whole word, case ignored; null with none. The longest first, so one login never stops at the start of a longer one
+    /// (a match is a whole run of letters, digits and _, the same one each login on its own would have found).
+    /// </summary>
+    public static Regex LoginsPattern(IEnumerable<string> logins)
+    {
+        var list = (logins ?? []).Where(l => !string.IsNullOrWhiteSpace(l)).Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(l => l.Length).Select(Regex.Escape).ToList();
+        return list.Count == 0 ? null : new Regex(@"(?<![\w])(?:" + string.Join("|", list) + @")(?![\w])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     }
 
     /// <summary>After Hide logins changes, or a new home IP or account list is known.</summary>
@@ -179,12 +214,14 @@ public partial class MainWindow
         StartTray();
         ListenForShow();
         ListenForUninstall();
+        StartCommands();
+        UpdateJumpList();
     }
 
     void RegisterHotkeys()
     {
-        RegisterOne(HotkeyId, _s.HotkeySwitch, "the New IP + next account button");
-        RegisterOne(RejoinHotkeyId, _s.HotkeyRejoin, "the Change IP and rejoin button");
+        RegisterOne(HotkeyId, _s.HotkeySwitch, "the Next account button");
+        RegisterOne(RejoinHotkeyId, _s.HotkeyRejoin, "the Change IP & rejoin button");
         RegisterDevHotkeys();
     }
 
@@ -225,10 +262,21 @@ public partial class MainWindow
     }
 
     /// <summary>The first close with protection on. How the next start goes follows Turn on protection when the app starts (Guard.OnAtStart).</summary>
-    public static string CloseKeepText(string blocked, bool protectOnStart) =>
-        Loc.F("{0} stay blocked outside the phone after you close the app. Without the phone they can't connect until you open the app again {1}", blocked,
-            protectOnStart ? Loc.T("(it starts with protection on: Settings > Protection).") : Loc.T("(it starts with protection off, unless CS2 is still open)."))
-        + "\n\n" + Loc.T("The app remembers your answer. To change it: Settings > Protection > Turn off protection when closing the app.");
+    /// <param name="cs2Open">R2 (1.1.2): CS2 is open, so its way through the phone stays open after the app closes (<see cref="Cs2KeepWarning"/>).</param>
+    public static string CloseKeepText(string blocked, bool protectOnStart, bool cs2Open = false) =>
+        Loc.F("{0} stay blocked after you close the app, through the phone too, because nothing watches the phone's connection while the app is closed. They can connect again when you open the app {1}", blocked,
+            protectOnStart ? Loc.T("(it starts with protection on: Connection > Page settings > Protection).") : Loc.T("(it starts with protection off, unless CS2 is still open)."))
+        + (cs2Open ? "\n\n" + Cs2KeepWarning : "")
+        + "\n\n" + Loc.T("The app remembers your answer. To change it: Connection > Page settings > Protection > Turn off protection when closing the app.");
+
+    /// <summary>
+    /// R2 (1.1.2): closing with protection kept while CS2 is open leaves CS2's way through the phone open (a match must not be cut), and
+    /// once the app is closed nothing notices the phone joining a Wi-Fi network (Guard.ClosedRules).
+    /// </summary>
+    public static string Cs2KeepWarning => Loc.T("CS2 is still open, so its way through the phone stays open after the app closes, and nothing watches the phone's connection: if the phone joins a Wi-Fi network, CS2 goes out through that network until you open the app again. To avoid it, close the app after the match.");
+
+    /// <summary>The CS2 warning was in the question already on screen for this close: not asked twice.</summary>
+    bool _cs2KeepWarned;
 
     /// <summary>Windows is shutting down or signing out: closing goes through without questions.</summary>
     bool _sessionEnding, _closeAsking;
@@ -236,7 +284,12 @@ public partial class MainWindow
     protected override void OnClosed(EventArgs e)
     {
         UnregisterHotkeys();
+        StopCommands();
+        StopSteamGames();
+        StopDiscord();
+        StopGameState(removeCfg: false);   // the cfg stays for the next start; only the port closes
         Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;   // a static event: it would hold the window
+        Cs2Console.Joined -= OnCs2Joined;
         _tray?.Dispose();
         _tray = null;
         // The data counted since the last save. Closing goes on if it can't be written, but the Log says why.
@@ -258,16 +311,23 @@ public partial class MainWindow
     /// The sidebar's rows for its height (on a 1366x768 laptop at 125 % the window is 576 tall, under the 660 the sidebar
     /// was drawn for, and Profiles went under Log). 66 px rows and 24 px under the logo while they fit; else the gap goes to 8 and
     /// the eight rows share what is left, down to 44 px (48 left Profiles 9 px under Log at 1080p and 200 % with
-    /// Update showing; NavTileFit keeps the icon and the name inside a 44 px row). 74 = the margins and the logo, 25 = the space over
-    /// the version and the version.
+    /// Update showing; NavTileFit keeps the icon and the name inside a 44 px row). SideEnds = the tiles' logo with its margins and the
+    /// space under the version, 25 = the space over the version and the version.
     /// <paramref name="update"/>: the height the Update button takes over the version while it shows (at 574 it
     /// pushed Profiles under Log again).
     /// </summary>
-    public static (double Row, double Gap) NavFit(double side, double update = 0)
+    /// <summary>The tiles' height with the groups (54, the short tile the sidebar already used in small windows).</summary>
+    public const double NavTileRow = 54;
+
+    /// <summary>The tiles' logo (32 px, 14 px down) and the 20 px under the version: 66 (74 with the 40 px logo before).</summary>
+    public const double SideEnds = 14 + 32 + 20;
+
+    public static (double Row, double Gap) NavFit(double side, double update = 0, int rows = 8)
     {
-        var room = side - 74 - 25 - Math.Max(0, update);
-        if (room >= 8 * 66 + 24) return (66, 24);
-        return (Math.Clamp(Math.Floor((room - 8) / 8), 44, 66), 8);
+        var room = side - SideEnds - 25 - Math.Max(0, update);
+        rows = Math.Max(1, rows);
+        if (room >= rows * 66 + 24) return (66, 24);
+        return (Math.Clamp(Math.Floor((room - 8) / rows), 44, 66), 8);
     }
 
     /// <summary>The Update button's height with its 8 px under it, 0 while it is hidden (its RowPrimary minimum before it is measured).</summary>
@@ -280,15 +340,101 @@ public partial class MainWindow
         FitSideNav();
     }
 
+    /// <summary>The rows of the sidebar that take room: its children that aren't Collapsed.</summary>
+    public static int ShownIn(System.Windows.Controls.Panel p) => p.Children.OfType<UIElement>().Count(c => c.Visibility != Visibility.Collapsed);
+
+    /// <summary>
+    /// Log and Settings side by side, their icons only, the name in the tooltip: only in the tiles, and only while the pages
+    /// scroll with Log and Settings one under the other (at 1080p and 200 % a fifth group's tile was cut under Log).
+    /// <paramref name="extent"/> and <paramref name="viewport"/>: the pages' scroll now; <paramref name="row"/>: the row Log takes
+    /// back when they go one under the other again. Measured, not counted: the rows' sum said 1080p at 200 % didn't fit
+    /// before Integrations, and it did. They go back one under the other only with <see cref="FootSlack"/> to spare, so
+    /// dragging the window's edge near the limit doesn't make them flip.
+    /// </summary>
+    public static bool NavFootSide(bool list, double extent, double viewport, bool sideNow, double row) =>
+        !list && (sideNow ? extent + row > viewport - FootSlack : extent > viewport + 0.5);
+
+    /// <summary>The room Log's row needs to spare before Log and Settings go back one under the other.</summary>
+    public const double FootSlack = 16;
+
+    /// <summary>Log's and Settings' names and tooltips while they sit side by side without them.</summary>
+    readonly Dictionary<RadioButton, (string Name, object Tip)> _footNames = new();
+
+    /// <summary>Log and Settings side by side (52 px each, the icon only) or one under the other as always.</summary>
+    void FootSideBySide(bool on)
+    {
+        SideNavBottom.Orientation = on ? Orientation.Horizontal : Orientation.Vertical;
+        SideNavBottom.HorizontalAlignment = on ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+        var foot = SideNavBottom.Children.OfType<RadioButton>().ToList();
+        foreach (var gone in _footNames.Keys.Except(foot).ToList()) _footNames.Remove(gone);   // the sidebar was drawn again
+        foreach (var b in foot)
+        {
+            if (on && b.Content is string name)
+            {
+                // the name goes to the tooltip and stays the button's name for a screen reader
+                _footNames[b] = (name, b.ToolTip);
+                b.ToolTip = name;
+                AutomationProperties.SetName(b, name);
+                b.Content = null;
+            }
+            else if (!on && _footNames.Remove(b, out var was))
+            {
+                b.Content = was.Name;
+                b.ToolTip = was.Tip;
+                b.ClearValue(AutomationProperties.NameProperty);
+            }
+            b.Width = on ? 52 : double.NaN;
+            // the 3 px mark is on the sidebar's left edge: the one on the right would sit in the middle, the tile shows it
+            b.ApplyTemplate();
+            if (b != foot[0] && b.Template?.FindName("bar", b) is FrameworkElement bar)
+                if (on) bar.Visibility = Visibility.Collapsed; else bar.ClearValue(VisibilityProperty);
+        }
+    }
+
     void FitSideNav()
     {
         if (SideBar.ActualHeight <= 0) return;
-        var (row, gap) = NavFit(SideBar.ActualHeight, UpdateBtnRoom());
-        foreach (var nav in new[] { NavNet, NavServers, NavRegions, NavAccounts, NavConfigs, NavProfiles, NavLog, NavSettings }) nav.Height = row;
+        // the list's rows are 30 px and scroll when they don't fit; the tiles are 54 px (NavTileRow), shorter when the window is
+        var tiles = _navId.Keys.Where(n => n.Visibility == Visibility.Visible && n.Style == FindResource("Nav")).ToList();
+        // only what shows: the pages inside a closed group are there (Collapsed) but take no room, and counting them made the
+        // tiles 49 px at 1240 x 800 instead of 54
+        var others = ShownIn(SideNavTop) + ShownIn(SideNavBottom) - tiles.Count;
+        // the line under Pinned is 17 px, not a row: its room comes off the height like the Update button's
+        var rule = SideNavTop.Children.OfType<Border>().Any(b => b.Tag as string == PinnedRuleTag) ? 1 + 2 * PinnedRuleGap : 0;
+        if (rule > 0) others--;
+        // Log and Settings side by side while the pages don't fit (NavFootSide): set, laid out, measured, set again if it changed
+        var side = !_listNow && _footSide;
+        var row = FitRows(tiles, others + (side ? -1 : 0), rule, side);
+        if (_listNow) { _footSide = false; return; }
+        SideBar.UpdateLayout();
+        var want = NavFootSide(_listNow, SideNavScroll.ExtentHeight, SideNavScroll.ViewportHeight, side, row);
+        if (want != side) FitRows(tiles, others + (want ? -1 : 0), rule, want);
+        _footSide = want;
+        PageIntoView();
+    }
+
+    bool _footSide;
+
+    /// <summary>While the tiles scroll, the page on screen's tile scrolls into view (its first copy that shows, Pinned's if pinned).</summary>
+    void PageIntoView()
+    {
+        if (_listNow || SideNavScroll.ExtentHeight <= SideNavScroll.ViewportHeight + 0.5) return;
+        if (_navs.TryGetValue(_page, out var l) && l.FirstOrDefault(b => b.IsVisible && SideNavTop.IsAncestorOf(b)) is { } tile) tile.BringIntoView();
+    }
+
+    /// <summary>The rows' height for the room (NavFit), the foot as asked; returns the row.</summary>
+    double FitRows(List<RadioButton> tiles, int others, double rule, bool side)
+    {
+        FootSideBySide(side);
+        var (row, gap) = _listNow ? (30, 16) : NavFit(SideBar.ActualHeight, UpdateBtnRoom() + rule, tiles.Count + others);
+        if (!_listNow) row = Math.Min(row, NavTileRow);
+        foreach (var nav in tiles) nav.Height = row;
+        foreach (var t in SideNavTop.Children.OfType<System.Windows.Controls.Primitives.ToggleButton>().Where(t => !_listNow)) t.Height = row;
         SideNavTop.Margin = new Thickness(0, gap, 0, 0);
         var (tile, nameGap) = NavTileFit(row);
         SideBar.Resources["NavTile"] = new Thickness(8, tile, 8, tile);
         SideBar.Resources["NavNameGap"] = new Thickness(0, nameGap, 0, 0);
+        return row;
     }
 
     /// <summary>
@@ -387,7 +533,7 @@ public partial class MainWindow
     async void OnClosing(object sender, CancelEventArgs e)
     {
         if (CloseWaits(_closeBusy, _sessionEnding)) { e.Cancel = true; return; }
-        // Settings > App > Close to the notification area: the X only hides the window; Quit in the icon's menu closes the app.
+        // Settings > General > Close to the notification area: the X only hides the window; Quit in the icon's menu closes the app.
         // Only with the icon really there: a tray Windows refused (no notification area) would leave the app hidden with no way back
         if (GoesToTray(_s?.CloseToTray == true, _tray?.Shown == true, _quitting, _sessionEnding, _closingDone, _demo))
         {
@@ -418,7 +564,9 @@ public partial class MainWindow
             try
             {
                 await AfterCancelledClose();
-                keep = await Ask(Loc.T("Close the app"), CloseKeepText(Blocked(_last), _s.ProtectOnStart), Loc.T("Keep and close"), Loc.T("Turn off and close"));
+                var cs2Open = Steam.Cs2Running;
+                keep = await Ask(Loc.T("Close the app"), CloseKeepText(Blocked(_last), _s.ProtectOnStart, cs2Open), Loc.T("Keep and close"), Loc.T("Turn off and close"));
+                _cs2KeepWarned = cs2Open;
             }
             finally { _closeAsking = false; }
             if (!keep && !_dialogCancelClicked) { _quitting = false; return; }   // Escape, or another question came up: the app stays open
@@ -436,6 +584,19 @@ public partial class MainWindow
         if (!_s.CleanupOnExit && _protOn)
         {
             e.Cancel = true;
+            // R2 (1.1.2): with CS2 open the phone's way stays open and nothing watches it once the app is closed: said before it closes
+            if (Steam.Cs2Running && !_cs2KeepWarned && !_sessionEnding && _last?.Unprotected != true)
+            {
+                _closeAsking = true;
+                bool go;
+                try
+                {
+                    await AfterCancelledClose();
+                    go = await Ask(Loc.T("CS2 is still open"), Cs2KeepWarning, Loc.T("Close anyway"));
+                }
+                finally { _closeAsking = false; }
+                if (!go) { _quitting = false; return; }
+            }
             await KeepAndClose();
             return;
         }
@@ -448,7 +609,8 @@ public partial class MainWindow
             if (!_sessionEnding)
             {
                 await AfterCancelledClose();
-                if (!await Ask(Loc.T("CS2 is still open"), Loc.T("Turning protection off now would send CS2's traffic through your home connection. Close CS2 first, or close the app and keep protection on this time."), Loc.T("Keep protection and close"))) { _quitting = false; return; }
+                if (!await Ask(Loc.T("CS2 is still open"), Loc.T("Turning protection off now would send CS2's traffic through your home connection. Close CS2 first, or close the app and keep protection on this time.")
+                    + "\n\n" + Cs2KeepWarning, Loc.T("Keep protection and close"))) { _quitting = false; return; }
             }
             await KeepAndClose();
             return;

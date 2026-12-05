@@ -163,7 +163,10 @@ static class SecurityTests
                 var asked = 0;
                 var go = App.StatsGate(Array.Empty<string>(), () => { asked++; return false; }, Path.Combine(fresh, "settings.json"));
                 check("Telemetria: Turn off (ou Escape) abre a app, sem enviar nem criar nada, e fica guardado como desligado", go is { Go: true, JustAccepted: true, Off: true } && asked == 1 && !Directory.Exists(Path.GetDirectoryName(fresh)!) && !Telemetry.Running);
-                check("Telemetria: o demo não pergunta", App.StatsGate(new[] { "--demo" }, () => { asked++; return false; }, Path.Combine(fresh, "settings.json")).Go && asked == 1);
+                // 1.1.2 (M3): só a build de desenvolvimento tem demo; na pública o --demo não muda nada e o aviso aparece
+                var demoAsked = 0;
+                var demoGo = App.StatsGate(new[] { "--demo" }, () => { demoAsked++; return false; }, Path.Combine(fresh, "settings.json")).Go;
+                check("Telemetria: o demo não pergunta (e na build pública não há demo: pergunta)", demoGo && demoAsked == (AppIds.Args.IsDemo(new[] { "--demo" }) ? 0 : 1) && asked == 1);
                 // Quem vem da beta.7 (sem campo) e da beta.8 de teste (UsageStats sim ou não) vê o aviso; quem aceitou não volta a ver
                 foreach (var (name, json) in new[] { ("b7", "{ \"Mode\": \"servers\" }"), ("b8-sim", "{ \"UsageStats\": true }"), ("b8-nao", "{ \"UsageStats\": false }"), ("estragado", "{ nao é json") })
                     check($"Telemetria: settings {name} vê o aviso", !App.StatsAcceptedIn(WriteJson(tmp, $"s-{name}.json", json)) && !Store.Load(Path.Combine(tmp, $"s-{name}.json"), () => new Settings()).StatsAccepted);
@@ -237,8 +240,8 @@ static class SecurityTests
                 check("Instalar: fora da pasta preparada o argumento não conta", Installer.StagedSource(new[] { AppIds.Args.InstallFrom, tmp }, tmp, stage) == null);
                 check("Instalar: origem relativa, que não existe ou em falta não conta", Installer.StagedSource(new[] { AppIds.Args.InstallFrom, "Downloads" }, stage, stage) == null
                     && Installer.StagedSource(new[] { AppIds.Args.InstallFrom, Path.Combine(tmp, "nao-existe") }, stage, stage) == null && Installer.StagedSource(new[] { AppIds.Args.InstallFrom }, stage, stage) == null);
-                check("Instalar: a pasta preparada fica em ProgramData\\CS2IPChanger", Installer.StageDir.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), StringComparison.OrdinalIgnoreCase)
-                    && Installer.StageDir.EndsWith(@"CS2IPChanger\install", StringComparison.OrdinalIgnoreCase));
+                check("Instalar: a pasta preparada fica em ProgramData\\Pickroute", Installer.StageDir.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), StringComparison.OrdinalIgnoreCase)
+                    && Installer.StageDir.EndsWith(@"Pickroute\install", StringComparison.OrdinalIgnoreCase));
 
                 // Nunca leva uma versão instalada para trás
                 check("Instalar: mais nova ou igual instalada fica; mais antiga ou nenhuma é substituída", Installer.KeepExe("0.1.0-beta.9", "0.1.0-beta.8") && Installer.KeepExe("0.1.0-beta.8", "0.1.0-beta.8+dev")
@@ -324,6 +327,26 @@ static class SecurityTests
                 var d4 = Installer.InstallData(from4, to4);
                 check("Instalar: um .partial antigo é refeito e acaba como SRT_Dados", d4 == (1, 0, false) && File.Exists(Path.Combine(to4, "SRT_Dados", "settings.json"))
                     && !File.Exists(Path.Combine(to4, "SRT_Dados", "meio.json")) && !Directory.Exists(Path.Combine(to4, "SRT_Dados.partial")), d4.ToString());
+                // A pasta antiga é gravável sem admin: um settings.json posto lá por outro programa chega como o de uma cópia de outra
+                // pessoa (proteção não baixa, programas com o CS2 desligados e sem admin, estatísticas perguntadas outra vez)
+                var from6 = Path.Combine(tmp, "orig6");
+                Directory.CreateDirectory(Path.Combine(from6, "SRT_Dados"));
+                File.WriteAllText(Path.Combine(from6, "SRT_Dados", "settings.json"), "{\"Mode\":\"home\",\"LockCs2\":false,\"StatsAccepted\":true,\"Language\":\"es\","
+                    + "\"openWithCs2\":[{\"Path\":\"C:\\\\x.exe\",\"Enabled\":true,\"AsAdmin\":true}],\"ProfileAutoTemplateId\":\"t1\"}");
+                var to6 = Path.Combine(tmp, "dest6");
+                Installer.InstallData(from6, to6);
+                Store.TryParse<Settings>(File.ReadAllText(Path.Combine(to6, "SRT_Dados", "settings.json")), out var s6);
+                check("Instalar: as definições da pasta antiga vêm domadas (proteção, Abrir com o CS2, estatísticas, modelo)",
+                    s6 != null && s6.Mode != "home" && s6.LockCs2 && !s6.StatsAccepted && s6.Language == "es" && s6.OpenWithCs2.Count == 1
+                    && !s6.OpenWithCs2[0].Enabled && !s6.OpenWithCs2[0].AsAdmin && s6.ProfileAutoTemplateId == null, File.ReadAllText(Path.Combine(to6, "SRT_Dados", "settings.json")));
+                var from7 = Path.Combine(tmp, "orig7");
+                Directory.CreateDirectory(Path.Combine(from7, "SRT_Dados"));
+                File.WriteAllText(Path.Combine(from7, "SRT_Dados", "settings.json"), "{\"Mode\":\"servers\",\"mode\":\"home\"}");
+                var to7 = Path.Combine(tmp, "dest7");
+                Installer.InstallData(from7, to7);
+                check("Instalar: umas definições com um nome repetido ficam de lado e a app começa do zero",
+                    !File.Exists(Path.Combine(to7, "SRT_Dados", "settings.json")) && File.Exists(Path.Combine(to7, "SRT_Dados", "settings.json" + AppIds.Files.BrokenMark + "outside")), "");
+
                 // Segunda revisão: o SRT_Dados do destino está numa pasta do utilizador aqui (tmp), como um movido em vez de copiado
                 var msg4 = "";
                 try { Installer.InstallData(from4, to4); } catch (IOException ex) { msg4 = ex.Message; }
@@ -346,8 +369,8 @@ static class SecurityTests
                 var busyDir = Path.Combine(tmp, "busy");
                 Directory.CreateDirectory(busyDir);
                 check("Instalar: sem cópia preparada não está ocupada", !Installer.StageBusy(busyDir));
-                File.WriteAllText(Path.Combine(busyDir, "CS2IPChanger.exe"), "x");
-                using (new FileStream(Path.Combine(busyDir, "CS2IPChanger.exe"), FileMode.Open, FileAccess.Read, FileShare.Read))
+                File.WriteAllText(Path.Combine(busyDir, AppIds.ExeName), "x");
+                using (new FileStream(Path.Combine(busyDir, AppIds.ExeName), FileMode.Open, FileAccess.Read, FileShare.Read))
                     check("Instalar: cópia preparada em uso está ocupada", Installer.StageBusy(busyDir));
                 if (new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))
                     using (var self = Installer.OpenSelf())
@@ -379,7 +402,7 @@ static class SecurityTests
             {
                 var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
                 var why = SRT.Program.FolderProblem(tmp, Path.Combine(tmp, "SRT_Dados"));
-                check("Pasta: do utilizador recusada, com o que fazer", why != null && why.Contains(tmp) && why.Contains(@"C:\Program Files\CS2 IP Changer"), why);
+                check("Pasta: do utilizador recusada, com o que fazer", why != null && why.Contains(tmp) && why.Contains(@"C:\Program Files\Pickroute"), why);
                 check("Pasta: Program Files passa", SRT.Program.FolderProblem(programFiles, Path.Combine(programFiles, "nao-existe-SRT_Dados")) == null);
                 var data = Path.Combine(tmp, "SRT_Dados");
                 Directory.CreateDirectory(data);
@@ -450,7 +473,24 @@ static class SecurityTests
                 var slip = Path.Combine(tmp, "slip.zip");
                 using (var z = ZipFile.Open(slip, ZipArchiveMode.Create))
                 using (var w = new StreamWriter(z.CreateEntry("../fora.txt").Open())) w.Write("x");
-                check("ADB: entrada do zip para fora da pasta recusada", Throws(() => Adb.Extract(slip, to)) && !File.Exists(Path.Combine(tmp, "fora.txt")));
+                Throws(() => Adb.Extract(slip, to));
+                check("ADB: entrada do zip para fora da pasta não sai", !File.Exists(Path.Combine(tmp, "fora.txt")));
+                // Um zip trocado pelo caminho (servidor ou TLS partido): só os ficheiros do ADB saem; um settings.json ou outro qualquer não
+                var trocado = Path.Combine(tmp, "trocado.zip");
+                using (var z = ZipFile.Open(trocado, ZipArchiveMode.Create))
+                {
+                    using (var w = new StreamWriter(z.CreateEntry("settings.json").Open())) w.Write("{\"Mode\":\"home\"}");
+                    using (var w = new StreamWriter(z.CreateEntry("platform-tools/fastboot.exe").Open())) w.Write("x");
+                    using (var w = new StreamWriter(z.CreateEntry("platform-tools/AdbWinApi.dll").Open())) w.Write("y");
+                }
+                var to3 = Path.Combine(tmp, "dados-zip-trocado");
+                Directory.CreateDirectory(to3);
+                Adb.Extract(trocado, to3);
+                check("ADB: do zip só saem adb.exe e as duas DLL, nada mais no SRT_Dados", !File.Exists(Path.Combine(to3, "settings.json"))
+                    && !File.Exists(Path.Combine(to3, "platform-tools", "fastboot.exe")) && File.Exists(Path.Combine(to3, "platform-tools", "AdbWinApi.dll"))
+                    && Adb.TakenFromZip("platform-tools/adb.exe") && !Adb.TakenFromZip("platform-tools/../settings.json") && !Adb.TakenFromZip("adb.exe"));
+                check("ADB: um ficheiro acima do teto é recusado", Adb.MaxAdbFile == 64L * 1024 * 1024
+                    && File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Phone", "Adb.cs")).Contains("if (got > MaxAdbFile) throw new IOException("));
             }
 
             // O signatário do ADB é lido campo a campo (O=Google LLC e C=US), não por texto

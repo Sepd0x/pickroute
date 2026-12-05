@@ -76,7 +76,9 @@ test('live filter: the live signal counts the same installs as before and reads 
   const plan = DB.raw.prepare(`EXPLAIN QUERY PLAN ${NEW}`).all(NOW - 360_000, ...R.args).map((r) => r.detail).join(' | ');
   assert.ok(/counts_day_name \(day=\? AND name=\?\)/.test(plan), plan);
   assert.equal((plan.match(/LIST SUBQUERY/g) || []).length, 2, plan);
-  // and through the functions that use it
+  // and through the functions that use it: from 1.2.0 the rule is applied when a live row is written (real, src/livekey.js), so the
+  // rows it counts are marked here as the stats Worker marks them
+  DB.raw.prepare(`UPDATE live SET real = 1 WHERE id IN (${was.map(() => '?').join(',')})`).run(...was);
   const L = await api.live(DB, { dev: false, now: NOW });
   assert.equal(L.now, 5);
 });

@@ -122,13 +122,13 @@ public partial class MainWindow
     // A command: the top bar says what it is doing while it connects the phone, and Cancel stops the wait for tethering
     async void TurnOn_Click(object sender, RoutedEventArgs e)
     {
-        // "Set up the phone" (TurnOnLook): nothing is blocked before a phone was checked
+        // "Phone setup" (TurnOnLook): nothing is blocked before a phone was checked
         if (TurnOnPress(PhoneKnown) is (true, var count)) { Telemetry.Count(count); await RunPhoneSetup(); return; }
         await RunCommand(Loc.T("Turn on protection"), Loc.T("turning on…"), () => TurnProtectionOn(ask: true));
     }
 
     /// <summary>
-    /// The usage count of "Set up the phone" on Connection's top button. The click itself still counts as TurnOn_Click (the
+    /// The usage count of "Phone setup" on Connection's top button. The click itself still counts as TurnOn_Click (the
     /// button's handler), so without this the stats couldn't tell it from Turn on protection.
     /// </summary>
     public const string SetUpPhoneCount = "phone_btn_setup";
@@ -144,7 +144,7 @@ public partial class MainWindow
 
     /// <summary>
     /// Connection's top button with protection off: Turn on protection, the page's main button, once a phone was checked on
-    /// this PC; before that "Set up the phone", grey, which only opens Phone setup (Phone setup's own button is the main one then).
+    /// this PC; before that "Phone setup", grey, which only opens Phone setup (Phone setup's own button is the main one then).
     /// </summary>
     public static (string Text, string Style, string Tip) TurnOnLook(bool phoneKnown) => phoneKnown
         ? ("Turn on protection", "Primary", TurnOnTip)
@@ -164,11 +164,53 @@ public partial class MainWindow
             return false;
         PartWanted(AppPart.Phone, "protection turned on");   // protection uses the phone (the tray's Turn on, too)
         _protOn = true;
+        if (_s.SystemUndone) { _s.SystemUndone = false; SaveSettings(); }   // turned on by you: the app's rules come back
         Log.Ok("Protection turned on.");
         if (_demo) { DemoProtection(true); return true; }
         await SyncNow(force: true);
         _ = RefreshPublicIps();
         await ConnectPhoneAfterTurnOn(openSetup: ask);
+        if (_protOn) WentWell();   // 1.2.0: the star request may follow (Core/StarAsk.cs)
+        return true;
+    }
+
+    public enum OffStep { Nothing, Ask, Go }
+
+    /// <summary>
+    /// What Turn off protection does first: nothing when it is off already or still being turned off, else the question (with
+    /// <paramref name="ask"/>) or straight on.
+    /// </summary>
+    public static OffStep TurnOffStep(bool protOn, bool turningOff, bool ask) =>
+        !protOn || turningOff ? OffStep.Nothing : ask ? OffStep.Ask : OffStep.Go;
+
+    /// <summary>
+    /// Protection off: the kill switch, the routes and the CS2 lock go and are read back (the Regions rule stays: regions don't
+    /// depend on protection); then the sync goes on with protection off, so the phone and accounts keep being watched. With
+    /// <paramref name="ask"/> the question comes first (Connection's button and the tray). True when protection is off now (a rule
+    /// or route Windows didn't remove is said in a toast); false when nothing changed (it was off, being turned off, or "no").
+    /// </summary>
+    async Task<bool> TurnProtectionOff(bool ask)
+    {
+        var step = TurnOffStep(_protOn, _turningOff, ask);
+        if (step == OffStep.Nothing) return false;
+        if (step == OffStep.Ask && !await Ask(Loc.T("Turn off protection?"), TurnOffAsk(!_demo && Steam.Cs2Running), Loc.T("Turn off protection"), danger: true)) return false;
+        _protOn = false;
+        if (_demo) { DemoProtection(false); return true; }
+        // Turn on waits until this is done (_turningOff), so the toast below never says "off" over protection you just turned on again.
+        _turningOff = true;
+        string left;
+        try
+        {
+            left = await _guard.RestoreAll(_servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: true);
+            await SyncNow(force: true);
+        }
+        finally { _turningOff = false; }
+        // RestoreAll took the banned-IP block off with the rest; with protection off the home IP decides it again
+        _bannedIpSig = "?";
+        ApplyBannedIpBlock();
+        ShowRegionsStatus();
+        if (left == null) Toast(Loc.T("Protection is off and checked. Turn on protection (Connection or the tray icon) brings it back."), true);
+        else Toast(Loc.F("Couldn't remove: {0}. Restart the PC to clear the routes, or run the app with --restore.", left), Tone.Error);
         return true;
     }
 
@@ -242,7 +284,7 @@ public partial class MainWindow
         TurnOffBtn.Visibility = _protOn && !_s.NoPhone ? Visibility.Visible : Visibility.Collapsed;
         LeakBtn.Visibility = _protOn && !_s.NoPhone ? Visibility.Visible : Visibility.Collapsed;
         UpdateRejoinBtn();
-        UpdateQuickInfo();     // New IP + next account says whether the IP changes with protection as it is now
+        UpdateQuickInfo();     // Next account says whether the IP changes with protection as it is now
         RefreshChecksView();   // the Checks summary says when protection is off
     }
 
@@ -251,6 +293,14 @@ public partial class MainWindow
     /// purpose meanwhile, so it is no drop for the alarm or the cable hint. Unlike _changingIp, trust is given during it.
     /// </summary>
     bool _ipChangeQuiet;
+
+    /// <summary>The drops of the last 10 minutes: from the third, one notification with a counter instead of an alarm each (DropSeries).</summary>
+    readonly DropSeries _dropSeries = new();
+    string _dropCounterShown;
+
+    /// <summary>The one notification of a series of drops, with how many there were.</summary>
+    public static string DropCounterText(int drops, bool cs2Locked) =>
+        Loc.F("The phone connection keeps dropping: {0} times in 10 minutes.", drops) + " " + Loc.F("{0} stay blocked while it's away.", BlockedText(cs2Locked));
 
     /// <summary>The phone's protection went away: the alarm (toast, and the sound with CS2 open). Never for an IP change.</summary>
     public static bool DropAlarm(bool wasProtected, bool protectedNow, bool changingIp) => wasProtected && !protectedNow && !changingIp;
@@ -291,11 +341,25 @@ public partial class MainWindow
         else if (quiet) { }
         else if (DropAlarm(_wasProtected, protectedNow, quiet))
         {
-            if (Steam.Cs2Running) System.Media.SystemSounds.Hand.Play();
             var safe = rep.KillSwitchOk && rep.FirewallProblem == null;
-            Toast(DropToast(rep.EgressProblem, safe, Cs2Locked(rep)), safe ? Tone.Warn : Tone.Error);
+            var n = _dropSeries.Drop(DateTime.Now);
+            switch (DropSeries.NoticeFor(n, safe))
+            {
+                case DropNotice.Full:
+                    if (Steam.Cs2Running) System.Media.SystemSounds.Hand.Play();
+                    Toast(DropToast(rep.EgressProblem, safe, Cs2Locked(rep)), safe ? Tone.Warn : Tone.Error);
+                    break;
+                case DropNotice.Counter:
+                    Toast(DropCounterText(n, Cs2Locked(rep)), Tone.Warn);
+                    _dropCounterShown = ToastText.Text;
+                    break;
+                default:
+                    // the counter still on screen takes the new count; nothing new pops up
+                    if (ToastBox.Visibility == Visibility.Visible && _dropCounterShown == ToastText.Text) ToastText.Text = _dropCounterShown = DropCounterText(n, Cs2Locked(rep));
+                    break;
+            }
         }
-        else if (!_wasProtected && protectedNow && _lastEgressKey != null && _everProtected)
+        else if (!_wasProtected && protectedNow && _lastEgressKey != null && _everProtected && DropSeries.TellBack(_dropSeries.InSeries(DateTime.Now)))
             Toast(Loc.T("Protection is back."), true);
         if (protectedNow) _everProtected = true;
         if (!quiet) _wasProtected = protectedNow;
@@ -307,7 +371,7 @@ public partial class MainWindow
             if (home) { srv.Protected = null; srv.RouteText = HomeRouteText(rep.EffectiveMode); continue; }
             var ok = rep.RouteOk.TryGetValue(srv.Ip, out var r) && r && rep.KillSwitchOk;
             srv.Protected = rep.Egress == null ? (rep.KillSwitchOk ? null : false) : ok;
-            srv.RouteText = Loc.T(rep.Egress == null ? (rep.KillSwitchOk ? "Blocked" : "Unprotected") : ok ? "Protected" : !rep.KillSwitchOk ? "No kill switch" : "Route failed");
+            srv.RouteText = Loc.T(rep.Egress == null ? (rep.KillSwitchOk ? "Blocked" : "Protection off") : ok ? "Protected" : !rep.KillSwitchOk ? "No kill switch" : "Route failed");
         }
 
         TrackSteam(rep);
@@ -338,6 +402,8 @@ public partial class MainWindow
 
     void UpdateStatusUi()
     {
+        UpdateLeakCard();
+        RefreshBlocked();   // the blocked server's "how long ago"
         var rep = _last;
         if (rep == null) return;
         TrackPhoneDrop(rep);
@@ -402,9 +468,10 @@ public partial class MainWindow
         // A specific adapter problem, and the note that explains why a hotspot lock blocks other networks.
         var egressNote = rep.Egress == null && rep.Candidate == null ? rep.EgressProblem : null;
         var wifiLock = !string.IsNullOrEmpty(_s.EgressSsid)
-            ? (egressNote == null ? Loc.F("Only valid on the hotspot \"{0}\"", _s.EgressSsid) : Loc.F("only valid on the hotspot \"{0}\"", _s.EgressSsid))
+            ? (egressNote == null ? Loc.F("Only valid on the hotspot \"{0}\"", NetShown(_s.EgressSsid)) : Loc.F("only valid on the hotspot \"{0}\"", NetShown(_s.EgressSsid)))
             : null;
-        var egressLine = string.Join(" · ", new[] { egressNote, wifiLock }.Where(s => !string.IsNullOrEmpty(s)));
+        // Hide usernames: the network names (and an IP) in the adapter's problem too, as in Checks
+        var egressLine = ChecksView.Hidden(string.Join(" · ", new[] { egressNote, wifiLock }.Where(s => !string.IsNullOrEmpty(s))), HideLogins, NetworkNames());
         EgressDetail.Text = egressLine;
         EgressDetail.Visibility = egressLine.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         PcRouteText.Text = rep.EffectiveMode == "all"
@@ -441,8 +508,8 @@ public partial class MainWindow
             SetHero(held, Loc.T("Your IP is the same as your home IP"),
                 Loc.F("{0} are blocked until the IP is different. The phone is sharing your home Wi-Fi, or the PC went back to the router. Turn off the phone's Wi-Fi under Phone.", Blocked(rep)));
         else if (rep.Egress == null && !PhoneKnown)
-            // With protection on, the title says what it waits for (beside Turn off protection, "Not protected yet" read as a contradiction)
-            SetHero("warn", _protOn ? Loc.T("Waiting for the phone") : Loc.T("Not protected yet"), WaitingSub(_protOn, _s.LockCs2));
+            // With protection on, the title says what it waits for (beside Turn off protection, "Protection off" would read as a contradiction)
+            SetHero("warn", _protOn ? Loc.T("Waiting for the phone") : Loc.T("Protection off"), WaitingSub(_protOn, _s.LockCs2));
         else if (rep.Egress == null && rep.EgressProblem != null)
             SetHero(held, Loc.T("You left the phone's network"), rep.EgressProblem + " " + Loc.F("{0} are blocked until you are back on the hotspot.", Blocked(rep)));
         else if (rep.Egress == null)
@@ -700,7 +767,7 @@ public partial class MainWindow
     void SetHero(string kind, string title, string sub)
     {
         _heroWanted = (kind, title, sub);
-        if (kind == "good") Telemetry.ProtectedNow();
+        if (kind == "good") { Telemetry.ProtectedNow(); if (!_demo) Telemetry.First("firstprot"); }   // 1.2.0: the first Protected ever, once
         if (_changingTitle != null)
             (kind, title, sub) = ("warn", _changingTitle, ChangingSub(IpChangeDrops));
         var (fg, bg, glyph, side) = kind switch
@@ -754,7 +821,7 @@ public partial class MainWindow
     void FillEgressCombo(List<Adapter> adapters)
     {
         var usable = adapters.Where(a => a.Up && a.LocalIp != null).ToList();
-        var sig = string.Join(";", usable.Select(a => a.Id + a.LocalIp + a.Ssid)) + "|" + _s.EgressAdapterId + _s.EgressSsid;
+        var sig = string.Join(";", usable.Select(a => a.Id + a.LocalIp + a.Ssid)) + "|" + _s.EgressAdapterId + _s.EgressSsid + "|" + HideLogins;
         if ((string)EgressCombo.Tag == sig) return;
         _uiLock = true;
         try
@@ -765,18 +832,18 @@ public partial class MainWindow
             foreach (var a in usable.OrderByDescending(a => a.IsPhone).ThenByDescending(a => a.IsWifi))
             {
                 var label = a.IsWifi
-                    ? Loc.F("Wi-Fi hotspot · {0}", a.Id == _s.EgressAdapterId && _s.EgressSsid != null ? _s.EgressSsid : a.Ssid ?? a.Name)
+                    ? Loc.F("Wi-Fi hotspot · {0}", a.Id == _s.EgressAdapterId && _s.EgressSsid != null ? NetShown(_s.EgressSsid) : a.Ssid != null ? NetShown(a.Ssid) : a.Name)
                     : $"{a.Kind} · {a.Name}";
                 EgressCombo.Items.Add(new ComboBoxItem
                 {
                     Content = label, Tag = a.Id,
                     ToolTip = a.IsWifi
-                        ? Loc.F("{0}\nConnected now to: {1}.\nWhen you pick it, the app remembers this network: if the PC jumps to another one (e.g. the home router), your servers and CS2 are blocked while protection is on.", a.Description, a.Ssid ?? Loc.T("no network"))
+                        ? Loc.F("{0}\nConnected now to: {1}.\nWhen you pick it, the app remembers this network: if the PC jumps to another one (e.g. the home router), your servers and CS2 are blocked while protection is on.", a.Description, a.Ssid != null ? NetShown(a.Ssid) : Loc.T("no network"))
                         : a.Description,
                 });
             }
             if (_s.EgressAdapterId != null && !usable.Any(a => a.Id == _s.EgressAdapterId))
-                EgressCombo.Items.Add(new ComboBoxItem { Content = _s.EgressSsid != null ? Loc.F("Hotspot · {0} (disconnected)", _s.EgressSsid) : Loc.T("Chosen adapter (disconnected)"), Tag = _s.EgressAdapterId });
+                EgressCombo.Items.Add(new ComboBoxItem { Content = _s.EgressSsid != null ? Loc.F("Hotspot · {0} (disconnected)", NetShown(_s.EgressSsid)) : Loc.T("Chosen adapter (disconnected)"), Tag = _s.EgressAdapterId });
             EgressCombo.SelectedItem = EgressCombo.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == _s.EgressAdapterId) ?? EgressCombo.Items[0];
         }
         finally { _uiLock = false; }
@@ -836,20 +903,62 @@ public partial class MainWindow
         if (_uiLock) return;
         var mode = ModeAll.IsChecked == true ? "all" : ModeHome.IsChecked == true ? "home" : "servers";
         var game = ModeGame.IsChecked == true;
-        if (mode == _s.Mode && (mode != "servers" || game == _s.GameMode)) return;
-        if (mode == "home" && !_demo && !await Ask(Loc.T("No phone"), NoPhoneAsk(Steam.Cs2Running && _protOn), Loc.T("Use my home connection")))
+        if (ModeChangeStep(mode, game, _s.Mode, _s.GameMode, ask: true, _demo) == ModeStep.Same) return;
+        // "No" to the No phone question: the buttons go back to the mode you had
+        if (!await SetMode(mode, game, ask: true)) ApplySettingsToUi();
+    }
+
+    public enum ModeStep { Same, AskNoPhone, Refuse, Go }
+
+    /// <summary>
+    /// What picking <paramref name="mode"/> does first: nothing when it is the mode already (Whole PC while CS2 is open counts only in
+    /// Game only), the No phone question (not in the demo), or straight on. Without <paramref name="ask"/> No phone is refused: it
+    /// turns protection off, so only you pick it, with its question.
+    /// </summary>
+    public static ModeStep ModeChangeStep(string mode, bool game, string current, bool currentGame, bool ask, bool demo) =>
+        mode == current && (mode != "servers" || game == currentGame) ? ModeStep.Same
+        : mode != "home" ? ModeStep.Go
+        : !ask ? ModeStep.Refuse
+        : demo ? ModeStep.Go : ModeStep.AskNoPhone;
+
+    /// <summary>
+    /// The settings after a mode is picked, and protection: No phone protects nothing (Guard), so protection is off there for real,
+    /// never hidden; leaving it doesn't turn it on by itself. The no phone mode keeps the Whole PC choice for when you come back, and
+    /// your choice wins over a mode the app dropped because of a weak connection. Returns protection now and whether it was No phone.
+    /// </summary>
+    public static (bool ProtOn, bool WasHome) ApplyMode(Settings s, bool protOn, string mode, bool game)
+    {
+        var wasHome = s.NoPhone;
+        protOn = ProtOnAfterMode(protOn, mode);
+        s.Mode = mode;
+        if (mode == "servers") s.GameMode = game;
+        s.WholePcBeforeWeak = null;
+        return (protOn, wasHome);
+    }
+
+    /// <summary>Back from No phone with protection off, the question offers to turn it on; only when you picked the mode (<paramref name="ask"/>), never in the demo.</summary>
+    public static bool AskTurnOnAfterMode(bool wasHome, bool noPhoneNow, bool protOn, bool demo, bool ask) => ask && wasHome && !noPhoneNow && !protOn && !demo;
+
+    /// <summary>
+    /// What goes through the phone: "all" (Whole PC, always), "servers" (Game only; <paramref name="game"/>: Whole PC while CS2 is
+    /// open) or "home" (No phone). The mode buttons, and later what needs no click, go through here. With <paramref name="ask"/> No
+    /// phone asks first, and leaving it asks whether to turn protection on. True when the mode changed.
+    /// </summary>
+    async Task<bool> SetMode(string mode, bool game, bool ask)
+    {
+        switch (ModeChangeStep(mode, game, _s.Mode, _s.GameMode, ask, _demo))
         {
-            ApplySettingsToUi();
-            return;
+            case ModeStep.Same: return false;
+            case ModeStep.Refuse:
+                Log.Warn("No phone wasn't picked: it turns protection off, so it is only picked by you, with its question.");
+                return false;
+            case ModeStep.AskNoPhone:
+                if (!await Ask(Loc.T("No phone"), NoPhoneAsk(Steam.Cs2Running && _protOn), Loc.T("Use my home connection"))) return false;
+                break;
         }
-        var wasHome = _s.NoPhone;
-        // No phone protects nothing (Guard), so protection is off there for real, never hidden: leaving it doesn't turn it on by itself
         var protWas = _protOn;
-        _protOn = ProtOnAfterMode(_protOn, mode);
+        (_protOn, var wasHome) = ApplyMode(_s, _protOn, mode, game);
         if (protWas && !_protOn) Log.Info("Protection is off: No phone mode.");
-        _s.Mode = mode;
-        if (mode == "servers") _s.GameMode = game;   // the no phone mode keeps the Whole PC choice for when you come back
-        _s.WholePcBeforeWeak = null;   // your choice wins over a mode the app dropped because of a weak connection
         SaveSettings();
         if (wasHome) { _verifiedKey = null; _distrust = false; }   // back on the phone: its IP is checked again before anything goes through
         Log.Info(mode == "all" ? "Whole PC, always: the whole PC goes out through the phone."
@@ -863,12 +972,13 @@ public partial class MainWindow
         ShowRegionsStatus();
         // Back from No phone: protection is off and shown as off, and one question offers to turn it on (with CS2 open, the one
         // Turn on protection asks, since a match drops)
-        if (wasHome && !_s.NoPhone && !_protOn && !_demo)
+        if (AskTurnOnAfterMode(wasHome, _s.NoPhone, _protOn, _demo, ask))
         {
             if (await Ask(Loc.T("Turn on protection now?"), LeaveNoPhoneAsk(Steam.Cs2Running, _s.LockCs2 && PhoneKnown), Loc.T("Turn on"), Loc.T("Not now")))
                 await RunCommand(Loc.T("Turn on protection"), Loc.T("turning on…"), () => TurnProtectionOn(ask: false));
             else Log.Info("Protection is off. Turn it on in Connection when you want to play through the phone.");
         }
+        return true;
     }
 
     /// <summary>The question before No phone. Protection goes off with it, and coming back doesn't turn it on by itself.</summary>
@@ -1164,26 +1274,36 @@ public partial class MainWindow
         return Firewall.OffHint(_otherFirewalls, without);
     }
 
+    /// <summary>
+    /// 1.1.2: the line under the home IP. With Hide usernames on (or OBS or Streamlabs open), and the eye not pressed, the carrier and
+    /// the town of the home connection are left out: next to "Home IP, hidden" they were enough to say where a streamer lives.
+    /// </summary>
+    public static string HomeIspShown(string info, bool cached, bool streamer, bool reveal) =>
+        string.Join("  ·  ", new[] { streamer && !reveal ? null : info, cached ? Loc.T("last confirmed") : null }.Where(x => !string.IsNullOrEmpty(x)));
+
+    /// <summary>The home IP as shown: whole after the eye; otherwise half hidden, all hidden with Hide usernames on (1.1.2).</summary>
+    public static string HomeIpShown(string ip, bool streamer, bool reveal) => ip == null ? "—" : reveal ? ip : Fmt.MaskIp(ip, all: streamer);
+
     void ShowIps()
     {
         var inUse = _last?.Egress != null;
         var isHome = _egressPublic != null && _egressPublic == _homePublic;
-        EgressIp.Text = _egressPublic == null ? "—" : isHome && !_reveal ? Fmt.MaskIp(_egressPublic) : _egressPublic;
+        var streamer = HideLogins;
+        EgressIp.Text = _egressPublic == null ? "—" : isHome ? HomeIpShown(_egressPublic, streamer, _reveal) : _egressPublic;
         // Mid-change the IP shown is the old one (faint); a new one is green for two seconds, next to the toast that announces it.
         EgressIp.Foreground = !inUse || _changingTitle != null || _egressFailSince != null ? Ui.Faint : DateTime.Now < _ipFlashUntil ? Ui.Good : Ui.Text;
         EgressIsp.Text = _egressPublic == null ? (_last?.Candidate != null ? Loc.T("Checking the IP through the phone…") : Loc.T("No phone connection"))
             : !inUse ? Loc.T("Not in use: servers are blocked")
             : _egressFailSince != null ? (_egressFails < 2 ? Loc.T("Checking again through the phone…") : Loc.F("Not confirmed since {0}: weak connection?", $"{_egressFailSince:HH:mm}"))
             : _egressInfo?.Short ?? "";
-        HomeIp.Text = _homePublic == null ? "—" : _reveal ? _homePublic : Fmt.MaskIp(_homePublic);
-        HomeIsp.Text = _homePublic == null ? Loc.T("No home network detected")
-            : (_homeInfo?.Short ?? "") + (_homeCached ? "  ·  " + Loc.T("last confirmed") : "");
+        HomeIp.Text = HomeIpShown(_homePublic, streamer, _reveal);
+        HomeIsp.Text = _homePublic == null ? Loc.T("No home network detected") : HomeIspShown(_homeInfo?.Short, _homeCached, streamer, _reveal);
         HomeLine.Text = HomeLineText(_homePublic != null, _reveal, HomeIsp.Text);
         SideIp.Text = inUse && _changingTitle == null ? _egressPublic ?? "" : "";
         if (_s.NoPhone && _last?.EffectiveMode == "home")
         {
             // No phone: servers see the home IP, so that is what the first box shows (hidden like the home box).
-            EgressIp.Text = _homePublic == null ? "—" : _reveal ? _homePublic : Fmt.MaskIp(_homePublic);
+            EgressIp.Text = HomeIpShown(_homePublic, streamer, _reveal);
             EgressIp.Foreground = Ui.Warn;
             EgressIsp.Text = Loc.T("No phone: your home connection");
         }
@@ -1193,7 +1313,7 @@ public partial class MainWindow
             // a measured IP that isn't trusted may be the home one, so it isn't written there. With the whole PC on the phone (no other
             // connection, or Windows picked it) servers see the phone's IP, so the box shows that.
             var onPhone = _last != null && PcOnPhone(_last) && _egressPublic != null && _egressPublic != _homePublic;
-            EgressIp.Text = onPhone ? _egressPublic : _homePublic == null ? "—" : _reveal ? _homePublic : Fmt.MaskIp(_homePublic);
+            EgressIp.Text = onPhone ? _egressPublic : HomeIpShown(_homePublic, streamer, _reveal);
             EgressIp.Foreground = Ui.Warn;
             EgressIsp.Text = onPhone ? Loc.T("Protection off · the whole PC is using the phone") : OffEgressLine(_egressPublic, PhoneReadyOff(_last));
         }
@@ -1240,15 +1360,16 @@ public partial class MainWindow
             _history[0] = new IpHistoryEntry { Time = seen.Time, Ip = ip, Isp = info?.Short ?? seen.Isp, Reason = reason };
             Telemetry.Count("ip_changed");
             FlashNewIp();
+            WentWell("firstip");
             _s.IpHistory = _history.ToList();
             SaveSettings();
             return;
         }
         if (_history.Count > 0 && _history[0].Ip == ip) return;
-        if (reason == "trocado") { Telemetry.Count("ip_changed"); FlashNewIp(); }
+        if (reason == "trocado") { Telemetry.Count("ip_changed"); FlashNewIp(); WentWell("firstip"); }
         var h = new IpHistoryEntry { Time = DateTime.Now, Ip = ip, Isp = info?.Short, Reason = reason };
         _history.Insert(0, h);
-        while (_history.Count > 30) _history.RemoveAt(_history.Count - 1);
+        while (_history.Count > IpHistoryEntry.Max) _history.RemoveAt(_history.Count - 1);
         _s.IpHistory = _history.ToList();
         SaveSettings();
         UpdateHistoryEmpty();

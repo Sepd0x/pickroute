@@ -79,6 +79,11 @@ public static class Telemetry
         public DateTime? FirstRun { get; set; }
         /// <summary>1.1.0. tr_ was counted, or can't be any more (the stats were turned off before the first region rule): never again.</summary>
         public bool RegionTimed { get; set; }
+        /// <summary>
+        /// 1.2.0. The first steps (<see cref="FirstSteps"/>) and the returns (<see cref="BackSteps"/>) counted, or that can't be any more
+        /// (the stats were off when it happened, or the day went by): never again.
+        /// </summary>
+        public List<string> Firsts { get; set; } = new();
     }
     public sealed class ErrorItem { public string Type { get; set; } public string At { get; set; } public int N { get; set; } }
 
@@ -209,7 +214,13 @@ public static class Telemetry
         {
             if (!_on) return;
             // A first region rule written while off isn't seen, so the time to it can't be told any more
-            lock (Gate) if (_st != null && _st.FirstRun != null) _st.RegionTimed = true;
+            lock (Gate) if (_st != null && _st.FirstRun != null)
+                {
+                    _st.RegionTimed = true;
+                    // 1.2.0: the same for the first steps and the returns: what happens while off is never told later
+                    _st.Firsts ??= new();
+                    foreach (var s in FirstSteps.Concat(BackSteps)) if (!_st.Firsts.Contains(s)) _st.Firsts.Add(s);
+                }
             Save();
             _on = false;
             _phoneEnv = null;   // a phone seen before or while off is never sent after turning stats on again
@@ -253,7 +264,10 @@ public static class Telemetry
         if (NewId(st)) Write(file, st, true);
     }
 
-    static string DevPcFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CS2 IP Changer", "dev-pc");
+    static string DevPcFile => DevPcIn(AppIds.Name);
+    /// <summary>Where the development build left the mark before the folder took the name Pickroute: still read.</summary>
+    static string LegacyDevPcFile => DevPcIn(AppIds.LegacyDisplayName);
+    static string DevPcIn(string folder) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), folder, "dev-pc");
 
     /// <summary>
     /// The development build leaves an empty file <paramref name="marker"/> in the Windows user's local app data;
@@ -287,7 +301,7 @@ public static class Telemetry
         if (NewId(_st)) Save(newDay: true);
         // A release on a PC where the development build ran is the developer's, so it counts as Mine
         // (otherwise a developer's release install, with its own ID, counted as a user)
-        if (DevPc(DevPcFile, Dev) && !_st.Mine) { _st.Mine = true; Save(); }
+        if ((DevPc(DevPcFile, Dev) || (!Dev && File.Exists(LegacyDevPcFile))) && !_st.Mine) { _st.Mine = true; Save(); }
         if (!_hooked)
         {
             _hooked = true;
@@ -678,6 +692,8 @@ public static class Telemetry
     public static string ProtectedBand(TimeSpan t) => t.TotalSeconds < 10 ? "lt10" : t.TotalSeconds < 30 ? "10_30" : t.TotalSeconds < 60 ? "30_60" : t.TotalSeconds < 180 ? "1_3m" : "gt3m";
     /// <summary>Minutes from the first start to the first region rule, in bands: under 2, 2 to 10, 10 to 30, 30 to 120, more.</summary>
     public static string RegionBand(TimeSpan t) => t.TotalMinutes < 2 ? "lt2" : t.TotalMinutes < 10 ? "2_10" : t.TotalMinutes < 30 ? "10_30" : t.TotalMinutes < 120 ? "30_120" : "gt120";
+    /// <summary>1.2.0. Time from the first start to a first step, in bands: under 10 minutes, 10 to 60, 1 to 24 hours, 1 to 7 days, more.</summary>
+    public static string FirstBand(TimeSpan t) => t.TotalMinutes < 10 ? "lt10" : t.TotalMinutes < 60 ? "10_60" : t.TotalHours < 24 ? "1_24h" : t.TotalDays < 7 ? "1_7d" : "gt7d";
     /// <summary>How far down a screen was scrolled (0 top, 1 bottom), in bands of 25%.</summary>
     public static string ScrollBand(double f) => f >= 0.99 ? "100" : f >= 0.75 ? "75" : f >= 0.5 ? "50" : f >= 0.25 ? "25" : "0";
 
@@ -759,6 +775,35 @@ public static class Telemetry
     /// <summary>Run leak test: passed or failed (leak_ok, leak_bad). No phone mode has nothing to test and isn't counted.</summary>
     public static void LeakTest(bool ok) => Count(ok ? "leak_ok" : "leak_bad");
 
+    /// <summary>Steam status asked: the answer only (ss_ok, ss_steam...), never the time it took or the key.</summary>
+    public static string SteamVerdictKey(SteamVerdict v) => v switch
+    {
+        SteamVerdict.AllGood => "ok", SteamVerdict.YourInternet => "net", SteamVerdict.SteamDown => "steam", SteamVerdict.Cs2Down => "cs2down",
+        SteamVerdict.Cs2Slow => "cs2slow", SteamVerdict.DropsHere => "drops", _ => "unknown",
+    };
+    public static void CountSteamStatus(SteamVerdict v) => Count("ss_" + SteamVerdictKey(v));
+
+    /// <summary>A bufferbloat test: the grade only, by connection (bbph_ through the phone, bbhm_ at home); lim = the server asked to wait.</summary>
+    public static string BloatKey(BloatResult r) => r?.Error == "limited" ? "lim" : (r?.Grade ?? BloatGrade.Unknown) switch
+    {
+        BloatGrade.APlus => "ap", BloatGrade.A => "a", BloatGrade.B => "b", BloatGrade.C => "c", BloatGrade.D => "d", BloatGrade.F => "f", _ => "none",
+    };
+    public static void CountBufferbloat(bool phone, BloatResult r) => Count((phone ? "bbph_" : "bbhm_") + BloatKey(r));
+
+    /// <summary>The diagnosis lines' keys that can be counted (diagk_), a closed family in worker/stats.</summary>
+    public static readonly string[] DiagKeys = { "phone", "egress", "routes", "cs2", "kill", "firewall", "diff", "data", "quality", "steam", "pc", "regions", "vpn", "dns", "relays", "steamstatus" };
+    public static string FixesBand(int n) => n <= 0 ? "0" : n == 1 ? "1" : n <= 3 ? "2_3" : "4p";
+
+    /// <summary>A diagnosis run: how many lines were to fix (diag_), and which (diagk_), never their text.</summary>
+    public static List<string> DiagnosisCounts(IEnumerable<DiagItem> items)
+    {
+        var bad = items?.Where(i => i?.Level == DiagLevel.Bad).ToList() ?? new();
+        var list = new List<string> { "diag_" + FixesBand(bad.Count) };
+        list.AddRange(bad.Select(i => i.Key).Where(DiagKeys.Contains).Distinct().Select(k => "diagk_" + k));
+        return list;
+    }
+    public static void CountDiagnosis(IEnumerable<DiagItem> items) { foreach (var c in DiagnosisCounts(items)) Count(c); }
+
     static bool _firstMove;
     static Func<IEnumerable<string>> _regions;
     /// <summary>The turned-off regions as Valve's public codes (RegionCodes), what the server keeps (reg_fra).</summary>
@@ -811,6 +856,7 @@ public static class Telemetry
         Count("app_start");
         Count(withWindows ? "start_auto" : "start_hand");
         if (Crash.LastUnclean) Count("unclean_exit");
+        Back(DateTime.Now);   // 1.2.0: back on the 2nd or the 7th day
     }
 
     /// <summary>The window is ready: the time since the exe started, in bands (once per start).</summary>
@@ -861,6 +907,63 @@ public static class Telemetry
         Count("tr_" + band);
         Save();
         return band;
+    }
+
+    /// <summary>
+    /// 1.2.0. The first steps of the funnel, after the first region rule (tr_): protection first turned on and working (Status says
+    /// Protected), the first Change IP that gave a new IP, the first account switch that logged in. Each is counted once per install,
+    /// as its family and the band of time since the first start (<see cref="FirstBand"/>), so the server adds them up with no need
+    /// to put an install's days together. The same rules as tr_: only with the stats on from the first start, and never after they
+    /// were off.
+    /// </summary>
+    public static readonly string[] FirstSteps = { "firstprot", "firstip", "firstacc" };
+
+    /// <summary>1.2.0. The returns: the app opened again on the 2nd day after the first start, and on the 7th day or a later one.</summary>
+    public static readonly string[] BackSteps = { "back_d2", "back_d7" };
+
+    /// <summary>A first step happened (one of <see cref="FirstSteps"/>): counted once, with its band.</summary>
+    public static void First(string step) => First(step, DateTime.UtcNow);
+
+    /// <summary>The same at <paramref name="utcNow"/> (the tests). The counter counted, or null.</summary>
+    public static string First(string step, DateTime utcNow)
+    {
+        if (!_on || Array.IndexOf(FirstSteps, step) < 0) return null;
+        string name;
+        lock (Gate)
+        {
+            if (_st == null || _st.FirstRun is not DateTime first) return null;
+            _st.Firsts ??= new();
+            if (_st.Firsts.Contains(step)) return null;
+            _st.Firsts.Add(step);
+            name = step + "_" + FirstBand(utcNow - first);
+        }
+        Add(s => s.Counts, name);
+        Save();
+        return name;
+    }
+
+    /// <summary>
+    /// The app is open on this day (at the start and every hour): the 2nd day after the first start counts back_d2, the 7th day or a
+    /// later one back_d7, each once. Days are the PC's own days. A 2nd day without the app can't be told later: back_d2 is gone then.
+    /// Returns what was counted.
+    /// </summary>
+    public static List<string> Back(DateTime localNow)
+    {
+        var got = new List<string>();
+        if (!_on) return got;
+        bool changed = false, d2 = false, d7 = false;
+        lock (Gate)
+        {
+            if (_st == null || _st.FirstRun is not DateTime first) return got;
+            _st.Firsts ??= new();
+            var day = (localNow.Date - first.ToLocalTime().Date).Days;
+            if (day >= 1 && !_st.Firsts.Contains(BackSteps[0])) { _st.Firsts.Add(BackSteps[0]); changed = true; d2 = day == 1; }
+            if (day >= 6 && !_st.Firsts.Contains(BackSteps[1])) { _st.Firsts.Add(BackSteps[1]); changed = true; d7 = true; }
+        }
+        if (d2) { Count("back_d2"); got.Add(BackSteps[0]); }
+        if (d7) { Count("back_d7"); got.Add(BackSteps[1]); }
+        if (changed) Save();
+        return got;
     }
 
     /// <summary>
@@ -1013,12 +1116,18 @@ public static class Telemetry
         string id;
         // With the stats off the state is still on the disk (the ID is kept): deleting works the same, it is the user's own request
         lock (Gate) { _st ??= Store.Load(File_, () => new State()); id = _st.Id; }
+        if (!IdShape.IsMatch(id ?? "")) return true;   // never turned on here: no ID, nothing kept on the server or here
+        // A report or signal still on its way with this ID would land after the delete and stay on the server under the old ID.
+        // No new one starts from here on, and the ones on their way are waited for (10 s at most; else nothing changes, try again).
+        Interlocked.Exchange(ref _forgetting, 1);
         try
         {
-            if (!IdShape.IsMatch(id ?? "")) return true;   // never turned on here: no ID, nothing kept on the server or here
+            for (var i = 0; i < ForgetWaitSteps && Volatile.Read(ref _inFlight) > 0; i++) await Task.Delay(100).ConfigureAwait(false);
+            if (Volatile.Read(ref _inFlight) > 0) { Log.Warn("Delete my stats: a report was still on its way after 10 s; nothing was deleted, try again."); return false; }
             if (!await Post(ForgetBody(id), TimeSpan.FromSeconds(8), Url + "/forget", always: true)) return false;
         }
         catch { return false; }
+        finally { Interlocked.Exchange(ref _forgetting, 0); }
         lock (Gate)
         {
             _st.Clicks ??= new(); _st.Counts ??= new(); _st.Errors ??= new(); _st.Heat ??= new(); _st.Screens ??= new(); _st.Paths ??= new();
@@ -1057,7 +1166,14 @@ public static class Telemetry
         }
     }
 
-    public static void Click(string name) => Add(s => s.Clicks, name);
+    public static void Click(string name) { if (name == null || !NotCounted.Contains(name)) Add(s => s.Clicks, name); }
+
+    /// <summary>
+    /// Buttons never counted under the stats ID: sending, voting on and deleting feature ideas. How many of each a stats ID made
+    /// in a day, next to the ideas and votes of that day, would tie the ideas ID to the stats ID (README, Feature ideas).
+    /// Opening the panel (Ideas_Click) is still counted.
+    /// </summary>
+    public static readonly IReadOnlySet<string> NotCounted = new HashSet<string>(StringComparer.Ordinal) { "IdeaSend_Click", "IdeaVote_Click", "IdeasForget_Click" };
     public static void Count(string name, int by = 1) => Add(s => s.Counts, name, by);
 
     static void Add(Func<State, Dictionary<string, int>> pick, string name, int by = 1)
@@ -1072,13 +1188,38 @@ public static class Telemetry
     static void Error(Exception ex, string prefix)
     {
         if (!_on || ex == null) return;
+        var (type, where) = ErrorKey(ex, prefix);
+        Summary(type, where);
+    }
+
+    /// <summary>
+    /// An error's type and place as the stats keep them: the type of the innermost exception and the first method of the app's own code
+    /// ("unknown" without one), never the message. 1.1.2: a DLL that couldn't load adds its file name, without a folder
+    /// ("unknown|wpfgfx_cor3.dll"), so the dashboard says which one.
+    /// </summary>
+    public static (string Type, string At) ErrorKey(Exception ex, string prefix = "")
+    {
+        var dll = CrashReport.DllName(ex);
         ex = ex.GetBaseException();
         var at = new StackTrace(ex).GetFrames()?.Select(f => f.GetMethod())
             .FirstOrDefault(m => m?.DeclaringType?.Namespace?.StartsWith("SRT", StringComparison.Ordinal) == true);
-        var where = at == null ? "unknown" : Regex.Replace($"{at.DeclaringType!.Name}.{at.Name}", @"[^A-Za-z0-9_.<>`|+-]", "");
-        var type = prefix + Regex.Replace(ex.GetType().Name, @"[^A-Za-z0-9_]", "");
+        var where = at == null ? "unknown" : $"{at.DeclaringType!.Name}.{at.Name}";
+        if (dll != null) where += "|" + dll;
+        return (prefix + ex.GetType().Name, where);
+    }
+
+    /// <summary>
+    /// 1.1.2: one more of an error, a crash or a stuck window, by type and place (made safe here: letters, digits and a few signs;
+    /// 48 and 120 at most). Only the summary of a crash report goes this way, never its text.
+    /// </summary>
+    public static void Summary(string type, string where)
+    {
+        if (!_on || string.IsNullOrEmpty(type)) return;
+        type = Regex.Replace(type, @"[^A-Za-z0-9_]", "");
+        where = Regex.Replace(string.IsNullOrEmpty(where) ? "unknown" : where, @"[^A-Za-z0-9_.<>`|+-]", "");
         if (type.Length > 48) type = type[..48];
         if (where.Length > 120) where = where[..120];
+        if (type.Length == 0 || where.Length == 0) return;
         lock (Gate)
         {
             if (_st == null) return;
@@ -1385,17 +1526,48 @@ public static class Telemetry
             EnvBody(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, 1240, 1, Environment.OSVersion.Version.Build, null, false), st.LastSent);
     }
 
+    /// <summary>
+    /// 1.1.2: a crash report the person chose to send (Send on the question at the start), to POST /v1/crash. It goes whether the usage
+    /// stats are on or off (the person just said yes to this one), with no install ID. False when it didn't get there.
+    /// </summary>
+    public static async Task<bool> SendCrash(string body)
+    {
+        try { return await Post(body, TimeSpan.FromSeconds(20), Url + "/crash", always: true).ConfigureAwait(false); }
+        catch (Exception ex) { Log.Warn("The crash report couldn't be sent: " + ex.Message); return false; }
+    }
+
     /// <summary>No await comes back to the window's thread, so the close can wait for it.</summary>
     static async Task<bool> Post(string body, TimeSpan timeout, string url = null, bool always = false)
     {
         url ??= Url;
         if (!_on && !always) return false;   // turned off (or handed over): nothing goes out, whichever path asked
-        if (_idUnsaved && !always && !SaveNewId()) return false;   // the new ID isn't on the disk yet (tried again each time)
+        if (always) return await PostNow(body, timeout, url).ConfigureAwait(false);   // Delete my stats and the crash report carry no stats ID to wait for
+        // Counted on its way before Delete my stats is looked at, so Forget either sees it and waits, or it sees Forget and doesn't go
+        Interlocked.Increment(ref _inFlight);
+        try
+        {
+            if (Volatile.Read(ref _forgetting) == 1) return false;   // Delete my stats is on: nothing under the old ID now
+            if (_idUnsaved && !SaveNewId()) return false;   // the new ID isn't on the disk yet (tried again each time)
+            return await PostNow(body, timeout, url).ConfigureAwait(false);
+        }
+        finally { Interlocked.Decrement(ref _inFlight); }
+    }
+
+    // B7: reports, 5-minute signals and environment reports on their way (they carry the stats ID), and Delete my stats running
+    static int _inFlight, _forgetting;
+    /// <summary>How long Delete my stats waits for those on their way, in steps of 100 ms (the tests shorten it).</summary>
+    static int ForgetWaitSteps = 100;
+
+    static async Task<bool> PostNow(string body, TimeSpan timeout, string url)
+    {
         if (TestSend != null) return await TestSend(url, body).ConfigureAwait(false);
         using var http = new HttpClient { Timeout = timeout };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.Name);
         using var resp = await http.PostAsync(url, new StringContent(body, Encoding.UTF8, "application/json")).ConfigureAwait(false);
         if (resp.IsSuccessStatusCode) { SentOk(url); return true; }
+        // B6 (1.1.2): how long the server asked to wait (Retry-After: seconds or a date), for the report's next try
+        var ra = resp.Headers.RetryAfter;
+        _serverWait = ra?.Delta ?? (ra?.Date is DateTimeOffset at ? at - DateTimeOffset.UtcNow : null);
         if (!NotYet((int)resp.StatusCode)) NotSent(url, "the server answered " + (int)resp.StatusCode);
         return false;   // kept for the next try
     }
@@ -1461,15 +1633,34 @@ public static class Telemetry
     static async Task Send()
     {
         if (!_on || !Begin()) return;
+        var ok = false;
+        _serverWait = null;
         try
         {
             var s = Build();
             // beta.13: not back on the window's thread, so BeforeRestart can wait for it there
-            if (await Post(s.Body, TimeSpan.FromSeconds(8)).ConfigureAwait(false)) Sent(s);
+            if (ok = await Post(s.Body, TimeSpan.FromSeconds(8)).ConfigureAwait(false)) Sent(s);
         }
         catch (Exception ex) { NotSent(Url, Kind(ex)); }
-        finally { End(); }
+        finally
+        {
+            // B6 (1.1.2): a report that didn't go (429, the server's budget full, the server or the network down) waits 30 minutes, or what
+            // the server asked, before the periodic report tries again. It was every 5 minutes: LastSent only moves on a report that went
+            _retryAt = ok ? DateTime.MinValue : DateTime.UtcNow + Backoff(_serverWait);
+            End();
+        }
     }
+
+    static TimeSpan? _serverWait;
+    static DateTime _retryAt = DateTime.MinValue;
+
+    /// <summary>B6: the wait before the periodic report tries again after one that didn't go: 30 minutes, or longer when the server's
+    /// Retry-After says so (at most a day).</summary>
+    public static TimeSpan Backoff(TimeSpan? retryAfter) =>
+        retryAfter is TimeSpan t && t > Every ? (t > TimeSpan.FromDays(1) ? TimeSpan.FromDays(1) : t) : Every;
+
+    /// <summary>B6: the periodic report is due and not inside the wait after a failed one.</summary>
+    public static bool PeriodicNow(bool due, DateTime nowUtc, DateTime retryAtUtc) => due && nowUtc >= retryAtUtc;
 
     /// <summary>The minutes waiting to go: those saved and the ones since the last save.</summary>
     static double PendingMinutes() => _st.Minutes + (DateTime.UtcNow - _since).TotalMinutes;
@@ -1478,12 +1669,13 @@ public static class Telemetry
     static void OnTick()
     {
         if (!_on) return;
+        Back(DateTime.Now);   // 1.2.0: an app left open past midnight is back on the next day too
         bool due;
         lock (Gate)
         {
             if (_st == null) return;
             MarkActive(_st, DateTime.UtcNow);
-            due = Periodic(_st.LastSent, DateTime.UtcNow, PendingMinutes(), _st.Clicks.Count, _st.Counts.Count);
+            due = PeriodicNow(Periodic(_st.LastSent, DateTime.UtcNow, PendingMinutes(), _st.Clicks.Count, _st.Counts.Count), DateTime.UtcNow, _retryAt);
         }
         if (due) _ = Send();
         if (++_ticks % 12 == 0) { if (!due) Save(); _ = SendEnv(late: true); }

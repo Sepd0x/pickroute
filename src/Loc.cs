@@ -13,7 +13,7 @@ namespace SRT;
 /// The app's languages (beta.13): English (the source and the fallback), pt-BR, es (neutral, Latin America), ru and tr.
 /// One mechanism: the English text is the key. src/Lang/*.json map each English text to its translation, and a text with no
 /// entry shows in English. XAML needs no change: <see cref="Apply"/> swaps the text of a window's elements once, when the window
-/// opens (changing the language in Settings > App restarts the window). Texts the code makes go through <see cref="T"/> and
+/// opens (changing the language in Settings > General restarts the window). Texts the code makes go through <see cref="T"/> and
 /// <see cref="F"/>. The Log, the telemetry and the internal names stay in English: <see cref="En"/> gives back the English of a
 /// text this class translated. tests/LocTests.cs fails when a key is missing in a language or a visible literal skips this class.
 /// </summary>
@@ -79,6 +79,12 @@ public static class Loc
         var d = JsonSerializer.Deserialize<Dictionary<string, string>>(s) ?? new();
         return d.Where(kv => !string.IsNullOrEmpty(kv.Value)).ToDictionary(kv => kv.Key, kv => kv.Value);
     }
+
+    /// <summary>
+    /// Marks an English text kept as data (the sidebar's page names) as a key of src/Lang: it stays English here and is
+    /// translated with <see cref="T"/> where it is drawn. tools/loc-keys.mjs reads it like a Loc.T call.
+    /// </summary>
+    public static string Key(string en) => en;
 
     /// <summary>The text in the app's language; the English itself when there is no translation.</summary>
     public static string T(string en)
@@ -158,7 +164,31 @@ public static class Loc
     public static bool Bound(DependencyObject d, DependencyProperty p) =>
         System.Windows.Data.BindingOperations.IsDataBound(d, p) || DependencyPropertyHelper.GetValueSource(d, p).IsExpression;
 
-    static bool Changes(string s, out string t) { t = T(s); return t != s; }
+    /// <summary>
+    /// A text this class already gave (T or F) is never translated again: in es, Loc.T("Network") is "Red", which is also the key of the
+    /// crosshair colour ("Rojo"), and the sidebar read "Rojo". Only that very string is skipped (a XAML "Red" is another one), so no
+    /// other translation changes.
+    /// </summary>
+    static bool Changes(string s, out string t)
+    {
+        if (s == null || _english.TryGetValue(s, out _)) { t = s; return false; }
+        t = T(s);
+        return t != s;
+    }
+
+    /// <summary>What <see cref="ApplyOne"/> writes over a text an element holds (the tests read it without a window).</summary>
+    public static string Again(string s) => Changes(s, out var t) ? t : s;
+
+    /// <summary>
+    /// The same English word where the languages need two ("All" of a list of games is masculine in es and pt-BR, of accounts
+    /// feminine): the key carries its use after "::" ("All::games"), and the text shown never does.
+    /// </summary>
+    public static string In(string key)
+    {
+        var t = T(key);
+        var i = t.IndexOf("::", StringComparison.Ordinal);
+        return i < 0 ? t : t[..i];
+    }
 
     static void ApplyOne(DependencyObject d)
     {
@@ -184,6 +214,6 @@ public static class Loc
         if (d is UIElement && System.Windows.Automation.AutomationProperties.GetName(d) is { Length: > 0 } an
             && !Bound(d, System.Windows.Automation.AutomationProperties.NameProperty) && Changes(an, out var ant)) System.Windows.Automation.AutomationProperties.SetName(d, ant);
         // the grey hint inside an empty box is its Tag (the style draws it)
-        if (d is TextBox or PasswordBox && ((FrameworkElement)d).Tag is string hint && hint.Length > 0) ((FrameworkElement)d).Tag = T(hint);
+        if (d is TextBox or PasswordBox && ((FrameworkElement)d).Tag is string hint && hint.Length > 0 && !_english.TryGetValue(hint, out _)) ((FrameworkElement)d).Tag = T(hint);
     }
 }

@@ -60,7 +60,7 @@ static class RevisaoATests
 
         // Turn off com o CS2 aberto diz que o servidor onde se está vê o IP de casa
         check("Turn off com o CS2 aberto avisa do servidor onde se está", MainWindow.TurnOffAsk(true).Contains("if you are on a server, it sees your home IP from now on")
-              && !MainWindow.TurnOffAsk(false).Contains("CS2 is open") && settings.Contains("TurnOffAsk(!_demo && Steam.Cs2Running)"), "");
+              && !MainWindow.TurnOffAsk(false).Contains("CS2 is open") && prot.Contains("TurnOffAsk(!_demo && Steam.Cs2Running)"), "");   // TurnProtectionOff
 
         // Proteção desligada, a caixa do IP não escreve o IP de casa nem "phone ready" sem confiança
         check("Proteção desligada, IP sem confiança não aparece nem diz 'ready'", !MainWindow.OffEgressLine("198.51.100.85", ready: false).Contains("198.51.100.85")
@@ -144,7 +144,9 @@ static class RevisaoATests
         // No phone desliga a proteção à vista; sair não a liga sozinha, pergunta
         check("No phone desliga a proteção, os outros modos deixam-na como está", !MainWindow.ProtOnAfterMode(true, "home") && MainWindow.ProtOnAfterMode(true, "servers")
               && MainWindow.ProtOnAfterMode(true, "all") && !MainWindow.ProtOnAfterMode(false, "servers"), "");
-        check("Escolher No phone põe _protOn a false antes de mudar o modo", prot.IndexOf("_protOn = ProtOnAfterMode(_protOn, mode);") is var p7 && p7 > 0 && p7 < prot.IndexOf("_s.Mode = mode;"), "");
+        // SetMode: o ApplyMode lê o modo anterior e põe _protOn a false antes de mudar o modo
+        check("Escolher No phone põe _protOn a false antes de mudar o modo", prot.Contains("(_protOn, var wasHome) = ApplyMode(_s, _protOn, mode, game);")
+            && prot.IndexOf("protOn = ProtOnAfterMode(protOn, mode);") is var p7 && p7 > 0 && p7 < prot.IndexOf("s.Mode = mode;", p7), "");
         check("A pergunta de No phone não promete que voltar protege", !MainWindow.NoPhoneAsk(false).Contains("to protect again.\"") && MainWindow.NoPhoneAsk(false).Contains("then turn protection on")
               && !prot.Contains("Pick another option here to protect again.") && !prot.Contains("under What goes through the phone to protect again."), "");
         check("No phone com o CS2 pelo telemóvel diz que o servidor passa a ver o IP de casa", MainWindow.NoPhoneAsk(true).Contains(MainWindow.Cs2OpenHomeNow) && !MainWindow.NoPhoneAsk(false).Contains("CS2 is open"), "");

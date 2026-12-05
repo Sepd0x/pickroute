@@ -89,9 +89,9 @@ static class Beta9Tests
         var red = Telemetry.RedChecks(new[] { "Windows Firewall", "Mobile data", "Windows Firewall", "texto inventado", null });
         check("Checks: só os nomes conhecidos, uma vez cada, nunca o texto", red.SequenceEqual(new[] { "chk_firewall", "chk_data" }), string.Join(",", red));
         check("Checks: sem linhas a vermelho não manda nada", Telemetry.RedChecks(null).Count == 0 && Telemetry.RedChecks(Array.Empty<string>()).Count == 0, "");
-        // ---------------- Accounts em linhas (sugerido a partir de 12 contas até o utilizador escolher)
-        check("Contas: linhas sugeridas a partir de 12 contas, só enquanto não escolheu",
-            !SRT.MainWindow.SuggestRows(11, null) && SRT.MainWindow.SuggestRows(12, null) && !SRT.MainWindow.SuggestRows(40, "cards") && !SRT.MainWindow.SuggestRows(40, "rows"), "");
+        // ---------------- Accounts em linhas (sozinhas a partir de 8 contas até o utilizador escolher; antes sugeridas a partir de 12)
+        check("Contas: linhas sozinhas a partir de 8 contas, só enquanto não escolheu; a escolha fica",
+            !SRT.MainWindow.ShowRows(7, null) && SRT.MainWindow.ShowRows(8, null) && !SRT.MainWindow.ShowRows(40, "cards") && SRT.MainWindow.ShowRows(2, "rows"), "");
         var xaml = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml"));
         check("Contas: o cartão e a linha usam o mesmo menu e têm Log in, estrela e rotação",
             System.Text.RegularExpressions.Regex.Matches(xaml, @"ContextMenu=""\{StaticResource AccMenu\}""").Count == 2 && xaml.Contains("x:Key=\"AccountRow\"")
@@ -107,14 +107,15 @@ static class Beta9Tests
         // ---------------- as caixas do Windows antes do WPF ficam só onde a janela da app não pode carregar
         var prog = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Program.cs"));
         var boxes = System.Text.RegularExpressions.Regex.Matches(prog, @"MessageBoxW\(IntPtr\.Zero").Count;
-        check("Caixas do Windows: só as 5 de antes do WPF, e nenhuma MessageBox.Show na app",
-            boxes == 5 && !Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src"), "*.cs", SearchOption.AllDirectories)
+        // As 2 da mudança para a pasta nova (Relocate) também correm antes do WPF, sem janela da app; e a do --cmd, que só passa o comando
+        check("Caixas do Windows: só as 8 de antes do WPF, e nenhuma MessageBox.Show na app",
+            boxes == 8 && !Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src"), "*.cs", SearchOption.AllDirectories)
                 .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")).Any(f => File.ReadAllText(f).Contains("MessageBox.Show(")), boxes.ToString());
         // ---------------- Report a problem (issue pré-preenchido; só versões e modo no link)
         var issue = SRT.MainWindow.IssueUrl("0.1.0-beta.9", "10.0.26300.0", "servers");
         var issueBody = Uri.UnescapeDataString(issue);
         check("Report a problem: abre um issue novo do repo com as versões e o modo",
-            issue.StartsWith("https://github.com/Sepd0x/cs2-ip-changer/issues/new?title=") && issueBody.Contains("App: 0.1.0-beta.9") && issueBody.Contains("Windows: 10.0.26300.0") && issueBody.Contains("Mode: servers"), issue);
+            issue.StartsWith("https://github.com/Sepd0x/pickroute/issues/new?title=") && issueBody.Contains("App: 0.1.0-beta.9") && issueBody.Contains("Windows: 10.0.26300.0") && issueBody.Contains("Mode: servers"), issue);
         var bad = Uri.UnescapeDataString(SRT.MainWindow.IssueUrl("1.0 192.168.1.20 & me", "x\nIP: 203.0.113.9", null));
         check("Report a problem: nada mais entra no link (espaços, quebras e & caem; sem modo diz ?)",
             !bad.Contains("192.168.1.20 ") && !bad.Contains("& me") && !bad.Contains("IP: 203") && bad.Contains("Mode: ?"), bad);

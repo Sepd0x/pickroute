@@ -66,7 +66,7 @@ function Phase-Code {
     Note '0 Codigo' 'Testes do site' (Ok ($s.Code -eq 0 -and $sf -eq '0')) "$sp passam, $sf falham"
   }
   $p = Run-Logged 'publish' 'dotnet' "publish src/ServerRouteTool.csproj -c Release -o `"$Out\exe`""
-  $exe = Join-Path $Out 'exe\CS2IPChanger.exe'
+  $exe = Join-Path $Out 'exe\Pickroute.exe'
   if ($p.Code -eq 0 -and (Test-Path $exe)) { Note-Exe $exe } else { Note '1 Exe' 'Exe para testar' 'FALHA' (Split-Path -Leaf $p.Log) }
   return $exe
 }
@@ -198,7 +198,7 @@ function Wait-For([scriptblock]$test, [int]$seconds) {
 # the app starts itself again from an admin-only folder (Program.Main), so its window is in a second process: every copy started by
 # this run counts, never one that was running before it
 $script:T0 = Get-Date
-function Ours { @(Get-Process CS2IPChanger -ErrorAction SilentlyContinue | Where-Object { try { $_.StartTime -ge $script:T0 } catch { $false } }) }
+function Ours { @(Get-Process Pickroute, CS2IPChanger -ErrorAction SilentlyContinue | Where-Object { try { $_.StartTime -ge $script:T0 } catch { $false } }) }
 function Windows-Of([int]$ignored) { foreach ($p in (Ours)) { try { $AE::RootElement.FindAll($TS::Children, (Cond $AE::ProcessIdProperty $p.Id)) } catch {} } }
 $script:Shot = 0
 function Shot($win, [string]$name) {
@@ -235,7 +235,7 @@ $DataDir = Join-Path $AppDir 'SRT_Dados'
 $script:App = $null; $script:Win = $null; $script:NoticeDone = $false; $script:DoorAt = $null
 
 function Start-App([hashtable]$envs = @{}, [string]$door = 'DoorLaterBtn') {
-  $psi = New-Object System.Diagnostics.ProcessStartInfo (Join-Path $AppDir 'CS2IPChanger.exe')
+  $psi = New-Object System.Diagnostics.ProcessStartInfo (Join-Path $AppDir 'Pickroute.exe')
   $psi.UseShellExecute = $false; $psi.WorkingDirectory = $AppDir
   foreach ($k in $envs.Keys) { $psi.EnvironmentVariables[$k] = $envs[$k] }
   $script:App = [System.Diagnostics.Process]::Start($psi)
@@ -243,7 +243,7 @@ function Start-App([hashtable]$envs = @{}, [string]$door = 'DoorLaterBtn') {
     foreach ($w in (Windows-Of $script:App.Id)) {
       $off = ByName $w "Don't send"; $acc = ByName $w 'Send stats'
       if ($off -and $acc) { Test-Notice $w; $off = ByName $w "Don't send"; if ($off) { [void](Click $off) }; continue }   # nothing is sent
-      if (ById $w 'NavRegions') { return $w }
+      if (ById $w 'NavSettings') { return $w }
     }
     $null
   } 90
@@ -296,7 +296,22 @@ function Close-App([string]$answer) {
 
 function State { Text (ById $script:Win 'SideState') }
 function Rules { @(Get-NetFirewallRule -DisplayName $Prefixes -ErrorAction SilentlyContinue).Count }
-function Page([string]$nav) { [void](Click (ById $script:Win $nav)); Start-Sleep -Milliseconds 900 }
+# Each page's group in the sidebar (src/Core/PageRegistry.cs). Under 1336 px wide the sidebar is tiles and their groups start
+# closed (and in the list a group can be folded): a page there that isn't pinned is found after its group's title or tile opens
+# it. The toggle means open on a tile and folded on a title, so it is clicked once and clicked back when the page still hides.
+$NavGroups = @{ NavNet = 'Network'; NavServers = 'Network'; NavRegions = 'Network'; NavNetworkTest = 'Network'; NavAccounts = 'Steam'; NavProfiles = 'Steam'
+  NavIdle = 'Steam'; NavAchievements = 'Steam'; NavCleanup = 'Steam'; NavConfigs = 'CS2'; NavCrosshairs = 'CS2'; NavDiscord = 'Integrations' }
+function Page([string]$nav) {
+  $b = ById $script:Win $nav
+  if (-not (Shown $b) -and $NavGroups[$nav]) {
+    $id = 'NavGroup_' + $NavGroups[$nav]
+    if (Click (ById $script:Win $id)) {
+      Start-Sleep -Milliseconds 500; $b = ById $script:Win $nav
+      if (-not (Shown $b)) { [void](Click (ById $script:Win $id)); Start-Sleep -Milliseconds 500; $b = ById $script:Win $nav }
+    }
+  }
+  [void](Click $b); Start-Sleep -Milliseconds 900
+}
 
 # ---------- the app's Log (SRT_Dados\registo.log, "yyyy-MM-dd HH:mm:ss [Level] text") ----------
 function Log-Since([datetime]$t) {
@@ -337,7 +352,11 @@ function Read-Settings { $f = Join-Path $DataDir 'settings.json'; if (Test-Path 
 # --restore of the test copy: it ends on a window that waits for a click, so the script waits for the rules
 # to go (up to 60 s) and then closes that copy itself; before, it waited 2 minutes and left the last one open as admin.
 function Restore-Test([int]$before) {
-  $r = Start-Process -FilePath (Join-Path $AppDir 'CS2IPChanger.exe') -ArgumentList '--restore' -PassThru -WindowStyle Hidden
+  # Not through the shell (Start-Process): this script already runs as admin; if it doesn't, this fails with 740 instead of asking for UAC
+  $psi = New-Object System.Diagnostics.ProcessStartInfo((Join-Path $AppDir 'Pickroute.exe'), '--restore')
+  $psi.UseShellExecute = $false
+  $psi.WindowStyle = 'Hidden'
+  $r = [System.Diagnostics.Process]::Start($psi)
   $t = Get-Date
   while (((Get-Date) - $t).TotalSeconds -lt 60 -and -not $r.HasExited -and (Rules) -gt $before) { Start-Sleep -Milliseconds 500 }
   Start-Sleep 2
@@ -345,14 +364,24 @@ function Restore-Test([int]$before) {
   Rules
 }
 
-# Start with Windows of the real install: --restore of the test copy takes the task "CS2 IP Changer" off whatever exe it
-# starts, so its XML is kept before phase 3 and put back after it (also when the test copy pointed it at itself)
-$TaskName = 'CS2 IP Changer'
-function Save-Task { $x = & schtasks /Query /TN $TaskName /XML 2>$null; if ($LASTEXITCODE -eq 0 -and $x) { $f = Join-Path $Out 'tarefa-arranque.xml'; [IO.File]::WriteAllText($f, ($x -join "`r`n"), [Text.Encoding]::Unicode); $f } }
-function Put-Task([string]$f) {
-  if (-not $f) { return }
-  & schtasks /Create /TN $TaskName /XML $f /F 2>$null | Out-Null
-  Note '3 App' 'Fim: Start with Windows da instalacao real' (Ok ($LASTEXITCODE -eq 0)) 'a tarefa foi reposta como estava antes do teste'
+# Start with Windows of the real install: --restore of the test copy takes the tasks "Pickroute" and "CS2 IP Changer" (older
+# copies) off whatever exe they start, so their XML is kept before phase 3 and put back after it (also when the test copy pointed
+# one at itself)
+$TaskNames = 'Pickroute', 'CS2 IP Changer'
+function Save-Task {
+  $i = 0
+  foreach ($n in $TaskNames) {
+    $i++
+    $x = & schtasks /Query /TN $n /XML 2>$null
+    if ($LASTEXITCODE -eq 0 -and $x) { $f = Join-Path $Out "tarefa-arranque-$i.xml"; [IO.File]::WriteAllText($f, ($x -join "`r`n"), [Text.Encoding]::Unicode); [pscustomobject]@{ Name = $n; File = $f } }
+  }
+}
+function Put-Task($saved) {
+  foreach ($t in @($saved)) {
+    if (-not $t) { continue }
+    & schtasks /Create /TN $t.Name /XML $t.File /F 2>$null | Out-Null
+    Note '3 App' ('Fim: Start with Windows da instalacao real (' + $t.Name + ')') (Ok ($LASTEXITCODE -eq 0)) 'a tarefa foi reposta como estava antes do teste'
+  }
 }
 
 function Phase-Admin {
@@ -455,7 +484,7 @@ function Test-Privacy {
   }
 }
 
-# ---------- the notification area menu (1.1.0): Windows' own popup menu on the hidden window "CS2IPChangerTray" ----------
+# ---------- the notification area menu (1.1.0): Windows' own popup menu on the hidden window "PickrouteTray" ----------
 function Tray-Menu {
   $pids = @((Ours) | ForEach-Object { $_.Id })
   try { @($AE::RootElement.FindAll($TS::Children, (Cond $AE::ClassNameProperty '#32768'))) | Where-Object { $pids -contains $_.Current.ProcessId } | Select-Object -First 1 } catch { $null }
@@ -528,12 +557,12 @@ function Test-Tray {
   Note '3 App' 'Bandeja: a janela vai para a area de notificacao' (Ok ([bool]$hidden)) $(if ($wasOn) { 'Close to the notification area ja estava ligado' } else { 'Close to the notification area ligado para o teste' })
   if (-not $hidden) { if (-not $wasOn) { [void](Press (ById $script:Win 'CloseToTrayBox')) }; return }
   $before = Tray-Read
-  Note '3 App' 'Bandeja: o menu tem as linhas das regioes' (Ok (($before -contains 'Closest 3') -and ($before -contains 'Allow all (block off)') -and ($before -contains 'Teste guiao'))) ($before -join ' | ')
+  Note '3 App' 'Bandeja: o menu tem as linhas das regioes' (Ok (($before -contains 'Closest 3') -and ($before -contains 'Allow all') -and ($before -contains 'Teste guiao'))) ($before -join ' | ')
   $picks = @(
     @{ N = 'Closest 3'; Pick = 'Closest 3'; Want = '\b3 of \d+'; Rule = $true },
     @{ N = 'continente'; Pick = { param($x) $x -match ' only$' }; Want = '\d+ of \d+'; Rule = $true },
     @{ N = 'preset Teste guiao'; Pick = 'Teste guiao'; Want = '\b3 of \d+'; Rule = $true },
-    @{ N = 'Allow all'; Pick = 'Allow all (block off)'; Want = '^All \d+ regions'; Rule = $false })
+    @{ N = 'Allow all'; Pick = 'Allow all'; Want = '^All \d+ regions'; Rule = $false })
   foreach ($p in $picks) {
     $t = Get-Date
     $picked = Tray-Pick $p.Pick
@@ -552,7 +581,7 @@ function Test-Tray {
   $back = Wait-For { [W32]::IsWindowVisible($h) } 10
   # Open from the menu didn't work: the window is brought back another way, so the rest of the run (and Close to tray as it was) goes on
   if (-not $back) { [void][W32]::ShowWindow($h, 9); [void][W32]::SetForegroundWindow($h); [void](Wait-For { [W32]::IsWindowVisible($h) } 5) }
-  $script:Win = Wait-For { foreach ($w in (Windows-Of 0)) { if (ById $w 'NavRegions') { return $w } }; $null } 15
+  $script:Win = Wait-For { foreach ($w in (Windows-Of 0)) { if (ById $w 'NavSettings') { return $w } }; $null } 15
   Note '3 App' 'Bandeja: Open mostra a janela' (Ok ([bool]$opened -and [bool]$back -and [bool]$script:Win)) $(if (-not $back) { 'reaberta pelo ShowWindow' } else { '' }) (Shot $script:Win 'depois-da-bandeja')
   if (-not $wasOn -and $script:Win) { Page 'NavSettings'; [void](Press (ById $script:Win 'CloseToTrayBox')) }
 }
@@ -635,7 +664,7 @@ function Worker-Hits { $f = Join-Path $Out 'worker-local.log'; if (Test-Path $f)
 function Test-Update {
   $name = 'Procura de atualizacoes: Worker local e Worker em baixo'
   if (-not $HasRepo) { Note '3 App' $name 'SALTADO' 'sem o repo neste PC (o Worker local precisa de worker/stats); o exe final usa o Worker real, ver o Log'; return }
-  if ((Get-Item (Join-Path $AppDir 'CS2IPChanger.exe')).VersionInfo.ProductVersion -notmatch '\+dev') { Note '3 App' $name 'SALTADO' 'o exe nao e de desenvolvimento: SRT_UPDATE_URL so conta no Debug e no PRIVADO'; return }
+  if ((Get-Item (Join-Path $AppDir 'Pickroute.exe')).VersionInfo.ProductVersion -notmatch '\+dev') { Note '3 App' $name 'SALTADO' 'o exe nao e de desenvolvimento: SRT_UPDATE_URL so conta no Debug e no PRIVADO'; return }
   if (-not (Get-Command wrangler -ErrorAction SilentlyContinue)) { Note '3 App' $name 'SALTADO' 'sem o wrangler neste PC (npm i -g wrangler)'; return }
   if ((Ours).Count -gt 0) { [void](Close-App 'Turn off and close') }
   $wp = Worker-Start
@@ -668,9 +697,15 @@ function Test-Update {
   } else { Note '3 App' 'Atualizacoes: Worker em baixo' 'FALHA' 'a janela nao abriu' }
 }
 
+# The real install's SRT_Dados: in C:\Program Files\Pickroute, or in the older folder of a copy that hasn't moved yet
+function Real-Data {
+  foreach ($d in 'Pickroute', 'CS2 IP Changer') { $p = Join-Path $env:ProgramFiles "$d\SRT_Dados"; if (Test-Path $p) { return $p } }
+  Join-Path $env:ProgramFiles 'Pickroute\SRT_Dados'
+}
+
 # ---------- the PC that plays CS2 (-Jogo): its real data, two accounts, the ban, Change IP, the switch and the rejoin ----------
 function Phase-Jogo {
-  $real = Join-Path $env:ProgramFiles 'CS2 IP Changer\SRT_Dados'
+  $real = Real-Data
   if (-not (Test-Path (Join-Path $real 'settings.json'))) { Note '4 Jogo' 'Dados da instalacao real' 'FALHA' "nao ha $real\settings.json"; return }
   if ((Ours).Count -gt 0) { [void](Close-App 'Turn off and close') }
   New-DataFolder $real 'antes-jogo'
@@ -682,7 +717,8 @@ function Phase-Jogo {
   if (-not (Start-App)) { Note '4 Jogo' 'Arranque com os dados dele' 'FALHA' 'a janela nao abriu'; return }
   $caps = foreach ($nav in 'NavNet', 'NavServers', 'NavRegions', 'NavAccounts', 'NavProfiles', 'NavLog', 'NavSettings') { Page $nav; Shot $script:Win "dele-$($nav.Substring(3).ToLower())" }
   Note '4 Jogo' 'Todas as paginas com os dados dele (nomes escondidos)' 'VER' 'Configs fica fora da barra nesta copia' ($caps -join ';')
-  $condebug = Log-Since $t0 | Where-Object { $_ -match 'CS2 is not writing console.log' } | Select-Object -First 1
+  # CS2 opened without -condebug, or with it but its console.log somewhere the app doesn't read
+  $condebug = Log-Since $t0 | Where-Object { $_ -match 'CS2 was started without -condebug|the console\.log the app reads isn''t growing' } | Select-Object -First 1
   [void](Ask 'No Steam, entra com a conta BANIDA (a que tem ban no servidor em rotacao). Se ja estiver, carrega so Enter.')
   Page 'NavNet'
   if ((State) -notmatch '^Protected') { [void](Click (ById $script:Win 'TurnOnBtn')) }
@@ -694,11 +730,11 @@ function Phase-Jogo {
   [void](Ask 'Na app de teste (Pickroute teste), em Servers, carrega Join no servidor em rotacao onde essa conta esta banida. Espera ate o CS2 mostrar o ban (ou ser expulso) e depois volta aqui.')
   $ban = Wait-Log 'You were banned from|marked as banned on|banned the IP you have now' $t1 30
   Note '4 Jogo' 'A app ve o ban no servidor' (Ok ([bool]$ban)) $(if ($ban) { Cut $ban } elseif ($condebug) { 'o CS2 nao escreve o console.log: ' + (Cut $condebug 120) } else { 'nenhuma linha de ban no Log' }) ((Shot-Screen 'jogo-ban') + ';' + (Shot $script:Win 'jogo-ban-app'))
-  # Change IP and rejoin: a new IP, and with the account banned on that server the next account (MainWindow.Kick.cs)
+  # Change IP & rejoin: a new IP, and with the account banned on that server the next account (MainWindow.Kick.cs)
   Page 'NavNet'
   $t2 = Get-Date
   $rej = ById $script:Win 'RejoinBtn'
-  if (-not (Shown $rej)) { Note '4 Jogo' 'Change IP and rejoin' 'FALHA' 'o botao nao esta a vista na Connection' (Shot $script:Win 'jogo-sem-rejoin'); return }
+  if (-not (Shown $rej)) { Note '4 Jogo' 'Change IP & rejoin' 'FALHA' 'o botao nao esta a vista na Connection' (Shot $script:Win 'jogo-sem-rejoin'); return }
   [void](Click $rej)
   $switch = Wait-Log 'is banned on .*, so the rejoin also switches account|log in to ' $t2 60
   $ip1 = Wait-For { $x = Text (ById $script:Win 'EgressIp'); if ($x -match '^\d+\.\d+\.\d+\.\d+$' -and $x -ne $ip0) { $x } } 180
@@ -717,11 +753,11 @@ function Phase-Jogo {
 }
 
 function Phase-App([string]$exe) {
-  if (Get-Process CS2IPChanger -ErrorAction SilentlyContinue) { Note '3 App' 'Arranque' 'SALTADO' 'a app ja esta aberta (instancia unica): fecha-a (Quit no icone ao pe do relogio) e corre outra vez'; return }
+  if (Get-Process Pickroute, CS2IPChanger -ErrorAction SilentlyContinue) { Note '3 App' 'Arranque' 'SALTADO' 'a app ja esta aberta (instancia unica): fecha-a (Quit no icone ao pe do relogio) e corre outra vez'; return }
   New-Item -ItemType Directory -Force -Path $AppDir | Out-Null
   New-DataFolder $null 'anterior'
-  Copy-Item $exe (Join-Path $AppDir 'CS2IPChanger.exe') -Force
-  $mine = Join-Path $env:ProgramFiles 'CS2 IP Changer\SRT_Dados\servers.json'
+  Copy-Item $exe (Join-Path $AppDir 'Pickroute.exe') -Force
+  $mine = Join-Path (Real-Data) 'servers.json'
   if (Test-Path $mine) { New-Item -ItemType Directory -Force -Path $DataDir | Out-Null; Copy-Item $mine $DataDir }   # the real server list, a copy
   $rulesBefore = Rules
   $taskFile = Save-Task
@@ -845,7 +881,7 @@ $AMao = @(
   '19: um crash a serio (crash.txt e o aviso no arranque seguinte).',
   '20 e 21: site e README depois do push.',
   'Bandeja: o icone ao pe do relogio com o rato (o guiao abre o menu com a mensagem do icone, nao com um clique de verdade).',
-  'Teclas de atalho (New IP + next account, Change IP and rejoin) dentro do jogo.',
+  'Teclas de atalho (Next account, Change IP & rejoin) dentro do jogo.',
   'What the app contacts: ler a lista na captura (o texto nao chega a UI Automation).',
   'Sem o -Jogo: o ban, a troca de conta e o rejoin (so no PC do CS2).')
 

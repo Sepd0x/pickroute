@@ -1,0 +1,120 @@
+#nullable enable
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using SRT;
+using SRT.Core;
+
+// Quantas apps estão abertas: enquanto a app está aberta manda GET /v1/open?ch=stable|test ao Worker do projeto, um ao abrir e
+// depois um a cada 30 minutos (3 minutos para cada lado), só com "Check for updates" e "Count my daily update check" ligados.
+// Sem versão, sem ID, sem corpo, sem cookies. A procura de atualizações verdadeira continua uma vez por dia. Aqui nenhum pedido
+// sai do PC: o Worker é um handler falso.
+static class AbertasTests
+{
+    static string Repo => SecurityTests.Repo();
+    static string Read(params string[] p) => File.ReadAllText(Path.Combine(new[] { Repo }.Concat(p).ToArray())).Replace("\r\n", "\n");
+
+    sealed class FakeWorker : HttpMessageHandler
+    {
+        public readonly List<(string Method, string Url, string[] Headers, bool Body, string Ua)> Seen = new();
+        public Func<HttpResponseMessage> Answer = () => new HttpResponseMessage(HttpStatusCode.NoContent);
+        public string? OpenValue;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct)
+        {
+            Seen.Add((r.Method.Method, r.RequestUri!.AbsoluteUri, r.Headers.Select(h => h.Key).ToArray(), r.Content != null, r.Headers.UserAgent.ToString()));
+            OpenValue = r.Headers.TryGetValues(Updater.OpenHeader, out var v) ? string.Join(",", v) : null;
+            return Task.FromResult(Answer());
+        }
+    }
+
+    const string W = Updater.WorkerBase;
+
+    public static void Run(Action<string, bool, string> check)
+    {
+        // ---- o pedido, letra a letra
+        check("Apps abertas: o URL é exatamente o do Worker com ?ch=stable", Updater.OpenUrl(W, false) == "https://stats.cs2ipchanger.workers.dev/v1/open?ch=stable", Updater.OpenUrl(W, false));
+        check("Apps abertas: o canal de teste é ?ch=test", Updater.OpenUrl(W, true) == "https://stats.cs2ipchanger.workers.dev/v1/open?ch=test", "");
+        var w = new FakeWorker();
+        var ok = Updater.SignalOpen(W, false, w).Result;
+        var (method, url, heads, body, ua) = w.Seen.Single();
+        check("Apps abertas: um GET ao URL exato, a query só com ch", ok && method == "GET" && url == Updater.OpenUrl(W, false) && new Uri(url).Query == "?ch=stable", url);
+        check("Apps abertas: sem corpo e sem cabeçalhos além do User-Agent constante (sem versão) e do x-pickroute-open: 1", !body
+            && heads.SequenceEqual(new[] { "User-Agent", Updater.OpenHeader }) && ua == AppIds.UserAgent && w.OpenValue == "1"
+            && !ua.Contains(AppInfo.Version), string.Join(",", heads) + " " + ua);
+        check("Apps abertas: o cabeçalho é o mesmo que o Worker pede", Updater.OpenHeader == "x-pickroute-open"
+            && Read("worker", "stats", "src", "latest.js").Contains("export const OPEN_HEADER = 'x-pickroute-open';"), "");
+        check("Apps abertas: o URL nunca leva a versão da app nem um ID", !url.Contains(AppInfo.Version) && !url.Contains("id=") && !url.Contains("version"), url);
+        var upd = Read("src", "Core", "Updater.cs");
+        var ou = upd[upd.IndexOf("public static string OpenUrl(", StringComparison.Ordinal)..];
+        ou = ou[..ou.IndexOf('\n')];
+        check("Apps abertas: literal: OpenUrl só tem o endereço e o canal", ou.Contains("\"/v1/open?ch=\"") && !ou.Contains("Version") && !ou.Contains("AppInfo"), ou);
+        check("Apps abertas: literal: só um sítio no código monta /v1/open", Directory.GetFiles(Path.Combine(Repo, "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains(Path.DirectorySeparatorChar + "bin") && !f.Contains(Path.DirectorySeparatorChar + "obj") && !f.EndsWith("Updater.cs"))
+            .All(f => !File.ReadAllText(f).Contains("/v1/open")), "");
+        var so = upd[upd.IndexOf("public static async Task<bool> SignalOpen(", StringComparison.Ordinal)..];
+        so = so[..so.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        check("Apps abertas: sem cookies, sem redirecionamentos, 15 s no máximo, e a resposta não é lida", so.Contains("new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }")
+            && so.Contains("CancelAfter(TimeSpan.FromSeconds(15))") && !so.Contains("ReadAs"), "");
+
+        // ---- falhas: nunca rebenta, só diz que não chegou
+        foreach (var (name, answer) in new (string, Func<HttpResponseMessage>)[]
+        {
+            ("503", () => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)),
+            ("200 em vez de 204", () => new HttpResponseMessage(HttpStatusCode.OK)),
+            ("sem rede", () => throw new HttpRequestException("no route")),
+        })
+        {
+            w = new FakeWorker { Answer = answer };
+            bool r; string err = "";
+            try { r = Updater.SignalOpen(W, true, w).Result; } catch (Exception ex) { r = true; err = ex.Message; }
+            check($"Apps abertas: {name}: não conta como enviado e não rebenta", !r && err == "", err);
+        }
+
+        // ---- quando sai: as duas definições ligadas, uma build com o Worker, sem demo
+        check("Apps abertas: com a procura e a contagem ligadas, sai", Updater.OpenSignalOn(true, true, false, W), "");
+        check("Apps abertas: contagem desligada: não sai", !Updater.OpenSignalOn(true, false, false, W), "");
+        check("Apps abertas: contagem por decidir (null): não sai", !Updater.OpenSignalOn(true, null, false, W), "");
+        check("Apps abertas: procura desligada: não sai", !Updater.OpenSignalOn(false, true, false, W), "");
+        check("Apps abertas: demo: não sai", !Updater.OpenSignalOn(true, true, true, W), "");
+        check("Apps abertas: sem Worker nesta build (Debug, testes): não sai", !Updater.OpenSignalOn(true, true, false, null) && !Updater.OpenSignalOn(true, true, false, ""), "");
+        check("Apps abertas: os testes nunca usam o Worker verdadeiro", Updater.WorkerInUse != Updater.WorkerBase, Updater.WorkerInUse ?? "null");
+
+        // ---- de quanto em quanto: 30 minutos, 3 para cada lado, a média nos 30
+        var t0 = new DateTime(2026, 12, 4, 21, 0, 0, DateTimeKind.Utc);
+        check("Apps abertas: a meio do intervalo, 30 minutos certos", Updater.NextOpenSignal(t0, 0.5) == t0.AddMinutes(30), "");
+        check("Apps abertas: o mais cedo 27 minutos, o mais tarde 33", Updater.NextOpenSignal(t0, 0) == t0.AddMinutes(27) && Updater.NextOpenSignal(t0, 1) == t0.AddMinutes(33), "");
+        var rng = new Random(7);
+        var gaps = Enumerable.Range(0, 2000).Select(_ => (Updater.NextOpenSignal(t0, rng.NextDouble()) - t0).TotalMinutes).ToArray();
+        check("Apps abertas: em média um sinal a cada 30 minutos (um por janela)", Math.Abs(gaps.Average() - 30) < 0.2 && gaps.Min() >= 27 && gaps.Max() <= 33, gaps.Average().ToString("0.00"));
+        check("Apps abertas: o primeiro sai logo (sem data, já está na hora)", Updater.OpenSignalDue(default, t0), "");
+        check("Apps abertas: antes da hora não sai", !Updater.OpenSignalDue(t0.AddMinutes(29), t0), "");
+        check("Apps abertas: na hora sai", Updater.OpenSignalDue(t0, t0) && Updater.OpenSignalDue(t0, t0.AddSeconds(5)), "");
+        check("Apps abertas: o relógio atrasado (a próxima a mais de 33 min) não o cala", Updater.OpenSignalDue(t0.AddHours(5), t0), "");
+
+        // ---- ligado à app: em cada tick, a hora em UTC, a próxima marcada antes de enviar, o canal das definições
+        var mw = Read("src", "Views", "MainWindow.Update.cs");
+        var tick = mw[mw.IndexOf("void OpenSignalTick()", StringComparison.Ordinal)..];
+        tick = tick[..tick.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        check("Apps abertas: o tick respeita os dois interruptores e a demo", tick.Contains("Updater.OpenSignalOn(_s.CheckUpdates, _s.CountUpdateCheck, _demo, worker)"), "");
+        check("Apps abertas: a próxima é marcada antes de enviar (um pedido lento não manda dois)", tick.IndexOf("_nextOpenSignal = Updater.NextOpenSignal(", StringComparison.Ordinal) < tick.IndexOf("Updater.SignalOpen(", StringComparison.Ordinal)
+            && tick.Contains("DateTime.UtcNow"), "");
+        check("Apps abertas: o canal é o das definições (Get test versions)", tick.Contains("var test = _s.TestVersions;") && tick.Contains("Updater.SignalOpen(worker, test)"), "");
+        check("Apps abertas: o tick de 5 s chama-o, ao lado da procura diária", Read("src", "MainWindow.xaml.cs").Contains("OpenSignalTick();"), "");
+        check("Apps abertas: a procura verdadeira continua uma vez por dia", mw.Contains("now - t >= TimeSpan.FromHours(24)"), "");
+
+        // ---- dito em todo o lado: What the app contacts, README, TELEMETRY, privacidade, as 4 línguas, o site
+        var line = Contacts.All.SingleOrDefault(c => c.What.StartsWith("While the app is open, a signal every 30 minutes"));
+        check("Apps abertas: What the app contacts tem a linha, ligada só com os dois interruptores", line != null && line.Hosts.SequenceEqual(new[] { "stats.cs2ipchanger.workers.dev" })
+            && line.On(new Contacts.State(true, true, false, false, false, false)) && !line.On(new Contacts.State(true, false, true, true, true, true)) && !line.On(new Contacts.State(false, true, true, true, true, true)), "");
+        foreach (var l in new[] { "pt-BR", "es", "ru", "tr" })
+            check($"Apps abertas: a linha está traduzida em {l}", line != null && Read("src", "Lang", l + ".json").Contains("\"" + line.What + "\": \""), l);
+        foreach (var (f, must) in new[] { ("README.md", "**Open apps (1.2.0):** `GET /v1/open?ch=stable`"), ("docs/TELEMETRY.md", "\n## Open apps\n"),("docs/PRIVACY-AND-SECURITY.md", "`GET /v1/open?ch=stable` or `ch=test`") })
+        {
+            var text = Read(f.Split('/'));
+            check($"Apps abertas: {f} diz o que vai e o que fica", text.Contains(must) && text.Contains("every 30 minutes") && text.Contains("no IP and no ID"), f);
+        }
+        foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/" })
+            check($"Apps abertas: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} fala do sinal de 30 em 30 minutos", Read(("site/" + l + "is-it-safe/index.html").Split('/')).Contains("30"), l);
+        check("Apps abertas: o CHANGELOG diz em [Unreleased]", Read("CHANGELOG.md").Split("\n## ")[1].Contains("tells our server every 30 minutes"), "");
+    }
+}

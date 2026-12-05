@@ -162,7 +162,7 @@
     return { byDay, covered: byDay.size, downloads: byDay.size ? [...byDay.values()].reduce((s, v) => s + v, 0) : null, stars, hist };
   }
   const SHADES = ['#2b74c2', '#6fb2f2', '#3f6f9f', '#c6e2fb', '#1f3346', '#8fa3b6', '#4b5a69'];
-  const NOT_RARE = new Set(['ClearHistory', 'CfgUndo', 'ResetAll', 'LogClear', 'RemoveServers', 'TplClearAvatar', 'ProfRestoreSelected', 'CfgRestore', 'TplNew', 'TplCopyFrom', 'TplDelete', 'ProfForgetAll', 'Restore', 'CfgSnapUse', 'CfgSnapExport', 'CfgSnapDelete', 'DeleteStats', 'ReportProblem', 'Quick']);
+  const NOT_RARE = new Set(['ClearHistory', 'CfgUndo', 'ResetAll', 'LogClear', 'RemoveServers', 'TplClearAvatar', 'ProfRestoreSelected', 'CfgRestore', 'TplNew', 'TplCopyFrom', 'TplDelete', 'ProfForgetAll', 'Restore', 'CfgSnapUse', 'CfgSnapExport', 'CfgSnapDelete', 'DeleteStats', 'ReportProblem', 'Quick', 'SideQuick']);
   // Nomes dos contadores sem bloco próprio (os outros têm o seu sítio numa página)
   const SHOWN = /^(ip_changed|ip_same|ip_no_network|app_start|crash|first_start|min_prot|min_cs2|cs2_start|kick_seen|vpn_seen|ban_seen|rej_try|rej_back|rej_wait|leak_ok|leak_bad|unclean_exit|cable_hint|(m|ping|jit|jitd|late|loss|sess|st|tp|start|upd|updfrom|phone_setup|chg|chgt|chga|chgq|drop|data|scl|fs)_.*)$/;
   const CNAMES = { log_error: 'Erros escritos no Log', ip_home_back: 'O IP voltou a ser o de casa' };
@@ -235,7 +235,7 @@
     const Fr = freshOf(D);
     const pill = $('#freshPill');
     pill.className = 'fresh-pill ' + Fr.tone;
-    pill.innerHTML = `<span class="sq"></span><span>último relatório <b>${Fr.lastReal ? agoT(Fr.lastReal) : 'nenhum em 90 dias'}</b> · ${D.L ? `${N(D.L.now)} a usar agora` : 'ao vivo sem resposta'}</span>`;
+    pill.innerHTML = `<span class="sq"></span><span>último relatório <b>${Fr.lastReal ? agoT(Fr.lastReal) : 'nenhum em 90 dias'}</b> · ${D.L && D.L.off ? `<b>${esc(D.L.off)}</b>` : D.L ? `${N(D.L.now)} a usar agora` : 'ao vivo sem resposta'}</span>`;
     const al = alerts(D, Fr);
     const newErr = D.R.errors.filter((e) => e.first && e.first.day >= D.R.days[0].date).length;
     const cnt = { hoje: al.filter((a) => a.tone === 'bad').length, qualidade: newErr };
@@ -314,7 +314,10 @@
     const hourSmall = isSmall([...hourly.today, ...hourly.yday]);
     const hourBox = box('Por hora', 'instalações com relatório · hoje contra ontem', [['e', 'hourly']], hourSmall ? hstrip(hourly, hourly.hour) : hbars(hourly, hourly.hour) + '<p class="note">Dos relatórios da app (cada instalação conta uma vez por hora). O ao vivo não guarda histórico.</p>', hourSmall ? 's12' : 's8');
     // v4 passo 1: a caixa Agora fica sempre (0 a usar e o último sinal também é informação)
-    const liveBox = L
+    // 1.2.0: sem LIVE_SALT o Worker não guarda o sinal: diz-se Live off em vez de mostrar um 0 que não quer dizer nada
+    const liveBox = L && L.off
+      ? box('Agora', 'ao vivo desligado', [['e', '/api/live']], `<div class="bigline"><span class="big">${esc(L.off)}</span></div><p class="note">O Worker das stats só guarda o sinal de 5 min com o segredo LIVE_SALT, o mesmo nos dois Workers (docs/RELEASING.md). Até lá o Agora e os picos ficam sem dados.</p>`, 's4')
+      : L
       ? box('Agora', 'sinal nos últimos 6 min, número exato', [['e', '/api/live']], `<div class="bigline"><span class="big">${N(L.now)}</span><span>a usar · ${N(L.inGame)} em jogo · ${N(L.protectedN)} Protected</span></div>
         <h3>Onde estão</h3>${bl(L.byScreen.map((x) => [scrName(x.k), x.n]))}<h3>Ligação</h3>${bl(tally(L.byLink, LINKS))}<h3>Modo</h3>${bl(tally(L.byMode, MODES))}<h3>Versão</h3>${bl(L.byVersion.map((x) => [short(x.k), x.n]))}<p class="note">${peakTxt(L)}</p>`, 's4')
       : '';
@@ -343,7 +346,7 @@
         ${k('Instalações', 'users')}
         ${k('Novas', 'fresh')}
         ${k('Voltaram', 'back')}
-        <div class="kc"><div class="kl">A usar agora</div><div class="kv">${L ? N(L.now) : 'sem dados'}</div><div class="kd">pico de ontem <b>${L && L.peaks && L.peaks.ydayMax ? `${N(L.peaks.ydayMax.n)} às ${L.peaks.ydayMax.hour}h` : 'sem amostras'}</b></div><div class="kd">${L && L.now ? `em jogo <b>${N(L.inGame)}</b> · Protected <b>${N(L.protectedN)}</b>` : `último sinal <b>${agoT(Fr.live)}</b>`}</div></div>
+        <div class="kc"><div class="kl">A usar agora</div><div class="kv">${L && L.off ? 'Live off' : L ? N(L.now) : 'sem dados'}</div><div class="kd">pico de ontem <b>${L && L.peaks && L.peaks.ydayMax ? `${N(L.peaks.ydayMax.n)} às ${L.peaks.ydayMax.hour}h` : 'sem amostras'}</b></div><div class="kd">${L && L.now ? `em jogo <b>${N(L.inGame)}</b> · Protected <b>${N(L.protectedN)}</b>` : `último sinal <b>${agoT(Fr.live)}</b>`}</div></div>
         ${k('Minutos na app', 'minutes', { fmt: mins })}
         ${k('Trocas de IP', 'ip')}
       </div><p class="note">Barras: 14 dias até ontem. O traço no fundo é um dia a zero. ${early ? '' : 'Ontem à mesma hora: os relatórios enviados até esta hora; as trocas não têm hora (contadas uma vez por dia).'}</p>`, 's12')}

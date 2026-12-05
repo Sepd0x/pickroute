@@ -94,7 +94,7 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ Settings > Maintenance > Check now
     // The only way to force an update was turning on Get test versions. Check for updates on asked once, by itself, and
-    // said nothing when there was nothing newer. Check now asks GitHub on the channel set in Settings > App and says what it found.
+    // said nothing when there was nothing newer. Check now asks GitHub on the channel set in Settings > General and says what it found.
     // In Maintenance, right under App, because App already has the 7 things a group may have (DESIGN.md).
 
     async void CheckNow_Click(object sender, RoutedEventArgs e)
@@ -133,12 +133,16 @@ public partial class MainWindow
     /// switches) it asks GitHub; the automatic one asks <paramref name="worker"/> when the count is on and GitHub was asked in the last
     /// week (Updater.ViaWorker), else GitHub. A check that asked GitHub is noted, for the weekly one. Static, with the network passed
     /// in, so the tests see every request.
+    /// The asking runs off the window's thread: a request's setup (Windows' proxy lookup can take seconds on a new PC), the server's
+    /// answer, the JSON of GitHub's releases and the Log lines on the way all held the window before ("didn't respond for 6 s ...
+    /// CheckForUpdates"). Only the settings are read and written on the caller's thread, before and after.
     /// </summary>
     public static async Task<Updater.CheckResult> RunCheck(Settings s, bool manual, DateTime now, string worker, HttpMessageHandler handler = null,
         Func<bool, CancellationToken, Task<Updater.Release>> github = null, CancellationToken ct = default)
     {
         if (!s.CheckUpdates) return null;
-        var res = await Updater.Check(s.TestVersions, manual, s.CountUpdateCheck == true, s.LastGithubCheck, now, AppInfo.Version, worker, handler, github, ct);
+        var (test, count, lastGithub) = (s.TestVersions, s.CountUpdateCheck == true, s.LastGithubCheck);
+        var res = await Task.Run(() => Updater.Check(test, manual, count, lastGithub, now, AppInfo.Version, worker, handler, github, ct), ct);
         if (!res.Worker) s.LastGithubCheck = now;
         return res;
     }
@@ -151,6 +155,24 @@ public partial class MainWindow
     public static bool AutoCheckDue(DateTime? last, DateTime retryAt, DateTime now) =>
         (last is not DateTime t || now - t >= TimeSpan.FromHours(24) || now < t)
         && !(now < retryAt && retryAt - now <= TimeSpan.FromHours(1));
+
+    // ------------------------------------------------------------ 1.2.0: the open-app signal (Updater.SignalOpen)
+    DateTime _nextOpenSignal;   // UTC; MinValue: the first goes at the first tick after the window opens
+    bool _openSignalSaid;
+
+    /// <summary>From each tick (every 5 s): an open-app signal when it is due and allowed. The real update check stays once a day.</summary>
+    void OpenSignalTick()
+    {
+        var worker = Updater.WorkerInUse;
+        if (!Updater.OpenSignalOn(_s.CheckUpdates, _s.CountUpdateCheck, _demo, worker)) return;
+        var now = DateTime.UtcNow;
+        if (!Updater.OpenSignalDue(_nextOpenSignal, now)) return;
+        _nextOpenSignal = Updater.NextOpenSignal(now, Random.Shared.NextDouble());
+        if (!_openSignalSaid) { _openSignalSaid = true; Log.Info("Open-app count: while the app is open it tells the project's server every 30 minutes (no ID, no IP kept). Off with Count my daily update check."); }
+        // Off the window's thread, like the update check (RunCheck): the request's setup doesn't hold the window
+        var test = _s.TestVersions;
+        _ = Task.Run(() => Updater.SignalOpen(worker, test));
+    }
 
     /// <summary>The toast when the check finds a newer version; a test version (pre-release) says so.</summary>
     public static string UpdateToast(string v, bool test) => test
@@ -221,7 +243,7 @@ public partial class MainWindow
             Log.Error("Update: " + ex.Message);
             Telemetry.Count("upd_failed");
             Toast(Loc.F("Update failed: {0}", ex.Message), Tone.Error);
-            if (_closingDone) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); }
+            if (_closingDone) { _closingDone = false; RegisterHotkeys(); App.ReacquireSingleInstance(); Crash.Resume(); }
         }
         finally { HideProgress(); _updating = false; UpdateBtn.IsEnabled = true; }
     }
@@ -242,6 +264,9 @@ public partial class MainWindow
     {
         _closingDone = true;
         UnregisterHotkeys();
+        // 1.1.2: the marker goes before the lock: the new copy takes the lock at once, and must not find this one's marker (it would
+        // say the last session didn't close normally, and ask about a crash)
+        Crash.Ended();
         App.ReleaseSingleInstance();
     }
 
@@ -249,6 +274,7 @@ public partial class MainWindow
     {
         _ = Updater.CleanupOld();
         if (!_justUpdated) return;
+        if (_startArgs.Contains(AppIds.Args.Restored)) { AfterRestoreStart(); return; }   // a restart for a backup, not an update
         Telemetry.Count("upd_done");
         Log.Ok($"Updated to {AppInfo.Version}.");
         Toast(Loc.F("Updated to {0}.", AppInfo.Version), true);
@@ -283,7 +309,7 @@ public partial class MainWindow
         else ShowUpdateNotice();
     }
 
-    /// <summary>Settings > App > Count my daily update check. Takes effect at the next automatic check; nothing is sent now.</summary>
+    /// <summary>Settings > Updates > Count my daily update check. Takes effect at the next automatic check; nothing is sent now.</summary>
     void CountUpdates_Click(object sender, RoutedEventArgs e)
     {
         _s.CountUpdateCheck = CountUpdatesBox.IsChecked == true;
@@ -293,7 +319,7 @@ public partial class MainWindow
             : "Update check count off: the daily check asks GitHub.");
     }
 
-    /// <summary>Settings > App > Get test versions. Turned off, a test version already seen is no longer offered.</summary>
+    /// <summary>Settings > Updates > Get test versions. Turned off, a test version already seen is no longer offered.</summary>
     void TestVersions_Click(object sender, RoutedEventArgs e)
     {
         _s.TestVersions = TestVersionsBox.IsChecked == true;

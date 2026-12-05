@@ -482,7 +482,7 @@ public sealed class SessionStore
     bool _secured;
     public SessionStore(string dir = null) { _dir = dir ?? ProfilePaths.Sessions; }
 
-    static byte[] Entropy(string steamId) => SHA256.HashData(Encoding.UTF8.GetBytes("CS2IPChanger/ProfileSession/v1/" + steamId));
+    static byte[] Entropy(string steamId) => SHA256.HashData(Encoding.UTF8.GetBytes(AppIds.SecretPrefix + "/ProfileSession/v1/" + steamId));
     string FileOf(string steamId) => Path.Combine(_dir, Valid(steamId) + ".bin");
     static string Valid(string steamId) => SteamIds.IsId64(steamId) ? steamId : throw new ArgumentException("not a SteamID64");
 
@@ -510,6 +510,20 @@ public sealed class SessionStore
             sec.AddAccessRule(new FileSystemAccessRule(who, FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
         return sec;
     }
+
+    /// <summary>
+    /// S1 (1.1.2): <paramref name="relToData"/> (a path inside the data folder) is the sign-ins folder, or a "sessions.old-..." one an
+    /// earlier lock left behind. Install copies them into Program Files, where everything inherits read access for every user.
+    /// </summary>
+    public static bool IsSessionsDir(string relToData) =>
+        relToData != null && string.Equals(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(relToData)), "profiles", StringComparison.OrdinalIgnoreCase)
+        && Path.GetFileName(Path.TrimEndingDirectorySeparator(relToData)).StartsWith("sessions", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>S1 (1.1.2): makes <paramref name="dir"/> with the sign-ins folder's ACL in the same call (what is copied into it inherits it).</summary>
+    public static void CreateLocked(string dir) => new DirectoryInfo(dir).Create(DirAcl());
+
+    /// <summary>S1 (1.1.2): once at each start, off the window: a sign-ins folder that isn't locked (copied by Install) is locked now, not only when Profiles opens.</summary>
+    public static void SecureAtStart(string dir = null) => new SessionStore(dir).Secure();
 
     /// <summary>The folder has exactly the ACL above: the right owner, nothing inherited, nobody else allowed in.</summary>
     public static bool Locked(string dir)
@@ -541,6 +555,14 @@ public sealed class SessionStore
     /// deleted without going through any link inside it.
     /// </summary>
     void Secure()
+    {
+        if (_secured) return;
+        lock (SecureLock) SecureOnce();   // S1 (1.1.2): the start does it too, off the window, maybe while Profiles opens
+    }
+
+    static readonly object SecureLock = new();
+
+    void SecureOnce()
     {
         if (_secured) return;
         _secured = true;

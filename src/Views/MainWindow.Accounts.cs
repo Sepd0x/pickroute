@@ -36,8 +36,10 @@ public partial class MainWindow
         foreach (var item in AccountItems(locals, _accMeta, Steam.InUseSteamId(), HideLogins, out _accHidden, _accHiddenItems)) _accounts.Add(item);
         if (_accHidden == 0) _showHidden = false;
         _steamIds = locals.Select(l => l.SteamId).ToList();
+        ShowGone();
         AccountsEmptyText.Text = AccEmptyText();
         ApplyAccountFilter();
+        ShowDrops(AppClock.UtcNow);   // the new cards' drop marks
         if (HideLogins) RemaskLog();
         Log.Info($"{Fmt.CountEn(_accounts.Count, "Steam account")} on this PC.");
         ConfigsAccountsLoaded();   // a new account gets the CS2 config (Configs page)
@@ -48,6 +50,50 @@ public partial class MainWindow
 
     /// <summary>Every account Steam has on this PC at the last LoadAccounts (SteamID64s), the hidden ones too.</summary>
     List<string> _steamIds = new();
+
+    /// <summary>The accounts in accounts.json that Steam no longer has on this PC (GoneAccounts), at the last LoadAccounts.</summary>
+    List<string> _gone = new();
+
+    /// <summary>The title's line counts them, with Clean up…; the size comes after, read off the window.</summary>
+    void ShowGone()
+    {
+        if (_demo) return;
+        var gone = GoneAccounts.Find(_accMeta?.Keys, _steamIds);
+        ShowGone(gone, 0);
+        if (gone.Count == 0) return;
+        var f = GoneAccounts.App();
+        Task.Run(() => GoneAccounts.Size(gone, f)).ContinueWith(t =>
+        {
+            if (t.Status == TaskStatus.RanToCompletion && ReferenceEquals(_gone, gone)) ShowGone(gone, t.Result);
+        }, TaskScheduler.FromCurrentSynchronizationContext());
+    }
+
+    void ShowGone(List<string> gone, long bytes)
+    {
+        _gone = gone;
+        AccGone.Visibility = gone.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        AccGoneText.Text = gone.Count > 0 ? " · " + GoneAccounts.Text(gone.Count, bytes) : "";
+    }
+
+    /// <summary>Clean up…: asks with the names and the size, then deletes what the app keeps for them. Never by itself.</summary>
+    async void AccGone_Click(object sender, RoutedEventArgs e)
+    {
+        var gone = _gone.ToList();
+        if (gone.Count == 0 || _demo || _accMeta == null) return;
+        var names = gone.Select(id => _accMeta.TryGetValue(id, out var m) && !string.IsNullOrWhiteSpace(m.Profile?.Persona) ? m.Profile.Persona : id).ToList();
+        var f = GoneAccounts.App();
+        var bytes = await Task.Run(() => GoneAccounts.Size(gone, f));
+        if (!await Ask(Loc.T("Clean up"), GoneAccounts.AskText(names, bytes), Loc.T("Delete"), danger: true)) return;
+        gone = GoneAccounts.Find(gone, _steamIds);   // Steam may have one of them again by now
+        var (deleted, left) = await Task.Run(() => GoneAccounts.Clean(gone, f));
+        foreach (var id in gone) _accMeta.Remove(id);
+        SaveAccounts();
+        Log.Info($"Accounts: cleaned up {Fmt.CountEn(gone.Count, "account")} no longer in Steam ({Fmt.CountEn(deleted, "file")} deleted"
+            + (left.Count > 0 ? $", {Fmt.CountEn(left.Count, "account")} with files still in use" : "") + ").");
+        Toast(left.Count == 0 ? Loc.F("Cleaned up: {0} no longer in Steam.", Fmt.Count(gone.Count, "account"))
+            : Loc.F("Cleaned up, but some files are in use: close what has them open and try again."), left.Count == 0);
+        ShowGone();
+    }
 
     /// <summary>
     /// The accounts in <paramref name="now"/> that <paramref name="known"/> doesn't have; <paramref name="known"/> then has them too (the
@@ -170,7 +216,7 @@ public partial class MainWindow
     /// While the Accounts page is on screen, the cards keep their places (a switch moves the account to the top of "Most recent", and
     /// the next click would land on another account). The new order shows on the next visit, or when you change the sort or filter.
     /// </summary>
-    bool _accResort, _accVisibleHooked;
+    bool _accResort, _accVisibleHooked, _accScrollHooked;
 
     public static List<string> StableOrder(IReadOnlyList<string> shownBefore, IReadOnlyList<string> sorted, bool keep)
     {
@@ -203,39 +249,71 @@ public partial class MainWindow
         return changes;
     }
 
-    // Cards in a grid: as many columns as fit (min. 250 px each), all the same width.
-    System.Windows.Controls.Primitives.UniformGrid _accGrid;
+    /// <summary>The lines of the cards view, made from <see cref="_accShown"/> (SyncCardRows).</summary>
+    readonly ObservableCollection<ListLine> _accCardRows = new();
+    int _accColumns = 4;
+    bool _accCards;
 
-    void AccGrid_Loaded(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// <paramref name="items"/> in lines of <paramref name="columns"/>. A line that holds the same items in the same order is kept
+    /// (what it shows stays on the screen); the others are made again. Returns how many lines changed.
+    /// </summary>
+    public static int Lines<T>(IList<ListLine> lines, IReadOnlyList<T> items, int columns) where T : class
     {
-        _accGrid = sender as System.Windows.Controls.Primitives.UniformGrid;   // null in rows (a StackPanel)
-        FitAccountColumns();
-        if (!_accVisibleHooked)
+        columns = Math.Max(1, columns);
+        var changes = 0;
+        var n = (items.Count + columns - 1) / columns;
+        for (var i = 0; i < n; i++)
         {
-            _accVisibleHooked = true;
-            PageAccounts.IsVisibleChanged += (_, _) =>
-            {
-                if (!PageAccounts.IsVisible) return;
-                _accResort = true;
-                ApplyAccountFilter();
-                // The cards stay built between visits now (SyncList): the lines that say "38 min ago" are said again, as a new card did
-                foreach (var a in _accShown) a.RefreshTimes();
-            };
+            var part = new object[Math.Min(columns, items.Count - i * columns)];
+            for (var k = 0; k < part.Length; k++) part[k] = items[i * columns + k];
+            if (i < lines.Count && lines[i].Same(part, columns)) continue;
+            if (i < lines.Count) lines[i] = new ListLine(part, columns); else lines.Add(new ListLine(part, columns));
+            changes++;
         }
+        while (lines.Count > n) { lines.RemoveAt(lines.Count - 1); changes++; }
+        return changes;
+    }
+
+    void SyncCardRows()
+    {
+        if (!_accCards) { if (_accCardRows.Count > 0) _accCardRows.Clear(); return; }
+        Lines(_accCardRows, _accShown, _accColumns);
+    }
+
+    /// <summary>Once: each visit to Accounts sorts again and says the times again ("38 min ago").</summary>
+    void HookAccountsVisit()
+    {
+        if (_accVisibleHooked) return;
+        _accVisibleHooked = true;
+        PageAccounts.IsVisibleChanged += (_, _) =>
+        {
+            if (!PageAccounts.IsVisible) return;
+            _accResort = true;
+            ApplyAccountFilter();
+            // The cards stay built between visits now (SyncList): the lines that say "38 min ago" are said again, as a new card did
+            foreach (var a in _accShown) a.RefreshTimes();
+        };
     }
 
     void AccountsPanel_SizeChanged(object sender, SizeChangedEventArgs e) => FitAccountColumns();
 
-    /// <summary>Cards of at least 236 px with the 12 px gap after each: four at the usual width, three at 1020.</summary>
+    /// <summary>Cards of at least 236 px with the 12 px gap after each: four at the usual width, three at 1020. The width is the list's
+    /// without its scroll bar, plus the 12 px each line has past it.</summary>
     void FitAccountColumns()
     {
-        if (_accGrid == null || AccountsPanel.ActualWidth <= 0) return;
-        _accGrid.Columns = AccountColumns(AccountsPanel.ActualWidth);
+        var sv = AccountsPanel.Template?.FindName("Scroll", AccountsPanel) as ScrollViewer;
+        var width = sv?.ViewportWidth > 0 ? sv.ViewportWidth : AccountsPanel.ActualWidth;
+        if (width <= 0) return;
+        var cols = AccountColumns(width + 12);
+        if (cols == _accColumns) return;
+        _accColumns = cols;
+        SyncCardRows();
     }
 
     public static int AccountColumns(double width) => Math.Max(1, (int)(width / 248));
 
-    /// <summary>A pick in Add's arrow (New IP + next account, or what it does) closes the arrow's list.</summary>
+    /// <summary>A pick in Add's arrow (Next account, or what it does) closes the arrow's list.</summary>
     void AccAddMore_Picked(object sender, RoutedEventArgs e) => AccAddMore.IsChecked = false;
 
     /// <summary>The title's line ends with the account Steam is on: "8 of 8 · 2 banned · nightfall in use".</summary>
@@ -248,23 +326,43 @@ public partial class MainWindow
     public static string AccInUseText(string name, bool after) =>
         string.IsNullOrEmpty(name) ? "" : (after ? " · " : "") + Loc.F("{0} in use", name);
 
-    /// <summary>Rows are offered from 12 accounts, until a view is picked (the button or the offer's own buttons).</summary>
-    public static bool SuggestRows(int accounts, string view) => view == null && accounts >= 12;
+    /// <summary>From this many accounts the list shows rows by itself, until a view is picked.</summary>
+    public const int RowsFrom = 8;
+
+    /// <summary>
+    /// Rows or cards: the view picked with the button, remembered; until one is picked, rows from <see cref="RowsFrom"/>
+    /// accounts and cards under (the offer that asked "Many accounts?" did the same by hand, from 12).
+    /// </summary>
+    public static bool ShowRows(int accounts, string view) => view == "rows" || (view == null && accounts >= RowsFrom);
 
     void ApplyAccountView()
     {
-        var rows = _s.AccountsView == "rows";
-        AccountsPanel.ItemTemplate = (DataTemplate)FindResource(rows ? "AccountRow" : "AccountCard");
-        AccountsPanel.ItemsPanel = (ItemsPanelTemplate)FindResource(rows ? "AccRowsPanel" : "AccCardsPanel");
-        AccViewBtn.Content = rows ? "" : "";
-        AccViewBtn.ToolTip = rows ? Loc.T("Show as cards") : Loc.T("Show as rows: more accounts at once");
-        AccRowsHint.Visibility = SuggestRows(_accounts.Count, _s.AccountsView) ? Visibility.Visible : Visibility.Collapsed;
+        var rows = ShowRows(_accounts.Count, _s.AccountsView);
+        if (_accCards == !rows && AccountsPanel.ItemsSource != null) { SetViewButton(rows); return; }
+        _accCards = !rows;
+        SyncCardRows();
+        // Rows: one account a line. Cards: lines of cards (ListLine). Either way the list makes only the lines on the screen
+        AccountsPanel.ItemTemplate = (DataTemplate)FindResource(rows ? "AccountRow" : "AccountCardRow");
+        AccountsPanel.ItemsSource = rows ? _accShown : _accCardRows;
+        SetViewButton(rows);
     }
 
-    /// <summary>The view button flips cards and rows; the offer's buttons say which (Tag).</summary>
+    void SetViewButton(bool rows)
+    {
+        // the half that shows now is lit; the View box of Page settings says what was picked (Automatic until one is)
+        var on = (Brush)FindResource("Surface3");
+        AccTableBtn.Background = rows ? on : Brushes.Transparent;
+        AccCardsBtn.Background = rows ? Brushes.Transparent : on;
+        AccTableBtn.Foreground = rows ? Ui.Text : Ui.Muted;
+        AccCardsBtn.Foreground = rows ? Ui.Muted : Ui.Text;
+        var pick = AccViewIndex(_s.AccountsView);
+        if (AccViewBox.SelectedIndex != pick) { var was = _uiLock; _uiLock = true; AccViewBox.SelectedIndex = pick; _uiLock = was; }
+    }
+
+    /// <summary>The view button flips what shows now (picked or by itself), and the pick is remembered.</summary>
     void AccView_Click(object sender, RoutedEventArgs e)
     {
-        _s.AccountsView = (sender as FrameworkElement)?.Tag as string ?? (_s.AccountsView == "rows" ? "cards" : "rows");
+        _s.AccountsView = (sender as FrameworkElement)?.Tag as string ?? (ShowRows(_accounts.Count, _s.AccountsView) ? "cards" : "rows");
         SaveSettings();
         ApplyAccountView();
     }
@@ -307,6 +405,7 @@ public partial class MainWindow
         _accResort = false;
         // With many accounts the page lagged on each visit: only what changed moves, so a visit no longer builds every card again
         SyncList(_accShown, ids.Select(id => byId[id]).ToList());
+        SyncCardRows();
         var bans = _accounts.Count(a => a.HasVac || a.HasGameBan);
         var hid = HiddenCountText(_accHidden, _showHidden ? _accShown.Count(a => a.Meta.Hidden) : 0);
         // Shown hidden ones (Show hidden) are counted in "1 hidden", not in "7 of 7"
@@ -321,7 +420,7 @@ public partial class MainWindow
         System.Windows.Automation.AutomationProperties.SetName(AccUnhideBtn, HiddenBtnText(_showHidden));
         AccUnhideBtn.ToolTip = HiddenBtnTip(_showHidden);
         AccountsEmpty.Visibility = AccEmptyShows(_accounts.Count, _showHidden, _accHiddenItems.Count) ? Visibility.Visible : Visibility.Collapsed;
-        AccRowsHint.Visibility = SuggestRows(_accounts.Count, _s.AccountsView) ? Visibility.Visible : Visibility.Collapsed;
+        if (_s.AccountsView == null) ApplyAccountView();   // by itself, the view follows the number of accounts
         UpdateQuickInfo();
     }
 
@@ -340,57 +439,40 @@ public partial class MainWindow
 
     void UpdateQuickInfo()
     {
-        // The name says only what a click will do: the steps the click runs (QuickChoice: no IP step in No phone mode, on an iPhone with
-        // the account step or with the phone not ready on ADB), and none with protection off and "Use the app with protection off"
+        // One name, whatever the steps (docs/DESIGN.md): Next account. What a click runs is said next to it, in the menu's line of
+        // steps and the tooltip (NextLine): a step Settings has on but that can't run now is struck through, with why.
         var c = QuickChoice;
-        if (c.Ip && (_s.NoPhone || IpStep(_protOn, _s.UseWithProtectionOff) == IpWhenOff.Skip)) c = c with { Ip = false };
+        var ipOff = NextIpOffWhy(c);
+        if (ipOff != null) c = c with { Ip = false };
         // The same pick as the click: with the rejoin step, an account banned on the last server is skipped there too
         var next = c.Account ? NextQuick(c.Rejoin ? _servers.FirstOrDefault(x => x.Key == _s.LastServer) : null) : null;
         var pool = _accounts.Count(a => a.Usable);
-        // Named for what it does: a new IP first, then the account (or only one of them, if Settings leaves out a step).
-        var who = c.Account ? next?.Name ?? Loc.T("next account") : null;
-        // The rejoin is in the name too ("Log in to atlas" also opened CS2 and joined the server), when there is a server to rejoin
+        var who = c.Account ? next?.Name : null;
         var rejoin = c.Rejoin && _s.LastServer != null && _servers.Any(x => x.Key == _s.LastServer);
-        var (head, tail) = QuickName(c.Ip, who, rejoin);
-        SideQuickLabel.Text = head.TrimEnd();
-        SideQuickNext.Text = who ?? "";
-        SideQuickNext.Margin = new Thickness(who == null ? 0 : 4, 0, 0, 0);
-        SideQuickIcon.Visibility = who == null ? Visibility.Collapsed : Visibility.Visible;
-        SideQuickTail.Text = tail;
-        // Shorter than the top bar: at the minimum width (1020) a longer name pushes the "On login:" row onto two lines. The tooltip has it whole.
-        QuickBtn.Content = head + (who == null ? "" : ShortName(who)) + tail;
-        // The whole name, for the top bar while it runs, the Log and the notification area's menu
-        _quickName = head + (who ?? "") + tail;
-        // With fewer than two accounts there is nothing to rotate to: the command isn't offered.
-        // With the phone off it shows only to switch an account (QuickShown)
-        var offered = (!c.Account || _accounts.Count >= 2) && QuickShown(_s.Parts, c);
-        SideQuick.Visibility = QuickBtn.Visibility = offered ? Visibility.Visible : Visibility.Collapsed;
+        // The main one: Next account with the account it logs in to (the target, in the accent; never "Log in to", which read as
+        // signing in to Steam). With fewer than two accounts or no account step, Change IP & rejoin
+        var main = QuickMain(_accounts.Count, c.Account, _s.Parts);
+        SideQuickLabel.Text = Loc.T(main == QuickAction.Next ? "Next account" : "Change IP & rejoin");
+        SideQuickNext.Text = main == QuickAction.Next && who != null ? ShortName(who) : "";
+        SideQuickNext.Visibility = SideQuickNext.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        QuickBtn.Content = Loc.T("Next account") + (who == null ? "" : " · " + ShortName(who));
+        // The name for the top bar while it runs, the Log and the notification area's menu: always the same
+        _quickName = Loc.T("Next account");
+        _quickWho = who;
+        QuickPill.Visibility = main == QuickAction.None ? Visibility.Collapsed : Visibility.Visible;
+        QuickBtn.Visibility = c.Account && _accounts.Count >= 2 && QuickShown(_s.Parts, c) ? Visibility.Visible : Visibility.Collapsed;
         // Always clickable: a click that can't run says why, instead of a grey button that doesn't answer.
-        var steps = new List<string>();
-        if (c.Ip) steps.Add(Loc.T("changes the IP"));
-        if (c.Account) steps.Add(next == null ? Loc.T("logs in to the next account (none now: all are out of rotation, on cooldown or banned)") : Loc.F("logs in to {0}", next.Name));
-        if (rejoin) steps.Add(Loc.F("joins {0} again", _s.LastServer));
-        // The rejoin step on, with no server to go back to: said, instead of a promise to join it
-        var noRejoin = c.Rejoin && !rejoin ? " " + NoRejoinWhy(_s.LastServer) : "";
-        var tip = steps.Count == 0 ? (noRejoin.Length > 0 ? noRejoin.TrimStart() : Loc.T("This button does nothing yet: pick its steps in Settings > New IP + next account."))
-            : Loc.F("In order, it {0} (with the usual checks).", steps.Count == 1 ? steps[0] : Loc.F("{0} and {1}", string.Join(", ", steps.Take(steps.Count - 1)), steps[^1])) + noRejoin
-              + (c.Account ? "\n" + Loc.F("{0} in the rotation (no cooldown or ban).", Fmt.Count(pool, "account")) : "")
-              + "\n" + Loc.F("Pick the steps in Settings > New IP + next account. Shortcut anywhere, even in game: {0}.", _s.HotkeySwitch);
+        var line = NextLine(SwitchChoice.Ip && _s.Parts.Phone, ipOff, c.Account, who, _accounts.Count, c.Rejoin, rejoin);
+        var tip = Loc.T("Next account") + (who == null ? "" : " " + who) + ": " + line.Plain
+            + (c.Account ? "\n" + Loc.F("{0} in the rotation (no cooldown or ban).", Fmt.Count(pool, "account")) : "")
+            + "\n" + Loc.F("Pick the steps in Settings > Next account. Shortcut anywhere, even in game: {0}.", _s.HotkeySwitch);
         QuickBtn.ToolTip = tip;
-        SideQuick.ToolTip = tip;
+        SideQuick.ToolTip = main == QuickAction.Next ? tip : Loc.T("Change IP & rejoin") + ": " + RejoinLineNow().Plain;
+        ShowQuickMenu(line);
         ShowAccInUse();
+        UpdateJumpList();   // its Next account and recent accounts follow the same list
 
         ApplyServerBans();   // the ban marks on Servers follow the account in use
-    }
-
-    /// <summary>
-    /// The button's name, from the steps a click runs now: "New IP + Acc2 + rejoin", "Log in to Acc2 + rejoin", "New IP", "Rejoin".
-    /// Head goes before the account's name, Tail after it.
-    /// </summary>
-    public static (string Head, string Tail) QuickName(bool ip, string who, bool rejoin)
-    {
-        var head = ip && who != null ? Loc.T("New IP + ") : ip ? Loc.T("New IP") : who != null ? Loc.T("Log in to ") : rejoin ? Loc.T("Rejoin") : Loc.T("Switch");
-        return (head, rejoin && (ip || who != null) ? Loc.T(" + rejoin") : "");
     }
 
     /// <summary>The account's name on the button: at most 10 letters, cut by what you see (an emoji is never cut in half).</summary>
@@ -400,14 +482,17 @@ public partial class MainWindow
         return s.LengthInTextElements > 10 ? s.SubstringByTextElements(0, 9) + "…" : who;
     }
 
-    /// <summary>The button's whole name now ("New IP + atlas + rejoin"), set by <see cref="UpdateQuickInfo"/>.</summary>
-    string _quickName = Loc.T("New IP + next account");
+    /// <summary>The command's one name, "Next account" (translated), for the top bar while it runs and the Log.</summary>
+    string _quickName = Loc.T("Next account");
 
-    async void Quick_Click(object sender, RoutedEventArgs e) => await QuickSwitch("New IP + next account");
+    /// <summary>The account Next account logs in to now, or null (the notification area's menu shows it after the name).</summary>
+    string _quickWho;
+
+    async void Quick_Click(object sender, RoutedEventArgs e) => await QuickSwitch("Next account");
 
     /// <summary>
-    /// The one switch, with the steps picked in Settings (by default: new IP, next account, back to the last server). It runs under the
-    /// button's name, so the top bar and the Log say what it does ("Log in to atlas + rejoin · done").
+    /// The one switch, with the steps picked in Settings (by default: new IP, next account, back to the last server). It runs under its
+    /// one name, so the top bar and the Log say "Next account" whatever the steps.
     /// </summary>
     Task QuickSwitch(string from)
     {
@@ -519,6 +604,7 @@ public partial class MainWindow
             Log.Ok($"Switched to {a.Name}" + (cs2 ? " (CS2 opening)." : "."));
             foreach (var x in _accounts) x.Active = x == a;
             UpdateQuickInfo();
+            WentWell("firstacc");   // 1.2.0: the first switch for the stats; the star request waits while CS2 opens
             _ = Task.Delay(8000).ContinueWith(_ => Dispatcher.Invoke(() =>
             {
                 var active = Steam.InUseSteamId();

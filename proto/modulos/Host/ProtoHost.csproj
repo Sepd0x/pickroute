@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The host side of the module engine, as the app would have it: launch, box, pipe, host API, lifecycle, and the page drawn
+       with the app's own Theme.xaml (linked, not copied). A console exe so the checks print; the window opens with no arguments. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <RootNamespace>Pickroute.ModuleHost</RootNamespace>
+    <AssemblyName>ProtoHost</AssemblyName>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Sdk\Pickroute.Modules.csproj" />
+    <Page Include="..\..\..\src\Theme.xaml" Link="Theme.xaml" />
+    <Compile Include="..\..\..\src\Views\Look.cs" Link="Look.cs" />
+  </ItemGroup>
+</Project>

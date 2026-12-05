@@ -1,12 +1,20 @@
 ﻿using System.IO;
 using SRT.Core;
 
+// "--steam-app <jogo> <pipe> --fake <modo>": o runner faz de helper da Steam nos testes do Idle e Achievements (IdleConquistasTests.cs)
+if (SteamHelper.IsHelper(args)) return SteamHelper.Run(args);
+// "--steam-local games|idle|ach|set|undo": o motor com a Steam a sério deste PC, sem janela (guião manual do Idle e Achievements)
+if (args.Length > 0 && args[0] == "--steam-local") return await IdleConquistasTests.Cli(args);
 // "--admin <ficheiro>": testes que precisam de admin (só regras e rotas de teste), ver AdminTests.cs
 if (args.Length > 1 && args[0] == "--admin") Environment.Exit(await AdminTests.Run(args[1]));
 // "--dll-search <nome>": processo à parte do teste da pesquisa de DLLs (SecurityTests.cs)
 if (args.Length > 1 && args[0] == "--dll-search") return SecurityTests.DllSearchChild(args[1]);
 // "--cultura <nome>": processo à parte com o formato regional do Windows trocado desde o arranque (CulturaTests.cs)
 if (args.Length > 1 && args[0] == "--cultura") return CulturaTests.Child(args[1]);
+// "--ui-smoke": o smoke test da UI a sério (tools/ui-smoke.ps1, abre a build Debug sem UAC); "--ui-smoke --proof": a prova dele
+if (args is ["--ui-smoke"] or ["--ui-smoke", "--proof"]) return UiSmokeTests.Smoke(args.Length > 1);
+// "--orcamento [exe] [--guardar | --guardar-antes]": o orçamento de desempenho a sério, 3 arranques do demo (OrcamentoDesempenhoTests.cs)
+if (args.Length > 0 && args[0] == "--orcamento") return OrcamentoDesempenhoTests.Medir(args);
 
 // "--a2s <ip> <porta> <ip local>": pergunta a um servidor real (pelo telemóvel) e mostra os jogadores
 if (args.Length > 3 && args[0] == "--a2s")
@@ -36,6 +44,37 @@ if (args.Length > 0 && args[0] == "--qualidade-real")
     return 0;
 }
 
+// "--bufferbloat-real [MB]": o teste de bufferbloat a sério (a carga vem do Worker do projeto: sem o /v1/load publicado dá "no-load"),
+// pela rota por defeito deste PC, com MB de descarga (3 por defeito) e um
+// terço disso de envio, ao relay da região mais perto. Mostra também o estado da Steam sem chave e o DNS. Só lê.
+if (args.Length > 0 && args[0] == "--bufferbloat-real")
+{
+    var mb = args.Length > 1 && int.TryParse(args[1], out var m) ? Math.Clamp(m, 1, 50) : 3;
+    string local;
+    using (var u = new System.Net.Sockets.UdpClient()) { u.Connect("1.1.1.1", 53); local = ((System.Net.IPEndPoint)u.Client.LocalEndPoint!).Address.ToString(); }
+    var cfg = await Regions.Load(Path.Combine(Path.GetTempPath(), "pickroute-bufferbloat-sdr.json"));
+    if (cfg == null) { Console.WriteLine("sem a lista da Valve"); return 1; }
+    var regions = Regions.Group(cfg);
+    var pings = await Regions.PingAll(regions, local);
+    var relay = Bufferbloat.PickRelay(regions, pings);
+    Console.WriteLine($"relay: {(relay == null ? "nenhum respondeu" : regions.First(r => r.RelayIps.Count > 0 && r.RelayIps[0] == relay).City)}");
+    Console.WriteLine(Diagnosis.Relays(pings).Detail);
+    var dns = new List<DnsProbe>();
+    foreach (var h in Diagnosis.DnsHosts) dns.Add(await Diagnosis.Resolve(h));
+    Console.WriteLine("DNS: " + Diagnosis.Dns(dns).Detail);
+    using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+    http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
+    var web = await SteamStatus.ProbeWeb(http);
+    Console.WriteLine($"Steam: {SteamStatus.Text(SteamStatus.Verdict(web, null, null, 0))} ({web.Status}, {web.Ms} ms)");
+    if (relay == null) return 1;
+    var budget = BloatBudget.Default with { DownBytes = mb * 1_000_000L, UpBytes = mb * 1_000_000L / 3 };
+    Console.WriteLine(Bufferbloat.CostText(budget, phone: false));
+    var res = await Bufferbloat.Run("home", () => Regions.PingFrom(relay, local), SpeedLoad.Download(http, budget.Streams), SpeedLoad.Upload(http, budget.Streams), budget, CancellationToken.None);
+    Console.WriteLine(Bufferbloat.Text(res));
+    Console.WriteLine($"repouso {res.Idle.AvgMs} ms (perda {res.Idle.LossPct}%), descarga {res.Down?.Mbps:0.0} Mbit/s com {res.Down?.Replies.Count} ecos, envio {res.Up?.Mbps:0.0} Mbit/s com {res.Up?.Replies.Count} ecos, gastou {res.BytesUsed / 1e6:0.0} MB");
+    return 0;
+}
+
 // Testes só de leitura: não mexem em rotas, Firewall nem no Steam deste PC.
 var fails = 0;
 void Check(string name, bool ok, string detail = "")
@@ -43,6 +82,17 @@ void Check(string name, bool ok, string detail = "")
     Console.WriteLine($"{(ok ? "OK  " : "FALHA")} {name} {detail}");
     if (!ok) fails++;
 }
+// "--cartao": só os testes do cartão para partilhar e do CS2 max ping (CartaoPartilharTests.cs); "--cartao <pasta>": as versões em PNG
+if (args is ["--cartao"]) { CartaoPartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--cartao", var cartaoDir]) return CartaoPartilharTests.Shots(cartaoDir);
+// "--partilhar": só os dos códigos para partilhar presets de regiões e miras (PartilharTests.cs)
+if (args is ["--partilhar"]) { PartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--marcadores": só a procura de marcadores de conflito deixados por um merge (MarcadoresConflitoTests.cs)
+if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--config": só a configuração do projeto (ConfigRemotaTests.cs)
+if (args is ["--config"]) { await ConfigRemotaTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--atualizacao-111": só os de quem vem da 1.1.1 pela atualização automática (Atualizacao111Tests.cs, dados em tests/Dados111)
+if (args is ["--atualizacao-111"]) { Atualizacao111Tests.Run(Check); await Desinstalar120Tests.Run(Check); return fails == 0 ? 0 : 1; }
 RegionPresetsTests.Run(Check);
 if (args is ["--region-presets"]) return fails == 0 ? 0 : 1;
 RegionGamesTests.Run(Check);
@@ -55,6 +105,7 @@ if (args is ["--region-games"])
     return fails == 0 ? 0 : 1;
 }
 DesempenhoTests.Run(Check);
+OrcamentoDesempenhoTests.Run(Check);
 // No GitHub Actions (CI=true) não há Steam, telemóvel nem IP de casa: o que depende deste PC é saltado em vez de falhar.
 var ci = Environment.GetEnvironmentVariable("CI") == "true";
 void Env(string name, bool ok, string detail = "")
@@ -74,20 +125,82 @@ if (args is ["--atualizacoes"]) { AtualizacoesTests.Run(Check); return fails == 
 if (args is ["--ping-maximo"]) { RegioesPingMaximoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--settings-atualizacoes": só os testes de Settings e atualizações (SettingsAtualizacoesTests.cs)
 if (args is ["--settings-atualizacoes"]) { SettingsAtualizacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--dotnet10": só os testes da passagem para o .NET 10 (Dotnet10Tests.cs)
+if (args is ["--dotnet10"]) { Dotnet10Tests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--critico-resto": só os do resto da revisão crítica (CriticoRestoTests.cs), para os correr antes e depois
+if (args is ["--critico-resto"]) { await CriticoRestoTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--consola-bans": só os de kicks e bans em contas novas (ConsolaBansTests.cs)
+if (args is ["--consola-bans"]) { ConsolaBansTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--chat-nao-e-ban": só os do chat, das mensagens e dos nomes que não fazem bans (ChatNaoEBanTests.cs)
+if (args is ["--chat-nao-e-ban"]) { ChatNaoEBanTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--guard-firewall": só os da Firewall do Guard por comportamento (GuardFirewallTests.cs)
+if (args is ["--guard-firewall"]) { await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--protecao-modo": só os do TurnProtectionOff e do SetMode (ProtecaoModoTests.cs)
+if (args is ["--protecao-modo"]) { ProtecaoModoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
 if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--privacidade": só os da privacidade (PrivacidadeTests.cs)
 if (args is ["--privacidade"]) { PrivacidadeTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--regioes-atalhos": só os dos presets, da leitura de hora a hora, da bandeja e do aviso de dados na Regions (RegioesAtalhosTests.cs)
 if (args is ["--regioes-atalhos"]) { RegioesAtalhosTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--rede-extra": só os do estado da Steam, do bufferbloat e do diagnóstico (RedeExtraTests.cs)
+if (args is ["--rede-extra"]) { RedeExtraTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--escala": só os da escala (EscalaTests.cs): milhares de marcados, centenas de contas, tetos dos ficheiros, Log rápido
+if (args is ["--escala"]) { EscalaTests.Run(Check); return fails == 0 ? 0 : 1; }
 ContasDesempenhoTests.Run(Check);
+EscalaTests.Run(Check);
 PrivacidadeTests.Run(Check);
 // "--contas-configs": só os de Accounts, Configs e Settings > Steam (ContasConfigsTests.cs)
 if (args is ["--contas-configs"]) { ContasConfigsTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--idle-conquistas": só os do Idle e Achievements (IdleConquistasTests.cs)
+if (args is ["--idle-conquistas"]) { await IdleConquistasTests.Run(Check, Env); return fails == 0 ? 0 : 1; }
 ContasConfigsTests.Run(Check);
+// "--miras": só os dos códigos de partilha da mira, da biblioteca e de pôr uma mira em contas (CrosshairsTests.cs)
+if (args is ["--miras"]) { CrosshairsTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--modulos": só os das páginas dos módulos e das peças comuns (PaginasModulosTests.cs)
+if (args is ["--modulos"]) { PaginasModulosTests.Run(Check); return fails == 0 ? 0 : 1; }
+CrosshairsTests.Run(Check);
+PartilharTests.Run(Check);
+// "--extras": só os dos drops semanais, cópia e restauro, Discord e centro de avisos (FuncoesNovasTests.cs)
+if (args is ["--extras"]) { FuncoesNovasTests.Run(Check); SinoCopiaDropsTests.Run(Check); return fails == 0 ? 0 : 1; }
+FuncoesNovasTests.Run(Check);
+// Os ecrãs dos extras: o sino, o Backup no Settings e os drops nas Accounts (SinoCopiaDropsTests.cs)
+SinoCopiaDropsTests.Run(Check);
+// "--discord": só os do Discord à medida de cada um: marcadores, limites, links, imagens e o ID próprio (DiscordPersonalizadoTests.cs)
+if (args is ["--discord"]) { DiscordPersonalizadoTests.Run(Check); return fails == 0 ? 0 : 1; }
+DiscordPersonalizadoTests.Run(Check);
+// "--limpeza": só os da limpeza da Steam numa pasta Steam falsa (LimpezaSteamTests.cs)
+if (args is ["--limpeza"]) { LimpezaSteamTests.Run(Check); return fails == 0 ? 0 : 1; }
+LimpezaSteamTests.Run(Check);
 // "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)
 if (args is ["--adb-partida"]) { AdbPartidaTests.Run(Check); return fails == 0 ? 0 : 1; }
 AdbPartidaTests.Run(Check);
+// "--ideias": só os das ideias de funções (IdeasTests.cs)
+if (args is ["--ideias"]) { IdeasTests.Run(Check); return fails == 0 ? 0 : 1; }
+IdeasTests.Run(Check);
+// "--nome-dentro": só os do nome Pickroute por dentro e da mudança de uma cópia da pasta antiga (NomeDentroTests.cs)
+if (args is ["--nome-dentro"]) { await NomeDentroTests.Run(Check); return fails == 0 ? 0 : 1; }
+await NomeDentroTests.Run(Check);
+Atualizacao111Tests.Run(Check);
+await Desinstalar120Tests.Run(Check);
+// "--pasta-antiga": só os da pasta de instalação antiga depois da mudança (PastaAntigaTests.cs)
+if (args is ["--pasta-antiga"]) { await PastaAntigaTests.Run(Check); return fails == 0 ? 0 : 1; }
+await PastaAntigaTests.Run(Check);
+// "--crash-report": só os do relatório de crash da 1.1.2 (CrashReportTests.cs)
+if (args is ["--crash-report"]) { CrashReportTests.Run(Check); return fails == 0 ? 0 : 1; }
+CrashReportTests.Run(Check);
+// "--critico-112": só as correções da revisão crítica que entram na 1.1.2 (Critico112Tests.cs)
+if (args is ["--critico-112"]) { Critico112Tests.Run(Check); return fails == 0 ? 0 : 1; }
+Critico112Tests.Run(Check);
+// "--usb-apos-chamada": o telemóvel sai do USB com o cabo ligado (uma chamada): nada sem serial, o adb recomeça uma vez, o Phone setup diz o que fazer (UsbAposChamadaTests.cs)
+if (args is ["--usb-apos-chamada"]) { UsbAposChamadaTests.Run(Check); return fails == 0 ? 0 : 1; }
+UsbAposChamadaTests.Run(Check);
+UiSmokeTests.Run(Check);
+MarcadoresConflitoTests.Run(Check);
+CartaoPartilharTests.Run(Check);
+// "--protecao-112": só as correções de segurança da 1.1.2 (Protecao112Tests.cs)
+if (args is ["--protecao-112"]) { Protecao112Tests.Run(Check); return fails == 0 ? 0 : 1; }
+Protecao112Tests.Run(Check);
 
 // Durações dos cooldowns
 Check("21h", Fmt.ParseDuration("21h") == TimeSpan.FromHours(21));
@@ -164,7 +277,7 @@ using (var z = System.IO.Compression.ZipFile.OpenRead(zipPath))
 var sample2 = args.FirstOrDefault(a => a.EndsWith("connection_log.txt"));
 if (sample2 != null)
 {
-    var copy = Path.Combine(Path.GetTempPath(), "srt-conn-teste.txt");
+    var copy = Path.Combine(Path.GetTempPath(), "srt-conn-teste-" + Environment.ProcessId + ".txt");   // one per run: two suites at once share the temp folder
     File.Copy(sample2, copy, true);
     var w = new SteamLogWatcher();
     var first = w.Poll(copy);
@@ -232,7 +345,7 @@ Check("Regra inexistente não conta como verificada", !Firewall.Verify("CS2IPCha
 var adbFound = Adb.Find();
 Check("ADB encontrado é da Google", adbFound == null || Adb.IsGoogleSigned(adbFound), adbFound ?? "sem ADB");
 Check("Ficheiro da Microsoft não passa por ADB", !Adb.IsGoogleSigned(Path.Combine(Environment.SystemDirectory, "notepad.exe")));
-var fake = Path.Combine(Path.GetTempPath(), "srt-adb-falso.exe");
+var fake = Path.Combine(Path.GetTempPath(), "srt-adb-falso-" + Environment.ProcessId + ".exe");   // one per run: two suites at once share the temp folder
 File.WriteAllBytes(fake, new byte[] { 0x4D, 0x5A, 0, 0 });
 Check("Ficheiro sem assinatura não passa por ADB", !Adb.IsGoogleSigned(fake));
 
@@ -266,29 +379,34 @@ Check("...sem a linha \"Steam through the phone turned off\"", !logged.Any(l => 
 Check("Sem nada aplicado, fechar não mexe na placa do telemóvel", !g3.PcOffPhoneApplied);
 if (ownedBefore == null) File.Move(owned, owned + ".teste-" + DateTime.Now.Ticks); else File.WriteAllText(owned, ownedBefore);
 
-// Kick e ban na consola do CS2 (formato real ainda desconhecido: linhas plausíveis do Source 2)
+// Kick e ban na consola do CS2: só nas linhas do próprio motor (o canal logo a seguir à hora, as palavras dele, o código). As formas
+// curtas sem canal ("Disconnect: …") eram do Source 1 e um jogador chamado "Disconnect" escreve-as no chat: já não contam.
 foreach (var l in new[] {
-    "Disconnect: NETWORK_DISCONNECT_BANADDED",
+    "[Client] Disconnected from server: NETWORK_DISCONNECT_BANADDED",
     "[Networking] Disconnected from server: NETWORK_DISCONNECT_KICKBANADDED",
-    "Connection rejected by server: NETWORK_DISCONNECT_REJECT_BANNED",
-    "Disconnect: You have been banned from this server.",
-    "Server rejected connection: banned (permanent)",
-    "CL:  Disconnected: Banned by admin (cheating)" })
+    "[Client] Disconnecting from server: NETWORK_DISCONNECT_REJECT_BANNED",
+    "[Client] Disconnected from server: Banned by admin (cheating)" })
     Check("Ban: " + l, Cs2Console.Classify(l) == KickKind.Ban, Cs2Console.Classify(l).ToString());
 foreach (var l in new[] {
-    "Disconnect: Kicked by Console.",
-    "[Client] Disconnect reason: NETWORK_DISCONNECT_KICKED (39)",
-    "Disconnected from server: NETWORK_DISCONNECT_KICKED_VOTEDOFF",
-    "Steam Net connection #2876 UDP steamid:85568392932 closed by peer, reason 2039: NETWORK_DISCONNECT_KICKED_IDLE",
-    "Disconnect: You have been kicked from the server: AFK too long",
+    "[Client] Disconnected from server: Kicked by Console.",
+    "[Client] Disconnected from server: NETWORK_DISCONNECT_KICKED",
+    "[Client] Disconnected from server: NETWORK_DISCONNECT_KICKED_VOTEDOFF",
+    "[NetSteamConn] Steam Net connection #2876 UDP steamid:85568392932 closed by peer, reason 2039: NETWORK_DISCONNECT_KICKED_IDLE",
     "[Client] Disconnecting from server: Kicked by admin" })
     Check("Kick: " + l, Cs2Console.Classify(l) == KickKind.Kick, Cs2Console.Classify(l).ToString());
 foreach (var l in new[] {
-    "Disconnect: NETWORK_DISCONNECT_DISCONNECT_BY_USER",
-    "Disconnecting from server: NETWORK_DISCONNECT_EXITING",
-    "Disconnect: Server shutting down",
-    "Disconnect: NETWORK_DISCONNECT_CHANGELEVEL",
-    "Disconnect: NETWORK_DISCONNECT_KICKED_NOSTEAMLOGIN",
+    "[Client] Disconnected from server: NETWORK_DISCONNECT_DISCONNECT_BY_USER",
+    "[Client] Disconnecting from server: NETWORK_DISCONNECT_EXITING",
+    "[Client] Disconnecting from server: Server shutting down",
+    "[Client] Disconnecting from server: NETWORK_DISCONNECT_CHANGELEVEL",
+    "[Client] Disconnected from server: NETWORK_DISCONNECT_KICKED_NOSTEAMLOGIN",
+    // As formas curtas sem canal já não são do motor
+    "Disconnect: NETWORK_DISCONNECT_BANADDED",
+    "Connection rejected by server: NETWORK_DISCONNECT_REJECT_BANNED",
+    "Disconnect: You have been banned from this server.",
+    "Server rejected connection: banned (permanent)",
+    "CL:  Disconnected: Banned by admin (cheating)",
+    "Disconnect: Kicked by Console.",
     // Uma frase sozinha, sem código nem desconexão, é só pista (o chat de outro jogador também a diz)
     "You have been permanently banned from this server",
     "[ALL] Player1: kick him, he got banned yesterday lol",
@@ -347,14 +465,15 @@ Check("A mesma versão não é nova", !Updater.IsNewer("0.1.0-alpha.3", "0.1.0-a
 Check("Números enormes não rebentam", Updater.Compare("0.1.0-alpha.99999999999999999999999999999999", "0.1.0-alpha.9") > 0);
 
 const string H = "6c8658ebc2d8b898e0c79355b405809752bc937d21f6fa3c740f0605186b1747";
-Check(".sha256 normal", Updater.ParseSha256(H + "  CS2IPChanger.exe\n") == H);
-Check(".sha256 em maiúsculas e com *", Updater.ParseSha256(H.ToUpperInvariant() + " *CS2IPChanger.exe\r\n") == H);
+Check(".sha256 normal", Updater.ParseSha256(H + "  Pickroute.exe\n") == H);
+Check(".sha256 de uma release antiga, com o nome antigo do exe", Updater.ParseSha256(H + "  CS2IPChanger.exe\n", AppIds.LegacyExeName) == H);
+Check(".sha256 em maiúsculas e com *", Updater.ParseSha256(H.ToUpperInvariant() + " *Pickroute.exe\r\n") == H);
 Check(".sha256 só com o hash", Updater.ParseSha256(H) == H);
 Check(".sha256 de outro ficheiro", Updater.ParseSha256(H + "  outro.exe") == null);
 // Segunda linha com outro hash: o release-key.mjs verificava a 1.ª e a app usava a do exe
-Check(".sha256 com várias linhas é recusado", Updater.ParseSha256(new string('a', 64) + "  outro.zip\n" + H + "  CS2IPChanger.exe\n") == null);
-Check(".sha256 com o exe duas vezes é recusado", Updater.ParseSha256(H + "  CS2IPChanger.exe\n" + new string('b', 64) + "  CS2IPChanger.exe\n") == null);
-Check(".sha256 com BOM e linhas em branco", Updater.ParseSha256("﻿\n" + H + "  CS2IPChanger.exe\r\n\r\n") == H);
+Check(".sha256 com várias linhas é recusado", Updater.ParseSha256(new string('a', 64) + "  outro.zip\n" + H + "  Pickroute.exe\n") == null);
+Check(".sha256 com o exe duas vezes é recusado", Updater.ParseSha256(H + "  Pickroute.exe\n" + new string('b', 64) + "  Pickroute.exe\n") == null);
+Check(".sha256 com BOM e linhas em branco", Updater.ParseSha256("﻿\n" + H + "  Pickroute.exe\r\n\r\n") == H);
 Check(".sha256 curto ou lixo", Updater.ParseSha256(H[..63] + "  CS2IPChanger.exe") == null && Updater.ParseSha256("") == null && Updater.ParseSha256(null) == null);
 
 var relJson = """
@@ -438,13 +557,13 @@ Check("Hotkeys por defeito válidas", Hotkey.TryParse(SRT.Settings.DefaultHotkey
 Check("VAC: KICKED_VACNETABNORMALBEHAVIOR", Cs2Console.Classify("10/29 21:03:11 [Client] Disconnected from server: NETWORK_DISCONNECT_KICKED_VACNETABNORMALBEHAVIOR") == KickKind.Steam,
     Cs2Console.Classify("10/29 21:03:11 [Client] Disconnected from server: NETWORK_DISCONNECT_KICKED_VACNETABNORMALBEHAVIOR").ToString());
 Check("VAC: VACBANNED", Cs2Console.Classify("[Networking] Netchan 'server' closed unexpectedly: NETWORK_DISCONNECT_KICKED_VACBANNED") == KickKind.Steam
-    && Cs2Console.Classify("Disconnect: NETWORK_DISCONNECT_VACBANNED") == KickKind.Steam);
+    && Cs2Console.Classify("[Client] Disconnected from server: NETWORK_DISCONNECT_VACBANNED") == KickKind.Steam);
 // STEAM_BANNED é a lista de bans do servidor (caso real, 203.0.113.37, depois de um KICKBANADDED na mesma comunidade)
 Check("Servidor: STEAM_BANNED é ban do servidor", Cs2Console.Classify("10/28 15:53:27 [Client] Disconnected from server: NETWORK_DISCONNECT_STEAM_BANNED") == KickKind.Ban);
-Check("Steam: STEAM_LOGON continua a ser do Steam", Cs2Console.Classify("Disconnect reason: NETWORK_DISCONNECT_STEAM_AUTHINVALID") == KickKind.Steam);
-Check("No Steam logon continua ignorado", Cs2Console.Classify("Disconnect: NETWORK_DISCONNECT_KICKED_NOSTEAMLOGIN") == KickKind.None
-    && Cs2Console.Classify("Disconnect: NETWORK_DISCONNECT_STEAM_LOGON") == KickKind.None);
-Check("Ban do servidor continua ban", Cs2Console.Classify("Disconnect: NETWORK_DISCONNECT_KICKBANADDED") == KickKind.Ban);
+Check("Steam: STEAM_LOGON continua a ser do Steam", Cs2Console.Classify("[Client] Disconnected from server: NETWORK_DISCONNECT_STEAM_AUTHINVALID") == KickKind.Steam);
+Check("No Steam logon continua ignorado", Cs2Console.Classify("[Client] Disconnected from server: NETWORK_DISCONNECT_KICKED_NOSTEAMLOGIN") == KickKind.None
+    && Cs2Console.Classify("[Client] Disconnected from server: NETWORK_DISCONNECT_STEAM_LOGON") == KickKind.None);
+Check("Ban do servidor continua ban", Cs2Console.Classify("[Client] Disconnected from server: NETWORK_DISCONNECT_KICKBANADDED") == KickKind.Ban);
 
 // loginusers.vdf só é reescrito se der a volta igual
 if (lu != null && File.Exists(lu)) Check("VDF RoundTrips no loginusers real", VdfNode.RoundTrips(File.ReadAllText(lu)));
@@ -577,8 +696,9 @@ if (args.Contains("--sons")) foreach (var k in Enum.GetValues<Tones.Kind>()) { T
 
 // Kicks e bans que ficavam por marcar, e o servidor que não responde
 Check("Timeout: TIMEDOUT é sem resposta", Cs2Console.Classify("10/28 17:02:11 [Client] Disconnected from server: NETWORK_DISCONNECT_TIMEDOUT") == KickKind.NoAnswer);
-Check("Timeout: pedido de ligação sem resposta", Cs2Console.Classify("Disconnect reason: NETWORK_DISCONNECT_CONNECT_REQUEST_TIMEDOUT") == KickKind.NoAnswer);
-Check("Timeout: 'Connection failed after 4 retries'", Cs2Console.Classify("Connection failed after 4 retries.") == KickKind.NoAnswer);
+Check("Timeout: pedido de ligação sem resposta", Cs2Console.Classify("[Client] Disconnected from server: NETWORK_DISCONNECT_CONNECT_REQUEST_TIMEDOUT") == KickKind.NoAnswer);
+Check("Timeout: 'Connection failed after 4 retries' só como linha inteira do motor", Cs2Console.Classify("[Client] Connection failed after 4 retries.") == KickKind.NoAnswer
+    && Cs2Console.Classify("[VIP] Bob: Connection failed after 4 retries.") == KickKind.None && Cs2Console.Classify("Connection failed after 4 retries.") == KickKind.None);
 Check("Sair pelo menu não é nada", Cs2Console.Classify("[Client] Disconnected from server: NETWORK_DISCONNECT_DISCONNECT_BY_USER") == KickKind.Quit);
 Check("Mudança de mapa não é nada", Cs2Console.Classify("[Client] Disconnecting from server: NETWORK_DISCONNECT_LOOPDEACTIVATE") == KickKind.MapChange);
 Check("Sign-on lido da linha real", Cs2Console.SignOnState("10/28 14:56:43 [Client] Disconnection during connection phase. Sign-on state: 6 (SIGNONSTATE_FULL). Disconnect reason: NETWORK_DISCONNECT_KICKBANADDED.") == 6
@@ -590,7 +710,7 @@ Check("O mais forte: kick ganha a timeout", Cs2Console.Stronger(KickKind.NoAnswe
 Check("Ligação ao menu é linha de ligação", Cs2Console.IsConnectLine("10/28 16:26:59 [Client] CL:  Connected to 'loopback:1'") && Cs2Console.ConnectedServer("[Client] CL:  Connected to 'loopback:1'") == null);
 Check("Ligação a relay da Valve é linha de ligação", Cs2Console.IsConnectLine("[Client] CL:  Connected to '=[A:1:123456:7890]:0'"));
 Check("Ligação a servidor dá o IP", Cs2Console.ConnectedServer("10/28 15:54:33 [Client] CL:  Connected to '203.0.113.37:27010'") == "203.0.113.37:27010");
-Check("No Steam logon é reconhecido", Cs2Console.IsNoSteamLogon("Disconnect: NETWORK_DISCONNECT_KICKED_NOSTEAMLOGIN") && Cs2Console.IsNoSteamLogon("[Client] Disconnected from server: NETWORK_DISCONNECT_STEAM_LOGON"));
+Check("No Steam logon é reconhecido", Cs2Console.IsNoSteamLogon("[Client] Disconnecting from server: NETWORK_DISCONNECT_KICKED_NOSTEAMLOGIN") && Cs2Console.IsNoSteamLogon("[Client] Disconnected from server: NETWORK_DISCONNECT_STEAM_LOGON"));
 Check("No Steam logon no chat não conta", !Cs2Console.IsNoSteamLogon("[ALL] Bob: no steam logon again lol"));
 {
     var f = Path.Combine(Path.GetTempPath(), $"srt-steamlog-{Guid.NewGuid():N}.txt");
@@ -634,7 +754,8 @@ Check("No Steam logon no chat não conta", !Cs2Console.IsNoSteamLogon("[ALL] Bob
     Check("Assinatura lixo recusada", !Updater.SignedByProject("0.1.0-beta.4", shaFile, "lixo", spki));
     var relSig = Updater.PickLatest("""
     [{"tag_name":"v0.1.0-beta.4","draft":false,"html_url":"https://github.com/Sepd0x/cs2-ip-changer/releases/tag/v0.1.0-beta.4",
-      "assets":[{"name":"CS2IPChanger.exe.sha256.sig","browser_download_url":"https://github.com/Sepd0x/cs2-ip-changer/releases/download/v0.1.0-beta.4/CS2IPChanger.exe.sha256.sig"},
+      "assets":[{"name":"CS2IPChanger.exe","browser_download_url":"https://github.com/Sepd0x/cs2-ip-changer/releases/download/v0.1.0-beta.4/CS2IPChanger.exe"},
+                {"name":"CS2IPChanger.exe.sha256.sig","browser_download_url":"https://github.com/Sepd0x/cs2-ip-changer/releases/download/v0.1.0-beta.4/CS2IPChanger.exe.sha256.sig"},
                 {"name":"CS2IPChanger.exe.sha256.sig","browser_download_url":"https://evil.example/x.sig"}]}]
     """);
     Check(".sig da release lido", relSig?.SigUrl == "https://github.com/Sepd0x/cs2-ip-changer/releases/download/v0.1.0-beta.4/CS2IPChanger.exe.sha256.sig", relSig?.SigUrl);
@@ -723,10 +844,14 @@ LocTests.Run(Check);
 TurcoTests.Run(Check);
 // Rede e proteção: "Protected" com o IP de casa, crash em Whole PC, nome das regras com migração (Rede15NovTests.cs)
 await Rede15NovTests.Run(Check);
+// Rede pelo broker: tudo o que muda a rede passa pelo INetworkBroker, ler fica direto; o diário de recuperação (NetworkBrokerTests.cs)
+await NetworkBrokerTests.Run(Check);
 // Textos, idiomas e repo: palavras sem tradução, nomes privados fora do repo, docs que não batem, SMOKE, .gitattributes, avisos de terceiros (Textos15NovTests.cs)
 Textos15NovTests.Run(Check);
 // Repo público: nada do dono, de AIs, de pacotes do plano, de caminhos deste PC nem IPv4 públicos fora da lista (RepoPublicoTests.cs)
 RepoPublicoTests.Run(Check);
+// Comandos para a app aberta (--cmd) e a Jump List: regras e ataques pelo pipe (ComandosTests.cs)
+ComandosTests.Run(Check);
 // Usabilidade: as duas portas, o hotspot no passo do cabo, o botão do topo sem telemóvel, o fim do Phone setup, as
 // regras de regiões com a app fechada e o tour noutras línguas (Usabilidade24NovTests.cs)
 Usabilidade24NovTests.Run(Check);
@@ -767,12 +892,20 @@ QualidadeRegioesTests.Run(Check);
 await SoOQueUsasTests.Run(Check);
 // As estatísticas: o aviso com Send stats e Don't send do mesmo peso, See what is sent, a lista campo a campo e o tr_ (EstatisticasGTests.cs)
 EstatisticasGTests.Run(Check);
+// Os primeiros passos contados uma vez por instalação e o pedido de estrela no centro de avisos (FunilEstrelaTests.cs)
+FunilEstrelaTests.Run(Check);
 // A procura de atualizações pelo Worker, contada por dia e canal, sem ID nem IP (ContagemUTests.cs)
 ContagemUTests.Run(Check);
+// Quantas apps estão abertas: um sinal a cada 30 minutos, sem ID nem IP, com a procura e a contagem ligadas (AbertasTests.cs)
+AbertasTests.Run(Check);
+// Nada que ligue uma pessoa ao que faz: os botões das ideias, a pasta de dados, o Discord com Hide usernames e os documentos (SemLigacoesTests.cs)
+SemLigacoesTests.Run(Check);
 // Closest 3 de uma ronda, a ligação da última medição, Copy diagnostics, What the app contacts, e a release só com o Pickroute.exe (ContatosVTests.cs)
 ContatosVTests.Run(Check);
 // Atualizações e páginas (AtualizacaoPaginasTests.cs)
 AtualizacaoPaginasTests.Run(Check);
+// O teste num Windows limpo: as secções das Settings por UI Automation e a procura de atualizações fora da janela (PcLimpoTests.cs)
+PcLimpoTests.Run(Check);
 // Partes desligadas, Closest 3, contactos e lista da Valve (Auditoria2Tests.cs)
 Auditoria2Tests.Run(Check);
 // Accounts, textos, Connection, mostrador, presets, Servers e rodapé (QaManualTests.cs)
@@ -791,6 +924,50 @@ RegioesPingMaximoTests.Run(Check);
 RegioesAtalhosTests.Run(Check);
 // Settings e atualizações (SettingsAtualizacoesTests.cs)
 SettingsAtualizacoesTests.Run(Check);
+// Rede: estado da Steam, bufferbloat e o diagnóstico de um botão (RedeExtraTests.cs)
+RedeExtraTests.Run(Check);
+// Idle e Achievements: regras, schema, protocolo, histórico e os helpers a sério sem a Steam (IdleConquistasTests.cs)
+await IdleConquistasTests.Run(Check, Env);
+// A app, os testes e os workflows no .NET 10 LTS, com o exe publicado como era (Dotnet10Tests.cs)
+Dotnet10Tests.Run(Check);
+// Um comando, um nome: Change IP, Change IP & rejoin, Next account, e os textos repetidos (NomesFixosTests.cs)
+NomesFixosTests.Run(Check);
+// Quick actions: a pílula de cima com o menu dos três, a linha dos passos e o passo de fora riscado (QuickActionsTests.cs)
+QuickActionsTests.Run(Check);
+// O registo das páginas: a barra lateral lê dele, nada fixo no XAML (PageRegistryTests.cs)
+PageRegistryTests.Run(Check);
+// A barra lateral A: lista com grupos e fixadas a partir de 1336 px, fichas por baixo, Automatic/Expanded/Compact (BarraLateralTests.cs)
+BarraLateralTests.Run(Check);
+// A procura Ctrl+K na barra de cima: páginas, Quick actions e definições (ProcuraTests.cs)
+ProcuraTests.Run(Check);
+// Page settings abre só as definições da página; a roda da Regions abre a faixa na página (DefinicoesDaPaginaTests.cs)
+DefinicoesDaPaginaTests.Run(Check);
+// As páginas dos módulos (Crosshairs) e as peças comuns: zona, erro, vazio, pergunta no ecrã (PaginasModulosTests.cs)
+PaginasModulosTests.Run(Check);
+// Correções da barra lateral depois da crítica contra a 1.1.1: fixadas, grupos guardados, teclado e UI Automation (BarraCorrecoesTests.cs)
+BarraCorrecoesTests.Run(Check);
+// Reorganizar sem tirar: Steam through the phone junto dos modos, a vista das Accounts sozinha (ReorganizarTests.cs)
+ReorganizarTests.Run(Check);
+// Settings em três níveis: a app numa secção de cada vez, a página no seu painel, os módulos à parte (SettingsNiveisTests.cs)
+SettingsNiveisTests.Run(Check);
+// Connection: o modo de ligação à parte da proteção, e o servidor que o Game only bloqueou (ConnectionModoTests.cs)
+ConnectionModoTests.Run(Check);
+// O resto da revisão crítica para a 1.2 (CriticoRestoTests.cs)
+await CriticoRestoTests.Run(Check);
+// Kicks e bans vistos também em contas novas: localconfig.vdf mudado numa linha, a Steam a fechar, o CS2 pela linha de comandos (ConsolaBansTests.cs)
+ConsolaBansTests.Run(Check);
+// O chat, uma mensagem de plugin ou um nome não fazem um ban nem põem o servidor na firewall (ChatNaoEBanTests.cs)
+ChatNaoEBanTests.Run(Check);
+// A Firewall do Guard por comportamento: broker que grava, Firewall em memória, placas de mentira (GuardFirewallTests.cs)
+await GuardFirewallTests.Run(Check);
+// Desligar a proteção e mudar o modo sem um clique: TurnProtectionOff e SetMode (ProtecaoModoTests.cs)
+ProtecaoModoTests.Run(Check);
+// A configuração do projeto: só desliga a lista fechada e mostra avisos, assinada com chave própria (ConfigRemotaTests.cs)
+await ConfigRemotaTests.Run(Check);
+// O Game State Integration do CS2: o cfg, o servidor só em 127.0.0.1 com token, a partida, o Discord, o Idle, o Remove e um ataque (GameStateTests.cs)
+await GameStateTests.Run(Check);
+// Is Pickroute safe? no primeiro arranque, uma vez e só em instalações novas; a frase da faixa manda para o Change IP (PrimeiroArranqueTests.cs)
+PrimeiroArranqueTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

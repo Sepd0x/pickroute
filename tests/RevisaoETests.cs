@@ -59,10 +59,18 @@ static class RevisaoETests
         check("O comportamento não mudou (os blocos da Valve só com Steam through the phone)", guard.Contains("if (s.SteamOnEgress && egress != null)"), "");
 
         // A regra do CS2 vai para o cs2.exe que corre, não para uma cópia antiga guardada
-        check("Com o CS2 a correr, a regra vai para o cs2.exe que corre", Steam.PickCs2(@"C:\old\cs2.exe", true, new[] { @"D:\SteamLibrary\cs2.exe" }) == @"D:\SteamLibrary\cs2.exe", "");
-        check("Com o CS2 fechado, o guardado vale enquanto existe", Steam.PickCs2(@"C:\old\cs2.exe", true, Array.Empty<string>()) == @"C:\old\cs2.exe"
-            && Steam.PickCs2(@"C:\old\cs2.exe", false, Array.Empty<string>()) == null && Steam.PickCs2(@"C:\old\cs2.exe", true, new string[] { null }) == @"C:\old\cs2.exe", "");
-        check("O FindCs2 usa essa ordem", Body(Src("Core", "Steam", "SteamAccounts.cs"), "public static string FindCs2(").Contains("PickCs2(saved, saved != null && File.Exists(saved), running)"), "");
+        var libs = new[] { @"C:\Program Files (x86)\Steam", @"D:\SteamLibrary" };
+        var inLib = Path.Combine(@"D:\SteamLibrary", Steam.Cs2InLibrary);
+        var saved = Path.Combine(@"C:\Program Files (x86)\Steam", Steam.Cs2InLibrary);
+        check("Com o CS2 a correr, a regra vai para o cs2.exe que corre (numa biblioteca)", Steam.PickCs2(saved, true, new[] { inLib }, libs) == inLib, "");
+        check("Com o CS2 fechado, o guardado vale enquanto existe", Steam.PickCs2(@"C:\old\cs2.exe", true, Array.Empty<string>(), libs) == @"C:\old\cs2.exe"
+            && Steam.PickCs2(@"C:\old\cs2.exe", false, Array.Empty<string>(), libs) == null && Steam.PickCs2(@"C:\old\cs2.exe", true, new string[] { null }, libs) == @"C:\old\cs2.exe", "");
+        // Ataque: um programa sem admin arranca um "cs2.exe" seu (em %TEMP%): a regra do CS2 iria para ele e o jogo a sério sairia por casa
+        var falso = Path.Combine(Path.GetTempPath(), "cs2.exe");
+        check("Um cs2 a correr fora das bibliotecas da Steam não leva a regra (fica o guardado)", Steam.PickCs2(saved, true, new[] { falso }, libs) == saved
+            && Steam.PickCs2(saved, true, new[] { falso, inLib }, libs) == inLib && Steam.PickCs2(null, false, new[] { falso }, libs) == null, "");
+        check("O guardado a correr vale mesmo fora das bibliotecas", Steam.PickCs2(@"E:\Jogos\cs2.exe", true, new[] { @"e:\jogos\CS2.EXE" }, libs) == @"e:\jogos\CS2.EXE", "");
+        check("O FindCs2 usa essa ordem, com as bibliotecas", Body(Src("Core", "Steam", "SteamAccounts.cs"), "public static string FindCs2(").Contains("PickCs2(saved, saved != null && File.Exists(saved), running, libs)"), "");
 
         // O IP de casa nunca se mede por uma VPN (o telemóvel a partilhar o Wi-Fi de casa passava)
         var vpn = new Adapter { Index = 40, IsVpn = true, Up = true, Gateway = "10.8.0.1" };
@@ -108,7 +116,7 @@ static class RevisaoETests
         check("Sem nada a sobrar, como antes (muda, reescreve; pedido, reescreve)",
             Guard.HomeRewriteDue(false, true, t0, default) && !Guard.HomeRewriteDue(false, false, t0, default) && Guard.HomeRewriteDue(true, false, t0, t0.AddSeconds(60)), "");
         check("A assinatura do modo desligado só fica sem bloqueio a sobrar (lido, sem contar um Firewall ilegível)",
-            Body(guard, "async Task<GuardReport> HomeMode(").Contains("if (fwProblem == null && Firewall.BlockLeft(Firewall.Remaining(), unreadableCounts: false))")
+            Body(guard, "async Task<GuardReport> HomeMode(").Contains("if (fwProblem == null && Firewall.BlockLeft(_fw.Remaining(), unreadableCounts: false))")   // _fw: a Firewall do Windows (GuardFirewallTests)
             && Body(guard, "async Task<GuardReport> HomeMode(").Contains("errors.Add(\"a protection rule is still there\");"), "");
 
         // Ao acordar do sono o telemóvel é medido outra vez
@@ -155,12 +163,15 @@ static class RevisaoETests
             Firewall.WholePcRules.OrderBy(n => n).SequenceEqual(new[] { Firewall.DnsUdpRuleName, Firewall.DnsTcpRuleName, Firewall.Ipv6RuleName }.OrderBy(n => n))
             && !Firewall.WholePcRules.Contains(Firewall.RuleName) && !Firewall.WholePcRules.Contains(Firewall.Cs2RuleName) && !Firewall.WholePcRules.Contains(Firewall.EchoRuleName), "");
         check("O ramo do Keep tira-as sempre, também sem a métrica aplicada",
-            closing.Contains("if (!_s.CleanupOnExit && _protOn)\n        {\n            e.Cancel = true;\n            await KeepAndClose();") && !closing.Contains("if (!_guard.PcOffPhoneApplied) return;")
+            closing.Contains("if (!_s.CleanupOnExit && _protOn)\n        {\n            e.Cancel = true;\n")
+            && closing[closing.IndexOf("if (!_s.CleanupOnExit && _protOn)", StringComparison.Ordinal)..] is var keepBranch
+            && keepBranch.IndexOf("await KeepAndClose();", StringComparison.Ordinal) is > 0 and var kc && kc < keepBranch.IndexOf("e.Cancel = true;\n        // Removing the block", StringComparison.Ordinal)
+            && !closing.Contains("if (!_guard.PcOffPhoneApplied) return;")
             && keep.Contains("await _guard.KeepOnClose(Steam.Cs2Running);"), "");
         check("O Keep tira o DNS e o IPv6 e as rotas 0/1 e 128/1 só com o CS2 fechado (o jogo aberto precisa delas)",
-            onClose.Contains("foreach (var n in Firewall.WholePcRules) if (rules.Error != null || Firewall.Has(rules, n)) Firewall.Remove(n);")
-            && onClose.Contains("if (!cs2Running) await RemoveSplitRoutes(Net.Scan());") && onClose.Contains("await RestoreMetric();")
-            && !onClose.Contains("Firewall.Remove(Firewall.RuleName)") && !onClose.Contains("RemoveAll("), "");
+            onClose.Contains("foreach (var n in Firewall.WholePcRules) if (rules.Error != null || Firewall.Has(rules, n)) _net.RemoveRule(n);")
+            && onClose.Contains("if (!cs2Running) await RemoveSplitRoutes(_scan());") && onClose.Contains("await RestoreMetric();")   // _scan: Net.Scan (GuardFirewallTests passa as suas)
+            && !onClose.Contains("RemoveRule(Firewall.RuleName)") && !onClose.Contains("RemoveAll("), "");
         check("O kill switch que fica ainda mantém o jogo no arranque seguinte com o CS2 aberto",
             Guard.OnAtStart(false, Array.Empty<string>(), false, leftOn: Firewall.BlockLeft(new[] { Firewall.RuleName }), cs2Running: true, noPhone: false), "");
 

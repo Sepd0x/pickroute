@@ -170,7 +170,7 @@ static class Part5Tests
             l.Dirs.Add(@"C:\Program Files\CS2 IP Changer");
             var s = Uninstall.Script(4242, l);
             check("Depois de fechar: espera pela app, apaga um a um, pastas só vazias",
-                s.Contains("Wait-Process -Id 4242") && s.Contains("[IO.File]::Delete($p)") && s.Contains("[IO.Directory]::Delete($p, $false)")
+                s.Contains("[Diagnostics.Process]::GetProcessById(4242).WaitForExit(600000)") && s.Contains("[IO.File]::Delete($p)") && s.Contains("[IO.Directory]::Delete($p, $false)")
                 && !s.Contains("Remove-Item") && !s.Contains("-Recurse") && !s.Contains("\"") && s.Contains("PendingFileRenameOperations"));
             check("Depois de fechar: a plica do caminho vai dobrada", s.Contains(@"'C:\Pasta d''Alguém\x.dll'"));
             static Uninstall.Leftovers One(string p) { var x = new Uninstall.Leftovers(); x.Files.Add(p); return x; }
@@ -198,6 +198,7 @@ static class Part5Tests
             var stillThere = File.Exists(file);
             var run = new ProcessStartInfo(ps) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory };
             foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-Command", Uninstall.Script(hold.Id, l) }) run.ArgumentList.Add(a);
+            Proc.SafePowerShell(run);   // P2 (1.1.2): as the app starts it, with only Windows' own modules
             using var cleaner = Process.Start(run);
             var done = cleaner.WaitForExit(40000);
             check("Depois de fechar: espera pelo processo e apaga o ficheiro e a pasta", stillThere && done && hold.HasExited && !File.Exists(file) && !Directory.Exists(dir));

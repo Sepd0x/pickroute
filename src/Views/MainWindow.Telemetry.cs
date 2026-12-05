@@ -27,10 +27,11 @@ public partial class MainWindow
     static string TelemetryLink(Adapter eg) => eg == null ? "none" : eg.IsPhone ? "usb" : eg.IsWifi ? "hotspot" : "other";
 
     /// <summary>The screen's id in the stats, the same as the dashboard's ui-map.js.</summary>
-    string TelemetryScreen() =>
-        NavNet.IsChecked == true ? "connection" : NavServers.IsChecked == true ? "servers" : NavRegions.IsChecked == true ? "regions"
-        : NavAccounts.IsChecked == true ? "accounts" : NavConfigs.IsChecked == true ? "configs" : NavProfiles.IsChecked == true ? "profiles"
-        : NavLog.IsChecked == true ? "log" : NavSettings.IsChecked == true ? "settings" : null;
+    string TelemetryScreen() => TelemetryScreenOf(_page);
+
+    /// <summary>The app's pages by their id in lower case ("connection"); a module's page isn't one of the dashboard's screens yet.</summary>
+    public static string TelemetryScreenOf(string page) =>
+        PageRegistry.Find(page) is { Translated: true } ? page.ToLowerInvariant() : null;
 
     (string, bool, bool, bool) TelemetryLive() =>
         (TelemetryScreen(), Steam.Cs2Running, _heroWanted.Item1 == "good", !IsVisible || WindowState == System.Windows.WindowState.Minimized);
@@ -193,7 +194,8 @@ public partial class MainWindow
         // beta.13: the heat map counts only this window, and not the clicks on Phone setup or a question over the page (nor
         // on the first start's doors or the tour, which landed on the map of the page under them)
         Telemetry.HeatFrom(this, () => SetupPane.Visibility == Visibility.Visible || Dialog.Visibility == Visibility.Visible
-            || StartPane.Visibility == Visibility.Visible || TourPane.Visibility == Visibility.Visible);
+            || SafePane.Visibility == Visibility.Visible || StartPane.Visibility == Visibility.Visible || TourPane.Visibility == Visibility.Visible
+            || IdeasPane.Visibility == Visibility.Visible);
         Loaded += (_, _) => Telemetry.Ready();
         Activated += (_, _) => Telemetry.Activated();
         Telemetry.Screen(TelemetryScreen());

@@ -2,14 +2,16 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeD1 } from './d1.mjs';
-import ingest, { readCapped, BUDGET_TRIGGERS, DAILY_ROWS, LIVE_ROWS, FORGET_ROWS, SITE_ROWS, SITE_ORIGIN, SITE_PAGES } from '../src/index.js';
+import ingest, { readCapped, BUDGET_TRIGGERS, DAILY_ROWS, LIVE_ROWS, FORGET_ROWS, SITE_ROWS, SITE_ORIGIN, SITE_PAGES, contract } from '../src/index.js';
 import { summary, live as liveNow, who, MAX_ROWS, livePeaks, lisbonHour } from '../src/api.js';
-import dashboard, { collect, page, github, excludeIds, resetGithubCache, compareVersions, readable, sampleLive, prune, snapshotGithub, githubHistory, RETAIN_DAYS, DAILY_CRON, assetsVersion, resetBriefCache, trafficRows } from '../src/dashboard.js';
+import dashboard, { readBrief, collect, page, github, excludeIds, resetGithubCache, compareVersions, readable, sampleLive, prune, snapshotGithub, githubHistory, RETAIN_DAYS, DAILY_CRON, assetsVersion, resetBriefCache, trafficRows } from '../src/dashboard.js';
 import { renderMd } from '../src/brief.js';
 import { verifyAccess, resetAccessCache } from '../src/access.js';
 import { ASSETS } from '../src/assets.js';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { readTheme, tokens, apply, FILES, WEB, BLOCK, ROOT } from '../../../tools/design-tokens.mjs';
+import { SALT, keyOf, envOf, sendLive, liveRequest } from './live-key.mjs';
+import { liveKey, liveKeys } from '../src/livekey.js';
 
 const ID = (n) => n.toString(16).padStart(32, '0');
 const report = (over = {}) => ({ v: 1, id: ID(1), app: '0.1.0-beta.8', os: '10.0.26300.0', mode: 'cs2open', link: 'usb', minutes: 12, dev: false, clicks: { ChangeIp_Click: 3 }, counts: { ip_changed: 2, servers: 6 }, errors: [], ...over });
@@ -65,11 +67,30 @@ test('ingest: bad fields are dropped, not stored (arrays as maps, odd names, min
   assert.deepEqual(DB.raw.prepare('SELECT name FROM counts').all().map((r) => r.name), ['ok_one']);
 });
 
-test('ingest: one report per ID every 10 minutes', async () => {
-  const DB = fakeD1();
-  assert.equal((await ingest.fetch(post(report()), { DB })).status, 204);
-  assert.equal((await ingest.fetch(post(report()), { DB })).status, 429);
-  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM pings').get().n, 1);
+/** Runs f with Date.now() fixed at t (the Worker reads the clock once per request). */
+async function at(t, f) { const real = Date.now; Date.now = () => t; try { return await f(); } finally { Date.now = real; } }
+
+test('ingest: one report per ID every 10 minutes, counted per UTC hour: 6 an hour, a 7th refused, the next hour free again', async () => {
+  const DB = fakeD1(), h = Math.floor(Date.now() / 3600_000) * 3600_000;
+  for (let i = 0; i < 6; i++) assert.equal((await at(h + 60_000 + i * 1000, () => ingest.fetch(post(report()), { DB }))).status, 204, `report ${i + 1}`);
+  assert.equal((await at(h + 3_500_000, () => ingest.fetch(post(report()), { DB }))).status, 429, 'a 7th in the same hour');
+  assert.equal((await at(h + 3600_000 + 1000, () => ingest.fetch(post(report()), { DB }))).status, 204, 'the next hour');
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM pings').get().n, 7);
+});
+
+test('V1: a report is kept with the start of its UTC hour, never its exact time, and its rows are not in the order they came', async () => {
+  const DB = fakeD1(), h = Math.floor(Date.now() / 3600_000) * 3600_000;
+  for (let i = 0; i < 40; i++) {
+    const r = await at(h + 1234 + i * 997, () => ingest.fetch(post(report({ id: ID(500 + i), errors: [{ type: 'X', at: 'A.B', n: 1 }] })), { DB }));
+    assert.equal(r.status, 204);
+  }
+  assert.deepEqual(DB.raw.prepare('SELECT DISTINCT ts FROM pings').all().map((r) => r.ts), [h], 'only the hour');
+  // The rowid of each table with an ID must not follow the order the reports came in: Cloudflare sees that order with the IPs
+  for (const t of ['pings', 'clicks', 'counts', 'errors']) {
+    const firsts = [...new Set(DB.raw.prepare(`SELECT id FROM ${t} ORDER BY rowid`).all().map((r) => r.id))];
+    assert.equal(firsts.length, 40, t);
+    assert.ok(!firsts.every((id, i) => i === 0 || id > firsts[i - 1]), `${t}: the rows are in the order the reports came`);
+  }
 });
 
 test('ingest: a flood of fresh IDs stops at the daily budget and writes nothing more', async () => {
@@ -117,19 +138,49 @@ test('ingest beta.9: a hosting network is marked and its clicks stay out of the 
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM heat').get().n, 0);
 });
 
-test('ingest beta.9: the live signal keeps one row per ID, at most every 4 minutes', async () => {
-  const DB = fakeD1();
+test('ingest beta.9: the live signal keeps one row per install, at most every 4 minutes', async () => {
+  const DB = fakeD1(), E = { DB, LIVE_SALT: SALT };
   const livePost = (b) => { const r = post(b); return new Request('https://stats.example.workers.dev/v1/live', r); };
   const sig = { v: 1, id: ID(1), app: '0.1.0-beta.9', mode: 'cs2open', link: 'usb', screen: 'connection', cs2: true, prot: true, tray: false, dev: false };
-  assert.equal((await ingest.fetch(livePost(sig), { DB })).status, 204);
-  assert.equal((await ingest.fetch(livePost({ ...sig, screen: 'servers' }), { DB })).status, 429);
+  assert.equal((await ingest.fetch(livePost(sig), E)).status, 204);
+  assert.equal((await ingest.fetch(livePost({ ...sig, screen: 'servers' }), E)).status, 429);
   DB.raw.prepare('UPDATE live SET ts = ts - 300000').run();
-  assert.equal((await ingest.fetch(livePost({ ...sig, screen: 'servers', ip: '203.0.113.7' }), { DB })).status, 204);
+  assert.equal((await ingest.fetch(livePost({ ...sig, screen: 'servers', ip: '203.0.113.7' }), E)).status, 204);
   const rows = DB.raw.prepare('SELECT * FROM live').all();
   assert.equal(rows.length, 1);
   assert.equal(rows[0].screen, 'servers');
   assert.ok(!JSON.stringify(rows).includes('203.0.113.7'));
-  assert.equal((await ingest.fetch(livePost({ ...sig, id: 'nope' }), { DB })).status, 400);
+  assert.equal((await ingest.fetch(livePost({ ...sig, id: 'nope' }), E)).status, 400);
+});
+
+test('V1: the live row keeps the time to the millisecond, so it never holds the install ID: a key from the ID and the Workers\' secret', async () => {
+  const DB = fakeD1();
+  assert.equal((await sendLive(DB, ID(7))).status, 204);
+  const row = DB.raw.prepare('SELECT id FROM live').get();
+  assert.notEqual(row.id, ID(7));
+  assert.equal(row.id, await keyOf(ID(7)), 'the same install, the same key: its row is written over and Delete my stats finds it');
+  assert.ok(!JSON.stringify(DB.raw.prepare('SELECT * FROM live').all()).includes(ID(7)));
+  assert.notEqual(await liveKey('another secret', ID(7)), row.id, 'without the secret the key can\'t be made from the IDs in a copy of the database');
+  // Without the secret nothing is kept at all, and the app still gets its 204
+  const bare = fakeD1();
+  const r = await ingest.fetch(liveRequest(ID(7)), { DB: bare });
+  assert.equal(r.status, 204);
+  assert.equal(bare.raw.prepare('SELECT COUNT(*) AS n FROM live').get().n, 0);
+  // Delete my stats takes the row away by its key
+  const forgetReq = new Request('https://stats.example.workers.dev/v1/forget', post({ v: 1, id: ID(7), app: '1.2.0' }));
+  assert.equal((await ingest.fetch(forgetReq, envOf(DB))).status, 204);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) AS n FROM live').get().n, 0);
+});
+
+
+test('V1: a live table from before 1.2.0 (install IDs in it) is dropped and made again at the next signal; the dashboard reads it as nobody meanwhile', async () => {
+  const DB = fakeD1();
+  DB.raw.exec('DROP TABLE live');
+  DB.raw.exec('CREATE TABLE live (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, app TEXT NOT NULL, mode TEXT, link TEXT, screen TEXT, cs2 INTEGER, prot INTEGER, tray INTEGER, dev INTEGER NOT NULL DEFAULT 0)');
+  DB.raw.prepare("INSERT INTO live (id, ts, app, dev) VALUES (?, ?, '1.1.2', 0)").run(ID(8), Date.now());
+  assert.equal((await liveNow(DB, { dev: false, now: Date.now(), peaks: async () => [] })).now, 0);
+  assert.equal((await sendLive(DB, ID(9))).status, 204);
+  assert.deepEqual(DB.raw.prepare('SELECT id FROM live').all().map((r) => r.id), [await keyOf(ID(9))], 'the old rows with install IDs are gone');
 });
 
 test('ingest beta.9 part 2: band counters only inside their family, reserved names refused, days active and settings by name', async () => {
@@ -515,12 +566,12 @@ test('ingest beta.9 part 3: IP changes, drops, Rejoin, first screen, updated fro
 test('dashboard beta.9: live is only counts of the last 6 minutes', async () => {
   const DB = fakeD1();
   const token = await jwt(claims());
-  const sig = (id, over) => ingest.fetch(new Request('https://x/v1/live', post({ v: 1, id: ID(id), app: '0.1.0-beta.9', mode: 'cs2open', link: 'usb', screen: 'connection', cs2: true, prot: true, tray: false, dev: false, ...over })), { DB });
-  await sig(1); await sig(2, { cs2: false, tray: true }); await sig(3);
+  const sig = (id, over) => ingest.fetch(new Request('https://x/v1/live', post({ v: 1, id: ID(id), app: '0.1.0-beta.9', mode: 'cs2open', link: 'usb', screen: 'connection', cs2: true, prot: true, tray: false, dev: false, ...over })), { DB, LIVE_SALT: SALT });
   // Real installs (a report with minutes); the live counts leave the others out (dashboard-10nov.test.mjs)
   for (const n of [1, 2, 3]) DB.raw.prepare('INSERT INTO pings (day, ts, id, app, minutes, dev) VALUES (?, ?, ?, ?, 5, 0)').run(new Date().toISOString().slice(0, 10), Date.now(), ID(n), '0.1.0-beta.9');
-  DB.raw.prepare('UPDATE live SET ts = ts - 3600000 WHERE id = ?').run(ID(3));
-  const l = await (await dashboard.fetch(get('/api/live', token), { ...env0(), DB })).json();
+  await sig(1); await sig(2, { cs2: false, tray: true }); await sig(3);
+  DB.raw.prepare('UPDATE live SET ts = ts - 3600000 WHERE id = ?').run(await keyOf(ID(3)));
+  const l = await (await dashboard.fetch(get('/api/live', token), { ...env0(), DB, LIVE_SALT: SALT })).json();
   assert.equal(l.now, 2);
   assert.equal(l.inGame, 1);
   assert.deepEqual(l.byScreen, [{ k: 'connection', n: 1 }, { k: 'tray', n: 1 }]);
@@ -638,7 +689,9 @@ test('budget: schema.sql has the same budget triggers as the Worker, and an old 
 test('budget: the live signal has its share of the day, and the reports keep the rest', async () => {
   const DB = fakeD1();
   DB.raw.prepare('INSERT INTO budget (day, rows) VALUES (?, ?), (?, ?)').run(today0(), LIVE_ROWS - 2, `${today0()}:live`, LIVE_ROWS - 2);
-  assert.equal((await ingest.fetch(liveReq(1), { DB })).status, 429, 'live is out of its share');
+  // an install with a report before today spends LIVE_ROWS (one new today has its own share, test/orcamentos.test.mjs)
+  DB.raw.prepare("INSERT INTO pings (day, ts, id, app, minutes, dev) VALUES (?, ?, ?, '1.1.2', 5, 0)").run(new Date(Date.now() - 864e5).toISOString().slice(0, 10), Date.now() - 864e5, ID(1));
+  assert.equal((await ingest.fetch(liveReq(1), { DB, LIVE_SALT: SALT })).status, 429, 'live is out of its share');
   assert.equal((await ingest.fetch(post(report()), { DB })).status, 204, 'a report still goes in');
   assert.ok(budgetOf(DB, `${today0()}:live`) <= LIVE_ROWS);
 });
@@ -659,13 +712,21 @@ test('Delete my stats: it has its own budget, answers an unknown ID without writ
   }
 });
 
-test('exit report: one more report marked exit inside the 10 minutes; unmarked or a third one is refused', async () => {
+test('exit report: one more report marked exit above the hour\'s 6; unmarked or a second one is refused', async () => {
+  const DB = fakeD1(), h = Math.floor(Date.now() / 3600_000) * 3600_000;
+  for (let i = 0; i < 6; i++) assert.equal((await at(h + i * 1000, () => ingest.fetch(post(report()), { DB }))).status, 204);
+  assert.equal((await at(h + 10_000, () => ingest.fetch(post(report({ minutes: 4 })), { DB }))).status, 429, 'unmarked: the old rule');
+  assert.equal((await at(h + 11_000, () => ingest.fetch(post(report({ minutes: 4, exit: true })), { DB }))).status, 204, 'the exit report');
+  assert.equal((await at(h + 12_000, () => ingest.fetch(post(report({ minutes: 1, exit: true })), { DB }))).status, 429, 'only one');
+  assert.deepEqual(DB.raw.prepare('SELECT minutes FROM pings').all().map((r) => r.minutes).sort((a, b) => a - b), [4, 12, 12, 12, 12, 12, 12]);
+});
+
+test('V4: the feature ideas\' send, vote and delete buttons are never kept with the install ID, also from older apps', async () => {
   const DB = fakeD1();
-  assert.equal((await ingest.fetch(post(report()), { DB })).status, 204);
-  assert.equal((await ingest.fetch(post(report({ minutes: 4 })), { DB })).status, 429, 'unmarked: the old rule');
-  assert.equal((await ingest.fetch(post(report({ minutes: 4, exit: true })), { DB })).status, 204, 'the exit report');
-  assert.equal((await ingest.fetch(post(report({ minutes: 1, exit: true })), { DB })).status, 429, 'only one');
-  assert.deepEqual(DB.raw.prepare('SELECT minutes FROM pings ORDER BY ts').all().map((r) => r.minutes), [12, 4]);
+  const clicks = { Ideas_Click: 1, IdeaSend_Click: 1, IdeaVote_Click: 3, IdeasForget_Click: 1, ChangeIp_Click: 2 };
+  assert.equal((await ingest.fetch(post(report({ clicks })), { DB })).status, 204);
+  assert.deepEqual(DB.raw.prepare('SELECT name FROM clicks ORDER BY name').all().map((r) => r.name), ['ChangeIp_Click', 'Ideas_Click']);
+  assert.deepEqual(contract.notCounted.clicks, ['IdeaSend_Click', 'IdeaVote_Click', 'IdeasForget_Click']);
 });
 
 test('install-day: the link of the day is the best one, and the version the newest report, not the highest text', async () => {
@@ -685,18 +746,19 @@ test('developer PCs: the developer PCs (EXCLUDE_IDS) stay out of summary and liv
   const DB = fakeD1();
   await ingest.fetch(post(report({ id: ID(1), counts: { accounts: 3 } })), { DB });
   await ingest.fetch(post(report({ id: ID(2), counts: { accounts: 3 } })), { DB });
-  for (const n of [1, 2]) await ingest.fetch(liveReq(n), { DB });
+  for (const n of [1, 2]) await ingest.fetch(liveReq(n), { DB, LIVE_SALT: SALT });
   const exclude = [ID(2)];
   assert.equal((await sum0(DB, { exclude })).days.at(-1).users, 1);
   assert.equal((await sum0(DB, { exclude, dev: true })).days.at(-1).users, 1, 'the excluded PC shows with dev=1');
-  assert.equal((await liveNow(DB, { dev: false, now: Date.now(), exclude })).now, 1);
+  // the live table has keys, not IDs: the dashboard looks the developer's PCs up by their keys (src/livekey.js liveKeys)
+  assert.equal((await liveNow(DB, { dev: false, now: Date.now(), exclude: await liveKeys(SALT, exclude) })).now, 1);
   assert.deepEqual(who(false, ['bad']), { sql: 'dev = ?', args: [0] }, 'only real IDs reach the SQL');
   // and through the Worker, with the secret
   const token = await jwt(claims());
   const s = await (await dashboard.fetch(get('/api/summary?period=7', token), { ...env0(), DB, EXCLUDE_IDS: ID(2) })).json();
   assert.equal(s.days.at(-1).users, 1);
   assert.ok(!JSON.stringify(s).includes(ID(2)), 'the excluded ID never goes out');
-  const l = await (await dashboard.fetch(get('/api/live', token), { ...env0(), DB, EXCLUDE_IDS: ID(2) })).json();
+  const l = await (await dashboard.fetch(get('/api/live', token), { ...env0(), DB, EXCLUDE_IDS: ID(2), LIVE_SALT: SALT })).json();
   assert.equal(l.now, 1);
 });
 
@@ -1057,7 +1119,8 @@ test('medir: summary() gives the site visits per day, page, referrer and country
 test('medir: the 10-minute cron keeps the highest live count of each hour, per view, and /api/live shows the peaks', async () => {
   const DB = fakeD1();
   const now = Date.now();
-  const put = (id, ts, over = {}) => DB.raw.prepare('INSERT OR REPLACE INTO live (id, ts, app, cs2, prot, dev) VALUES (?, ?, ?, ?, ?, ?)').run(ID(id), ts, '0.1.0-beta.10', over.cs2 ?? 1, over.prot ?? 1, over.dev ?? 0);
+  // 1.2.0: real is marked when the stats Worker writes the row (src/livekey.js); these are real installs
+  const put = (id, ts, over = {}) => DB.raw.prepare('INSERT OR REPLACE INTO live (id, ts, app, cs2, prot, dev, real) VALUES (?, ?, ?, ?, ?, ?, 1)').run(ID(id), ts, '0.1.0-beta.10', over.cs2 ?? 1, over.prot ?? 1, over.dev ?? 0);
   put(1, now); put(2, now); put(3, now, { dev: 1 }); put(4, now, { cs2: 0 }); put(0xe, now);
   // Each one a real install (a report with minutes), as the live counts need
   for (const n of [1, 2, 3, 4, 0xe]) DB.raw.prepare('INSERT INTO pings (day, ts, id, app, minutes, dev) VALUES (?, ?, ?, ?, 5, ?)').run(new Date(now).toISOString().slice(0, 10), now, ID(n), '0.1.0-beta.10', n === 3 ? 1 : 0);
@@ -1170,8 +1233,8 @@ test('medir: the crons are in wrangler.dashboard.jsonc, and scheduled() runs the
   assert.ok(!/"triggers"/.test(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')), 'the ingest Worker has no cron');
   const DB = fakeD1();
   const now = Date.now();
-  DB.raw.prepare('INSERT INTO live (id, ts, app) VALUES (?, ?, ?)').run(ID(1), now, '0.1.0-beta.10');
-  // A real install (a click today), as the live counts need
+  DB.raw.prepare('INSERT INTO live (id, ts, app, real) VALUES (?, ?, ?, 1)').run(ID(1), now, '0.1.0-beta.10');
+  // A real install (a click today, marked real by the stats Worker), as the live counts need
   DB.raw.prepare("INSERT INTO clicks (day, id, name, n, dev) VALUES (?, ?, 'NavServers', 1, 0)").run(new Date(now).toISOString().slice(0, 10), ID(1));
   DB.raw.prepare('INSERT INTO pings (day, ts, id, app) VALUES (?, ?, ?, ?)').run('2020-01-01', 1, ID(9), '0.1.0-alpha.1');
   globalThis.fetch = ghPublic(5, 50);
@@ -1221,7 +1284,7 @@ test('security: a cleanup cut short never leaves rows Delete my stats can no lon
   for (let i = 0; i < 3; i++) DB.raw.prepare('INSERT INTO clicks (day, id, name, n) VALUES (?, ?, ?, 1)').run(old, ID(0xabc), `B${i}`);
   DB.raw.prepare('INSERT INTO counts (day, id, name, n) VALUES (?, ?, ?, 1)').run(old, ID(0xabc), 'ip_changed');
   // A run that stops after 2 rows (the same as an error or a limit half way)
-  const out = await prune(DB, now, { slice: 1, maxRows: 2 });
+  const out = await prune(DB, now, { slice: 1, maxWrites: 4 });
   assert.deepEqual(out, { clicks: 2, counts: 0, errors: 0, pings: 0, live: 0 });
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM pings').get().n, 1, 'the ping that finds the day is still there');
   assert.equal((await ingest.fetch(forgetReq(ID(0xabc)), { DB })).status, 204);
@@ -1237,10 +1300,10 @@ test('security: one cleanup run stays inside the free plan (rows deleted and que
   const ins = DB.raw.prepare('INSERT INTO counts (day, id, name, n) VALUES (?, ?, ?, 1)');
   DB.raw.exec('BEGIN'); for (let i = 0; i < 30000; i++) ins.run(old, ID(i % 500), 'x'); DB.raw.exec('COMMIT');
   const first = await prune(counted, now);
-  assert.equal(first.counts, 20000, 'at most 20,000 rows a run');
+  assert.equal(first.counts, 5000, 'at most 15,000 writes a run: 5,000 counts with their two indexes');
   assert.ok(q <= 15, `${q} queries`);
-  const second = await prune(DB, now + 864e5);
-  assert.equal(second.counts, 10000, 'the rest the next day');
+  for (let d = 1; d <= 5; d++) await prune(DB, now + d * 864e5);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM counts').get().n, 0, 'the rest over the next days');
 });
 
 test('security: the daily cron takes the GitHub picture even when the cleanup fails, and still ends as failed', async () => {
@@ -1277,7 +1340,7 @@ test('performance: the pages ask for their files with the version; those are kep
   const env = { ...env0(), DB: fakeD1() };
   const v = assetsVersion();
   assert.match(v, /^[0-9a-z]{1,8}$/);
-  for (const [path, files] of [['/dashboard', ['/d/v5/home.css', '/d/v5/home.js']], ['/data', ['/d/style.css', '/d/v4/v4.css', '/d/ui-map.js', '/d/v4/real.js', '/d/v4/app.js']], ['/v3', ['/d/style.css', '/d/ui-map.js', '/d/real.js', '/d/app.js']], ['/v2', ['/d/v2/style.css', '/d/v2/app.js']]]) {
+  for (const [path, files] of [['/dashboard', ['/d/v5/home.css', '/d/v5/home.js']], ['/sugestoes', ['/d/v5/home.css', '/d/sug/sug.css', '/d/sug/sug.js']], ['/data', ['/d/style.css', '/d/v4/v4.css', '/d/ui-map.js', '/d/v4/real.js', '/d/v4/app.js']], ['/v3', ['/d/style.css', '/d/ui-map.js', '/d/real.js', '/d/app.js']], ['/v2', ['/d/v2/style.css', '/d/v2/app.js']]]) {
     const res = await dashboard.fetch(get(path, token), env);
     assert.equal(res.headers.get('cache-control'), 'no-store', path);
     const html = await res.text();
@@ -1516,4 +1579,92 @@ test('classic: /classic is kept like the summary: the second open reads no repor
   assert.match(err, /D1_ERROR/);
   fail = false;
   assert.ok(!(await (await dashboard.fetch(get('/classic?days=30', token), { ...env0(), DB: db })).text()).includes('D1_ERROR'), 'the failure was not kept');
+});
+
+test('ideas: the dashboard lists and moderates the feature ideas only with Access, from its own page; a service token can\'t', async () => {
+  const token = await jwt(claims());
+  const DB = fakeD1();
+  const env = { ...env0(), DB, SERVICE_TOKEN_IDS: 'abcd1234.access' };
+  const app = (body) => ingest.fetch(new Request('https://stats.example/v1/ideas', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), { DB });
+  assert.equal((await app({ v: 1, id: 'a'.repeat(32), app: '1.2.0', t: 'Show the ping in the tray icon' })).status, 201);
+  const ORIGIN = 'https://stats-dashboard.example.workers.dev';
+  const send = (body, t = token, origin = ORIGIN) => dashboard.fetch(new Request(ORIGIN + '/api/ideas', {
+    method: 'POST', headers: { 'cf-access-jwt-assertion': t, 'content-type': 'application/json', ...(origin ? { origin } : {}) }, body: JSON.stringify(body),
+  }), env);
+  const list = await (await dashboard.fetch(get('/api/ideas', token), env)).json();
+  assert.equal(list.ideas[0].t, 'Show the ping in the tray icon');
+  assert.equal((await dashboard.fetch(get('/api/ideas'), env)).status, 403, 'no Access');
+  const c = claims({ common_name: 'abcd1234.access' }); delete c.email;
+  assert.equal((await dashboard.fetch(get('/api/ideas', await jwt(c)), env)).status, 403, 'a service token reads the brief only');
+  assert.equal((await send({ op: 'state', n: 1, s: 'planned' }, token, 'https://evil.example')).status, 403, 'another site');
+  assert.equal((await send({ op: 'state', n: 1, s: 'planned' }, token, null)).status, 403, 'no Origin');
+  const ok = await send({ op: 'state', n: 1, s: 'planned' });
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).ideas[0].s, 'planned');
+  // the rest of the dashboard still only reads
+  assert.equal((await dashboard.fetch(new Request(ORIGIN + '/api/summary', { method: 'POST', headers: { 'cf-access-jwt-assertion': token } }), env)).status, 405);
+  const page = await (await dashboard.fetch(get('/sugestoes', token), env)).text();
+  assert.match(page, /<title>Pickroute · Sugestões<\/title>/);
+  assert.doesNotMatch(ASSETS['sug/sug.js'].body, /innerHTML|insertAdjacentHTML|outerHTML/, 'what people wrote only ever goes in as text');
+});
+
+test('site: a referrer that is an IP or a name with no public ending (an intranet, a router) is kept as other; real sites stay', async () => {
+  const DB = fakeD1();
+  for (const r of ['203.0.113.5', '198.51.100.20', 'jira.corp.internal', 'nas.local', 'router.lan', 'wiki.home', 'x.localdomain', 'svc.test', 'a.b.c.d.example'])
+    assert.equal((await ingest.fetch(siteReq({ v: 1, p: '/', r, e: 'view' }), { DB })).status, 204, r);
+  for (const r of ['reddit.com', 'www.youtube.com', 'old.reddit.com', 'news.ycombinator.com', 'steamcommunity.com'])
+    await ingest.fetch(siteReq({ v: 1, p: '/', r, e: 'view' }), { DB });
+  const refs = siteRows(DB).map((x) => [x.ref, x.n]).sort();
+  assert.deepEqual(refs, [['news.ycombinator.com', 1], ['old.reddit.com', 1], ['other', 9], ['reddit.com', 1], ['steamcommunity.com', 1], ['youtube.com', 1]]);
+  const dump = JSON.stringify(DB.raw.prepare('SELECT * FROM site').all());
+  for (const x of ['203.0.113.5', '198.51.100', 'corp', 'jira']) assert.ok(!dump.includes(x), x);
+});
+
+test('deploy: each Worker\'s entry module exports only its handler (the Workers runtime refuses to start on a named constant export)', async () => {
+  for (const [cfg, entry, handler] of [['wrangler.jsonc', 'src/main.js', '../src/index.js'], ['wrangler.dashboard.jsonc', 'src/dashboard-main.js', '../src/dashboard.js']]) {
+    const text = readFileSync(new URL(`../${cfg}`, import.meta.url), 'utf8');
+    assert.match(text, new RegExp(`"main": "${entry.replace('.', '\.')}"`), cfg);
+    const mod = await import(new URL(`../${entry}`, import.meta.url));
+    assert.deepEqual(Object.keys(mod), ['default'], entry);
+    assert.equal(mod.default, (await import(new URL(handler, import.meta.url))).default, entry);
+  }
+});
+
+test('1.2.0: the module pages (Network test, Crosshairs, Idle, Achievements) come in as screens and show in the summary', async () => {
+  const DB = fakeD1();
+  const token = await jwt(claims());
+  const screens = { networktest: 6, crosshairs: 4, idle: 3, achievements: 2 };
+  const res = await ingest.fetch(post(report({ app: '1.2.0', screens, paths: { 'connection>networktest': 2, 'idle>achievements': 1 }, counts: { accounts: 1, fs_networktest: 1, scl_achievements_75: 1 },
+    heat: [['networktest', 'c', 's3,2', 2], ['crosshairs', 'c', 'bXhRowCopy.2', 1]] })), { DB });
+  assert.equal(res.status, 204);
+  const s = await (await dashboard.fetch(get('/api/summary?period=7', token), { ...env0(), DB })).json();
+  for (const [k, m] of Object.entries(screens)) assert.equal(s.screens[k]?.minutes, m, k);
+  assert.deepEqual(s.firstScreen, [{ screen: 'networktest', n: 1 }]);
+  assert.deepEqual(s.paths.map((p) => `${p.from}>${p.to}`).sort(), ['connection>networktest', 'idle>achievements']);
+  assert.equal(s.scroll.achievements?.visits, 1);
+  assert.deepEqual(s.heatPage.networktest?.c, [[3, 2, 2]]);
+  assert.deepEqual(s.heatBtn.crosshairs?.c, [['XhRowCopy', 2, null, null, 1]]);
+});
+
+// After the Access helpers (claims, jwt), which a test above them could reach before they exist
+test('V1: without LIVE_SALT the stats Worker keeps no live signal (204), and the dashboard says "Live off: LIVE_SALT missing" instead of a bare 0', async () => {
+  const DB = fakeD1();
+  const r = await ingest.fetch(liveRequest(ID(5)), { DB });
+  assert.equal(r.status, 204, 'the app never sees an error for it');
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) AS n FROM live').get().n, 0, 'nothing kept');
+  const token = await jwt(claims());
+  const off = await (await dashboard.fetch(get('/api/live', token), { ...env0(), DB })).json();
+  assert.equal(off.off, 'Live off: LIVE_SALT missing');
+  assert.equal(off.now, 0);
+  const brief = await readBrief({ ...env0(), DB }, { now: Date.now(), fetchFn: async () => new Response('{}', { status: 503 }) });
+  const check = brief.health.checks.find((c) => c.id === 'live_freshness');
+  assert.deepEqual([check.status, check.reason, check.note], ['warn', 'live_salt_missing', 'Live off: LIVE_SALT missing']);
+  // the page shows it in the Agora box, the top pill and the "A usar agora" card
+  const app = ASSETS['app.js'].body;
+  assert.ok(app.includes('L && L.off') && app.includes('D.L && D.L.off') && app.includes("'Live off'"), 'the page says Live off');
+  // With the secret on both Workers: the signal is kept and /api/live has no off
+  assert.equal((await sendLive(DB, ID(5))).status, 204);
+  const on = await (await dashboard.fetch(get('/api/live', token), { ...env0(), DB, LIVE_SALT: SALT })).json();
+  assert.ok(!('off' in on));
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) AS n FROM live').get().n, 1);
 });

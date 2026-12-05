@@ -15,7 +15,7 @@ public partial class MainWindow
         foreach (var c in _checks) c.PropertyChanged += CheckChanged;
         _checks.CollectionChanged += (_, e) =>
         {
-            if (e.NewItems != null) foreach (CheckItem c in e.NewItems) c.PropertyChanged += CheckChanged;
+            if (e.NewItems != null) foreach (CheckItem c in e.NewItems) { c.PropertyChanged += CheckChanged; MaskCheck(c); }
             RefreshChecksView();
         };
         RefreshChecksView();
@@ -24,6 +24,26 @@ public partial class MainWindow
     void CheckChanged(object sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(CheckItem.Ok) or nameof(CheckItem.Waiting)) RefreshChecksView();
+        if (e.PropertyName == nameof(CheckItem.Detail) && sender is CheckItem c) MaskCheck(c);
+    }
+
+    /// <summary>Hide usernames: the Phone connection row's local IP and the hotspot's name show as •••, in Show all too.</summary>
+    void MaskCheck(CheckItem c)
+    {
+        var shown = HideLogins ? ChecksView.Hidden(c.FullDetail, true, NetworkNames()) : null;
+        c.Masked = shown == c.FullDetail ? null : shown;
+    }
+
+    /// <summary>After Hide usernames changes.</summary>
+    void MaskChecks() { if (_checks != null) foreach (var c in _checks) MaskCheck(c); }
+
+    /// <summary>The network names the app knows now: the hotspot it is locked to, the Wi-Fi adapters' and the phone's Wi-Fi.</summary>
+    IEnumerable<string> NetworkNames()
+    {
+        yield return _s?.EgressSsid;
+        if (_last?.Adapters != null) foreach (var a in _last.Adapters) yield return a.Ssid;
+        yield return _last?.Egress?.Ssid;
+        yield return _phone?.WifiSsid;
     }
 
     /// <summary>Hides the rows that are fine (unless Show all), and says in one line how many need you.</summary>
@@ -104,4 +124,57 @@ public partial class MainWindow
         _cVpn.Detail = ChecksView.VpnDetail(name);
         _cVpn.Help = ChecksView.VpnHelpFor(rep.Unprotected);   // each report: protection can be turned on or off while the VPN stays
     }
+
+    /// <summary>A Checks row's own button (Kicks and bans: Close and reopen CS2).</summary>
+    async void CheckAction_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not CheckItem { Action: { } run }) return;
+        try { await run(); }
+        catch (Exception ex) { Log.Warn("Checks: " + Loc.En(ex.Message)); Toast(ex.Message, Tone.Error); }
+    }
+
+    CheckItem _cKicks;
+
+    /// <summary>
+    /// The row "Kicks and bans" while CS2 is open: seen (CS2 writes its console log) or not seen, amber, with Close and reopen CS2.
+    /// Amber and not red: it's not a leak (the leak test and the stats only count red rows), but it asks something of you.
+    /// None: CS2 is closed, or it is too soon to say. The setting being off changes nothing here: the row says what CS2 does now.
+    /// </summary>
+    public static KicksSeen KicksState(bool cs2Running, bool? flags, bool logGrowing, bool notWriting) =>
+        !cs2Running ? KicksSeen.None
+        : flags == false || (flags == null && notWriting) ? KicksSeen.NotSeen
+        : flags == true || logGrowing ? KicksSeen.Seen
+        : KicksSeen.None;
+
+    public static string KicksDetail(KicksSeen s) => s == KicksSeen.Seen ? Loc.T("Seen: CS2 writes its console log.")
+        : Loc.T("Not seen: CS2 was opened without its console log. Accounts new to Steam get it when Steam closes.");
+
+    /// <summary>Every tick with CS2's console watch: the row comes, changes and goes with CS2.</summary>
+    void UpdateKicksCheck() => ShowKicksCheck(KicksState(Steam.Cs2Running, _cs2Flags, _cs2LogOk, _condebugHinted && _cs2Flags != true));
+
+    void ShowKicksCheck(KicksSeen s)
+    {
+        if (s == KicksSeen.None)
+        {
+            if (_cKicks != null) { _checks.Remove(_cKicks); _cKicks = null; RefreshChecksView(); }
+            return;
+        }
+        if (_cKicks == null)
+        {
+            _cKicks = new CheckItem
+            {
+                Title = Loc.T("Kicks and bans"),
+                Help = Loc.T("The app reads CS2's console log to see kicks and bans on community servers. CS2 only writes it when it is opened with -condebug, which the app adds to every account's launch options."),
+            };
+            _checks.Add(_cKicks);
+        }
+        _cKicks.Ok = s == KicksSeen.Seen ? true : null;
+        _cKicks.Waiting = s == KicksSeen.NotSeen;
+        _cKicks.Detail = KicksDetail(s);
+        _cKicks.ActionText = s == KicksSeen.NotSeen ? Loc.T("Close and reopen CS2") : null;
+        _cKicks.Action = s == KicksSeen.NotSeen ? ReopenCs2WithConsole : null;
+    }
 }
+
+/// <summary>What the Kicks and bans row says (None: no row).</summary>
+public enum KicksSeen { None, Seen, NotSeen }

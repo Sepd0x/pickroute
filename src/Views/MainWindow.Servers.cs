@@ -318,7 +318,7 @@ public partial class MainWindow
         if (egress?.LocalIp == null)
         {
             if (!quiet) Toast(OnHome ? Loc.T("No connection to ask the servers through.")
-                : !_protOn ? Loc.T("Protection is off: the servers aren't asked over your home network. Turn it on to see players and ping (or Settings > Use the app with protection off).")
+                : !_protOn ? Loc.T("Protection is off: the servers aren't asked over your home network. Turn it on to see players and ping (or Page settings > Use the app with protection off).")
                 : NoLinkWhy(_last) + Loc.T(" Servers aren't asked over your home network."), false);
             // Nothing is asked now: the last answers would read as live
             foreach (var srv in _servers) ClearLive(srv);
@@ -611,7 +611,7 @@ public partial class MainWindow
 
     /// <summary>
     /// What the wait after opening CS2 does at second <paramref name="sec"/> (Steam's "Cloud Conflict" kept CS2 from
-    /// opening, and New IP + next account showed "Opening CS2…" for 2 min with no word of why). Steam's question shows inside
+    /// opening, and Next account showed "Opening CS2…" for 2 min with no word of why). Steam's question shows inside
     /// Steam's own window, so the app can't see it: after 20 s without CS2 it says Steam may be asking, once, and never answers
     /// for you. Once CS2 runs, its menu gets 90 s from then.
     /// </summary>
@@ -829,6 +829,6 @@ public partial class MainWindow
         ApplyServerBans();
         _serverView.Refresh();
         UpdateRejoinBtn();
-        UpdateQuickInfo();   // New IP + next account says "+ rejoin" only with a last server to go back to
+        UpdateQuickInfo();   // Next account says "+ rejoin" only with a last server to go back to
     }
 }

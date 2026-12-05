@@ -19,6 +19,27 @@ public static class PlayerMatch
 
     static string Norm(string s) => Spaces.Replace(s.Trim(), " ");
 
+    /// <summary>
+    /// The flags by name, built once per change of the list: each player on a server is one look-up, not a <see cref="SameName"/>
+    /// against every flag (with 20 000 flags, the rows of 500 servers took close to a minute on the UI thread). The same answer as the
+    /// first item in <paramref name="items"/> with a name that <see cref="SameName"/> matches: the first one wins a name two items share.
+    /// </summary>
+    public static Dictionary<string, T> Index<T>(IEnumerable<T> items, Func<T, IEnumerable<string>> names) where T : class
+    {
+        var map = new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in items)
+        {
+            if (item == null) continue;
+            foreach (var n in names(item))
+                if (!string.IsNullOrWhiteSpace(n)) map.TryAdd(Norm(n), item);
+        }
+        return map;
+    }
+
+    /// <summary>The item <see cref="Index"/> has for <paramref name="playerName"/>, or null.</summary>
+    public static T Find<T>(Dictionary<string, T> index, string playerName) where T : class =>
+        index == null || string.IsNullOrWhiteSpace(playerName) ? null : index.GetValueOrDefault(Norm(playerName));
+
     /// <summary>A SteamID64, a /profiles/ link, a /id/ link or a bare custom URL name (with a letter, so a typo'd number isn't one). Returns (steamId, vanity); both null if it isn't one.</summary>
     public static (string SteamId, string Vanity) ParseProfile(string input)
     {

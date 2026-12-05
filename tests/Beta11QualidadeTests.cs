@@ -152,7 +152,7 @@ static class Beta11QualidadeTests
             i => i == 21 ? "Phone (USB)" : null, @"C:\Program Files\CS2 IP Changer\CS2IPChanger.exe");
         check("Mudanças: diz a regra, o que bloqueia e o nome", changes.Contains("Kill switch") && changes.Contains("Blocks: 203.0.113.10.") && changes.Contains("Rule name: " + Firewall.RuleName), changes);
         check("Mudanças: diz a rota e por onde", changes.Contains("203.0.113.10/32 through Phone (USB) (192.168.42.129)"), changes);
-        check("Mudanças: diz a métrica", changes.Contains("Metric of Phone (USB) raised"), "");
+        check("Mudanças: diz a métrica", changes.Contains("The priority of Phone (USB) lowered (its metric)"), "");
         check("Mudanças: o comando de desfazer", changes.EndsWith("\"C:\\Program Files\\CS2 IP Changer\\CS2IPChanger.exe\" --restore"), "");
         var changes2 = AppChanges.Text(new[] { new Firewall.RuleInfo(Firewall.RuleName, "1.1.1.1") }, Array.Empty<string>(), -1, _ => null, "x.exe",
             new[] { "Start with Windows: the scheduled task \"CS2 IP Changer\"." });
@@ -214,8 +214,8 @@ static class Beta11QualidadeTests
         var prog = Src("Program.cs");
         check("Install: só com o sim (Send to Recycle Bin / Keep it)", prog.Contains("NoticeWindow.Ask(Loc.T(\"The old copy\"), Installer.OldCopyText(from), Loc.T(\"Send to Recycle Bin\"), Loc.T(\"Keep it\"))"), "");
         check("Install: nunca apaga para sempre (ALLOWUNDO)", Src("Core", "Installer.cs").Contains("Flags = 0x40 |"), "");
-        var withBlock = SRT.Program.InstallText(@"C:\Users\x\Downloads", @"C:\Program Files\CS2 IP Changer", false, null, "0.1.0-beta.11", blockLeft: true);
-        check("Install: avisa a proteção antiga que ficou e o --restore", withBlock.Contains("Protection from the old copy is still on") && withBlock.Contains("\"C:\\Users\\x\\Downloads\\CS2IPChanger.exe\" --restore"), "");
+        var withBlock = SRT.Program.InstallText(@"C:\Users\x\Downloads", @"C:\Program Files\Pickroute", false, null, "0.1.0-beta.11", blockLeft: true);
+        check("Install: avisa a proteção antiga que ficou e o --restore", withBlock.Contains("Protection from the old copy is still on") && withBlock.Contains("\"C:\\Users\\x\\Downloads\\Pickroute.exe\" --restore"), "");
         check("Install: sem regras não avisa", !SRT.Program.InstallText("a", "b", false).Contains("still on"), "");
         check("Install: lê as regras ao abrir", prog.Contains("Firewall.BlockLeft(Firewall.Remaining(), unreadableCounts: false)"), "");
     }

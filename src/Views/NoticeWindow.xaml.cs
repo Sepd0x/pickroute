@@ -31,8 +31,10 @@ public partial class NoticeWindow : Window
     /// <param name="more">A longer text under a See the full list button, hidden at the start (the usage stats notice).</param>
     /// <param name="even">Two buttons of the same weight (the usage stats notice since 1.1.0): both grey, none taken by Enter;
     /// Escape and closing are still the other button. Every other notice keeps its one blue button.</param>
+    /// <param name="moreShown">1.1.2: the longer text is in view from the start, as it is (not translated), with no button to hide it (the
+    /// crash report the person is asked to send).</param>
     public NoticeWindow(string title, string text, string ok = "OK", string other = null, bool problem = false, Func<NoticeWindow, Task> action = null,
-        string[] choices = null, bool danger = false, string more = null, bool even = false)
+        string[] choices = null, bool danger = false, string more = null, bool even = false, bool moreShown = false)
     {
         InitializeComponent();
         Loc.Apply(this);
@@ -40,6 +42,12 @@ public partial class NoticeWindow : Window
         Body.Text = Loc.T(text);
         MoreText.Text = Loc.T(more ?? "");
         MoreBtn.Visibility = string.IsNullOrEmpty(more) ? Visibility.Collapsed : Visibility.Visible;
+        if (moreShown && !string.IsNullOrEmpty(more))
+        {
+            MoreText.Text = more;   // a report, read as it is
+            MoreBox.Visibility = Visibility.Visible;
+            MoreBtn.Visibility = Visibility.Collapsed;
+        }
         OkBtn.Content = Loc.T(ok);
         OtherBtn.Content = Loc.T(other ?? "");
         OtherBtn.Visibility = other == null ? Visibility.Collapsed : Visibility.Visible;

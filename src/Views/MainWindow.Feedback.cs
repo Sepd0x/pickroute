@@ -20,13 +20,18 @@ public partial class MainWindow
 
     void Toast(string text, bool ok) => Toast(text, ok ? Tone.Ok : Tone.Warn);
 
+    /// <summary>The Windows notifications shown while the window is hidden (BalloonGate).</summary>
+    readonly BalloonGate _balloons = new();
+
     void Toast(string text, Tone tone)
     {
         text = Loc.T(text);   // a text the caller already translated stays as it is
         // What the notification said stays in the Log after it fades (in English)
         Log.Notice(tone switch { Tone.Ok => LogLevel.Ok, Tone.Error => LogLevel.Error, Tone.Info => LogLevel.Info, _ => LogLevel.Warn }, Loc.En(text));
+        NoteNotice(text, tone.ToString());   // the notice center (MainWindow.Extras.cs), only with the extras on
         // The window is in the notification area: what a tray command or the tick has to say comes as a Windows notification.
-        if (!IsVisible && tone != Tone.Info) _tray?.Balloon(tone == Tone.Error ? Loc.T("Pickroute: problem") : "Pickroute", text);
+        // At most a few an hour, never the same text twice in 10 minutes (BalloonGate): the Log and the window keep the rest
+        if (!IsVisible && tone != Tone.Info && _tray != null && _balloons.Allow(text, DateTime.Now)) _tray.Balloon(tone == Tone.Error ? Loc.T("Pickroute: problem") : "Pickroute", text);
         ToastText.Text = text;
         _toastAction = null;
         ToastActionBtn.Visibility = Visibility.Collapsed;
@@ -119,9 +124,13 @@ public partial class MainWindow
 
     /// <param name="choices">Options to pick one of, each "title\nwhat it means" (Remove: keep settings or delete everything); the first is
     /// picked at the start, the answer is in <see cref="_dialogChoice"/>.</param>
+    /// <param name="image">Shows <c>DialogImage</c> (set by the caller) under the text, in a wider box: the share card's preview.</param>
     Task<bool> Ask(string title, string text, string ok, string cancel = "Cancel",
- int inputs = 0, bool danger = false, string label1 = null, string label2 = null, string color = null, string[] choices = null)
+ int inputs = 0, bool danger = false, string label1 = null, string label2 = null, string color = null, string[] choices = null, bool image = false)
     {
+        DialogImageBox.Visibility = image ? Visibility.Visible : Visibility.Collapsed;
+        DialogBox.Width = image ? 640 : 480;
+        if (!image) DialogImage.Source = null;
         // A command stopped with Cancel asks nothing more: its next question counts as a "no"
         if (_command != null && CommandCancelled) { _dialogCancelClicked = false; return Task.FromResult(false); }
         if (!IsVisible && _tray != null) ShowFromTray();   // a question from a tray command needs the window
@@ -169,6 +178,9 @@ public partial class MainWindow
     /// <summary>The option picked in the dialog (0 = the first).</summary>
     int _dialogChoice;
 
+    /// <summary>Called when another option is picked while the dialog is open (the share card draws itself again); null for the rest.</summary>
+    Action<int> _dialogChoiceChanged;
+
     void BuildChoices(string[] choices)
     {
         _dialogChoice = 0;
@@ -181,7 +193,7 @@ public partial class MainWindow
             if (parts.Length > 1) content.Children.Add(new TextBlock { Text = Loc.T(parts[1]), Style = (Style)FindResource("OptSub") });
             var n = i;
             var rb = new RadioButton { Style = (Style)FindResource("Choice"), GroupName = "dialogchoice", Content = content, IsChecked = i == 0 };
-            rb.Checked += (_, _) => _dialogChoice = n;
+            rb.Checked += (_, _) => { _dialogChoice = n; _dialogChoiceChanged?.Invoke(n); };
             DialogChoices.Children.Add(rb);
         }
         DialogChoices.Visibility = choices?.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -252,7 +264,16 @@ public partial class MainWindow
             SetFind.SelectAll();
             e.Handled = true;
         }
-        if (Dialog.Visibility != Visibility.Visible && (DoorsKey(e.Key) || TourKey(e.Key))) e.Handled = true;
+        // Ctrl+K: the search in the top bar (pages, Quick actions, settings), from any page, not over a dialog
+        if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control && Dialog.Visibility != Visibility.Visible)
+        {
+            OpenSearch();
+            e.Handled = true;
+        }
+        if (Dialog.Visibility != Visibility.Visible && RegionsInfoEsc(RegionsInfo.Visibility == Visibility.Visible, _page == "Regions", e.Key))
+        { RegionsInfo.Visibility = Visibility.Collapsed; e.Handled = true; }
+        else if (PagePanelEsc(PagePanel.Visibility == Visibility.Visible, Dialog.Visibility == Visibility.Visible, e.Key)) { ClosePagePanel(); e.Handled = true; }
+        else if (Dialog.Visibility != Visibility.Visible && (SafeKey(e.Key) || DoorsKey(e.Key) || TourKey(e.Key))) e.Handled = true;
         else if (Dialog.Visibility == Visibility.Visible && e.Key == Key.Escape) { DialogCancel_Click(this, null); e.Handled = true; }
         else if (Dialog.Visibility == Visibility.Visible && e.Key == Key.Enter && EnterConfirms(Keyboard.FocusedElement, DialogCancel, DialogClose)) { DialogOk_Click(this, null); e.Handled = true; }
         base.OnPreviewKeyDown(e);

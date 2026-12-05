@@ -27,11 +27,11 @@ public partial class MainWindow
     /// <summary>
     /// The menu, top to bottom: the state (not clickable), Open, the commands, Quit. Key null = separator. <paramref name="on"/>: protection
     /// is on, so the line turns it off; off, it turns it on (greyed in No phone mode, where there is nothing to turn on). <paramref name="quick"/>:
-    /// the switch's name as its button says it now ("Log in to atlas + rejoin" when the IP doesn't change). <paramref name="phoneKnown"/>
-    /// false while no phone was ever checked on this PC; the line then says what it does, "Set up the phone", as
+    /// the account Next account logs in to now, shown after its one name ("Next account (atlas)"), or null. <paramref name="phoneKnown"/>
+    /// false while no phone was ever checked on this PC; the line then says what it does, "Phone setup", as
     /// Connection's top button (TurnOnLook), with its own key (and usage count, Tray_setup).
     /// </summary>
-    public static List<(string Text, string Key, bool Enabled)> TrayLayout(string state, bool on, bool phone, string quick = "New IP + next account", bool phoneKnown = true,
+    public static List<(string Text, string Key, bool Enabled)> TrayLayout(string state, bool on, bool phone, string quick = null, bool phoneKnown = true,
         TrayRegions regions = null)
     {
         var menu = new List<(string Text, string Key, bool Enabled)>
@@ -42,7 +42,8 @@ public partial class MainWindow
             on ? (Loc.T("Turn off protection"), "off", true)
                 : phone && !phoneKnown ? (Loc.T(Texts.SetUpPhone), "setup", true)
                 : (Loc.T("Turn on protection"), "on", phone),
-            (string.IsNullOrWhiteSpace(quick) ? Loc.T("New IP + next account") : Loc.T(quick), "switch", true),
+            (string.IsNullOrWhiteSpace(quick) ? Loc.T("Next account") : Loc.F("Next account ({0})", quick), "switch", true),
+            (Loc.T("Change IP & rejoin"), "rejoin", phone),
             (Loc.T("Change IP"), "changeip", phone),
         };
         if (regions != null)
@@ -55,7 +56,7 @@ public partial class MainWindow
             // The key carries the continent the line shows, as the page's button keeps it in its Tag
             if (regions.Continent != null) menu.Add((Loc.F("{0} only", Loc.T(regions.Continent)), ContinentKey + regions.Continent, regions.ListReady));
             foreach (var p in regions.Presets ?? []) if (p != null) menu.Add((p.Name, PresetKey + p.Id.ToString("N"), regions.ListReady));
-            menu.Add((Loc.T("Allow all (block off)"), "allowall", regions.AllowAll));
+            menu.Add((Loc.T("Allow all"), "allowall", regions.AllowAll));
         }
         menu.Add((Loc.T("Regions"), "regions", true));
         menu.Add((null, null, false));
@@ -67,7 +68,7 @@ public partial class MainWindow
     /// What the menu shows of CS2's regions. <paramref name="Line"/>: the page's title line ("CS2 can play in 8 of 30
     /// regions"); <paramref name="ListReady"/>: Valve's list is here, so the quick picks and presets work; <paramref name="Continent"/>:
     /// the "Europe only" pick, null while the app doesn't know where you play from (the page hides it too); <paramref name="Presets"/>:
-    /// CS2's saved presets; <paramref name="AllowAll"/>: as the page's Allow all (block off).
+    /// CS2's saved presets; <paramref name="AllowAll"/>: as the page's Allow all.
     /// </summary>
     public sealed record TrayRegions(string Line, bool ListReady, string Continent, IReadOnlyList<RegionPreset> Presets, bool AllowAll);
 
@@ -109,15 +110,15 @@ public partial class MainWindow
         total > 0 ? RegionsTitle(total - off, total, failed, noGame, oldRule) : loading ? Loc.T("Loading regions…") : Loc.T("Couldn't load the regions");
 
     /// <summary>Built each time the menu opens, from the state of that moment. The state lines have no command, so they are greyed.</summary>
-    public static List<Tray.Item> TrayItems(string state, bool on, bool phone, Action<string> command, string quick = "New IP + next account", bool phoneKnown = true,
+    public static List<Tray.Item> TrayItems(string state, bool on, bool phone, Action<string> command, string quick = null, bool phoneKnown = true,
         TrayRegions regions = null) =>
         TrayLayout(state, on, phone, quick, phoneKnown, regions).Select(l => l.Text == null ? new Tray.Item(null)
             : new Tray.Item(l.Text, l.Key is "state" or "regionsstate" ? null : () => command(l.Key), l.Enabled, l.Key == "open")).ToList();
 
     IReadOnlyList<Tray.Item> TrayMenu()
     {
-        UpdateQuickInfo();   // the switch's name as of now
-        return TrayItems(SideState.Text, _protOn && !_s.NoPhone, !_s.NoPhone, TrayCommand, _quickName, PhoneKnown, TrayRegionsNow());
+        UpdateQuickInfo();   // the account Next account logs in to, as of now
+        return TrayItems(SideState.Text, _protOn && !_s.NoPhone, !_s.NoPhone, TrayCommand, _quickWho, PhoneKnown, TrayRegionsNow());
     }
 
     /// <summary>CS2's regions as of now, for the menu (null before the Regions page started: no region lines).</summary>
@@ -197,6 +198,7 @@ public partial class MainWindow
         {
             case "open": ShowFromTray(); break;
             case "switch": _ = QuickSwitch("Tray"); break;
+            case "rejoin": _ = RejoinFromHotkey("Tray"); break;
             case "changeip": _ = RunCommand(Loc.T("Change IP"), Loc.T("starting…"), () => ChangeIp(confirm: true)); break;
             case "regions": ShowFromTray(); NavRegions.IsChecked = true; break;
             case "off": ShowFromTray(); Restore_Click(this, new RoutedEventArgs()); break;
@@ -229,6 +231,41 @@ public partial class MainWindow
         SaveSettings();
         _tray?.Balloon(Loc.T("Pickroute is still running"), TrayHintText);
     }
+
+    // ------------------------------------------------------------ In the tray: only what still works without the window
+
+    /// <summary>Seconds in the tray before the window's memory is handed back to Windows (a quick look and back keeps it).</summary>
+    public const int TrimAfterSeconds = 5;
+    int _awayCount;
+
+    /// <summary>
+    /// The window went away (the tray, or Start with Windows). Protection, the counters and every check go on as before; the texts
+    /// that only the window shows wait (the cooldowns' countdowns, the servers' "x min ago"). After a few seconds still away, the
+    /// memory the window's drawing used goes back to Windows, for the game: what Task Manager shows for the app drops to a fraction,
+    /// and the pages come back from memory, not disk, when the window does.
+    /// </summary>
+    async void WindowAway()
+    {
+        var away = ++_awayCount;
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(TrimAfterSeconds));
+            if (IsVisible || away != _awayCount || _quitting || _restored || _closingDone) return;
+            SetProcessWorkingSetSize(System.Diagnostics.Process.GetCurrentProcess().Handle, -1, -1);
+        }
+        catch { }
+    }
+
+    /// <summary>The window is back: the texts that waited in the tray are brought up to date at once.</summary>
+    void WindowBack()
+    {
+        _awayCount++;
+        foreach (var a in _accounts.Where(a => a.Meta.CooldownUntil != null)) a.TickCooldown();
+        foreach (var srv in _servers.Where(x => x.IsLast)) srv.Raise(nameof(ServerItem.LastText));
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    static extern bool SetProcessWorkingSetSize(IntPtr process, nint min, nint max);
 
     /// <summary>The first X to the notification area, shown once: it says nothing about protection, which may be off or in No phone mode.</summary>
     public static string TrayHintText => Loc.T("Click the icon to open the app; right-click it for Regions or Quit.");
@@ -358,7 +395,7 @@ public partial class MainWindow
             {
                 _s.DataWarnedMonth = _s.DataMonth;
                 SaveSettings();
-                Toast(Loc.F("{0} of mobile data used through the phone this month: your warning is at {1} GB (Settings > Mobile data).", DataMeter.Text(_s.DataMonthBytes), _s.DataWarnGb.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)), Tone.Warn);
+                Toast(Loc.F("{0} of mobile data used through the phone this month: your warning is at {1} GB (Connection > Page settings > Mobile data).", DataMeter.Text(_s.DataMonthBytes), _s.DataWarnGb.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)), Tone.Warn);
             }
             if ((now - _dataSaved).TotalMinutes >= 2) { _dataSaved = now; SaveSettings(); }
         }
@@ -424,14 +461,17 @@ public partial class MainWindow
         if (_demo || _removing) return;
         if (!IsVisible) ShowFromTray();
         if (Steam.Cs2Running) { Toast(Loc.T("Close CS2 first: removing the block now would send CS2's traffic through your home connection."), Tone.Warn); return; }
-        if (!await Ask(Uninstall.Title, Uninstall.Text(), Loc.T("Remove"), danger: true, choices: Uninstall.Choices(Paths.Data, Autostart.Allowed(Environment.ProcessPath)))) return;
+        if (!await Ask(Uninstall.Title, Uninstall.Text(), Loc.T("Remove"), danger: true, choices: Uninstall.Choices(Paths.Data, Installer.IsInstalled(Environment.ProcessPath)))) return;
         var everything = _dialogChoice == 1;
         _removing = _closingDone = _restored = _closeBusy = true;   // a second X waits for the removal (CloseWaits)
         _tick.Stop();
         ShowProgress(Loc.T("Removing the rules, routes, task and the app's files…"));
         var got = await _regionGate.WaitAsync(TimeSpan.FromSeconds(10));
         Uninstall.Outcome o;
-        try { o = await Uninstall.Run(everything, () => _guard.RestoreAll(_servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: false)); }
+        StopCommands();
+        ClearJumpList();
+        StopGameState(removeCfg: false);   // the port closes now; Uninstall.Run deletes the cfg
+        try { o = await Uninstall.Run(everything, () => _guard.RestoreAll(_servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: false), _s.Cs2Path); }
         catch (Exception ex)
         {
             // Never left half-way with the window stuck: say it, and the app closes (opening it again puts its protection back)
@@ -443,6 +483,7 @@ public partial class MainWindow
             return;
         }
         finally { if (got) _regionGate.Release(); }
+        _ntHistory = null;   // its file is gone: a window that stays open must not write the old runs back
         Log.Info(Uninstall.LogLine(o));
         HideProgress();
         var (title, text, problem) = Uninstall.Result(o, Paths.Data);

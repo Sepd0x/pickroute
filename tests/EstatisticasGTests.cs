@@ -174,7 +174,7 @@ static class EstatisticasGTests
             && t.Contains("await Post(LiveBody(id, mode, link, screen, cs2, prot, tray, Dev || _st.Mine)") && t.Contains("var liveBody = LiveBody(")
             && t.Contains("if (!await Post(ForgetBody(id),") && t.Contains("var body = EnvBody(") && t.Contains("var env = EnvBody("), "");
         var x = Read("src", "MainWindow.xaml");
-        var privacy = x[x.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal)..x.IndexOf("Header=\"App\"", StringComparison.Ordinal)];
+        var privacy = x[x.IndexOf("Header=\"Privacy\"", StringComparison.Ordinal)..x.IndexOf("Header=\"Pages\"", StringComparison.Ordinal)];
         check("See what is sent: Settings > Privacy tem See what is sent e a caixa só de leitura",
             privacy.Contains("x:Name=\"StatsSeeBtn\" Click=\"StatsSee_Click\"") && privacy.Contains("Content=\"See what is sent\"")
             && privacy.Contains("x:Name=\"StatsPreviewText\" IsReadOnly=\"True\"") && privacy.Contains("x:Name=\"StatsPreview\" Margin=\"0,0,0,12\" Visibility=\"Collapsed\""), "");
@@ -299,7 +299,8 @@ static class EstatisticasGTests
         var srcs = Directory.GetFiles(Path.Combine(Repo, "src"), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "Privado" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
             .Where(f => File.ReadAllText(f).Contains("even: true")).Select(Path.GetFileName).ToList();
-        check("Aviso das estatísticas: só o aviso das estatísticas tem os dois botões iguais", srcs.SequenceEqual(new[] { "App.xaml.cs" }), string.Join(", ", srcs));
+        // 1.1.2: a pergunta do relatório de crash também é um envio que a pessoa autoriza, com Send e Don't send do mesmo peso
+        check("Aviso das estatísticas: só o aviso das estatísticas e a pergunta do relatório de crash têm os dois botões iguais", srcs.OrderBy(x => x).SequenceEqual(new[] { "App.xaml.cs", "MainWindow.CrashReport.cs" }), string.Join(", ", srcs));
 
         var cs = Read("src", "Views", "NoticeWindow.xaml.cs");
         var xaml = Read("src", "Views", "NoticeWindow.xaml");

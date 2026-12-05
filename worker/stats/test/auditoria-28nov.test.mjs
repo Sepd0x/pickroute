@@ -8,6 +8,7 @@ import { keptFrom } from '../src/retain.js';
 import { live, summary } from '../src/api.js';
 import { readTags, forgetTagsMemo } from '../src/latest.js';
 import { countingBlock } from '../src/brief.js';
+import { sendLive } from './live-key.mjs';
 
 const NOW = Date.UTC(2026, 10, 28, 15);
 const DAY = 864e5;
@@ -30,11 +31,12 @@ test('kept days: the day roll-up never writes a day older than the kept ones', a
 
 test('kept days: a report past the kept days doesn\'t make a live signal real now', async () => {
   const db = fakeD1();
-  db.raw.prepare("INSERT INTO live (id, ts, app, dev) VALUES (?, ?, '1.1.0', 0)").run(ID, NOW);
   ping(db, 100);
+  assert.equal((await sendLive(db, ID, NOW)).status, 204);
   assert.equal((await live(db, { dev: false, now: NOW, peaks: async () => [] })).now, 0);
-  ping(db, 1);   // a report of yesterday does
-  assert.equal((await live(db, { dev: false, now: NOW, peaks: async () => [] })).now, 1);
+  ping(db, 1);   // a report of yesterday does, at the next signal (the rule is applied when the live row is written)
+  assert.equal((await sendLive(db, ID, NOW + 5 * 60_000)).status, 204);
+  assert.equal((await live(db, { dev: false, now: NOW + 5 * 60_000, peaks: async () => [] })).now, 1);
 });
 
 test('kept days: an id_install mark past the kept days changes nothing in the summary', async () => {
@@ -52,12 +54,13 @@ test('kept days: every read of the id_install marks and of the live filter start
   ping(db, 0);
   const spy = { ...db, prepare: (sql) => { const st = db.prepare(sql); const wrap = (s) => ({ ...s, bind: (...a) => { seen.push([sql, a]); return wrap(s.bind(...a)); } }); return wrap(st); } };
   await summary(spy, { period: 30, f: F0, dev: false, now: NOW });
-  await live(spy, { dev: false, now: NOW, peaks: async () => [] });
+  // 1.2.0: the live filter runs when the stats Worker writes the live row (src/livekey.js), not when the dashboard reads it
+  await sendLive(spy, ID, NOW);
   const keep = keptFrom(NOW);
   const marks = seen.filter(([sql]) => sql.includes("name = 'id_install'"));
   assert.ok(marks.length > 0 && marks.every(([sql]) => sql.includes(`day >= '${keep}'`)), 'id_install');
-  const lives = seen.filter(([sql]) => sql.includes('p.minutes >= 1'));
-  assert.ok(lives.length > 0 && lives.every(([sql, a]) => sql.includes('p.day >= ?') && a.includes(keep)), 'live');
+  const lives = seen.filter(([sql]) => sql.includes('FROM pings') && sql.includes('minutes >= 1'));
+  assert.ok(lives.length > 0 && lives.every(([sql, a]) => sql.includes('day >= ?') && a.includes(keep)), 'live');
 });
 
 test('update check: no tags yet is kept for the few minutes too, so an empty table isn\'t read on every request', async () => {
@@ -77,6 +80,9 @@ test('estimate: everyone is never estimated below those counted with stats', () 
   const d = { date: y, users: 2, usersCounted: 2 };
   const c = countingBlock({ UC: [{ day: y, ch: 'stable', n: 1 }], D: [d], T: d, Y: d, S: { windows: { c7: { active: 2 }, d30: { active: 3 } } }, L: { now: 2 }, G: null,
     today: ymd(NOW), yesterday: y, days: [y], historical: false });
-  assert.equal(c.estimated.stats_share_14d.value, 2);   // more installs with stats than checks: the share says so, as it is
+  // more installs with stats than checks: the part stops at 1 (100 %), says why, and keeps the real numbers
+  assert.equal(c.estimated.stats_share_14d.value, 1);
+  assert.equal(c.estimated.stats_share_14d.over_reason, 'installs_without_checks');
+  assert.deepEqual([c.estimated.stats_share_14d.num, c.estimated.stats_share_14d.den], [2, 1]);
   assert.ok(c.estimated.live_all >= 2 && c.estimated.d7_all >= 2 && c.estimated.d30_all >= 3, JSON.stringify(c.estimated));
 });
