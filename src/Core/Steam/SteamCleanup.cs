@@ -186,11 +186,54 @@ public static class SteamCleanup
             if (links > 0) { left.Add((item, LinkInside)); continue; }
             if (!fixedDisk(item.Path)) { left.Add((item, NoRecycleBin)); continue; }
             bool gone;
-            try { gone = recycle(item.Path); } catch { gone = false; }
+            try
+            {
+                // The folders above it held while it moves: between the check and the move, none of them (a library, %LOCALAPPDATA%\Steam)
+                // can be renamed away and put back as a junction to somewhere else
+                using var held = HoldAbove(item.Path);
+                if (held == null) { left.Add((item, LinkOnPath)); continue; }
+                if (LinkOnTheWay(item.Path)) { left.Add((item, LinkOnPath)); continue; }
+                gone = recycle(item.Path);
+            }
+            catch { gone = false; }
             if (gone) { moved++; movedBytes += bytes; }
             else left.Add((item, NotMoved));
         }
         return new(false, moved, movedBytes, left);
+    }
+
+    /// <summary>
+    /// Every folder above <paramref name="path"/> (not the disk's root), held open without delete sharing: while they are held nobody can
+    /// rename or remove them, so the path can't be sent through a junction. Null when one is a link, isn't where it was named, or can't
+    /// be held. Dispose to let go.
+    /// </summary>
+    public static IDisposable HoldAbove(string path)
+    {
+        var held = new List<SafeFile.Held>();
+        try
+        {
+            var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            var root = Path.GetPathRoot(full);
+            if (string.IsNullOrEmpty(root)) return null;
+            var at = root;
+            var parts = full[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
+            foreach (var part in parts.Take(parts.Length - 1))
+            {
+                at = Path.Combine(at, part);
+                held.Add(SafeFile.Hold(at));
+            }
+            return new Holds(held);
+        }
+        catch
+        {
+            foreach (var h in held) h.Dispose();
+            return null;
+        }
+    }
+
+    sealed class Holds(List<SafeFile.Held> held) : IDisposable
+    {
+        public void Dispose() { foreach (var h in held) h.Dispose(); }
     }
 
     /// <summary>The item's folder is the one its kind names (its last parts), so a changed list can't send anything else.</summary>

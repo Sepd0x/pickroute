@@ -218,6 +218,26 @@ static class LimpezaSteamTests
             check("Limpeza: um link simbólico lá dentro recusa a pasta", dep.Refused == SteamCleanup.LinkInside, dep.Refused);
         }
 
+        // entre a verificação e a mudança para a Reciclagem, um programa sem admin troca a pasta de cima (a biblioteca, o
+        // %LOCALAPPDATA%\Steam) por uma junção: as pastas de cima ficam presas enquanto a pasta sai, e soltam-se a seguir
+        var shader = Path.Combine(lib, "steamapps", "shadercache");
+        Put(Path.Combine(shader, "a.bin"), 10);
+        var sc = SteamCleanup.Scan(SteamCleanup.Places(steam, null, [lib]), _ => true).Single(i => i.Kind == CleanupKind.ShaderCache && i.Path.StartsWith(lib, StringComparison.OrdinalIgnoreCase));
+        var trocou = new List<string>();
+        var bin = Lixo(root, new List<string>());
+        r = SteamCleanup.Run([sc], () => true, p =>
+        {
+            foreach (var cima in new[] { Path.Combine(lib, "steamapps"), lib })
+                try { Directory.Move(cima, cima + "-trocada"); trocou.Add(cima); Directory.Move(cima + "-trocada", cima); } catch (IOException) { }
+            return bin(p);
+        }, _ => true);
+        var depois = Path.Combine(lib, "steamapps");
+        var solta = false;
+        try { Directory.Move(depois, depois + "-x"); Directory.Move(depois + "-x", depois); solta = true; } catch (IOException) { }
+        check("Limpeza: as pastas de cima não mudam de nome enquanto a pasta sai", r.Moved == 1 && trocou.Count == 0 && !Directory.Exists(shader), string.Join(", ", trocou));
+        check("Limpeza: e soltam-se logo a seguir", solta, "");
+        check("Limpeza: HoldAbove recusa um caminho por uma junção", SteamCleanup.HoldAbove(Path.Combine(steamJ, "logs", "x")) == null, "");
+
         // uma lista mudada à mão: um item que diz Logs mas aponta para userdata não sai
         var userdata = new CleanupItem(CleanupKind.Logs, Path.Combine(steam, "userdata"), 0, 0, null);
         var config = new CleanupItem(CleanupKind.Appcache, Path.Combine(steam, "config"), 0, 0, null);
