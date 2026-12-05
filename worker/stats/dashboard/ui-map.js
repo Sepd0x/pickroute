@@ -262,6 +262,17 @@ const UI = {
         { id: 'AchTryAgain', label: 'Try again', note: 'só quando o Steam não responde' },
         { id: 'AchCopyDetails', label: 'Copy details', note: 'só quando o Steam não responde' },
       ] },
+    { id: 'cleanup', name: 'Steam cleanup', img: 'ui/cleanup.png', icon: 'books',
+      buttons: [
+        { id: 'PageSettingsLink', label: 'Page settings', r: [285,61,104,24] },
+        { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26], note: 'barra do topo, em todos os ecrãs' },
+        { id: 'CleanGo', label: 'Send N to Recycle Bin', r: [1022,59,193,28], note: 'com a Steam aberta diz Close Steam and clean' },
+        { id: 'CleanAll', label: 'Tick all', r: [1035,158,52,24] },
+        { id: 'CleanNone', label: 'Untick all', r: [1091,158,65,24] },
+        { id: 'CleanRefresh', label: 'Refresh', r: [1160,158,55,24], note: 'também ao meio, sem Steam ou sem nada para limpar' },
+        { id: 'CleanCloseSteam', label: 'Close Steam', note: 'só com a Steam aberta' },
+        { id: 'CleanOpenBin', label: 'Open Recycle Bin', note: 'só depois de limpar' },
+      ] },
     { id: 'log', name: 'Log', img: 'ui/log.png', icon: 'clock',
       buttons: [
         { id: 'SideQuick', label: 'Next account atlas', r: [930,8,141,26] },

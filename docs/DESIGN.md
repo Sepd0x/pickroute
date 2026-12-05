@@ -189,7 +189,7 @@ there.
   Profiles never goes under Log.
 - The pages come from `src/Core/PageRegistry.cs` (id, name, icon, group, order, the module that brings it), never from the
   XAML; a page that isn't on (its part or module off, or not made yet) isn't drawn. They show in groups: Network (Connection,
-  Servers, Regions, Network test), Steam (Accounts, Profiles, Idle and Achievements with Idle and Achievements on), CS2
+  Servers, Regions, Network test), Steam (Accounts, Profiles, Idle and Achievements with Idle and Achievements on, Steam cleanup with Accounts), CS2
   (Configs, Crosshairs), Automation, Integrations (Discord; the app talking to another app, so not in CS2, and the place
   for the next ones, like Stream Deck; its icon a plug, U+E95F, as a chain read as a web link); from the app's core out,
   the outside last, next to the foot; Log and Settings at the foot (Modules joins them
@@ -529,6 +529,18 @@ there.
   accounts: each change with what it did, its date in mono and Undo (only on the Steam account it was made on). Empty: Pick a
   game to see its achievements., Pick a game and Recent with the games played last. An error: the ErrorBlock ("Steam didn't
   send this game's stats in time", Try again, Open Steam, Copy details) with the bar and the columns under it, counts "—".
+- **Steam cleanup:** in the Steam group after Achievements, shown with Accounts. The title's line: "6 folders · 2.41 GB ·
+  Steam closed" ("Measuring…" while it measures); the page's one filled button on the title's right only while folders are
+  ticked: "Send 3 to Recycle Bin (2.41 GB)", or "Close Steam and clean" while Steam is open (asks first, as the launch options
+  do, then opens Steam again). Under it the grey line with an info icon, always there: only folders Steam makes again,
+  never games, saves, settings, screenshots or sign-ins, and everything to the Recycle Bin. Steam open: a `Warn` state as
+  Crosshairs' CS2 one, "Steam is open" with Close Steam (a `LinkBtn`, closes only). After a run: a `Good` mark, what moved
+  and Open Recycle Bin. Then the zone What can go (Tick all, Untick all, Refresh on its right) and 52 px rows as Idle's:
+  tick 28 | the name over its 12 px `Muted` line (what Steam does without it) | Where 260 in 12 px mono `Faint` | Size 110 in
+  12.5 px mono `Info`, on the right. A folder that can't go has a red mark in the tick's place and its line in `Bad` (a link
+  or junction on its path or inside, no Recycle Bin on its disk); the full path in the row's tooltip. Ticked from the start:
+  the library and store cache, logs and crash dumps; the download cache, the shader caches (one row per library) and Steam's
+  web pages are left for you. Empty: Steam wasn't found on this PC., or Nothing to clean., with Refresh.
 - **Profiles:** 1 The look (the template and its fields, the picture, Privacy; Copy the look of an account…), 2 Accounts
   (Pick All, Signed in, None and the count on the step's line; two columns of accounts with Sign in), 3 Review and apply
   (Fields to change, Now, After and Status for the accounts picked, Use this template on new accounts, Apply; Restore
@@ -599,6 +611,7 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Discord | `PageDiscord` | two columns | `24,16,24,18` | | | |
 | Achievements | `PageAchievements` | list | `24,16,24,18` | `AchList` | | |
 | Idle | `PageIdle` | list | `24,16,24,18` | `IdleList` | | |
+| Steam cleanup | `PageCleanup` | list | `24,16,24,18` | `CleanList` | | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |
 | Log | `PageLog` | list | `24,16,24,18` | `LogList` | | |
 | Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, Privacy, Pages, Appearance, General, Updates, Maintenance, Remove Pickroute, About, View | |
