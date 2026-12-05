@@ -344,27 +344,47 @@ public partial class MainWindow
     // ------------------------------------------------------------ Mobile data counter
 
     readonly DataMeter _data = new();
-    DateTime _dataSaved = DateTime.Now;
+    DateTime _dataSaved = AppClock.Now;
 
     /// <summary>Every tick: what went through the phone's adapter since the last one, for this session and this month.</summary>
     void CountData()
     {
         var a = DataAdapter(_s.NoPhone, _s.PartPhone, _last);
         var added = _data.Add(a?.Id, DataMeter.Read(a?.Id));
+        var now = AppClock.Now;
         if (added > 0)
         {
             Telemetry.Data(added);
-            var now = DateTime.Now;
             (_s.DataMonth, _s.DataMonthBytes) = DataMeter.AddToMonth(_s.DataMonth, _s.DataMonthBytes, added, now);
-            if (WarnNow(_s.DataMonthBytes, _s.DataWarnGb, _s.DataWarnedMonth, _s.DataMonth))
-            {
-                _s.DataWarnedMonth = _s.DataMonth;
-                SaveSettings();
-                Toast(Loc.F("{0} of mobile data used through the phone this month: your warning is at {1} GB (Connection > Page settings > Mobile data).", DataMeter.Text(_s.DataMonthBytes), _s.DataWarnGb.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)), Tone.Warn);
-            }
             if ((now - _dataSaved).TotalMinutes >= 2) { _dataSaved = now; SaveSettings(); }
         }
+        WarnData(now);
         ShowData();
+    }
+
+    /// <summary>
+    /// The monthly plan warnings (Connection > Page settings > Mobile data): at 80 % and when the plan is used up, once each a month.
+    /// Checked every tick, not only when data is added, so one held while CS2 was open comes when it closes.
+    /// </summary>
+    void WarnData(DateTime now)
+    {
+        var due = DataMeter.Due(_s.DataMonthBytes, _s.DataWarnGb, _s.DataMonth, _s.DataNearMonth, _s.DataWarnedMonth, now, Steam.Cs2Running);
+        if (due == DataWarning.None) return;
+        if (due == DataWarning.Over) _s.DataWarnedMonth = _s.DataMonth;
+        _s.DataNearMonth = _s.DataMonth;
+        SaveSettings();
+        Toast(DataWarnText(due, _s.DataMonthBytes, _s.DataWarnGb, _s.WholePc), Tone.Warn);
+    }
+
+    /// <summary>What the plan warning says; in Whole PC, also that Game only keeps the rest of the PC off the phone.</summary>
+    public static string DataWarnText(DataWarning due, long monthBytes, double planGb, bool wholePc)
+    {
+        var used = DataMeter.Text(monthBytes);
+        var plan = planGb.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+        var text = due == DataWarning.Over
+            ? Loc.F("{0} of mobile data used through the phone this month: your {1} GB plan is used up (Connection > Page settings > Mobile data).", used, plan)
+            : Loc.F("{0} of mobile data used through the phone this month: 80 % of your {1} GB plan (Connection > Page settings > Mobile data).", used, plan);
+        return wholePc ? text + " " + Loc.T("In Whole PC, Windows updates and downloads use it too: Game only keeps them on your home connection.") : text;
     }
 
     /// <summary>
@@ -373,17 +393,11 @@ public partial class MainWindow
     /// </summary>
     public static Adapter DataAdapter(bool noPhone, bool phonePart, GuardReport last) => noPhone || !phonePart ? null : last?.Egress ?? last?.Candidate;
 
-    /// <summary>
-    /// The monthly warning is due: this month is at or past the limit and wasn't warned yet. Not only on the crossing: a limit set
-    /// below what was already used this month warns on the next tick with data.
-    /// </summary>
-    public static bool WarnNow(long monthBytes, double gb, string warnedMonth, string month) =>
-        gb > 0 && monthBytes >= DataMeter.Bytes(gb) && warnedMonth != month;
-
     void ShowData()
     {
-        var month = _s.DataMonth == DataMeter.Month(DateTime.Now) ? _s.DataMonthBytes : 0;
-        DataUsage.Text = DataText(_data.Session, month, DateTime.Now);
+        var now = AppClock.Now;
+        var month = _s.DataMonth == DataMeter.Month(now) ? _s.DataMonthBytes : 0;
+        DataUsage.Text = DataText(_data.Session, month, now);
         DataUsage.Visibility = _s.NoPhone || (month == 0 && _data.Session == 0) ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -400,7 +414,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Settings > Mobile data > Warn me after, in GB: 0 to 10000, "1,5" as "1.5", anything else 0 ("NaN" was kept
+    /// Connection > Page settings > Mobile data > Monthly data plan, in GB: 0 to 10000, "1,5" as "1.5", anything else 0 ("NaN" was kept
     /// as NaN, which settings.json can't hold, so every later save of the settings failed). Kept to the one
     /// decimal the box shows ("0,04" showed 0, "off", while a warning at 0.04 GB was still on), and above 0 at least 0.1.
     /// </summary>

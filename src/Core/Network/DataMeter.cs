@@ -1,5 +1,8 @@
 namespace SRT.Core;
 
+/// <summary>The monthly plan warning that is due: none, 80 % used, or used up.</summary>
+public enum DataWarning { None, Near, Over }
+
 /// <summary>
 /// Mobile data used through the phone: the bytes in and out of the phone's adapter, read from Windows' counters every few seconds.
 /// All of it is the phone's data (whatever went through that adapter), the app's or not.
@@ -42,6 +45,24 @@ public sealed class DataMeter
         limitGb > 0 && before < Bytes(limitGb) && after >= Bytes(limitGb);
 
     public static long Bytes(double gb) => (long)(gb * 1_000_000_000);
+
+    /// <summary>The first warning comes at this share of the monthly plan, the second when the plan is used up.</summary>
+    public const double NearShare = 0.8;
+
+    /// <summary>
+    /// Which monthly plan warning is due now: Near at 80 %, Over at 100 %, each once a month (<paramref name="nearMonth"/> and
+    /// <paramref name="overMonth"/> are the months they were shown). Past 100 % straight away only Over comes. Not only on the
+    /// crossing: a plan set below what was already used this month warns on the next tick. Nothing while CS2 is open (it waits, so
+    /// no notification comes up over a match), with the plan off, or for a month that isn't the current one.
+    /// </summary>
+    public static DataWarning Due(long monthBytes, double planGb, string month, string nearMonth, string overMonth, DateTime now, bool cs2Open)
+    {
+        if (planGb <= 0 || cs2Open || month == null || month != Month(now)) return DataWarning.None;
+        var plan = Bytes(planGb);
+        if (monthBytes >= plan) return overMonth == month ? DataWarning.None : DataWarning.Over;
+        if (monthBytes >= (long)(plan * NearShare)) return nearMonth == month || overMonth == month ? DataWarning.None : DataWarning.Near;
+        return DataWarning.None;
+    }
 
     /// <summary>"85 MB", "1.24 GB" (decimal, like carriers and phones count), with the app language's decimal sign ("1,24 GB" in pt-BR;
     /// it was a point in every language). Never the culture of Windows.</summary>

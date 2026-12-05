@@ -6448,9 +6448,9 @@
                                             <DockPanel>
                                                 <TextBox x:Name="DataWarnBox" DockPanel.Dock="Right" Style="{StaticResource FieldBox}" Width="64" Margin="24,1,0,0" VerticalAlignment="Top"
                                                          FontFamily="{StaticResource Mono}" FontSize="12" LostFocus="DataWarn_Changed"
-                                                         ToolTip="The app counts what goes through the phone's adapter (shown under Phone on the Connection page) and warns once a month when it passes this."/>
+                                                         ToolTip="The app counts what goes through the phone's adapter (shown under Phone on the Connection page) and warns at 80 % and again when it is used up, once each a month. While CS2 is open the warning waits until it closes."/>
                                                 <StackPanel>
-                                                    <TextBlock Text="Warn me after"/>
+                                                    <TextBlock Text="Monthly data plan"/>
                                                     <TextBlock Text="GB a month, 0 = off" Style="{StaticResource OptSub}"/>
                                                 </StackPanel>
                                             </DockPanel>

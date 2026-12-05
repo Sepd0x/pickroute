@@ -80,7 +80,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Settings > Mobile data > Warn me after, when Settings fill in: the saved GB read as if typed (DataWarnGbOf), which the warning uses
+    /// Connection > Page settings > Mobile data > Monthly data plan, when Settings fill in: the saved GB read as if typed (DataWarnGbOf), which the warning uses
     /// from then on, and the box's text for exactly that value. A 0.04 kept by 1.1.0 showed "0" while the warning was on.
     /// </summary>
     public static (double Gb, string Text) DataWarnOnOpen(double saved)
