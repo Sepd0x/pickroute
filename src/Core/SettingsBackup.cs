@@ -112,7 +112,7 @@ public static class SettingsBackup
     public static List<BackupPart> Export(string dataDir, string zipPath, DateTime now)
     {
         var bytes = Build(dataDir, now, out var parts);
-        SafeFile.Write(zipPath, bytes);
+        SafeFile.WriteExport(zipPath, bytes);
         return parts;
     }
 
