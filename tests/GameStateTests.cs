@@ -595,7 +595,7 @@ static class GameStateTests
         var backup = Src("src/Core/SettingsBackup.cs");
         check("GSI Discord: restaurar uma cópia não liga o {score} de outra pessoa", backup.Contains("\"ShareMap\", \"ShareServer\", \"ShareScore\" }) RemoveKey(look, k)"), "");
         var extras = Src("src/Views/MainWindow.Extras.cs");
-        check("GSI Discord: o resultado e o mapa do GSI chegam ao Discord", extras.Contains("_cs2Map ?? srv?.Map, name, Cs2GameState.ScoreForDiscord(GameScore, HideLogins))") && Src("src/Views/MainWindow.GameState.cs").Contains("_cs2Map = DiscordText.MapAfterJoin(e.State.Map)"), "");
+        check("GSI Discord: o resultado e o mapa do GSI chegam ao Discord", extras.Contains("_cs2Map ?? srv?.Map, name, HideLogins, Cs2GameState.ScoreForDiscord(GameScore, HideLogins))") && Src("src/Views/MainWindow.GameState.cs").Contains("_cs2Map = DiscordText.MapAfterJoin(e.State.Map)"), "");
         check("GSI Discord: com Hide usernames (ou modo streamer) o resultado não vai", Cs2GameState.ScoreForDiscord("CT 8 : 5 T", true) == null && Cs2GameState.ScoreForDiscord("CT 8 : 5 T", false) == "CT 8 : 5 T", "");
         var xaml = Src("src/MainWindow.xaml");
         var page = Src("src/Views/MainWindow.Discord.cs");
