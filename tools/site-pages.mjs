@@ -496,10 +496,10 @@ ${CODE_ROWS.map(([what, where]) => `<tr><td>${what}</td><td>${where.map((w) => i
 
 // The other server pickers, read in their code at the commit of the version you download, through
 // GitHub's API, without running any of them (the versions, dates, sizes and stars read again with gh api). Every cell that says something about another picker links to its lines (a
-// permanent link: the commit, not main). Pickroute's column is the 1.0.1 release (290f0ae), the version that was compared.
+// permanent link: the commit, not main). Pickroute's column is the 1.1.1 release (894e0fb), read again on 5 Dec 2026.
 // Read them again before changing a cell; nothing here was measured yet (benchmarks/windows-region-blocking).
 const AT = {
-  us: 'https://github.com/Sepd0x/pickroute/blob/290f0ae950d6f98b3ac9aaad66c378130c637d7c/',
+  us: 'https://github.com/Sepd0x/pickroute/blob/894e0fbd0e32ab325ed1e989d9118f9cc1e96bde/',
   spx: 'https://github.com/FN-FAL113/server-picker-x/blob/29709bfb4defd8b399762ef40ded939bf41884b6/',
   srt: 'https://github.com/eyyMinda/SteamRouteTool/blob/5f918d71dab99e39f507c349541fee830d5991b3/',
   crp: 'https://github.com/oqyh/cs2-Region-Picker/blob/b4d5230bca376a514b43a8abea5beefe613dff61/',
@@ -511,7 +511,7 @@ const SPX_FW = 'ServerPickerX/Services/SystemFirewalls/WindowsFirewallService.cs
 // [topic, Pickroute, Server Picker X, Steam Route Tool, CS2 Region Picker]
 const VS_ROWS = [
   ['Who the rule blocks',
-    `${lnk(at('us', 'src/Core/Network/Regions.cs', 292, 299), 'The game\'s exe only')}: one rule per game for <code>cs2.exe</code>, <code>dota2.exe</code> or <code>deadlock.exe</code>. No exe found, no rule`,
+    `${lnk(at('us', 'src/Core/Network/Regions.cs', 343, 352), 'The game\'s exe only')}: one rule per game for <code>cs2.exe</code>, <code>dota2.exe</code> or <code>deadlock.exe</code>. No exe found, no rule`,
     `${lnk(at('spx', SPX_FW, 44, 54), 'Every program')}: the rule names no program`,
     `${lnk(at('srt', SRT_FW, 213, 231), 'Every program')}: the rule names no program`,
     `${lnk(at('crp', 'Firewall.cs', 60, 74), 'Every program')}, outbound and inbound: no <code>-Program</code>`],
@@ -526,22 +526,22 @@ const VS_ROWS = [
     `${lnk(at('srt', SRT_FW, 128, 145), 'Three per region')}: UDP and TCP on the relays' ports, and ICMP`,
     `${lnk(at('crp', 'Firewall.cs', 60, 74), 'Four per region')}: UDP and TCP, out and in`],
   ['Stays when the app is closed',
-    `${lnk(at('us', 'src/Core/Network/Firewall.cs', 505, 511), 'Yes')}: closing the app and turning off protection keep it`,
+    `${lnk(at('us', 'src/Core/Network/Firewall.cs', 515, 519), 'Yes')}: closing the app and turning off protection keep it`,
     'Yes: we found no code that removes the rules on close',
     `Yes by default; ${lnk(at('srt', 'SteamRouteTool/App.xaml.cs', 68), 'Unblock on exit')} is an option, off by default`,
     'Yes: we found no code that removes the rules on close'],
   ['Checks the rule while open',
-    `${lnk(at('us', 'src/Views/MainWindow.Regions.cs', 460, 489), 'Every 30 seconds')}, and puts it back. In 1.0.1 the check ${lnk(at('us', 'src/Core/Network/Firewall.cs', 340, 345), 'lets extra IPs pass')}`,
+    `${lnk(at('us', 'src/Views/MainWindow.Regions.cs', 648, 680), 'Every 30 seconds')}, and puts it back. The check ${lnk(at('us', 'src/Core/Network/Firewall.cs', 354, 366), 'also fails')} when the rule blocks a region you left on`,
     'We found no check that runs while it is open',
     `No check while open; ${lnk(at('srt', 'SteamRouteTool/ViewModels/RoutesViewModel.cs', 357, 391), 'when it opens')} it reads the firewall and follows what is there`,
     `${lnk(at('crp', 'Firewall.cs', 84, 91), 'Looks for the rules by name')}, not their addresses. When it runs: not checked`],
   ['How you undo it',
-    `Allow all or <code>Pickroute.exe <span class="nb">--restore</span></code>: ${lnk(at('us', 'src/Core/Network/Guard.cs', 995, 1039), 'only the app\'s own rules')}`,
+    `Allow all or <code>Pickroute.exe <span class="nb">--restore</span></code>: ${lnk(at('us', 'src/Core/Network/Guard.cs', 1024, 1068), 'only the app\'s own rules')}`,
     `${lnk(at('spx', SPX_FW, 64, 82), 'Unblock removes only its rules')}. A separate ${lnk(at('spx', SPX_FW, 84, 122), 'Reset Firewall')} button (Settings, after a question) runs <code>netsh advfirewall reset</code>, which puts Windows Firewall back to its defaults and removes every rule on the PC`,
     `${lnk(at('srt', SRT_FW, 72, 77), 'Unblock all')} removes only the rules whose names start with <code>SteamRouteTool-</code>`,
     `${lnk(at('crp', 'Firewall.cs', 47), 'Turning it off')} removes every <code>CS2RegionPicker_*</code> rule`],
   ['Valve\'s relay list',
-    `Read at start, on Refresh, and ${lnk(at('us', 'src/Views/MainWindow.Regions.cs', 462, 470), 'every hour')} while regions are off; the rule is rebuilt`,
+    `Read at start, on Refresh, and ${lnk(at('us', 'src/Views/MainWindow.Regions.cs', 687, 688), 'every hour')} while regions are off; the rule is rebuilt`,
     `${lnk(at('spx', 'ServerPickerX/Services/Servers/ServerDefinition.cs', 15), 'Read at start')} and when you switch games; ${lnk(at('spx', 'ServerPickerX/Views/MainWindow.axaml.cs', 264, 276), 'a new revision')} unblocks all and puts your preset back`,
     `${lnk(at('srt', 'SteamRouteTool/Services/SdrConfigClient.cs', 18), 'Read from Valve')}; ${lnk(at('srt', 'SteamRouteTool/ViewModels/RoutesViewModel.cs', 370, 376), 'new regions')} stay allowed, or blocked with Block new routes`,
     `${lnk(at('crp', 'MainWindow.xaml.cs', 102), 'Read from Valve')}, CS2 only. How often: not checked`],
@@ -576,7 +576,7 @@ const VS_ROWS = [
     `${lnk('https://github.com/eyyMinda/SteamRouteTool/releases/tag/v2.2.1', '4 Nov 2026')} (2.2.1)`,
     `${lnk('https://github.com/oqyh/cs2-Region-Picker/releases/tag/1.0.2', '9 Aug 2026')} (1.0.2)`],
 ];
-const vsTable = `<div class="tbl vs"><table><thead><tr><td></td><th scope="col" class="us">Pickroute 1.0.1</th><th scope="col">Server Picker X 1.2.0</th><th scope="col">Steam Route Tool 2.2.1</th><th scope="col">CS2 Region Picker 1.0.2</th></tr></thead><tbody>
+const vsTable = `<div class="tbl vs"><table><thead><tr><td></td><th scope="col" class="us">Pickroute 1.1.1</th><th scope="col">Server Picker X 1.2.0</th><th scope="col">Steam Route Tool 2.2.1</th><th scope="col">CS2 Region Picker 1.0.2</th></tr></thead><tbody>
 ${VS_ROWS.map(([topic, us, ...them]) => `<tr><th scope="row">${topic}</th><td class="us">${us}</td>${them.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('\n')}
 </tbody></table></div>`;
 // The drawing: the same three games and the same relays, above a rule with
@@ -654,8 +654,8 @@ export const pages = [
     // A guide comparing with the others, with drawings: the
     // server pickers read in their code (VS_ROWS above). No scores and no measured numbers until the benchmark has been run.
     slug: 'cs2-server-picker-comparison',
-    title: 'Server Picker X vs Steam Route Tool vs Pickroute (CS2)',
-    desc: 'Four CS2 server pickers read in their code: which programs each firewall rule blocks, how to undo it, updates, size, licence, and where the others win.',
+    title: 'Best CS2 server picker? Server Picker X vs Steam Route Tool',
+    desc: 'Best CS2 server picker or a Steam Route Tool alternative? Four pickers read in their code: what each rule blocks, how to undo it, updates, size, licence.',
     nav: 'Server pickers compared',
     blurb: 'How each one blocks, read in its code.',
     eyebrow: 'CS2 server picker comparison',
@@ -667,15 +667,15 @@ export const pages = [
     wide: true,
     mentions: [['Server Picker X', 'https://github.com/FN-FAL113/server-picker-x'], ['Steam Route Tool', 'https://github.com/eyyMinda/SteamRouteTool'], ['CS2 Region Picker', 'https://github.com/oqyh/cs2-Region-Picker']],
     sections: [
-      ['Who wrote this, and what was checked', `<p>This page is written by Sepd0x, who makes Pickroute, so it is one side's page. To make it something you can check, every cell that says something about another picker links to the lines of its code, at the commit of the version you download today. Where we did not check something, the cell says so. There are no scores and no measured numbers here: the measurements on a PC with CS2 are not done yet.</p><p>Read on 28 Nov 2026 through GitHub, without running any of them:</p><div class="tbl"><table><thead><tr><td></td><th scope="col">Version read</th><th scope="col">Released</th><th scope="col">Commit</th><th scope="col">Stars on 28 Nov 2026</th></tr></thead><tbody>
-<tr><th scope="row"><a href="${REPO}">Pickroute</a>, by Sepd0x</th><td>1.0.1</td><td>27 Nov 2026</td><td><a href="https://github.com/Sepd0x/pickroute/tree/290f0ae950d6f98b3ac9aaad66c378130c637d7c"><code>290f0ae</code></a></td><td>15</td></tr>
-<tr><th scope="row"><a href="https://github.com/FN-FAL113/server-picker-x">Server Picker X</a>, by FN-FAL113</th><td>1.2.0</td><td>25 Aug 2026</td><td><a href="https://github.com/FN-FAL113/server-picker-x/tree/29709bfb4defd8b399762ef40ded939bf41884b6"><code>29709bf</code></a></td><td>209</td></tr>
-<tr><th scope="row"><a href="https://github.com/eyyMinda/SteamRouteTool">Steam Route Tool</a>, by eyyMinda</th><td>2.2.1</td><td>4 Nov 2026</td><td><a href="https://github.com/eyyMinda/SteamRouteTool/tree/5f918d71dab99e39f507c349541fee830d5991b3"><code>5f918d7</code></a></td><td>6</td></tr>
+      ['Who wrote this, and what was checked', `<p>This page is written by Sepd0x, who makes Pickroute, so it is one side's page. To make it something you can check, every cell that says something about another picker links to the lines of its code, at the commit of the version you download today. Where we did not check something, the cell says so. There are no scores and no measured numbers here: the measurements on a PC with CS2 are not done yet.</p><p>Read on 28 Nov 2026 through GitHub, without running any of them, and Pickroute again on 5 Dec 2026 at 1.1.1:</p><div class="tbl"><table><thead><tr><td></td><th scope="col">Version read</th><th scope="col">Released</th><th scope="col">Commit</th><th scope="col">Stars on 5 Dec 2026</th></tr></thead><tbody>
+<tr><th scope="row"><a href="${REPO}">Pickroute</a>, by Sepd0x</th><td>1.1.1</td><td>29 Nov 2026</td><td><a href="https://github.com/Sepd0x/pickroute/tree/894e0fbd0e32ab325ed1e989d9118f9cc1e96bde"><code>894e0fb</code></a></td><td>22</td></tr>
+<tr><th scope="row"><a href="https://github.com/FN-FAL113/server-picker-x">Server Picker X</a>, by FN-FAL113</th><td>1.2.0</td><td>25 Aug 2026</td><td><a href="https://github.com/FN-FAL113/server-picker-x/tree/29709bfb4defd8b399762ef40ded939bf41884b6"><code>29709bf</code></a></td><td>207</td></tr>
+<tr><th scope="row"><a href="https://github.com/eyyMinda/SteamRouteTool">Steam Route Tool</a>, by eyyMinda</th><td>2.2.1</td><td>4 Nov 2026</td><td><a href="https://github.com/eyyMinda/SteamRouteTool/tree/5f918d71dab99e39f507c349541fee830d5991b3"><code>5f918d7</code></a></td><td>9</td></tr>
 <tr><th scope="row"><a href="https://github.com/oqyh/cs2-Region-Picker">CS2 Region Picker</a>, by oqyh</th><td>1.0.2</td><td>9 Aug 2026</td><td><a href="https://github.com/oqyh/cs2-Region-Picker/tree/b4d5230bca376a514b43a8abea5beefe613dff61"><code>b4d5230</code></a></td><td>5</td></tr>
 </tbody></table></div><p>Two more are often named, and their code was not read for this page: <a href="https://github.com/FN-FAL113/cs2-server-picker">CS2 Server Picker</a> by FN-FAL113 (2.5.1, 14 Mar 2026; its author marks it as legacy and points to Server Picker X) and <a href="https://github.com/Jyben/cs2-mm-server-picker">CS2 MM Server Picker</a> by Jyben (1.2.3, 3 Oct 2024).</p>`],
       ['How each one blocks', `<p>A server picker makes the regions you don't want unreachable: a Windows Firewall rule blocks the IPs of Valve's relays there (Steam Datagram Relay). What differs is the program the rule is for. Dota 2 and Deadlock use the same relays as CS2: on 28 Nov 2026 all 175 relay IPs in Dota 2's list and all 151 in Deadlock's were also in CS2's list (Valve's <code>GetSDRConfig</code>).</p>${flow}<p>Server Picker X, Steam Route Tool and CS2 Region Picker write rules that name no program, so Windows applies them to every program on the PC (CS2 Region Picker blocks the same IPs inbound too). Pickroute writes one rule per game that names the game's exe, so a CS2 rule changes nothing for Dota 2, Deadlock, Steam or your browser. None of the four changes the game itself.</p>`],
-      ['Side by side', `<p>Each link goes to the lines of that picker's code at the version above. "Not checked" means we did not find it in the code, not that it is missing.</p>${vsTable}<p>Pickroute's own weak spot is in the table too: in 1.0.1 the 30-second check lets extra IPs in the rule pass. The code on <code>main</code> checks the rule exactly, and that comes with the next release.</p>`],
-      ['Where the others are the better pick', `<ul><li><b>Linux.</b> Server Picker X has a Linux build. Pickroute, Steam Route Tool and CS2 Region Picker are for Windows only.</li><li><b>Open source.</b> Server Picker X, Steam Route Tool and CS2 Region Picker are GPL-3.0: you can change the code and share your build. Pickroute's source is public to read, but its licence is All rights reserved.</li><li><b>A smaller download.</b> Steam Route Tool's small exe is ${mb(877244)} (it needs the .NET 10 Desktop Runtime) and CS2 Region Picker is ${mb(1057431)} (it needs .NET 8). Pickroute.exe is ${mb(rel.size)} because .NET is inside, so it needs nothing else.</li><li><b>More years and more stars.</b> Server Picker X has 209 stars on GitHub and Pickroute 15. The same author's older CS2 Server Picker, from June 2023, has 629, and CS2 MM Server Picker has been around since June 2019, from the CS:GO days, with 241.</li><li><b>Only CS2 on your PC?</b> If no other program you use talks to Valve's relays, a rule for every program blocks the same thing for CS2 as a rule for <code>cs2.exe</code>.</li></ul>`],
+      ['Side by side', `<p>Each link goes to the lines of that picker's code at the version above. "Not checked" means we did not find it in the code, not that it is missing.</p>${vsTable}<p>Pickroute's own weak spots are in the table too: no Linux build, no Authenticode signature yet, and a bigger download because .NET is inside.</p>`],
+      ['Where the others are the better pick', `<ul><li><b>Linux.</b> Server Picker X has a Linux build. Pickroute, Steam Route Tool and CS2 Region Picker are for Windows only.</li><li><b>Open source.</b> Server Picker X, Steam Route Tool and CS2 Region Picker are GPL-3.0: you can change the code and share your build. Pickroute's source is public to read, but its licence is All rights reserved.</li><li><b>A smaller download.</b> Steam Route Tool's small exe is ${mb(877244)} (it needs the .NET 10 Desktop Runtime) and CS2 Region Picker is ${mb(1057431)} (it needs .NET 8). Pickroute.exe is ${mb(rel.size)} because .NET is inside, so it needs nothing else.</li><li><b>More years and more stars.</b> Server Picker X has 207 stars on GitHub and Pickroute 22. The same author's older CS2 Server Picker, from June 2023, has 628, and CS2 MM Server Picker has been around since June 2019, from the CS:GO days, with 241.</li><li><b>Only CS2 on your PC?</b> If no other program you use talks to Valve's relays, a rule for every program blocks the same thing for CS2 as a rule for <code>cs2.exe</code>.</li></ul>`],
       ['Run the test yourself', `<p>You can see what any picker wrote without a script: open <code>wf.msc</code> &gt; Outbound Rules, open the picker's rule and look at Programs and Services. "All programs that meet the specified conditions" means every program; "This program" with a path means one exe.</p><p>The scripts for the full test are in the repository, in <a href="${REPO}/tree/main/benchmarks/windows-region-blocking"><code>benchmarks/windows-region-blocking</code></a>: <code>snapshot.ps1</code> saves every outbound block rule with its program and addresses to a CSV and changes nothing, and <code>compare.ps1</code> says, for each new rule, whether it blocks every program or only <code>cs2.exe</code>. The steps are in <code>methodology.md</code>: a snapshot before, after Pickroute, after each other picker, and back. Our measurements on a PC with CS2 are not published yet. When they are, they go on this page with the CSV, and the cells that only quote the code today will say what was measured.</p>`],
     ],
     faq: [
@@ -1246,7 +1246,9 @@ const capOf = (p) => `The ${p.crop[0][0].toUpperCase() + p.crop[0].slice(1)} pag
 const CARD = `${BASE}img/social-preview.png?v=${rel.version}`, CARD_ALT = "Pickroute: pick where CS2 plays, on the app's dial of regions by ping";
 function render(p, modified) {
   const url = `${BASE}${p.slug}/`;
-  // the screenshot under the name that says what it shows (tools/shot-names.mjs), and its alt with the app's name first
+  // the screenshot under the name that says what it shows (tools/shot-names.mjs), and its alt with the app's name first.
+  // It is the guide's link card too (og:image): AI answers showed the site's card cropped to its middle, where the app is
+  // not, and took other apps' pictures for ours; the app's own screen reads the same however it is cropped.
   const image = `${BASE}img/${shotFile(p.crop[0])}.png`, imageAlt = shotAlt(p.crop[0], p.crop[5]);
   const ld = {
     '@context': 'https://schema.org',
@@ -1314,13 +1316,13 @@ function render(p, modified) {
 <meta property="og:title" content="${esc(p.title)}">
 <meta property="og:description" content="${esc(p.desc)}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${CARD}">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="${esc(CARD_ALT)}">
+<meta property="og:image" content="${image}">
+<meta property="og:image:width" content="1240">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="${esc(imageAlt)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="${CARD}">
-<meta name="twitter:image:alt" content="${esc(CARD_ALT)}">
+<meta name="twitter:image" content="${image}">
+<meta name="twitter:image:alt" content="${esc(imageAlt)}">
 <link rel="preload" href="../fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/fragment-mono.woff2" as="font" type="font/woff2" crossorigin>

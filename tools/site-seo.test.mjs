@@ -116,6 +116,8 @@ test('SEO: the Pages workflow tells IndexNow with the key that is on the site, a
   assert.equal(read(`${key}.txt`).trim(), key, 'site/<key>.txt holds the same key');
   assert.match(yml, /api\.indexnow\.org\/indexnow/);
   assert.match(yml, /continue-on-error: true/, 'a failed ping never fails the deploy');
+  // the old addresses are sent too: search engines still listed /cs2-ip-changer/ pages after the move
+  assert.match(yml, /s#\^https:\/\/sepd0x\.github\.io\/pickroute\/#https:\/\/sepd0x\.github\.io\/cs2-ip-changer\/#/);
   assert.match(read('robots.txt'), new RegExp(`Sitemap: ${BASE}sitemap\\.xml`));
   // the plain-text sitemap (Search Console's "Couldn't fetch" on the XML) lists the same pages
   assert.match(read('robots.txt'), new RegExp(`Sitemap: ${BASE}sitemap\\.txt`));

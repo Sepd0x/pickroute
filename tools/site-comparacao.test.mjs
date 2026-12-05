@@ -94,8 +94,14 @@ test('Comparison: every claim about another picker links to its code at a fixed 
   assert.match(table, /cs2-Region-Picker\/blob\/b4d5230bca376a514b43a8abea5beefe613dff61\/Firewall\.cs#L60-L74">Every program/);
   // the cells left open: the signature of CS2 Region Picker's exe, and when its check runs
   assert.ok((plain(table).match(/Not checked|not checked/g) || []).length >= 3, 'what was not checked says so');
-  // our own weak spot of 1.0.1 stays said
-  assert.match(plain(article), /in 1\.0\.1 the 30-second check lets extra IPs in the rule pass/);
+  // our own weak spots stay said
+  assert.match(plain(article), /Pickroute's own weak spots are in the table too: no Linux build, no Authenticode signature yet/);
+  // Pickroute's column, the "Version read" row and the commit say the same release (AI answers quoted an old version from here)
+  const head = table.match(/<th scope="col" class="us">Pickroute (\d+\.\d+\.\d+)<\/th>/)[1];
+  const row = article.match(/Sepd0x<\/th><td[^>]*>(\d+\.\d+\.\d+)<\/td><td[^>]*>[^<]+<\/td><td[^>]*><a href="https:\/\/github\.com\/Sepd0x\/pickroute\/tree\/([0-9a-f]{40})"/);
+  assert.equal(row[1], head);
+  for (const u of table.matchAll(/Sepd0x\/pickroute\/blob\/([0-9a-f]{40})\//g)) assert.equal(u[1], row[2], 'every link of our column at the release read');
+  assert.doesNotMatch(article, /1\.0\.1/, 'no old version left on the page');
 });
 
 test('Comparison: the drawing is HTML (no picture), with both ways and the three games, and its words are translated', () => {

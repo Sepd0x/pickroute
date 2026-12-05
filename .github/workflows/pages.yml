@@ -63,7 +63,9 @@ jobs:
         continue-on-error: true
         run: |
           key=963725f7892f193e231f4827652ff39d
-          urls=$(curl -fsS https://sepd0x.github.io/pickroute/sitemap.xml | grep -o '<loc>[^<]*</loc>' | sed -e 's/<loc>//' -e 's/<\/loc>//' | grep -v '/img/' | sed 's/.*/"&"/' | paste -sd, -)
+          # the old addresses (/cs2-ip-changer/...) too, so Bing and Yandex read again that they moved and drop them
+          pages=$(curl -fsS https://sepd0x.github.io/pickroute/sitemap.xml | grep -o '<loc>[^<]*</loc>' | sed -e 's/<loc>//' -e 's/<\/loc>//' | grep -v '/img/')
+          urls=$( { echo "$pages"; echo "$pages" | sed 's#^https://sepd0x.github.io/pickroute/#https://sepd0x.github.io/cs2-ip-changer/#'; } | sed 's/.*/"&"/' | paste -sd, -)
           test -n "$urls"
           curl -sS -o /dev/null -w 'IndexNow: %{http_code}\n' -X POST https://api.indexnow.org/indexnow \
             -H 'Content-Type: application/json; charset=utf-8' \
