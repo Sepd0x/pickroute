@@ -1220,8 +1220,10 @@ test('medir: the daily cron deletes rows with an install ID older than 12 months
     DB.raw.prepare('INSERT INTO budget (day, rows) VALUES (?, 1)').run(d);
   }
   const out = await prune(DB, now, { slice: 1 });
-  assert.deepEqual(out, { pings: 1, clicks: 1, counts: 1, errors: 1, live: 1 });
-  for (const t of ['pings', 'clicks', 'counts', 'errors', 'live']) assert.deepEqual(DB.raw.prepare(`SELECT id FROM ${t}`).all().map((r) => r.id), [ID(2)], t);
+  // the live line goes a day after its last signal (LIVE_KEEP_MS), so the one from 10 days ago too
+  assert.deepEqual(out, { pings: 1, clicks: 1, counts: 1, errors: 1, live: 2 });
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM live').get().n, 0, 'live');
+  for (const t of ['pings', 'clicks', 'counts', 'errors']) assert.deepEqual(DB.raw.prepare(`SELECT id FROM ${t}`).all().map((r) => r.id), [ID(2)], t);
   for (const t of ['heat', 'env', 'site', 'gh_daily']) assert.equal(DB.raw.prepare(`SELECT COUNT(*) n FROM ${t}`).get().n, 2, `${t} has no ID and stays`);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM budget').get().n, 1, 'old budget rows go');
 });

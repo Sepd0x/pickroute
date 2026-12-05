@@ -37,6 +37,8 @@ const FIRST = 'first_start';
 // Rows with an install ID (pings, clicks, counts, errors, live, iday) are kept this long, then the daily cron deletes them.
 // 90 days (was 365), in retain.js so the summary's reads (api.js) stop at the same day
 export { RETAIN_DAYS };
+// The live table's lines: a day after their last signal (the Agora reads the last 6 minutes; live_hourly keeps the counts)
+export const LIVE_KEEP_MS = 864e5;
 export const DAILY_CRON = '7 3 * * *';
 const GH_TABLE = 'CREATE TABLE IF NOT EXISTS gh_daily (day TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, kind, name))';
 const LIVE_HOURLY_TABLE = 'CREATE TABLE IF NOT EXISTS live_hourly (hour INTEGER NOT NULL, dev INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL, game INTEGER NOT NULL, prot INTEGER NOT NULL, PRIMARY KEY (hour, dev))';
@@ -454,7 +456,9 @@ export async function prune(db, now, { slice = 5000, maxWrites = 15000 } = {}) {
   // The written days (roll.js) go with the rows they were made from
   for (const t of ['iday', 'iday_done']) { try { await db.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(cut).run(); } catch (e) { if (!noTable(e)) throw e; } }
   out.live = 0;
-  try { out.live = Number((await db.prepare('DELETE FROM live WHERE ts < ?').bind(now - RETAIN_DAYS * 864e5).run())?.meta?.changes ?? 0); } catch (e) { if (!noTable(e)) throw e; }
+  // The live line (one per install, its last signal to the millisecond, under a key the dashboard can make from the ID) only serves the
+  // Agora of the last minutes: it goes a day after its last signal, not 90, so the database never holds when each install was last open
+  try { out.live = Number((await db.prepare('DELETE FROM live WHERE ts < ?').bind(now - LIVE_KEEP_MS).run())?.meta?.changes ?? 0); } catch (e) { if (!noTable(e)) throw e; }
   await db.prepare('DELETE FROM budget WHERE substr(day, 1, 10) < ?').bind(ymd(now - 30 * 864e5)).run();
   return out;
 }
