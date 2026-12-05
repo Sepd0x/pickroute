@@ -1139,7 +1139,7 @@ export const pages = [
     blurb: 'Old CSGO- codes and the new CS code.',
     eyebrow: 'CS2 crosshair codes',
     h1: 'CS2 crosshair code not working? What changed in 2026, and the fix',
-    lead: "In September 2026 CS2 changed how it measures the crosshair and how it writes the share code. A code from a guide, a friend or a pro's settings page can now come out a different size, or not be the code CS2 makes today. Here is what changed, how to tell which code you have, and how to turn an old one into today's code.",
+    lead: "In September 2026 CS2 changed how it measures the crosshair and how it writes the share code. A code from a guide, a friend or a pro's settings page can now come out a different size, or not be the code CS2 makes today. The quick fix: paste the old code into Add crosshair on the Crosshairs page of Pickroute, and it gives you today's code. Below: what changed, and how to tell which code you have.",
     crop: ['crosshairs', 104, 40, 680, 460, 'The Crosshairs page: saved crosshairs by name, each drawn with its length, gap, thickness and colour, and its CS2 code'],
     related: ['cs2-crosshair-codes', 'copy-cs2-config', 'cs2-config-file-location'],
     sections: [
@@ -1235,7 +1235,7 @@ export const pages = [
     blurb: 'What to check, in order, when CS2 can\'t connect.',
     eyebrow: 'CS2 connection error',
     h1: 'CS2 "failed to reach any official servers": what to check, in order',
-    lead: 'This message means CS2 couldn\'t reach Valve\'s servers from your PC. Sometimes Valve is down. More often something on your side is in the way: a server picker\'s block, a firewall rule, DNS or the connection itself. Check them in this order, the quickest first.',
+    lead: 'This message means CS2 couldn\'t reach Valve\'s servers from your PC. Sometimes Valve is down. More often something on your side is in the way: a server picker\'s block, a firewall rule, DNS or the connection itself. Check them in this order, the quickest first, or run the Network test of Pickroute, which checks them all in about 3 seconds.',
     crop: ['network-test', 104, 40, 680, 440, 'The Network test page: Playable with issues, what to do first with a button for each, the evidence and the earlier runs'],
     related: ['cs2-network-test', 'cs2-server-picker-not-working', 'cs2-packet-loss-test'],
     sections: [
@@ -1646,12 +1646,12 @@ ${style}
         <div class="gw-ctl"><button class="demo gw-pause" type="button" hidden aria-pressed="false" title="Pause motion">Pause motion</button><button class="demo gw-play" type="button" hidden><i><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 1.5v7l6-3.5z" fill="currentColor"/></svg></i>${esc(world[2])}</button></div>
         <p class="vh" role="status" aria-live="polite"></p>
       </div>
-      <div class="ro ro-sig">
+      ${p.list ? '' : `<div class="ro ro-sig">
       <div class="ro-head"><span>${esc(sig[1])}</span><span class="ro-state"><i class="led"></i>${esc(sig[2])}</span></div>
       <p class="ro-num" style="--em:${[...sig[0]].reduce((a, c) => a + (c === '.' || c === ' ' ? .34 : c === '/' ? .44 : .6), 0).toFixed(2)}"><span class="vh">${esc(sig[1])}: ${esc(sig[0].replace("/", " of "))}${/example/i.test(sig[2]) ? ' (example)' : ''}</span><span class="digits" aria-hidden="true">${esc(sig[0])}</span></p>
       <div class="ro-rule" aria-hidden="true"></div>
       <div class="ro-foot"><p>${esc(sig[3])}</p></div>
-      </div>
+      </div>`}
     </div>
   </div>
   </div>
@@ -1673,7 +1673,7 @@ ${style}
     <nav class="gtoc-m" aria-label="On this page"><p aria-hidden="true">On this page</p><ol>
       ${toc.map(([id, h]) => `<li><a href="#${id}">${esc(h)}</a></li>`).join('\n      ')}
     </ol></nav>
-    <div class="gshot">${shot}</div>
+    ${p.list ? '' : `<div class="gshot">${shot}</div>`}
     <article class="gtext${p.wide ? ' wide' : ''}">
 ${sections.map(([h, html, id], i) => `      <h2 id="${id || slug(h)}">${esc(h)}</h2>
       ${steps(labelTables(html))}${i ? '' : `

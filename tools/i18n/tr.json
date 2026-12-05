@@ -328,7 +328,6 @@
   "CS2 crosshair code not working? The 2026 code, fixed": "CS2 nişangah kodu çalışmıyor mu? 2026 kodu, çözüm",
   "CS2 changed its crosshair codes in September 2026, so old CSGO- codes and sizes no longer match. How to turn an old code into a new CS code, free.": "CS2 Eylül 2026'da nişangah kodlarını değiştirdi, eski CSGO- kodları ve boyutlar artık tutmuyor. Eski bir kodu ücretsiz olarak yeni CS koduna çevir.",
   "CS2 crosshair code not working? What changed in 2026, and the fix": "CS2 nişangah kodu çalışmıyor mu? 2026'da ne değişti ve çözüm",
-  "In September 2026 CS2 changed how it measures the crosshair and how it writes the share code. A code from a guide, a friend or a pro's settings page can now come out a different size, or not be the code CS2 makes today. Here is what changed, how to tell which code you have, and how to turn an old one into today's code.": "Eylül 2026'da CS2 nişangahı ölçme ve paylaşım kodunu yazma şeklini değiştirdi. Bir rehberden, bir arkadaştan ya da bir pro oyuncunun ayar sayfasından gelen kod artık farklı boyutta çıkabilir ya da CS2'nin bugün ürettiği kod olmayabilir. Burada ne değiştiğini, elindeki kodun hangisi olduğunu nasıl anlayacağını ve eski bir kodu bugünün koduna nasıl çevireceğini bulursun.",
   "What changed in September 2026": "Eylül 2026'da ne değişti",
   "Turn an old code into a CS2 code": "Eski bir kodu CS2 koduna çevir",
   "Which code do you have?": "Elindeki kod hangisi?",
@@ -380,7 +379,8 @@
   "Paste the code": "Kodu yapıştır",
   "Press Add crosshair and paste the code, or the whole chat message it came in. The app finds the code, draws the crosshair at once and turns an old CSGO- code into a CS2 one. A code that was cut short, or a match code, is named as such.": "Add crosshair'e bas ve kodu ya da kodun geldiği sohbet mesajının tamamını yapıştır. Uygulama kodu bulur, nişangahı hemen çizer ve eski bir CSGO- kodunu CS2 koduna çevirir. Yarıda kesilmiş bir kod ya da bir maç kodu olduğunda uygulama bunu söyler.",
   "Use it": "Kullan",
-  "Copy the new code, copy it as console commands to paste in CS2's console, or click the crosshair and use Apply to accounts to put it on your accounts, with a backup first.": "Yeni kodu kopyala, CS2 konsoluna yapıştırmak için konsol komutları olarak kopyala ya da nişangaha tıklayıp Apply to accounts ile hesaplarına koy; önce yedek alınır."
+  "Copy the new code, copy it as console commands to paste in CS2's console, or click the crosshair and use Apply to accounts to put it on your accounts, with a backup first.": "Yeni kodu kopyala, CS2 konsoluna yapıştırmak için konsol komutları olarak kopyala ya da nişangaha tıklayıp Apply to accounts ile hesaplarına koy; önce yedek alınır.",
+  "In September 2026 CS2 changed how it measures the crosshair and how it writes the share code. A code from a guide, a friend or a pro's settings page can now come out a different size, or not be the code CS2 makes today. The quick fix: paste the old code into Add crosshair on the Crosshairs page of Pickroute, and it gives you today's code. Below: what changed, and how to tell which code you have.": "Eylül 2026'da CS2 nişangahı ölçme ve paylaşım kodunu yazma şeklini değiştirdi. Bir rehberden, bir arkadaştan ya da bir pro oyuncunun ayar sayfasından gelen kod artık farklı boyutta çıkabilir ya da CS2'nin bugün ürettiği kod olmayabilir. Hızlı çözüm: eski kodu Pickroute'un Crosshairs sayfasındaki Add crosshair'e yapıştır, sana bugünün kodunu verir. Aşağıda: ne değişti ve elindeki kodun hangisi olduğunu nasıl anlarsın."
  },
  "cs2-crosshair-codes": {
   "Save CS2 crosshair codes and put one on every account": "CS2 nişangah kodlarını sakla, birini her hesaba koy",
@@ -419,7 +419,6 @@
   "CS2 &quot;failed to reach any official servers&quot;: the fix": "CS2 &quot;failed to reach any official servers&quot;: çözüm",
   "CS2 says it failed to reach any official servers? Check Valve's status, a server picker's block, the firewall, DNS and your connection, in that order.": "CS2 resmi sunuculara ulaşamadığını mı söylüyor? Sırayla Valve'ın durumuna, server picker engeline, güvenlik duvarına, DNS'e ve bağlantına bak.",
   "CS2 &quot;failed to reach any official servers&quot;: what to check, in order": "CS2 &quot;failed to reach any official servers&quot;: sırayla neye bakmalı",
-  "This message means CS2 couldn't reach Valve's servers from your PC. Sometimes Valve is down. More often something on your side is in the way: a server picker's block, a firewall rule, DNS or the connection itself. Check them in this order, the quickest first.": "Bu mesaj, CS2'nin PC'nden Valve'ın sunucularına ulaşamadığı anlamına gelir. Bazen Valve çöküktür. Daha sık olarak senin tarafında bir şey yolu kesiyordur: bir server picker engeli, bir güvenlik duvarı kuralı, DNS ya da bağlantının kendisi. Bunlara bu sırayla bak, en hızlısı önce.",
   "1. Is it Valve?": "1. Sorun Valve'da mı?",
   "2. A server picker blocking too much": "2. Fazla engelleyen bir server picker",
   "3. Windows Firewall and the kill switch": "3. Windows Güvenlik Duvarı ve kill switch",
@@ -448,7 +447,8 @@
   "Will a new IP or a VPN fix it?": "Yeni bir IP ya da VPN bunu düzeltir mi?",
   "Not when Valve is down: then every player is affected and only waiting helps. The Network test says when the problem is on Valve's side.": "Valve çöktüyse hayır: o zaman tüm oyuncular etkilenir ve sadece beklemek işe yarar. Sorun Valve tarafındaysa Network test bunu söyler.",
   "I fixed it but CS2 still says it. Why?": "Düzelttim ama CS2 hâlâ aynı şeyi söylüyor. Neden?",
-  "Restart CS2 after each change: it measures the regions when it starts. If it keeps happening, run the Network test again and fix the first line.": "Her değişiklikten sonra CS2'yi yeniden başlat: region'ları açılışta ölçer. Devam ederse Network test'i tekrar çalıştır ve ilk satırı düzelt."
+  "Restart CS2 after each change: it measures the regions when it starts. If it keeps happening, run the Network test again and fix the first line.": "Her değişiklikten sonra CS2'yi yeniden başlat: region'ları açılışta ölçer. Devam ederse Network test'i tekrar çalıştır ve ilk satırı düzelt.",
+  "This message means CS2 couldn't reach Valve's servers from your PC. Sometimes Valve is down. More often something on your side is in the way: a server picker's block, a firewall rule, DNS or the connection itself. Check them in this order, the quickest first, or run the Network test of Pickroute, which checks them all in about 3 seconds.": "Bu mesaj, CS2'nin PC'nden Valve'ın sunucularına ulaşamadığı anlamına gelir. Bazen Valve çöküktür. Daha sık olarak senin tarafında bir şey yolu kesiyordur: bir server picker engeli, bir güvenlik duvarı kuralı, DNS ya da bağlantının kendisi. Bunlara bu sırayla bak, en hızlısı önce, ya da Pickroute'un Network test'ini çalıştır: hepsini yaklaşık 3 saniyede kontrol eder."
  },
  "cs2-ip-ban": {
   "Does CS2 IP ban? Community server bans and getting back in": "CS2 IP banlar mı? Community sunucu banları ve geri girmek",
@@ -1022,10 +1022,6 @@
   "Every Pickroute guide in one place: the CS2 server picker and network test, CS2 on mobile data, Steam accounts and idling, configs and crosshair codes.": "Tüm Pickroute rehberleri tek yerde: CS2 server picker ve ağ testi, mobil veride CS2, Steam hesapları ve idle, config'ler ve nişangah kodları.",
   "Every Pickroute guide, by topic": "Tüm Pickroute rehberleri, konuya göre",
   "Step-by-step guides for what Pickroute does, grouped by topic. Each one answers one question, with real screenshots of the app.": "Pickroute'un yaptığı işler için adım adım rehberler, konuya göre gruplu. Her biri tek bir soruyu, uygulamanın gerçek ekran görüntüleriyle cevaplar.",
-  "Guides on this site": "Bu sitedeki rehberler",
-  "<i1></i1>In 5 languages": "<i1></i1>5 dilde",
-  "Guides on this site: 22": "Bu sitedeki rehberler: 22",
-  "Each one answers one question, with real screenshots of the app.": "Her biri tek bir soruyu, uygulamanın gerçek ekran görüntüleriyle cevaplar.",
   "<a1><b2>CS2 region picker</b2></a1> How to change your region in CS2.": "<a1><b2>CS2 region seçici</b2></a1> CS2'de region nasıl değiştirilir.",
   "<a1><b2>Server pickers compared</b2></a1> How each one blocks, read in its code.": "<a1><b2>Server picker karşılaştırması</b2></a1> Her biri nasıl engelliyor, kodundan okundu.",
   "<a1><b2>Server picker not working</b2></a1> What to check when blocked regions still show up.": "<a1><b2>Server picker çalışmıyor</b2></a1> Engellenen region'lar hâlâ çıkıyorsa neye bakmalı.",

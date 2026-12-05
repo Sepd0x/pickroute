@@ -335,7 +335,6 @@
   "CS2 crosshair code not working? The 2026 code, fixed": "Код прицела CS2 не работает? Новый код 2026 года",
   "CS2 changed its crosshair codes in September 2026, so old CSGO- codes and sizes no longer match. How to turn an old code into a new CS code, free.": "В сентябре 2026 года CS2 сменила коды прицелов, и старые коды CSGO- и размеры больше не совпадают. Как бесплатно превратить старый код в новый код CS.",
   "CS2 crosshair code not working? What changed in 2026, and the fix": "Код прицела CS2 не работает? Что изменилось в 2026 году и как это исправить",
-  "In September 2026 CS2 changed how it measures the crosshair and how it writes the share code. A code from a guide, a friend or a pro's settings page can now come out a different size, or not be the code CS2 makes today. Here is what changed, how to tell which code you have, and how to turn an old one into today's code.": "В сентябре 2026 года CS2 изменила то, как она измеряет прицел и как записывает его код. Код из гайда, от друга или со страницы настроек про-игрока теперь может дать прицел другого размера или оказаться не тем кодом, который CS2 делает сегодня. Здесь написано, что изменилось, как понять, какой у вас код, и как превратить старый код в сегодняшний.",
   "What changed in September 2026": "Что изменилось в сентябре 2026 года",
   "Turn an old code into a CS2 code": "Как превратить старый код в код CS2",
   "Which code do you have?": "Какой у вас код?",
@@ -387,7 +386,8 @@
   "Paste the code": "Вставьте код",
   "Press Add crosshair and paste the code, or the whole chat message it came in. The app finds the code, draws the crosshair at once and turns an old CSGO- code into a CS2 one. A code that was cut short, or a match code, is named as such.": "Нажмите Add crosshair и вставьте код или всё сообщение из чата, в котором он пришёл. Приложение находит код, сразу рисует прицел и превращает старый код CSGO- в код CS2. Если код обрезан или это код матча, приложение так и скажет.",
   "Use it": "Используйте его",
-  "Copy the new code, copy it as console commands to paste in CS2's console, or click the crosshair and use Apply to accounts to put it on your accounts, with a backup first.": "Скопируйте новый код, скопируйте его как команды для консоли CS2 или нажмите на прицел и используйте Apply to accounts, чтобы поставить его на свои аккаунты; сначала делается бэкап."
+  "Copy the new code, copy it as console commands to paste in CS2's console, or click the crosshair and use Apply to accounts to put it on your accounts, with a backup first.": "Скопируйте новый код, скопируйте его как команды для консоли CS2 или нажмите на прицел и используйте Apply to accounts, чтобы поставить его на свои аккаунты; сначала делается бэкап.",
+  "In September 2026 CS2 changed how it measures the crosshair and how it writes the share code. A code from a guide, a friend or a pro's settings page can now come out a different size, or not be the code CS2 makes today. The quick fix: paste the old code into Add crosshair on the Crosshairs page of Pickroute, and it gives you today's code. Below: what changed, and how to tell which code you have.": "В сентябре 2026 года CS2 изменила то, как она измеряет прицел и как записывает его код. Код из гайда, от друга или со страницы настроек про-игрока теперь может дать прицел другого размера или оказаться не тем кодом, который CS2 делает сегодня. Быстрое решение: вставьте старый код в Add crosshair на странице Crosshairs в Pickroute, и вы получите сегодняшний код. Ниже: что изменилось и как понять, какой у вас код."
  },
  "cs2-crosshair-codes": {
   "Save CS2 crosshair codes and put one on every account": "Коды прицелов CS2: храните и ставьте на все аккаунты",
@@ -426,7 +426,6 @@
   "CS2 &quot;failed to reach any official servers&quot;: the fix": "CS2 &quot;failed to reach any official servers&quot;: решение",
   "CS2 says it failed to reach any official servers? Check Valve's status, a server picker's block, the firewall, DNS and your connection, in that order.": "CS2 пишет failed to reach any official servers? Проверьте по порядку статус Valve, блок от server picker, брандмауэр, DNS и соединение.",
   "CS2 &quot;failed to reach any official servers&quot;: what to check, in order": "CS2 &quot;failed to reach any official servers&quot;: что проверить по порядку",
-  "This message means CS2 couldn't reach Valve's servers from your PC. Sometimes Valve is down. More often something on your side is in the way: a server picker's block, a firewall rule, DNS or the connection itself. Check them in this order, the quickest first.": "Это сообщение значит, что CS2 не смогла достучаться до серверов Valve с вашего ПК. Иногда лежит сама Valve. Но чаще мешает что-то на вашей стороне: блокировка от server picker, правило брандмауэра, DNS или само соединение. Проверяйте в таком порядке, начиная с самого быстрого.",
   "1. Is it Valve?": "1. Дело в Valve?",
   "2. A server picker blocking too much": "2. Server picker блокирует слишком много",
   "3. Windows Firewall and the kill switch": "3. Windows Firewall и kill switch",
@@ -455,7 +454,8 @@
   "Will a new IP or a VPN fix it?": "Поможет ли новый IP или VPN?",
   "Not when Valve is down: then every player is affected and only waiting helps. The Network test says when the problem is on Valve's side.": "Нет, если лежит Valve: тогда проблема у всех игроков, и помогает только ожидание. Network test говорит, когда проблема на стороне Valve.",
   "I fixed it but CS2 still says it. Why?": "Я всё исправил, но CS2 всё равно это пишет. Почему?",
-  "Restart CS2 after each change: it measures the regions when it starts. If it keeps happening, run the Network test again and fix the first line.": "Перезапускайте CS2 после каждого изменения: она измеряет регионы при запуске. Если ошибка повторяется, снова запустите Network test и исправьте первую строку."
+  "Restart CS2 after each change: it measures the regions when it starts. If it keeps happening, run the Network test again and fix the first line.": "Перезапускайте CS2 после каждого изменения: она измеряет регионы при запуске. Если ошибка повторяется, снова запустите Network test и исправьте первую строку.",
+  "This message means CS2 couldn't reach Valve's servers from your PC. Sometimes Valve is down. More often something on your side is in the way: a server picker's block, a firewall rule, DNS or the connection itself. Check them in this order, the quickest first, or run the Network test of Pickroute, which checks them all in about 3 seconds.": "Это сообщение значит, что CS2 не смогла достучаться до серверов Valve с вашего ПК. Иногда лежит сама Valve. Но чаще мешает что-то на вашей стороне: блокировка от server picker, правило брандмауэра, DNS или само соединение. Проверяйте в таком порядке, начиная с самого быстрого, или запустите Network test в Pickroute: он проверяет всё это примерно за 3 секунды."
  },
  "cs2-ip-ban": {
   "Does CS2 IP ban? Community server bans and getting back in": "Банит ли CS2 по IP? Баны серверов и как вернуться",
@@ -1031,10 +1031,6 @@
   "Every Pickroute guide in one place: the CS2 server picker and network test, CS2 on mobile data, Steam accounts and idling, configs and crosshair codes.": "Все гайды Pickroute в одном месте: выбор сервера и тест сети для CS2, CS2 на мобильном интернете, аккаунты Steam, накрутка часов, конфиги и прицелы.",
   "Every Pickroute guide, by topic": "Все гайды Pickroute по темам",
   "Step-by-step guides for what Pickroute does, grouped by topic. Each one answers one question, with real screenshots of the app.": "Пошаговые гайды по тому, что умеет Pickroute, по темам. Каждый отвечает на один вопрос, с настоящими скриншотами приложения.",
-  "Guides on this site": "Гайдов на этом сайте",
-  "<i1></i1>In 5 languages": "<i1></i1>На 5 языках",
-  "Guides on this site: 22": "Гайдов на этом сайте: 22",
-  "Each one answers one question, with real screenshots of the app.": "Каждый отвечает на один вопрос, с настоящими скриншотами приложения.",
   "<a1><b2>CS2 region picker</b2></a1> How to change your region in CS2.": "<a1><b2>Выбор региона CS2</b2></a1> Как сменить регион в CS2.",
   "<a1><b2>Server pickers compared</b2></a1> How each one blocks, read in its code.": "<a1><b2>Сравнение server picker</b2></a1> Как блокирует каждый, по их коду.",
   "<a1><b2>Server picker not working</b2></a1> What to check when blocked regions still show up.": "<a1><b2>Server picker не работает</b2></a1> Что проверить, если заблокированные регионы всё ещё попадаются.",

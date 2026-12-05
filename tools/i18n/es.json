@@ -335,7 +335,6 @@
   "CS2 crosshair code not working? The 2026 code, fixed": "¿Tu código de crosshair de CS2 no funciona? Solución 2026",
   "CS2 changed its crosshair codes in September 2026, so old CSGO- codes and sizes no longer match. How to turn an old code into a new CS code, free.": "CS2 cambió los códigos de crosshair en septiembre de 2026 y los CSGO- viejos ya no dan el mismo tamaño. Cómo pasarlos al nuevo código CS, gratis.",
   "CS2 crosshair code not working? What changed in 2026, and the fix": "¿El código de crosshair de CS2 no funciona? Qué cambió en 2026 y cómo arreglarlo",
-  "In September 2026 CS2 changed how it measures the crosshair and how it writes the share code. A code from a guide, a friend or a pro's settings page can now come out a different size, or not be the code CS2 makes today. Here is what changed, how to tell which code you have, and how to turn an old one into today's code.": "En septiembre de 2026, CS2 cambió cómo mide el crosshair y cómo escribe el código para compartir. Un código de una guía, de un amigo o de la página de ajustes de un pro ahora puede salir de otro tamaño, o no ser el código que hace CS2 hoy. Aquí está qué cambió, cómo saber qué código tienes y cómo pasar uno viejo al código de hoy.",
   "What changed in September 2026": "Qué cambió en septiembre de 2026",
   "Turn an old code into a CS2 code": "Pasar un código viejo a un código de CS2",
   "Which code do you have?": "¿Qué código tienes?",
@@ -387,7 +386,8 @@
   "Paste the code": "Pega el código",
   "Press Add crosshair and paste the code, or the whole chat message it came in. The app finds the code, draws the crosshair at once and turns an old CSGO- code into a CS2 one. A code that was cut short, or a match code, is named as such.": "Pulsa Add crosshair y pega el código, o el mensaje de chat entero en el que vino. La app encuentra el código, dibuja el crosshair al instante y convierte un código CSGO- viejo en uno de CS2. Si el código está cortado, o es un código de partida, te lo dice.",
   "Use it": "Úsalo",
-  "Copy the new code, copy it as console commands to paste in CS2's console, or click the crosshair and use Apply to accounts to put it on your accounts, with a backup first.": "Copia el código nuevo, cópialo como comandos de consola para pegar en la consola de CS2, o haz clic en el crosshair y usa Apply to accounts para ponerlo en tus cuentas, con un respaldo antes."
+  "Copy the new code, copy it as console commands to paste in CS2's console, or click the crosshair and use Apply to accounts to put it on your accounts, with a backup first.": "Copia el código nuevo, cópialo como comandos de consola para pegar en la consola de CS2, o haz clic en el crosshair y usa Apply to accounts para ponerlo en tus cuentas, con un respaldo antes.",
+  "In September 2026 CS2 changed how it measures the crosshair and how it writes the share code. A code from a guide, a friend or a pro's settings page can now come out a different size, or not be the code CS2 makes today. The quick fix: paste the old code into Add crosshair on the Crosshairs page of Pickroute, and it gives you today's code. Below: what changed, and how to tell which code you have.": "En septiembre de 2026, CS2 cambió cómo mide el crosshair y cómo escribe el código para compartir. Un código de una guía, de un amigo o de la página de ajustes de un pro ahora puede salir de otro tamaño, o no ser el código que hace CS2 hoy. La solución rápida: pega el código viejo en Add crosshair, en la página Crosshairs de Pickroute, y te da el código de hoy. Abajo: qué cambió y cómo saber qué código tienes."
  },
  "cs2-crosshair-codes": {
   "Save CS2 crosshair codes and put one on every account": "Guarda códigos de crosshair de CS2 y ponlos en tus cuentas",
@@ -426,7 +426,6 @@
   "CS2 &quot;failed to reach any official servers&quot;: the fix": "CS2 &quot;failed to reach any official servers&quot;: la solución",
   "CS2 says it failed to reach any official servers? Check Valve's status, a server picker's block, the firewall, DNS and your connection, in that order.": "¿CS2 no llega a los servidores oficiales? Revisa el estado de Valve, el bloqueo de un server picker, el firewall, el DNS y tu conexión, en ese orden.",
   "CS2 &quot;failed to reach any official servers&quot;: what to check, in order": "CS2 &quot;failed to reach any official servers&quot;: qué revisar, en orden",
-  "This message means CS2 couldn't reach Valve's servers from your PC. Sometimes Valve is down. More often something on your side is in the way: a server picker's block, a firewall rule, DNS or the connection itself. Check them in this order, the quickest first.": "Este mensaje quiere decir que CS2 no pudo llegar a los servidores de Valve desde tu PC. A veces Valve está caído. Más seguido, algo de tu lado se interpone: el bloqueo de un selector de servidores, una regla de firewall, el DNS o la propia conexión. Revísalos en este orden, lo más rápido primero.",
   "1. Is it Valve?": "1. ¿Es Valve?",
   "2. A server picker blocking too much": "2. Un selector de servidores que bloquea demasiado",
   "3. Windows Firewall and the kill switch": "3. El Firewall de Windows y el kill switch",
@@ -455,7 +454,8 @@
   "Will a new IP or a VPN fix it?": "¿Una IP nueva o una VPN lo arreglan?",
   "Not when Valve is down: then every player is affected and only waiting helps. The Network test says when the problem is on Valve's side.": "No cuando Valve está caído: ahí afecta a todos los jugadores y solo sirve esperar. El Network test te dice cuando el problema es del lado de Valve.",
   "I fixed it but CS2 still says it. Why?": "Lo arreglé, pero CS2 lo sigue diciendo. ¿Por qué?",
-  "Restart CS2 after each change: it measures the regions when it starts. If it keeps happening, run the Network test again and fix the first line.": "Reinicia CS2 después de cada cambio: mide las regiones cuando arranca. Si sigue pasando, vuelve a correr el Network test y arregla la primera línea."
+  "Restart CS2 after each change: it measures the regions when it starts. If it keeps happening, run the Network test again and fix the first line.": "Reinicia CS2 después de cada cambio: mide las regiones cuando arranca. Si sigue pasando, vuelve a correr el Network test y arregla la primera línea.",
+  "This message means CS2 couldn't reach Valve's servers from your PC. Sometimes Valve is down. More often something on your side is in the way: a server picker's block, a firewall rule, DNS or the connection itself. Check them in this order, the quickest first, or run the Network test of Pickroute, which checks them all in about 3 seconds.": "Este mensaje quiere decir que CS2 no pudo llegar a los servidores de Valve desde tu PC. A veces Valve está caído. Más seguido, algo de tu lado se interpone: el bloqueo de un selector de servidores, una regla de firewall, el DNS o la propia conexión. Revísalos en este orden, lo más rápido primero, o corre el Network test de Pickroute, que los revisa todos en unos 3 segundos."
  },
  "cs2-ip-ban": {
   "Does CS2 IP ban? Community server bans and getting back in": "¿CS2 banea por IP? Bans de servidores y cómo volver",
@@ -1031,10 +1031,6 @@
   "Every Pickroute guide in one place: the CS2 server picker and network test, CS2 on mobile data, Steam accounts and idling, configs and crosshair codes.": "Todas las guías de Pickroute: el selector de servidores y la prueba de red de CS2, CS2 con datos móviles, cuentas de Steam, idle, configs y crosshairs.",
   "Every Pickroute guide, by topic": "Todas las guías de Pickroute, por tema",
   "Step-by-step guides for what Pickroute does, grouped by topic. Each one answers one question, with real screenshots of the app.": "Guías paso a paso de lo que hace Pickroute, agrupadas por tema. Cada una responde una pregunta, con capturas reales de la app.",
-  "Guides on this site": "Guías en este sitio",
-  "<i1></i1>In 5 languages": "<i1></i1>En 5 idiomas",
-  "Guides on this site: 22": "Guías en este sitio: 22",
-  "Each one answers one question, with real screenshots of the app.": "Cada una responde una pregunta, con capturas reales de la app.",
   "<a1><b2>CS2 region picker</b2></a1> How to change your region in CS2.": "<a1><b2>Selector de regiones de CS2</b2></a1> Cómo cambiar tu región en CS2.",
   "<a1><b2>Server pickers compared</b2></a1> How each one blocks, read in its code.": "<a1><b2>Selectores de servidores comparados</b2></a1> Cómo bloquea cada uno, leído en su código.",
   "<a1><b2>Server picker not working</b2></a1> What to check when blocked regions still show up.": "<a1><b2>El selector de servidores no funciona</b2></a1> Qué revisar cuando siguen apareciendo regiones bloqueadas.",
