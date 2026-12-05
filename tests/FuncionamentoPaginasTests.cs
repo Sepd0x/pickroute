@@ -12,6 +12,21 @@ static class FuncionamentoPaginasTests
     public static void Run(Action<string, bool, string> check)
     {
         OfertaPartilha(check);
+        TesteSobCarga(check);
+    }
+
+    static void TesteSobCarga(Action<string, bool, string> check)
+    {
+        // Run again durante o Test under load: não arranca (mediria a latência com a carga da própria app e guardava essa corrida)
+        check("Network test: um teste de cada vez", MainWindow.NtCanRun(false, false) && !MainWindow.NtCanRun(true, false)
+            && !MainWindow.NtCanRun(false, true) && !MainWindow.NtCanRun(true, true), "");
+        var nt = Src("Views", "MainWindow.NetworkTest.cs");
+        check("Network test: Run again e Run diagnosis desligados e recusados enquanto o teste sob carga corre",
+            nt.Contains("NtEmptyRunBtn.IsEnabled = NtRunBtn.IsEnabled = NtCanRun(_ntRunning, _ntLoading);")
+            && nt.Contains("async Task RunNetworkTest()\n    {\n        if (!NtCanRun(_ntRunning, _ntLoading)) return;"), "");
+        check("Network test: o teste sob carga também não arranca com o diagnóstico a correr",
+            nt.Contains("NtLoadBtn.IsEnabled = !last.NoInternet && NtCanRun(_ntRunning, _ntLoading);")
+            && System.Text.RegularExpressions.Regex.IsMatch(nt, @"async void NtLoad_Click\(object sender, RoutedEventArgs e\)\n    \{\n        if \(!NtCanRun\(_ntRunning, _ntLoading\)\) return;"), "");
     }
 
     static void OfertaPartilha(Action<string, bool, string> check)

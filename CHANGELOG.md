@@ -165,6 +165,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - ADB taking too long to answer no longer counts as "no phone", which let traffic through while the phone's Wi-Fi was on.
 - Network test > Share result offers Region and Region and city again. The test under load kept no region, so the picture never showed one.
 - The offer to share a result after you get back into a server that banned your old IP no longer gets lost when your first join there lasts less than a minute. The next join that lasts a minute shows it.
+- Network test: Run again waits while Test under load runs. Before, it could start a second test that measured your ping with the app's own download on the line and saved that as a normal run.
 
 ### Security
 - Restoring a settings backup never turns protection down. If the backup has no phone, CS2 or Steam outside the protected connection, the phone part off or "use with protection off", those stay as they are on this PC and the restore question says so. A backup someone shared, or an old one of yours, can no longer put your home IP in the next match.
