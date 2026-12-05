@@ -143,6 +143,22 @@ public static class Diagnosis
         return new DiagItem("relays", title, DiagLevel.Ok, Loc.F("{0} of {1} regions answer, the closest in {2} ms.", answered.Count, pings.Count, best), "");
     }
 
+    /// <summary>
+    /// CS2's Max Acceptable Matchmaking Ping against the regions you turned off (<see cref="MaxPing"/>): a max ping that lets CS2 put
+    /// you in a region that is off, or keeps out one you left on, is to watch; one in the range is fine. Not checked with every region
+    /// on (<paramref name="off"/> 0), without a ping, or when CS2's setting isn't known yet (CS2 not started on this account).
+    /// </summary>
+    public static DiagItem MaxPingLine(MaxPingRange range, int? current, int off)
+    {
+        var title = Loc.T("CS2 max ping");
+        if (off <= 0) return new DiagItem("maxping", title, DiagLevel.Skipped, Loc.T("Every region is on: nothing to match."), "");
+        var advice = MaxPing.Advice(range, current);
+        if (advice == null) return new DiagItem("maxping", title, DiagLevel.Skipped, Loc.T("Measure the ping first: press Refresh."), "");
+        if (current == null) return new DiagItem("maxping", title, DiagLevel.Skipped, advice.Head, "");
+        if (advice.Alert) return new DiagItem("maxping", title, DiagLevel.Warn, advice.Head, Loc.T("In CS2: Settings > Game > Max Acceptable Matchmaking Ping."));
+        return new DiagItem("maxping", title, DiagLevel.Ok, Loc.F("CS2's max ping ({0}) fits the regions you allow.", current.Value), "");
+    }
+
     /// <summary>Steam's state as a line: your side is to fix, Valve's to watch (nothing to fix here), unknown not checked.</summary>
     public static DiagItem Steam(SteamVerdict v, int recentDrops, bool hasKey)
     {

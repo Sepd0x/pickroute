@@ -80,6 +80,9 @@ void Check(string name, bool ok, string detail = "")
     Console.WriteLine($"{(ok ? "OK  " : "FALHA")} {name} {detail}");
     if (!ok) fails++;
 }
+// "--cartao": só os testes do cartão para partilhar e do CS2 max ping (CartaoPartilharTests.cs); "--cartao <pasta>": as versões em PNG
+if (args is ["--cartao"]) { CartaoPartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--cartao", var cartaoDir]) return CartaoPartilharTests.Shots(cartaoDir);
 // "--marcadores": só a procura de marcadores de conflito deixados por um merge (MarcadoresConflitoTests.cs)
 if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--config": só a configuração do projeto (ConfigRemotaTests.cs)
@@ -179,6 +182,7 @@ if (args is ["--usb-apos-chamada"]) { UsbAposChamadaTests.Run(Check); return fai
 UsbAposChamadaTests.Run(Check);
 UiSmokeTests.Run(Check);
 MarcadoresConflitoTests.Run(Check);
+CartaoPartilharTests.Run(Check);
 // "--protecao-112": só as correções de segurança da 1.1.2 (Protecao112Tests.cs)
 if (args is ["--protecao-112"]) { Protecao112Tests.Run(Check); return fails == 0 ? 0 : 1; }
 Protecao112Tests.Run(Check);

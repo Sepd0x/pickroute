@@ -238,7 +238,8 @@ there.
   setup, the two doors, the tour) is square, `Surface` with the `Edge` rim and a `LineStrong` line inside it, its title inside
   the box (`DialogTitle`: 16 px Display SemiBold on a 20 px line, 8 px over the text), the X 8 px from its right edge; its
   overlay has `Look.Round`, so its buttons are the pages' pills and its one `Primary` is filled (a title chip
-  on the border and a square OK read as a Windows group box).
+  on the border and a square OK read as a Windows group box). The question box is 480 px wide; with a picture in it (the share
+  card's preview, `DialogImage` in a 1 px `LineStrong` frame under the text) it is 640 px.
 - The project's notice band (`MainWindow.ProjectConfig.cs`, only while the project config has a notice to show; otherwise the
   window is as without it): a row of its own under the top bar, over the page, never covering it. `Surface`, a 1 px `Line`
   under it, 16 px in and 10 px over and under: a 3 px strip on the left (`Warn` for a security notice, `Info` for news), 12 px
@@ -414,8 +415,8 @@ there.
   city (a 1.2 px `Faint` ring for no answer); the source line says "tested 2 min ago (ICMP, not the game's ping)". The notification area
   menu has CS2's regions too (the title line, the quick picks, the saved presets, Allow all), the same words as the page.
 - **Network test:** in the Network group after Regions, always there (names, relays and Steam don't need the phone). The
-  title's line says the last run ("Last run 16:42 · 3 s · USB cable · protected"; "no connection" when nothing answered), Copy
-  result (a `LinkBtn` in `Text`, no IPs in what it copies) and Run again on its right, the page's one filled button, a `Pill`
+  title's line says the last run ("Last run 16:42 · 3 s · USB cable · protected"; "no connection" when nothing answered), Share
+  result and Copy result (`LinkBtn`s in `Text`, no IPs in what they make) and Run again on its right, the page's one filled button, a `Pill`
   when Phone setup is the way out. The answer first, as Connection's state: its mark, an 18 px Display title in the state's
   colour (Good `Good`, Playable with issues `Warn`, Broken `Bad`; Broken says why when it is one thing: "Broken: nothing on
   the internet answers"), one 12.5 px `Muted` line that always starts with the connection tested ("Phone, USB cable: …") and,
@@ -657,6 +658,30 @@ To move or add an option: change it here and in `MainWindow.xaml` in the same st
 - **Drawn phone screens** (Phone setup's USB debugging, `src/Views/PhoneGuide.cs`): square, 132x150, `Bg` with a 1 px `LineStrong` border and a short `Line` bar for the earpiece. Only the line to tap has words
   (`AccentSoft`, 2 px `Accent` left border, its mark in `Accent`: "tap 7×", a switch that is on, or Allow); the other
   lines are `Surface3` bars, since they differ from model to model. Three screens in a row, the step's text under each.
+
+## Share card
+
+The picture Share result makes (`src/Core/ShareCard.cs` has its words, `src/Views/ShareCardView.cs` draws it): 1200 by 630,
+saved and copied at 2x, made to read at Discord's 400 px preview. A connection report, never a boast and never a promise of a
+lower ping.
+
+- `Bg` ground, the `TopLine` 4 px on top, 64 px sides.
+- `CS2 CONNECTION REPORT` in 17 px SemiBold `Faint` capitals; the headline in 60 px Display SemiBold `Text`, on one line (a
+  `Viewbox` shrinks a longer language), 72 px when there are no numbers (the block then sits in the middle). A ban beaten says
+  "Old IP blocked. New IP got in." with its second sentence in `Good`: the only green on the card.
+- Chips (20 px `Info`, 1 px `LineStrong`, radius 20): "New IP, new range" (or same range) and the region, its city only when
+  picked, never with Hide usernames.
+- Home and Phone: the name in 17 px SemiBold `Faint` capitals, the ping in 84 px `Numbers` SemiBold (home `Info`, the phone
+  `Text`, never green or red), the phone's difference beside it in 22 px `Muted` ("+34 ms against home"), and jitter, loss and
+  bufferbloat in 19 px `Muted` under each.
+- The honest line in 20 px `Muted`, always there: mobile data usually has a higher ping than home.
+- The footer under a `Line`, 118 px: the window's logo at 52 px, "Pickroute" 28 px Display with the site in 20 px `Accent`, what
+  the app is in 17 px `Faint`; on the right "No IPs or names on this card" in 17 px `Faint`, with the date only on the Network
+  test's card and never with Hide usernames.
+
+Never on it: an IP, the carrier, a network's name, an account, a server or a path. `tests/CartaoPartilharTests.cs` checks the
+words, the picture's text and that making it touches nothing on the network. `dotnet run --project tests -- --cartao <folder>`
+draws the cases as PNG to look at.
 
 ## Captures
 
