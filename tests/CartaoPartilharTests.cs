@@ -164,14 +164,48 @@ static class CartaoPartilharTests
         check("Cartão: o cartão leva as palavras pessoais e os servidores ao detetor", share.Contains("PersonalWords()") && share.Contains("ServerName") && share.Contains("ShareCard.Safe"), "");
         // A app (admin) grava numa pasta que tu escolhes e que outros programas mudam (Imagens): pelo handle, como a exportação dos snapshots
         var xh = File.ReadAllText(Path.Combine(repo, "src/Views/MainWindow.Crosshairs.cs"));
-        check("Cartão e miras: Save PNG e Export the list gravam com SafeFile, nunca File.WriteAll*",
-            share.Contains("SafeFile.Write(dlg.FileName") && !share.Contains("File.WriteAllBytes(dlg.FileName")
-            && xh.Contains("SafeFile.Write(dlg.FileName") && !xh.Contains("File.WriteAllText(dlg.FileName"), "");
+        check("Cartão e miras: Save PNG e Export the list gravam com SafeFile.WriteExport, nunca File.WriteAll*",
+            share.Contains("SafeFile.WriteExport(dlg.FileName") && !share.Contains("File.WriteAllBytes(dlg.FileName")
+            && xh.Contains("SafeFile.WriteExport(dlg.FileName") && !xh.Contains("File.WriteAllText(dlg.FileName"), "");
+        check("Exportações: a cópia de definições e o snapshot também gravam com WriteExport",
+            File.ReadAllText(Path.Combine(repo, "src/Core/SettingsBackup.cs")).Contains("SafeFile.WriteExport(zipPath, bytes);")
+            && File.ReadAllText(Path.Combine(repo, "src/Core/Steam/Cs2Configs.cs")).Contains("SafeFile.WriteExport(zipPath, ms.ToArray());"), "");
         GravarPorHandle(check);
+        PorJuncao(check);
     }
 
     [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
     static extern bool CreateHardLinkW(string newFile, string existing, IntPtr security);
+
+    /// <summary>
+    /// Prova: a pasta escolhida (Imagens) passa por uma junção posta por um programa sem admin. SafeFile.Write seguia-a e gravava do
+    /// outro lado; WriteExport recusa e nada se escreve lá.
+    /// </summary>
+    static void PorJuncao(Action<string, bool, string> check)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "srt-export-" + Guid.NewGuid().ToString("N")[..8]);
+        var alvo = Path.Combine(dir, "so-admins");
+        var juncao = Path.Combine(dir, "Imagens");
+        Directory.CreateDirectory(alvo);
+        try
+        {
+            var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), $"/c mklink /J \"{juncao}\" \"{alvo}\"")
+                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true });
+            p!.WaitForExit(10000);
+            if (!Directory.Exists(juncao)) { check("Exportações: junção de teste criada (mklink /J)", false, ""); return; }
+            var recusado = false;
+            try { SafeFile.WriteExport(Path.Combine(juncao, "cartao.png"), [1, 2, 3]); } catch (IOException ex) { recusado = ex.Message == SafeFile.ExportLinked; }
+            check("Exportações: uma pasta escolhida que passa por uma junção é recusada e nada se grava do outro lado",
+                recusado && !File.Exists(Path.Combine(alvo, "cartao.png")), "");
+            SafeFile.WriteExport(Path.Combine(dir, "normal.png"), [4]);
+            check("Exportações: numa pasta real grava como antes", File.ReadAllBytes(Path.Combine(dir, "normal.png")) is [4], "");
+        }
+        finally
+        {
+            try { Directory.Delete(juncao); } catch { }
+            try { Directory.Delete(dir, true); } catch { }
+        }
+    }
 
     /// <summary>
     /// Prova do ataque: um programa sem admin deixa no nome que a janela oferece (pickroute-result-AAAA-MM-DD.png) um hard link para um

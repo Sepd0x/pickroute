@@ -31,8 +31,10 @@ static class RevisaoATests
               prot.Contains("bool PhoneKnown => _s.PhoneSeen || _last?.Egress != null || (_demo && _history.Count > 0);"), "");
 
         // "can't leak" e "You're safe" só com o CS2 trancado; o Log da queda diz o que está bloqueado
-        check("O toast da queda só diz 'can't leak' com o CS2 trancado", !MainWindow.DropToast(null, true, cs2Locked: false).Contains("can't leak")
-              && MainWindow.DropToast(null, true, cs2Locked: true).Contains("Servers and CS2 are now blocked: your IP can't leak.")
+        check("O toast da queda nunca promete 'can't leak'; o tráfego do CS2 bloqueado só com o CS2 trancado",
+              !MainWindow.DropToast(null, true, cs2Locked: false).Contains("can't leak") && !MainWindow.DropToast(null, true, cs2Locked: true).Contains("can't leak")
+              && !MainWindow.DropToast(null, true, cs2Locked: false).Contains("CS2 traffic")
+              && MainWindow.DropToast(null, true, cs2Locked: true) == "The phone connection dropped. Your servers are now blocked. CS2 traffic was blocked to protect your home IP."
               && MainWindow.DropToast(null, false, true).Contains("isn't confirmed"), "");
         check("Sem o CS2 trancado o Status não diz 'You're safe'", !MainWindow.DisconnectedSafe(false).Contains("safe") && MainWindow.DisconnectedSafe(true).StartsWith("You're safe: servers and CS2"), "");
         check("O Log da queda não diz sempre 'servers and CS2 blocked'", !prot.Contains("Kill switch on: servers and CS2 blocked.\")") && prot.Contains("Kill switch on: {Blocked(rep, lower: true)} blocked."), "");

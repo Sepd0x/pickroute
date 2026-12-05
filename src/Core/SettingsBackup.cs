@@ -70,6 +70,9 @@ public static class SettingsBackup
         "LastUpdateCheck", "LastGithubCheck", "UpdateLatest", "UpdateLatestTest", "CountUpdateCheck",
         "StatsAccepted", "StatsNotice", "StatsOff",
         "LegacyCleaned", "RulesRenamed", "SystemUndone",
+        // This PC's phone and its window: a backup with PhoneSeen false took the CS2 rule away while no phone was plugged in, one with
+        // CleanupOnExit (and CloseAsked) took protection off when the app closed, with no question (the hotspot, EgressSsid, is above)
+        "PhoneSeen", "CloseAsked", "CleanupOnExit",
         "LastBackupAt", "LastBackupFile", "LastAutoBackupAt",
     };
 
@@ -112,7 +115,7 @@ public static class SettingsBackup
     public static List<BackupPart> Export(string dataDir, string zipPath, DateTime now)
     {
         var bytes = Build(dataDir, now, out var parts);
-        SafeFile.Write(zipPath, bytes);
+        SafeFile.WriteExport(zipPath, bytes);
         return parts;
     }
 
@@ -384,7 +387,7 @@ public static class SettingsBackup
             foreach (var x in l) x.From = null;
             return l.Count;
         });
-        Typed<List<ProfileTemplate>>(TemplatesFile, "templates", Loc.T("Profile templates"), l => l.Count <= MaxTemplates && l.All(t => t != null && Text(t.Id, 64, false) && Text(t.Title, 200) && Text(t.Name, 200) && Text(t.Summary, 8000)
+        Typed<List<ProfileTemplate>>(TemplatesFile, "templates", Loc.T("Profile templates"), l => l.Count <= MaxTemplates && l.All(t => t != null && ProfileTemplate.GoodId(t.Id) && Text(t.Title, 200) && Text(t.Name, 200) && Text(t.Summary, 8000)
             && (t.Avatar == null || AvatarEntry.IsMatch(AvatarsDir + "/" + t.Avatar) && entries.ContainsKey(AvatarsDir + "/" + t.Avatar))), l => l.Count);
 
         // Snapshots: a numbered folder each, with its name in snapshot.json and at least one config file that reads as one
@@ -561,7 +564,10 @@ public static class SettingsBackup
             if (plan.Settings != null)
             {
                 var s = (JsonObject)plan.Settings.DeepClone();
-                foreach (var k in SettingsLeftOut.Concat(plan.KeptHere))
+                // A protection setting the backup doesn't have stays as it is here too: missing, it would come back as the default
+                // (ProtectOnStart off), which can be weaker than this PC's
+                var missing = ProtectionSettings.Where(p => !s.Any(kv => kv.Key.Equals(p, StringComparison.OrdinalIgnoreCase)));
+                foreach (var k in SettingsLeftOut.Concat(plan.KeptHere).Concat(missing).Distinct(StringComparer.OrdinalIgnoreCase).ToList())
                     if (current?.FirstOrDefault(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)) is { Key: not null } kv)
                         s[kv.Key] = kv.Value?.DeepClone();
                 var path = Paths.NoLink(Rel(dataDir, SettingsFile), dataDir);

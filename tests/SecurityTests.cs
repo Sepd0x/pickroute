@@ -310,12 +310,17 @@ static class SecurityTests
                 // Um owned.json posto na pasta antiga não passa a ser de confiança; restos de gravações também não vão
                 var src3 = Path.Combine(tmp, "dados3");
                 Directory.CreateDirectory(src3);
-                foreach (var f in new[] { "owned.json", "running.flag", "settings.json.tmp", "settings.json.broken-20261101-120000", "settings.json", "settings.json.prev" })
+                foreach (var f in new[] { "owned.json", "running.flag", "settings.json.tmp", "settings.json.broken-20261101-120000", "settings.json", "settings.json.prev",
+                    "owned.json.prev", "servers.json.bak", "crash-send.json", "crash-report.json" })
                     File.WriteAllText(Path.Combine(src3, f), "{}");
                 var dst3 = Path.Combine(tmp, "dados3-destino");
                 Installer.CopyData(src3, dst3);
                 var got3 = Directory.GetFiles(dst3).Select(Path.GetFileName).OrderBy(f => f).ToList();
-                check("Instalar: owned.json, running.flag, .tmp e .broken ficam de fora", got3.SequenceEqual(new[] { "settings.json", "settings.json.prev" }), string.Join(", ", got3));
+                // Os .prev ficam de fora: o Store.Load cai neles com o ficheiro estragado ou em falta, e passariam sem o filtro
+                // (um settings.json.prev com "Abrir com o CS2" como admin, um owned.json.prev com rotas que não são da app).
+                // A fila de relatórios de erro também: iria sem pergunta
+                check("Instalar: owned.json, running.flag, .tmp, .broken, .prev, .bak e a fila de relatórios ficam de fora", got3.SequenceEqual(new[] { "settings.json" }), string.Join(", ", got3));
+                check("Instalar: os nomes da fila de relatórios são os da app", AppIds.Files.CrashOutbox == "crash-send.json" && AppIds.Files.CrashPending == "crash-report.json", "");
 
                 // Uma cópia cortada a meio (.partial) não conta como SRT_Dados feito; com SRT_Dados no destino, fica o de lá
                 var from4 = Path.Combine(tmp, "orig4");

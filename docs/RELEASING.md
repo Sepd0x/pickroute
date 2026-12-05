@@ -27,8 +27,13 @@ Older copies: beta.11 already leaves the pre-releases out, so it only gets stabl
 
 ## Each release
 
-0. Colors ([DESIGN.md](DESIGN.md)): `node tools/design-tokens.mjs --check` and `node --test worker/stats/test/`. Then the
-   [smoke test](SMOKE.md) on the release candidate, on the real PC with the phone: nothing goes out that broke what worked before.
+0. Colors ([DESIGN.md](DESIGN.md)): `node tools/design-tokens.mjs --check`. The tests: `dotnet run --project tests`, `node --test "tools/*.test.mjs"` and
+   `node --test "worker/stats/test/*.test.mjs"` (the folder alone fails on Node 24). Then, with one UAC prompt,
+   `powershell -ExecutionPolicy Bypass -File tools\teste-real.ps1` (the code, the exe, the `--admin` tests and the real app;
+   its report is `publish\testes-auto\<date>\relatorio.md`), the exe on a clean Windows with `tools\sandbox\pc-limpo.ps1`
+   ([SMOKE.md](SMOKE.md)), and the [smoke test](SMOKE.md) on the release candidate, on the real PC with the phone: nothing goes
+   out that broke what worked before. If the Workers changed, deploy them before the tag ([Deploying the Workers](#deploying-the-workers)):
+   a new version sends what only the new Worker takes.
 1. Bump `<Version>` in `src/ServerRouteTool.csproj`, then `node tools/shots.mjs` (the app's sidebar shows the version, and `tests/DesignSyncTests.cs` fails in CI and in the Release workflow until the captures are of the new one; the 3D renders and `node tools/shots.mjs --renders` too if Connection changed). Turn `[Unreleased]` in the CHANGELOG into `[<version>] - <date>` (a new empty `[Unreleased]` above it), write the release notes in `docs/release-<version>.md` (the Release workflow publishes them; `tests/VersaoTests.cs` fails without them), commit all of it, push the tag `v<version>`.
 2. The Release workflow runs the tests, builds the exe, attests it and puts it on a **draft** release as `Pickroute.exe`, with its `.sha256`. From 1.1.0 that is the only exe on a release (1.0.1 was the last release that also had the older `CS2IPChanger.exe`). The build makes `Pickroute.exe` itself, and the installed copy has the same name in `C:\Program Files\Pickroute`; an older installed copy moves there by itself at its first start after the update (`src/Core/Relocate.cs`). 1.0.0 and newer update from it; the betas up to beta.14 say the release has no `CS2IPChanger.exe`, open the release page, and are updated by downloading `Pickroute.exe` there.
 3. On your PC:
@@ -39,7 +44,8 @@ Older copies: beta.11 already leaves the pre-releases out, so it only gets stabl
 
    Run it in the clone where you made the tag. It refuses a tag this clone doesn't have, or one whose commit isn't on `main` or a `release/` branch here, and the attestation has to say the exe was built from that same commit (`--source-digest` and `--signer-digest`): a tag moved on GitHub to another commit doesn't get signed. It prints the commit and the SHA-256 before the passphrase.
    It downloads `Pickroute.exe` and its `.sha256`, checks they match and that its attestation comes from this repo's Release workflow, asks for the passphrase, signs it, uploads `Pickroute.exe.sha256.sig` and publishes the draft as a **pre-release** (`gh release edit v<version> --draft=false --prerelease`): a test version. For a version of fixes, make it stable right after: `gh release edit v<version> --prerelease=false --latest` (step 6). `--no-publish` leaves it as a draft. On GitHub, check that the release says Pre-release and that the one marked Latest is still the previous stable version.
-4. Publishing starts the VirusTotal workflow (needs the `VT_API_KEY` repository secret): it sends the exe and writes "N of M engines flag it" with the link in the run's summary. Put that line in `README.md` (Safety), `site/is-it-safe` (in `tools/site-pages.mjs`) and the release notes. Again by hand: `gh workflow run virustotal.yml -f tag=v<version>`.
+4. Publishing starts the VirusTotal workflow (needs the `VT_API_KEY` repository secret): it sends the exe and writes "N of M engines flag it" with the link in the run's summary. Again by hand: `gh workflow run virustotal.yml -f tag=v<version>`. The N/M goes to `site-pages.mjs --release` in step 6, which writes it in `README.md` (Safety), `site/is-it-safe`, the home page and `llms.txt`. By hand: the same line with the link (`https://www.virustotal.com/gui/file/<sha256>/detection`) in `docs/release-<version>.md` (the tests check it), then `gh release edit v<version> --notes-file docs/release-<version>.md` so the release on GitHub says it too.
+   If an engine flags it, or SmartScreen or Defender warns about it, send the exe to Microsoft as a false positive: [microsoft.com/wdsi/filesubmission](https://www.microsoft.com/en-us/wdsi/filesubmission), as a software developer, with the release's address and its SHA-256. Each new exe starts again with no reputation, so send each release.
 5. The test rounds: the copies with Get test versions on (the maintainer's first) update to it. Each round is a real PC with a phone, the [smoke test](SMOKE.md) and what changed in this version. A problem found here is fixed in a new version (`-beta.N+1`), which goes out as a pre-release again from step 1; the one with the problem goes back to a draft (step 1 of [If a release breaks something](#if-a-release-breaks-something)).
 6. Stable, only when the test suite passes, the audit is done and the test rounds are OK:
 
@@ -48,6 +54,12 @@ Older copies: beta.11 already leaves the pre-releases out, so it only gets stabl
    ```
 
    Now it is Latest: every copy is offered it. Then `node tools/site-pages.mjs --release v<version> --vt <flagged>/<engines>` updates `site/release.json`, every Download link (with the new tag), the full SHA-256 in Check your download, and every version line on the site, in `llms.txt` and in the README. Until that is committed and on `main`, the Download links still give the previous version. The release notes say to check the download against the hash on the site (`is-it-safe`), never against the `.sha256` next to the exe: whoever makes a fake exe makes its `.sha256` too.
+
+   What `--release` doesn't change, by hand: the VirusTotal line in `docs/release-<version>.md` (step 4); the comparison page's column, which stays on the version that was compared (`tools/site-pages.mjs`, the comparison table); and lines that tell history ("since 1.1.0"), which stay as they are. Run `node --test "tools/*.test.mjs"` before the commit. The push to `main` publishes the site (the Pages workflow, which also sends the changed pages to IndexNow).
+7. Package managers, after step 6 is on `main` (both read `site/release.json`, so the hash is the one the site shows):
+   - winget: `node tools/winget/make.mjs --out publish\winget`, then `winget validate --manifest publish\winget\manifests\s\Sepd0x\Pickroute\<version>` must say "Manifest validation succeeded." ([tools/winget/README.md](../tools/winget/README.md)); one pull request to `microsoft/winget-pkgs` for that version.
+   - Scoop: `node tools/scoop/make.mjs` writes `publish\scoop\pickroute.json` ([tools/scoop/README.md](../tools/scoop/README.md)); one commit in the project's bucket.
+8. The pictures, when the captures changed: the copies outside this repo (the profile README's `assets/`, the old `cs2-ip-changer/img/` copies in the Pages root repository, and the showcases such as GameBanana and AlternativeTo) get the same new captures, then ask Bing Webmaster Tools and Search Console to index the changed pages again.
 
    The dashboard checks the release marked Latest every 10 minutes: its `Pickroute.exe.sha256.sig` has to be signed with the project's key, and its `.sha256` and GitHub's own digest of `Pickroute.exe` have to agree. If not, a red band says so at the top of the dashboard (see [If the dashboard says the Latest release isn't signed](#if-the-dashboard-says-the-latest-release-isnt-signed)).
 
@@ -68,6 +80,27 @@ Installed copies only update to the newest stable release (and the newest test o
 1. Take the broken release back without deleting it: `gh release edit v<version> --draft=true`. A draft is left out by every copy's update check, in both channels and in every version of the app, and by the Download links. Marking it pre-release is not a way back any more: that is the test channel, so the copies with Get test versions on would still get it. If it was stable, the previous stable release becomes Latest again.
 2. Users who already updated: the fix goes out as the next version (`-beta.N+1`). The updater never offers an older version, so a step back is not possible from inside the app; tell them in the release notes and the issue to download the previous exe by hand if they need it now.
 3. The site and the README show `site/release.json`: run `node tools/site-pages.mjs --release v<previous> --vt <its result>` so the download lines match the release that is Latest again.
+
+### Going back to the previous version
+
+The whole way back, for a version that turns out critical once it is out (here 1.2.0, going back to 1.1.1). Steps 1 and 2 are minutes; do them first.
+
+1. **The release:** `gh release edit v1.2.0 --draft=true`. 1.1.1 is Latest again. The Worker's update check reads the releases every 10 minutes, so within about 15 minutes no copy is offered 1.2.0 any more, in either channel; the copies that ask GitHub themselves see it at once.
+2. **The site, the README and `llms.txt`:** `node tools/site-pages.mjs --release v1.1.1 --vt 0/66` (1.1.1's own VirusTotal result), commit, push to `main`. Every Download link gives 1.1.1 again. The winget pull request for 1.2.0: close it if it is still open; once merged, open one that removes that version. Scoop: revert the bucket's commit.
+3. **The copies already on 1.2.0** aren't offered 1.1.1 by the app (it never offers an older version). The project config reaches them ([Turning a part off](#turning-a-part-off-without-a-release-project-config-from-120)): turn off the broken part when it is on the fixed list, and show a security notice that says what to do. A notice is text only, no link, so it names the website:
+
+   ```json
+   {
+     "serial": 2,
+     "off": [{ "what": "idle", "reason": { "en": "Idle is off in 1.2.0 while a problem is fixed." }, "from": "1.2.0", "to": "1.2.0" }],
+     "notices": [{ "id": "go-back-1-1-1", "kind": "security", "from": "1.2.0", "to": "1.2.0", "update": false,
+       "text": { "en": "Pickroute 1.2.0 has a serious problem. Until 1.2.1 is out, download 1.1.1 from the Pickroute website and run it." } }]
+   }
+   ```
+
+   `serial` is one more than the last config signed. Then `node tools/config-key.mjs sign publish/config.json`, the block to the Worker (`PROJECT_CONFIG`) and `config/pickroute-config.sig` to `main`. The copies take it at their next daily check. The config can't turn off protection, routes or the firewall: for a problem there, the notice is the only way to reach them, and the fix release is the real answer. Before telling people to go back, try it once on a test PC: 1.2.0 installed, then 1.1.1 started over it, and check that the settings, the servers and the accounts are still there.
+4. **The Workers**, only when a Worker is what broke: `npx wrangler rollback <version id>` from `worker/stats`, and the same with `-c wrangler.dashboard.jsonc`, with the ids kept before the deploy ([Deploying the Workers](#deploying-the-workers)). A database migration is only undone with the bookmark kept before it: `npx wrangler d1 time-travel restore cs2ipc-stats --bookmark <bookmark>` (everything written since is lost). The Workers from before 1.2.0 keep the live signal under the install ID again: go forward again as soon as the fix is out.
+5. **An issue**, pinned, with what happened and what to do, and the same in the release notes of the fix.
 
 ## If the dashboard says the Latest release isn't signed
 
@@ -106,6 +139,17 @@ The live signal (`/v1/live`) is kept under a key made from the install ID with a
    Nobody needs to know the value: if it is lost, make a new one the same way (the live rows just start again).
 2. After deploying both Workers, run `migrations/0009-hours-not-times.sql` (after a copy of the database): it rounds the times already kept and drops the old live table, which had the install IDs in it.
 3. Changing the secret later only starts the live rows again (they fill within 5 minutes); nothing else depends on it.
+
+## Deploying the Workers
+
+Two Workers share the database `cs2ipc-stats`: `stats` (`wrangler.jsonc`: what the app and the site send, the update check) and `stats-dashboard` (`wrangler.dashboard.jsonc`: the dashboard and its crons). From `worker/stats`, on `main`:
+
+1. `node --test "test/*.test.mjs"` all OK.
+2. Keep the way back: `npx wrangler deployments list` and `npx wrangler deployments list -c wrangler.dashboard.jsonc` (the version id at the top of each is the one running now), and `npx wrangler d1 time-travel info cs2ipc-stats` (a bookmark of the database as it is now). Write the two ids and the bookmark down outside the repo.
+3. The secrets a version needs, before its deploy (1.2.0: `LIVE_SALT` on both, [above](#once-the-live-signals-secret-from-120)). `npx wrangler secret list` and the same with `-c wrangler.dashboard.jsonc` show their names, never their values.
+4. `npx wrangler deploy`, then `npx wrangler deploy -c wrangler.dashboard.jsonc`.
+5. The migrations of that version, in order, each once: `npx wrangler d1 execute cs2ipc-stats --remote --file migrations/<file>.sql`. Each file says at the top what it does and whether it can be undone. For 1.2.0: `0009-release-watch.sql`, `0009-hours-not-times.sql` (can't be undone: the bookmark is the way back) and `0010-phones.sql`.
+6. Check: the dashboard opens with no red band, and its live count fills again within 5 minutes.
 
 ## The recording build
 

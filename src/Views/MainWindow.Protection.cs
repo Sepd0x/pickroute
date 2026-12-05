@@ -91,6 +91,7 @@ public partial class MainWindow
                 _cs2WasRunning = cs2Running;
                 if (_s.GameMode && !_s.NoPhone && _protOn) Log.Info(cs2Running ? "CS2 open: the whole PC goes through the phone." : "CS2 closed: the rest of the PC is back on the home network.");
                 if (!cs2Running) QualityOnCs2Closed();
+                else AutoRaise(new AutoEvent(AutoTrigger.Cs2Opened, DateTime.Now));
                 force = true;
             }
             var rep = await _guard.Sync(_s, new SyncRequest(ips)
@@ -743,11 +744,15 @@ public partial class MainWindow
     /// </summary>
     public static bool ResolvesProtection(bool wasProtected, bool protectedNow, bool quiet, bool home) => protectedNow && !wasProtected && !quiet && !home;
 
-    /// <summary>The phone dropped with the block confirmed. "Your IP can't leak" only when CS2 is locked too: without it CS2 goes out from home.</summary>
+    /// <summary>
+    /// The phone dropped with the block confirmed. CS2's traffic is said blocked only when CS2 is locked too: without it CS2 goes out
+    /// from home. No absolute promise ("your IP can't leak"): what was blocked, and why.
+    /// </summary>
     public static string DropToast(string problem, bool safe, bool cs2Locked) =>
         (problem ?? Loc.T("The phone connection dropped.")) + " "
         + (!safe ? Loc.T("The block isn't confirmed: don't join a server, check the Log.")
-            : cs2Locked ? Loc.F("{0} are now blocked: your IP can't leak.", BlockedText(cs2Locked)) : Loc.F("{0} are now blocked.", BlockedText(cs2Locked)));
+            : cs2Locked ? Loc.F("{0} are now blocked.", BlockedText(false)) + " " + Loc.T("CS2 traffic was blocked to protect your home IP.")
+            : Loc.F("{0} are now blocked.", BlockedText(cs2Locked)));
 
     /// <summary>Status with the phone gone and the block confirmed: "You're safe" only when CS2 is locked too.</summary>
     public static string DisconnectedSafe(bool cs2Locked) =>
@@ -1368,6 +1373,7 @@ public partial class MainWindow
             EgressIsp.Text = onPhone ? Loc.T("Protection off · the whole PC is using the phone") : OffEgressLine(_egressPublic, PhoneReadyOff(_last));
         }
         CopyIpBtn.Visibility = _egressPublic == null || !inUse ? Visibility.Collapsed : Visibility.Visible;
+        EgressIp.Cursor = IpClickCopies(CopyIpBtn.Visibility) ? Cursors.Hand : null;
         RevealBtn.Visibility = _homePublic == null ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -1452,6 +1458,17 @@ public partial class MainWindow
         if (_egressPublic == null) return;
         Clipboard.SetText(_egressPublic);
         Toast(Loc.T("IP copied."), true);
+    }
+
+    /// <summary>
+    /// A click on the big IP copies it, as the Copy button beside it, only when that button is there (1.2.0: the IP was the most
+    /// clicked thing on Connection that did nothing).
+    /// </summary>
+    public static bool IpClickCopies(Visibility copyBtn) => copyBtn == Visibility.Visible;
+
+    void EgressIp_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (IpClickCopies(CopyIpBtn.Visibility)) CopyEgressIp_Click(sender, e);
     }
 
     async void LeakTest_Click(object sender, RoutedEventArgs e) => await RunCommand(Loc.T("Leak test"), Loc.T("testing…"), LeakTest);

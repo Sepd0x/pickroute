@@ -1280,7 +1280,7 @@ public sealed class Cs2ConfigStore
             foreach (var p in Enum.GetValues<CfgPart>())
                 if (ReadOwn(Path.Combine(s.Dir, Cs2Config.SnapshotFile(p)), fail: true) is string t) Add(Cs2Config.SnapshotFile(p), t);   // never a zip with a part left out
         }
-        SafeFile.Write(zipPath, ms.ToArray());
+        SafeFile.WriteExport(zipPath, ms.ToArray());
     }
 
     /// <summary>Reads a snapshot .zip (only the known files, each small and readable as KeyValues). Returns the name it got here.</summary>
