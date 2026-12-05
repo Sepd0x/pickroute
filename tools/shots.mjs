@@ -32,8 +32,9 @@ const EXE = join(ROOT, 'src/bin/Debug/net10.0-windows/win-x64/Pickroute.exe');
 // their other states too: --shot <file> crosshairs-vazio | crosshairs-erro | crosshairs-aplicar (empty, error, Apply to accounts),
 // achievements-vazio | achievements-erro | achievements-perigo (no game picked, Steam didn't answer, Lock all asked on the page),
 // idle-vazio | idle-erro (Steam closed, the helper can't start), network-test-vazio | network-test-erro (not run yet, nothing answers),
-// discord-origem (as the app comes, off), cleanup-aberta | cleanup-vazio | cleanup-feito (Steam open, no Steam, after a run)
-export const PAGES = { connection: 'net', servers: 'servers', regions: 'regions', 'network-test': 'network-test', accounts: 'accounts', configs: 'configs', crosshairs: 'crosshairs', discord: 'discord', achievements: 'achievements', idle: 'idle', cleanup: 'cleanup', profiles: 'profiles', log: 'log', settings: 'settings' };
+// discord-origem (as the app comes, off), cleanup-aberta | cleanup-vazio | cleanup-feito (Steam open, no Steam, after a run),
+// automations-vazio (as an update leaves it: none on, nothing ran)
+export const PAGES = { connection: 'net', servers: 'servers', regions: 'regions', 'network-test': 'network-test', accounts: 'accounts', configs: 'configs', crosshairs: 'crosshairs', discord: 'discord', achievements: 'achievements', idle: 'idle', cleanup: 'cleanup', automations: 'automations', profiles: 'profiles', log: 'log', settings: 'settings' };
 export const SITE = ['connection', 'servers', 'regions', 'accounts', 'configs', 'profiles'];
 export const SIZE = [1240, 800], SCALE = 2;
 // beta.13: the dashboard's whole-page capture of a page with a list long enough to scroll, as people have it (21 accounts)

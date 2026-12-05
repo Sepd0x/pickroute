@@ -160,6 +160,9 @@ public partial class MainWindow
         catch (ArgumentException) { return false; }
         catch (InvalidOperationException) { return false; }
         catch (Win32Exception) { return false; }
-        return await ApplyRegionPreset(state, preset, onStart: true) != null;   // tried: the list's read stops here, as before
+        var applied = await ApplyRegionPreset(state, preset, onStart: true);
+        AutoBuiltin("startpreset", Loc.F("{0} opened", state.Game.Name), applied == true ? Loc.F("Applied the region preset {0}", preset.Name)
+            : Loc.F("The region preset {0} wasn't applied (the Log says why)", preset.Name), applied == true);
+        return applied != null;   // tried: the list's read stops here, as before
     }
 }

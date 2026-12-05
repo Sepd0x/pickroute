@@ -7253,6 +7253,371 @@
                         </ScrollViewer>
                     </Grid>
 
+                    <!-- ======================================== Page: Automations -->
+                    <!-- Automations (MainWindow.Automation.cs, Core/Automation): your automations first (three templates, off until you
+                         turn one on; one that changes the IP asks first), then the app's own (they run as they always did, changed where
+                         they always were), the Quick actions (the same lines as the top bar's menu) and the Run history. Each row says
+                         whether it is on and when it last ran; Preview actions writes under the row what it would do now, and changes
+                         nothing (it never goes in the Run history) -->
+                    <Grid x:Name="PageAutomations" Grid.Row="1" Visibility="Collapsed" local:Look.Round="True">
+                        <Grid.Resources>
+                            <!-- A row: 8 px in, LineSoft under it, as Steam cleanup's; the buttons on the right -->
+                            <Style x:Key="AutoRowBox" TargetType="Border">
+                                <Setter Property="Padding" Value="8,10"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource LineSoft}"/>
+                                <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                            </Style>
+                            <!-- The zones' titles: 16 px, over the rows' 13, with more room above -->
+                            <Style x:Key="AutoZone" TargetType="Border" BasedOn="{StaticResource Zone}">
+                                <Setter Property="Margin" Value="0,28,0,0"/>
+                            </Style>
+                            <Style x:Key="AutoZoneTitle" TargetType="TextBlock" BasedOn="{StaticResource ZoneTitle}">
+                                <Setter Property="FontSize" Value="16"/>
+                            </Style>
+                            <Style x:Key="AutoZoneNote" TargetType="TextBlock">
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                            </Style>
+                            <Style x:Key="AutoName" TargetType="TextBlock">
+                                <Setter Property="FontSize" Value="13"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                            </Style>
+                            <!-- On, Off, Stopped, Always on: next to the name, in the state's colour (MainWindow.Automation.cs) -->
+                            <Style x:Key="AutoState" TargetType="TextBlock">
+                                <Setter Property="FontSize" Value="11.5"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter Property="Margin" Value="10,0,0,0"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                            </Style>
+                            <Style x:Key="AutoLine" TargetType="TextBlock">
+                                <Setter Property="FontSize" Value="12.5"/>
+                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                                <Setter Property="TextWrapping" Value="Wrap"/>
+                                <Setter Property="Margin" Value="22,3,0,0"/>
+                                <Setter Property="MaxWidth" Value="760"/>
+                                <Setter Property="HorizontalAlignment" Value="Left"/>
+                            </Style>
+                            <Style x:Key="AutoLast" TargetType="TextBlock">
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                <Setter Property="Margin" Value="22,3,0,0"/>
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                            </Style>
+                            <!-- Preview actions' answer: a box of its own under the row ("Simulated · no changes made" first), so it never
+                                 reads as a run that happened; until the page is drawn again -->
+                            <Style x:Key="AutoTestBox" TargetType="TextBlock">
+                                <Setter Property="FontSize" Value="12.5"/>
+                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                <Setter Property="Background" Value="{StaticResource Surface3}"/>
+                                <Setter Property="Padding" Value="12,8"/>
+                                <Setter Property="TextWrapping" Value="Wrap"/>
+                                <Setter Property="LineHeight" Value="19"/>
+                                <Setter Property="MaxWidth" Value="760"/>
+                                <Setter Property="HorizontalAlignment" Value="Left"/>
+                                <Setter Property="Margin" Value="22,8,0,0"/>
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </Style>
+                            <Style x:Key="AutoKey" TargetType="Border">
+                                <Setter Property="BorderBrush" Value="{StaticResource LineStrong}"/>
+                                <Setter Property="BorderThickness" Value="1"/>
+                                <Setter Property="CornerRadius" Value="4"/>
+                                <Setter Property="Padding" Value="6,1"/>
+                                <Setter Property="Margin" Value="10,0,0,0"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                            </Style>
+                            <Style x:Key="AutoKeyText" TargetType="TextBlock">
+                                <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+                                <Setter Property="FontSize" Value="11.5"/>
+                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                            </Style>
+                            <Style x:Key="AutoIcon" TargetType="TextBlock">
+                                <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
+                                <Setter Property="FontSize" Value="14"/>
+                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                                <Setter Property="Width" Value="22"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                            </Style>
+                        </Grid.Resources>
+                        <ScrollViewer x:Name="AutoScroll" Padding="0" VerticalScrollBarVisibility="Auto">
+                            <StackPanel TextElement.FontSize="13" Margin="24,16,24,18">
+                                <TextBlock Text="Automations" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
+                                <!-- "2 of yours enabled · 5 runs today, built-in ones included" -->
+                                <TextBlock x:Name="AutoSummaryText" Margin="0,4,0,0" FontSize="12.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                <DockPanel Margin="0,12,0,0" HorizontalAlignment="Left">
+                                    <TextBlock DockPanel.Dock="Left" Text="&#xE946;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="0,2,8,0"/>
+                                    <TextBlock Text="Preview any automation without making changes. Protection is never turned off, and nothing changes your IP in the middle of a match."
+                                               FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap" MaxWidth="980"/>
+                                </DockPanel>
+
+                                <!-- Yours: three templates, off from the start. None lowers protection -->
+                                <Border Style="{StaticResource AutoZone}">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="Off until you turn one on" Style="{StaticResource AutoZoneNote}"/>
+                                        <TextBlock Text="Your automations" Style="{StaticResource AutoZoneTitle}"/>
+                                    </DockPanel>
+                                </Border>
+                                <Border Style="{StaticResource AutoRowBox}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Tag="ban" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"
+                                                    VerticalAlignment="Center" ToolTip="As if a server in your list banned you now. Nothing changes."/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <CheckBox x:Name="AutoOn_Ban" Style="{StaticResource Switch}" Tag="ban" Click="AutoOn_Click" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                                          AutomationProperties.Name="Banned: Change IP &amp; rejoin" ToolTip="Asks first: it can change your IP and the account by itself">
+                                                    <TextBlock Style="{StaticResource AutoName}" Text="Banned: Change IP &amp; rejoin"/>
+                                                </CheckBox>
+                                                <TextBlock x:Name="AutoState_Ban" Style="{StaticResource AutoState}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <TextBlock x:Name="AutoLine_Ban" Style="{StaticResource AutoLine}"/>
+                                        <TextBlock x:Name="AutoLast_Ban" Style="{StaticResource AutoLast}"/>
+                                        <TextBlock x:Name="AutoTest_Ban" Style="{StaticResource AutoTestBox}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource AutoRowBox}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Tag="laggy" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"
+                                                    VerticalAlignment="Center" ToolTip="As if the ping stayed high now. Nothing changes."/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <CheckBox x:Name="AutoOn_Laggy" Style="{StaticResource Switch}" Tag="laggy" Click="AutoOn_Click" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                                          AutomationProperties.Name="High ping: warn and apply preset">
+                                                    <TextBlock Style="{StaticResource AutoName}" Text="High ping: warn and apply preset"/>
+                                                </CheckBox>
+                                                <TextBlock x:Name="AutoState_Laggy" Style="{StaticResource AutoState}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <TextBlock x:Name="AutoLine_Laggy" Style="{StaticResource AutoLine}"/>
+                                        <StackPanel Orientation="Horizontal" Margin="22,8,0,0">
+                                            <TextBlock Text="Ping from" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <ComboBox x:Name="AutoLaggyPing" Style="{StaticResource FieldCombo}" Width="96" SelectedValuePath="Tag" SelectionChanged="AutoLaggy_Changed"
+                                                      AutomationProperties.Name="Ping from">
+                                                <ComboBoxItem Tag="60" Content="60 ms"/>
+                                                <ComboBoxItem Tag="80" Content="80 ms"/>
+                                                <ComboBoxItem Tag="100" Content="100 ms"/>
+                                                <ComboBoxItem Tag="150" Content="150 ms"/>
+                                            </ComboBox>
+                                            <TextBlock Text="Preset" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="16,0,8,0"/>
+                                            <ComboBox x:Name="AutoLaggyPreset" Style="{StaticResource FieldCombo}" Width="200" SelectionChanged="AutoLaggy_Changed"
+                                                      AutomationProperties.Name="Preset" ToolTip="Your region presets (Regions > Preset)"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="AutoLast_Laggy" Style="{StaticResource AutoLast}"/>
+                                        <TextBlock x:Name="AutoTest_Laggy" Style="{StaticResource AutoTestBox}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource AutoRowBox}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource LinkBtn}" Tag="idle" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"
+                                                        ToolTip="As if CS2 just closed. Nothing changes."/>
+                                                <Button x:Name="AutoIdleGamesBtn" Style="{StaticResource LinkBtn}" Content="Use Idle's games" Foreground="{StaticResource Muted}" Margin="4,0,0,0"
+                                                        Click="AutoIdleGames_Click" ToolTip="The games running on Idle now, and the ones ticked there"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <CheckBox x:Name="AutoOn_Idle" Style="{StaticResource Switch}" Tag="idle" Click="AutoOn_Click" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                                          AutomationProperties.Name="Start Idle when CS2 closes">
+                                                    <TextBlock Style="{StaticResource AutoName}" Text="Start Idle when CS2 closes"/>
+                                                </CheckBox>
+                                                <TextBlock x:Name="AutoState_Idle" Style="{StaticResource AutoState}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <TextBlock x:Name="AutoLine_Idle" Style="{StaticResource AutoLine}"/>
+                                        <TextBlock x:Name="AutoLast_Idle" Style="{StaticResource AutoLast}"/>
+                                        <TextBlock x:Name="AutoTest_Idle" Style="{StaticResource AutoTestBox}"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- The app's own: they run as they always did, changed where they always were -->
+                                <Border Style="{StaticResource AutoZone}">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="They run as they always did" Style="{StaticResource AutoZoneNote}"/>
+                                        <TextBlock Text="Built-in automations" Style="{StaticResource AutoZoneTitle}"/>
+                                    </DockPanel>
+                                </Border>
+                                <Border Style="{StaticResource AutoRowBox}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource LinkBtn}" Tag="startpreset" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"/>
+                                                <Button Style="{StaticResource LinkBtn}" Tag="startpreset" Content="Change in Regions" Foreground="{StaticResource Muted}" Margin="4,0,0,0" Click="AutoEdit_Click"
+                                                        ToolTip="Regions > Apply when CS2 starts"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="22,0,0,0">
+                                                <TextBlock Style="{StaticResource AutoName}" Text="Region preset when CS2 opens"/>
+                                                <TextBlock x:Name="AutoState_StartPreset" Style="{StaticResource AutoState}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <TextBlock x:Name="AutoLine_StartPreset" Style="{StaticResource AutoLine}"/>
+                                        <TextBlock x:Name="AutoLast_StartPreset" Style="{StaticResource AutoLast}"/>
+                                        <TextBlock x:Name="AutoTest_StartPreset" Style="{StaticResource AutoTestBox}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource AutoRowBox}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource LinkBtn}" Tag="openwith" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"/>
+                                                <Button Style="{StaticResource LinkBtn}" Tag="openwith" Content="Change in Settings" Foreground="{StaticResource Muted}" Margin="4,0,0,0" Click="AutoEdit_Click"
+                                                        ToolTip="Settings > Open with CS2"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="22,0,0,0">
+                                                <TextBlock Style="{StaticResource AutoName}" Text="Open with CS2"/>
+                                                <TextBlock x:Name="AutoState_OpenWith" Style="{StaticResource AutoState}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <TextBlock x:Name="AutoLine_OpenWith" Style="{StaticResource AutoLine}"/>
+                                        <TextBlock x:Name="AutoLast_OpenWith" Style="{StaticResource AutoLast}"/>
+                                        <TextBlock x:Name="AutoTest_OpenWith" Style="{StaticResource AutoTestBox}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource AutoRowBox}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource LinkBtn}" Tag="weak" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"/>
+                                                <Button Style="{StaticResource LinkBtn}" Tag="weak" Content="Change in Connection" Foreground="{StaticResource Muted}" Margin="4,0,0,0" Click="AutoEdit_Click"
+                                                        ToolTip="Connection > Page settings > Mobile data"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <CheckBox x:Name="AutoOn_Weak" Style="{StaticResource Switch}" Click="AutoOnWeak_Click" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                                          AutomationProperties.Name="Weak connection: switch to Game only" ToolTip="The same setting as Connection > Page settings > Mobile data">
+                                                    <TextBlock Style="{StaticResource AutoName}" Text="Weak connection: switch to Game only"/>
+                                                </CheckBox>
+                                                <TextBlock x:Name="AutoState_Weak" Style="{StaticResource AutoState}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <TextBlock x:Name="AutoLine_Weak" Style="{StaticResource AutoLine}"/>
+                                        <TextBlock x:Name="AutoLast_Weak" Style="{StaticResource AutoLast}"/>
+                                        <TextBlock x:Name="AutoTest_Weak" Style="{StaticResource AutoTestBox}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource AutoRowBox}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource LinkBtn}" Tag="configs" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"/>
+                                                <Button Style="{StaticResource LinkBtn}" Tag="configs" Content="Change in Configs" Foreground="{StaticResource Muted}" Margin="4,0,0,0" Click="AutoEdit_Click"
+                                                        ToolTip="The Configs page"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="22,0,0,0">
+                                                <TextBlock Style="{StaticResource AutoName}" Text="Config copy between accounts"/>
+                                                <TextBlock x:Name="AutoState_Configs" Style="{StaticResource AutoState}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <TextBlock x:Name="AutoLine_Configs" Style="{StaticResource AutoLine}"/>
+                                        <TextBlock x:Name="AutoLast_Configs" Style="{StaticResource AutoLast}"/>
+                                        <TextBlock x:Name="AutoTest_Configs" Style="{StaticResource AutoTestBox}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource AutoRowBox}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Tag="askafter" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"
+                                                    VerticalAlignment="Center"/>
+                                            <StackPanel Orientation="Horizontal" Margin="22,0,0,0">
+                                                <TextBlock Style="{StaticResource AutoName}" Text="Question after a kick or a ban"/>
+                                                <TextBlock x:Name="AutoState_AskAfter" Style="{StaticResource AutoState}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <TextBlock x:Name="AutoLine_AskAfter" Style="{StaticResource AutoLine}"/>
+                                        <TextBlock x:Name="AutoLast_AskAfter" Style="{StaticResource AutoLast}"/>
+                                        <TextBlock x:Name="AutoTest_AskAfter" Style="{StaticResource AutoTestBox}"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Quick actions: the three commands of the top bar, with their keys and the line of what a click runs -->
+                                <Border Style="{StaticResource AutoZone}">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="Also in the top bar" Style="{StaticResource AutoZoneNote}"/>
+                                        <TextBlock Text="Quick actions" Style="{StaticResource AutoZoneTitle}"/>
+                                    </DockPanel>
+                                </Border>
+                                <Border Style="{StaticResource AutoRowBox}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource LinkBtn}" Tag="qanext" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"
+                                                        ToolTip="What a click would do now. Nothing changes."/>
+                                                <Button Style="{StaticResource LinkBtn}" Tag="qanext" Content="Edit steps" Foreground="{StaticResource Muted}" Margin="4,0,0,0" Click="AutoEdit_Click"
+                                                        ToolTip="Settings > Next account: which steps it runs"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource AutoIcon}" Text="&#xE716;"/>
+                                                <TextBlock Style="{StaticResource AutoName}" Text="Next account"/>
+                                                <Border Style="{StaticResource AutoKey}"><TextBlock x:Name="AutoKeyNext" Style="{StaticResource AutoKeyText}"/></Border>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <TextBlock x:Name="AutoLine_QaNext" Style="{StaticResource AutoLine}"/>
+                                        <TextBlock x:Name="AutoTest_QaNext" Style="{StaticResource AutoTestBox}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource AutoRowBox}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Tag="qarejoin" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"
+                                                    VerticalAlignment="Center" ToolTip="What a click would do now. Nothing changes."/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource AutoIcon}" Text="&#xE895;"/>
+                                                <TextBlock Style="{StaticResource AutoName}" Text="Change IP &amp; rejoin"/>
+                                                <Border Style="{StaticResource AutoKey}"><TextBlock x:Name="AutoKeyRejoin" Style="{StaticResource AutoKeyText}"/></Border>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <TextBlock x:Name="AutoLine_QaRejoin" Style="{StaticResource AutoLine}"/>
+                                        <TextBlock x:Name="AutoTest_QaRejoin" Style="{StaticResource AutoTestBox}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource AutoRowBox}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Tag="qachange" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"
+                                                    VerticalAlignment="Center" ToolTip="What a click would do now. Nothing changes."/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource AutoIcon}" Text="&#xE72C;"/>
+                                                <TextBlock Style="{StaticResource AutoName}" Text="Change IP"/>
+                                                <Border Style="{StaticResource AutoKey}"><TextBlock Style="{StaticResource AutoKeyText}" Text="no key"/></Border>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <TextBlock x:Name="AutoLine_QaChange" Style="{StaticResource AutoLine}"/>
+                                        <TextBlock x:Name="AutoTest_QaChange" Style="{StaticResource AutoTestBox}"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Run history: every real run, newest first, with why (trigger, conditions, steps); never a preview -->
+                                <Border Style="{StaticResource AutoZone}">
+                                    <DockPanel>
+                                        <Button x:Name="AutoCopyBtn" DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Content="Copy" Foreground="{StaticResource Text}" Height="24" MinHeight="24"
+                                                Click="AutoCopy_Click" ToolTip="The history as text, to add to a report"/>
+                                        <TextBlock Text="Run history" Style="{StaticResource AutoZoneTitle}"/>
+                                    </DockPanel>
+                                </Border>
+                                <ItemsControl x:Name="AutoHistory" Margin="0,4,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Padding="8,6" BorderBrush="{StaticResource LineSoft}" BorderThickness="0,0,0,1">
+                                                <StackPanel>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Ellipse Width="7" Height="7" Fill="{Binding Brush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                        <TextBlock Text="{Binding Head}" FontSize="12.5" Foreground="{StaticResource Text}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Tag}" FontSize="11" Foreground="{StaticResource Faint}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                                   Visibility="{Binding HasTag, Converter={StaticResource Vis}}"/>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Why}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="15,2,0,0" MaxWidth="980" HorizontalAlignment="Left"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="AutoHistoryEmpty" Text="No runs yet. Each one shows here, with what started it and what it did." Margin="8,10,0,0"
+                                           FontSize="12.5" Foreground="{StaticResource Faint}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
                     <!-- Page settings: a page's own settings open on the page, in this panel on the right (the page stays behind it).
                          The groups come from Settings at start (MovePageGroups) and live here; it shows the page's (PageSettingsGroups),
                          then the app settings that also touch the page, as links. X, Esc or another page closes it -->

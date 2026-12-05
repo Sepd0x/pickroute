@@ -98,7 +98,8 @@ static class RegioesAtalhosTests
         check("Bandeja: Apply na página e no menu só dá true quando a seleção foi aplicada", Body(presets, "async Task<bool> ApplyRegionPresetNow(")
             .Contains("== true"), "");
         check("Bandeja: o preset de arranque continua a parar a leitura da lista quando foi tentado (como antes)",
-            Body(presets, "async Task<bool> ApplyPendingRegionPreset(").Contains("onStart: true) != null"), "");
+            Body(presets, "async Task<bool> ApplyPendingRegionPreset(") is var pending && pending.Contains("var applied = await ApplyRegionPreset(state, preset, onStart: true);")
+            && pending.Contains("return applied != null;"), "");
         var tray = Src("Views", "MainWindow.Tray.cs");
         check("Bandeja: o menu continua a pedir também state.Error nulo", Body(tray, "async Task TrayRegionCommand(").Contains("await ApplyRegionPresetNow(state, preset) && state.Error == null"), "");
 

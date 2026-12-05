@@ -53,12 +53,17 @@ public partial class MainWindow
         // In Whole PC these programs go out through the phone too: a new IP or a phone hiccup cuts their connections (logins, licences).
         if (_s.WholePc && _protOn) Log.Info("Whole PC is on, so the programs opened with CS2 also go through the phone. If one loses its connection after Change IP, use Game only: they stay on your home network.");
         if (_demo) { Toast(Loc.F("Demo: opening {0} with CS2.", string.Join(", ", list.Select(x => x.Name))), true); return; }
+        var opened = new List<string>();
+        var failed = new List<string>();
         foreach (var p in list)
         {
             if (ShellLaunch.IsRunning(p.Path)) continue;
             var err = ShellLaunch.Open(p.Path, p.AsAdmin);
             if (err == null) Log.Info(p.AsAdmin ? $"Opened {p.Name} with CS2, as administrator (Windows asks first)." : $"Opened {p.Name} with CS2, without admin rights.");
             else Log.Warn($"Couldn't open {p.Name} with CS2: {err}. The app never starts it with its own admin rights.");
+            (err == null ? opened : failed).Add(p.Name);
         }
+        AutoBuiltin("openwith", Loc.T("The app opened CS2"), failed.Count > 0 ? Loc.F("Couldn't open {0} (the Log says why)", string.Join(", ", failed))
+            : opened.Count > 0 ? Loc.F("Opened {0}", string.Join(", ", opened)) : Loc.T("Every program on the list was already open"), failed.Count == 0);
     }
 }

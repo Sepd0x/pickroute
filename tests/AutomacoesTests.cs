@@ -1,0 +1,448 @@
+using System.IO;
+using System.Text.Json;
+using SRT;
+using SRT.Core;
+
+// Automações, primeira parte (src/Core/Automation, src/Views/MainWindow.Automation.cs): o motor com um mundo falso (nada de janela,
+// telemóvel, Steam nem Firewall), os limites contra ciclos, nada que baixe a proteção sem um sim no ecrã, Testar sem fazer sem efeitos,
+// e as automações que a app já tinha a fazer o mesmo de antes (só ganharam uma linha no registo).
+static class AutomacoesTests
+{
+    static string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo(), "src" }.Concat(p).ToArray()));
+
+    /// <summary>A app como o motor a vê, com tudo à mão: cada Run conta, cada pergunta no ecrã também.</summary>
+    sealed class Mundo : IAutoWorld
+    {
+        public bool Cs2 = true, InList = true, Partida, Janela = true, Sim = true, Falha, IdleOk = true;
+        public string Ocupado;
+        public AutoLevel? NivelPreset;
+        public readonly List<string> Feitos = new();
+        public int Perguntas, Planos;
+        public bool InMatch => Partida;
+        public bool WindowShown => Janela;
+        public string Busy => Ocupado;
+        public Task Pause(TimeSpan t) { Ocupado = null; return Task.CompletedTask; }
+        public Task<bool> AskOnScreen(string title, string text) { Perguntas++; return Task.FromResult(Sim); }
+
+        public (bool Ok, string Text) Check(string c, AutoSetup s, AutoEvent e) => c switch
+        {
+            AutoCatalog.Cs2Open => (Cs2, Cs2 ? "CS2 is open" : "CS2 isn't open"),
+            AutoCatalog.Cs2Closed => (!Cs2, Cs2 ? "CS2 is open again" : "CS2 is still closed"),
+            AutoCatalog.ServerInList => (InList, InList ? "The server is in your list" : "The server isn't in your list"),
+            AutoCatalog.IdleReady => (IdleOk && s.Games.Count > 0, "games"),
+            _ => (false, c),
+        };
+
+        public AutoPlan Plan(AutoStep step, AutoSetup s, AutoEvent e)
+        {
+            Planos++;
+            return step.Action == AutoCatalog.Preset ? new(s.Preset != null, "preset", NivelPreset) : new(true, step.Action);
+        }
+
+        public Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e)
+        {
+            Feitos.Add(step.Action);
+            return Task.FromResult(new AutoDone(!Falha, step.Action));
+        }
+    }
+
+    sealed class Relogio { public DateTime Agora = new(2026, 12, 5, 20, 0, 0); public DateTime Now() => Agora; }
+
+    static AutoSetup Ban() => new() { Template = "ban", On = true, Agreed = true };
+    static AutoSetup Laggy() => new() { Template = "laggy", On = true, Preset = Guid.NewGuid() };
+    static AutoSetup Idle() => new() { Template = "idle", On = true, Games = [440, 570] };
+    static AutoEvent Banido(DateTime at, string server = "192.0.2.44:27015") => new(AutoTrigger.Kicked, at) { Kick = KickKind.Ban, Server = server };
+
+    public static void Run(Action<string, bool, string> check)
+    {
+        Catalogo(check);
+        Modelos(check).GetAwaiter().GetResult();
+        Limites(check).GetAwaiter().GetResult();
+        Protecao(check).GetAwaiter().GetResult();
+        TestarSemFazer(check).GetAwaiter().GetResult();
+        Partida(check).GetAwaiter().GetResult();
+        Registo(check);
+        Definicoes(check);
+        Escondidas(check);
+        Pagina(check);
+    }
+
+    static void Catalogo(Action<string, bool, string> check)
+    {
+        check("Automações: os 3 modelos da primeira parte (ban, laggy, idle)", AutoCatalog.Templates.Select(t => t.Id).SequenceEqual(new[] { "ban", "laggy", "idle" }), "");
+        check("Automações: nenhum modelo baixa a proteção (nível abaixo de LowersProtection em todos os passos)",
+            AutoCatalog.Templates.All(t => t.Steps.All(s => s.Level < AutoLevel.LowersProtection)), "");
+        check("Automações: nenhuma ação do catálogo baixa a proteção nem é das proibidas (sair, apagar, chaves)",
+            AutoCatalog.Actions.Values.All(l => l < AutoLevel.LowersProtection)
+            && !AutoCatalog.Actions.Keys.Any(k => k.Contains("off") || k.Contains("sign") || k.Contains("delete") || k.Contains("remove") || k.Contains("key") || k.Contains("token")), string.Join(",", AutoCatalog.Actions.Keys));
+        check("Automações: só o ban muda o IP; o seu nível é CutsConnection", AutoCatalog.Templates.Where(t => t.ChangesIp).Select(t => t.Id).SequenceEqual(new[] { "ban" })
+            && AutoCatalog.Find("ban").Level == AutoLevel.CutsConnection && AutoCatalog.Find("laggy").Level == AutoLevel.Undoable && AutoCatalog.Find("idle").Level == AutoLevel.Undoable, "");
+        check("Automações: o ban apanha ban e VPN, não kick nem servidor cheio", AutoCatalog.Matches(AutoCatalog.Find("ban"), Banido(DateTime.Now))
+            && AutoCatalog.Matches(AutoCatalog.Find("ban"), Banido(DateTime.Now) with { Kick = KickKind.Vpn })
+            && !AutoCatalog.Matches(AutoCatalog.Find("ban"), Banido(DateTime.Now) with { Kick = KickKind.Kick })
+            && !AutoCatalog.Matches(AutoCatalog.Find("ban"), Banido(DateTime.Now) with { Kick = KickKind.Full }), "");
+        check("Automações: o Idle só com o CS2 fechado por si sem erro (não crash, não fechado pela app)", AutoCatalog.Matches(AutoCatalog.Find("idle"), new(AutoTrigger.Cs2Closed, DateTime.Now) { Exit = Cs2Exit.Normal })
+            && !AutoCatalog.Matches(AutoCatalog.Find("idle"), new(AutoTrigger.Cs2Closed, DateTime.Now) { Exit = Cs2Exit.Crash })
+            && !AutoCatalog.Matches(AutoCatalog.Find("idle"), new(AutoTrigger.Cs2Closed, DateTime.Now) { Exit = Cs2Exit.ByApp }), "");
+        check("Automações: como o CS2 fechou (pela app, sem erro, com erro ou sem código)", MainWindow.Cs2ExitOf(true, 0) == Cs2Exit.ByApp && MainWindow.Cs2ExitOf(false, 0) == Cs2Exit.Normal
+            && MainWindow.Cs2ExitOf(false, -1073741819) == Cs2Exit.Crash && MainWindow.Cs2ExitOf(false, null) == Cs2Exit.Crash, "");
+        check("Automações: sem resposta nenhuma conta como acima de qualquer limite de ping", MainWindow.AutoPing(new LinkQuality(5, 5, 0, 0, "LTE")) == int.MaxValue
+            && MainWindow.AutoPing(new LinkQuality(5, 0, 95, 4, "LTE")) == 95, "");
+    }
+
+    static async Task Modelos(Action<string, bool, string> check)
+    {
+        var w = new Mundo(); var r = new Relogio();
+        var e = new AutoEngine(w, r.Now);
+        var runs = await e.Raise(Banido(r.Agora), [Ban()]);
+        check("Ban: com o servidor na lista corre Change IP & rejoin uma vez, e o registo diz porquê", w.Feitos.SequenceEqual(new[] { AutoCatalog.ChangeIpRejoin })
+            && runs.Count == 1 && runs[0].End == RunEnd.Done && runs[0].When.Contains("192.0.2.44:27015") && runs[0].Lines.Any(l => l.Ok == true && l.Text.Contains("in your list")), runs.FirstOrDefault()?.Plain);
+
+        w = new Mundo { InList = false }; e = new AutoEngine(w, r.Now);
+        runs = await e.Raise(Banido(r.Agora), [Ban()]);
+        check("Ban: servidor fora da lista não corre, e o registo diz a condição", w.Feitos.Count == 0 && runs[0].End == RunEnd.NotRun && runs[0].Result.Contains("isn't in your list"), runs[0].Result);
+
+        w = new Mundo(); e = new AutoEngine(w, r.Now);
+        runs = await e.Raise(Banido(r.Agora) with { Kick = KickKind.Kick }, [Ban()]);
+        check("Ban: um kick não é dele (nem registo)", w.Feitos.Count == 0 && runs.Count == 0 && e.Trace.Runs.Count == 0, "");
+
+        runs = await e.Raise(Banido(r.Agora), [Desligada(Ban())]);
+        check("Ban: desligado não corre nem fica no registo", w.Feitos.Count == 0 && runs.Count == 0, "");
+
+        // OfferRejoin: só se cala quando a automação vai mesmo correr
+        w = new Mundo(); e = new AutoEngine(w, r.Now);
+        check("Pergunta depois do ban: sem automação ligada a app pergunta como antes", !e.WouldTake(Banido(r.Agora), []) && !e.WouldTake(Banido(r.Agora), [Desligada(Ban())]), "");
+        check("Pergunta depois do ban: com a automação pronta, ela fica com o ban (sem registo nem contagem)", e.WouldTake(Banido(r.Agora), [Ban()]) && e.Trace.Runs.Count == 0, "");
+        check("Pergunta depois do kick: a automação do ban não fica com ele", !e.WouldTake(Banido(r.Agora) with { Kick = KickKind.Kick }, [Ban()]), "");
+        w.InList = false;
+        check("Pergunta depois do ban: fora da lista a automação não fica com ele (a pergunta volta)", !e.WouldTake(Banido(r.Agora), [Ban()]), "");
+        w.InList = true;
+        await e.Raise(Banido(r.Agora), [Ban()]);
+        r.Agora = r.Agora.AddSeconds(40);
+        check("Pergunta depois do ban: presa pelo intervalo, a automação não fica com ele (a pergunta volta)", !e.WouldTake(Banido(r.Agora), [Ban()]), "");
+
+        // Laggy: 80 ms durante 1 min com amostras de 30 s; não repete sem voltar abaixo
+        w = new Mundo(); r = new Relogio(); e = new AutoEngine(w, r.Now);
+        var s = Laggy();
+        async Task Amostra(int ms) { await e.Raise(new AutoEvent(AutoTrigger.LinkSample, r.Agora) { PingMs = ms }, [s]); r.Agora = r.Agora.AddSeconds(30); }
+        await Amostra(95); await Amostra(90);
+        var antes = w.Feitos.Count;
+        await Amostra(120);
+        check("Laggy: dispara à 3.ª amostra alta (1 min), com o aviso e o preset", antes == 0 && w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify, AutoCatalog.Preset }), string.Join(",", w.Feitos));
+        for (var i = 0; i < 6; i++) await Amostra(150);
+        check("Laggy: com o ping sempre alto não volta a disparar (histerese)", w.Feitos.Count == 2, string.Join(",", w.Feitos));
+        await Amostra(40); await Amostra(100); await Amostra(100); await Amostra(100);
+        check("Laggy: depois de voltar abaixo, dispara outra vez passado 1 min alto", w.Feitos.Count == 4, string.Join(",", w.Feitos));
+        w = new Mundo { Cs2 = false }; e = new AutoEngine(w, r.Now);
+        s = Laggy();
+        await Amostra(100); await Amostra(100); await Amostra(100);
+        check("Laggy: com o CS2 fechado não corre (registo: CS2 isn't open)", w.Feitos.Count == 0 && e.Trace.Runs.Count == 1 && e.Trace.Runs[0].Result.Contains("CS2 isn't open"), e.Trace.Runs.FirstOrDefault()?.Result);
+        w = new Mundo(); e = new AutoEngine(w, r.Now);
+        s = new AutoSetup { Template = "laggy", On = true };
+        await Amostra(100); await Amostra(100); await Amostra(100);
+        check("Laggy: sem preset escolhido avisa e diz no registo que o preset não foi feito", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify })
+            && e.Trace.Runs[0].Lines.Any(l => l.Ok == false && l.Text.Contains("preset")), e.Trace.Runs[0].Plain);
+
+        // Idle: espera, relê o CS2, e só então liga
+        w = new Mundo { Cs2 = false }; e = new AutoEngine(w, r.Now);
+        runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Closed, r.Agora) { Exit = Cs2Exit.Normal }, [Idle()]);
+        check("Idle: CS2 fechado sem erro: espera e liga o Idle", w.Feitos.SequenceEqual(new[] { AutoCatalog.Wait, AutoCatalog.Idle }) && runs[0].End == RunEnd.Done, string.Join(",", w.Feitos));
+        w = new Mundo { Cs2 = false }; e = new AutoEngine(w, r.Now);
+        var ws = new WorldThatOpens(w);
+        e = new AutoEngine(ws, r.Now);
+        runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Closed, r.Agora) { Exit = Cs2Exit.Normal }, [Idle()]);
+        check("Idle: o CS2 abriu durante a espera: o Idle não liga, e o registo diz porquê", w.Feitos.SequenceEqual(new[] { AutoCatalog.Wait }) && runs[0].End == RunEnd.NotRun
+            && runs[0].Lines.Any(l => l.Ok == false && l.Text.Contains("open again")), runs[0].Plain);
+        w = new Mundo { Cs2 = false }; e = new AutoEngine(w, r.Now);
+        runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Closed, r.Agora) { Exit = Cs2Exit.Normal }, [new AutoSetup { Template = "idle", On = true }]);
+        check("Idle: sem jogos escolhidos não corre", w.Feitos.Count == 0 && runs[0].End == RunEnd.NotRun, "");
+    }
+
+    /// <summary>Um mundo em que o CS2 volta a abrir durante o passo de esperar.</summary>
+    sealed class WorldThatOpens(Mundo m) : IAutoWorld
+    {
+        public bool InMatch => m.InMatch;
+        public bool WindowShown => m.WindowShown;
+        public string Busy => m.Busy;
+        public Task Pause(TimeSpan t) => m.Pause(t);
+        public Task<bool> AskOnScreen(string title, string text) => m.AskOnScreen(title, text);
+        public (bool Ok, string Text) Check(string c, AutoSetup s, AutoEvent e) => m.Check(c, s, e);
+        public AutoPlan Plan(AutoStep step, AutoSetup s, AutoEvent e) => m.Plan(step, s, e);
+        public async Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e)
+        {
+            var d = await m.Run(step, s, e);
+            if (step.Action == AutoCatalog.Wait) m.Cs2 = true;
+            return d;
+        }
+    }
+
+    static AutoSetup Desligada(AutoSetup s) { s.On = false; return s; }
+
+    static async Task Limites(Action<string, bool, string> check)
+    {
+        var w = new Mundo(); var r = new Relogio();
+        var e = new AutoEngine(w, r.Now);
+        var s = Ban();
+        await e.Raise(Banido(r.Agora), [s]);
+        r.Agora = r.Agora.AddSeconds(90);
+        var runs = await e.Raise(Banido(r.Agora), [s]);
+        check("Limites: 90 s depois não corre (intervalo de 2 min), e o registo diz quanto falta", w.Feitos.Count == 1 && runs[0].End == RunEnd.NotRun && runs[0].Result.Contains("waits at least"), runs[0].Result);
+        r.Agora = r.Agora.AddSeconds(40);
+        await e.Raise(Banido(r.Agora), [s]);
+        check("Limites: passados os 2 min corre outra vez", w.Feitos.Count == 2, "");
+
+        // Orçamento de IP: 3 em 10 min, somando todas (aqui o mesmo modelo com o máximo por hora alto o bastante)
+        for (var i = 0; i < 3; i++) { r.Agora = r.Agora.AddMinutes(2.5); await e.Raise(Banido(r.Agora), [s]); }
+        var noOrcamento = w.Feitos.Count;
+        check("Limites: a 4.ª troca de IP em 10 min não corre (orçamento partilhado)", noOrcamento == 3 && e.Trace.Runs[0].Result.Contains("changed the IP 3 times"), e.Trace.Runs[0].Result);
+
+        // Máximo por hora: 6 para o ban
+        w = new Mundo(); r = new Relogio(); e = new AutoEngine(w, r.Now);
+        for (var i = 0; i < 9; i++) { await e.Raise(Banido(r.Agora), [s]); r.Agora = r.Agora.AddMinutes(4); }
+        check("Limites: no máximo 6 por hora (com 4 min entre cada, para o orçamento não ser o motivo)", w.Feitos.Count <= 6
+            && e.Trace.Runs.Any(x => x.Result.Contains("times in the last hour")), $"{w.Feitos.Count}");
+
+        // Causa: o ban não é disparado por um evento que o próprio ban causou; cadeias de 3 param
+        w = new Mundo(); r = new Relogio(); e = new AutoEngine(w, r.Now);
+        await e.Raise(Banido(r.Agora), [s]);
+        var outro = e.Stamp(new AutoEvent(AutoTrigger.Cs2Opened, r.Agora.AddSeconds(10)));
+        check("Ciclos: um evento até 30 s depois de uma corrida leva quem a causou", outro.CausedBy == "ban" && outro.Depth == 1, $"{outro.CausedBy} {outro.Depth}");
+        check("Ciclos: passados os 30 s o evento já não é dela", e.Stamp(new AutoEvent(AutoTrigger.Cs2Opened, r.Agora.AddMinutes(2))).CausedBy == null, "");
+        r.Agora = r.Agora.AddMinutes(5);
+        var proprio =await e.Raise(Banido(r.Agora) with { CausedBy = "ban", Depth = 1 }, [s]);
+        check("Ciclos: um evento causado pela própria automação não a dispara", w.Feitos.Count == 1 && proprio[0].Result.Contains("its own run"), proprio[0].Result);
+        var cadeia = await e.Raise(Banido(r.Agora) with { CausedBy = "laggy", Depth = 3 }, [s]);
+        check("Ciclos: a 4.ª automação numa cadeia não corre", w.Feitos.Count == 1 && cadeia[0].Result.Contains("in a row already"), cadeia[0].Result);
+
+        // Disjuntor: 3 falhas seguidas param; só volta quando a pessoa a liga
+        w = new Mundo { Falha = true }; r = new Relogio(); e = new AutoEngine(w, r.Now);
+        var guardou = 0; e.Changed += () => guardou++;
+        s = Ban();
+        for (var i = 0; i < 3; i++) { await e.Raise(Banido(r.Agora), [s]); r.Agora = r.Agora.AddMinutes(11); }
+        check("Disjuntor: 3 falhas seguidas param a automação e guardam", s.Paused && guardou == 1, $"{s.Paused} {guardou}");
+        w.Falha = false;
+        await e.Raise(Banido(r.Agora), [s]);
+        check("Disjuntor: parada não corre sozinha", w.Feitos.Count == 3 && e.Trace.Runs[0].Result.Contains("failures in a row"), e.Trace.Runs[0].Result);
+        s.Paused = false; e.Reset("ban"); r.Agora = r.Agora.AddMinutes(11);
+        await e.Raise(Banido(r.Agora), [s]);
+        check("Disjuntor: ligada outra vez corre", w.Feitos.Count == 4 && e.Trace.Runs[0].End == RunEnd.Done, "");
+
+        // Ocupado: um comando teu corre primeiro; a automação espera até 30 s e nunca o para
+        w = new Mundo { Ocupado = "Join" }; r = new Relogio(); e = new AutoEngine(w, r.Now);
+        await e.Raise(Banido(r.Agora), [s]);
+        check("Ocupado: com um comando teu a correr a automação espera a vez e corre depois", w.Feitos.Count == 1 && e.Trace.Runs[0].End == RunEnd.Done, e.Trace.Runs[0].Plain);
+        var sempre = new SempreOcupado(new Mundo());
+        e = new AutoEngine(sempre, r.Now);
+        await e.Raise(Banido(r.Agora), [s]);
+        check("Ocupado: passados 30 s sem vez não corre, e diz o que estava a correr", sempre.M.Feitos.Count == 0 && e.Trace.Runs[0].End == RunEnd.NotRun
+            && e.Trace.Runs[0].Lines.Any(l => l.Text.Contains("Join was running")), e.Trace.Runs[0].Plain);
+        check("Ocupado: o motor nunca chama outro caminho que pare um comando (só Busy e Pause)", !Src("Core", "Automation", "AutoEngine.cs").Contains("TakeOver"), "");
+    }
+
+    sealed class SempreOcupado(Mundo m) : IAutoWorld
+    {
+        public Mundo M => m;
+        public bool InMatch => false;
+        public bool WindowShown => true;
+        public string Busy => "Join";
+        public Task Pause(TimeSpan t) => Task.CompletedTask;
+        public Task<bool> AskOnScreen(string title, string text) => Task.FromResult(true);
+        public (bool Ok, string Text) Check(string c, AutoSetup s, AutoEvent e) => m.Check(c, s, e);
+        public AutoPlan Plan(AutoStep step, AutoSetup s, AutoEvent e) => m.Plan(step, s, e);
+        public Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e) => m.Run(step, s, e);
+    }
+
+    static async Task Protecao(Action<string, bool, string> check)
+    {
+        var r = new Relogio();
+        async Task<(Mundo, List<AutoRun>)> PresetQueBaixa(bool janela, bool sim)
+        {
+            var w = new Mundo { NivelPreset = AutoLevel.LowersProtection, Janela = janela, Sim = sim };
+            var e = new AutoEngine(w, r.Now);
+            var s = Laggy();
+            var runs = new List<AutoRun>();
+            for (var i = 0; i < 3; i++) { runs = await e.Raise(new AutoEvent(AutoTrigger.LinkSample, r.Agora.AddSeconds(30 * i)) { PingMs = 200 }, [s]); }
+            return (w, runs);
+        }
+        var (w1, r1) = await PresetQueBaixa(janela: false, sim: true);
+        check("Proteção: um passo que baixa a proteção não corre com a janela escondida (nem pergunta)", !w1.Feitos.Contains(AutoCatalog.Preset) && w1.Perguntas == 0
+            && r1[0].Lines.Any(l => l.Ok == false && l.Text.Contains("hidden")), r1.FirstOrDefault()?.Plain);
+        var (w2, r2) = await PresetQueBaixa(janela: true, sim: false);
+        check("Proteção: com a janela à vista pergunta no ecrã; sem o sim não faz", !w2.Feitos.Contains(AutoCatalog.Preset) && w2.Perguntas == 1
+            && r2[0].Lines.Any(l => l.Text.Contains("said no")), r2.FirstOrDefault()?.Plain);
+        var (w3, _) = await PresetQueBaixa(janela: true, sim: true);
+        check("Proteção: só com o sim no ecrã o passo corre", w3.Feitos.Contains(AutoCatalog.Preset) && w3.Perguntas == 1, "");
+        var (w4, _) = await PresetQueBaixa(janela: true, sim: true);
+        check("Proteção: pergunta em cada corrida, não guarda o sim", w4.Perguntas == 1 && w3.Perguntas == 1, "");
+
+        check("Proteção: um preset que deixa todas as regiões ligadas conta como baixar a proteção", MainWindow.PresetLowers(new RegionPreset(Guid.NewGuid(), "All", [], null))
+            && !MainWindow.PresetLowers(new RegionPreset(Guid.NewGuid(), "EU", ["sgp"], null)) && !MainWindow.PresetLowers(new RegionPreset(Guid.NewGuid(), "Madrid", [], ["mad"])), "");
+
+        // A mudança de IP pede o sim ao ligar: um settings.json editado à mão com On sem Agreed não corre
+        var w = new Mundo(); var en = new AutoEngine(w, r.Now);
+        var runs = await en.Raise(Banido(r.Agora), [new AutoSetup { Template = "ban", On = true }]);
+        check("Proteção: o ban sem o sim do ecrã (Agreed) não corre, mesmo ligado no ficheiro", w.Feitos.Count == 0 && runs[0].Result.Contains("needs your yes"), runs[0].Result);
+        var src = Src("Views", "MainWindow.Automation.cs");
+        check("Proteção: ligar uma automação que muda o IP passa por Ask com o que vai fazer", src.Contains("t.Level >= AutoLevel.CutsConnection && !await Ask(Loc.F(\"Turn on {0}?\"")
+            && src.Contains("s.Agreed = t.Level >= AutoLevel.CutsConnection || s.Agreed"), "");
+        check("Proteção: com a proteção desligada e a janela escondida o Change IP & rejoin da automação não corre (pediria para ligar)",
+            src.Contains("asks && !(IsVisible && WindowState != WindowState.Minimized) && !e.Pretend"), "");
+        check("Proteção: o iPhone (IP à mão) fica de fora, como no atalho", src.Contains("RejoinHotkeyRefused(IphoneByHand"), "");
+        check("Proteção: as ações da janela não desligam a proteção nem mudam o modo",
+            !src.Contains("TurnProtectionOff") && !src.Contains("SetMode(") && !src.Contains("Restore_Click") && !src.Contains("AllowAll"), "");
+    }
+
+    static async Task TestarSemFazer(Action<string, bool, string> check)
+    {
+        var r = new Relogio();
+        foreach (var t in AutoCatalog.Templates)
+        {
+            var w = new Mundo { Cs2 = t.Id != "idle" };
+            var e = new AutoEngine(w, r.Now);
+            var s = t.Id switch { "ban" => Ban(), "laggy" => Laggy(), _ => Idle() };
+            var run = e.Test(s, new AutoEvent(t.Trigger, r.Agora) { Kick = KickKind.Ban, Exit = Cs2Exit.Normal, PingMs = 100 });
+            check($"Testar sem fazer ({t.Id}): nada feito, nada perguntado, tudo planeado", w.Feitos.Count == 0 && w.Perguntas == 0 && w.Planos == t.Steps.Length
+                && run.Test && run.Result == "No changes made." && run.Lines.Any(l => l.Text.StartsWith("Would")), run.Plain);
+            check($"Testar sem fazer ({t.Id}): não conta para os limites nem é a última corrida", e.Trace.Last(t.Id) == null
+                && e.WouldTake(t.Id == "ban" ? Banido(r.Agora) : new AutoEvent(AutoTrigger.MatchEnded, r.Agora), [s]) == (t.Id == "ban"), "");
+        }
+        var wl = new Mundo { NivelPreset = AutoLevel.LowersProtection };
+        var el = new AutoEngine(wl, r.Now);
+        var rl = el.Test(Laggy(), new AutoEvent(AutoTrigger.LinkSample, r.Agora) { PingMs = 100 });
+        check("Testar sem fazer: um passo que baixaria a proteção diz que perguntaria, sem perguntar", wl.Perguntas == 0 && rl.Lines.Any(l => l.Text.Contains("ask you on screen")), rl.Plain);
+        var wc = new Mundo { InList = false };
+        var ec = new AutoEngine(wc, r.Now);
+        var rc = ec.Test(Ban(), Banido(r.Agora));
+        check("Testar sem fazer: diz a condição que falta", rc.End == RunEnd.NotRun && rc.Lines.Any(l => l.Ok == false && l.Text.Contains("isn't in your list")), rc.Plain);
+        check("Testar sem fazer: a última linha diz se correria agora e, se não, porquê", MainWindow.PreviewResult(rc) == "Result: it wouldn't run now (The server isn't in your list)."
+            && MainWindow.PreviewResult(new AutoEngine(new Mundo(), r.Now).Test(Ban(), Banido(r.Agora))) == "Result: it would run now.", MainWindow.PreviewResult(rc));
+        var pag = Src("Views", "MainWindow.Automation.cs");
+        check("Testar sem fazer: nunca entra no Run history nem no Copy, e a caixa começa por dizer que foi simulado",
+            pag.Contains("_autoTrace.Runs.Where(r => !r.Test).Take(40)) _autoRows.Add") && pag.Contains("_autoTrace.Runs.Where(r => !r.Test).Take(40).Select(r => r.Plain)")
+            && pag.Contains("Loc.T(\"Simulated · no changes made\")"), "");
+        check("Testar sem fazer: as Quick actions dizem o que fariam com a mesma linha do menu",
+            MainWindow.QuickTest(MainWindow.ChangeLine(false, true)) == "Would: new IP only" && MainWindow.QuickTest(MainWindow.ChangeLine(true, true)).StartsWith("Can't run now"), "");
+        var src = Src("Views", "MainWindow.Automation.cs");
+        check("Testar sem fazer: as linhas das Quick actions vêm de NextLine, RejoinLineNow e ChangeLine (não duplicadas)",
+            src.Contains("RejoinLineNow()") && src.Contains("ChangeLine(_s.NoPhone, ChangeIpReady)") && src.Contains("_nextLine ??"), "");
+        check("Testar sem fazer: há botão em todas as linhas da página (3 Quick actions, 3 tuas, 5 da app)",
+            new[] { "qanext", "qarejoin", "qachange", "ban", "laggy", "idle" }.Concat(MainWindow.Builtins).All(id => Src("MainWindow.xaml").Contains($"Tag=\"{id}\" Content=\"Preview actions\"")), "");
+    }
+
+    static async Task Partida(Action<string, bool, string> check)
+    {
+        var r = new Relogio();
+        var w = new Mundo { Partida = true };
+        var e = new AutoEngine(w, r.Now);
+        var s = Laggy();
+        for (var i = 0; i < 3; i++) await e.Raise(new AutoEvent(AutoTrigger.LinkSample, r.Agora.AddSeconds(30 * i)) { PingMs = 200 }, [s]);
+        check("Partida: o aviso sai já e o preset espera pelo fim da partida", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify }) && e.Waiting == 1
+            && e.Trace.Runs[0].End == RunEnd.Waiting, e.Trace.Runs[0].Plain);
+        w.Partida = false;
+        r.Agora = r.Agora.AddMinutes(20);
+        await e.Raise(new AutoEvent(AutoTrigger.MatchEnded, r.Agora), [s]);
+        check("Partida: a partida acabou e o preset entra", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify, AutoCatalog.Preset }) && e.Waiting == 0
+            && e.Trace.Runs[0].When.Contains("match ended"), e.Trace.Runs[0].Plain);
+
+        w = new Mundo { Partida = true }; e = new AutoEngine(w, r.Now);
+        for (var i = 0; i < 3; i++) await e.Raise(new AutoEvent(AutoTrigger.LinkSample, r.Agora.AddSeconds(30 * i)) { PingMs = 200 }, [s]);
+        r.Agora = r.Agora.AddHours(3);
+        w.Partida = false;
+        await e.Raise(new AutoEvent(AutoTrigger.MatchEnded, r.Agora), [s]);
+        check("Partida: passadas 2 h o preset que esperava já não entra", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify }), string.Join(",", w.Feitos));
+
+        w = new Mundo { Partida = true }; e = new AutoEngine(w, r.Now);
+        await e.Raise(Banido(r.Agora), [Ban()]);
+        check("Partida: depois de um ban (já saíste) a troca de IP não espera pela partida", w.Feitos.SequenceEqual(new[] { AutoCatalog.ChangeIpRejoin }), "");
+    }
+
+    static void Registo(Action<string, bool, string> check)
+    {
+        var t = new AutoTrace();
+        var at = new DateTime(2026, 12, 5, 10, 0, 0);
+        for (var i = 0; i < 25; i++) t.Add(new AutoRun { Id = "ban", Name = "x", At = at.AddMinutes(i), Result = "r" });
+        check("Registo: guarda as últimas 20 de cada automação, a mais nova primeiro", t.Runs.Count == 20 && t.Runs[0].At == at.AddMinutes(24), $"{t.Runs.Count}");
+        for (var i = 0; i < 400; i++) t.Add(new AutoRun { Id = "a" + i, Name = "x", At = at.AddMinutes(30 + i), Result = "r" });
+        check("Registo: no máximo 300 no total", t.Runs.Count == AutoTrace.Total, $"{t.Runs.Count}");
+        t.Add(new AutoRun { Id = "late", Name = "x", At = at.AddDays(20), Result = "r" });
+        check("Registo: nada com mais de 14 dias", t.Runs.All(r => r.At >= at.AddDays(20) - AutoTrace.Keep), "");
+        t.Add(new AutoRun { Id = "late", Name = "x", At = at.AddDays(20).AddMinutes(1), Test = true, Result = "r" });
+        check("Registo: a última corrida não conta os testes", t.Last("late").Test == false, "");
+        var b = t.Builtin("weak", "Weak connection: switch to Game only", at.AddDays(20), "The phone's connection turned weak: 180 ms", "Switched Whole PC to Game only until it's fine again");
+        check("Registo: as da app escrevem o que as fez correr e o que fizeram", b.Builtin && b.Lines.Count == 2 && b.End == RunEnd.Done && t.Last("weak") == b && b.Plain.Contains("180 ms"), b.Plain);
+        check("Registo: hora e resultado na linha da página", MainWindow.AutoLastText(b, at.AddDays(20)).StartsWith("10:00 · ") && MainWindow.AutoLastText(null, at) == "Never run", MainWindow.AutoLastText(b, at.AddDays(20)));
+        check("Registo: o resumo da página", MainWindow.AutoSummary(0, 0) == "None of yours enabled · no runs today" && MainWindow.AutoSummary(2, 3) == "2 of yours enabled · 3 runs today, built-in included", MainWindow.AutoSummary(2, 3));
+    }
+
+    static void Definicoes(Action<string, bool, string> check)
+    {
+        check("Quem atualiza: um settings.json novo não tem nenhuma automação (nada ligado)", new Settings().Automations.Count == 0, "");
+        var velho = JsonSerializer.Deserialize<Settings>("{\"SwitchIp\":true,\"AutoModeByQuality\":true}");
+        check("Quem atualiza: um settings.json de antes lê-se sem automações e com o resto igual", velho.Automations.Count == 0 && velho.SwitchIp && velho.AutoModeByQuality, "");
+        var s = new Settings();
+        s.Automations.Add(new AutoSetup { Template = "laggy", On = true, PingMs = 100, Preset = Guid.Parse("11111111-2222-3333-4444-555555555555") });
+        s.Automations.Add(new AutoSetup { Template = "from-the-future", On = true });
+        var back = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(s));
+        check("Definições: as automações vão e voltam do settings.json; um modelo desconhecido fica guardado", back.Automations.Count == 2 && back.Automations[0].PingMs == 100
+            && back.Automations[0].Preset == s.Automations[0].Preset && back.Automations[1].Template == "from-the-future", "");
+        var e = new AutoEngine(new Mundo(), () => DateTime.Now);
+        check("Definições: um modelo desconhecido não corre nem parte o motor", e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, DateTime.Now), back.Automations).GetAwaiter().GetResult().Count == 0, "");
+        var c = new AutoSetup { PingMs = 5, ForSeconds = 1, WaitMinutes = 900, Games = [0, 440, 440] }.Clamp();
+        check("Definições: campos escritos à mão ficam nos limites", c.PingMs == 40 && c.ForSeconds == 60 && c.WaitMinutes == 30 && c.Games.SequenceEqual(new uint[] { 440 }), "");
+        check("Definições: os campos de antes não mudaram de nome nem de valor de origem", new Settings() is { AutoModeByQuality: true, SwitchIp: true, SwitchAccount: true, SwitchRejoin: true, SwitchOpenWith: true }
+            && Telemetry.SettingNames.Contains("AutoModeByQuality") && !Telemetry.SettingNames.Contains("Automations"), "");
+    }
+
+    /// <summary>As que a app já tinha: o mesmo código de antes, com uma linha no registo e nada mais.</summary>
+    static void Escondidas(Action<string, bool, string> check)
+    {
+        var q = Src("Views", "MainWindow.Quality.cs");
+        check("Escondidas: rede fraca continua a baixar o Whole PC com a mesma regra e o mesmo campo",
+            q.Contains("if (_s.AutoModeByQuality && WholePcOn && TryDropWholePc(q)) return;") && q.Contains("_s.WholePcBeforeWeak = _s.Mode == \"all\" ? \"all\" : \"game\";")
+            && q.Contains("if (Steam.Cs2Running) { Toast(Loc.T(\"Mobile connection is fine again. Whole PC comes back when you close CS2.\"), true); return; }"), "");
+        check("Escondidas: as linhas do registo da rede fraca vêm depois do que fazia (não mudam o retorno)",
+            q.IndexOf("AutoBuiltin(\"weak\", Loc.F(\"The phone's connection turned weak: {0}\", q.Text), Loc.T(\"Switched", StringComparison.Ordinal) > q.IndexOf("_s.GameMode = false;", StringComparison.Ordinal), "");
+        var rp = Src("Views", "MainWindow.RegionPresets.cs");
+        check("Escondidas: o preset ao abrir o CS2 tenta o mesmo e devolve o mesmo",
+            rp.Contains("var applied = await ApplyRegionPreset(state, preset, onStart: true);") && rp.Contains("return applied != null;"), "");
+        var ow = Src("Views", "MainWindow.OpenWith.cs");
+        check("Escondidas: Open with CS2 abre os mesmos programas pelo ShellLaunch (nunca com o admin da app)",
+            ow.Contains("if (ShellLaunch.IsRunning(p.Path)) continue;") && ow.Contains("var err = ShellLaunch.Open(p.Path, p.AsAdmin);"), "");
+        var cf = Src("Views", "MainWindow.Configs.cs");
+        check("Escondidas: a cópia de configs corre igual; o registo só as que a app faz sozinha",
+            cf.Contains("ReportCfg(results, why, manual, jobs);") && cf.Contains("if (!manual && !CfgTrigger.Asked(why))"), "");
+        var k = Src("Views", "MainWindow.Kick.cs");
+        check("Escondidas: a pergunta depois do kick e do ban é a mesma; só se cala quando a tua automação fica com o ban",
+            k.Contains("if (!taken && inList != null && Dialog.Visibility != Visibility.Visible && !_changingIp && !_rejoining) _ = OfferRejoin(d);")
+            && k.Contains("var yes = await Ask(title, text, Loc.T(\"Next account\"), Loc.T(\"Not now\"));") && k.Contains("if (yes) await RejoinAfterBan("), "");
+        var a = Src("Views", "MainWindow.Automation.cs");
+        check("Escondidas: no demo nada corre nem fica registado", a.Contains("if (_demo || _restored || !AutoSetups.Any(s => s is { On: true })) return;")
+            && a.Contains("void AutoBuiltin(string id, string when, string did, bool ok = true)\n    {\n        if (_demo) return;"), "");
+        check("Escondidas: cada uma diz o que faz agora", MainWindow.BuiltinStartPreset(null).StartsWith("No preset") && MainWindow.BuiltinStartPreset("Europe").Contains("Europe")
+            && MainWindow.BuiltinOpenWith([]).StartsWith("No programs") && MainWindow.BuiltinOpenWith(["Discord"]).Contains("Discord")
+            && MainWindow.BuiltinWeak(false, true, false).StartsWith("Whole PC stays on") && MainWindow.BuiltinWeak(true, false, false).Contains("nothing to switch") && MainWindow.BuiltinWeak(true, true, true).StartsWith("Game only now")
+            && MainWindow.BuiltinConfigs(false, false, true, true).Contains("Modules") && MainWindow.BuiltinConfigs(true, true, true, true).Contains("nothing by itself")
+            && MainWindow.BuiltinAsk(true).Contains("Banned: Change IP & rejoin") && !MainWindow.BuiltinAsk(false).Contains("Banned:"), "");
+        check("Escondidas: ao lado do nome, ligada ou desligada como o campo de onde vem; a pergunta sempre ligada",
+            MainWindow.BuiltinOn("startpreset", null, 0, false, false) == false && MainWindow.BuiltinOn("startpreset", "EU", 0, false, false)
+            && !MainWindow.BuiltinOn("openwith", null, 0, true, true) && MainWindow.BuiltinOn("openwith", null, 2, false, false)
+            && MainWindow.BuiltinOn("weak", null, 0, true, false) && !MainWindow.BuiltinOn("configs", null, 0, true, false) && MainWindow.BuiltinOn("askafter", null, 0, false, false)
+            && MainWindow.AutoStateChip(true, false, true).Text == "Always on" && MainWindow.AutoStateChip(true, true, false).Text == "Stopped"
+            && MainWindow.AutoStateChip(true, false, false).Text == "On" && MainWindow.AutoStateChip(false, false, false).Text == "Off", "");
+        check("Escondidas: o interruptor da rede fraca é o mesmo campo de Connection > Mobile data", a.Contains("_s.AutoModeByQuality = AutoOn_Weak.IsChecked == true;"), "");
+    }
+
+    static void Pagina(Action<string, bool, string> check)
+    {
+        var p = PageRegistry.Find("Automations");
+        check("Página: Automations no grupo Automation, sempre à vista (sem parte)", p != null && p.Group == NavGroup.Automation && MainWindow.PartOfPage("Automations") == null
+            && p.AutomationId == "NavAutomations", "");
+        var x = Src("MainWindow.xaml");
+        check("Página: as linhas das tuas e das da app com o seu nome (último resultado e teste)",
+            new[] { "Ban", "Laggy", "Idle", "StartPreset", "OpenWith", "Weak", "Configs", "AskAfter" }.All(t => x.Contains($"x:Name=\"AutoLast_{t}\"") && x.Contains($"x:Name=\"AutoTest_{t}\"") && x.Contains($"x:Name=\"AutoLine_{t}\""))
+            && new[] { "Ban", "Laggy", "Idle" }.All(t => x.Contains($"x:Name=\"AutoOn_{t}\"")), "");
+        check("Página: os nomes das linhas batem com AutoTag", MainWindow.AutoTag("startpreset") == "StartPreset" && MainWindow.AutoTag("askafter") == "AskAfter" && MainWindow.AutoTag("qanext") == "QaNext", "");
+        check("Página: a mesma pergunta antes de ligar diz o que não volta atrás", MainWindow.AutoWhatItDoes(AutoCatalog.Find("ban"), new AutoSetup()).Contains("Can't be undone")
+            && MainWindow.AutoWhatItDoes(AutoCatalog.Find("ban"), new AutoSetup()).Contains("never turns protection off"), "");
+    }
+}

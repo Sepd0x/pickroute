@@ -149,6 +149,8 @@ public partial class MainWindow
                 break;
         }
         Cs2GameState.Raise(e);
+        if (e.Kind is MatchEventKind.Started or MatchEventKind.Ended)
+            AutoRaise(new AutoEvent(e.Kind == MatchEventKind.Started ? AutoTrigger.MatchStarted : AutoTrigger.MatchEnded, DateTime.Now));
     }
 
     /// <summary>A match started: the games idling stop (Steam would count them while you play, and they take the PC's time).</summary>
