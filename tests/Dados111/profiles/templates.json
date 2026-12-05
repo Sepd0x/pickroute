@@ -1,0 +1,17 @@
+[
+  {
+    "Id": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+    "Title": "Equipa",
+    "Name": "Equipa {n}",
+    "RealName": "",
+    "Summary": "",
+    "Country": "PT",
+    "CustomUrl": "",
+    "Privacy": {
+      "Profile": 3,
+      "Inventory": 1
+    },
+    "Fields": 3,
+    "Created": "2026-11-10T18:30:00Z"
+  }
+]

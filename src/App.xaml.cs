@@ -47,10 +47,14 @@ public partial class App : Application
         var updated = args.Contains(AppIds.Args.Updated);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         var settingsFile = Paths.File(AppIds.Files.Settings);
-        var stats = StatsGate(args, () => StatsNoticeWindow(StatsNoticeIn(settingsFile)).ShowAndWait(), settingsFile);
+        // What a new install's steps picked (Core/Setup.cs), only while there is no settings file yet
+        var setupFile = Paths.File(AppIds.Files.Setup);
+        var setup = AppIds.Args.IsDemo(args) ? null : Setup.ReadNew(setupFile, settingsFile);
+        var stats = StatsGate(args, () => StatsNoticeWindow(StatsNoticeIn(settingsFile)).ShowAndWait(), settingsFile, setup?.Stats);
         if (!stats.Go) { Shutdown(); return; }
         ShutdownMode = ShutdownMode.OnMainWindowClose;
         Paths.Ensure();
+        ApplySetup(setup, setupFile, settingsFile);
         // This copy holds the lock, so no other copy runs from the older unpacked folders (the demo touches nothing).
         // The installed copy keeps its entry in Windows Settings > Installed apps (after an Install or an update: the version)
         if (!AppIds.Args.IsDemo(args)) Task.Run(async () =>
@@ -266,13 +270,35 @@ public partial class App : Application
     /// send nothing, so they don't ask. An older notice is shown again once (1.0.0, notice 5: to everyone who accepted in a beta,
     /// when the stats were required), but not to someone who already has the stats off: nothing is sent, so there is nothing to ask.
     /// </summary>
-    public static StatsConsent StatsGate(string[] args, Func<bool> ask, string settingsFile)
+    /// <param name="setupStats">The answer a new install's Options step gave (null: none, the notice asks).</param>
+    public static StatsConsent StatsGate(string[] args, Func<bool> ask, string settingsFile, bool? setupStats = null)
     {
         if (AppIds.Args.IsDemo(args) || Rec.On) return new(true);
         var had = StatsNoticeIn(settingsFile);
         if (had >= Telemetry.NoticeVersion || had > 0 && StatsOffIn(settingsFile)) return new(true);
+        // A new install answered in its Options step (Core/Setup.cs): the same notice's text and list, the same two answers
+        if (had == 0 && setupStats is bool picked) return new(true, JustAccepted: true, Off: !picked);
         var on = ask();
         return new(true, JustAccepted: true, AskedAgain: had > 0, Off: !on);
+    }
+
+    /// <summary>
+    /// The installed copy's first start after the install's steps: the language and the pages picked go into a new settings file,
+    /// before the window reads it. A settings file that is there already always wins (Setup.ReadNew). The line is deleted once saved.
+    /// </summary>
+    static void ApplySetup(Setup.Choices c, string setupFile, string settingsFile)
+    {
+        if (c == null) return;
+        var s = new Settings();
+        if (!Setup.ApplyNew(s, c, File.Exists(settingsFile) || File.Exists(settingsFile + ".prev"), Updater.Clean(AppInfo.Version.Split('+')[0]))) return;
+        try
+        {
+            Store.Save(settingsFile, s);
+            try { File.Delete(setupFile); } catch { }
+            Loc.Init(s.Language);
+            Log.Info($"Install: {Fmt.CountEn(Enum.GetValues<AppPart>().Count(s.Parts.Has), "part")} on ({string.Join(", ", Enum.GetValues<AppPart>().Where(s.Parts.Has))}), language {s.Language ?? "as Windows"}.");
+        }
+        catch (Exception ex) { Log.Warn("Couldn't save what the install picked (" + ex.Message + "); the first start asks instead."); }
     }
 
     /// <summary>The current notice was accepted before (<see cref="StatsNoticeIn"/>).</summary>

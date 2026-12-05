@@ -297,7 +297,7 @@ static class FuncoesNovasTests
         // Escrever a cópia para um ficheiro e lê-la por handle
         var file = Path.Combine(tmp, SettingsBackup.SuggestedName(U(2026, 12, 4, 12)));
         SettingsBackup.Export(src, file, U(2026, 12, 4, 12));
-        check("Cópia: o nome sugerido e ler do ficheiro", Path.GetFileName(file) == "Pickroute backup 2026-12-04.zip" && SettingsBackup.Inspect(file).Ok, "");
+        check("Cópia: o nome sugerido e ler do ficheiro", Path.GetFileName(file) == "Pickroute-backup-2026-12-04_1200.zip" && SettingsBackup.Inspect(file).Ok, "");
 
         // Todas as definições que falam de chave, token, segredo, password, sessão ou IP ficam de fora (as que não são sim/não)
         var risky = new Regex("(Key|Token|Secret|Password|Session|Ip)(?![a-z])");

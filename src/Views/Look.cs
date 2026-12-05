@@ -17,6 +17,16 @@ public static class Look
     public static void SetRound(DependencyObject d, bool v) => d.SetValue(RoundProperty, v);
 
     /// <summary>
+    /// A sidebar page's icon drawn from a shape instead of a Segoe Fluent character (another company's symbol, like Discord's):
+    /// the Nav and NavRow tiles draw it in white, the size of their icons, in place of the character. Null: the character.
+    /// </summary>
+    public static readonly DependencyProperty MarkProperty = DependencyProperty.RegisterAttached("Mark", typeof(System.Windows.Media.Geometry), typeof(Look),
+        new PropertyMetadata(null));
+
+    public static System.Windows.Media.Geometry GetMark(DependencyObject d) => (System.Windows.Media.Geometry)d.GetValue(MarkProperty);
+    public static void SetMark(DependencyObject d, System.Windows.Media.Geometry v) => d.SetValue(MarkProperty, v);
+
+    /// <summary>
     /// A text that can end in "..." shows its whole self as a tip, only while it is cut. On a TextBlock, or on a
     /// control whose text is a TextBlock inside it (a Settings list item). An element with a tip of its own keeps it.
     /// </summary>

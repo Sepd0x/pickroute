@@ -10,7 +10,7 @@
 // pages also keep their added-up answers in the memo table (memo.js), to stay inside D1's free reads.
 
 import { verifyAccess } from './access.js';
-import { RETAIN_DAYS } from './retain.js';
+import { RETAIN_DAYS, PHONE_DAYS } from './retain.js';
 import { params, summary, live, livePeaks, who, compareVersions } from './api.js';
 import { liveKeys, oldLive, liveOff } from './livekey.js';
 import { memo, fnv, pruneMemo, forgetMemo } from './memo.js';
@@ -427,7 +427,7 @@ export async function sampleLive(db, { now, exclude = [] }) {
 /**
  * Once a day: rows with an install ID older than RETAIN_DAYS go (pings, clicks, counts, errors on the day index, live by its
  * time), in slices so one run never holds the database long. The added-up tables with no ID (heat, env, site, live_hourly,
- * gh_daily) stay; budget rows older than 30 days go too (they only guard their own day).
+ * gh_daily) stay; budget rows older than 30 days go too (they only guard their own day), and the phones answers after PHONE_DAYS.
  * Pings go last, so a run cut short (an error, a limit) never leaves clicks, counts or errors
  * whose day Delete my stats can't find any more (it looks the days up in pings). And at most maxWrites a run: deletes are writes
  * too, each row with its indexes (PRUNE_WRITES: pings and counts 3, clicks and errors 2; D1 free: 100,000 a day), and the free plan
@@ -454,6 +454,8 @@ export async function prune(db, now, { slice = 5000, maxWrites = 15000 } = {}) {
   out.live = 0;
   try { out.live = Number((await db.prepare('DELETE FROM live WHERE ts < ?').bind(now - RETAIN_DAYS * 864e5).run())?.meta?.changes ?? 0); } catch (e) { if (!noTable(e)) throw e; }
   await db.prepare('DELETE FROM budget WHERE substr(day, 1, 10) < ?').bind(ymd(now - 30 * 864e5)).run();
+  // 1.2.0: the answers to "Did it work with your phone?" (no ID) after PHONE_DAYS, a few rows a day
+  try { await db.prepare('DELETE FROM phones WHERE day < ?').bind(ymd(now - PHONE_DAYS * 864e5)).run(); } catch (e) { if (!noTable(e)) throw e; }
   return out;
 }
 

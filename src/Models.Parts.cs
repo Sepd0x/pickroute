@@ -17,13 +17,26 @@ public sealed partial class Settings
     /// <summary>Idle and Achievements: off from the start, and a settings file from before has it off too. On, the games engine
     /// (Core/Steam/Local) may start a Steam helper; off, it never does and the games it runs stop.</summary>
     public bool PartSteamGames { get; set; }
+    /// <summary>The install's What goes in step picked the parts (Core/Setup.cs): the first start's doors don't ask again what
+    /// shows, and Pick my regions leaves them as they were picked.</summary>
+    public bool PartsChosen { get; set; }
 
-    [JsonIgnore] public Parts Parts => new(PartPhone, PartAccounts, PartConfigs, PartProfiles, PartSteamGames);
+    /// <summary>Steam cleanup (1.2). Null in a settings file from before: it follows Accounts, the part it was in.</summary>
+    public bool? PartCleanup { get; set; }
+    /// <summary>Achievements (1.2). Null in a settings file from before: it follows Idle (PartSteamGames), the part it was in.</summary>
+    public bool? PartAchievements { get; set; }
+
+    [JsonIgnore] public Parts Parts => new(PartPhone, PartAccounts, PartConfigs, PartProfiles, PartSteamGames, PartCleanup ?? PartAccounts, PartAchievements ?? PartSteamGames);
 
     public void SetPart(AppPart part, bool on)
     {
+        // From the first change on, each has its own value: turning Accounts off no longer takes Steam cleanup with it
+        PartCleanup ??= PartAccounts;
+        PartAchievements ??= PartSteamGames;
         switch (part)
         {
+            case AppPart.Cleanup: PartCleanup = on; break;
+            case AppPart.Achievements: PartAchievements = on; break;
             case AppPart.Phone: PartPhone = on; break;
             case AppPart.Accounts: PartAccounts = on; break;
             case AppPart.Configs: PartConfigs = on; break;

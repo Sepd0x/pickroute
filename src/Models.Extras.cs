@@ -24,6 +24,15 @@ public sealed partial class Settings
     /// <summary>A reminder when CS2's weekly drops reset, for the accounts marked in drops.json. Off by default.</summary>
     public bool DropReminders { get; set; }
 
+    /// <summary>Accounts shows the weekly drops (the line under the title, each account's mark). On by default; off hides all of it.</summary>
+    public bool DropsShown { get; set; } = true;
+
+    /// <summary>When the last backup was saved on this PC (Settings > Maintenance > Backup and restore says it). Never in a backup.</summary>
+    public DateTime? LastBackupAt { get; set; }
+
+    /// <summary>Where the last backup was saved on this PC, for Show in folder. Never in a backup (a path of this PC).</summary>
+    public string LastBackupFile { get; set; }
+
     /// <summary>
     /// Settings > Updates > Project news: the project's news notices (Core/RemoteConfig.cs), one a week at most. On by default. Security
     /// notices show either way.
