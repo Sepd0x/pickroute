@@ -1087,8 +1087,10 @@ public partial class MainWindow
 
         var key = Guard.KeyOf(candidate);
         _measuredKey = key;
-        var tE = Net.EgressPublicIp(candidate);
-        var tH = Net.HomePublicIp(homeIf);
+        // Off the window's thread: each lookup's setup (the adapter's route, the request, Windows' proxy lookup) ran on it before the
+        // first await and held the window ("didn't respond for 6 s ... RefreshPublicIpsCore"); what comes back is read here, as before
+        var tE = Task.Run(() => Net.EgressPublicIp(candidate));
+        var tH = Task.Run(() => Net.HomePublicIp(homeIf));
         string e = null, h = null;
         try { e = await tE; } catch { }
         try { h = await tH; } catch { }
