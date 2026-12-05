@@ -35,7 +35,7 @@ Fields with nothing to say are left out.
 | `exit` | The report was sent at close, sleep or sign-out, inside the 10 minutes | `true` |
 | `clicks` | How many times each button, menu item and hotkey was used, by the name of its code, never by what is written on it | `{"ChangeIp_Click": 4}` |
 | `counts` | The counters below | `{"app_start": 1, "tp_10_30": 1}` |
-| `errors` | Errors as their type and the place in the app's code (`type`, `at`, `n`), never their message. A crash's type starts with `Fatal_`. Since 1.1.2 a DLL that couldn't load adds its file name to the place, never its folder (`unknown\|wpfgfx_cor3.dll`), and the start after the app closed by itself adds the summary of [the crash report](#crash-report): `Fatal_Native_<code>` at the module that failed, `Fatal_StackOverflow` (or the type .NET ended it with) at `unknown`, `Hang_ended` or `Hang_closed` at the screen and the method that was stuck, or `Unclean_Power`, `Unclean_Shutdown`, `Unclean_Restart`, `Unclean_Bugcheck` or `Unclean_Ended` at `windows`. A window that stopped responding for 5 seconds or more and then answered again is `Hang_5s`, `Hang_15s` or `Hang_60s` at the screen and the method | `[{"type": "IOException", "at": "Store.Save", "n": 2}]` |
+| `errors` | Errors as their type and the place in the app's code (`type`, `at`, `n`), never their message. A crash's type starts with `Fatal_`. Since 1.2.0 a DLL that couldn't load adds its file name to the place, never its folder (`unknown\|wpfgfx_cor3.dll`), and the start after the app closed by itself adds the summary of [the crash report](#crash-report): `Fatal_Native_<code>` at the module that failed, `Fatal_StackOverflow` (or the type .NET ended it with) at `unknown`, `Hang_ended` or `Hang_closed` at the screen and the method that was stuck, or `Unclean_Power`, `Unclean_Shutdown`, `Unclean_Restart`, `Unclean_Bugcheck` or `Unclean_Ended` at `windows`. A window that stopped responding for 5 seconds or more and then answered again is `Hang_5s`, `Hang_15s` or `Hang_60s` at the screen and the method | `[{"type": "IOException", "at": "Store.Save", "n": 2}]` |
 | `heat` | Clicks on each page as a cell of a coarse grid (24 columns, rows of about 40 pixels down the page), whether the click hit nothing (`d`) or was a quick repeat (`r`). Since 1.1.1 a click on a button is sent as that button instead: the name of its Click handler in the code (the same name the `clicks` list has) and which of the buttons with that name it is, counted down the page; a click beside a list row's buttons (an account card, a server row) is sent as the row's first button and how far from it, in steps of 8 pixels. No text from the page, no account or server, and the number is never above 47. The server adds these up for everyone, with no ID | `[["regions", "c", "s3,5", 2], ["accounts", "c", "bAccSwitch.3", 1], ["accounts", "d", "bAccFav.0@-20,9", 1]]` |
 | `screens` | Minutes with each page open while the window was on screen | `{"connection": 20}` |
 | `paths` | How often people went from one page to another | `{"connection>regions": 1}` |
@@ -233,7 +233,7 @@ isn't counted.
 
 ## Crash report
 
-`POST /v1/crash`, to the same server, since 1.1.2. Not part of the usage stats, and only when you say so: when the app closed by
+`POST /v1/crash`, to the same server, since 1.2.0. Not part of the usage stats, and only when you say so: when the app closed by
 itself, the next start shows the whole report, in English, with **Send** and **Don't send** (the same weight; closing the window or
 <kbd>Esc</kbd> is Don't send). It goes only with Send, whether the usage stats are on or off, and either answer removes it from
 `SRT_Dados` (`crash.txt` keeps a copy on your PC, for Log > Save bug report). With Send, the text you saw waits in
@@ -260,7 +260,7 @@ You see the text exactly as it would go.
 | Field | What it is | Example |
 |---|---|---|
 | `v` | The format's version | `1` |
-| `app` | The app's version | `"1.1.2"` |
+| `app` | The app's version | `"1.2.0"` |
 | `kind` | `dotnet` (an error in the app's code), `native` (a crash .NET can't catch) or `hang` (a window that stopped responding) | `"native"` |
 | `summary` | The same type and place the usage stats get (`errors` above) | `"Fatal_Native_c0000005@wpfgfx_cor3.dll"` |
 | `text` | The report as you saw it, at most 16,000 characters | `"Pickroute crash report\nWhen: ..."` |

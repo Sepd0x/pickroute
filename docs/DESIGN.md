@@ -315,7 +315,7 @@ there.
 - The app's own message windows (`NoticeWindow`: install, already running, --restore, the usage stats question) have one
   `Primary` button, taken by Enter, and Esc on the other. The usage stats question is the one exception:
   Send stats and Don't send are both the grey `Btn` and Enter presses neither, so no answer is picked for you
-  (`NoticeWindow.OkLook`, `even`); Esc and closing it are Don't send. The crash report question (1.1.2, "Pickroute closed
+  (`NoticeWindow.OkLook`, `even`); Esc and closing it are Don't send. The crash report question (1.2.0, "Pickroute closed
   by itself last time") is the other one, for the same reason: Send and Don't send the same grey `Btn`, Esc and closing are
   Don't send, and the report is in view from the start in the window's scrolling box (`moreShown`: up to 300 px high, the
   same `Muted` text as See the full list, no button to hide it).

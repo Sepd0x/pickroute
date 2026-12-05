@@ -45,6 +45,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Installing is now a few short steps in one window, instead of one Install box: pick the language, your features (Network essentials, CS2 player or Everything, or tick them one by one), the setup options (a desktop shortcut, Start with Windows, the usage stats with Send usage stats or Don't send usage stats, none picked for you, and Count my daily update check) and the install location, with a short summary before Install. Nothing is copied until you click Install, and Open Pickroute starts it at the end. The first start then doesn't ask again what shows. Installing over a copy you already have skips the steps and only asks to confirm.
 - Where it goes: Program Files, because only an admin can change the exe of an app that runs as admin. Another disk is offered only through its own Program Files folder, and only when only admins can change it; there is no way to type another folder.
 - What's new: after an update, the app lists the version's new things once, each with its name, a short line and a button that opens it. A page that is turned off asks before it turns on. It waits until CS2 is closed, and Settings > About > What's new shows it again.
+- When Pickroute closed by itself, the next start says so and shows the report, with Send and Don't send. The report says what happened: an error in the app (with where it happened), a crash in a DLL that Windows recorded (which file failed and the error code), or a window that stopped responding (which page and what it was doing). It also has the app and Windows versions, the page that was open, how long the app had been open, and whether CS2 was open and protection was on. Your Windows user, accounts, Steam names, IPs and IDs are taken out before you see it, and nothing is sent unless you press Send. Either answer removes it; a copy stays in crash.txt for Log > Save bug report.
+- The app notices when its window stops responding for more than 5 seconds and writes down where, in the Log. It never closes anything.
+- After a session that didn't close normally, the Log says what Windows recorded: a power cut, a Windows restart or shutdown, a blue screen, or nothing (the app was ended from outside, like Task Manager).
 
 ### Changed
 - Settings > Updates > Get test versions now says what it really does: try new features before they come to everyone. Fixes and improvements come out as stable versions right away; only new features that need trying first can come out earlier as test versions.
@@ -85,6 +88,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Privacy: with Hide usernames on (also while OBS or Streamlabs is open with that switch), Discord no longer shows the server's name, the map, how long you've been playing or "Community server", whatever the Discord page says, so a stream's viewers can't follow you to the server. The privacy page now has a line for Discord.
 - The privacy page, the README and the website now say what the code does in a few places where they promised too much: Cloudflare sees each request's IP, copies of the database made before keep what Delete my stats removes until they go, a crash report can be matched to the error counts on a quiet day, and your setup can be rare enough to tell your install apart.
 - After a Change IP that lands in the same range as before, the message now points to Keep changing until the IP is in a new range under Change IP, where the box is, instead of Settings.
+- Usage stats: an error about a missing DLL now includes the DLL's file name (never its folder), and the start after the app closed by itself counts the crash report's type and place. docs/TELEMETRY.md lists them.
+- With Hide usernames on (or OBS or Streamlabs open), Connection hides the whole home IP and no longer shows its carrier and town. The eye button still shows the IP when you press it.
+- With protection on, CS2 open and a phone the app can't watch over USB debugging (an iPhone, or an Android without it), the phone's IP is checked every 5 seconds instead of every 15, so a phone that joins your home Wi-Fi by itself is caught sooner.
 
 ### Fixed
 - Turkish: the app and the website read better. The Regions page is Bölgeler and regions are bölge everywhere, matchmaking and Max Acceptable Matchmaking Ping use the words of the Turkish CS2 client, Steam menus use the Turkish Steam names, every text speaks to you the same way, and page and button names inside sentences are the ones the app shows.
@@ -136,6 +142,27 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - With Hide usernames while OBS or Streamlabs is open on, the taskbar icon's Jump List is written without your accounts when the app closes. Windows keeps that list after the app closes, when the app can't see OBS open, so the accounts showed there on stream.
 - Crash reports you sent are deleted after 90 days even when no new one comes in, and the server keeps the hour they came in, not the exact time.
 - The server deletes the line of the 5-minute signal a day after it came, not after 90 days: it only serves the count of who uses the app right now.
+- After an update, the app no longer says the last session didn't close normally.
+- An app still closing after an update could lose some of its files to the new version's cleanup and close with an error. The cleanup now waits for the next start and removes a folder only when nothing uses it.
+- A settings file with an empty list written by hand (or by another version) no longer leaves the app running with no window, saying it is already open at every start. If the window can't be made, the app says why and closes.
+- ADB only runs when its two DLLs are next to it, from its own folder and without your PATH, so no file in a folder you can change is loaded with admin rights.
+- ADB no longer takes its settings or its temporary folder from your Windows user's environment: it keeps its temporary files in its own folder, which only admins can change.
+- PowerShell started by the app (Save mobile data, and the last step of Remove) only loads Windows' own modules, never one from your Documents folder.
+- Closing the app with protection kept, with CS2 closed, now blocks your servers and CS2's game traffic from every connection until you open the app again, the phone's too. While the app is closed nothing watches the phone's connection, and a phone can join a Wi-Fi network by itself. The same happens when the app closes by itself on an error. With CS2 still open, the app now tells you before it closes that CS2 keeps its way through the phone with nothing watching it, so you can close the app after the match instead. The FAQ, the README and the close question no longer say that closing the app can't leak your IP.
+- Install now keeps your saved Steam sign-ins (Profiles) in a folder only admins can open, as they were before the copy. A copy installed with an earlier version is locked again at the next start, not only when you open Profiles.
+- Update refuses a release whose hash or signature file is much bigger than it should be, before reading all of it.
+- --restore no longer writes in an SRT_Dados folder that programs without admin rights can change (one moved instead of copied). It still removes the rules and routes.
+- tools/restore.cmd now also gives the default route back to phones Windows lists as "UsbNcm Host Device", like the app does.
+- A release is only signed when its exe was built from the exact commit tagged for that version (docs/RELEASING.md).
+- The crash report also takes out a company's name in a OneDrive folder, a network share's server, a Windows account ID, a user name and password in a link, and a PC or server name on a home or company network (docs/TELEMETRY.md).
+- A crash report you chose to send that couldn't get there (no connection, or the server busy) is no longer lost: the app keeps it and tries again at the next start, up to 3 times within 7 days, then deletes it.
+- docs/PRIVACY-AND-SECURITY.md now explains the crash report: what it holds and never holds, that you see all of it, that it only goes with Send, and how long it is kept.
+- Windows shutting down while the app was checking its rules could leave the Whole PC rules (DNS and IPv6) in place after the restart.
+- Copy config to with the other account's CS2 files in use no longer leaves only the copied part (losing its sensitivity and the rest). It now says it couldn't read them and changes nothing.
+- --demo no longer does anything in the released app (it skipped the checks that stop two copies from running).
+- Usage stats that couldn't be sent wait 30 minutes (or what the server asks) before trying again, instead of 5.
+- With an Android emulator open, the app no longer takes it for your phone.
+- ADB taking too long to answer no longer counts as "no phone", which let traffic through while the phone's Wi-Fi was on.
 
 ### Security
 - Restoring a settings backup never turns protection down. If the backup has no phone, CS2 or Steam outside the protected connection, the phone part off or "use with protection off", those stay as they are on this PC and the restore question says so. A backup someone shared, or an old one of yours, can no longer put your home IP in the next match.
@@ -161,41 +188,6 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - The Download buttons on the website, the links in the README and the download in `llms.txt` now point at one version (for example `releases/download/v1.1.1/Pickroute.exe`) instead of "whatever GitHub marks Latest". A release that someone else marks Latest, or an exe swapped on one, no longer changes what you download, and the file you get is the one whose SHA-256 the website shows. The links move to a new version when it comes out.
 - Check your download (README and the website's Is it safe? page, in every language) now shows the full SHA-256 of the exe and a PowerShell line that compares your file with it. Before, the README compared the exe with the `.sha256` file next to it, which a fake download can bring too, and the website showed only the first 12 characters. `gh attestation verify` now also checks that the exe came from the project's Release workflow (`--signer-workflow`).
 - Every 10 minutes the project checks that the release GitHub marks Latest is signed with the project's key and that its exe is the one its `.sha256` names, so a swapped exe is noticed at once.
-
-## 1.1.2 (not released yet: these changes are in the 1.1.x release branch too)
-
-### Added
-- When Pickroute closed by itself, the next start says so and shows the report, with Send and Don't send. The report says what happened: an error in the app (with where it happened), a crash in a DLL that Windows recorded (which file failed and the error code), or a window that stopped responding (which page and what it was doing). It also has the app and Windows versions, the page that was open, how long the app had been open, and whether CS2 was open and protection was on. Your Windows user, accounts, Steam names, IPs and IDs are taken out before you see it, and nothing is sent unless you press Send. Either answer removes it; a copy stays in crash.txt for Log > Save bug report.
-- The app notices when its window stops responding for more than 5 seconds and writes down where, in the Log. It never closes anything.
-- After a session that didn't close normally, the Log says what Windows recorded: a power cut, a Windows restart or shutdown, a blue screen, or nothing (the app was ended from outside, like Task Manager).
-
-### Changed
-- Usage stats: an error about a missing DLL now includes the DLL's file name (never its folder), and the start after the app closed by itself counts the crash report's type and place. docs/TELEMETRY.md lists them.
-- With Hide usernames on (or OBS or Streamlabs open), Connection hides the whole home IP and no longer shows its carrier and town. The eye button still shows the IP when you press it.
-- With protection on, CS2 open and a phone the app can't watch over USB debugging (an iPhone, or an Android without it), the phone's IP is checked every 5 seconds instead of every 15, so a phone that joins your home Wi-Fi by itself is caught sooner.
-
-### Fixed
-- After an update, the app no longer says the last session didn't close normally.
-- An app still closing after an update could lose some of its files to the new version's cleanup and close with an error. The cleanup now waits for the next start and removes a folder only when nothing uses it.
-- A settings file with an empty list written by hand (or by another version) no longer leaves the app running with no window, saying it is already open at every start. If the window can't be made, the app says why and closes.
-- ADB only runs when its two DLLs are next to it, from its own folder and without your PATH, so no file in a folder you can change is loaded with admin rights.
-- ADB no longer takes its settings or its temporary folder from your Windows user's environment: it keeps its temporary files in its own folder, which only admins can change.
-- PowerShell started by the app (Save mobile data, and the last step of Remove) only loads Windows' own modules, never one from your Documents folder.
-- Closing the app with protection kept, with CS2 closed, now blocks your servers and CS2's game traffic from every connection until you open the app again, the phone's too. While the app is closed nothing watches the phone's connection, and a phone can join a Wi-Fi network by itself. The same happens when the app closes by itself on an error. With CS2 still open, the app now tells you before it closes that CS2 keeps its way through the phone with nothing watching it, so you can close the app after the match instead. The FAQ, the README and the close question no longer say that closing the app can't leak your IP.
-- Install now keeps your saved Steam sign-ins (Profiles) in a folder only admins can open, as they were before the copy. A copy installed with an earlier version is locked again at the next start, not only when you open Profiles.
-- Update refuses a release whose hash or signature file is much bigger than it should be, before reading all of it.
-- --restore no longer writes in an SRT_Dados folder that programs without admin rights can change (one moved instead of copied). It still removes the rules and routes.
-- tools/restore.cmd now also gives the default route back to phones Windows lists as "UsbNcm Host Device", like the app does.
-- A release is only signed when its exe was built from the exact commit tagged for that version (docs/RELEASING.md).
-- The crash report also takes out a company's name in a OneDrive folder, a network share's server, a Windows account ID, a user name and password in a link, and a PC or server name on a home or company network (docs/TELEMETRY.md).
-- A crash report you chose to send that couldn't get there (no connection, or the server busy) is no longer lost: the app keeps it and tries again at the next start, up to 3 times within 7 days, then deletes it.
-- docs/PRIVACY-AND-SECURITY.md now explains the crash report: what it holds and never holds, that you see all of it, that it only goes with Send, and how long it is kept.
-- Windows shutting down while the app was checking its rules could leave the Whole PC rules (DNS and IPv6) in place after the restart.
-- Copy config to with the other account's CS2 files in use no longer leaves only the copied part (losing its sensitivity and the rest). It now says it couldn't read them and changes nothing.
-- --demo no longer does anything in the released app (it skipped the checks that stop two copies from running).
-- Usage stats that couldn't be sent wait 30 minutes (or what the server asks) before trying again, instead of 5.
-- With an Android emulator open, the app no longer takes it for your phone.
-- ADB taking too long to answer no longer counts as "no phone", which let traffic through while the phone's Wi-Fi was on.
 
 ## [1.1.1] - 2026-11-29
 

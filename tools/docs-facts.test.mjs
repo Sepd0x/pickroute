@@ -168,12 +168,12 @@ test('docs facts: README, the privacy page, llms.txt and the safety guide say wh
   assert.match(app, /var on = ask\(\);\n\s*return new\(true, JustAccepted: true, AskedAgain: had > 0, Off: !on\);/);
 });
 
-// 1.1.2 sends a crash report when the person presses Send. Where the README says so, the site's privacy text (in every language)
+// 1.2.0 sends a crash report when the person presses Send. Where the README says so, the site's privacy text (in every language)
 // and llms.txt say it too: what it carries, that the person sees all of it, and that nothing goes without Send.
 test('docs facts: the crash report is told on the site (every language) and in llms.txt, as the README tells it', () => {
   assert.match(read('README.md'), /Crash reports only with Send/);
   const llms = read('site/llms.txt');
-  assert.match(llms, /^- Crash report \(since 1\.1\.2\): .*shows the whole report, with Send and Don't send, and it is sent only if the person presses Send/m);
+  assert.match(llms, /^- Crash report \(since 1\.2\.0\):.*shows the whole report, with Send and Don't send, and it is sent only if the person presses Send/m);
   assert.match(llms, /taken out before it is shown/);
   const says = {
     '': [/the whole crash report/, /only if you press Send/, /taken out before you see it/],
