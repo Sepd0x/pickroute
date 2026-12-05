@@ -171,7 +171,8 @@ combination that day.
 | `dev` | The developer's own PCs and builds | `false` |
 
 Never sent with it: the phone's serial number, IMEI, name, carrier, Wi-Fi network, battery or any IP. The server publishes the
-totals (`GET /v1/phones`) only for models with 3 answers or more, with no day, for the site's list of phones that work.
+totals (`GET /v1/phones`) only for models with 3 answers or more, with no day, for the site's list of phones that work. Each
+day's counts are deleted after 400 days.
 
 ## Delete my stats
 
