@@ -38,6 +38,7 @@ public partial class MainWindow
         ["Change IP"] = "airplane mode new ip range ban rotate",
         ["Remove Pickroute"] = "uninstall delete remove",
         ["Maintenance"] = "logs folder firewall reset",
+        ["Backup"] = "backup restore export import zip copy move new pc save",
         ["Steam"] = "web api key launch options",
         ["Protection"] = "kill switch block home ip leak vpn",
         ["Open with CS2"] = "autostart cs2 launch game",

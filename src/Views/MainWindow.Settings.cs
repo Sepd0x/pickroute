@@ -46,6 +46,7 @@ public partial class MainWindow
             ShowContacts();   // Settings > Privacy > What the app contacts, when it is open
             TestVersionsBox.IsChecked = _s.TestVersions;
             ProjectNewsBox.IsChecked = _s.ProjectNews;
+            DropRemindersBox.IsChecked = _s.DropReminders;
             KeepOffBox.IsChecked = _s.KeepPcOffPhone;
             LockCs2Box.IsChecked = _s.LockCs2;
             SteamEgressBox.IsChecked = SteamEgressConn.IsChecked = _s.SteamOnEgress;
@@ -281,7 +282,7 @@ public partial class MainWindow
         ("Steam and CS2", ["Steam", "Open with CS2"]),
         ("Privacy", ["Privacy"]),
         ("Updates", ["Updates"]),
-        ("Maintenance", ["Maintenance", "Remove Pickroute"]),
+        ("Maintenance", ["Maintenance", "Backup", "Remove Pickroute"]),
         ("About", ["About"]),
     ];
 

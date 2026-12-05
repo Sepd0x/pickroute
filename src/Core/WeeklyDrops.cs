@@ -143,6 +143,19 @@ public sealed class WeeklyDrops
     }
 
     /// <summary>
+    /// The hours played since the reset, as <see cref="NoteHours"/> last saw them, without changing anything (the card reads it).
+    /// Null when this week has no start yet or the hours went down.
+    /// </summary>
+    public double? HoursSince(string steamId, double? hours, DateTime utc)
+    {
+        if (hours is not double h || Get(steamId, false) is not DropAccount a || a.HoursAtWeekStart is not double start || a.HoursWeek != DropReset.Last(utc)) return null;
+        return h >= start ? h - start : null;
+    }
+
+    /// <summary>The card's line for <see cref="HoursSince"/>: "2.5 h played since the reset".</summary>
+    public static string HoursText(double? played) => played is double p ? Loc.F("{0} h played since the reset", p.ToString("0.#", Loc.Culture)) : null;
+
+    /// <summary>
     /// The accounts to remind now: reminders on, past the reset for sure, not reminded this week, marked for it and not claimed. Empty
     /// otherwise. <see cref="Reminded"/> after showing it.
     /// </summary>
