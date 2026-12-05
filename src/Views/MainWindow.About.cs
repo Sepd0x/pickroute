@@ -62,33 +62,46 @@ public partial class MainWindow
     void AboutCheckFile_Click(object sender, RoutedEventArgs e) => CheckThisFile(AboutCheckFileBtn, AboutFileResult);
 
     /// <summary>
-    /// The check behind both Check this file buttons (About, and the first start's Is Pickroute safe? page): one at a time, its
+    /// The check behind both Check this file buttons (About, and the first start's How Pickroute works page): one at a time, its
     /// button greyed while it runs, the answer in the line under it.
     /// </summary>
-    async void CheckThisFile(System.Windows.Controls.Button button, System.Windows.Controls.TextBlock result)
+    async void CheckThisFile(System.Windows.Controls.Button button, System.Windows.Controls.TextBlock result, FrameworkElement releaseLink = null)
     {
         if (_fileChecking) return;
         _fileChecking = true;
         button.IsEnabled = false;
         ShowFileCheck(result, Loc.T("Checking…"), "Muted");
+        result.ToolTip = null;
+        if (releaseLink != null) releaseLink.Visibility = Visibility.Collapsed;
         try
         {
             FileCheckResult r;
+            string sha = null;
             if (_demo) r = FileCheckResult.Official;   // the demo (captures, the site) shows the answer of a real release
             else
             {
                 var exe = Environment.ProcessPath;
                 if (string.IsNullOrEmpty(exe)) { result.Visibility = Visibility.Collapsed; return; }
-                string sha;
                 try { sha = await Task.Run(() => Updater.Sha256Of(exe)); }
                 catch (Exception ex) { ShowFileCheck(result, Loc.F("Couldn't read this file: {0}", ex.Message), "Bad"); return; }
                 r = await FileCheck.Run(sha, AppInfo.Version);
             }
             ShowFileCheck(result, FileCheck.Text(r, AppInfo.Version), FileCheckBrush(r));
+            // the technical detail stays one hover away: the fingerprint that was compared
+            if (sha != null) result.ToolTip = "SHA-256: " + sha.ToLowerInvariant();
+            // and the release it was compared with, to check by hand on GitHub (only when there is one)
+            if (releaseLink != null && ReleaseLinkShows(r))
+            {
+                releaseLink.Tag = FileCheck.ReleaseUrl(AppInfo.Version);
+                releaseLink.Visibility = Visibility.Visible;
+            }
             Log.Info("Check this file: " + r + " (" + Updater.Clean(AppInfo.Version) + ").");
         }
         finally { _fileChecking = false; button.IsEnabled = true; }
     }
+
+    /// <summary>After Check this file, the release on GitHub is offered only when there was one to compare with.</summary>
+    public static bool ReleaseLinkShows(FileCheckResult r) => r is FileCheckResult.Official or FileCheckResult.Different;
 
     void ShowFileCheck(System.Windows.Controls.TextBlock result, string text, string brush)
     {

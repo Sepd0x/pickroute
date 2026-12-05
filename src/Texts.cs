@@ -181,7 +181,8 @@ public static class Texts
     /// The first start's short safety page, before the doors (MainWindow.Safe.cs): admin and the firewall in plain words, what the
     /// app changes and how it goes, and Check this file. The same facts as Settings > About, said for someone who just clicked Yes.
     /// </summary>
-    public const string SafeTitle = "Is Pickroute safe?";
+    // Not a question: asking whether it is safe puts the doubt there first (About keeps its "Is it safe?")
+    public const string SafeTitle = "How Pickroute works";
     public const string SafeSub = "What it changes on your PC, and how you stay in control.";
     public const string SafeAdmin = "Why it needs admin";
     public const string SafeAdminText = "Only an admin can add Windows firewall rules and routes. Pickroute uses them to block the regions you turn off and to send CS2 through your phone. Programs you add open without admin unless you tick As admin.";

@@ -6694,6 +6694,12 @@
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
+                                    </StackPanel>
+                                </HeaderedContentControl>
+
+                                <!-- CS2: what the app asks of CS2 itself, under a heading of its own (it was at the end of Steam), same order -->
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="CS2">
+                                    <StackPanel>
                                         <CheckBox x:Name="LaunchOptsBox" Style="{StaticResource Switch}" Click="SettingChanged"
                                                   ToolTip="Adds -condebug -conclearlog to CS2's launch options (Steam > CS2 > Properties) of every account on this PC. What you already have there stays. Only while Steam is closed: Steam would overwrite it otherwise. A backup of each file goes to SRT_Dados\launch-options.">
                                             <StackPanel>
@@ -6710,8 +6716,8 @@
                                         <CheckBox x:Name="GameStateBox" Style="{StaticResource Switch}" Click="GameStateBox_Click"
                                                   ToolTip="Puts gamestate_integration_pickroute.cfg in CS2's cfg folder. CS2 then sends the match to the app on 127.0.0.1 with the app's own token. For Discord's {map} and {score}, and to stop Idle when a match starts.">
                                             <StackPanel>
-                                                <TextBlock Text="Read the match from CS2"/>
-                                                <TextBlock Text="CS2 tells the app your map, mode, round and score, on this PC only, for Discord and Idle (Game State Integration). Off removes its file from CS2." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="Read live match data from CS2"/>
+                                                <TextBlock Text="Lets Pickroute read your map, mode, round and score, on this PC only, for Discord and Idle (CS2's Game State Integration). Off: no score on Discord, and Idle keeps running in a match." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                     </StackPanel>
@@ -7288,7 +7294,7 @@
                     </DockPanel>
                 </HeaderedContentControl>
             </Grid>
-            <!-- The first start's "Is Pickroute safe?" (MainWindow.Safe.cs): once, before the doors, on a new install only. The About's
+            <!-- The first start's "How Pickroute works" (MainWindow.Safe.cs): once, before the doors, on a new install only. The About's
                  facts in plain words for someone who just said Yes to admin: what admin is for, how it all goes, Check this file.
                  Continue (or Esc) opens the doors under the same shade -->
             <Grid x:Name="SafePane" Grid.Row="1" Margin="0,40,0,0" Background="#B0000000" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle" local:Look.Round="True">
@@ -7329,6 +7335,11 @@
                                 <TextBlock Text="Check this file" FontWeight="SemiBold"/>
                                 <TextBlock Text="{x:Static local:Texts.SafeCheckText}" Style="{StaticResource Sub}" FontSize="12" LineHeight="17" Margin="0,2,0,0"/>
                                 <TextBlock x:Name="SafeFileResult" FontSize="12" LineHeight="16.8" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
+                                <!-- after a check with a release to compare: that release on GitHub, to see it there yourself (CheckThisFile) -->
+                                <Button x:Name="SafeReleaseLink" Style="{StaticResource LinkBtn}" HorizontalAlignment="Left" Margin="-8,2,0,0" Click="AboutLink_Click" Visibility="Collapsed"
+                                        Foreground="{StaticResource Accent}" AutomationProperties.Name="Compare on GitHub">
+                                    <TextBlock><Run Text="Compare on GitHub"/><Run Text="  &#xE8A7;" FontFamily="{StaticResource Icons}" FontSize="10"/></TextBlock>
+                                </Button>
                             </StackPanel>
                             <Button x:Name="SafeCheckFileBtn" Grid.Column="2" Margin="16,0,0,0" VerticalAlignment="Top" Click="SafeCheckFile_Click" Content="Check this file"
                                     ToolTip="Downloads the release's .sha256 and its signature from GitHub (a few bytes) and compares them with this file."/>

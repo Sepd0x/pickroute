@@ -162,16 +162,16 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Settings > Steam and CS2 > Read the match from CS2 (GameStateOn). Applied at once, not at the next tick: off closes the port
-    /// and takes the cfg out of CS2's cfg folder, on starts listening and writes it again. Turned off by the project, the switch keeps
-    /// your choice and says so.
+    /// Settings > Steam and CS2 > CS2 > Read live match data from CS2 (GameStateOn). Applied at once, not at the next tick: off closes
+    /// the port and takes the cfg out of CS2's cfg folder, on starts listening and writes it again. Turned off by the project, the
+    /// switch keeps your choice and says so.
     /// </summary>
     void GameStateBox_Click(object sender, System.Windows.RoutedEventArgs e)
     {
         _s.GameStateOn = GameStateBox.IsChecked == true;
         SaveSettings();
-        Log.Info(_s.GameStateOn ? "Read the match from CS2 on: the app writes its file in CS2's cfg folder and listens on 127.0.0.1."
-            : "Read the match from CS2 off: the app stops listening and takes its file out of CS2's cfg folder.");
+        Log.Info(_s.GameStateOn ? "Read live match data from CS2 on: the app writes its file in CS2's cfg folder and listens on 127.0.0.1."
+            : "Read live match data from CS2 off: the app stops listening and takes its file out of CS2's cfg folder.");
         if (_s.GameStateOn && ProjectSays(ProjectSwitch.GameState)) return;
         WatchGameState();
     }

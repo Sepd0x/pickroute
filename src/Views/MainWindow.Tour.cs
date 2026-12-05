@@ -37,7 +37,7 @@ public partial class MainWindow
             if (!IsVisible || WindowState == WindowState.Minimized || Dialog.Visibility == Visibility.Visible || SetupPane.Visibility == Visibility.Visible
                 || _command != null || PhoneKnown) return;
             _tourWait.Stop();
-            OpenFirstStart();   // Is Pickroute safe? once (MainWindow.Safe.cs), then the two doors; the tour is behind Show me around (MainWindow.Start.cs)
+            OpenFirstStart();   // How Pickroute works once (MainWindow.Safe.cs), then the two doors; the tour is behind Show me around (MainWindow.Start.cs)
         };
         _tourWait.Start();
     }

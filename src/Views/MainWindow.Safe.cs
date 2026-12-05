@@ -4,7 +4,7 @@ using SRT.Core;
 
 namespace SRT;
 
-// The first start's "Is Pickroute safe?" page (SafePane): admin and the firewall in plain words, what the app changes and how it
+// The first start's "How Pickroute works" page (SafePane, the answer to "is it safe?"): admin and the firewall in plain words, what the app changes and how it
 // goes, and Check this file, right after the Yes to Windows' admin question. The same facts as Settings > About (the page says
 // where they live). Once, before the doors, only on a new install; Continue (or Esc) opens the doors.
 public partial class MainWindow
@@ -32,7 +32,7 @@ public partial class MainWindow
             try { SaveSettings(); } catch (Exception ex) { Log.Warn("Couldn't save that the safety page was seen: " + ex.Message); }
             Telemetry.Count("tour_safe_shown");
         }
-        SafeFileResult.Visibility = Visibility.Collapsed;
+        SafeFileResult.Visibility = SafeReleaseLink.Visibility = Visibility.Collapsed;
         SafePane.Visibility = Visibility.Visible;
         Dispatcher.BeginInvoke(() => SafeContinueBtn.Focus(), System.Windows.Threading.DispatcherPriority.Loaded);
     }
@@ -48,7 +48,7 @@ public partial class MainWindow
     void SafeCheckFile_Click(object sender, RoutedEventArgs e)
     {
         if (!_demo) Telemetry.Count("tour_safe_check");
-        CheckThisFile(SafeCheckFileBtn, SafeFileResult);
+        CheckThisFile(SafeCheckFileBtn, SafeFileResult, SafeReleaseLink);
     }
 
     /// <summary>Esc is Continue while the safety page is open; no other key is its.</summary>

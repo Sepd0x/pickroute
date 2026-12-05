@@ -1004,7 +1004,6 @@
  "Installs the phone tool if it's missing, then checks the cable, the driver, USB debugging, tethering, the phone's Wi-Fi and where the rest of the PC goes, fixes what it can and tells you the one thing left to do": "Устанавливает инструмент для телефона, если его нет, затем проверяет кабель, драйвер, отладку по USB, модем, Wi-Fi телефона и куда идёт остальной трафик ПК, исправляет что может и говорит, что осталось сделать",
  "Integrations": "Интеграции",
  "Inventory": "Инвентарь",
- "Is Pickroute safe?": "Pickroute безопасен?",
  "Is it safe?": "Это безопасно?",
  "Israel": "Израиль",
  "It also counts on servers of the same community (same name tag, or the community name you set on Servers). Next account skips this account there. Right-click > Clear server bans to undo.": "Это действует и на серверах того же сообщества (тот же тег в названии или название сообщества, которое вы задали на странице Серверы). «Следующий аккаунт» пропускает этот аккаунт там. ПКМ > Сбросить баны серверов, чтобы отменить.",
@@ -2452,9 +2451,7 @@
  "This code is cut short: a crosshair code is CSGO- and five groups of 5 letters.": "Код обрезан: код прицела — это CSGO- и пять групп по 5 букв.",
  "This copy of the app can't replace itself (a development or recording build). Opened the release page.": "Эта копия приложения не может заменить себя (сборка для разработки или записи). Открыта страница релиза.",
  "This download goes through the phone's mobile data.": "Эта загрузка идёт через мобильный интернет телефона.",
- "This file is not the one released as Pickroute {0}: its SHA-256 is different. Download it again from the GitHub release.": "Этот файл не тот, что выпущен как Pickroute {0}: его SHA-256 другой. Скачайте его заново из выпуска на GitHub.",
  "This happens when SRT_Dados is moved instead of copied. Close this, copy SRT_Dados to another place, delete the one here and copy it back, then start the app again.": "Так бывает, когда SRT_Dados переместили вместо копирования. Закройте это окно, скопируйте SRT_Dados в другое место, удалите эту папку и скопируйте обратно, затем запустите приложение снова.",
- "This is the official Pickroute {0} file: its SHA-256 matches the release, signed with the project's key. That says where it comes from, not that any program is risk-free.": "Это официальный файл Pickroute {0}: его SHA-256 совпадает с выпуском, подписанным ключом проекта. Это говорит о том, откуда он, а не о том, что программа без рисков.",
  "This isn't a Pickroute backup.": "Это не резервная копия Pickroute.",
  "This isn't a crosshair code. Check it was copied whole.": "Это не код прицела. Проверьте, что он скопирован целиком.",
  "This isn't a crosshair code: a match share code looks the same.": "Это не код прицела: код матча выглядит так же.",
@@ -3398,7 +3395,6 @@
  "Picture saved.": "Картинка сохранена.",
  "Couldn't save the picture there. Try another folder.": "Не удалось сохранить картинку туда. Попробуйте другую папку.",
  "Connected on a new IP.": "Подключён с новым IP.",
- "Read the match from CS2": "Получать данные матча от CS2",
  "Puts gamestate_integration_pickroute.cfg in CS2's cfg folder. CS2 then sends the match to the app on 127.0.0.1 with the app's own token. For Discord's {map} and {score}, and to stop Idle when a match starts.": "Кладёт gamestate_integration_pickroute.cfg в папку cfg CS2. Тогда CS2 передаёт матч приложению на 127.0.0.1 с собственным токеном приложения. Для {map} и {score} в Discord и чтобы останавливать Idle, когда начинается матч.",
  "Firewall rules, routes and the phone adapter's priority; install, update and remove. Reading needs no admin. Programs you add open without admin unless you tick As admin.": "Правила брандмауэра, маршруты и приоритет адаптера телефона; установка, обновление и удаление. Для чтения права администратора не нужны. Добавленные вами программы открываются без прав администратора, если не отметить «От админа».",
  "What it changes on your PC, and how you stay in control.": "Что он меняет на вашем ПК и как вы сохраняете контроль.",
@@ -3407,5 +3403,10 @@
  "You can undo it all": "Всё можно отменить",
  "Settings > About shows every rule and route it made, and Undo system changes takes them all out. Uninstalling Pickroute removes them too.": "Настройки > О программе показывают каждое созданное правило и маршрут, а «Отменить изменения в системе» убирает их все. Удаление Pickroute тоже их убирает.",
  "Checks that this file is the official release, signed on GitHub.": "Проверяет, что этот файл является официальным выпуском, подписанным на GitHub.",
- "CS2 tells the app your map, mode, round and score, on this PC only, for Discord and Idle (Game State Integration). Off removes its file from CS2.": "CS2 сообщает приложению вашу карту, режим, раунд и счёт, только на этом ПК, для Discord и Idle (Game State Integration). Если выключено, файл удаляется из CS2."
+ "How Pickroute works": "Как работает Pickroute",
+ "Compare on GitHub": "Сравнить на GitHub",
+ "Read live match data from CS2": "Получать данные матча от CS2 в реальном времени",
+ "Lets Pickroute read your map, mode, round and score, on this PC only, for Discord and Idle (CS2's Game State Integration). Off: no score on Discord, and Idle keeps running in a match.": "Позволяет Pickroute видеть вашу карту, режим, раунд и счёт, только на этом ПК, для Discord и Idle (Game State Integration в CS2). Если выключено: в Discord нет счёта, а Idle продолжает работать во время матча.",
+ "File verified: it matches the signed Pickroute {0} release. That proves where it comes from, not that any program is risk-free.": "Файл проверен: он совпадает с подписанным выпуском Pickroute {0}. Это доказывает, откуда он, но не то, что какая-либо программа безопасна на 100 %.",
+ "Not the released Pickroute {0}: this file's fingerprint is different. Download it again from the GitHub release.": "Это не опубликованный Pickroute {0}: отпечаток этого файла отличается. Скачайте его заново из выпуска на GitHub."
 }

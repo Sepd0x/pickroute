@@ -279,7 +279,7 @@ public partial class MainWindow
         ("General", ["General"]),
         ("Appearance", ["Appearance"]),
         ("Quick actions and keys", ["Next account", "Hotkeys and sounds"]),
-        ("Steam and CS2", ["Steam", "Open with CS2"]),
+        ("Steam and CS2", ["Steam", "CS2", "Open with CS2"]),
         ("Privacy", ["Privacy"]),
         ("Updates", ["Updates"]),
         ("Maintenance", ["Maintenance", "Remove Pickroute"]),

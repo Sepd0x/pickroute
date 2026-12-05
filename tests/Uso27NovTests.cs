@@ -134,7 +134,8 @@ static class Uso27NovTests
             && !MainWindow.PageSettingsGroups.ContainsKey("regions"), string.Join(",", tags));
         var headers = System.Text.RegularExpressions.Regex.Matches(mw, "<HeaderedContentControl (?:x:Name=\"\\w+\" )?Style=\"\\{StaticResource Group\\}\" Header=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToHashSet();
         var unknown = MainWindow.PageSettingsGroups.SelectMany(kv => kv.Value.Where(g => !headers.Contains(g)).Select(g => $"{kv.Key}: {g}")).ToList();
-        check("Settings for this page: cada grupo de um painel existe no XAML das Settings", unknown.Count == 0 && headers.Count == 17, string.Join(" | ", unknown) + " / " + headers.Count);
+        check("Settings for this page: cada grupo de um painel existe no XAML das Settings", unknown.Count == 0 && headers.Count == 18,   // 18 desde o grupo CS2 na secção Steam and CS2 (PrimeiroArranqueTests.cs)
+            string.Join(" | ", unknown) + " / " + headers.Count);
         check("Settings for this page: Connection tem o que passa pelo telemóvel, a proteção e o Change IP; as teclas e o Next account ficam como links",
             MainWindow.PageSettingsGroups["net"].SequenceEqual(new[] { "Protection", "Mobile data", "Change IP" })
             && MainWindow.PageSettingsAlso["net"].Contains("Quick actions and keys") && MainWindow.PageSettingsAlso["accounts"][0] == "Quick actions and keys", "");

@@ -23,18 +23,29 @@ static class PrimeiroArranqueTests
         CaixaGsi(check);
     }
 
-    // Settings > Steam and CS2 > Read the match from CS2: a caixa do GameStateOn, aplicada logo, nas 4 línguas
+    // Settings > Steam and CS2 > CS2 > Read live match data from CS2: a caixa do GameStateOn, aplicada logo, nas 4 línguas
+    const string GsiSub = "Lets Pickroute read your map, mode, round and score, on this PC only, for Discord and Idle (CS2's Game State Integration). Off: no score on Discord, and Idle keeps running in a match.";
+
     static void CaixaGsi(Action<string, bool, string> check)
     {
         var xaml = Src("MainWindow.xaml");
-        var steam = xaml[xaml.IndexOf("Header=\"Steam\">", StringComparison.Ordinal)..];
-        steam = steam[..steam.IndexOf("</HeaderedContentControl>", StringComparison.Ordinal)];
-        check("GSI caixa: no grupo Steam da secção Steam and CS2, um Switch com o texto combinado",
-            steam.Contains("<CheckBox x:Name=\"GameStateBox\" Style=\"{StaticResource Switch}\" Click=\"GameStateBox_Click\"")
-            && steam.Contains("<TextBlock Text=\"Read the match from CS2\"/>")
-            && steam.Contains("Text=\"CS2 tells the app your map, mode, round and score, on this PC only, for Discord and Idle (Game State Integration). Off removes its file from CS2.\""), "");
-        check("GSI caixa: a secção continua a ter só Steam e Open with CS2 (nada novo no SettingsSections)",
-            Src("Views", "MainWindow.Settings.cs").Contains("(\"Steam and CS2\", [\"Steam\", \"Open with CS2\"]),"), "");
+        string Group(string header)
+        {
+            var g = xaml[xaml.IndexOf("Header=\"" + header + "\">", StringComparison.Ordinal)..];
+            return g[..g.IndexOf("</HeaderedContentControl>", StringComparison.Ordinal)];
+        }
+        var cs2 = Group("CS2");
+        var steam = Group("Steam");
+        check("GSI caixa: no grupo CS2 da secção Steam and CS2, um Switch com o nome e a linha que dizem para que serve",
+            cs2.Contains("<CheckBox x:Name=\"GameStateBox\" Style=\"{StaticResource Switch}\" Click=\"GameStateBox_Click\"")
+            && cs2.Contains("<TextBlock Text=\"Read live match data from CS2\"/>") && cs2.Contains("Text=\"" + GsiSub + "\""), "");
+        check("GSI caixa: o grupo CS2 tem as duas caixas do CS2, na ordem de antes (opções de arranque, depois a partida); o Steam fica com a chave",
+            cs2.IndexOf("x:Name=\"LaunchOptsBox\"", StringComparison.Ordinal) is > 0 and var lo && cs2.IndexOf("x:Name=\"LaunchOptsBtn\"", StringComparison.Ordinal) > lo
+            && cs2.IndexOf("x:Name=\"GameStateBox\"", StringComparison.Ordinal) > lo && steam.Contains("x:Name=\"ApiKeyPwd\"") && !steam.Contains("LaunchOptsBox")
+            && xaml.IndexOf("Header=\"CS2\">", StringComparison.Ordinal) > xaml.IndexOf("Header=\"Steam\">", StringComparison.Ordinal), "");
+        check("GSI caixa: o grupo CS2 está na secção Steam and CS2 e a procura encontra-o",
+            MainWindow.SectionOf("CS2") == "Steam and CS2" && MainWindow.SectionGroups("Steam and CS2").SequenceEqual(new[] { "Steam", "CS2", "Open with CS2" })
+            && MainWindow.SettingWords["CS2"].Contains("launch options") && MainWindow.SettingWords["CS2"].Contains("game state integration"), "");
         check("GSI caixa: mostra o que está guardado", Src("Views", "MainWindow.Settings.cs").Contains("GameStateBox.IsChecked = _s.GameStateOn;"), "");
         var gs = Src("Views", "MainWindow.GameState.cs");
         var click = gs[gs.IndexOf("void GameStateBox_Click", StringComparison.Ordinal)..];
@@ -43,13 +54,15 @@ static class PrimeiroArranqueTests
             && click.Contains("WatchGameState();"), "");
         check("GSI caixa: ligada pela pessoa mas desligada pelo projeto, diz porquê (e guarda a escolha)",
             click.Contains("if (_s.GameStateOn && ProjectSays(ProjectSwitch.GameState)) return;"), "");
-        var keys = new[] { "Read the match from CS2", "CS2 tells the app your map, mode, round and score, on this PC only, for Discord and Idle (Game State Integration). Off removes its file from CS2.",
+        var keys = new[] { "Read live match data from CS2", GsiSub,
             "Puts gamestate_integration_pickroute.cfg in CS2's cfg folder. CS2 then sends the match to the app on 127.0.0.1 with the app's own token. For Discord's {map} and {score}, and to stop Idle when a match starts." };
         check("GSI caixa: os textos nas 4 línguas, com os marcadores {map} e {score} intactos",
             Langs.All(l => Loc.Load(l) is var t && keys.All(t.ContainsKey) && t[keys[2]].Contains("{map}") && t[keys[2]].Contains("{score}")), "");
         check("GSI caixa: a PRIVACY e o CHANGELOG dizem onde desligar, não só no settings.json",
-            File.ReadAllText(Path.Combine(Repo, "docs", "PRIVACY-AND-SECURITY.md")).Contains("Settings > Steam and CS2 > Read the match from CS2")
-            && File.ReadAllText(Path.Combine(Repo, "CHANGELOG.md")).Contains("untick Settings > Steam and CS2 > Read the match from CS2"), "");
+            File.ReadAllText(Path.Combine(Repo, "docs", "PRIVACY-AND-SECURITY.md")).Contains("Settings > Steam and CS2 > CS2 > Read live match data from CS2")
+            && File.ReadAllText(Path.Combine(Repo, "CHANGELOG.md")).Contains("untick Settings > Steam and CS2 > CS2 > Read live match data from CS2"), "");
+        check("GSI caixa: o nome antigo saiu (línguas, Log)", Langs.All(l => !Loc.Load(l).ContainsKey("Read the match from CS2"))
+            && !Src("Views", "MainWindow.GameState.cs").Contains("Read the match from CS2"), "");
     }
 
     // Quando abre: uma vez, numa instalação nova, antes das portas; nunca a quem atualiza
@@ -112,10 +125,21 @@ static class PrimeiroArranqueTests
         var aboutCs = Src("Views", "MainWindow.About.cs");
         check("Seguro: os dois botões fazem a mesma verificação (CheckThisFile), cada um com a sua linha de resposta",
             aboutCs.Contains("void AboutCheckFile_Click(object sender, RoutedEventArgs e) => CheckThisFile(AboutCheckFileBtn, AboutFileResult);")
-            && Src("Views", "MainWindow.Safe.cs").Contains("CheckThisFile(SafeCheckFileBtn, SafeFileResult);") && pane.Contains("x:Name=\"SafeFileResult\""), "");
+            && Src("Views", "MainWindow.Safe.cs").Contains("CheckThisFile(SafeCheckFileBtn, SafeFileResult, SafeReleaseLink);") && pane.Contains("x:Name=\"SafeFileResult\""), "");
         var tags = Regex.Matches(pane, @"Tag=""(https://[^""]+)""").Select(m => m.Groups[1].Value).ToList();
         check("Seguro: o link da página é a Privacy and security do projeto, aceite pelo AboutUrlOk",
             tags.Count == 1 && tags.All(MainWindow.AboutUrlOk) && tags[0].EndsWith("/docs/PRIVACY-AND-SECURITY.md") && pane.Contains("Click=\"AboutLink_Click\""), string.Join(",", tags));
+        check("Seguro: o título afirma, não pergunta (How Pickroute works); o About guarda a pergunta Is it safe?",
+            Texts.SafeTitle == "How Pickroute works" && about.Contains("<TextBlock Text=\"Is it safe?\"") && Langs.All(l => !Loc.Load(l).ContainsKey("Is Pickroute safe?")), "");
+        check("Seguro: depois de verificar, Compare on GitHub abre a release dessa versão (só quando havia uma para comparar), aceite pelo AboutUrlOk",
+            pane.Contains("<Button x:Name=\"SafeReleaseLink\"") && pane.Contains("Visibility=\"Collapsed\"") && aboutCs.Contains("releaseLink.Tag = FileCheck.ReleaseUrl(AppInfo.Version);")
+            && MainWindow.AboutUrlOk(FileCheck.ReleaseUrl("1.2.0")) && MainWindow.ReleaseLinkShows(FileCheckResult.Official) && MainWindow.ReleaseLinkShows(FileCheckResult.Different)
+            && !MainWindow.ReleaseLinkShows(FileCheckResult.NoRelease) && !MainWindow.ReleaseLinkShows(FileCheckResult.NoNetwork) && !MainWindow.ReleaseLinkShows(FileCheckResult.NotSigned)
+            && Src("Views", "MainWindow.Safe.cs").Contains("SafeFileResult.Visibility = SafeReleaseLink.Visibility = Visibility.Collapsed;"), "");
+        check("Seguro: a resposta do Check this file é curta nos dois sítios, com o SHA-256 na dica",
+            FileCheck.Text(FileCheckResult.Official, "1.2.0").StartsWith("File verified: it matches the signed Pickroute 1.2.0 release.")
+            && FileCheck.Text(FileCheckResult.Official, "1.2.0").Length < 130 && FileCheck.Text(FileCheckResult.Different, "1.2.0").Length < 120
+            && aboutCs.Contains("result.ToolTip = \"SHA-256: \" + sha.ToLowerInvariant();"), FileCheck.Text(FileCheckResult.Official, "1.2.0").Length.ToString());
         check("Seguro: o link Privacy and security lê-se como link (Accent e o ícone de abrir fora) e tem nome para leitores de ecrã",
             pane.Contains("Foreground=\"{StaticResource Accent}\" AutomationProperties.Name=\"Privacy and security\"") && pane.Contains("<Run Text=\"Privacy and security\"/><Run Text=\"  &#xE8A7;\""), "");
         check("Seguro: o Undo system changes de que a página fala existe no About",

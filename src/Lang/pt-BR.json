@@ -1004,7 +1004,6 @@
  "Installs the phone tool if it's missing, then checks the cable, the driver, USB debugging, tethering, the phone's Wi-Fi and where the rest of the PC goes, fixes what it can and tells you the one thing left to do": "Instala a ferramenta do celular se faltar, depois verifica o cabo, o driver, a depuração USB, o modem USB, o Wi-Fi do celular e por onde vai o resto do PC, corrige o que der e diz a única coisa que falta fazer",
  "Integrations": "Integrações",
  "Inventory": "Inventário",
- "Is Pickroute safe?": "O Pickroute é seguro?",
  "Is it safe?": "É seguro?",
  "Israel": "Israel",
  "It also counts on servers of the same community (same name tag, or the community name you set on Servers). Next account skips this account there. Right-click > Clear server bans to undo.": "Também vale nos servidores da mesma comunidade (mesma tag no nome, ou o nome de comunidade que você definiu em Servidores). Próxima conta pula esta conta lá. Botão direito > Limpar bans de servidores para desfazer.",
@@ -2452,9 +2451,7 @@
  "This code is cut short: a crosshair code is CSGO- and five groups of 5 letters.": "Este código está cortado: um código de mira é CSGO- e cinco grupos de 5 letras.",
  "This copy of the app can't replace itself (a development or recording build). Opened the release page.": "Esta cópia do app não consegue se substituir (build de desenvolvimento ou de gravação). Abri a página da versão.",
  "This download goes through the phone's mobile data.": "Este download usa os dados móveis do celular.",
- "This file is not the one released as Pickroute {0}: its SHA-256 is different. Download it again from the GitHub release.": "Este arquivo não é o que saiu como Pickroute {0}: o SHA-256 dele é diferente. Baixe de novo da versão no GitHub.",
  "This happens when SRT_Dados is moved instead of copied. Close this, copy SRT_Dados to another place, delete the one here and copy it back, then start the app again.": "Isso acontece quando a SRT_Dados é movida em vez de copiada. Feche isto, copie a SRT_Dados para outro lugar, exclua a que está aqui e copie de volta, depois inicie o app de novo.",
- "This is the official Pickroute {0} file: its SHA-256 matches the release, signed with the project's key. That says where it comes from, not that any program is risk-free.": "Este é o arquivo oficial do Pickroute {0}: o SHA-256 dele bate com o da versão, assinado com a chave do projeto. Isso diz de onde ele vem, não que algum programa seja livre de riscos.",
  "This isn't a Pickroute backup.": "Isto não é um backup do Pickroute.",
  "This isn't a crosshair code. Check it was copied whole.": "Isto não é um código de mira. Veja se foi copiado inteiro.",
  "This isn't a crosshair code: a match share code looks the same.": "Isto não é um código de mira: um código de partida é parecido.",
@@ -3401,7 +3398,6 @@
  "Picture saved.": "Imagem salva.",
  "Couldn't save the picture there. Try another folder.": "Não deu para salvar a imagem aí. Tente outra pasta.",
  "Connected on a new IP.": "Conectado com um IP novo.",
- "Read the match from CS2": "Ler a partida do CS2",
  "Puts gamestate_integration_pickroute.cfg in CS2's cfg folder. CS2 then sends the match to the app on 127.0.0.1 with the app's own token. For Discord's {map} and {score}, and to stop Idle when a match starts.": "Coloca gamestate_integration_pickroute.cfg na pasta cfg do CS2. Assim o CS2 envia a partida para o app em 127.0.0.1 com o token do próprio app. Para o {map} e o {score} do Discord, e para parar o Idle quando uma partida começa.",
  "Firewall rules, routes and the phone adapter's priority; install, update and remove. Reading needs no admin. Programs you add open without admin unless you tick As admin.": "Regras do Firewall, rotas e a prioridade do adaptador do celular; instalar, atualizar e remover. Ler não precisa de administrador. Programas que você adiciona abrem sem administrador, a não ser que marque Como admin.",
  "What it changes on your PC, and how you stay in control.": "O que ele muda no seu PC e como você mantém o controle.",
@@ -3410,5 +3406,10 @@
  "You can undo it all": "Dá para desfazer tudo",
  "Settings > About shows every rule and route it made, and Undo system changes takes them all out. Uninstalling Pickroute removes them too.": "Configurações > Sobre mostra cada regra e rota que ele criou, e Desfazer mudanças no sistema tira todas. Desinstalar o Pickroute também tira.",
  "Checks that this file is the official release, signed on GitHub.": "Verifica se este arquivo é a versão oficial, assinada no GitHub.",
- "CS2 tells the app your map, mode, round and score, on this PC only, for Discord and Idle (Game State Integration). Off removes its file from CS2.": "O CS2 diz ao app o seu mapa, modo, rodada e placar, só neste PC, para o Discord e o Idle (Game State Integration). Desligado tira o arquivo dele do CS2."
+ "How Pickroute works": "Como o Pickroute funciona",
+ "Compare on GitHub": "Comparar no GitHub",
+ "Read live match data from CS2": "Ler os dados da partida ao vivo do CS2",
+ "Lets Pickroute read your map, mode, round and score, on this PC only, for Discord and Idle (CS2's Game State Integration). Off: no score on Discord, and Idle keeps running in a match.": "Deixa o Pickroute ler o seu mapa, modo, rodada e placar, só neste PC, para o Discord e o Idle (Game State Integration do CS2). Desligado: sem placar no Discord, e o Idle continua durante a partida.",
+ "File verified: it matches the signed Pickroute {0} release. That proves where it comes from, not that any program is risk-free.": "Arquivo verificado: é igual à versão assinada do Pickroute {0}. Isso prova de onde ele vem, não que algum programa seja livre de riscos.",
+ "Not the released Pickroute {0}: this file's fingerprint is different. Download it again from the GitHub release.": "Não é o Pickroute {0} publicado: a impressão digital deste arquivo é diferente. Baixe de novo na versão do GitHub."
 }

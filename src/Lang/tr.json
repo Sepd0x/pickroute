@@ -1004,7 +1004,6 @@
  "Installs the phone tool if it's missing, then checks the cable, the driver, USB debugging, tethering, the phone's Wi-Fi and where the rest of the PC goes, fixes what it can and tells you the one thing left to do": "Eksikse telefon aracını kurar, sonra kabloyu, sürücüyü, USB hata ayıklamayı, bağlantı paylaşımını, telefonun Wi-Fi'sini ve PC'nin geri kalanının nereden çıktığını kontrol eder, düzeltebildiğini düzeltir ve sana yapman gereken tek şeyi söyler",
  "Integrations": "Entegrasyonlar",
  "Inventory": "Envanter",
- "Is Pickroute safe?": "Pickroute güvenli mi?",
  "Is it safe?": "Güvenli mi?",
  "Israel": "İsrail",
  "It also counts on servers of the same community (same name tag, or the community name you set on Servers). Next account skips this account there. Right-click > Clear server bans to undo.": "Aynı topluluğun sunucularında da geçerli (aynı isim etiketi ya da Sunucular'da verdiğin topluluk adı). Sonraki hesap orada bu hesabı atlar. Geri almak için sağ tıkla > Sunucu banlarını temizle.",
@@ -2452,9 +2451,7 @@
  "This code is cut short: a crosshair code is CSGO- and five groups of 5 letters.": "Bu kod eksik: nişangah kodu CSGO- ve 5 harflik beş gruptan oluşur.",
  "This copy of the app can't replace itself (a development or recording build). Opened the release page.": "Uygulamanın bu kopyası kendini değiştiremez (geliştirme ya da kayıt sürümü). Sürüm sayfası açıldı.",
  "This download goes through the phone's mobile data.": "Bu indirme telefonun mobil verisi üzerinden gider.",
- "This file is not the one released as Pickroute {0}: its SHA-256 is different. Download it again from the GitHub release.": "Bu dosya Pickroute {0} olarak yayınlanan dosya değil: SHA-256'sı farklı. GitHub'daki sürümden yeniden indir.",
  "This happens when SRT_Dados is moved instead of copied. Close this, copy SRT_Dados to another place, delete the one here and copy it back, then start the app again.": "Bu, SRT_Dados kopyalanmak yerine taşındığında olur. Bunu kapat, SRT_Dados'u başka bir yere kopyala, buradakini sil ve geri kopyala, sonra uygulamayı tekrar başlat.",
- "This is the official Pickroute {0} file: its SHA-256 matches the release, signed with the project's key. That says where it comes from, not that any program is risk-free.": "Bu, resmi Pickroute {0} dosyası: SHA-256'sı proje anahtarıyla imzalanmış sürümle eşleşiyor. Bu, nereden geldiğini söyler; hiçbir programın risksiz olduğunu değil.",
  "This isn't a Pickroute backup.": "Bu bir Pickroute yedeği değil.",
  "This isn't a crosshair code. Check it was copied whole.": "Bu bir nişangah kodu değil. Tamamının kopyalandığını kontrol et.",
  "This isn't a crosshair code: a match share code looks the same.": "Bu bir nişangah kodu değil: maç paylaşım kodu da aynı görünür.",
@@ -3398,7 +3395,6 @@
  "Picture saved.": "Resim kaydedildi.",
  "Couldn't save the picture there. Try another folder.": "Resim oraya kaydedilemedi. Başka bir klasör dene.",
  "Connected on a new IP.": "Yeni bir IP ile bağlandı.",
- "Read the match from CS2": "Maçı CS2'den oku",
  "Puts gamestate_integration_pickroute.cfg in CS2's cfg folder. CS2 then sends the match to the app on 127.0.0.1 with the app's own token. For Discord's {map} and {score}, and to stop Idle when a match starts.": "gamestate_integration_pickroute.cfg dosyasını CS2'nin cfg klasörüne koyar. CS2 de maçı 127.0.0.1 üzerinden, uygulamanın kendi token'ı ile uygulamaya gönderir. Discord'daki {map} ve {score} için ve bir maç başladığında Idle'ı durdurmak için.",
  "Firewall rules, routes and the phone adapter's priority; install, update and remove. Reading needs no admin. Programs you add open without admin unless you tick As admin.": "Güvenlik duvarı kuralları, rotalar ve telefon bağdaştırıcısının önceliği; yükleme, güncelleme ve kaldırma. Okumak yönetici gerektirmez. Eklediğin programlar, Admin olarak kutusunu işaretlemedikçe yönetici olmadan açılır.",
  "What it changes on your PC, and how you stay in control.": "Bilgisayarında neyi değiştirdiği ve kontrolün nasıl sende kaldığı.",
@@ -3407,5 +3403,10 @@
  "You can undo it all": "Hepsini geri alabilirsin",
  "Settings > About shows every rule and route it made, and Undo system changes takes them all out. Uninstalling Pickroute removes them too.": "Ayarlar > Hakkında, oluşturduğu her kuralı ve yönlendirmeyi gösterir; Sistem değişikliklerini geri al hepsini kaldırır. Pickroute'u kaldırmak da onları kaldırır.",
  "Checks that this file is the official release, signed on GitHub.": "Bu dosyanın GitHub'da imzalanmış resmi sürüm olduğunu doğrular.",
- "CS2 tells the app your map, mode, round and score, on this PC only, for Discord and Idle (Game State Integration). Off removes its file from CS2.": "CS2 haritanı, modunu, raundunu ve skorunu yalnızca bu bilgisayarda, Discord ve Idle için uygulamaya bildirir (Game State Integration). Kapalıyken dosyası CS2'den kaldırılır."
+ "How Pickroute works": "Pickroute nasıl çalışır",
+ "Compare on GitHub": "GitHub'da karşılaştır",
+ "Read live match data from CS2": "Canlı maç verilerini CS2'den oku",
+ "Lets Pickroute read your map, mode, round and score, on this PC only, for Discord and Idle (CS2's Game State Integration). Off: no score on Discord, and Idle keeps running in a match.": "Pickroute'un haritanı, modunu, raundunu ve skorunu yalnızca bu bilgisayarda, Discord ve Idle için okumasını sağlar (CS2'nin Game State Integration'ı). Kapalıyken: Discord'da skor olmaz ve Idle maç sırasında çalışmaya devam eder.",
+ "File verified: it matches the signed Pickroute {0} release. That proves where it comes from, not that any program is risk-free.": "Dosya doğrulandı: imzalı Pickroute {0} sürümüyle aynı. Bu nereden geldiğini kanıtlar, hiçbir programın risksiz olduğunu değil.",
+ "Not the released Pickroute {0}: this file's fingerprint is different. Download it again from the GitHub release.": "Yayınlanan Pickroute {0} değil: bu dosyanın parmak izi farklı. GitHub sürümünden tekrar indir."
 }
