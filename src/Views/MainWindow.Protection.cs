@@ -744,11 +744,15 @@ public partial class MainWindow
     /// </summary>
     public static bool ResolvesProtection(bool wasProtected, bool protectedNow, bool quiet, bool home) => protectedNow && !wasProtected && !quiet && !home;
 
-    /// <summary>The phone dropped with the block confirmed. "Your IP can't leak" only when CS2 is locked too: without it CS2 goes out from home.</summary>
+    /// <summary>
+    /// The phone dropped with the block confirmed. CS2's traffic is said blocked only when CS2 is locked too: without it CS2 goes out
+    /// from home. No absolute promise ("your IP can't leak"): what was blocked, and why.
+    /// </summary>
     public static string DropToast(string problem, bool safe, bool cs2Locked) =>
         (problem ?? Loc.T("The phone connection dropped.")) + " "
         + (!safe ? Loc.T("The block isn't confirmed: don't join a server, check the Log.")
-            : cs2Locked ? Loc.F("{0} are now blocked: your IP can't leak.", BlockedText(cs2Locked)) : Loc.F("{0} are now blocked.", BlockedText(cs2Locked)));
+            : cs2Locked ? Loc.F("{0} are now blocked.", BlockedText(false)) + " " + Loc.T("CS2 traffic was blocked to protect your home IP.")
+            : Loc.F("{0} are now blocked.", BlockedText(cs2Locked)));
 
     /// <summary>Status with the phone gone and the block confirmed: "You're safe" only when CS2 is locked too.</summary>
     public static string DisconnectedSafe(bool cs2Locked) =>

@@ -151,7 +151,7 @@ static class FunilEstrelaTests
 
     static void Estrela(Action<string, bool, string> check, string tmp)
     {
-        check("Estrela: o texto e os botões", StarAsk.Text == "Pickroute helps? A star on GitHub helps others find it." && StarAsk.NotNow == "Not now"
+        check("Estrela: o texto e os botões", StarAsk.Text == "Pickroute helps? A star on GitHub helps others find it." && StarAsk.Dismiss == "Dismiss"
             && StarAsk.StarButton == "Star on GitHub" && StarAsk.Url == "https://github.com/" + Updater.Repo && StarAsk.OnDay == 3, StarAsk.Url);
 
         var st = new StarAskState();
@@ -193,7 +193,7 @@ static class FunilEstrelaTests
         {
             var t = JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", lang + ".json"))!;
             check($"Estrela: {lang} tem a linha e os dois botões", t.TryGetValue(StarAsk.Text, out var a) && a.Contains("GitHub") && a.Contains("Pickroute")
-                && t.TryGetValue(StarAsk.StarButton, out var s) && s.Contains("GitHub") && t.TryGetValue(StarAsk.NotNow, out var nn) && nn != "", lang);
+                && t.TryGetValue(StarAsk.StarButton, out var s) && s.Contains("GitHub") && t.TryGetValue(StarAsk.Dismiss, out var nn) && nn != "", lang);
         }
     }
 
@@ -232,7 +232,7 @@ static class FunilEstrelaTests
             btns.Contains("if (n.Ask != NoticeAsk.Star) return null;")
             && btns.Contains("Content = Loc.T(StarAsk.StarButton), Style = (Style)FindResource(\"RowPrimary\")")
             && btns.Contains("if (OpenUrl(StarAsk.Url) is string why) { Toast(why, Tone.Warn); return; }\n            Notices.Remove(n.Id);")
-            && btns.Contains("Content = Loc.T(StarAsk.NotNow), Style = (Style)FindResource(\"RowBtn\")")
+            && btns.Contains("Content = Loc.T(StarAsk.Dismiss), Style = (Style)FindResource(\"RowBtn\")")
             && btns.Contains("later.Click += (_, _) => Notices.Remove(n.Id);")
             && !btns.Contains("Telemetry.") && !btns.Contains("x:Name") && !btns.Contains("Name ="), "");
         var tick = Read("src", "MainWindow.xaml.cs");

@@ -7045,7 +7045,7 @@
                                                   ToolTip="While the app is in the notification area, its warnings and the weekly drops reminder also come as Windows notifications, a few an hour at most. Off: only problems and protection. The bell keeps everything either way.">
                                             <StackPanel>
                                                 <TextBlock Text="Windows notifications"/>
-                                                <TextBlock Text="Warnings and reminders while the app is in the notification area. Problems and protection always show." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="Show warnings and reminders in Windows while Pickroute is hidden. Problems and protection always show." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <Border Style="{StaticResource SetRow}">
@@ -7057,7 +7057,7 @@
                                                 </ComboBox>
                                                 <StackPanel>
                                                     <TextBlock Text="Keep notifications for"/>
-                                                    <TextBlock Text="The bell's history stays on this PC only, 200 at most." Style="{StaticResource OptSub}"/>
+                                                    <TextBlock Text="Stored only on this PC. Up to 200 notifications." Style="{StaticResource OptSub}"/>
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
@@ -7147,7 +7147,7 @@
                                                   ToolTip="Once a week, the same backup as Back up settings is saved in SRT_Dados\backups on this PC. The oldest go when there are more than 5. Restore from backup opens them like any other.">
                                             <StackPanel>
                                                 <TextBlock Text="Back up automatically"/>
-                                                <TextBlock x:Name="AutoBackupText" Text="Once a week, in SRT_Dados\backups. The last 5 are kept." Style="{StaticResource OptSub}"/>
+                                                <TextBlock x:Name="AutoBackupText" Text="Saves a backup every week. Keeps the latest 5 automatic backups." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <Border x:Name="UndoRestoreRow" Style="{StaticResource SetRow}" Visibility="Collapsed">
