@@ -38,6 +38,7 @@ public static class PageRegistry
         new("Profiles", Loc.Key("Profiles"), "", NavGroup.Steam, 1, Loc.Key("Change the name, picture and details of your Steam accounts, or make them all look the same"), "pickroute.profiles", "NavProfiles"),
         new("Idle", Loc.Key("Idle"), "", NavGroup.Steam, 2, Loc.Key("Count hours in your Steam games while you do something else"), "pickroute.steam-games", "NavIdle"),
         new("Achievements", Loc.Key("Achievements"), "", NavGroup.Steam, 3, Loc.Key("A game's achievements with their dates: unlock or lock them, and undo"), "pickroute.steam-games", "NavAchievements"),
+        new("Cleanup", Loc.Key("Steam cleanup"), "", NavGroup.Steam, 4, Loc.Key("Steam's caches, logs and crash dumps to the Recycle Bin"), "pickroute.accounts", "NavCleanup"),
         new("Configs", Loc.Key("Configs"), "", NavGroup.CS2, 0, Loc.Key("CS2 config copied between your accounts"), "pickroute.configs", "NavConfigs"),
         new("Crosshairs", Loc.Key("Crosshairs"), "", NavGroup.CS2, 1, Loc.Key("Saved crosshairs, put on any account in one go"), "pickroute.crosshairs", "NavCrosshairs"),
         new("Discord", Loc.Key("Discord"), "", NavGroup.CS2, 2, Loc.Key("What your Discord profile shows while you play, written your way"), "pickroute.discord", "NavDiscord"),
