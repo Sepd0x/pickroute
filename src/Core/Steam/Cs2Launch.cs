@@ -29,15 +29,8 @@ public sealed class Cs2Launch
     /// <summary>The cs2.exe processes in this Windows session (another user's CS2 is never watched or closed).</summary>
     public static Process[] Processes() => SessionProcesses.Named(ProcessName);
 
-    public static bool Running
-    {
-        get
-        {
-            var all = Processes();
-            foreach (var p in all) p.Dispose();
-            return all.Length > 0;
-        }
-    }
+    /// <summary>cs2.exe runs in this Windows session (inside SessionProcesses.Reuse() it shares the moment's one look).</summary>
+    public static bool Running => SessionProcesses.Any(ProcessName);
 
     /// <summary>When the running CS2 started (null: not running, or Windows won't say).</summary>
     public static DateTime? StartedAt()

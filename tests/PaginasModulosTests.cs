@@ -262,7 +262,7 @@ static class PaginasModulosTests
             && idleCode.Contains("Ticked = IdleTicked,") && idleCode.Contains("ShowIdle(library: false); }, DispatcherPriority.Background);") && idleCode.Contains("if (library) ShowIdleLibrary(now, live);")
             && xhCode.Contains("Ticked = XhTicked,"), "");
         check("Caixas: a do Idle recusada (limite da Steam, CS2 aberto) desmarca-se depois de a ligação acabar de a escrever", idleCode.Contains("Dispatcher.BeginInvoke(() => r.Picked = false);"), "");
-        check("Caixas: quando o motor refaz a Library, o teclado volta à caixa do mesmo jogo", idleCode.Contains("if (keep is uint k) FocusRowTick(IdleList, shown.FindIndex(x => x.AppId == k));"), "");
+        check("Caixas: quando o motor refaz a Library, o teclado volta à caixa do mesmo jogo", idleCode.Contains("if (keep is uint k && shown.FindIndex(x => x.AppId == k) is var i && i >= _idleFirst && i < _idleLast) FocusRowTick(IdleList, i - _idleFirst);"), "");
 
         // ---------------- painéis e perguntas: Esc, o Tab fica dentro, o foco volta ao botão que os abriu
         var focus = Repo("src", "Views", "MainWindow.PageFocus.cs");
