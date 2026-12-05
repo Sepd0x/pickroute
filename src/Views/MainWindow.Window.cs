@@ -50,6 +50,7 @@ public partial class MainWindow
         if (id == "Idle") ShowIdlePage();
         if (id == "NetworkTest") ShowNetworkTest();
         if (id == "Achievements") ShowAchievementsPage();
+        if (id == "Cleanup") ShowCleanupPage();
         if (id == "Settings") { ShowLaunchOptions(); ShowAbout(); }
         if (id == "Regions") ShowRegionsPitch();
     }
