@@ -1,0 +1,33 @@
+{
+  "about": "Performance budget: the median of 3 starts of the Release build with --demo, measured with `dotnet run --project tests -- --orcamento` (needs the dev build's measuring mode). window_ms: from the process start to the window drawn. memory: Task Manager's number (private working set), with the window open and after about 40 s in the notification area. cpu: the app's own processor time at rest, in ms per minute. machine_load_pct: how busy the PC was while the window opened. The suite allows 1.5x the start time (2.5x on a busy PC), 20 % more memory and twice the processor time (tests/OrcamentoDesempenhoTests.cs). before: the same measure before the 1.2.0 budget work.",
+  "measured": "2026-12-05 13:31",
+  "runs": 3,
+  "cores": 20,
+  "window_ms": 1610,
+  "ready_ms": 2355,
+  "window_memory_mb": 175.3,
+  "tray_memory_mb": 8.8,
+  "window_private_bytes_mb": 192.8,
+  "tray_private_bytes_mb": 191.2,
+  "window_working_set_mb": 311.6,
+  "tray_working_set_mb": 24.6,
+  "window_cpu_ms_per_min": 530.1,
+  "tray_cpu_ms_per_min": 312.1,
+  "machine_load_pct": 63.2,
+  "before": {
+    "measured": "2026-12-05 12:48",
+    "runs": 3,
+    "cores": 20,
+    "window_ms": 2315,
+    "ready_ms": 4015,
+    "window_memory_mb": 168.7,
+    "tray_memory_mb": 171.2,
+    "window_private_bytes_mb": 185.8,
+    "tray_private_bytes_mb": 187.2,
+    "window_working_set_mb": 295.8,
+    "tray_working_set_mb": 299.5,
+    "window_cpu_ms_per_min": 1480.9,
+    "tray_cpu_ms_per_min": 1279.3,
+    "machine_load_pct": 90.5
+  }
+}

@@ -95,7 +95,7 @@ static class LimpezaSteamTests
         var names = places.Select(p => Path.GetRelativePath(root, p.Path)).ToList();
         check("Limpeza: os sítios são só os da lista fechada", names.SequenceEqual(new[]
         {
-            @"Steam\appcache", @"Steam\depotcache", @"Steam\steamapps\shadercache", @"Jogos\steamapps\shadercache", @"Local\Steam\htmlcache", @"Steam\logs", @"Steam\dumps",
+            @"Steam\appcache", @"Steam\logs", @"Steam\dumps", @"Steam\depotcache", @"Steam\steamapps\shadercache", @"Jogos\steamapps\shadercache", @"Local\Steam\htmlcache",
         }), string.Join(", ", names));
         check("Limpeza: uma biblioteca de rede ou relativa fica de fora", places.All(p => p.Path.StartsWith(root, StringComparison.OrdinalIgnoreCase)), "");
         check("Limpeza: nunca userdata, config, common, workshop nem downloading", names.All(p =>
@@ -226,6 +226,18 @@ static class LimpezaSteamTests
         r = SteamCleanup.Run([userdata, config, common, cfgHtml], () => true, Lixo(root, moved), _ => true);
         check("Limpeza: um item fora da lista fechada nunca sai", r.Moved == 0 && moved.Count == 0 && NuncaTocados(steam, lib)
             && !SteamCleanup.InClosedList(userdata) && !SteamCleanup.InClosedList(cfgHtml), "");
+        // Steam não encontrada: a pasta escolhida à mão só serve se for real até ao fim e tiver um steam.exe a sério
+        var pickedJ = Path.Combine(root, "EscolhidaJunc");
+        Mklink($"/J \"{pickedJ}\" \"{steam}\"", pickedJ);
+        Put(Path.Combine(root, "SemSteam", "x.txt"), 1);
+        check("Limpeza: a pasta escolhida à mão tem de ter steam.exe e ser real", SteamCleanup.PickedProblem(steam) == null
+            && SteamCleanup.PickedProblem(Path.Combine(root, "SemSteam")) == SteamCleanup.PickedNoSteam
+            && SteamCleanup.PickedProblem(Path.Combine(root, "NaoExiste")) == SteamCleanup.PickedNotThere
+            && SteamCleanup.PickedProblem(pickedJ) == SteamCleanup.PickedLinked
+            && SteamCleanup.PickedProblem(@"\\servidor\partilha\Steam") == SteamCleanup.PickedNotLocal && SteamCleanup.PickedProblem("relativa") == SteamCleanup.PickedNotLocal,
+            SteamCleanup.PickedProblem(pickedJ));
+        check("Limpeza: cada motivo da pasta escolhida tem as suas palavras", new[] { SteamCleanup.PickedNotLocal, SteamCleanup.PickedNotThere, SteamCleanup.PickedLinked, SteamCleanup.PickedNoSteam }
+            .Select(MainWindow.CleanPickedWhy).Distinct().Count() == 4 && MainWindow.CleanPickedWhy(null) == null, "");
         check("Limpeza: os nomes da lista fechada", SteamCleanup.InClosedList(new(CleanupKind.WebCache, Path.Combine(local, "htmlcache"), 0, 0, null))
             && SteamCleanup.InClosedList(new(CleanupKind.ShaderCache, Path.Combine(lib, "steamapps", "shadercache"), 0, 0, null))
             && !SteamCleanup.InClosedList(new(CleanupKind.ShaderCache, Path.Combine(lib, "shadercache"), 0, 0, null)), "");
@@ -270,20 +282,28 @@ static class LimpezaSteamTests
         var design = Read("docs", "DESIGN.md");
         check("Limpeza: o DESIGN.md tem a página", design.Contains("| Steam cleanup | `PageCleanup` |") && design.Contains("- **Steam cleanup:**"), "");
         var code = Read("src", "Views", "MainWindow.Cleanup.cs");
+        check("Limpeza: o teclado chega à página e cada caixa diz o seu nome", code.Contains("FocusIfLost(PageCleanup, CleanAllBtn, CleanRefreshBtn, CleanPickBtn);")
+            && page.Contains("AutomationProperties.Name=\"{Binding Name}\"") && page.Contains("local:Look.TrimTip=\"True\""), "");
         check("Limpeza: fecha a Steam como a troca de contas e volta a abri-la", code.Contains("await Steam.Close()") && code.Contains("Steam.Launch(") && code.Contains("SteamCleanup.Run(picked, () => Steam.Closed)"), "");
 
         var before = Loc.Lang;
         try
         {
             Loc.Init("en");
-            check("Limpeza: o botão diz quantas e quanto", MainWindow.CleanButton(3, 5L * 1024 * 1024 * 1024, false) == "Send 3 to Recycle Bin (5.00 GB)"
-                && MainWindow.CleanButton(1, 2048, false) == "Send 1 to Recycle Bin (2 KB)" && MainWindow.CleanButton(2, 10, true) == "Close Steam and clean", MainWindow.CleanButton(3, 5L * 1024 * 1024 * 1024, false));
+            check("Limpeza: o botão diz quantas e quanto, também com a Steam aberta", MainWindow.CleanButton(3, 5L * 1024 * 1024 * 1024, false) == "Send 3 to Recycle Bin (5.00 GB)"
+                && MainWindow.CleanButton(1, 2048, false) == "Send 1 to Recycle Bin (2 KB)" && MainWindow.CleanButton(2, 2048, true) == "Close Steam and clean (2 KB)", MainWindow.CleanButton(2, 2048, true));
+            check("Limpeza: as marcadas de origem vêm primeiro", SteamCleanup.Kinds.Take(3).All(SteamCleanup.OnByDefault) && !SteamCleanup.Kinds.Skip(3).Any(SteamCleanup.OnByDefault), "");
+            check("Limpeza: o cache de shaders diz o disco", MainWindow.CleanName(new CleanupItem(CleanupKind.ShaderCache, @"D:\Jogos\steamapps\shadercache", 0, 0, null)) == "Shader cache (D:)"
+                && MainWindow.CleanName(new CleanupItem(CleanupKind.Logs, @"C:\S\logs", 0, 0, null)) == "Logs" && MainWindow.CleanName(CleanupKind.WebCache) == "Steam web cache", "");
+            check("Limpeza: a pergunta avisa do jogo, do download e do CS2", MainWindow.CleanAskText(false, true).Contains("download in progress stops") && MainWindow.CleanAskText(false, true).Contains("CS2 is open")
+                && !MainWindow.CleanAskText(true, false).Contains("CS2 is open") && MainWindow.CleanAskText(true, false).Contains("Nothing moves yet"), "");
+            check("Limpeza: ninguém promete que o login nunca muda", !Read("src", "MainWindow.xaml").Contains("sign-ins are never touched") && Read("src", "MainWindow.xaml").Contains("where you can restore it"), "");
             var items = new List<CleanupItem> { new(CleanupKind.Appcache, @"C:\S\appcache", 2048, 2, null), new(CleanupKind.Logs, @"C:\S\logs", 1024, 1, SteamCleanup.LinkInside) };
             check("Limpeza: a linha do título conta o que pode ir", MainWindow.CleanSummary(items, false) == "2 folders · 2 KB · Steam closed" && MainWindow.CleanSummary(items, true).EndsWith("Steam is open"), MainWindow.CleanSummary(items, false));
             check("Limpeza: onde fica, curto", MainWindow.CleanWhere(items[0], @"C:\S") == @"Steam\appcache" && MainWindow.CleanWhere(new(CleanupKind.WebCache, @"C:\U\AppData\Local\Steam\htmlcache", 0, 0, null), @"C:\S") == @"AppData\Local\Steam\htmlcache"
                 && MainWindow.CleanWhere(new(CleanupKind.ShaderCache, @"D:\Jogos\steamapps\shadercache", 0, 0, null), @"C:\S") == @"D:\Jogos\…\shadercache", "");
             check("Limpeza: o resultado diz o que foi e o que ficou", MainWindow.CleanResultText(new CleanupResult(false, 2, 2048, new List<(CleanupItem, string)> { (items[1], SteamCleanup.LinkInside) }))
-                == "2 folders (2 KB) are in the Recycle Bin. 1 stayed: see its row." && MainWindow.CleanResultText(new CleanupResult(true, 0, 0, [])) == "Nothing moved: Steam is open.", "");
+                == "2 folders (2 KB) moved to the Recycle Bin. You can restore them there. 1 stayed: see its row." && MainWindow.CleanResultText(new CleanupResult(true, 0, 0, [])) == "Nothing moved: Steam is open.", "");
             check("Limpeza: cada motivo tem as suas palavras", new[] { SteamCleanup.LinkOnPath, SteamCleanup.LinkInside, SteamCleanup.NoRecycleBin, SteamCleanup.NotThere, SteamCleanup.SteamIsOpen, SteamCleanup.NotMoved }
                 .Select(MainWindow.CleanWhy).Distinct().Count() == 6 && MainWindow.CleanWhy(null) == null, "");
             check("Limpeza: só a recusada não fica marcada à partida", MainWindow.CleanTickFirst(items[0]) && !MainWindow.CleanTickFirst(items[1])

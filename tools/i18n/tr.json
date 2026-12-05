@@ -152,7 +152,8 @@
   "CS2 packet loss test": "CS2 packet loss testi",
   "Loss and jitter to every region, and what to do.": "Her region'a kayıp ve jitter, ve ne yapmalı.",
   "Example: each region with its ping; the far ones go dark when you turn them off.": "Örnek: her region ping'iyle; uzak olanlar kapatınca kararır.",
-  "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping": "Pickroute, CS2 sunucu seçici (server picker). Regions sayfası: tüm matchmaking bölgeleri bir kadranda ve kıtalara göre bir listede, her birinin pingiyle"
+  "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping": "Pickroute, CS2 sunucu seçici (server picker). Regions sayfası: tüm matchmaking bölgeleri bir kadranda ve kıtalara göre bir listede, her birinin pingiyle",
+  "It asks for admin only to add the firewall rules and routes it uses. Undo system changes in the app, or uninstalling it, takes them all out.": "Yönetici iznini yalnızca kullandığı güvenlik duvarı kurallarını ve yönlendirmeleri eklemek için ister. Uygulamadaki Undo system changes ya da uygulamayı kaldırmak hepsini siler."
  },
  "js": {
   "IP servers see. Example, banned on this server": "Sunucuların gördüğü IP. Örnek, bu sunucuda banlı",

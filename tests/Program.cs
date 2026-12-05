@@ -13,6 +13,8 @@ if (args.Length > 1 && args[0] == "--dll-search") return SecurityTests.DllSearch
 if (args.Length > 1 && args[0] == "--cultura") return CulturaTests.Child(args[1]);
 // "--ui-smoke": o smoke test da UI a sério (tools/ui-smoke.ps1, abre a build Debug sem UAC); "--ui-smoke --proof": a prova dele
 if (args is ["--ui-smoke"] or ["--ui-smoke", "--proof"]) return UiSmokeTests.Smoke(args.Length > 1);
+// "--orcamento [exe] [--guardar | --guardar-antes]": o orçamento de desempenho a sério, 3 arranques do demo (OrcamentoDesempenhoTests.cs)
+if (args.Length > 0 && args[0] == "--orcamento") return OrcamentoDesempenhoTests.Medir(args);
 
 // "--a2s <ip> <porta> <ip local>": pergunta a um servidor real (pelo telemóvel) e mostra os jogadores
 if (args.Length > 3 && args[0] == "--a2s")
@@ -101,6 +103,7 @@ if (args is ["--region-games"])
     return fails == 0 ? 0 : 1;
 }
 DesempenhoTests.Run(Check);
+OrcamentoDesempenhoTests.Run(Check);
 // No GitHub Actions (CI=true) não há Steam, telemóvel nem IP de casa: o que depende deste PC é saltado em vez de falhar.
 var ci = Environment.GetEnvironmentVariable("CI") == "true";
 void Env(string name, bool ok, string detail = "")
@@ -270,7 +273,7 @@ using (var z = System.IO.Compression.ZipFile.OpenRead(zipPath))
 var sample2 = args.FirstOrDefault(a => a.EndsWith("connection_log.txt"));
 if (sample2 != null)
 {
-    var copy = Path.Combine(Path.GetTempPath(), "srt-conn-teste.txt");
+    var copy = Path.Combine(Path.GetTempPath(), "srt-conn-teste-" + Environment.ProcessId + ".txt");   // one per run: two suites at once share the temp folder
     File.Copy(sample2, copy, true);
     var w = new SteamLogWatcher();
     var first = w.Poll(copy);
@@ -338,7 +341,7 @@ Check("Regra inexistente não conta como verificada", !Firewall.Verify("CS2IPCha
 var adbFound = Adb.Find();
 Check("ADB encontrado é da Google", adbFound == null || Adb.IsGoogleSigned(adbFound), adbFound ?? "sem ADB");
 Check("Ficheiro da Microsoft não passa por ADB", !Adb.IsGoogleSigned(Path.Combine(Environment.SystemDirectory, "notepad.exe")));
-var fake = Path.Combine(Path.GetTempPath(), "srt-adb-falso.exe");
+var fake = Path.Combine(Path.GetTempPath(), "srt-adb-falso-" + Environment.ProcessId + ".exe");   // one per run: two suites at once share the temp folder
 File.WriteAllBytes(fake, new byte[] { 0x4D, 0x5A, 0, 0 });
 Check("Ficheiro sem assinatura não passa por ADB", !Adb.IsGoogleSigned(fake));
 
@@ -885,6 +888,8 @@ QualidadeRegioesTests.Run(Check);
 await SoOQueUsasTests.Run(Check);
 // As estatísticas: o aviso com Send stats e Don't send do mesmo peso, See what is sent, a lista campo a campo e o tr_ (EstatisticasGTests.cs)
 EstatisticasGTests.Run(Check);
+// Os primeiros passos contados uma vez por instalação e o pedido de estrela no centro de avisos (FunilEstrelaTests.cs)
+FunilEstrelaTests.Run(Check);
 // A procura de atualizações pelo Worker, contada por dia e canal, sem ID nem IP (ContagemUTests.cs)
 ContagemUTests.Run(Check);
 // Quantas apps estão abertas: um sinal a cada 30 minutos, sem ID nem IP, com a procura e a contagem ligadas (AbertasTests.cs)

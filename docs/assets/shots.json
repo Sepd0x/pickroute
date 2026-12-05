@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.1.2",
- "ui": "25b71ef22f4bf280c78c0abcb83d7ec403f5fe7924c04c613f64986292041525",
+ "ui": "8709c8f5373d559e68e47066dfa3bc13bd0fa758a62de1400cd1c8992f4d55c0",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -42,7 +42,7 @@
   },
   {
    "file": "docs/screenshots/accounts.png",
-   "sha256": "cc649a4aefb1529637e159bcb8fc79b242240d813bbc03e6d0e985a7789d69a2",
+   "sha256": "f92d78e02a41e4a2d0073aeff9b5ed52acbfd2c36e1b10262da3263f18a4e9b2",
    "size": [
     2480,
     1600
@@ -66,7 +66,7 @@
   },
   {
    "file": "docs/assets/shots/accounts.png",
-   "sha256": "abc163fee36c42a31d59621d6439299ab403b83b36a04e4fa1b7964ef7f8e20d",
+   "sha256": "3dee72f5f36225d37b729f6ddba99e8590945321cae01a2cbab39d8afa971bb0",
    "size": [
     2572,
     1692
@@ -74,7 +74,7 @@
   },
   {
    "file": "docs/assets/shots/accounts.webp",
-   "sha256": "7d1b4c577a2ad4ed8b2aed7d0cc4d12b80504dcb647550d571cb974037671b8e"
+   "sha256": "7a25e805daf473936629421c0508317561d8163437ab4b93ec30c7b2b4a37a6b"
   },
   {
    "file": "docs/assets/shots/configs.png",
@@ -102,7 +102,7 @@
   },
   {
    "file": "docs/assets/shots/crop-accounts-mobile.png",
-   "sha256": "427b95d91afc809ec423b1f5da411dfb8617ef0d19392dd18c3e155d66e5f67a",
+   "sha256": "a922591799c8974c19301d4a2b3c6dcde56982234fe2eb86fea1f3814d739d26",
    "size": [
     1176,
     608
@@ -110,11 +110,11 @@
   },
   {
    "file": "docs/assets/shots/crop-accounts-mobile.webp",
-   "sha256": "9f43d055a99d51304dacc923fb51224fa055b007c56bc84e9c97588828c7c926"
+   "sha256": "d2edb647705f8bac6ac49117f24c5bb69b76d63f60cd3218c508af31259819a0"
   },
   {
    "file": "docs/assets/shots/crop-accounts.png",
-   "sha256": "781faa5aa174733ecde7d1da166743e4949c681dcb732535b03a5caf93fbe53c",
+   "sha256": "7382a036b05d09a9a416480b7ff4e6ca7191c454b025c289c259bd0ce07f39eb",
    "size": [
     2264,
     608
@@ -122,7 +122,7 @@
   },
   {
    "file": "docs/assets/shots/crop-accounts.webp",
-   "sha256": "e526b01a3e0f52483242e549e8db616ed7d0fc79f1f60eab9f22e0e52e5a3a45"
+   "sha256": "8dde6bcf0ad4fb7293191b02f1a7fe55f846c171ec4dead1dfa0374d3e81d8b5"
   },
   {
    "file": "docs/assets/shots/crop-change-ip.png",
@@ -306,7 +306,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/idle.png",
-   "sha256": "50e4ad4295d1ef90cf9ba60a62709e21573f8296c0247d5b0597e7902fec12ac",
+   "sha256": "67f07f479a8581dd903df4a0f64a88253eb3a15bedcf217f6d09c5ad0bdc7ece",
    "size": [
     1240,
     1588
@@ -314,7 +314,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/cleanup.png",
-   "sha256": "47293f34d90a04b1b707bbe6148e0537d6d46d31f6415691f84580b9f3dfbbab",
+   "sha256": "a4412fa5926d1e460950911c4b960245afd71f5afff357eb4a0781b6d9e35a41",
    "size": [
     1240,
     800
@@ -366,27 +366,27 @@
   "files": [
    {
     "file": "site/img/poster-1280.webp",
-    "sha256": "c3416d396249dda82fd9795366301fe069e515272ebc82a7f0774584ecf2816f"
+    "sha256": "f51192de26548598bdec4f1cb4b3a0b8c9e1e42eaa8a4ea481b5bde295564cc6"
    },
    {
     "file": "site/img/poster-1366.webp",
-    "sha256": "5b2c5528370c181fadd090bd3ba6a5f4a17ad05d31b26dfd64d770cefcbe2a83"
+    "sha256": "a730a005239518ae5c94f65839b5647d7b918bb26e875d9a0c50952d73a979aa"
    },
    {
     "file": "site/img/poster-1440.webp",
-    "sha256": "0a6745f98f601c789504e7ec499f090fad6a128ea8039dd559122113b86d75cc"
+    "sha256": "8e4a4ab440066c230f7aa7fb49326078ee85371e573a7a1ce1a2f54115a73291"
    },
    {
     "file": "site/img/poster-1536.webp",
-    "sha256": "ec5e86cd5dd4cd7f80a481298da40378ea6024fea430b3f1d4902d676c9a9e96"
+    "sha256": "be7eec63dff4983df288ebcc410ff881d7c807b340d660b2aaf57581d782f0a3"
    },
    {
     "file": "site/img/poster-1920.webp",
-    "sha256": "4da3cbed244bfc1d4684a98b09326d004b722bb8387e1f80e8b7369414288d9c"
+    "sha256": "8cc5e03bac5774a67be6ca442a231855370a7225f5c0343903ad27258c4fb0e5"
    },
    {
     "file": "site/img/poster-390.webp",
-    "sha256": "406526a518ddf367145f5f83da02fc25af885c8eadd5b1ba2f783a89c37ce1bb"
+    "sha256": "5ac32e021008b96872d6a0ba3d5e2049596b93cce7b64b687cd08b18803a9e49"
    },
    {
     "file": "site/img/world-tower.webp",

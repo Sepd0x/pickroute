@@ -7291,7 +7291,7 @@
                                 <!-- What it never touches, always there: the grey line with an info icon -->
                                 <DockPanel Margin="0,12,0,0" HorizontalAlignment="Left">
                                     <TextBlock DockPanel.Dock="Left" Text="&#xE946;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="0,2,8,0"/>
-                                    <TextBlock Text="Only folders Steam makes again by itself. Your games, saves, settings, screenshots and sign-ins are never touched, and everything goes to the Recycle Bin."
+                                    <TextBlock Text="Only Steam's temporary files and diagnostic data, which Steam makes again. Games, saves, settings and screenshots are never touched. Everything goes to the Recycle Bin, where you can restore it."
                                                FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap" MaxWidth="980"/>
                                 </DockPanel>
 
@@ -7300,7 +7300,7 @@
                                     <local:StatusMark DockPanel.Dock="Left" Brush="{StaticResource Warn}" VerticalAlignment="Top" Margin="0,6,10,0"/>
                                     <StackPanel>
                                         <TextBlock Text="Steam is open" FontFamily="{StaticResource DisplayFont}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Warn}"/>
-                                        <TextBlock Text="Steam writes to these folders while it runs. Close it first, or let the button close it and open it again after." Margin="0,3,0,6"
+                                        <TextBlock Text="Steam must close before cleanup. Pickroute can close it and open it again for you." Margin="0,3,0,6"
                                                    FontSize="12.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
                                         <Button x:Name="CleanCloseBtn" Style="{StaticResource LinkBtn}" Content="Close Steam" Foreground="{StaticResource Text}" HorizontalAlignment="Left"
                                                 Margin="-6,0,0,0" Click="CleanCloseSteam_Click" ToolTip="Closes Steam the clean way, as switching account does"/>
@@ -7320,14 +7320,14 @@
                                     <Border Style="{StaticResource Zone}">
                                         <DockPanel>
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Button x:Name="CleanAllBtn" Style="{StaticResource LinkBtn}" Content="Tick all" Foreground="{StaticResource Text}" Height="24" MinHeight="24"
+                                                <Button x:Name="CleanAllBtn" Style="{StaticResource LinkBtn}" Content="Select all" Foreground="{StaticResource Text}" Height="24" MinHeight="24"
                                                         Click="CleanAll_Click"/>
-                                                <Button x:Name="CleanNoneBtn" Style="{StaticResource LinkBtn}" Content="Untick all" Foreground="{StaticResource Text}" Height="24" MinHeight="24"
+                                                <Button x:Name="CleanNoneBtn" Style="{StaticResource LinkBtn}" Content="Deselect all" Foreground="{StaticResource Text}" Height="24" MinHeight="24"
                                                         Margin="4,0,0,0" Click="CleanNone_Click"/>
-                                                <Button Style="{StaticResource LinkBtn}" Content="Refresh" Foreground="{StaticResource Muted}" Height="24" MinHeight="24" Margin="4,0,0,0"
+                                                <Button x:Name="CleanRefreshBtn" Style="{StaticResource LinkBtn}" Content="Refresh" Foreground="{StaticResource Muted}" Height="24" MinHeight="24" Margin="4,0,0,0"
                                                         Click="CleanRefresh_Click" ToolTip="Measures the folders again"/>
                                             </StackPanel>
-                                            <TextBlock Text="What can go" Style="{StaticResource ZoneTitle}"/>
+                                            <TextBlock Text="Files available for cleanup" Style="{StaticResource ZoneTitle}"/>
                                         </DockPanel>
                                     </Border>
                                     <Border Height="26" Margin="0,6,0,0" Padding="8,0" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
@@ -7339,7 +7339,7 @@
                                                 <ColumnDefinition Width="110"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Grid.Column="1" Text="Folder" Style="{StaticResource CleanColHead}"/>
-                                            <TextBlock Grid.Column="2" Text="Where" Style="{StaticResource CleanColHead}"/>
+                                            <TextBlock Grid.Column="2" Text="Location" Style="{StaticResource CleanColHead}"/>
                                             <TextBlock Grid.Column="3" Text="Size" Style="{StaticResource CleanColHead}" HorizontalAlignment="Right"/>
                                         </Grid>
                                     </Border>
@@ -7371,7 +7371,7 @@
                                                         </local:StatusMark>
                                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
                                                             <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
-                                                            <TextBlock Text="{Binding Line}" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
+                                                            <TextBlock Text="{Binding Line}" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" local:Look.TrimTip="True">
                                                                 <TextBlock.Style>
                                                                     <Style TargetType="TextBlock">
                                                                         <Setter Property="Foreground" Value="{StaticResource Muted}"/>
@@ -7399,7 +7399,11 @@
                                 <StackPanel x:Name="CleanEmpty" Style="{StaticResource EmptyCentre}" Width="520" Visibility="Collapsed">
                                     <TextBlock x:Name="CleanEmptyTitle" Text="Nothing to clean." Style="{StaticResource EmptyTitle}"/>
                                     <TextBlock x:Name="CleanEmptyText" Style="{StaticResource EmptyText}"/>
-                                    <Button Style="{StaticResource LinkBtn}" Content="Refresh" Foreground="{StaticResource Text}" HorizontalAlignment="Center" Click="CleanRefresh_Click"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Button x:Name="CleanPickBtn" Style="{StaticResource PrimaryFill}" Content="Pick the Steam folder…" Margin="0,0,10,0" Click="CleanPick_Click"
+                                                Visibility="Collapsed" ToolTip="The folder with steam.exe in it"/>
+                                        <Button Style="{StaticResource LinkBtn}" Content="Refresh" Foreground="{StaticResource Text}" Click="CleanRefresh_Click"/>
+                                    </StackPanel>
                                 </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
