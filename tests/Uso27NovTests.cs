@@ -128,8 +128,8 @@ static class Uso27NovTests
         var tags = System.Text.RegularExpressions.Regex.Matches(mw, "Style=\"\\{StaticResource PageSettingsLink\\}\" Tag=\"(\\w+)\" Content=\"Page settings\" Click=\"PageSettingsLink_Click\"")
             .Select(m => m.Groups[1].Value).ToList();
         // Desde os três níveis: Connection, Servers, Accounts e Network test abrem o seu painel; as outras abrem o Settings na secção que lhes toca
-        check("Page settings: as 9 páginas com definições têm o link, cada uma com o seu Tag; Regions, o Log e as Settings não",
-            tags.SequenceEqual(new[] { "net", "servers", "accounts", "configs", "profiles", "crosshairs", "achievements", "idle", "networktest" }) && tags.All(MainWindow.PageSettingsAlso.ContainsKey)
+        check("Page settings: as 10 páginas com definições têm o link, cada uma com o seu Tag; Regions, o Log e as Settings não",
+            tags.SequenceEqual(new[] { "net", "servers", "accounts", "configs", "profiles", "crosshairs", "achievements", "idle", "networktest", "cleanup" }) && tags.All(MainWindow.PageSettingsAlso.ContainsKey)
             && tags.All(MainWindow.PageTitles.ContainsKey) && MainWindow.PageTitles.Values.All(id => SRT.Core.PageRegistry.Find(id) != null)
             && !MainWindow.PageSettingsGroups.ContainsKey("regions"), string.Join(",", tags));
         var headers = System.Text.RegularExpressions.Regex.Matches(mw, "<HeaderedContentControl (?:x:Name=\"\\w+\" )?Style=\"\\{StaticResource Group\\}\" Header=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToHashSet();
