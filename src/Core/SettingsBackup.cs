@@ -36,7 +36,7 @@ public sealed class BackupPlan
 /// templates with their pictures.
 /// <para>Never in it: the Steam Web API key (<see cref="SettingsLeftOut"/>), Steam sign-ins (profiles/sessions), the profiles' undo
 /// copies, the log, the notices, and what belongs to this PC or this connection (the home IP and its history, the data counter, the
-/// adapter, the update checks, the usage stats answer). The key isn't put in encrypted with a password either: a password typed in to
+/// adapter and its hotspot's name, the update checks, the usage stats answer). The key isn't put in encrypted with a password either: a password typed in to
 /// open a file is one more thing to lose or guess, and the key is free to get again (steamcommunity.com/dev/apikey). On a restore,
 /// what is left out stays as it is on this PC.</para>
 /// <para>The restore reads the whole .zip first, only the files a backup has, each with a size limit, and checks each one as the app
@@ -65,7 +65,7 @@ public static class SettingsBackup
     {
         "SteamApiKey", "SteamApiKeySealed",
         "LastHomeIp", "LastHomeIpFromHome", "IpHistory", "LastServer", "LastServerAt",
-        "EgressAdapterId", "Cs2Path", "WholePcBeforeWeak",
+        "EgressAdapterId", "EgressSsid", "Cs2Path", "WholePcBeforeWeak",
         "DataMonth", "DataMonthBytes", "DataWarnedMonth",
         "LastUpdateCheck", "LastGithubCheck", "UpdateLatest", "UpdateLatestTest", "CountUpdateCheck",
         "StatsAccepted", "StatsNotice", "StatsOff",

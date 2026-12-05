@@ -307,6 +307,25 @@ static class FuncoesNovasTests
             .Where(n => risky.IsMatch(n) && !SettingsBackup.SettingsLeftOut.Contains(n)).ToList();
         check("Cópia: cada definição com chave, token, segredo, password, sessão ou IP no nome fica de fora", missing.Count == 0, string.Join(", ", missing));
 
+        // O nome do hotspot é o par do adaptador (que já ficava de fora) e traz muitas vezes o nome de quem é o telemóvel. Antes ia na
+        // cópia, e restaurado noutro PC fazia o Wi-Fi deste recusar o hotspot dele ("não é o hotspot X")
+        var hs = Data(tmp, "hs", "SEALED-SECRET-5", "198.51.100.10");
+        var hsSet = File.ReadAllText(Path.Combine(hs, "settings.json"));
+        Write(hs, "settings.json", hsSet.Insert(hsSet.LastIndexOf('}'), ",\"EgressSsid\":\"Phone of Someone\",\"EgressAdapterId\":\"{ADAPTER-A}\""));
+        string hsZip;
+        using (var zh = new ZipArchive(new MemoryStream(SettingsBackup.Build(hs, U(2026, 12, 6, 3), out _))))
+            hsZip = string.Join("\n", zh.Entries.Select(e => { using var r = new StreamReader(e.Open()); return r.ReadToEnd(); }));
+        var hsPlan = SettingsBackup.Inspect(new MemoryStream(Zip(("pickroute-backup.json", Manifest()),
+            ("settings.json", "{\"EgressSsid\":\"Phone of Someone\",\"Language\":\"es\"}"))));
+        var hsAqui = Data(tmp, "hs2", "SEALED-SECRET-6", "198.51.100.11");
+        var hsAquiSet = File.ReadAllText(Path.Combine(hsAqui, "settings.json"));
+        Write(hsAqui, "settings.json", hsAquiSet.Insert(hsAquiSet.LastIndexOf('}'), ",\"EgressSsid\":\"Home PC hotspot\""));
+        SettingsBackup.Restore(hsPlan, hsAqui, U(2026, 12, 6, 4));
+        Store.TryParse<Settings>(File.ReadAllText(Path.Combine(hsAqui, "settings.json")), out var shs);
+        check("Cópia: sem o nome do hotspot, e o restauro deixa o deste PC",
+            !hsZip.Contains("Phone of Someone") && !hsZip.Contains("ADAPTER-A") && hsPlan.Ok && shs.EgressSsid == "Home PC hotspot" && shs.Language == "es",
+            shs.EgressSsid);
+
         // Ataque: uma cópia partilhada (ou uma antiga tua) com a proteção em baixo. Antes vinha tudo: sem telemóvel, o CS2 fora da ligação
         // protegida, e o IP de casa à vista no jogo seguinte. Agora esses valores ficam como estão neste PC; o resto vem
         var fraca = Zip(("pickroute-backup.json", Manifest()), ("settings.json",
