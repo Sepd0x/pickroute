@@ -12,9 +12,9 @@
 //   node tools/site-i18n.mjs --prune         takes out translations of English texts that changed or went
 //   node tools/site-i18n.mjs --merge <dir>   puts <dir>/<lang>-out/<group>.json (the translators' answers) into tools/i18n/
 //
-// tools/site-pages.mjs runs this after it writes the guides. What stays English on purpose: the app's name, its buttons and
-// pages (the app is in English), code and commands (<code>, <kbd>), the 3D scene (its phone shows Android's own words) and
-// the URLs (the same slugs in every language).
+// tools/site-pages.mjs runs this after it writes the guides. The app's pages and buttons are named as the app shows them in
+// that language (src/Lang/<code>.json, letter for letter). What stays English on purpose: the app's name, code and commands
+// (<code>, <kbd>), the 3D scene (its phone shows Android's own words) and the URLs (the same slugs in every language).
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
