@@ -686,7 +686,8 @@ function* build(canvas, opts = {}) {
       scrG.fillStyle = cssv('--t-text'); scrG.font = `600 ${size}px "Fragment Mono", Consolas, monospace`; scrG.textBaseline = 'middle';
       scrG.fillText(ip, x + 2, y + h / 2 + 1);
     };
-    if (!opts.plainScreen) patch(1240 * 0.6585, 800 * 0.016, 1240 * 0.074, 800 * 0.022, 11.5, '#111e19');
+    // The pill's IP ends at 910 of 1240 on the Connection of the 1.2 (908 before): the patch ends at 914, inside the pill (920)
+    if (!opts.plainScreen) patch(1240 * 0.6585, 800 * 0.016, 1240 * 0.0786, 800 * 0.022, 11.5, '#111e19');
     if (!opts.plainScreen) patch(1240 * 0.1024, 800 * 0.262, 1240 * 0.25, 800 * 0.047, 37, cssv('--t-bg'));
     scrTex.needsUpdate = true;
   }

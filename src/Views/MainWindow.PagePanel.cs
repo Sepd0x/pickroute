@@ -20,7 +20,7 @@ public partial class MainWindow
         // Protection first on Servers too, as the whole page showed before (CS2 only through the phone, Use the app with protection
         // off, on and off with CS2). There is one panel: the same group shows on both pages, and Find a setting opens it on Connection.
         ["servers"] = ["Protection", "Player flags"],
-        ["accounts"] = ["View"],
+        ["accounts"] = ["View", "Weekly drops"],
         // the network the test runs on
         ["networktest"] = ["Mobile data"],
     };
@@ -41,13 +41,14 @@ public partial class MainWindow
         ["crosshairs"] = ["Steam and CS2"],
         ["idle"] = ["Steam and CS2", "Modules", "Privacy"],
         ["achievements"] = ["Steam and CS2", "Modules", "Privacy"],
+        ["cleanup"] = ["Steam and CS2", "Modules"],
     };
 
     /// <summary>The page each tag opens (the ids of PageRegistry).</summary>
     public static readonly Dictionary<string, string> PageTitles = new()
     {
         ["net"] = "Connection", ["servers"] = "Servers", ["networktest"] = "NetworkTest", ["accounts"] = "Accounts", ["configs"] = "Configs",
-        ["crosshairs"] = "Crosshairs", ["idle"] = "Idle", ["achievements"] = "Achievements", ["profiles"] = "Profiles",
+        ["crosshairs"] = "Crosshairs", ["idle"] = "Idle", ["achievements"] = "Achievements", ["profiles"] = "Profiles", ["cleanup"] = "Cleanup",
     };
 
     /// <summary>The page whose panel has a group, or null for a group of Settings.</summary>

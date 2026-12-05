@@ -1,0 +1,308 @@
+using System.Windows;
+using System.Windows.Threading;
+using SRT.Core;
+
+namespace SRT;
+
+// Steam cleanup (Core/Steam/SteamCleanup.cs): Steam's caches, logs and crash dumps to the Recycle Bin. The page measures first and
+// shows each folder of the closed list with its size; you tick what goes. Steam has to be closed: the page's button offers to close
+// it (as Accounts and the launch options do) and opens it again after. Nothing is ever deleted for good. In the Steam group, with
+// Accounts (AppPart.Accounts).
+public partial class MainWindow
+{
+    /// <summary>The folders measured last (null = not measured yet), and the kinds ticked (by path: a shader cache per library).</summary>
+    List<CleanupItem> _cleanItems;
+    readonly HashSet<string> _cleanPicked = new(StringComparer.OrdinalIgnoreCase);
+    readonly HashSet<string> _cleanSeen = new(StringComparer.OrdinalIgnoreCase);
+    List<CleanRow> _cleanRows = new();
+    bool _cleanBusy;
+    int _cleanScan;
+    DispatcherTimer _cleanWatch;
+    bool _cleanSteamOpen;
+    /// <summary>The demo's Steam (src/Privado); null = this PC's.</summary>
+    CleanNow _cleanDemo = null;
+
+    /// <summary>What the page draws from: Steam's folder (null = not found), Steam open, and the folders measured.</summary>
+    public sealed record CleanNow(string SteamDir, bool SteamOpen, IReadOnlyList<CleanupItem> Items);
+
+    // ------------------------------------------------------------ Texts and rules (static, so the tests read them without a window)
+
+    /// <summary>The row's name.</summary>
+    public static string CleanName(CleanupKind k) => k switch
+    {
+        CleanupKind.Appcache => Loc.T("Library and store cache"),
+        CleanupKind.Depotcache => Loc.T("Download cache"),
+        CleanupKind.ShaderCache => Loc.T("Shader cache"),
+        CleanupKind.WebCache => Loc.T("Steam's web pages"),
+        CleanupKind.Logs => Loc.T("Logs"),
+        CleanupKind.Dumps => Loc.T("Crash dumps"),
+        _ => k.ToString(),
+    };
+
+    /// <summary>The row's grey line: what Steam does without it.</summary>
+    public static string CleanWhat(CleanupKind k) => k switch
+    {
+        CleanupKind.Appcache => Loc.T("Steam gets it again when it starts. That start is slower, once."),
+        CleanupKind.Depotcache => Loc.T("Steam's notes of past downloads. A paused download may start over."),
+        CleanupKind.ShaderCache => Loc.T("Games build their shaders again, so the first minutes can stutter."),
+        CleanupKind.WebCache => Loc.T("The Store and Community pages may ask you to sign in again."),
+        CleanupKind.Logs => Loc.T("Steam's own logs. Nothing you use is lost."),
+        CleanupKind.Dumps => Loc.T("Files Steam writes when it crashes. Nothing you use is lost."),
+        _ => "",
+    };
+
+    /// <summary>Why a folder stays, as the row says it (the reasons of SteamCleanup, in English there).</summary>
+    public static string CleanWhy(string refused) => refused switch
+    {
+        null => null,
+        SteamCleanup.LinkOnPath => Loc.T("Left alone: its path goes through a link or junction."),
+        SteamCleanup.LinkInside => Loc.T("Left alone: there is a link or junction inside."),
+        SteamCleanup.NoRecycleBin => Loc.T("Left alone: this disk has no Recycle Bin."),
+        SteamCleanup.NotThere => Loc.T("Already gone."),
+        SteamCleanup.SteamIsOpen => Loc.T("Steam is open."),
+        SteamCleanup.NotMoved => Loc.T("Windows didn't move it: a file in use, or you said no."),
+        _ => Loc.T("Left alone."),
+    };
+
+    /// <summary>Where the folder is, short: "Steam\appcache", "AppData\Local\Steam\htmlcache", or the full path of another library's.</summary>
+    public static string CleanWhere(CleanupItem i, string steamDir)
+    {
+        if (i?.Path == null) return "";
+        if (!string.IsNullOrEmpty(steamDir))
+        {
+            var root = Path.TrimEndingDirectorySeparator(steamDir) + Path.DirectorySeparatorChar;
+            if (i.Path.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return "Steam" + Path.DirectorySeparatorChar + i.Path[root.Length..];
+        }
+        if (i.Kind == CleanupKind.WebCache) return @"AppData\Local\Steam\htmlcache";
+        // another library's: its folder in full and the end short, so the column never cuts the part that says what it is
+        var tail = Path.DirectorySeparatorChar + Path.Combine("steamapps", "shadercache");
+        if (i.Kind == CleanupKind.ShaderCache && i.Path.EndsWith(tail, StringComparison.OrdinalIgnoreCase))
+            return i.Path[..^tail.Length] + Path.DirectorySeparatorChar + "…" + Path.DirectorySeparatorChar + "shadercache";
+        return i.Path;
+    }
+
+    /// <summary>The line under the title: "6 folders · 2.41 GB · Steam closed" (Steam open in its own words).</summary>
+    public static string CleanSummary(IReadOnlyList<CleanupItem> items, bool steamOpen)
+    {
+        var parts = new List<string>
+        {
+            items.Count == 1 ? Loc.T("1 folder") : Loc.F("{0} folders", items.Count),
+            SteamCleanup.SizeText(items.Where(i => i.CanGo).Sum(i => i.Bytes)),
+            steamOpen ? Loc.T("Steam is open") : Loc.T("Steam closed"),
+        };
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>The page's button: "Send 3 to Recycle Bin (5.62 GB)", or "Close Steam and clean" first.</summary>
+    public static string CleanButton(int n, long bytes, bool steamOpen) =>
+        steamOpen ? Loc.T("Close Steam and clean")
+        : n == 1 ? Loc.F("Send 1 to Recycle Bin ({0})", SteamCleanup.SizeText(bytes)) : Loc.F("Send {0} to Recycle Bin ({1})", n, SteamCleanup.SizeText(bytes));
+
+    /// <summary>The line after a run: what moved, and how many stayed.</summary>
+    public static string CleanResultText(CleanupResult r)
+    {
+        if (r == null) return "";
+        if (r.SteamOpen) return Loc.T("Nothing moved: Steam is open.");
+        var moved = r.Moved == 0 ? Loc.T("Nothing moved.")
+            : r.Moved == 1 ? Loc.F("1 folder ({0}) is in the Recycle Bin.", SteamCleanup.SizeText(r.MovedBytes))
+            : Loc.F("{0} folders ({1}) are in the Recycle Bin.", r.Moved, SteamCleanup.SizeText(r.MovedBytes));
+        return r.Left.Count == 0 ? moved : moved + " " + (r.Left.Count == 1 ? Loc.T("1 stayed: see its row.") : Loc.F("{0} stayed: see their rows.", r.Left.Count));
+    }
+
+    /// <summary>A folder is ticked the first time it shows when its kind is on from the start; after that, as you left it.</summary>
+    public static bool CleanTickFirst(CleanupItem i) => i.CanGo && SteamCleanup.OnByDefault(i.Kind);
+
+    // ------------------------------------------------------------ The page
+
+    void ShowCleanupPage()
+    {
+        CleanDoneBox.Visibility = Visibility.Collapsed;
+        _ = MeasureCleanup();
+        CleanWatchFit();
+    }
+
+    /// <summary>Measures on a background thread (a big htmlcache takes a moment), then draws.</summary>
+    async Task MeasureCleanup()
+    {
+        var mine = ++_cleanScan;
+        CleanSummaryText.Text = Loc.T("Measuring…");
+        CleanNow now;
+        try { now = _cleanDemo ?? await Task.Run(() => new CleanNow(Steam.InstallDir(), !Steam.Closed, SteamCleanup.Scan(SteamCleanup.PlacesHere()))); }
+        catch (Exception ex) { Log.Warn("Steam cleanup: couldn't measure the folders (" + Loc.En(ex.Message) + ")."); now = new CleanNow(null, false, Array.Empty<CleanupItem>()); }
+        if (mine != _cleanScan) return;
+        DrawCleanup(now);
+    }
+
+    void DrawCleanup(CleanNow now)
+    {
+        _cleanItems = now.Items.ToList();
+        _cleanSteamOpen = now.SteamOpen;
+        foreach (var i in _cleanItems)
+        {
+            if (_cleanSeen.Add(i.Path) && CleanTickFirst(i)) _cleanPicked.Add(i.Path);
+            if (!i.CanGo) _cleanPicked.Remove(i.Path);
+        }
+        _cleanRows = _cleanItems.Select(i => new CleanRow
+        {
+            Path = i.Path, Kind = i.Kind, Name = CleanName(i.Kind), What = CleanWhat(i.Kind), Where = CleanWhere(i, now.SteamDir),
+            Size = i.CanGo || i.Bytes > 0 ? SteamCleanup.SizeText(i.Bytes) : "—", Why = CleanWhy(i.Refused), CanGo = i.CanGo, Picked = _cleanPicked.Contains(i.Path),
+        }).ToList();
+        foreach (var r in _cleanRows) r.Ticked += CleanRow_Ticked;
+        CleanList.ItemsSource = _cleanRows;
+
+        var noSteam = now.SteamDir == null;
+        CleanEmpty.Visibility = noSteam || _cleanItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        CleanEmptyTitle.Text = noSteam ? Loc.T("Steam wasn't found on this PC.") : Loc.T("Nothing to clean.");
+        CleanEmptyText.Text = noSteam ? Loc.T("Steam cleanup looks in the Steam folder Windows knows about. Install Steam, or open it once, then refresh.")
+            : Loc.T("Steam's caches, logs and crash dumps are empty. Steam makes them again as it runs.");
+        CleanListZone.Visibility = CleanEmpty.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        CleanSummaryText.Text = noSteam ? Loc.T("Steam wasn't found") : CleanSummary(_cleanItems, now.SteamOpen);
+        CleanSteamBox.Visibility = !noSteam && _cleanItems.Count > 0 && now.SteamOpen ? Visibility.Visible : Visibility.Collapsed;
+        CleanFit();
+    }
+
+    void CleanRow_Ticked(CleanRow r)
+    {
+        if (r.Picked) _cleanPicked.Add(r.Path); else _cleanPicked.Remove(r.Path);
+        CleanFit();
+    }
+
+    /// <summary>The button and the Tick all and Untick all words follow the ticks.</summary>
+    void CleanFit()
+    {
+        var picked = _cleanRows.Where(r => r.Picked && r.CanGo).ToList();
+        var bytes = (_cleanItems ?? []).Where(i => picked.Any(p => p.Path == i.Path)).Sum(i => i.Bytes);
+        CleanGoBtn.Visibility = picked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        CleanGoBtn.Content = CleanButton(picked.Count, bytes, _cleanSteamOpen);
+        CleanGoBtn.IsEnabled = !_cleanBusy;
+        CleanAllBtn.IsEnabled = _cleanRows.Any(r => r.CanGo && !r.Picked) && !_cleanBusy;
+        CleanNoneBtn.IsEnabled = picked.Count > 0 && !_cleanBusy;
+    }
+
+    void CleanAll_Click(object sender, RoutedEventArgs e) { foreach (var r in _cleanRows.Where(r => r.CanGo)) r.Picked = true; }
+
+    void CleanNone_Click(object sender, RoutedEventArgs e) { foreach (var r in _cleanRows) r.Picked = false; }
+
+    void CleanRefresh_Click(object sender, RoutedEventArgs e) => ShowCleanupPage();
+
+    /// <summary>While the page is open, Steam opening or closing changes the yellow line and the button (every 3 s; nothing when the page is closed).</summary>
+    void CleanWatchFit()
+    {
+        var want = PageCleanup.IsVisible && _cleanDemo == null;
+        if (want && _cleanWatch == null)
+        {
+            _cleanWatch = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+            _cleanWatch.Tick += async (_, _) =>
+            {
+                if (_cleanBusy || _cleanItems == null || !PageCleanup.IsVisible) return;
+                var open = await Task.Run(() => !Steam.Closed);
+                if (open == _cleanSteamOpen) return;
+                _cleanSteamOpen = open;
+                CleanSummaryText.Text = CleanSummary(_cleanItems, open);
+                CleanSteamBox.Visibility = open && _cleanItems.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+                CleanFit();
+            };
+        }
+        if (_cleanWatch == null) return;
+        if (want && !_cleanWatch.IsEnabled) _cleanWatch.Start();
+        else if (!want && _cleanWatch.IsEnabled) _cleanWatch.Stop();
+    }
+
+    void PageCleanup_VisibleChanged(object sender, DependencyPropertyChangedEventArgs e) => CleanWatchFit();
+
+    async void CleanCloseSteam_Click(object sender, RoutedEventArgs e) => await CleanGo(closeOnly: true);
+
+    async void CleanGo_Click(object sender, RoutedEventArgs e) => await CleanGo(closeOnly: false);
+
+    /// <summary>
+    /// Closes Steam when it is open (asked first, as Accounts does; CS2 goes with it), moves the ticked folders to the Recycle Bin,
+    /// opens Steam again when the app closed it, and measures again.
+    /// </summary>
+    async Task CleanGo(bool closeOnly)
+    {
+        if (_cleanBusy) return;
+        var picked = (_cleanItems ?? []).Where(i => i.CanGo && _cleanPicked.Contains(i.Path)).ToList();
+        if (!closeOnly && picked.Count == 0) return;
+        if (_demo) { Toast(Loc.T("Demo: nothing moved."), true); return; }
+        var closed = false;
+        if (!Steam.Closed)
+        {
+            var text = Loc.T("Steam writes to these folders while it runs, so they can only move while it is closed.") + "\n\n"
+                + (closeOnly ? Loc.T("The app closes Steam the clean way. Nothing moves yet.")
+                    : Loc.T("The app closes Steam the clean way, moves the ticked folders to the Recycle Bin, then opens Steam again."))
+                + (Steam.Cs2Running ? "\n\n" + Loc.T("CS2 is open: it closes too. If you are in a match, you will drop.") : "");
+            if (!await Ask(Loc.T("Close Steam?"), text, closeOnly ? Loc.T("Close Steam") : Loc.T("Close Steam and clean"), Loc.T("Not now"))) return;
+            closed = true;
+        }
+        _cleanBusy = true;
+        CleanFit();
+        ShowProgress(closed ? Loc.T("Closing Steam…") : Loc.T("Moving to the Recycle Bin…"));
+        CleanupResult r = null;
+        try
+        {
+            if (closed)
+            {
+                _cs2.Closing("Steam cleanup");   // Steam takes CS2 along: not a crash
+                if (!await Steam.Close()) { Toast(Loc.T("Steam didn't close, so nothing moved."), false); closed = false; return; }
+            }
+            if (closeOnly) return;
+            ShowProgress(Loc.T("Moving to the Recycle Bin…"));
+            r = await Task.Run(() => SteamCleanup.Run(picked, () => Steam.Closed));
+            LogCleanup(r);
+            // what moved is unticked: Steam makes the folder again, and it shouldn't be offered again at once
+            foreach (var i in picked.Where(i => !r.Left.Any(l => l.Item.Path == i.Path))) _cleanPicked.Remove(i.Path);
+        }
+        catch (Exception ex) { Log.Error("Steam cleanup: " + Loc.En(ex.Message)); Toast(Loc.T("Couldn't clean: ") + ex.Message, Tone.Error); }
+        finally
+        {
+            HideProgress();
+            _cleanBusy = false;
+            // only after a clean: Close Steam alone leaves it closed, which is what was asked
+            if (closed && !closeOnly) try { Steam.Launch(_s.SteamSilent ? "-silent" : ""); } catch (Exception ex) { Toast(ex.Message, Tone.Error); }
+            await MeasureCleanup();
+            if (r != null)
+            {
+                // the rows that stayed say why, on top of what the measure says
+                foreach (var (item, why) in r.Left)
+                    if (_cleanRows.FirstOrDefault(x => x.Path == item.Path) is { } row) row.Why = CleanWhy(why);
+                CleanDoneText.Text = CleanResultText(r);
+                CleanDoneBox.Visibility = Visibility.Visible;
+                Toast(CleanResultText(r), r.Moved > 0 && r.Left.Count == 0);
+            }
+        }
+    }
+
+    /// <summary>The Log keeps each folder that moved and each that stayed, with why (paths of Steam's folders only).</summary>
+    static void LogCleanup(CleanupResult r)
+    {
+        if (r.SteamOpen) { Log.Warn("Steam cleanup: nothing moved, Steam is open."); return; }
+        Log.Info($"Steam cleanup: {r.Moved} folder(s), {SteamCleanup.SizeText(r.MovedBytes)}, moved to the Recycle Bin.");
+        foreach (var (item, why) in r.Left) Log.Warn($"Steam cleanup: {item.Path} stayed ({why}).");
+    }
+
+    void CleanOpenBin_Click(object sender, RoutedEventArgs e)
+    {
+        // as you, through Explorer, like the app's other folders (an Explorer started by the app would run as admin)
+        if (ShellLaunch.OpenAsUser("shell:RecycleBinFolder", null, null) is string err) Toast(Loc.T("Couldn't open the Recycle Bin: ") + err, Tone.Error);
+    }
+}
+
+/// <summary>A folder of Steam cleanup's list, as its row shows it.</summary>
+public sealed class CleanRow : Observable
+{
+    bool _picked;
+    string _why;
+    public string Path { get; init; }
+    public CleanupKind Kind { get; init; }
+    public string Name { get; init; }
+    public string What { get; init; }
+    public string Where { get; init; }
+    public string Size { get; init; }
+    public bool CanGo { get; init; }
+    /// <summary>Why it stays (null = it can go): the grey line turns into this, in red.</summary>
+    public string Why { get => _why; set { if (Set(ref _why, value)) { Raise(nameof(Line)); Raise(nameof(Stays)); } } }
+    public string Line => _why ?? What;
+    public bool Stays => _why != null;
+    public bool Picked { get => _picked; set { if (Set(ref _picked, value)) Ticked?.Invoke(this); } }
+    public event Action<CleanRow> Ticked;
+}

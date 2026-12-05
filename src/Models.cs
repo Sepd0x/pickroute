@@ -744,6 +744,25 @@ public sealed class AccountItem : Observable
         Raise(nameof(Tip));
     }
 
+    // ------------------------------------------------------------ Weekly drops (Core/WeeklyDrops.cs; the window sets them, ShowDrops)
+
+    bool _dropClaimed, _dropRemind;
+    string _dropHours;
+
+    /// <summary>This week's drop was marked as claimed: the drop mark on the card is lit (Good).</summary>
+    public bool DropClaimed { get => _dropClaimed; set { if (Set(ref _dropClaimed, value)) { Raise(nameof(DropBrush)); Raise(nameof(DropTip)); Raise(nameof(DropMenuText)); } } }
+    /// <summary>A reminder for this account when the drops reset: the small bell by the mark.</summary>
+    public bool DropRemind { get => _dropRemind; set { if (Set(ref _dropRemind, value)) { Raise(nameof(DropTip)); Raise(nameof(DropRemindMenuText)); } } }
+    /// <summary>"2.5 h since the reset", from the public profile's CS2 hours (null when the week has no start yet).</summary>
+    public string DropHours { get => _dropHours; set { if (Set(ref _dropHours, value)) { Raise(nameof(HasDropHours)); Raise(nameof(DropTip)); } } }
+    public bool HasDropHours => _dropHours != null;
+    public Brush DropBrush => DropClaimed ? Ui.Good : Ui.RouteOff;
+    public string DropTip => (DropClaimed ? Loc.T("Drop claimed this week. Click to unmark it.") : Loc.T("Weekly drop not marked yet. Click when you got it."))
+        + (DropHours != null ? "\n" + DropHours : "")
+        + (DropRemind ? "\n" + Loc.T("Reminder on: the app tells you when the drops reset.") : "");
+    public string DropMenuText => DropClaimed ? Loc.T("Unmark this week's drop") : Loc.T("Drop claimed this week");
+    public string DropRemindMenuText => DropRemind ? Loc.T("Stop the drop reminder") : Loc.T("Remind me when drops reset");
+
     public void TickCooldown()
     {
         Raise(nameof(InCooldown));
@@ -762,6 +781,7 @@ public static class Ui
     public static Brush Bad => B("Bad");
     public static Brush BadSoft => B("BadSoft");
     public static Brush Faint => B("Faint");
+    public static Brush RouteOff => B("RouteOff");
     public static Brush Text => B("Text");
     public static Brush Accent => B("Accent");
     public static Brush Line => B("Line");
