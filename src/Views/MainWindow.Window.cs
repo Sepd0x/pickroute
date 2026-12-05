@@ -210,6 +210,8 @@ public partial class MainWindow
         StartTray();
         ListenForShow();
         ListenForUninstall();
+        StartCommands();
+        UpdateJumpList();
     }
 
     void RegisterHotkeys()
@@ -278,6 +280,7 @@ public partial class MainWindow
     protected override void OnClosed(EventArgs e)
     {
         UnregisterHotkeys();
+        StopCommands();
         StopSteamGames();
         StopDiscord();
         Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;   // a static event: it would hold the window

@@ -433,6 +433,8 @@ public partial class MainWindow
         ShowProgress(Loc.T("Removing the rules, routes, task and the app's files…"));
         var got = await _regionGate.WaitAsync(TimeSpan.FromSeconds(10));
         Uninstall.Outcome o;
+        StopCommands();
+        ClearJumpList();
         try { o = await Uninstall.Run(everything, () => _guard.RestoreAll(_servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: false)); }
         catch (Exception ex)
         {

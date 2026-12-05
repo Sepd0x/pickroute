@@ -3341,5 +3341,14 @@
  "• The priority of {0} lowered (its metric), so the rest of the PC stays at home (gone after a restart).": "• Приоритет {0} понижен (его метрика), чтобы остальной ПК оставался на домашнем подключении (исчезает после перезагрузки).",
  "• Trade ban: {0}": "• Бан обменов: {0}",
  "• {0} through {1}": "• {0} через {1}",
- "• {0}. Blocks: {1}.\n   Rule name: {2}": "• {0}. Блокирует: {1}.\n   Имя правила: {2}"
+ "• {0}. Blocks: {1}.\n   Rule name: {2}": "• {0}. Блокирует: {1}.\n   Имя правила: {2}",
+ "No saved account matches that name.": "Нет сохранённой учётной записи с таким именем.",
+ "Two saved accounts have that Steam name. Use the login or the SteamID64 instead.": "Это имя Steam у двух сохранённых учётных записей. Укажите логин или SteamID64.",
+ "Recent accounts": "Недавние учётные записи",
+ "The command couldn't start.": "Не удалось запустить команду.",
+ "Pickroute didn't understand that command. Use one of: {0}.": "Pickroute не понял эту команду. Используйте одну из: {0}.",
+ "Pickroute isn't open. Open it first: the command goes to the app that is open.": "Pickroute не открыт. Сначала откройте его: команда передаётся открытому приложению.",
+ "Pickroute is open but didn't answer the command. If it runs in another Windows account or is an older version, use its window.": "Pickroute открыт, но не ответил на команду. Если он запущен в другой учётной записи Windows или это старая версия, используйте его окно.",
+ "Pickroute only takes commands from your own Windows account, in the same Windows session.": "Pickroute принимает команды только из вашей учётной записи Windows в этом же сеансе Windows.",
+ "Too many commands at once. Try again in a moment.": "Слишком много команд сразу. Попробуйте чуть позже."
 }

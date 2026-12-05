@@ -220,6 +220,7 @@ public partial class App : Application
                 try
                 {
                     var servers = Store.Load<List<ServerItem>>(Paths.File(AppIds.Files.Servers), () => new());
+                    SRT.MainWindow.ClearJumpList();   // its lines would start a copy that is gone
                     o = await Uninstall.Run(w.Choice == 1, () => new Guard().RestoreAll(servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: false));
                 }
                 catch (Exception ex)

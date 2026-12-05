@@ -3341,5 +3341,14 @@
  "• The priority of {0} lowered (its metric), so the rest of the PC stays at home (gone after a restart).": "• {0} önceliği düşürüldü (metriği), böylece PC'nin geri kalanı evde kalır (yeniden başlatınca gider).",
  "• Trade ban: {0}": "• Takas banı: {0}",
  "• {0} through {1}": "• {0}, {1} üzerinden",
- "• {0}. Blocks: {1}.\n   Rule name: {2}": "• {0}. Engeller: {1}.\n   Kural adı: {2}"
+ "• {0}. Blocks: {1}.\n   Rule name: {2}": "• {0}. Engeller: {1}.\n   Kural adı: {2}",
+ "No saved account matches that name.": "Bu adla kayıtlı bir hesap yok.",
+ "Two saved accounts have that Steam name. Use the login or the SteamID64 instead.": "İki kayıtlı hesap bu Steam adını kullanıyor. Bunun yerine kullanıcı adını veya SteamID64'ü kullanın.",
+ "Recent accounts": "Son hesaplar",
+ "The command couldn't start.": "Komut başlatılamadı.",
+ "Pickroute didn't understand that command. Use one of: {0}.": "Pickroute bu komutu anlamadı. Şunlardan birini kullanın: {0}.",
+ "Pickroute isn't open. Open it first: the command goes to the app that is open.": "Pickroute açık değil. Önce açın: komut açık olan uygulamaya gider.",
+ "Pickroute is open but didn't answer the command. If it runs in another Windows account or is an older version, use its window.": "Pickroute açık ama komuta yanıt vermedi. Başka bir Windows hesabında çalışıyorsa veya eski bir sürümse, penceresini kullanın.",
+ "Pickroute only takes commands from your own Windows account, in the same Windows session.": "Pickroute yalnızca kendi Windows hesabınızdan ve aynı Windows oturumundan gelen komutları kabul eder.",
+ "Too many commands at once. Try again in a moment.": "Aynı anda çok fazla komut. Birazdan yeniden deneyin."
 }

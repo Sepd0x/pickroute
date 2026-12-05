@@ -107,9 +107,9 @@ static class Beta9Tests
         // ---------------- as caixas do Windows antes do WPF ficam só onde a janela da app não pode carregar
         var prog = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Program.cs"));
         var boxes = System.Text.RegularExpressions.Regex.Matches(prog, @"MessageBoxW\(IntPtr\.Zero").Count;
-        // As 2 da mudança para a pasta nova (Relocate) também correm antes do WPF, sem janela da app
-        check("Caixas do Windows: só as 7 de antes do WPF, e nenhuma MessageBox.Show na app",
-            boxes == 7 && !Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src"), "*.cs", SearchOption.AllDirectories)
+        // As 2 da mudança para a pasta nova (Relocate) também correm antes do WPF, sem janela da app; e a do --cmd, que só passa o comando
+        check("Caixas do Windows: só as 8 de antes do WPF, e nenhuma MessageBox.Show na app",
+            boxes == 8 && !Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src"), "*.cs", SearchOption.AllDirectories)
                 .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")).Any(f => File.ReadAllText(f).Contains("MessageBox.Show(")), boxes.ToString());
         // ---------------- Report a problem (issue pré-preenchido; só versões e modo no link)
         var issue = SRT.MainWindow.IssueUrl("0.1.0-beta.9", "10.0.26300.0", "servers");

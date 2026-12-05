@@ -831,6 +831,8 @@ await NetworkBrokerTests.Run(Check);
 Textos15NovTests.Run(Check);
 // Repo público: nada do dono, de AIs, de pacotes do plano, de caminhos deste PC nem IPv4 públicos fora da lista (RepoPublicoTests.cs)
 RepoPublicoTests.Run(Check);
+// Comandos para a app aberta (--cmd) e a Jump List: regras e ataques pelo pipe (ComandosTests.cs)
+ComandosTests.Run(Check);
 // Usabilidade: as duas portas, o hotspot no passo do cabo, o botão do topo sem telemóvel, o fim do Phone setup, as
 // regras de regiões com a app fechada e o tour noutras línguas (Usabilidade24NovTests.cs)
 Usabilidade24NovTests.Run(Check);

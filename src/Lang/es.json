@@ -3344,5 +3344,14 @@
  "• The priority of {0} lowered (its metric), so the rest of the PC stays at home (gone after a restart).": "• Prioridad de {0} bajada (su métrica), para que el resto del PC siga por casa (desaparece al reiniciar).",
  "• Trade ban: {0}": "• Ban de intercambio: {0}",
  "• {0} through {1}": "• {0} por {1}",
- "• {0}. Blocks: {1}.\n   Rule name: {2}": "• {0}. Bloquea: {1}.\n   Nombre de la regla: {2}"
+ "• {0}. Blocks: {1}.\n   Rule name: {2}": "• {0}. Bloquea: {1}.\n   Nombre de la regla: {2}",
+ "No saved account matches that name.": "Ninguna cuenta guardada tiene ese nombre.",
+ "Two saved accounts have that Steam name. Use the login or the SteamID64 instead.": "Dos cuentas guardadas tienen ese nombre de Steam. Usa el usuario o el SteamID64.",
+ "Recent accounts": "Cuentas recientes",
+ "The command couldn't start.": "No se pudo iniciar el comando.",
+ "Pickroute didn't understand that command. Use one of: {0}.": "Pickroute no entendió ese comando. Usa uno de estos: {0}.",
+ "Pickroute isn't open. Open it first: the command goes to the app that is open.": "Pickroute no está abierto. Ábrelo primero: el comando va a la app que está abierta.",
+ "Pickroute is open but didn't answer the command. If it runs in another Windows account or is an older version, use its window.": "Pickroute está abierto, pero no respondió al comando. Si se ejecuta en otra cuenta de Windows o es una versión anterior, usa su ventana.",
+ "Pickroute only takes commands from your own Windows account, in the same Windows session.": "Pickroute solo acepta comandos de tu propia cuenta de Windows, en la misma sesión de Windows.",
+ "Too many commands at once. Try again in a moment.": "Demasiados comandos a la vez. Inténtalo de nuevo en un momento."
 }
