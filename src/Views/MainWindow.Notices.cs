@@ -73,6 +73,13 @@ public partial class MainWindow
                 Grid.SetColumn(dot, 2);
                 row.Children.Add(dot);
             }
+            if (n.Ask != null)
+            {
+                // A notice that asks (the star request): its own buttons, and the row itself does nothing on a click
+                if (NoticeAskButtons(n) is FrameworkElement buttons) text.Children.Add(buttons);
+                NoticeList.Children.Add(new Border { Padding = new Thickness(12, 9, 12, 9), Child = row, Tag = n.Id });
+                continue;
+            }
             var page = NoticeCenter.PageOf(n.Area);
             var b = new Button { Style = (Style)((FrameworkElement)NoticePop.Child).FindResource("NoticeRow"), Content = row, Tag = n.Id };
             b.Cursor = NoticeOpens(page) ? Cursors.Hand : Cursors.Arrow;
