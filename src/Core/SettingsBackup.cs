@@ -20,6 +20,8 @@ public sealed class BackupPlan
     /// <summary>What the backup had on and comes back off, for you to turn on again (Open with CS2 programs, the automatic template).</summary>
     public List<string> ComesBackOff { get; } = new();
     public bool Ok => Problems.Count == 0 && Parts.Count > 0;
+    /// <summary>Protection settings the backup has weaker than they can be: they stay as they are on this PC (<see cref="SettingsBackup.Weaker"/>).</summary>
+    public List<string> KeptHere { get; } = new();
 
     // What the restore writes, checked: settings as JSON to merge, the rest as the typed lists, files by their place in the data folder
     internal JsonObject Settings;
@@ -69,6 +71,22 @@ public static class SettingsBackup
         "StatsAccepted", "StatsNotice", "StatsOff",
         "LegacyCleaned", "RulesRenamed",
     };
+
+    /// <summary>
+    /// The protection settings a backup can't weaken: no phone (Mode "home"), CS2 not locked to the protected connection, Steam not
+    /// through it, the app used with protection off, the phone part off. With one of these values the backup's is left out and this PC's
+    /// stays (none here: the default, which protects). A backup from someone else, or an old one of yours, never turns protection down.
+    /// </summary>
+    public static bool Weaker(string key, JsonNode value) => key switch
+    {
+        "Mode" => value is JsonValue v && v.TryGetValue<string>(out var m) && m == "home",
+        "LockCs2" or "SteamOnEgress" or "PartPhone" => value is JsonValue v && v.GetValueKind() == JsonValueKind.False,
+        "UseWithProtectionOff" => value is JsonValue v && v.GetValueKind() == JsonValueKind.True,
+        _ => false,
+    };
+
+    /// <summary>The settings <see cref="Weaker"/> looks at.</summary>
+    public static readonly string[] ProtectionSettings = { "Mode", "LockCs2", "SteamOnEgress", "PartPhone", "UseWithProtectionOff" };
 
     public const string SettingsFile = "settings.json", ServersFile = "servers.json", FlagsFile = "flags.json", AccountsFile = "accounts.json",
         CrosshairsFile = "configs/crosshairs.json", TemplatesFile = "profiles/templates.json", SnapshotsDir = "configs/snapshots", AvatarsDir = "profiles/avatars";
@@ -255,6 +273,14 @@ public static class SettingsBackup
             if (TryJson(sb, out s)) foreach (var k in SettingsLeftOut) RemoveKey(s, k);   // before anything reads it: a key in it is never opened
             if (s != null && Store.TryParse<Settings>(s.ToJsonString(), out _))
             {
+                // Protection never comes down from a backup: a weaker value is left out and this PC's stays
+                foreach (var kv in s.ToList())
+                    if (ProtectionSettings.FirstOrDefault(k => k.Equals(kv.Key, StringComparison.OrdinalIgnoreCase)) is string pk && Weaker(pk, kv.Value))
+                    {
+                        s.Remove(kv.Key);
+                        plan.KeptHere.Add(pk);
+                    }
+                if (plan.KeptHere.Count > 0) plan.ComesBackOff.Add(Loc.T("Protection settings: they stay as they are on this PC"));
                 // Things that would run a program or change public profiles without you: they come back off
                 if (s["OpenWithCs2"] is JsonArray ow && ow.Count > 0)
                 {
@@ -430,7 +456,7 @@ public static class SettingsBackup
             if (plan.Settings != null)
             {
                 var s = (JsonObject)plan.Settings.DeepClone();
-                foreach (var k in SettingsLeftOut)
+                foreach (var k in SettingsLeftOut.Concat(plan.KeptHere))
                     if (current?.FirstOrDefault(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)) is { Key: not null } kv)
                         s[kv.Key] = kv.Value?.DeepClone();
                 var path = Paths.NoLink(Rel(dataDir, SettingsFile), dataDir);

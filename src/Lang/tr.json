@@ -723,6 +723,7 @@
  "Discord shows it as {0}.": "Discord bunu {0} olarak gösterir.",
  "Discord shows it while CS2 is open.": "Discord bunu CS2 açıkken gösterir.",
  "Discord's buttons, own Application ID and shared map and server: not restored": "Discord düğmeleri, kendi Application ID ve paylaşılan harita ile sunucu: geri yüklenmez",
+ "Protection settings: they stay as they are on this PC": "Koruma ayarları: bu bilgisayardaki gibi kalır",
  "Dismiss": "Yoksay",
  "Don't idle": "Idle yapma",
  "Don't idle {0}": "{0} için idle yapma",

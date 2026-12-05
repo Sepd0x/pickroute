@@ -301,6 +301,33 @@ static class FuncoesNovasTests
             .Select(p => p.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? p.Name)
             .Where(n => risky.IsMatch(n) && !SettingsBackup.SettingsLeftOut.Contains(n)).ToList();
         check("Cópia: cada definição com chave, token, segredo, password, sessão ou IP no nome fica de fora", missing.Count == 0, string.Join(", ", missing));
+
+        // Ataque: uma cópia partilhada (ou uma antiga tua) com a proteção em baixo. Antes vinha tudo: sem telemóvel, o CS2 fora da ligação
+        // protegida, e o IP de casa à vista no jogo seguinte. Agora esses valores ficam como estão neste PC; o resto vem
+        var fraca = Zip(("pickroute-backup.json", Manifest()), ("settings.json",
+            "{\"Mode\":\"home\",\"LockCs2\":false,\"SteamOnEgress\":false,\"PartPhone\":false,\"UseWithProtectionOff\":true,\"Language\":\"es\"}"));
+        var pf = SettingsBackup.Inspect(new MemoryStream(fraca));
+        var aqui = Data(tmp, "c", "SEALED-SECRET-3", "198.51.100.8");
+        SettingsBackup.Restore(pf, aqui, U(2026, 12, 5, 20));
+        var ok = Store.TryParse<Settings>(File.ReadAllText(Path.Combine(aqui, "settings.json")), out var sf);
+        check("Restauro: uma cópia não baixa a proteção (sem telemóvel, CS2 e Steam fora da ligação, parte do telemóvel, usar desligada)",
+            pf.Ok && ok && sf.Mode == "all" && sf.LockCs2 && sf.SteamOnEgress && sf.PartPhone && !sf.UseWithProtectionOff && pf.KeptHere.Count == 5,
+            string.Join(", ", pf.KeptHere) + " " + sf?.Mode);
+        check("Restauro: o resto das definições vem da cópia e a pergunta diz o que fica", sf.Language == "es" && pf.ComesBackOff.Any(c => c.StartsWith("Protection settings") || Loc.Lang != "en"),
+            string.Join(" | ", pf.ComesBackOff));
+        // Quem não tem telemóvel e restaura a sua: fica sem telemóvel (o valor deste PC), não passa a bloquear o CS2
+        var semTel = Path.Combine(tmp, "d");
+        Write(semTel, "settings.json", "{\"Mode\":\"home\",\"LockCs2\":false}");
+        SettingsBackup.Restore(SettingsBackup.Inspect(new MemoryStream(fraca)), semTel, U(2026, 12, 5, 21));
+        Store.TryParse<Settings>(File.ReadAllText(Path.Combine(semTel, "settings.json")), out var sn);
+        check("Restauro: sem telemóvel neste PC, continua sem telemóvel", sn.Mode == "home" && !sn.LockCs2, sn.Mode);
+        // Uma cópia que protege mais vem como está
+        var forte = SettingsBackup.Inspect(new MemoryStream(Zip(("pickroute-backup.json", Manifest()), ("settings.json", "{\"Mode\":\"servers\",\"LockCs2\":true}"))));
+        var ali = Path.Combine(tmp, "e");
+        Write(ali, "settings.json", "{\"Mode\":\"home\",\"LockCs2\":false}");
+        SettingsBackup.Restore(forte, ali, U(2026, 12, 5, 22));
+        Store.TryParse<Settings>(File.ReadAllText(Path.Combine(ali, "settings.json")), out var sv);
+        check("Restauro: o que protege igual ou mais vem da cópia", forte.Ok && forte.KeptHere.Count == 0 && sv.Mode == "servers" && sv.LockCs2, sv.Mode);
     }
 
     static bool Throws(Action a) { try { a(); return false; } catch (InvalidOperationException) { return true; } }
