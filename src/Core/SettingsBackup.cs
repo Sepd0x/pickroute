@@ -20,6 +20,8 @@ public sealed class BackupPlan
     /// <summary>What the backup had on and comes back off, for you to turn on again (Open with CS2 programs, the automatic template).</summary>
     public List<string> ComesBackOff { get; } = new();
     public bool Ok => Problems.Count == 0 && Parts.Count > 0;
+    /// <summary>Protection settings the backup has weaker than they can be: they stay as they are on this PC (<see cref="SettingsBackup.Weaker"/>).</summary>
+    public List<string> KeptHere { get; } = new();
 
     // What the restore writes, checked: settings as JSON to merge, the rest as the typed lists, files by their place in the data folder
     internal JsonObject Settings;
@@ -67,8 +69,25 @@ public static class SettingsBackup
         "DataMonth", "DataMonthBytes", "DataWarnedMonth",
         "LastUpdateCheck", "LastGithubCheck", "UpdateLatest", "UpdateLatestTest", "CountUpdateCheck",
         "StatsAccepted", "StatsNotice", "StatsOff",
-        "LegacyCleaned", "RulesRenamed",
+        "LegacyCleaned", "RulesRenamed", "SystemUndone",
     };
+
+    /// <summary>
+    /// The protection settings a backup can't weaken: no phone (Mode "home"), CS2 not locked to the protected connection, Steam not
+    /// through it, the app used with protection off, the phone part off. With one of these values the backup's is left out and this PC's
+    /// stays (none here: the default, which protects). A backup from someone else, or an old one of yours, never turns protection down.
+    /// </summary>
+    public static bool Weaker(string key, JsonNode value) => key switch
+    {
+        "Mode" => value is JsonValue v && v.TryGetValue<string>(out var m) && m == "home",
+        "LockCs2" or "SteamOnEgress" or "PartPhone" => value is JsonValue v && v.GetValueKind() == JsonValueKind.False,
+        "UseWithProtectionOff" => value is JsonValue v && v.GetValueKind() == JsonValueKind.True,
+        "ProtectOnStart" => value is JsonValue v && v.GetValueKind() == JsonValueKind.False,
+        _ => false,
+    };
+
+    /// <summary>The settings <see cref="Weaker"/> looks at.</summary>
+    public static readonly string[] ProtectionSettings = { "Mode", "LockCs2", "SteamOnEgress", "PartPhone", "UseWithProtectionOff", "ProtectOnStart" };
 
     public const string SettingsFile = "settings.json", ServersFile = "servers.json", FlagsFile = "flags.json", AccountsFile = "accounts.json",
         CrosshairsFile = "configs/crosshairs.json", TemplatesFile = "profiles/templates.json", SnapshotsDir = "configs/snapshots", AvatarsDir = "profiles/avatars";
@@ -128,7 +147,7 @@ public static class SettingsBackup
             }
             if (Store.Peek<Dictionary<string, AccountMeta>>(Rel(dataDir, AccountsFile)) is { Count: > 0 } accounts)
             {
-                foreach (var m in accounts.Values.Where(m => m != null)) { m.AvatarPath = null; m.Profile = null; }   // this PC's picture file; the public profile comes again
+                foreach (var m in accounts.Values.Where(m => m != null)) ThisPcOnly(m);   // this PC's picture file and IPs; the public profile comes again
                 AddJson(AccountsFile, accounts);
                 parts.Add(new("accounts", Loc.T("Account notes and tags"), accounts.Count));
             }
@@ -180,6 +199,72 @@ public static class SettingsBackup
             });
         }
         return ms.ToArray();
+    }
+
+    /// <summary>
+    /// Settings that came from outside this PC's admin-only data (a backup, the folder an install copies from): protection never comes
+    /// down (a weaker value is left out: this PC's or the default stays, <see cref="Weaker"/>), the programs to open with CS2 come back
+    /// off and never as admin, and the automatic profile template is off. Every key in any case: the settings are read without case.
+    /// Returns which protection settings were left out, how many programs were turned off, and whether the template was.
+    /// </summary>
+    public static (List<string> Kept, int OpenWith, bool Template) Tame(JsonObject s)
+    {
+        var kept = new List<string>();
+        foreach (var kv in s.ToList())
+            if (ProtectionSettings.FirstOrDefault(k => k.Equals(kv.Key, StringComparison.OrdinalIgnoreCase)) is string pk && Weaker(pk, kv.Value))
+            {
+                s.Remove(kv.Key);
+                kept.Add(pk);
+            }
+        var openWith = 0;
+        if (s.FirstOrDefault(kv => kv.Key.Equals("OpenWithCs2", StringComparison.OrdinalIgnoreCase)).Value is JsonArray ow && ow.Count > 0)
+        {
+            foreach (var item in ow.OfType<JsonObject>())
+            {
+                RemoveKey(item, "Enabled");
+                RemoveKey(item, "AsAdmin");
+                item["Enabled"] = false;
+                item["AsAdmin"] = false;
+            }
+            openWith = ow.Count;
+        }
+        var template = s.Any(kv => kv.Key.Equals("ProfileAutoTemplateId", StringComparison.OrdinalIgnoreCase) && kv.Value != null);
+        RemoveKey(s, "ProfileAutoTemplateId");
+        return (kept, openWith, template);
+    }
+
+    /// <summary>
+    /// The settings.json an install copies from the old folder (one programs without admin rights can change): <see cref="Tame"/>d, and
+    /// the answer to the usage stats asked again. One that doesn't read as settings (or has a name twice) is put aside as
+    /// settings.json.broken-outside and the app starts from the defaults. Nothing happens when there is no file.
+    /// </summary>
+    public static void TameFile(string settingsPath)
+    {
+        if (!File.Exists(settingsPath)) return;
+        if (TryJson(File.ReadAllBytes(settingsPath), out JsonObject s) && Store.TryParse<Settings>(s.ToJsonString(), out _))
+        {
+            Tame(s);
+            RemoveKey(s, "StatsAccepted");
+            RemoveKey(s, "StatsNotice");
+            // Plain write: the install's copy is in its own new folder (admin only), and the installing copy writes nothing through Store
+            File.WriteAllText(settingsPath, s.ToJsonString(Opt), new UTF8Encoding(false));
+            return;
+        }
+        File.Move(settingsPath, settingsPath + AppIds.Files.BrokenMark + "outside", true);
+    }
+
+    /// <summary>
+    /// What an account's notes keep that is this PC's or this connection's: the picture file, the public profile (it comes again), the
+    /// last server joined and the public IP each server saw at a ban. Out of a backup, and out of an older backup when it is restored.
+    /// </summary>
+    static void ThisPcOnly(AccountMeta m)
+    {
+        m.AvatarPath = null;
+        m.Profile = null;
+        m.LastServer = null;
+        m.LastServerName = null;
+        m.LastServerAt = null;
+        foreach (var b in (m.ServerBans ?? new()).Values.Where(b => b != null)) b.Ip = null;
     }
 
     static void RemoveKey(JsonObject o, string key)
@@ -255,17 +340,12 @@ public static class SettingsBackup
             if (TryJson(sb, out s)) foreach (var k in SettingsLeftOut) RemoveKey(s, k);   // before anything reads it: a key in it is never opened
             if (s != null && Store.TryParse<Settings>(s.ToJsonString(), out _))
             {
-                // Things that would run a program or change public profiles without you: they come back off
-                if (s["OpenWithCs2"] is JsonArray ow && ow.Count > 0)
-                {
-                    foreach (var item in ow.OfType<JsonObject>()) { item["Enabled"] = false; item["AsAdmin"] = false; }
-                    plan.ComesBackOff.Add(Loc.F("Programs to open with CS2 ({0}): off, and none as admin", ow.Count));
-                }
-                if (s.Any(kv => kv.Key.Equals("ProfileAutoTemplateId", StringComparison.OrdinalIgnoreCase) && kv.Value != null))
-                {
-                    RemoveKey(s, "ProfileAutoTemplateId");
-                    plan.ComesBackOff.Add(Loc.T("Apply a template to new accounts: off"));
-                }
+                var (kept, openWith, template) = Tame(s);
+                plan.KeptHere.AddRange(kept);
+                // ProtectOnStart off is in almost every backup (it starts off): kept without a line of its own
+                if (plan.KeptHere.Any(k => k != "ProtectOnStart")) plan.ComesBackOff.Add(Loc.T("Protection settings: they stay as they are on this PC"));
+                if (openWith > 0) plan.ComesBackOff.Add(Loc.F("Programs to open with CS2 ({0}): off, and none as admin", openWith));
+                if (template) plan.ComesBackOff.Add(Loc.T("Apply a template to new accounts: off"));
                 // Discord would show someone else's lines on your profile: it comes back off. Their links, their application and what they
                 // shared don't come at all (a link or a name on your profile is yours to put there)
                 if (s.Any(kv => kv.Key.Equals("DiscordPresence", StringComparison.OrdinalIgnoreCase) && kv.Value is JsonValue v && v.GetValueKind() == JsonValueKind.True))
@@ -289,7 +369,7 @@ public static class SettingsBackup
         Typed<List<PlayerFlag>>(FlagsFile, "flags", Loc.T("Player flags"), l => l.Count <= MaxRows && l.All(x => x != null && Text(x.Name, 200, false) && Text(x.Label, 200) && (x.SteamId == null || SteamIds.IsId64(x.SteamId))), l => l.Count);
         Typed<Dictionary<string, AccountMeta>>(AccountsFile, "accounts", Loc.T("Account notes and tags"), d => d.Count <= MaxAccounts && d.All(kv => SteamIds.IsId64(kv.Key) && kv.Value != null && Text(kv.Value.Note, 4000) && Text(kv.Value.Tags, 500)), d =>
         {
-            foreach (var m in d.Values) { m.AvatarPath = null; m.Profile = null; }
+            foreach (var m in d.Values) ThisPcOnly(m);
             return d.Count;
         });
         Typed<WeeklyDrops>(DropsFile, "drops", Loc.T("Weekly drops"), w => w.Accounts != null && w.Accounts.Count <= WeeklyDrops.MaxAccounts && w.Accounts.All(kv => SteamIds.IsId64(kv.Key) && kv.Value != null), w => w.Accounts.Count);
@@ -353,10 +433,32 @@ public static class SettingsBackup
         try
         {
             var text = Encoding.UTF8.GetString(b).TrimStart('﻿');
-            node = JsonNode.Parse(text, documentOptions: new JsonDocumentOptions { MaxDepth = 32 }) as T;
+            var options = new JsonDocumentOptions { MaxDepth = 32 };
+            // A name twice in one object, in any case ("Enabled" and "enabled"): the typed reading takes the last, the checks the first.
+            // Refused here, as damaged, never left to throw later.
+            using (var doc = JsonDocument.Parse(text, options)) if (!NoTwins(doc.RootElement)) return false;
+            node = JsonNode.Parse(text, documentOptions: options) as T;
             return node != null;
         }
         catch (Exception ex) when (ex is JsonException or ArgumentException) { return false; }
+    }
+
+    /// <summary>No object anywhere in <paramref name="e"/> has a name twice, without case.</summary>
+    static bool NoTwins(JsonElement e)
+    {
+        switch (e.ValueKind)
+        {
+            case JsonValueKind.Object:
+                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var p in e.EnumerateObject())
+                    if (!names.Add(p.Name) || !NoTwins(p.Value)) return false;
+                return true;
+            case JsonValueKind.Array:
+                foreach (var x in e.EnumerateArray()) if (!NoTwins(x)) return false;
+                return true;
+            default:
+                return true;
+        }
     }
 
     /// <summary>
@@ -431,7 +533,7 @@ public static class SettingsBackup
             if (plan.Settings != null)
             {
                 var s = (JsonObject)plan.Settings.DeepClone();
-                foreach (var k in SettingsLeftOut)
+                foreach (var k in SettingsLeftOut.Concat(plan.KeptHere))
                     if (current?.FirstOrDefault(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)) is { Key: not null } kv)
                         s[kv.Key] = kv.Value?.DeepClone();
                 var path = Paths.NoLink(Rel(dataDir, SettingsFile), dataDir);

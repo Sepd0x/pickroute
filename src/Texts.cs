@@ -177,6 +177,20 @@ public static class Texts
     /// <summary>The network the PC's Wi-Fi joined after Use the hotspot, to confirm (the app can't tell a phone's hotspot from a router).</summary>
     public static string HotspotSeen(string ssid) => Loc.F("The PC's Wi-Fi is now on \"{0}\". Is that the phone's hotspot?", ssid);
 
+    /// <summary>
+    /// The first start's short safety page, before the doors (MainWindow.Safe.cs): admin and the firewall in plain words, what the
+    /// app changes and how it goes, and Check this file. The same facts as Settings > About, said for someone who just clicked Yes.
+    /// </summary>
+    // Not a question: asking whether it is safe puts the doubt there first (About keeps its "Is it safe?")
+    public const string SafeTitle = "How Pickroute works";
+    public const string SafeSub = "What it changes on your PC, and how you stay in control.";
+    public const string SafeAdmin = "Why it needs admin";
+    public const string SafeAdminText = "Only an admin can add Windows firewall rules and routes. Pickroute uses them to block the regions you turn off and to send CS2 through your phone. Programs you add open without admin unless you tick As admin.";
+    public const string SafeUndo = "You can undo it all";
+    public const string SafeUndoText = "Settings > About shows every rule and route it made, and Undo system changes takes them all out. Uninstalling Pickroute removes them too.";
+    public const string SafeCheckText = "Checks that this file is the official release, signed on GitHub.";
+    public const string SafeContinue = "Continue";
+
     /// <summary>The usage counters of the doors (tour_*: the Worker keeps them per install, no deploy needed).</summary>
     public enum Door { Regions, Phone, Tour, Later }
     public static string DoorCount(Door d) => "tour_door_" + d.ToString().ToLowerInvariant();

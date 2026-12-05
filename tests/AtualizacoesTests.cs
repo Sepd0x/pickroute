@@ -55,6 +55,66 @@ static class AtualizacoesTests
         R2(check);
         R3(check);
         R4(check);
+        Teto(check);
+    }
+
+    /// <summary>Um corpo que conta quanto foi lido, sem Content-Length.</summary>
+    sealed class Contado(long total) : Stream
+    {
+        public long Lido;
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var n = (int)Math.Min(count, total - Lido);
+            for (var i = 0; i < n; i++) buffer[offset + i] = (byte)'a';
+            Lido += n;
+            return n;
+        }
+        public override bool CanRead => true; public override bool CanSeek => false; public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException(); public override long Position { get => Lido; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long o, SeekOrigin s) => throw new NotSupportedException();
+        public override void SetLength(long v) => throw new NotSupportedException();
+        public override void Write(byte[] b, int o, int c) => throw new NotSupportedException();
+    }
+
+    sealed class SemTamanho(Contado body) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var c = new StreamContent(body);
+            c.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+            c.Headers.ContentLength = null;
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = c });
+        }
+    }
+
+    /// <summary>
+    /// A resposta do Worker (/v1/latest) sem Content-Length: antes era lida inteira para a memória e só depois comparada com os 4096.
+    /// Agora pára logo a seguir ao teto. O nome da aplicação do Discord segue a mesma regra.
+    /// </summary>
+    static void Teto(Action<string, bool, string> check)
+    {
+        var body = new Contado(50L * 1024 * 1024);
+        Exception erro = null;
+        try { Updater.LatestFromWorker("https://worker.invalid", false, "1.2.0", new SemTamanho(body)).GetAwaiter().GetResult(); }
+        catch (Exception ex) { erro = ex; }
+        check("Atualizações: uma resposta do Worker sem tamanho e enorme é recusada sem ser lida toda",
+            erro is InvalidDataException && body.Lido < 200_000, (erro?.GetType().Name ?? "sem erro") + " " + body.Lido);
+        var discord = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "DiscordLook.cs"));
+        var nome = discord[discord.IndexOf("public static async Task<string> Name(", StringComparison.Ordinal)..];
+        check("Discord: o nome da aplicação lê-se com teto enquanto chega, nunca inteiro primeiro",
+            nome.Contains("Updater.CopyWithIdle(src, ms, TimeSpan.FromSeconds(6), MaxBody,") && !nome[..nome.IndexOf("\n    }", StringComparison.Ordinal)].Contains("ReadAsStringAsync"), "");
+        string Corpo(string rel, string start)
+        {
+            var src = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Steam", rel));
+            var at = src.IndexOf(start, StringComparison.Ordinal);
+            return at < 0 ? "" : src[at..src.IndexOf("\n    }", at, StringComparison.Ordinal)];
+        }
+        var a1 = Corpo("SteamProfiles.cs", "public static async Task<string> DownloadAvatar(");
+        var a2 = Corpo("SteamWeb.cs", "public static async Task<byte[]> DownloadAvatar(");
+        check("Avatares: as fotos da Steam leem-se com teto enquanto chegam, nunca inteiras primeiro",
+            a1.Contains("Updater.CopyWithIdle(src, ms, TimeSpan.FromSeconds(30), MaxAvatar,") && !a1.Contains("ReadAsByteArrayAsync")
+            && a2.Contains("Updater.CopyWithIdle(src, ms, TimeSpan.FromSeconds(30), AvatarImage.MaxInput,") && !a2.Contains("ReadAsByteArrayAsync"), "");
     }
 
     static void R1(Action<string, bool, string> check)

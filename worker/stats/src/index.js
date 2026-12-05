@@ -20,6 +20,7 @@ import { withConfig } from './config.js';
 import { ideasRoute, IDEAS_PATHS } from './ideas.js';
 import { loadDown, loadUp, loadRefused } from './load.js';
 import { crashReport } from './crash.js';
+import { appVersion } from './versions.js';
 import { liveKey, liveReady, oldLive, LIVE_DDL } from './livekey.js';
 import { keptFrom } from './retain.js';
 
@@ -130,10 +131,15 @@ export async function ipAllowed(request, limiter, keyOf = ipKey) {
     return success !== false;
   } catch { return true; }
 }
-/** Under both the sender's limit (RL_APP, or the one given) and its network's (RL_NET: /24 or /48, wider), for the routes that write. */
+/**
+ * Under both the sender's limit (RL_APP, or the one given) and its network's (RL_NET: /24 or /48, wider), for the routes that write.
+ * The ideas, crash reports and Delete my stats use RL_SIDE instead of RL_APP (sideLimiter): mobile networks put many players behind one
+ * IP, and someone there flooding ideas or crash reports used up the minute's requests of the reports and live signals of everyone else.
+ */
 async function appAllowed(request, env, limiter = env.RL_APP) {
   return await ipAllowed(request, limiter) && await ipAllowed(request, env.RL_NET, netKey);
 }
+const sideLimiter = (env) => env.RL_SIDE || env.RL_APP;
 const slowDown = (headers = {}) => new Response('later', { status: 429, headers: { 'retry-after': '60', ...headers } });
 // The database's budget table and triggers made once per database here (a no-op when schema.sql already made them)
 const budgetReady = new WeakSet();
@@ -285,6 +291,8 @@ function budgetKeys(day, kind) {
 }
 
 const overBudget = (e) => /over budget/i.test(String(e && e.message));
+// A report past its install's hourly limit inside the batch (see the reports' INSERT INTO pings)
+const perHourRefused = (e) => /NOT NULL constraint failed: pings\.day/i.test(String(e && e.message));
 
 /** Writes the batch inside the day's row budget (see DAILY_ROWS). cost = rows the statements write, index updates included. */
 async function withinBudget(env, day, stmts, cost, kind = 'report') {
@@ -307,7 +315,7 @@ async function withinBudget(env, day, stmts, cost, kind = 'report') {
   for (const [k] of keys)
     stmts.unshift(env.DB.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(k, cost));
   try { await env.DB.batch(stmts); } catch (e) {
-    if (overBudget(e)) return new Response('later', { status: 429 });
+    if (overBudget(e) || perHourRefused(e)) return new Response('later', { status: 429 });
     // wrangler deploy doesn't run schema.sql: the beta.9 tables are made the first time they're needed
     if (!/no such table/i.test(String(e && e.message))) throw e;
     await env.DB.prepare(HEAT_TABLE).run();
@@ -315,7 +323,7 @@ async function withinBudget(env, day, stmts, cost, kind = 'report') {
     await env.DB.prepare(ENV_TABLE).run();
     await env.DB.prepare(SITE_TABLE).run();
     for (const s of IDAY_DDL) await env.DB.prepare(s).run();
-    try { await env.DB.batch(stmts); } catch (e2) { if (overBudget(e2)) return new Response('later', { status: 429 }); throw e2; }
+    try { await env.DB.batch(stmts); } catch (e2) { if (overBudget(e2) || perHourRefused(e2)) return new Response('later', { status: 429 }); throw e2; }
   }
   return new Response(null, { status: 204 });
 }
@@ -333,6 +341,7 @@ async function live(request, env) {
   if (!k) return new Response(null, { status: 204 });
   const now = Date.now();
   const day = new Date(now).toISOString().slice(0, 10);
+  b.app = await appVersion(env.DB, b.app, now);
   await liveReady(env.DB);
   const lastOf = () => env.DB.prepare('SELECT ts, real FROM live WHERE id = ?').bind(k).first();
   let last;
@@ -507,7 +516,7 @@ export default {
       return open(url, env, { counted: openFromApp(request) && await ipAllowed(request, env.RL_OPEN) });
     }
     // Feature ideas (src/ideas.js): the list, a new idea, a vote, Delete my votes; the same per-IP limit as the app's other routes
-    if (IDEAS_PATHS.includes(url.pathname)) return await appAllowed(request, env) ? ideasRoute(request, env, url) : slowDown();
+    if (IDEAS_PATHS.includes(url.pathname)) return await appAllowed(request, env, sideLimiter(env)) ? ideasRoute(request, env, url) : slowDown();
     // The bufferbloat test's load (src/load.js): bytes down and up, nothing kept
     if (url.pathname === '/v1/load/down' || url.pathname === '/v1/load/up') {
       const down = url.pathname === '/v1/load/down';
@@ -520,8 +529,9 @@ export default {
     }
     if (request.method !== 'POST') return new Response('Pickroute stats. See the README.', { status: 404 });
     // 1.1.2 (src/crash.js): a crash report the person chose to send. Its own day budget, outside the reports'; the same per-IP limit
-    if (url.pathname === '/v1/crash') return crashReport(request, env, { allowed: await appAllowed(request, env) });
-    if (['/v1', '/v1/live', '/v1/env', '/v1/forget'].includes(url.pathname) && !await appAllowed(request, env)) return slowDown();
+    if (url.pathname === '/v1/crash') return crashReport(request, env, { allowed: await appAllowed(request, env, sideLimiter(env)) });
+    if (url.pathname === '/v1/forget' && !await appAllowed(request, env, sideLimiter(env))) return slowDown();
+    if (['/v1', '/v1/live', '/v1/env'].includes(url.pathname) && !await appAllowed(request, env)) return slowDown();
     if (request.method === 'POST' && url.pathname === '/v1/live') return live(request, env);
     if (request.method === 'POST' && url.pathname === '/v1/env') return envReport(request, env);
     if (request.method === 'POST' && url.pathname === '/v1/forget') return forget(request, env);
@@ -530,6 +540,8 @@ export default {
     if (b instanceof Response) return b;
     const now = Date.now();
     const day = new Date(now).toISOString().slice(0, 10);
+    // A version that can't be one (newer than the newest release, a made-up pre-release) is kept as 0.0.0-other (versions.js)
+    b.app = await appVersion(env.DB, b.app, now);
     const dev = b.dev === true ? 1 : 0;
     const cc = request.cf && typeof request.cf.country === 'string' && COUNTRY.test(request.cf.country) ? request.cf.country : null;
     const hosting = !!(request.cf && HOSTING.has(request.cf.asn));
@@ -542,9 +554,12 @@ export default {
     const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM pings WHERE id = ? AND ts = ?').bind(b.id, hour).first();
     if ((recent ? recent.n : 0) >= PER_HOUR + (b.exit === true ? 1 : 0)) return new Response('later', { status: 429 });
 
+    // The same limit again inside the batch (one transaction), so reports sent at the same moment can't all pass on the reading
+    // above: past it the day is NULL, the NOT NULL of pings.day refuses the row and the whole batch writes nothing (perHourRefused)
     const stmts = [
-      env.DB.prepare(`INSERT INTO pings (rowid, day, ts, id, app, os, mode, link, minutes, country, dev) VALUES (${ANY_ROWID}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .bind(day, hour, b.id, b.app, word(b.os), word(b.mode), word(b.link), int(b.minutes, MAX_MINUTES), cc, dev),
+      env.DB.prepare(`INSERT INTO pings (rowid, day, ts, id, app, os, mode, link, minutes, country, dev) VALUES (${ANY_ROWID}, `
+        + 'CASE WHEN (SELECT COUNT(*) FROM pings WHERE id = ? AND ts = ?) < ? THEN ? END, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(b.id, hour, PER_HOUR + (b.exit === true ? 1 : 0), day, hour, b.id, b.app, word(b.os), word(b.mode), word(b.link), int(b.minutes, MAX_MINUTES), cc, dev),
     ];
     // Caps a little above what the app sends (it stops at 140 buttons and 90 counters with their bands, 30 errors). The good
     // names are picked before the cap, so junk first in the body can't push real counters out.

@@ -166,6 +166,9 @@ public static class Installer
         var (files, skipped) = CopyData(data, partial);
         if (files < 0)
             throw new IOException(Loc.F("{0} goes through a link, or where it really is couldn't be confirmed (a folder synced by OneDrive does this), so it wasn't copied. Copy it to {1} yourself.", data, toData));
+        // The old folder is one programs without admin rights can change: its settings come as a backup's do (protection never comes
+        // down, programs to open with CS2 off and never as admin, the usage stats asked again)
+        SettingsBackup.TameFile(Path.Combine(partial, SettingsBackup.SettingsFile));
         Directory.Move(partial, toData);
         return (files, skipped, false);
     }

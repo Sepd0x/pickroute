@@ -163,6 +163,17 @@ static class EscalaTests
         var broken = Directory.GetFiles(dir, "servers.json" + AppIds.Files.BrokenMark + "*").Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal).ToList();
         check($"Tetos: um ficheiro estragado guarda só as {Store.MaxBroken} cópias .broken mais novas", broken.Count == Store.MaxBroken
             && !broken.Any(n => n!.EndsWith("20260100-120000")) && !broken.Any(n => n!.EndsWith("20260102-120000")), string.Join(", ", broken));
+        // Uma cópia que não escreve (--restore numa pasta que outros mudam): um ficheiro estragado de propósito não dá cópia nem limpeza ali
+        var ro = Path.Combine(tmp, "so-leitura");
+        Directory.CreateDirectory(ro);
+        var roFile = Path.Combine(ro, "servers.json");
+        for (var i = 0; i < 8; i++) File.WriteAllText($"{roFile}{AppIds.Files.BrokenMark}2026010{i}-120000", "velho");
+        File.WriteAllText(roFile, "{ partido");
+        Paths.ReadOnly = true;
+        try { Store.Load(roFile, () => new List<int>()); }
+        finally { Paths.ReadOnly = false; }
+        check("Tetos: em só leitura, um ficheiro estragado não deixa cópia .broken nem apaga as antigas",
+            Directory.GetFiles(ro, "servers.json" + AppIds.Files.BrokenMark + "*").Length == 8, Directory.GetFiles(ro).Length.ToString());
 
         var lo = Path.Combine(tmp, "launch-options");
         Directory.CreateDirectory(lo);

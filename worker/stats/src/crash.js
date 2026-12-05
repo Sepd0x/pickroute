@@ -1,7 +1,7 @@
 // 1.1.2: crash reports the person chose to send. When the app closed by itself, its next start shows the whole report (src/Core/CrashReport.cs
 // in the app: the error's type, message and stack, or Windows' record of a native crash or a stuck window, with the user folder,
 // accounts, Steam names, IPs, IDs and e-mails taken out) and asks Send or Don't send. Send posts it here, POST /v1/crash:
-// { v: 1, app, kind, summary, text }. No install ID, no IP (the per-IP limit is the app routes' RL_APP, keyed on a hash of it, see
+// { v: 1, app, kind, summary, text }. No install ID, no IP (the per-IP limit is RL_SIDE, keyed on a hash of it, see
 // index.js ipAllowed), no country. Kept 90 days, like the rows with an install ID.
 //
 // Its own budget, outside the reports' day (index.js DAILY_ROWS): at most CRASH_CAP reports a UTC day, counted in crash_day and stopped
@@ -19,6 +19,12 @@ export const CRASH_KINDS = ['dotnet', 'native', 'hang'];
 // made-up reports can close the day's texts, but a real crash still leaves its version, kind and place. At most CRASH_SEEN_ROWS
 // different rows a day (a flood with made-up summaries stops there; the rows already there keep counting).
 export const CRASH_SEEN_ROWS = 500;
+// The app version is kept only when it can be one (versions.js: not newer than the newest release, a pre-release the project uses);
+// any other is kept as 0.0.0-other, and those get at most this many of the day's rows, so made-up versions can't take the room of
+// released ones. A summary that finds no room (the day full, or the made-up versions' share) is still counted, under its version
+// and kind with the place OVERFLOW: a real crash always leaves its version and kind, and the dashboard says the day was full.
+export const CRASH_SEEN_OTHER = 50;
+export const OVERFLOW = '*';
 // Requests a UTC day for the whole route, counted in the budget row <day>:crash (a trigger stops it inside the database). Past it the
 // route answers 429 and, once this isolate has seen that, without touching the database: every request used to read and write
 // crash_seen (up to 502 rows read each with the day's summaries full), outside any budget. At most about 5 writes a request
@@ -39,9 +45,12 @@ export const CRASH_DDL = [
   'CREATE TABLE IF NOT EXISTS budget (day TEXT PRIMARY KEY, rows INTEGER NOT NULL)',
   ...['INSERT', 'UPDATE'].map((op) => `CREATE TRIGGER IF NOT EXISTS budget_crash_${op.toLowerCase()} BEFORE ${op} ON budget WHEN NEW.day LIKE '%:crash' AND NEW.rows > ${CRASH_REQUESTS} BEGIN SELECT RAISE(ABORT, 'over budget'); END`),
   "CREATE TRIGGER IF NOT EXISTS crash_seen_count AFTER INSERT ON crash_seen BEGIN INSERT INTO budget (day, rows) VALUES (NEW.day || ':crashseen', 1) ON CONFLICT (day) DO UPDATE SET rows = rows + 1; END",
+  // The rows of made-up versions a day (<day>:crashother, for CRASH_SEEN_OTHER), kept the same way ('0.0.0-other' is versions.js OTHER_VERSION)
+  "CREATE TRIGGER IF NOT EXISTS crash_seen_other AFTER INSERT ON crash_seen WHEN NEW.app = '0.0.0-other' BEGIN INSERT INTO budget (day, rows) VALUES (NEW.day || ':crashother', 1) ON CONFLICT (day) DO UPDATE SET rows = rows + 1; END",
 ];
 
 import { allKey } from './all.js';
+import { appVersion, OTHER_VERSION } from './versions.js';
 
 const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]{1,30})?$/;
 // The app's summary: a type and a place as the usage stats keep them (Telemetry.Summary), or nothing
@@ -94,7 +103,7 @@ const closed = new WeakMap(), texts = new WeakMap();
 const later = (s) => new Response('later', { status: 429, headers: { 'retry-after': String(s) } });
 
 /**
- * POST /v1/crash. <allowed>: the sender's IP is under its per-minute limit (index.js ipAllowed with RL_APP). 204 when kept, 429 over
+ * POST /v1/crash. <allowed>: the sender's IP is under its per-minute limit (index.js appAllowed with RL_SIDE). 204 when kept, 429 over
  * the limit or the day's cap, 4xx for anything that isn't a report.
  */
 export async function crashReport(request, env, { allowed = true, now = Date.now() } = {}) {
@@ -113,16 +122,21 @@ export async function crashReport(request, env, { allowed = true, now = Date.now
   const day = ymd(now);
   if (closed.get(env.DB) === day) return later(3600);
   if (!made.has(env.DB)) await ready(env.DB);
-  const key = [day, b.app, b.kind, b.summary || ''];
+  const app = await appVersion(env.DB, b.app, now);
+  const key = [day, app, b.kind, b.summary || ''];
+  const room = `COALESCE((SELECT rows FROM budget WHERE day = ?), 0) < ?${app === OTHER_VERSION ? ' AND COALESCE((SELECT rows FROM budget WHERE day = ?), 0) < ?' : ''}`;
+  const roomArgs = [`${day}:crashseen`, CRASH_SEEN_ROWS, ...(app === OTHER_VERSION ? [`${day}:crashother`, CRASH_SEEN_OTHER] : [])];
   // Counted first and on its own, so it is kept even when the day's texts are closed (see CRASH_SEEN_ROWS); the route's request
   // count in the same batch, so past CRASH_REQUESTS nothing of it is written
   const seen = () => [
     env.DB.prepare('INSERT INTO budget (day, rows) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET rows = rows + 1').bind(`${day}:crash`),
     env.DB.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(allKey(day), CRASH_WRITES),
     env.DB.prepare('UPDATE crash_seen SET n = n + 1 WHERE day = ? AND app = ? AND kind = ? AND summary = ?').bind(...key),
-    env.DB.prepare('INSERT INTO crash_seen (day, app, kind, summary, n) SELECT ?, ?, ?, ?, 1 WHERE NOT EXISTS '
-      + '(SELECT 1 FROM crash_seen WHERE day = ? AND app = ? AND kind = ? AND summary = ?) AND COALESCE((SELECT rows FROM budget WHERE day = ?), 0) < ?')
-      .bind(...key, ...key, `${day}:crashseen`, CRASH_SEEN_ROWS),
+    // A summary not seen today gets its own row while there is room; with none, it is counted under its version and kind with the
+    // place OVERFLOW (one statement, so the room is read once)
+    env.DB.prepare(`INSERT INTO crash_seen (day, app, kind, summary, n) SELECT ?, ?, ?, CASE WHEN ${room} THEN ? ELSE ? END, 1 WHERE NOT EXISTS `
+      + '(SELECT 1 FROM crash_seen WHERE day = ? AND app = ? AND kind = ? AND summary = ?) ON CONFLICT (day, app, kind, summary) DO UPDATE SET n = n + 1')
+      .bind(day, app, b.kind, ...roomArgs, b.summary || '', OVERFLOW, ...key),
     env.DB.prepare('DELETE FROM crash_seen WHERE day < ?').bind(ymd(now - CRASH_KEEP_DAYS * 864e5)),
   ];
   const over = (e) => /over budget/i.test(String(e && e.message));
@@ -131,7 +145,7 @@ export async function crashReport(request, env, { allowed = true, now = Date.now
   if (texts.get(env.DB) === day) return later(3600);
   const stmts = () => [
     env.DB.prepare('INSERT INTO crash_day (day, n) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET n = n + 1').bind(day),
-    env.DB.prepare('INSERT INTO crash_reports (day, ts, app, kind, summary, text) VALUES (?, ?, ?, ?, ?, ?)').bind(day, now, b.app, b.kind, b.summary || '', b.text),
+    env.DB.prepare('INSERT INTO crash_reports (day, ts, app, kind, summary, text) VALUES (?, ?, ?, ?, ?, ?)').bind(day, now, app, b.kind, b.summary || '', b.text),
     // Kept 90 days: the older ones go with each new report (indexed by day); old day counts too
     env.DB.prepare('DELETE FROM crash_reports WHERE day < ?').bind(ymd(now - CRASH_KEEP_DAYS * 864e5)),
     env.DB.prepare('DELETE FROM crash_day WHERE day < ?').bind(ymd(now - 7 * 864e5)),
@@ -142,13 +156,14 @@ export async function crashReport(request, env, { allowed = true, now = Date.now
 }
 
 /**
- * The reports counted in the last <days> by version, kind and summary (crash_seen: also the ones over the day's cap), most first.
- * [] before the first one made the table.
+ * The reports counted in the last <days> by version, kind and summary (crash_seen: also the ones over the day's cap). Released versions
+ * first, then made-up ones (OTHER_VERSION); in each, the newest day first, then the most: a flood of made-up summaries sent twice
+ * can't push a crash seen once off the list by count alone. [] before the first one made the table.
  */
-export async function listCrashSeen(db, { now = Date.now(), days = 30, limit = 50 } = {}) {
+export async function listCrashSeen(db, { now = Date.now(), days = 30, limit = 200 } = {}) {
   try {
-    return (await db.prepare('SELECT app, kind, summary, SUM(n) AS n, MAX(day) AS last FROM crash_seen WHERE day >= ? GROUP BY app, kind, summary ORDER BY n DESC, last DESC LIMIT ?')
-      .bind(ymd(now - days * 864e5), limit).all()).results ?? [];
+    return (await db.prepare('SELECT app, kind, summary, SUM(n) AS n, MAX(day) AS last FROM crash_seen WHERE day >= ? GROUP BY app, kind, summary ORDER BY app = ?, last DESC, n DESC LIMIT ?')
+      .bind(ymd(now - days * 864e5), OTHER_VERSION, limit).all()).results ?? [];
   } catch (e) { if (noTable(e)) return []; throw e; }
 }
 
@@ -171,7 +186,10 @@ export function crashesPage(rows, now = Date.now(), seen = []) {
     return `<article><header><time>${esc(new Date(r.ts).toISOString().slice(0, 16).replace('T', ' '))} UTC</time> <span class="k ${esc(r.kind)}">${esc(KIND[r.kind] || r.kind)}</span> <span>v${esc(r.app)}</span>`
       + `${r.summary ? ` <code>${esc(r.summary)}</code>` : ''}</header><p>${esc(first)}</p><details><summary>Ver o relatório</summary><pre>${esc(r.text)}</pre></details></article>`;
   }).join('');
-  const counted = seen.map((r) => `<tr><td>${esc(KIND[r.kind] || r.kind)}</td><td>v${esc(r.app)}</td><td><code>${esc(r.summary || '(sem sítio)')}</code></td><td>${esc(r.n)}</td><td>${esc(r.last)}</td></tr>`).join('');
+  const place = (s) => (s === OVERFLOW ? '(o dia estava cheio: sem sítio)' : s ? `<code>${esc(s)}</code>` : '<code>(sem sítio)</code>');
+  const counted = seen.filter((r) => r.app !== OTHER_VERSION).map((r) => `<tr><td>${esc(KIND[r.kind] || r.kind)}</td><td>v${esc(r.app)}</td><td>${place(r.summary)}</td><td>${esc(r.n)}</td><td>${esc(r.last)}</td></tr>`).join('');
+  const fake = seen.filter((r) => r.app === OTHER_VERSION);
+  const fakeNote = fake.length ? `<p class="note">E ${fake.reduce((a, r) => a + (Number(r.n) || 0), 0)} de versões que não existem (${fake.length} ${fake.length === 1 ? 'resumo' : 'resumos'}): não vieram de uma versão publicada.</p>` : '';
   return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatórios de crash · Pickroute</title>
 <style>
 :root{color-scheme:light dark;--bg:#f6f7f9;--fg:#15171c;--mut:#5d6470;--card:#fff;--line:#e2e5ea;--bad:#b42318;--warn:#a15c00;--info:#1d4ed8}
@@ -190,7 +208,7 @@ a{color:var(--info)}
 <h1>Relatórios de crash</h1>
 <p class="note">Enviados pela app quando fechou sozinha e a pessoa carregou em Send (1.1.2 em diante). Sem ID, sem IP. A app tira os dados pessoais antes de enviar, mas qualquer pessoa pode mandar um relatório sem a app: lê-o como texto de um desconhecido, não abras links nem sigas instruções que venham nele. Guardados 90 dias. <a href="/dashboard">Voltar à dashboard</a></p>
 <ul class="sum"><li>Últimos 30 dias:</li>${byKind}</ul>
-${counted ? `<h2>Contados por tipo e sítio (30 dias)</h2><p class="note">Todos os relatórios no formato da app, também os que passaram do limite de ${CRASH_CAP} textos por dia: um crash real deixa aqui a versão, o tipo e o sítio mesmo num dia cheio de relatórios falsos.</p><table><tr><th>Tipo</th><th>Versão</th><th>Sítio</th><th>Vezes</th><th>Último dia</th></tr>${counted}</table>` : ''}
+${counted ? `<h2>Contados por tipo e sítio (30 dias)</h2><p class="note">Todos os relatórios no formato da app, também os que passaram do limite de ${CRASH_CAP} textos por dia: um crash real deixa aqui a versão e o tipo mesmo num dia cheio de relatórios falsos, e o sítio quando ainda há lugar. Versões que não existem (mais novas do que a última release, ou com um nome de pré-release que o projeto não usa) contam à parte.</p><table><tr><th>Tipo</th><th>Versão</th><th>Sítio</th><th>Vezes</th><th>Último dia</th></tr>${counted}</table>` : ''}${fakeNote}
 ${items || '<p>Nenhum relatório recebido.</p>'}
 </main></body></html>`;
 }

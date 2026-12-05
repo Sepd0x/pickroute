@@ -272,8 +272,31 @@ public static partial class Steam
     /// The cs2.exe that runs wins over the saved one: with two copies on the disk (an old library left behind) the CS2 lock must be on
     /// the one Steam started, or CS2 goes out from home. With CS2 closed the saved one, while it is still there. Null = search.
     /// </summary>
-    public static string PickCs2(string saved, bool savedExists, IEnumerable<string> running) =>
-        running.FirstOrDefault(p => p != null) ?? (savedExists ? saved : null);
+    /// <para>A running cs2 counts only when it is the saved one or a CS2 inside a Steam library (<paramref name="libraries"/>): any program
+    /// without admin rights can start a "cs2.exe" from %TEMP%, and the CS2 lock would then go to that one while the real game goes out
+    /// from home. Null libraries: any running one, as before (only the tests).</para>
+    public static string PickCs2(string saved, bool savedExists, IEnumerable<string> running, IEnumerable<string> libraries = null)
+    {
+        var libs = libraries?.Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
+        bool Trusted(string p) => libs == null || saved != null && SamePath(p, saved) || InLibrary(p, libs);
+        return running.FirstOrDefault(p => p != null && Trusted(p)) ?? (savedExists ? saved : null);
+    }
+
+    /// <summary>Where CS2 sits in a Steam library, from the library's folder.</summary>
+    public static readonly string Cs2InLibrary = Path.Combine("steamapps", "common", "Counter-Strike Global Offensive", "game", "bin", "win64", "cs2.exe");
+
+    /// <summary><paramref name="exe"/> is the CS2 of one of <paramref name="libraries"/> (Steam's folder and libraryfolders.vdf's).</summary>
+    public static bool InLibrary(string exe, IEnumerable<string> libraries)
+    {
+        try { return libraries.Any(l => SamePath(exe, Path.Combine(l, Cs2InLibrary))); }
+        catch { return false; }
+    }
+
+    static bool SamePath(string a, string b)
+    {
+        try { return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase); }
+        catch { return false; }
+    }
 
     /// <summary>
     /// Path to cs2.exe: the one of the running process, else <paramref name="saved"/> (Settings.Cs2Path) if it is still there, else
@@ -289,10 +312,10 @@ public static partial class Steam
                 using (p) running.Add(ImagePath(p.Id));
         }
         catch { }
-        var found = PickCs2(saved, saved != null && File.Exists(saved), running);
-        if (found == null && InstallDir() is string dir)
+        var libs = new List<string>();
+        if (InstallDir() is string dir)
         {
-            var libs = new List<string> { dir };
+            libs.Add(dir);
             var lf = Path.Combine(dir, "steamapps", "libraryfolders.vdf");
             try
             {
@@ -301,9 +324,9 @@ public static partial class Steam
                         if (v is VdfNode n && n.Get("path") is string path) libs.Add(path);
             }
             catch { }
-            found = libs.Select(l => Path.Combine(l, "steamapps", "common", "Counter-Strike Global Offensive", "game", "bin", "win64", "cs2.exe"))
-                .FirstOrDefault(File.Exists);
         }
+        var found = PickCs2(saved, saved != null && File.Exists(saved), running, libs);
+        if (found == null) found = libs.Select(l => Path.Combine(l, Cs2InLibrary)).FirstOrDefault(File.Exists);
         return found;
     }
 
