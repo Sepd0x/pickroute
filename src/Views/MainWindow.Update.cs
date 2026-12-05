@@ -48,8 +48,14 @@ public partial class MainWindow
             var r = res.Release;
             var wasKnown = _s.UpdateLatest;
             if (!TakeCheck(_s, test, res, DateTime.Now)) return outcome = new(UpdateOutcome.Skipped);
-            // The check itself worked: a settings file that can't be written is its own Log line, and the new version is still said
-            try { SaveSettings(); }
+            // The check itself worked: a settings file that can't be written is its own Log line, and the new version is still said.
+            // Written off the window's thread: its flush to a busy disk took 4 s there ("didn't respond ... CheckForUpdates")
+            try
+            {
+                if (!_demo)
+                    _ = Store.SaveInBackground(Paths.File(AppIds.Files.Settings), _s).ContinueWith(t => Log.Warn("Couldn't save the settings after the update check: " + t.Exception?.GetBaseException().Message),
+                        TaskContinuationOptions.OnlyOnFaulted);
+            }
             catch (Exception ex) { Log.Warn("Couldn't save the settings after the update check: " + ex.Message); }
             if (r != null && Updater.IsNewer(r.Version, AppInfo.Version))
             {
