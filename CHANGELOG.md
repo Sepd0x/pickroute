@@ -49,6 +49,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 ### Changed
 - The update notice says that updating takes a few seconds and keeps your settings, servers and accounts as they are. The Update question says the same.
 - Click the big IP on Connection to copy it, like the copy button next to it.
+- On Configs, a click on an account's Sync status turns its Auto-sync on or off, like a click on the switch next to it. The account rows no longer light up under the pointer, since a click on the row itself does nothing.
 - On the Regions dial, a click on the end of a long city name now turns that region on or off, like the rest of its spoke.
 - The usage stats (when they are on) no longer count a click on the Regions dial, the search box at the top or the dark area beside a side panel as a click that did nothing. Those clicks work.
 - The Preset panel on Regions is in two rows: the picker with Apply preset and Save current selection, then Copy share link, Import preset… and Manage, whose menu has Rename preset and Remove preset.
