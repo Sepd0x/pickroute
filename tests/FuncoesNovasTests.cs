@@ -331,6 +331,62 @@ static class FuncoesNovasTests
         SettingsBackup.Restore(forte, ali, U(2026, 12, 5, 22));
         Store.TryParse<Settings>(File.ReadAllText(Path.Combine(ali, "settings.json")), out var sv);
         check("Restauro: o que protege igual ou mais vem da cópia", forte.Ok && forte.KeptHere.Count == 0 && sv.Mode == "servers" && sv.LockCs2, sv.Mode);
+
+        // Ataque: os programas "Abrir com o CS2" com outra grafia na chave. As definições leem-se sem maiúsculas, por isso "openWithCs2"
+        // é a mesma lista; antes nada se desligava e voltavam ligados e como admin (um .exe de quem partilhou, até \\servidor\x.exe)
+        var grafia = SettingsBackup.Inspect(new MemoryStream(Zip(("pickroute-backup.json", Manifest()), ("settings.json",
+            "{\"openWithCs2\":[{\"Path\":\"\\\\\\\\servidor\\\\x.exe\",\"enabled\":true,\"asAdmin\":true}]}"))));
+        var outro = Path.Combine(tmp, "f");
+        Write(outro, "settings.json", "{\"Mode\":\"servers\"}");
+        SettingsBackup.Restore(grafia, outro, U(2026, 12, 5, 23));
+        Store.TryParse<Settings>(File.ReadAllText(Path.Combine(outro, "settings.json")), out var so);
+        check("Restauro: \"openWithCs2\" noutra grafia também volta desligado e nunca como admin",
+            grafia.Ok && so.OpenWithCs2.Count == 1 && !so.OpenWithCs2[0].Enabled && !so.OpenWithCs2[0].AsAdmin && grafia.ComesBackOff.Count(c => c.Contains("CS2") || Loc.Lang != "en") >= 1,
+            File.ReadAllText(Path.Combine(outro, "settings.json")));
+        // Uma chave repetida (na mesma grafia ou noutra): a leitura tipada fica com a última, as verificações com a primeira.
+        // Antes dava ArgumentException fora do TryJson (erro da app sem mensagem); agora é uma cópia estragada, sem exceção
+        bool Estragada(byte[] zip, out string why)
+        {
+            try { var p = SettingsBackup.Inspect(new MemoryStream(zip)); why = string.Join(" | ", p.Problems); return !p.Ok && p.Problems.Count > 0; }
+            catch (Exception ex) { why = ex.GetType().Name + ": " + ex.Message; return false; }
+        }
+        check("Restauro recusa: Enabled e enabled no mesmo programa", Estragada(Zip(("pickroute-backup.json", Manifest()), ("settings.json",
+            "{\"OpenWithCs2\":[{\"Path\":\"C:\\\\x.exe\",\"Enabled\":false,\"enabled\":true}]}")), out var w1), w1);
+        check("Restauro recusa: a mesma chave duas vezes, sem exceção", Estragada(Zip(("pickroute-backup.json", Manifest()), ("settings.json", "{\"Mode\":\"all\",\"Mode\":\"home\"}")), out var w2), w2);
+        check("Restauro recusa: o manifesto com Kind duas vezes, sem exceção",
+            Estragada(Zip(("pickroute-backup.json", "{\"Kind\":\"pickroute-backup\",\"kind\":\"x\",\"Format\":1}"), ("servers.json", "[]")), out var w3), w3);
+        check("Restauro recusa: uma chave repetida dentro de uma lista", Estragada(Zip(("pickroute-backup.json", Manifest()), ("servers.json",
+            "[{\"Ip\":\"198.51.100.30\",\"ip\":\"203.0.113.5\",\"Port\":1}]")), out var w4), w4);
+
+        // SystemUndone (estado deste PC) não vem; ProtectOnStart desligado não tira a proteção ao arrancar a quem a tinha
+        var undone = SettingsBackup.Inspect(new MemoryStream(Zip(("pickroute-backup.json", Manifest()), ("settings.json",
+            "{\"SystemUndone\":true,\"ProtectOnStart\":false,\"Language\":\"tr\"}"))));
+        var arranca = Path.Combine(tmp, "g");
+        Write(arranca, "settings.json", "{\"ProtectOnStart\":true}");
+        SettingsBackup.Restore(undone, arranca, U(2026, 12, 6, 0));
+        Store.TryParse<Settings>(File.ReadAllText(Path.Combine(arranca, "settings.json")), out var su);
+        check("Restauro: SystemUndone fica o deste PC e ProtectOnStart ligado continua ligado",
+            undone.Ok && !su.SystemUndone && su.ProtectOnStart && su.Language == "tr" && SettingsBackup.SettingsLeftOut.Contains("SystemUndone"), File.ReadAllText(Path.Combine(arranca, "settings.json")));
+        check("Restauro: só o ProtectOnStart (desligado em quase todas as cópias) não junta a linha da proteção à pergunta",
+            !undone.ComesBackOff.Any(c => c.StartsWith("Protection settings")), string.Join(" | ", undone.ComesBackOff));
+
+        // Os IPs por conta (o que cada servidor viu num ban) e o último servidor de cada conta são deste PC e desta ligação
+        var contas = Data(tmp, "h", "SEALED-SECRET-4", "198.51.100.9");
+        Write(contas, "accounts.json", "{\"" + A + "\":{\"Note\":\"n\",\"LastServer\":\"198.51.100.44:27015\",\"LastServerName\":\"Retakes\",\"LastServerAt\":\"2026-12-01T10:00:00Z\","
+            + "\"ServerBans\":{\"198.51.100.44:27015\":{\"At\":\"2026-12-01T10:00:00Z\",\"Name\":\"Retakes\",\"Ip\":\"203.0.113.77\"}}}}");
+        var zipContas = SettingsBackup.Build(contas, U(2026, 12, 6, 1), out _);
+        string tudo;
+        using (var zc = new ZipArchive(new MemoryStream(zipContas)))
+            tudo = string.Join("\n", zc.Entries.Select(e => { using var r = new StreamReader(e.Open()); return r.ReadToEnd(); }));
+        check("Cópia: sem o IP visto em cada ban nem o último servidor da conta (o ban em si vai)",
+            !tudo.Contains("203.0.113.77") && !tudo.Contains("LastServerName\": \"Retakes") && tudo.Contains("ServerBans") && tudo.Contains("\"Note\": \"n\""), "");
+        var antiga = SettingsBackup.Inspect(new MemoryStream(Zip(("pickroute-backup.json", Manifest()), ("accounts.json",
+            "{\"" + A + "\":{\"Note\":\"x\",\"LastServer\":\"198.51.100.44:27015\",\"ServerBans\":{\"198.51.100.44:27015\":{\"Ip\":\"203.0.113.78\"}}}}"))));
+        var destino = Path.Combine(tmp, "i");
+        Directory.CreateDirectory(destino);
+        SettingsBackup.Restore(antiga, destino, U(2026, 12, 6, 2));
+        var contaRestaurada = File.ReadAllText(Path.Combine(destino, "accounts.json"));
+        check("Restauro: uma cópia antiga com esses IPs chega sem eles", antiga.Ok && !contaRestaurada.Contains("203.0.113.78") && !contaRestaurada.Contains("198.51.100.44:27015\","), contaRestaurada);
     }
 
     static bool Throws(Action a) { try { a(); return false; } catch (InvalidOperationException) { return true; } }

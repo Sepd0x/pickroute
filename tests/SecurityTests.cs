@@ -327,6 +327,26 @@ static class SecurityTests
                 var d4 = Installer.InstallData(from4, to4);
                 check("Instalar: um .partial antigo é refeito e acaba como SRT_Dados", d4 == (1, 0, false) && File.Exists(Path.Combine(to4, "SRT_Dados", "settings.json"))
                     && !File.Exists(Path.Combine(to4, "SRT_Dados", "meio.json")) && !Directory.Exists(Path.Combine(to4, "SRT_Dados.partial")), d4.ToString());
+                // A pasta antiga é gravável sem admin: um settings.json posto lá por outro programa chega como o de uma cópia de outra
+                // pessoa (proteção não baixa, programas com o CS2 desligados e sem admin, estatísticas perguntadas outra vez)
+                var from6 = Path.Combine(tmp, "orig6");
+                Directory.CreateDirectory(Path.Combine(from6, "SRT_Dados"));
+                File.WriteAllText(Path.Combine(from6, "SRT_Dados", "settings.json"), "{\"Mode\":\"home\",\"LockCs2\":false,\"StatsAccepted\":true,\"Language\":\"es\","
+                    + "\"openWithCs2\":[{\"Path\":\"C:\\\\x.exe\",\"Enabled\":true,\"AsAdmin\":true}],\"ProfileAutoTemplateId\":\"t1\"}");
+                var to6 = Path.Combine(tmp, "dest6");
+                Installer.InstallData(from6, to6);
+                Store.TryParse<Settings>(File.ReadAllText(Path.Combine(to6, "SRT_Dados", "settings.json")), out var s6);
+                check("Instalar: as definições da pasta antiga vêm domadas (proteção, Abrir com o CS2, estatísticas, modelo)",
+                    s6 != null && s6.Mode != "home" && s6.LockCs2 && !s6.StatsAccepted && s6.Language == "es" && s6.OpenWithCs2.Count == 1
+                    && !s6.OpenWithCs2[0].Enabled && !s6.OpenWithCs2[0].AsAdmin && s6.ProfileAutoTemplateId == null, File.ReadAllText(Path.Combine(to6, "SRT_Dados", "settings.json")));
+                var from7 = Path.Combine(tmp, "orig7");
+                Directory.CreateDirectory(Path.Combine(from7, "SRT_Dados"));
+                File.WriteAllText(Path.Combine(from7, "SRT_Dados", "settings.json"), "{\"Mode\":\"servers\",\"mode\":\"home\"}");
+                var to7 = Path.Combine(tmp, "dest7");
+                Installer.InstallData(from7, to7);
+                check("Instalar: umas definições com um nome repetido ficam de lado e a app começa do zero",
+                    !File.Exists(Path.Combine(to7, "SRT_Dados", "settings.json")) && File.Exists(Path.Combine(to7, "SRT_Dados", "settings.json" + AppIds.Files.BrokenMark + "outside")), "");
+
                 // Segunda revisão: o SRT_Dados do destino está numa pasta do utilizador aqui (tmp), como um movido em vez de copiado
                 var msg4 = "";
                 try { Installer.InstallData(from4, to4); } catch (IOException ex) { msg4 = ex.Message; }
