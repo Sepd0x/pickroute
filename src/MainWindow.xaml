@@ -14,6 +14,8 @@
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="Vis"/>
+        <!-- An account's picture on its Border (Views/AvatarBrush.cs): a brush bound inside Border.Background lost its row -->
+        <local:AvatarBrush x:Key="AvatarBrush"/>
 
         <!-- Tag, Key and OptSub live in Theme.xaml (shared with the Steam sign-in window) -->
 
@@ -192,11 +194,7 @@
                             <Border Background="{StaticResource Lift}" CornerRadius="6">
                                 <TextBlock Text="{Binding Initial}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
-                            <Border CornerRadius="6" Visibility="{Binding HasAvatar, Converter={StaticResource Vis}}">
-                                <Border.Background>
-                                    <ImageBrush ImageSource="{Binding Avatar}" Stretch="UniformToFill"/>
-                                </Border.Background>
-                            </Border>
+                            <Border CornerRadius="6" Visibility="{Binding HasAvatar, Converter={StaticResource Vis}}" Background="{Binding Avatar, Converter={StaticResource AvatarBrush}}"/>
                         </Grid>
                         <StackPanel Grid.Column="1" Margin="10,0,0,0">
                             <StackPanel Orientation="Horizontal">
@@ -286,11 +284,7 @@
                         <Border Background="{StaticResource Lift}" CornerRadius="5">
                             <TextBlock Text="{Binding Initial}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
-                        <Border CornerRadius="5" Visibility="{Binding HasAvatar, Converter={StaticResource Vis}}">
-                            <Border.Background>
-                                <ImageBrush ImageSource="{Binding Avatar}" Stretch="UniformToFill"/>
-                            </Border.Background>
-                        </Border>
+                        <Border CornerRadius="5" Visibility="{Binding HasAvatar, Converter={StaticResource Vis}}" Background="{Binding Avatar, Converter={StaticResource AvatarBrush}}"/>
                     </Grid>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,8,0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="120"/>
@@ -2629,11 +2623,7 @@
                                                            Visibility="{Binding IsSnapshot, Converter={StaticResource Vis}}"/>
                                             </Grid>
                                         </Border>
-                                        <Border CornerRadius="6" Visibility="{Binding HasAvatar, Converter={StaticResource Vis}}">
-                                            <Border.Background>
-                                                <ImageBrush ImageSource="{Binding Avatar}" Stretch="UniformToFill"/>
-                                            </Border.Background>
-                                        </Border>
+                                        <Border CornerRadius="6" Visibility="{Binding HasAvatar, Converter={StaticResource Vis}}" Background="{Binding Avatar, Converter={StaticResource AvatarBrush}}"/>
                                     </Grid>
                                     <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
@@ -3796,9 +3786,7 @@
                                                                 <Border Background="{StaticResource Lift}" CornerRadius="6">
                                                                     <TextBlock Text="{Binding Initial}" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                                 </Border>
-                                                                <Border CornerRadius="6" Visibility="{Binding HasAvatar, Converter={StaticResource Vis}}">
-                                                                    <Border.Background><ImageBrush ImageSource="{Binding Avatar}" Stretch="UniformToFill"/></Border.Background>
-                                                                </Border>
+                                                                <Border CornerRadius="6" Visibility="{Binding HasAvatar, Converter={StaticResource Vis}}" Background="{Binding Avatar, Converter={StaticResource AvatarBrush}}"/>
                                                             </Grid>
                                                             <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="170" Margin="10,0,10,0" VerticalAlignment="Center">
                                                                 <TextBlock.Style>
@@ -3970,9 +3958,7 @@
                                                                     <Border Background="{StaticResource Lift}" CornerRadius="6">
                                                                         <TextBlock Text="{Binding Initial}" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                                     </Border>
-                                                                    <Border CornerRadius="6" Visibility="{Binding HasAvatar, Converter={StaticResource Vis}}">
-                                                                        <Border.Background><ImageBrush ImageSource="{Binding Avatar}" Stretch="UniformToFill"/></Border.Background>
-                                                                    </Border>
+                                                                    <Border CornerRadius="6" Visibility="{Binding HasAvatar, Converter={StaticResource Vis}}" Background="{Binding Avatar, Converter={StaticResource AvatarBrush}}"/>
                                                                 </Grid>
                                                                 <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
                                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
@@ -3986,9 +3972,7 @@
                                                                     <Border Background="{StaticResource Lift}" CornerRadius="4">
                                                                         <TextBlock Text="{Binding AfterInitial}" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                                     </Border>
-                                                                    <Border CornerRadius="4" Visibility="{Binding HasAfterAvatar, Converter={StaticResource Vis}}">
-                                                                        <Border.Background><ImageBrush ImageSource="{Binding AfterAvatar}" Stretch="UniformToFill"/></Border.Background>
-                                                                    </Border>
+                                                                    <Border CornerRadius="4" Visibility="{Binding HasAfterAvatar, Converter={StaticResource Vis}}" Background="{Binding AfterAvatar, Converter={StaticResource AvatarBrush}}"/>
                                                                 </Grid>
                                                                 <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
                                                                     <TextBlock Text="{Binding After}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Text}"/>
@@ -6502,16 +6486,16 @@
                                 <TextBlock Text="PAGE AND MODULE SETTINGS" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Faint}" Margin="10,16,6,4" TextWrapping="Wrap"/>
                                 <StackPanel x:Name="SetPageNav">
                                     <Button Style="{StaticResource SetFoundItem}" Tag="net" Click="SetPageNav_Click" ToolTip="Opens on the Connection page, in its Page settings">
-                                        <DockPanel><TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="6,3,0,0"/><StackPanel><TextBlock Text="Connection" FontSize="12.5"/><TextBlock Text="Protection · Mobile data · Change IP" FontSize="11.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel></DockPanel>
+                                        <DockPanel><TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="6,3,0,0"/><StackPanel><TextBlock Text="Connection" FontSize="12.5"/><TextBlock Text="Protection · Mobile data · Change IP" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/></StackPanel></DockPanel>
                                     </Button>
                                     <Button Style="{StaticResource SetFoundItem}" Tag="servers" Click="SetPageNav_Click" ToolTip="Opens on the Servers page, in its Page settings">
-                                        <DockPanel><TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="6,3,0,0"/><StackPanel><TextBlock Text="Servers" FontSize="12.5"/><TextBlock Text="Player flags" FontSize="11.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel></DockPanel>
+                                        <DockPanel><TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="6,3,0,0"/><StackPanel><TextBlock Text="Servers" FontSize="12.5"/><TextBlock Text="Player flags" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/></StackPanel></DockPanel>
                                     </Button>
                                     <Button Style="{StaticResource SetFoundItem}" Tag="accounts" Click="SetPageNav_Click" ToolTip="Opens on the Accounts page, in its Page settings">
-                                        <DockPanel><TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="6,3,0,0"/><StackPanel><TextBlock Text="Accounts" FontSize="12.5"/><TextBlock Text="View · Weekly drops" FontSize="11.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel></DockPanel>
+                                        <DockPanel><TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="6,3,0,0"/><StackPanel><TextBlock Text="Accounts" FontSize="12.5"/><TextBlock Text="View · Weekly drops" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/></StackPanel></DockPanel>
                                     </Button>
                                     <Button Style="{StaticResource SetFoundItem}" Tag="modules" Click="SetPageNav_Click">
-                                        <StackPanel><TextBlock Text="Modules" FontSize="12.5"/><TextBlock Text="Pages on and off" FontSize="11.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel>
+                                        <StackPanel><TextBlock Text="Modules" FontSize="12.5"/><TextBlock Text="Pages on and off" FontSize="11.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/></StackPanel>
                                     </Button>
                                 </StackPanel>
                             </StackPanel>

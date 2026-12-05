@@ -99,8 +99,9 @@ static class SettingsNiveisTests
             && new Settings().SettingsSection == null, "");
         var pageNav = Regex.Matches(xaml, "<Button Style=\"\\{StaticResource SetFoundItem\\}\" Tag=\"(\\w+)\" Click=\"SetPageNav_Click\"[\\s\\S]*?</Button>")
             .ToDictionary(m => m.Groups[1].Value, m => m.Value);
-        check("Settings: os itens das páginas têm a marca de abrir noutro sítio e a linha cortada numa só; o Modules (abre aqui) não tem",
-            new[] { "net", "servers", "accounts" }.All(p => pageNav[p].Contains("Text=\"&#xE8A7;\"") && pageNav[p].Contains("TextTrimming=\"CharacterEllipsis\""))
+        // A linha do que lá está parte em duas quando não cabe (cortada, perdia "Change IP" já em inglês; o polaco e o russo são maiores)
+        check("Settings: os itens das páginas têm a marca de abrir noutro sítio e a linha parte em vez de cortar; o Modules (abre aqui) não tem",
+            new[] { "net", "servers", "accounts" }.All(p => pageNav[p].Contains("Text=\"&#xE8A7;\"") && pageNav[p].Contains("TextWrapping=\"Wrap\"") && !pageNav[p].Contains("TextTrimming"))
             && !pageNav["modules"].Contains("&#xE8A7;") && xaml.Contains("<ColumnDefinition Width=\"*\" MaxWidth=\"850\"/>"), "");
 
         // Project config: the news switch next to the update check, and About says what the project can turn off (as the README does)

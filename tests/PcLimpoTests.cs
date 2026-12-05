@@ -22,7 +22,7 @@ static class PcLimpoTests
         Exception? error = null;
         var t = new Thread(() =>
         {
-            try { Sections(check); OffTheWindow(check); }
+            try { Sections(check); Names(check); Avatar(check); OffTheWindow(check); }
             catch (Exception ex) { error = ex.GetBaseException(); }
         });
         t.SetApartmentState(ApartmentState.STA);
@@ -75,6 +75,55 @@ static class PcLimpoTests
         current = "General";
         ((RadioButton)nav.Children[0]).IsChecked = true;
         check("PC limpo: marcar o botão da secção já aberta não a abre outra vez", shown.Count == 0, string.Join(",", shown));
+    }
+
+    // ---------------- Nomes para o Narrador: as caixas e os botões com linhas por conteúdo (o ui-smoke via-os sem nome)
+    static void Names(Action<string, bool, string> check)
+    {
+        var name = new TextBlock { Text = "Share the map" };
+        var sw = new CheckBox { Content = new StackPanel { Children = { name, new TextBlock { Text = "Everyone who sees your profile sees it." } } } };
+        IconNames.Name(sw);
+        var first = System.Windows.Automation.AutomationProperties.GetName(sw);
+        name.Text = "Partilhar o mapa";   // a tradução muda a linha depois
+        check("PC limpo: uma caixa com linhas tem o nome da primeira, e segue a tradução",
+            first == "Share the map" && System.Windows.Automation.AutomationProperties.GetName(sw) == "Partilhar o mapa", first);
+        // A ligação a uma página nas Settings: o ícone à direita vem primeiro no painel e não conta
+        var link = new Button { Content = new DockPanel { Children = { new TextBlock { Text = ((char)0xE8A7).ToString() },
+            new StackPanel { Children = { new TextBlock { Text = "Connection" }, new TextBlock { Text = "Protection · Mobile data · Change IP" } } } } } };
+        IconNames.Name(link);
+        check("PC limpo: um botão com ícone e linhas tem o nome da primeira linha, não o do ícone", System.Windows.Automation.AutomationProperties.GetName(link) == "Connection",
+            System.Windows.Automation.AutomationProperties.GetName(link));
+        var named = new CheckBox { Content = new StackPanel { Children = { new TextBlock { Text = "Linha" } } } };
+        System.Windows.Automation.AutomationProperties.SetName(named, "Nome do XAML");
+        var empty = new CheckBox { Content = new StackPanel() };
+        IconNames.Name(named); IconNames.Name(empty);
+        check("PC limpo: um nome posto no XAML fica, e um painel sem linhas não ganha nome",
+            System.Windows.Automation.AutomationProperties.GetName(named) == "Nome do XAML" && System.Windows.Automation.AutomationProperties.GetName(empty) == "", "");
+        var xaml = Src("MainWindow.xaml");
+        var ids = new[] { "DcMapBox", "DcScoreBox", "DcServerBox", "DcTimeBox", "GameStateBox", "LockCs2Conn", "ProjectNewsBox" };
+        check("PC limpo: as 7 caixas que o ui-smoke via sem nome têm linhas por conteúdo (o nome vem daí)",
+            ids.All(id => System.Text.RegularExpressions.Regex.IsMatch(xaml, "<CheckBox x:Name=\"" + id + "\"[^>]*>\\s*<StackPanel>\\s*<TextBlock Text=\"[^\"]+\"")), "");
+        var known = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "tools", "ui-smoke-known.txt"));
+        check("PC limpo: a lista do ui-smoke já não as tem como sem nome, nem o texto cortado das Settings nem o binding Avatar",
+            !ids.Any(id => known.Contains("name|main|CheckBox|" + id + "\t")) && !known.Contains("name|Settings|Button|-") && !known.Contains("Protection · Mobile data · Change IP")
+            && !known.Contains("binding|Cannot find governing"), "");
+        // As legendas da lista de páginas nas Settings partem a linha em vez de cortar (o polaco e o russo são mais compridos)
+        check("PC limpo: as legendas das páginas nas Settings partem a linha, não cortam",
+            xaml.Contains("Text=\"Protection · Mobile data · Change IP\" FontSize=\"11.5\" Foreground=\"{StaticResource Muted}\" TextWrapping=\"Wrap\"/>")
+            && System.Text.RegularExpressions.Regex.Matches(xaml, "FontSize=\"11.5\" Foreground=\"\\{StaticResource Muted\\}\" TextWrapping=\"Wrap\"/></StackPanel>").Count == 4
+            && !xaml.Contains("FontSize=\"11.5\" Foreground=\"{StaticResource Muted}\" TextTrimming=\"CharacterEllipsis\"/></StackPanel>"), "");
+    }
+
+    // ---------------- A foto da conta: o pincel ligado na própria Border (antes, dentro dela, perdia a linha)
+    static void Avatar(Action<string, bool, string> check)
+    {
+        var img = System.Windows.Media.Imaging.BitmapSource.Create(2, 2, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, new byte[16], 8);
+        var b = new AvatarBrush().Convert(img, typeof(System.Windows.Media.Brush), null, System.Globalization.CultureInfo.InvariantCulture) as System.Windows.Media.ImageBrush;
+        check("PC limpo: a foto da conta é um pincel que enche a borda, como antes", b != null && b.ImageSource == img && b.Stretch == System.Windows.Media.Stretch.UniformToFill, "");
+        check("PC limpo: sem foto não há pincel", new AvatarBrush().Convert(null, typeof(System.Windows.Media.Brush), null, System.Globalization.CultureInfo.InvariantCulture) == null, "");
+        var xaml = Src("MainWindow.xaml");
+        check("PC limpo: nenhuma foto de conta fica num ImageBrush ligado dentro de Border.Background",
+            !xaml.Contains("<ImageBrush ImageSource=\"{Binding") && System.Text.RegularExpressions.Regex.Matches(xaml, "Converter=\\{StaticResource AvatarBrush\\}").Count == 6, "");
     }
 
     // ---------------- A procura de atualizações fora da thread da janela
