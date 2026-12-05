@@ -190,7 +190,9 @@ there.
 - The pages come from `src/Core/PageRegistry.cs` (id, name, icon, group, order, the module that brings it), never from the
   XAML; a page that isn't on (its part or module off, or not made yet) isn't drawn. They show in groups: Network (Connection,
   Servers, Regions, Network test), Steam (Accounts, Profiles, Idle and Achievements with Idle and Achievements on), CS2
-  (Configs, Crosshairs, Discord), Automation; Log and Settings at the foot (Modules joins them
+  (Configs, Crosshairs), Automation, Integrations (Discord; the app talking to another app, so not in CS2, and the place
+  for the next ones, like Stream Deck; its icon a plug, U+E95F, as a chain read as a web link); from the app's core out,
+  the outside last, next to the foot; Log and Settings at the foot (Modules joins them
   when it exists, with Suggestions as its tab). Pinned on top: Connection, Regions and Accounts to start with; each one pins
   its own. A pinned page shows in Pinned and in its group, lit in both.
 - From 1336 px of window (in DIP, at the window's zoom: the page is never narrower than at 1240 with the tiles) the sidebar
@@ -210,7 +212,11 @@ there.
   and a 7 px chevron side by side in the top right corner, 7 px down and 14 in, so at 200 % they no longer run into each other; `NavGroupTile`): a click opens it in place, its pages under it, the tile in `Surface`; it stays open or closed between starts (`NavTilesOpen`).
   A group of one page is that page's tile. The page on screen inside a closed group that Pinned doesn't show puts the
   `NavMark` on the group's tile and lights it as the page picked is (`Surface2`, the icon in `Accent`, the name white SemiBold). Settings > Appearance > Sidebar: Automatic (by default), Expanded (always the list), Compact
-  (always the tiles). When the pages don't fit the height, they scroll; Log and Settings stay at the foot.
+  (always the tiles). When the tiles still scroll at their shortest (1080p at 200 % with Integrations: its tile was cut
+  under Log), Log and Settings share one row, side by side, 52 px each, their icons only, the name in the tooltip and kept
+  for a screen reader, the `NavMark` only on Log's (on the sidebar's edge); measured from the scroll after the rows are set,
+  not counted, and back one under the other as soon as Log's row fits (`NavFootSide`). Never in the list. If the pages
+  still don't fit, they scroll; Log and Settings stay at the foot.
 - The keyboard focus ring (`FocusRing`, 1 px `Accent`, 2 px out) shows only after Tab or an arrow key, and goes at the next
   click or when the window is activated again (otherwise a blue rectangle stayed on the sidebar after Alt+Tab; WPF
   draws it whenever the last input was a key, Alt included). `FocusRingShown` in `Theme.xaml` holds it for every ring.

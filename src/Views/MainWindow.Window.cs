@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -339,6 +340,50 @@ public partial class MainWindow
     /// <summary>The rows of the sidebar that take room: its children that aren't Collapsed.</summary>
     public static int ShownIn(System.Windows.Controls.Panel p) => p.Children.OfType<UIElement>().Count(c => c.Visibility != Visibility.Collapsed);
 
+    /// <summary>
+    /// Log and Settings side by side, their icons only, the name in the tooltip: only in the tiles, and only while the pages
+    /// scroll with Log and Settings one under the other (at 1080p and 200 % a fifth group's tile was cut under Log).
+    /// <paramref name="extent"/> and <paramref name="viewport"/>: the pages' scroll now; <paramref name="row"/>: the row Log takes
+    /// back when they go one under the other again. Measured, not counted: the rows' sum said 1080p at 200 % didn't fit
+    /// before Integrations, and it did.
+    /// </summary>
+    public static bool NavFootSide(bool list, double extent, double viewport, bool sideNow, double row) =>
+        !list && (sideNow ? extent + row : extent) > viewport + 0.5;
+
+    /// <summary>Log's and Settings' names and tooltips while they sit side by side without them.</summary>
+    readonly Dictionary<RadioButton, (string Name, object Tip)> _footNames = new();
+
+    /// <summary>Log and Settings side by side (52 px each, the icon only) or one under the other as always.</summary>
+    void FootSideBySide(bool on)
+    {
+        SideNavBottom.Orientation = on ? Orientation.Horizontal : Orientation.Vertical;
+        SideNavBottom.HorizontalAlignment = on ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+        var foot = SideNavBottom.Children.OfType<RadioButton>().ToList();
+        foreach (var gone in _footNames.Keys.Except(foot).ToList()) _footNames.Remove(gone);   // the sidebar was drawn again
+        foreach (var b in foot)
+        {
+            if (on && b.Content is string name)
+            {
+                // the name goes to the tooltip and stays the button's name for a screen reader
+                _footNames[b] = (name, b.ToolTip);
+                b.ToolTip = name;
+                AutomationProperties.SetName(b, name);
+                b.Content = null;
+            }
+            else if (!on && _footNames.Remove(b, out var was))
+            {
+                b.Content = was.Name;
+                b.ToolTip = was.Tip;
+                b.ClearValue(AutomationProperties.NameProperty);
+            }
+            b.Width = on ? 52 : double.NaN;
+            // the 3 px mark is on the sidebar's left edge: the one on the right would sit in the middle, the tile shows it
+            b.ApplyTemplate();
+            if (b != foot[0] && b.Template?.FindName("bar", b) is FrameworkElement bar)
+                if (on) bar.Visibility = Visibility.Collapsed; else bar.ClearValue(VisibilityProperty);
+        }
+    }
+
     void FitSideNav()
     {
         if (SideBar.ActualHeight <= 0) return;
@@ -350,6 +395,22 @@ public partial class MainWindow
         // the line under Pinned is 17 px, not a row: its room comes off the height like the Update button's
         var rule = SideNavTop.Children.OfType<Border>().Any(b => b.Tag as string == PinnedRuleTag) ? 1 + 2 * PinnedRuleGap : 0;
         if (rule > 0) others--;
+        // Log and Settings side by side while the pages don't fit (NavFootSide): set, laid out, measured, set again if it changed
+        var side = !_listNow && _footSide;
+        var row = FitRows(tiles, others + (side ? -1 : 0), rule, side);
+        if (_listNow) { _footSide = false; return; }
+        SideBar.UpdateLayout();
+        var want = NavFootSide(_listNow, SideNavScroll.ExtentHeight, SideNavScroll.ViewportHeight, side, row);
+        if (want != side) FitRows(tiles, others + (want ? -1 : 0), rule, want);
+        _footSide = want;
+    }
+
+    bool _footSide;
+
+    /// <summary>The rows' height for the room (NavFit), the foot as asked; returns the row.</summary>
+    double FitRows(List<RadioButton> tiles, int others, double rule, bool side)
+    {
+        FootSideBySide(side);
         var (row, gap) = _listNow ? (30, 16) : NavFit(SideBar.ActualHeight, UpdateBtnRoom() + rule, tiles.Count + others);
         if (!_listNow) row = Math.Min(row, NavTileRow);
         foreach (var nav in tiles) nav.Height = row;
@@ -358,6 +419,7 @@ public partial class MainWindow
         var (tile, nameGap) = NavTileFit(row);
         SideBar.Resources["NavTile"] = new Thickness(8, tile, 8, tile);
         SideBar.Resources["NavNameGap"] = new Thickness(0, nameGap, 0, 0);
+        return row;
     }
 
     /// <summary>
