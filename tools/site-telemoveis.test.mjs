@@ -123,7 +123,7 @@ test('Phones: no word of the list changes with the data, and each one has its tr
   const key = [...sample.matchAll(/<dt>([^<]+)<\/dt>/g)].map((m) => m[1]);
   assert.deepEqual(head, key);
   assert.equal(head.length, 4 + LINKS.length);
-  for (const lang of ['pt-br', 'es', 'ru', 'tr']) {
+  for (const lang of ['pt-br', 'es', 'ru', 'tr', 'de', 'pl']) {
     const d = JSON.parse(readFileSync(join(ROOT, 'tools', 'i18n', `${lang}.json`), 'utf8'));
     for (const h of head) assert.ok(d[SLUG]?.[h] ?? d.shared?.[h], `${lang}: "${h}"`);
     assert.ok(d[SLUG]['Phone models with 3 or more answers: <samp1/>. Last updated: <samp2/>.'], `${lang}: the count`);

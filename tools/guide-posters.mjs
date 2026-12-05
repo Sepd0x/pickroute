@@ -16,7 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = join(ROOT, 'site'), SHOTS = join(ROOT, 'docs', 'screenshots'), BASE = '/pickroute';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json' };
-const LANGS = new Set(['pt-br', 'es', 'ru', 'tr']);
+const LANGS = new Set(['pt-br', 'es', 'ru', 'tr', 'de', 'pl']);
 const want = process.argv.slice(2);
 const guides = readdirSync(SITE, { withFileTypes: true }).filter((d) => d.isDirectory() && !LANGS.has(d.name) && existsSync(join(SITE, d.name, 'index.html'))
   && readFileSync(join(SITE, d.name, 'index.html'), 'utf8').includes('class="gw"')).map((d) => d.name).filter((s) => !want.length || want.includes(s));

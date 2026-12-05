@@ -131,12 +131,10 @@
   "The app": "Uygulama",
   "Phone or VPN": "Telefon mu VPN mi",
   "Pickroute, the Steam account switcher. The Accounts page: saved Steam accounts with ban status, cooldowns and the In rotation checkbox": "Pickroute, Steam hesap değiştirici. Accounts sayfası: kayıtlı Steam hesapları, ban durumu, cooldown'lar ve In rotation kutusu",
-  "Windows 10/11 · Android or iPhone, by USB cable or hotspot · uses mobile data · admin · app in English, Português, Español, Русский, Türkçe": "Windows 10/11 · Android veya iPhone, USB kablo ya da hotspot ile · mobil veri kullanır · yönetici · uygulama Türkçe (ayrıca English, Português, Español, Русский)",
   "Pickroute, CS2 over your phone's mobile data. The Connection page: protection on, the IP servers see, and the route from this PC through the phone to the servers": "Pickroute, telefonun mobil verisiyle CS2. Connection sayfası: koruma açık, sunucuların gördüğü IP ve bu PC'den telefona, oradan sunuculara giden yol",
   "Pickroute, copy CS2 settings between accounts. The Configs page: each account with its crosshair, when its config last changed and whether it gets the sync from the main account": "Pickroute, CS2 ayarlarını hesaplar arasında kopyala. Configs sayfası: her hesap nişangahıyla, config'inin en son ne zaman değiştiği ve ana hesaptan senkron alıp almadığı",
   "Pickroute, CS2 over your phone's mobile data. The Connection page: the IP servers see, and your home IP hidden under This PC": "Pickroute, telefonun mobil verisiyle CS2. Connection sayfası: sunucuların gördüğü IP ve This PC altında gizlenen ev IP'n",
   "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones over the limit blocked for cs2.exe": "Pickroute, CS2 sunucu seçici (server picker). Regions sayfası: tüm matchmaking bölgeleri bir kadranda ve kıtalara göre bir listede, her birinin pingiyle; sınırı aşanlar cs2.exe için engelli",
-  "Free · Windows 10/11 · Android or iPhone, by USB cable or hotspot · uses mobile data · admin · app in English, Português, Español, Русский, Türkçe": "Ücretsiz · Windows 10/11 · Android veya iPhone, USB kablo ya da hotspot ile · mobil veri kullanır · yönetici · uygulama Türkçe (ayrıca English, Português, Español, Русский)",
   "Screenshots": "Ekran görüntüleri",
   "Pickroute, CS2 over your phone's mobile data. The Connection page: Protected, the IP servers see is the phone carrier's, next to your masked home IP, the Change IP buttons and the live checks": "Pickroute, telefonun mobil verisiyle CS2. Connection sayfası: Protected, sunucuların gördüğü IP telefon operatörünün IP'si, yanında gizlenmiş ev IP'n, Change IP düğmeleri ve canlı kontroller",
   "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones turned off blocked for cs2.exe": "Pickroute, CS2 sunucu seçici (server picker). Regions sayfası: tüm matchmaking bölgeleri bir kadranda ve kıtalara göre bir listede, her birinin pingiyle; kapatılanlar cs2.exe için engelli",
@@ -175,7 +173,9 @@
   "The Network test page of the app, a real screenshot. Select it to see it full size.": "Uygulamanın Network test sayfası, gerçek bir ekran görüntüsü. Tam boyutta görmek için seç.",
   "When": "Ne zaman",
   "Pickroute, idle Steam games for hours. The Idle page: games running now with their time and Stop, a new game waiting for your OK, and the library to pick from": "Pickroute, Steam oyunlarında saatlerce idle. Idle sayfası: süresi ve Stop düğmesiyle şu an çalışan oyunlar, onayını bekleyen yeni bir oyun ve seçim yapılacak kütüphane",
-  "Example: the account banned on that server is skipped and the next one logs in, with no password typed.": "Örnek: o sunucuda banlı hesap atlanır ve sıradaki hesap giriş yapar, şifre yazılmadan."
+  "Example: the account banned on that server is skipped and the next one logs in, with no password typed.": "Örnek: o sunucuda banlı hesap atlanır ve sıradaki hesap giriş yapar, şifre yazılmadan.",
+  "Windows 10/11 · Android or iPhone, by USB cable or hotspot · uses mobile data · admin · app in English, Português, Español, Русский, Türkçe, Deutsch, Polski": "Windows 10/11 · Android veya iPhone, USB kablo veya hotspot ile · mobil veri kullanır · yönetici · uygulama Türkçe (ayrıca English, Português, Español, Русский, Deutsch, Polski)",
+  "Free · Windows 10/11 · Android or iPhone, by USB cable or hotspot · uses mobile data · admin · app in English, Português, Español, Русский, Türkçe, Deutsch, Polski": "Ücretsiz · Windows 10/11 · Android veya iPhone, USB kablo veya hotspot ile · mobil veri kullanır · yönetici · uygulama Türkçe (ayrıca English, Português, Español, Русский, Deutsch, Polski)"
  },
  "js": {
   "IP servers see. Example, banned on this server": "Sunucuların gördüğü IP. Örnek, bu sunucuda banlı",
@@ -1110,7 +1110,6 @@
   "Pickroute, CS2 over your phone's mobile data. The Connection page: Protected, the IP servers see is the phone carrier's, next to your masked home IP, the Change IP buttons and the live checks": "Pickroute, telefonun mobil verisiyle CS2. Connection sayfası: Protected, sunucuların gördüğü IP telefon operatörünün IP'si, yanında gizlenmiş ev IP'n, Change IP düğmeleri ve canlı kontroller",
   "Pickroute, your CS2 community servers. The Servers page: your server list with name, map, players and ping, and the players on one server": "Pickroute, CS2 topluluk sunucuların. Servers sayfası: ad, harita, oyuncular ve ping ile sunucu listen, bir sunucudaki oyuncular",
   "Pickroute, copy CS2 settings between accounts. The Configs page: copy, sync mode, Backups, snapshots and compare": "Pickroute, CS2 ayarlarını hesaplar arasında kopyala. Configs sayfası: kopyalama, senkronizasyon modu, Backups, anlık görüntüler ve karşılaştırma",
-  "Windows 10/11 · Android or iPhone, by USB cable or hotspot · uses mobile data · admin · app in English, Português, Español, Русский, Türkçe": "Windows 10/11 · Android veya iPhone, USB kablo veya hotspot ile · mobil veri kullanır · yönetici · uygulama Türkçe (ayrıca English, Português, Español, Русский)",
   "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping, and the ones turned off blocked for cs2.exe": "Pickroute, CS2 sunucu seçici (server picker). Regions sayfası: tüm matchmaking bölgeleri bir kadranda ve kıtalara göre bir listede, her birinin pingiyle; kapatılanlar cs2.exe için engelli",
   "Pickroute, the Steam profile editor. The Profiles page in three steps: the look every picked account gets, the accounts, then review and apply": "Pickroute, Steam profil düzenleyici. Üç adımda Profiles sayfası: seçilen her hesabın alacağı görünüm, hesaplar, sonra gözden geçir ve uygula",
   "pages of the app, real screenshots": "uygulama sayfaları, gerçek ekran görüntüleri",
@@ -1136,8 +1135,8 @@
   "Steam counts hours, no password asked.": "Steam saatleri sayar, şifre istenmez.",
   "characters in a CS2 crosshair code": "bir CS2 nişangah kodundaki karakter",
   "crosshairs saved by name, example": "adıyla kaydedilmiş nişangah, örnek",
-  "guides, in 5 languages": "rehber, 5 dilde",
-  "Every guide, by topic.": "Tüm rehberler, konuya göre."
+  "Every guide, by topic.": "Tüm rehberler, konuya göre.",
+  "guides, in 7 languages": "rehber, 7 dilde"
  },
  "is-it-safe": {
   "Is Pickroute safe? What it changes and how to check it": "Pickroute güvenli mi? Ne değiştirir, nasıl doğrulanır",
@@ -1225,14 +1224,14 @@
   "What are the two main pages of Pickroute?": "Pickroute'un iki ana sayfası hangileri?",
   "Connection, which plays CS2 community servers over your phone's mobile data with your home IP hidden, and Regions, the server picker for CS2, Dota 2 and Deadlock. You can use either one on its own.": "Connection, CS2 community sunucularında telefonun mobil verisiyle ve ev IP'n gizli oynatır; Regions ise CS2, Dota 2 ve Deadlock için server picker'dır. İkisini de tek başına kullanabilirsin.",
   "Is Pickroute free?": "Pickroute ücretsiz mi?",
-  "Yes. It is free for Windows 10 and 11, with no account, and the app is in English, Portuguese, Spanish, Russian and Turkish.": "Evet. Windows 10 ve 11 için ücretsiz, hesap gerekmez ve uygulama İngilizce, Portekizce, İspanyolca, Rusça ve Türkçe.",
   "New in {version}": "{version} sürümünde yeni",
   "Pages of the app on this page: 9": "Bu sayfadaki uygulama sayfaları: 9",
   "Three pages for the things around a match: CS2 crosshair codes on every account, a network test that says whether you can play now, and Steam hours in the games you pick.": "Bir maçın etrafındaki işler için üç sayfa: her hesapta CS2 nişangah kodları, şu an oynayıp oynayamayacağını söyleyen bir ağ testi ve seçtiğin oyunlarda Steam saatleri.",
   "Pickroute, Crosshairs: CS2 crosshair codes kept by name, one on every account.": "Pickroute, Crosshairs: adıyla saklanan CS2 nişangah kodları, biri her hesapta.",
   "Pickroute, the CS2 network test. The Network test page: Playable with issues, what to do first with a button for each, phone against home under load, and Steam": "Pickroute, CS2 ağ testi. Network test sayfası: Playable with issues, her biri için bir düğmeyle önce ne yapmalı, yük altında telefon ve ev karşılaştırması, ve Steam",
   "Pickroute, Network test: can you play now, and what to fix first.": "Pickroute, Network test: şimdi oynayabilir misin, önce neyi düzeltmeli.",
-  "Pickroute, Idle: Steam counts hours in the games you pick, no password asked.": "Pickroute, Idle: Steam seçtiğin oyunlarda saatleri sayar, şifre istenmez."
+  "Pickroute, Idle: Steam counts hours in the games you pick, no password asked.": "Pickroute, Idle: Steam seçtiğin oyunlarda saatleri sayar, şifre istenmez.",
+  "Yes. It is free for Windows 10 and 11, with no account, and the app is in English, Portuguese, Spanish, Russian, Turkish, German and Polish.": "Evet. Windows 10 ve 11 için ücretsiz, hesap gerekmez ve uygulama İngilizce, Portekizce, İspanyolca, Rusça, Türkçe, Almanca ve Lehçe."
  },
  "steam-account-switcher": {
   "Steam account switcher for CS2, with ban marks per server": "CS2 için Steam hesap değiştirici, sunucuya göre ban işaretli",
@@ -1593,8 +1592,8 @@
   "Which guide should I read first?": "Önce hangi rehberi okumalıyım?",
   "For the CS2 server picker, start with CS2 region picker. To play on your phone's mobile data, start with Change IP with your phone. Each guide links to the ones next to it.": "CS2 server picker için CS2'de region seçme rehberiyle başla. Telefonun mobil verisiyle oynamak için telefonla IP değiştirme rehberiyle başla. Her rehber yakın konulara bağlantı verir.",
   "Are the guides in other languages?": "Rehberler başka dillerde de var mı?",
-  "Yes. Every guide is also in Brazilian Portuguese, Spanish, Russian and Turkish: pick the language at the top of the page.": "Evet. Her rehber İngilizce, Brezilya Portekizcesi, İspanyolca ve Rusça olarak da var: dili sayfanın üstünden seç.",
-  "<a1><b2>Phones that work</b2></a1> Phone models players say work, by connection.": "<a1><b2>Çalışan telefonlar</b2></a1> Oyuncuların çalıştığını söylediği telefon modelleri, bağlantıya göre."
+  "<a1><b2>Phones that work</b2></a1> Phone models players say work, by connection.": "<a1><b2>Çalışan telefonlar</b2></a1> Oyuncuların çalıştığını söylediği telefon modelleri, bağlantıya göre.",
+  "Yes. Every guide is also in Brazilian Portuguese, Spanish, Russian, Turkish, German and Polish: pick the language at the top of the page.": "Evet. Her rehber İngilizce, Brezilya Portekizcesi, İspanyolca, Rusça, Almanca ve Lehçe olarak da var: dili sayfanın üstünden seç."
  },
  "steam-idle-hours": {
   "Idle Steam games for hours, without a website login": "Steam oyunlarında saatlerce idle, siteye giriş yapmadan",
