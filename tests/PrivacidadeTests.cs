@@ -42,6 +42,7 @@ static class PrivacidadeTests
             S10(check);
             BarraLateral(check);
             NomesDeRede(check);
+            CartaoDaConta(check);
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
     }
@@ -257,5 +258,24 @@ static class PrivacidadeTests
         check("Pergunta do hotspot: o nome passa por NetShown (Connection e Phone setup)", Src("Views/MainWindow.Protection.cs").Contains("HotspotAskText(NetShown(a.Ssid))")
             && Src("Views/MainWindow.Phone.cs").Contains("HotspotAskText(NetShown(ssid))") && !System.Text.RegularExpressions.Regex.IsMatch(Src("Views/MainWindow.Phone.cs") + Src("Views/MainWindow.Protection.cs"), @"HotspotAskText\((?!NetShown\(|string )"), "");
         check("Save bug report continua a escrever (hidden)", Report.HideSsids("x (connected to Casa) y") == "x (connected to (hidden)) y", "");
+    }
+
+    /// <summary>
+    /// O cartão e a dica de uma conta com Hide usernames: sem SteamID64 (leva ao perfil e liga as outras contas ao streamer) e sem o
+    /// endereço dos servidores (onde joga). Sem Hide usernames, tudo como antes.
+    /// </summary>
+    static void CartaoDaConta(Action<string, bool, string> check)
+    {
+        var meta = new AccountMeta
+        {
+            LastServer = "198.51.100.40:27015", LastServerAt = DateTime.Now.AddMinutes(-5),
+            ServerBans = new() { ["203.0.113.9:27015"] = new ServerBan { At = DateTime.Now.AddDays(-1) } },
+        };
+        var a = new AccountItem(new LocalAccount("76561198000000123", "login_exemplo", "Nome", false, 0), meta) { Streamer = true };
+        var shown = string.Join("\n", a.Tip, a.LastServerText, a.ServerBansTip);
+        check("Conta com Hide usernames: nem o SteamID64 nem os endereços dos servidores", !shown.Contains("76561198000000123") && !shown.Contains("198.51.100.40") && !shown.Contains("203.0.113.9"), shown);
+        a.Streamer = false;
+        var all = string.Join("\n", a.Tip, a.LastServerText, a.ServerBansTip);
+        check("Conta sem Hide usernames: o SteamID64 e os endereços continuam lá", all.Contains("76561198000000123") && all.Contains("198.51.100.40") && all.Contains("203.0.113.9"), all);
     }
 }

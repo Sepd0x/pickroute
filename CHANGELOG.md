@@ -87,6 +87,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Files the app changes in Steam's folders (CS2 configs, launch options) keep their owner and permissions. They were left owned by Administrators, so on a Steam install where your user can't write to them by default, CS2 could no longer save its config.
 - With the phone on your home Wi-Fi (so the phone's IP is your home IP), the sidebar showed that IP whole, even with Hide usernames on or OBS open. It is now hidden there like in the home box: half hidden, all hidden with Hide usernames.
 - With Hide usernames on, Wi-Fi names no longer show on screen: in the Log (and Copy all), in the phone's box on Connection and in the hotspot question. A home Wi-Fi name can find a home on public maps, and an iPhone's hotspot often carries its owner's name. The Checks already hid them.
+- With Hide usernames on, an account's card and its tooltip no longer show its SteamID64 or the addresses of the servers it joined or was banned on.
 - When OBS or Streamlabs opens with Hide usernames while it's open on, Discord stops showing the map, the server and the time at once. Before, it could take up to 20 seconds.
 - With Hide usernames while OBS or Streamlabs is open on, the taskbar icon's Jump List is written without your accounts when the app closes. Windows keeps that list after the app closes, when the app can't see OBS open, so the accounts showed there on stream.
 
