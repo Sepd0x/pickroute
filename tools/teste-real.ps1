@@ -300,7 +300,7 @@ function Rules { @(Get-NetFirewallRule -DisplayName $Prefixes -ErrorAction Silen
 # closed (and in the list a group can be folded): a page there that isn't pinned is found after its group's title or tile opens
 # it. The toggle means open on a tile and folded on a title, so it is clicked once and clicked back when the page still hides.
 $NavGroups = @{ NavNet = 'Network'; NavServers = 'Network'; NavRegions = 'Network'; NavNetworkTest = 'Network'; NavAccounts = 'Steam'; NavProfiles = 'Steam'
-  NavIdle = 'Steam'; NavAchievements = 'Steam'; NavConfigs = 'CS2'; NavCrosshairs = 'CS2'; NavDiscord = 'CS2' }
+  NavIdle = 'Steam'; NavAchievements = 'Steam'; NavCleanup = 'Steam'; NavConfigs = 'CS2'; NavCrosshairs = 'CS2'; NavDiscord = 'Integrations' }
 function Page([string]$nav) {
   $b = ById $script:Win $nav
   if (-not (Shown $b) -and $NavGroups[$nav]) {
