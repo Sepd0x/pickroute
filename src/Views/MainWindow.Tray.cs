@@ -435,7 +435,8 @@ public partial class MainWindow
         Uninstall.Outcome o;
         StopCommands();
         ClearJumpList();
-        try { o = await Uninstall.Run(everything, () => _guard.RestoreAll(_servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: false)); }
+        StopGameState(removeCfg: false);   // the port closes now; Uninstall.Run deletes the cfg
+        try { o = await Uninstall.Run(everything, () => _guard.RestoreAll(_servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: false), _s.Cs2Path); }
         catch (Exception ex)
         {
             // Never left half-way with the window stuck: say it, and the app closes (opening it again puts its protection back)

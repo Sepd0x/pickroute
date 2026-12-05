@@ -275,9 +275,9 @@ public static class SettingsBackup
                 }
                 if (s.FirstOrDefault(kv => kv.Key.Equals("DiscordLook", StringComparison.OrdinalIgnoreCase)).Value is JsonObject look)
                 {
-                    var had = new[] { "Buttons", "OwnAppId", "ShareMap", "ShareServer" }.Any(k => look.Any(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)
+                    var had = new[] { "Buttons", "OwnAppId", "ShareMap", "ShareServer", "ShareScore" }.Any(k => look.Any(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)
                         && kv.Value is not null && !(kv.Value is JsonValue jv && jv.GetValueKind() is JsonValueKind.False) && !(kv.Value is JsonArray { Count: 0 })));
-                    foreach (var k in new[] { "Buttons", "OwnAppId", "ShareMap", "ShareServer" }) RemoveKey(look, k);
+                    foreach (var k in new[] { "Buttons", "OwnAppId", "ShareMap", "ShareServer", "ShareScore" }) RemoveKey(look, k);
                     if (had) plan.ComesBackOff.Add(Loc.T("Discord's buttons, own Application ID and shared map and server: not restored"));
                 }
                 plan.Settings = s;

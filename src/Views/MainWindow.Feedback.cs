@@ -124,9 +124,13 @@ public partial class MainWindow
 
     /// <param name="choices">Options to pick one of, each "title\nwhat it means" (Remove: keep settings or delete everything); the first is
     /// picked at the start, the answer is in <see cref="_dialogChoice"/>.</param>
+    /// <param name="image">Shows <c>DialogImage</c> (set by the caller) under the text, in a wider box: the share card's preview.</param>
     Task<bool> Ask(string title, string text, string ok, string cancel = "Cancel",
- int inputs = 0, bool danger = false, string label1 = null, string label2 = null, string color = null, string[] choices = null)
+ int inputs = 0, bool danger = false, string label1 = null, string label2 = null, string color = null, string[] choices = null, bool image = false)
     {
+        DialogImageBox.Visibility = image ? Visibility.Visible : Visibility.Collapsed;
+        DialogBox.Width = image ? 640 : 480;
+        if (!image) DialogImage.Source = null;
         // A command stopped with Cancel asks nothing more: its next question counts as a "no"
         if (_command != null && CommandCancelled) { _dialogCancelClicked = false; return Task.FromResult(false); }
         if (!IsVisible && _tray != null) ShowFromTray();   // a question from a tray command needs the window
@@ -174,6 +178,9 @@ public partial class MainWindow
     /// <summary>The option picked in the dialog (0 = the first).</summary>
     int _dialogChoice;
 
+    /// <summary>Called when another option is picked while the dialog is open (the share card draws itself again); null for the rest.</summary>
+    Action<int> _dialogChoiceChanged;
+
     void BuildChoices(string[] choices)
     {
         _dialogChoice = 0;
@@ -186,7 +193,7 @@ public partial class MainWindow
             if (parts.Length > 1) content.Children.Add(new TextBlock { Text = Loc.T(parts[1]), Style = (Style)FindResource("OptSub") });
             var n = i;
             var rb = new RadioButton { Style = (Style)FindResource("Choice"), GroupName = "dialogchoice", Content = content, IsChecked = i == 0 };
-            rb.Checked += (_, _) => _dialogChoice = n;
+            rb.Checked += (_, _) => { _dialogChoice = n; _dialogChoiceChanged?.Invoke(n); };
             DialogChoices.Children.Add(rb);
         }
         DialogChoices.Visibility = choices?.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

@@ -126,9 +126,11 @@ static class SemLigacoesTests
             !hidden.Contains("Retakes") && !hidden.Contains("Dust2") && !hidden.Contains("timestamps") && !hidden.Contains("1 h") && !hidden.Contains("Community"), hidden);
         var mm = DiscordText.Activity(open with { Hidden = true, Where = PlayWhere.Matchmaking, Map = null, Server = null }, look, now)!.ToJsonString();
         check("V9: com Hide usernames o matchmaking continua a dizer-se (não leva a lado nenhum)", mm.Contains("Matchmaking") && !mm.Contains("timestamps"), mm);
+        var scoreHidden = DiscordText.Fill("{score}", open with { Hidden = true, Score = "CT 8 : 5 T" }, new DiscordLook { ShareScore = true }, now) ?? "";
+        check("V9: com Hide usernames o resultado também não chega ao Discord, mesmo com Share the score ligado", !scoreHidden.Contains("8"), scoreHidden);
         var extras = Read("src", "Views", "MainWindow.Extras.cs");
         check("V9: o que vai para o Discord leva o Hide usernames da janela (o modo streamer e a gravação contam)",
-            extras.Contains("return new PresenceState(true, _cs2Since, _protOn, where, _cs2Map ?? srv?.Map, name, HideLogins);"), "");
+            extras.Contains("return new PresenceState(true, _cs2Since, _protOn, where, _cs2Map ?? srv?.Map, name, HideLogins, Cs2GameState.ScoreForDiscord(GameScore, HideLogins));"), "");
         var privacy = Read("docs", "PRIVACY-AND-SECURITY.md");
         check("V9: a PRIVACY tem uma linha para o Discord: quem vê e o que o Hide usernames tira",
             privacy.Contains("| Discord, the app on your PC") && privacy.Contains("also people in Discord servers you share") && privacy.Contains("With Hide usernames on"), "");
