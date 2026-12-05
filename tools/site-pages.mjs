@@ -15,6 +15,7 @@ import { readTheme } from './design-tokens.mjs';
 import { stamp, pagesOf, LANGS, same, write as writeLanguages } from './site-i18n.mjs';
 import { shotFile, shotAlt } from './shot-names.mjs';
 import { readPhones, phonesHtml } from './site-phones.mjs';
+import { withVt } from './release-notes.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -131,6 +132,11 @@ const vtLinks = (s) => s.replace(/https:\/\/www\.virustotal\.com\/gui\/file\/[0-
     .replace(/^Download: .*$/m, `Download: ${EXE} (${rel.asset}, ${size}, SHA-256 ${rel.sha256}, VirusTotal: flagged by ${vtText}, ${VT})`)
     .replace(/(latest release: )https:\/\/github\.com\/Sepd0x\/(?:cs2-ip-changer|pickroute)\/releases\/(?:latest|tag\/v[0-9A-Za-z.+-]+)/, `$1${NOTES}`);
   put(file, s);
+}
+// docs/release-<version>.md, the notes of that release: its VirusTotal line (tools/release-notes.mjs). Older notes keep theirs.
+{
+  const file = join(root, 'docs', `release-${rel.version}.md`);
+  if (existsSync(file)) put(file, withVt(readText(file), rel));
 }
 // site/404.html (written by hand): its Download goes to the same release.
 {
