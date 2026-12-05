@@ -73,7 +73,8 @@ public static class OwnedGames
         try
         {
             foreach (var (_, v) in VdfNode.Parse(libraryFoldersVdf ?? "").Child("libraryfolders")?.Items ?? new())
-                if (v is VdfNode n && n.Get("path") is string p && !libs.Contains(p, StringComparer.OrdinalIgnoreCase)) libs.Add(p);
+                // Only paths with a drive letter: a \\server\share written there would be reached out to, as admin (Steam.OnThisPc)
+                if (v is VdfNode n && n.Get("path") is string p && Steam.OnThisPc(p) && !libs.Contains(p, StringComparer.OrdinalIgnoreCase)) libs.Add(p);
         }
         catch { }
         return libs;

@@ -155,6 +155,13 @@ public partial class MainWindow
             catch (Exception ex) { results.Add(new CfgResult(CfgOutcome.Failed, j.Target, j.Categories, Cs2ConfigStore.Why(ex))); }
         }
         ReportCfg(results, why, manual, jobs);
+        // the copies the app makes by itself (not Sync now, Copy or a crosshair you asked for) show on the Automations page
+        if (!manual && !CfgTrigger.Asked(why))
+        {
+            var failed = results.Count(r => r.Outcome == CfgOutcome.Failed);
+            AutoBuiltin("configs", Loc.F("Config copy: {0}", CfgReasonText(why)), failed > 0 ? Loc.F("{0} of {1} copies failed (the Log says why)", failed, results.Count)
+                : Loc.F("Copies: {0} done, {1} waiting for CS2 to close", results.Count(r => r.Outcome is CfgOutcome.Copied or CfgOutcome.Same), results.Count(r => r.Outcome == CfgOutcome.Queued)), failed == 0);
+        }
     }
 
     /// <summary>
@@ -588,6 +595,19 @@ public partial class MainWindow
         if (!r.Sync) Cfg.DropQueued(j => j.Target == r.SteamId);
         if (PageConfigs.IsVisible) ShowConfigs();   // the row's Sync status follows the switch
         Toast(r.Sync ? Loc.F("The sync copies to {0} again.", r.Name) : Loc.F("The sync won't touch {0}'s config.", r.Name), true);
+    }
+
+    /// <summary>
+    /// The Sync status beside the Auto-sync switch is the switch's label: a click on it flips the switch, as a CheckBox's own text
+    /// would (people clicked there and nothing happened). The main account has no switch, so its line does nothing.
+    /// </summary>
+    public static bool CfgStatusFlips(CfgAccountRow r) => r is { IsMain: false };
+
+    void CfgStatus_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not CfgAccountRow r || !CfgStatusFlips(r)) return;
+        r.Sync = !r.Sync;
+        CfgOptOut_Click(sender, e);
     }
 
     void CfgSyncNow_Click(object sender, RoutedEventArgs e)

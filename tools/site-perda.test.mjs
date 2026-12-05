@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = 'https://sepd0x.github.io/pickroute/';
 const SLUG = 'cs2-packet-loss-test';
-const LANGS = ['pt-br/', 'es/', 'ru/', 'tr/'];
+const LANGS = ['pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/'];
 const read = (f) => readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
 const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ');
 const articleOf = (h) => h.slice(h.indexOf('<article'), h.indexOf('</article>'));
@@ -35,14 +35,14 @@ assert.match(rq, /NoAnswer \? QualityLevel\.Unknown|Sent == 0 \|\| NoAnswer \? Q
 const page = read(`site/${SLUG}/index.html`), article = articleOf(page), text = plain(article);
 const ping = plain(articleOf(read('site/cs2-ping-test/index.html')));
 
-test('Packet loss guide: in the Server picker group, after the ping test, and in every place that lists the guides', () => {
+test('Packet loss guide: in the Server picker and network test group, after the ping test, and in every place that lists the guides', () => {
   const home = read('site/index.html'), block = home.match(/<!--guides-->[\s\S]*?<!--\/guides-->/)[0];
-  const first = block.match(/<div class="gset"><h3 id="gset-1">Server picker<\/h3>[\s\S]*?<\/div>/)[0];
+  const first = block.match(/<div class="gset"><h3 id="gset-1">Server picker and network test<\/h3>[\s\S]*?<\/div>/)[0];
   const order = [...first.matchAll(/<a href="([a-z0-9-]+)\/">/g)].map((m) => m[1]);
   assert.equal(order[order.indexOf('cs2-ping-test') + 1], SLUG, `the Server picker group: ${order.join(', ')}`);
   assert.match(first, new RegExp(`<li data-peek="[^"]+"><span class="n">\\d\\d</span><a href="${SLUG}/"><span class="t">CS2 packet loss test</span></a><span>[^<]+</span></li>`));
   const foot = home.match(/<nav aria-labelledby="f2">[\s\S]*?<\/nav>/)[0];
-  assert.match(foot, /<h4>Server picker<\/h4><ul>(?:<li>[\s\S]*?<\/li>)*?<li><a href="cs2-ping-test\/">CS2 ping test<\/a><\/li><li><a href="cs2-packet-loss-test\/">CS2 packet loss test<\/a><\/li>/);
+  assert.match(foot, /<h4>Server picker and network test<\/h4><ul>(?:<li>[\s\S]*?<\/li>)*?<li><a href="cs2-ping-test\/">CS2 ping test<\/a><\/li><li><a href="cs2-packet-loss-test\/">CS2 packet loss test<\/a><\/li>/);
   const readme = read('README.md');
   assert.ok(readme.includes(`- [CS2 packet loss test](${BASE}${SLUG}/):`), 'README > Guides');
   assert.ok(read('site/llms.txt').includes(`- [CS2 packet loss test](${BASE}${SLUG}/):`), 'llms.txt > Guides');

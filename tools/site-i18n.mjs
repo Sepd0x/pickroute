@@ -1,4 +1,4 @@
-// The site in other languages, made from the English pages: site/pt-br/, site/es/, site/ru/ and site/tr/ (the home page, every guide
+// The site in other languages, made from the English pages: site/pt-br/, site/es/, site/ru/, site/tr/, site/de/ and site/pl/ (the home page, every guide
 // and the 404), with hreflang on every page, the language picker in the header and the footer, and sitemap.xml with the
 // alternates. English stays the main site (x-default). One source of truth: the English HTML (site/index.html, site/404.html
 // and the guides that tools/site-pages.mjs writes) plus one file of translations per language, tools/i18n/<lang>.json. The
@@ -38,6 +38,10 @@ export const LANGS = [
     match: '^(ru|be|kk|ky)\\b', hint: 'Этот сайт есть и на русском.', go: 'Открыть на русском', close: 'Закрыть' },
   { code: 'tr', hreflang: 'tr', og: 'tr_TR', name: 'Türkçe', short: 'TR', label: 'Dil', intl: 'tr-TR', mb: 'MB', of: '/',
     match: '^tr\\b', hint: 'Bu site Türkçe de var.', go: 'Türkçe görüntüle', close: 'Kapat' },
+  { code: 'de', hreflang: 'de', og: 'de_DE', name: 'Deutsch', short: 'DE', label: 'Sprache', intl: 'de-DE', mb: 'MB', of: 'von',
+    match: '^de\\b', hint: 'Diese Seite gibt es auch auf Deutsch.', go: 'Auf Deutsch ansehen', close: 'Schließen' },
+  { code: 'pl', hreflang: 'pl', og: 'pl_PL', name: 'Polski', short: 'PL', label: 'Język', intl: 'pl-PL', mb: 'MB', of: 'z',
+    match: '^pl\\b', hint: 'Ta strona jest też po polsku.', go: 'Zobacz po polsku', close: 'Zamknij' },
 ];
 const OTHER = LANGS.slice(1);
 /** Pages that are not guides (tools/site-pages.mjs writes them too): translated and in the sitemap like a guide, but with no 3D
@@ -354,7 +358,7 @@ function footerLangs(F, page, home) {
   return `<nav class="lang-foot" aria-label="${F.label}">${LANGS.map((L) => `<a href="${hrefTo(L, to, F, page)}" hreflang="${L.hreflang}" lang="${L.hreflang}" data-lang="${L.code}"${L === F ? ' aria-current="true"' : ''}>${L.name}</a>`).join('')}</nav>`;
 }
 const CSS = `<style>
-/* the language picker (tools/site-i18n.mjs): a quiet link in the header, the four names in the footer */
+/* the language picker (tools/site-i18n.mjs): a quiet link in the header, the names in the footer */
 .lang-pick{position:relative;display:inline-flex;margin:0;counter-increment:none}
 details.lang-pick{border:0!important}
 .lang-pick::details-content{block-size:auto;overflow:visible;transition:none}
@@ -388,11 +392,11 @@ const PICK_JS = `<script>(function(d){d.addEventListener('click',function(e){var
 function hintJs(page, home) {
   const to = page.abs ? home : page;
   const opts = OTHER.map((L) => ({ m: L.match, u: hrefTo(L, to, LANGS[0], page), l: L.hreflang, t: L.hint, g: L.go, c: L.close }));
-  return `<script>addEventListener('load',function(){try{if(localStorage.getItem('cs2-lang'))return}catch(x){return}var O=${JSON.stringify(opts)},w=(navigator.languages&&navigator.languages[0]||navigator.language||'').toLowerCase(),o=null;if(/^en/.test(w))return;O.forEach(function(x){if(!o&&new RegExp(x.m).test(w))o=x});if(!o)return;var d=document,b=d.createElement('div');b.className='lang-hint';b.lang=o.l;b.setAttribute('role','note');b.innerHTML='<span></span><a data-lang></a><button type="button">\\u00d7</button>';b.firstChild.textContent=o.t;var a=b.querySelector('a'),x=b.querySelector('button');a.href=o.u;a.textContent=o.g;a.setAttribute('data-lang',o.u.replace(/^.*?(pt-br|es|ru|tr)\\/.*$/,'$1'));x.setAttribute('aria-label',o.c);x.addEventListener('click',function(){try{localStorage.setItem('cs2-lang','en')}catch(e){}b.remove()});setTimeout(function(){d.body.appendChild(b)},1500)})</script>`;
+  return `<script>addEventListener('load',function(){try{if(localStorage.getItem('cs2-lang'))return}catch(x){return}var O=${JSON.stringify(opts)},w=(navigator.languages&&navigator.languages[0]||navigator.language||'').toLowerCase(),o=null;if(/^en/.test(w))return;O.forEach(function(x){if(!o&&new RegExp(x.m).test(w))o=x});if(!o)return;var d=document,b=d.createElement('div');b.className='lang-hint';b.lang=o.l;b.setAttribute('role','note');b.innerHTML='<span></span><a data-lang></a><button type="button">\\u00d7</button>';b.firstChild.textContent=o.t;var a=b.querySelector('a'),x=b.querySelector('button');a.href=o.u;a.textContent=o.g;a.setAttribute('data-lang',o.u.replace(/^.*?(pt-br|es|ru|tr|de|pl)\\/.*$/,'$1'));x.setAttribute('aria-label',o.c);x.addEventListener('click',function(){try{localStorage.setItem('cs2-lang','en')}catch(e){}b.remove()});setTimeout(function(){d.body.appendChild(b)},1500)})</script>`;
 }
-// the 404: GitHub Pages serves the English one for every missing address, so under /pt-br/, /es/, /ru/ or /tr/ it opens that
+// the 404: GitHub Pages serves the English one for every missing address, so under /pt-br/, /es/, /ru/, /tr/, /de/ or /pl/ it opens that
 // language's 404 and puts the address that was asked for back in the address bar
-const NF_JS = `<script>(function(l){var m=/^\\/pickroute\\/(pt-br|es|ru|tr)\\//.exec(l.pathname);if(m&&!/\\/404\\.html$/.test(l.pathname))l.replace('/pickroute/'+m[1]+'/404.html#from='+encodeURIComponent(l.pathname+l.search))})(location)</script>`;
+const NF_JS = `<script>(function(l){var m=/^\\/pickroute\\/(pt-br|es|ru|tr|de|pl)\\//.exec(l.pathname);if(m&&!/\\/404\\.html$/.test(l.pathname))l.replace('/pickroute/'+m[1]+'/404.html#from='+encodeURIComponent(l.pathname+l.search))})(location)</script>`;
 const NF_BACK = (code) => `<script>(function(l){var m=/^#from=(.+)$/.exec(l.hash);if(m){var p=decodeURIComponent(m[1]);if(p.indexOf('/pickroute/${code}/')===0)history.replaceState(null,'',p)}})(location)</script>`;
 
 /** Puts this script's parts on a page (English or translated): hreflang, the picker, the footer names, the hint. */
@@ -477,7 +481,7 @@ export function build({ site = SITE, dicts = loadDicts() } = {}) {
   }
   const map = text(join(site, 'sitemap.xml'));
   // the English sitemap as tools/site-pages.mjs writes it is the list; written again with every language
-  const enOnly = map.includes('xmlns:xhtml') ? map.replace(/<url>\s*<loc>https:\/\/sepd0x\.github\.io\/pickroute\/(pt-br|es|ru|tr)\/[\s\S]*?<\/url>\s*/g, '').replace(/\s*<xhtml:link[^>]*\/>/g, '') : map;
+  const enOnly = map.includes('xmlns:xhtml') ? map.replace(/<url>\s*<loc>https:\/\/sepd0x\.github\.io\/pickroute\/(pt-br|es|ru|tr|de|pl)\/[\s\S]*?<\/url>\s*/g, '').replace(/\s*<xhtml:link[^>]*\/>/g, '') : map;
   files['sitemap.xml'] = sitemap(enOnly, all);
   // the same addresses as plain text, one per line (Search Console kept saying "Couldn't fetch" for the XML
   // of this github.io project site; a text sitemap is the simplest thing a crawler can read, and robots.txt names both)

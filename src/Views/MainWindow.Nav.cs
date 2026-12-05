@@ -52,6 +52,7 @@ public partial class MainWindow
     RadioButton NavIdle => NavOf("Idle");
     RadioButton NavAchievements => NavOf("Achievements");
     RadioButton NavCleanup => NavOf("Cleanup");
+    RadioButton NavAutomations => NavOf("Automations");
     RadioButton NavProfiles => NavOf("Profiles");
     RadioButton NavLog => NavOf("Log");
     RadioButton NavSettings => NavOf("Settings");
@@ -63,7 +64,7 @@ public partial class MainWindow
     FrameworkElement PageOf(string id) => id switch
     {
         "Connection" => PageNet, "Servers" => PageServers, "Regions" => PageRegions, "NetworkTest" => PageNetworkTest, "Accounts" => PageAccounts,
-        "Configs" => PageConfigs, "Crosshairs" => PageCrosshairs, "Discord" => PageDiscord, "Idle" => PageIdle, "Achievements" => PageAchievements, "Cleanup" => PageCleanup, "Profiles" => PageProfiles, "Log" => PageLog, "Settings" => PageSettings, _ => null,
+        "Configs" => PageConfigs, "Crosshairs" => PageCrosshairs, "Discord" => PageDiscord, "Idle" => PageIdle, "Achievements" => PageAchievements, "Cleanup" => PageCleanup, "Automations" => PageAutomations, "Profiles" => PageProfiles, "Log" => PageLog, "Settings" => PageSettings, _ => null,
     };
 
     /// <summary>A page shows in the sidebar: the app's foot always, a part's page while its part is on.</summary>
@@ -260,7 +261,7 @@ public partial class MainWindow
             Style = (Style)FindResource(_listNow ? "NavRow" : "Nav"), Tag = p.Mark != null ? "" : p.Glyph, Content = PageText(p, p.Name), ToolTip = PageText(p, p.Tip),
             GroupName = "nav-" + _navId.Count,   // each its own: MarkNav keeps one page checked, in Pinned and in its group
         };
-        // another company's symbol (Discord's) drawn white in place of the character (Look.Mark in Nav and NavRow)
+        // another company's symbol (Discord's) drawn in the character's colour in place of the character (Look.Mark in Nav and NavRow)
         if (MarkOf(p) is { } mark) SRT.Look.SetMark(b, mark);
         if (!_listNow) b.Height = 54;
         // The page's old name (NavNet...), for FindName (the tour) and UI Automation (the real-PC test), goes on the copy that is

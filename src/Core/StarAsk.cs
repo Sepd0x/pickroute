@@ -12,7 +12,7 @@ public sealed class StarAskState
 /// <summary>
 /// 1.2.0. One line in the notice center asking for a star on GitHub, once in the life of the install: from the
 /// <see cref="OnDay"/>rd day of use, right after something worked (a new IP, an account switch, a region turned off, protection
-/// turned on), never while CS2 is open and never as a pop-up or a toast. Not now takes it away and it never comes back; ignored,
+/// turned on), never while CS2 is open and never as a pop-up or a toast, and never counted on the bell. Dismiss takes it away and it never comes back; ignored,
 /// it goes with the notice center's old notices. Nothing about it is counted or sent.
 /// </summary>
 public static class StarAsk
@@ -22,7 +22,8 @@ public static class StarAsk
     public const int OnDay = 3;
     public const string Text = "Pickroute helps? A star on GitHub helps others find it.";
     public const string StarButton = "Star on GitHub";
-    public const string NotNow = "Not now";
+    /// <summary>The second button: it takes the line away and it never comes back (Asked stays), so Dismiss, not "Not now".</summary>
+    public const string Dismiss = "Dismiss";
     /// <summary>The project's page on GitHub (the star is there).</summary>
     public static string Url => "https://github.com/" + Updater.Repo;
 

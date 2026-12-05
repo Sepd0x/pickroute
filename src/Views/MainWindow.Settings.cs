@@ -71,6 +71,8 @@ public partial class MainWindow
             LaunchOptsBox.IsChecked = _s.Cs2LaunchOptions;
             GameStateBox.IsChecked = _s.GameStateOn;
             (_s.DataWarnGb, DataWarnBox.Text) = DataWarnOnOpen(_s.DataWarnGb);
+            _s.DataResetDay = DataResetDayOf(_s.DataResetDay.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            DataResetBox.Text = _s.DataResetDay.ToString(System.Globalization.CultureInfo.InvariantCulture);
             ApiKeyBox.Text = _s.SteamApiKey ?? "";
             ApiKeyPwd.Password = _s.SteamApiKey ?? "";
             ShowApiKey(false);
@@ -87,7 +89,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Settings > Mobile data > Warn me after, when Settings fill in: the saved GB read as if typed (DataWarnGbOf), which the warning uses
+    /// Connection > Page settings > Mobile data > Monthly data plan, when Settings fill in: the saved GB read as if typed (DataWarnGbOf), which the warning uses
     /// from then on, and the box's text for exactly that value. A 0.04 kept by 1.1.0 showed "0" while the warning was on.
     /// </summary>
     public static (double Gb, string Text) DataWarnOnOpen(double saved)

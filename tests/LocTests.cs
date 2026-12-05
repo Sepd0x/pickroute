@@ -17,8 +17,8 @@ static class LocTests
         var keys = Keys(repo);
         check("Idiomas: há textos para traduzir", keys.Count > 300, keys.Count.ToString());
 
-        // cada língua do seletor tem a sua tabela (o alemão chega numa mudança à parte: tirar o "de" daqui quando src/Lang/de.json existir)
-        var noTable = Loc.Codes.Where(c => c != "en" && !Translated.Contains(c) && c != "de").ToList();
+        // cada língua do seletor tem a sua tabela
+        var noTable = Loc.Codes.Where(c => c != "en" && !Translated.Contains(c)).ToList();
         check("Idiomas: cada língua do seletor tem a sua tabela em src/Lang", noTable.Count == 0 && Translated.Contains("pl"), string.Join(",", noTable));
         check("Idiomas: o seletor tem Polski e Deutsch, um nome por código", Loc.Names.Length == Loc.Codes.Length
             && Loc.Names[Array.IndexOf(Loc.Codes, "pl")] == "Polski" && Loc.Names[Array.IndexOf(Loc.Codes, "de")] == "Deutsch", string.Join(",", Loc.Names));

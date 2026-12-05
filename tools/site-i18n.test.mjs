@@ -176,7 +176,7 @@ test('i18n: Turkish names the iPhone menus as the rule says, and "public source"
   const source = Object.entries(tr).flatMap(([g, d]) => Object.entries(d)).filter(([k]) => /public source/i.test(k));
   assert.ok(source.length >= 5, 'the texts that say "public source"');
   for (const [k, v] of source) assert.ok(!/açık/i.test(v), `"${k.slice(0, 50)}" reads as open source in Turkish: ${v.slice(0, 80)}`);
-  assert.match(read('llms.txt'), /the app is in English, Brazilian Portuguese, Spanish, Russian and Turkish/);
+  assert.match(read('llms.txt'), /the app is in English, Brazilian Portuguese, Spanish, Russian, Turkish, German and Polish/);
 });
 
 // ------------------------------------------------------------------ in a browser
@@ -292,7 +292,7 @@ test('i18n browser: a missing address under /es/ shows the Spanish 404 and keeps
   await ctx.close();
   const g = await open('ru/cs2-ip-ban/', 1440);
   const hrefs = await g.page.$$eval('.top .lang-pick a', (as) => as.map((a) => new URL(a.href).pathname));
-  assert.deepEqual(hrefs, ['/pickroute/cs2-ip-ban/', '/pickroute/pt-br/cs2-ip-ban/', '/pickroute/es/cs2-ip-ban/', '/pickroute/ru/cs2-ip-ban/', '/pickroute/tr/cs2-ip-ban/']);
+  assert.deepEqual(hrefs, ['/pickroute/cs2-ip-ban/', '/pickroute/pt-br/cs2-ip-ban/', '/pickroute/es/cs2-ip-ban/', '/pickroute/ru/cs2-ip-ban/', '/pickroute/tr/cs2-ip-ban/', '/pickroute/de/cs2-ip-ban/', '/pickroute/pl/cs2-ip-ban/']);
   await g.ctx.close();
 });
 

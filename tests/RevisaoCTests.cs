@@ -174,7 +174,9 @@ static class RevisaoCTests
         check("Sem console.log procura outra vez depois de o CS2 abrir", servers.Contains("if (log == null && (log = Cs2ConsoleLog()) != null) menu.StartAt(log);"), "");
 
         check("Com pesquisa o botão não diz all", MainWindow.RefreshLabel(0, filtered: true) == "Refresh shown" && MainWindow.RefreshLabel(0, false) == "Refresh all" && MainWindow.RefreshLabel(2, true) == "Refresh 2", "");
-        check("A pesquisa atualiza o nome do botão", servers.Contains("QueryBtn.Content = RefreshLabel(ServerList.SelectedItems.Count, !string.IsNullOrEmpty(q));"), "");
+        // 1.2.0: by ShowQueryBtn, which also keeps "Refreshing…" while a Refresh runs
+        check("A pesquisa atualiza o nome do botão", servers.Contains("ShowQueryBtn();\n    }\n\n    List<ServerItem> SelectedOrAll()")
+            && servers.Contains("QueryBtn.Content = RefreshLabel(ServerList.SelectedItems.Count, !string.IsNullOrEmpty(ServerSearch.Text.Trim()), _queryBusy);"), "");
 
         check("Uma pergunta pedida durante outra corre a seguir", servers.Contains("_queryAgain = true;") && servers.Contains("if (_queryAgain) { _queryAgain = false; await QueryServers(true); }"), "");
 

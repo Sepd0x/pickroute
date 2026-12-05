@@ -61,6 +61,15 @@ static class Sino3Tests
             fb.Contains("NoticeCenter.WindowsNotice(NoticeCenter.LevelOf(tone.ToString()), _noticeKind, _s?.WindowsNotices != false)"), "");
         check("Notifications: o lembrete dos drops também respeita o interruptor", Read("src", "Views", "MainWindow.Extras.cs").Contains("if (!IsVisible && _s.WindowsNotices) _tray?.Balloon("), "");
 
+        // O pedido de estrela não é notícia: fica na lista com os botões, nunca no número do sino, e nunca vai ao Windows (não é um toast)
+        var star = new NoticeCenter(null);
+        var ask = StarAsk.Ask(star, new StarAskState { Days = new() { "2026-12-01", "2026-12-02", "2026-12-03" } }, cs2Running: false);
+        star.Add(NoticeArea.Servers, NoticeLevel.Warn, "A warning.");
+        check("Notifications: o pedido de estrela fica na lista mas não conta no sino", ask != null && !ask.Read && star.Items.Count == 2 && star.Unread == 1, star.Unread.ToString());
+        check("Notifications: o pedido de estrela não passa por um toast (nem pelo Windows) e o segundo botão é Dismiss, porque não volta",
+            !Read("src", "Views", "MainWindow.Star.cs").Contains("Toast(StarAsk.Text") && StarAsk.Dismiss == "Dismiss"
+            && !StarAsk.Due(new StarAskState { Asked = true, Days = new() { "a", "b", "c" } }, false), "");
+
         // Guardar 7 dias: os mais velhos saem já
         var now = AppClock.Now;
         var c = new NoticeCenter(null, 30);
@@ -164,10 +173,10 @@ static class Sino3Tests
             && !SettingsBackup.AutoDue(true, now.AddDays(-6.9), now), "");
         check("Automáticas: um relógio que andou para trás não as pára", SettingsBackup.AutoDue(true, now.AddDays(3), now), "");
         check("Automáticas: o nome do ficheiro leva a hora", SettingsBackup.AutoName(now) == "Pickroute-auto-2026-12-05_1432.zip", "");
-        check("Automáticas: a linha do interruptor diz a pasta, quantas e a última",
-            MainWindow.AutoBackupLine(false, null, now) == "Once a week, in SRT_Dados\\backups. The last 5 are kept."
-            && MainWindow.AutoBackupLine(true, now.AddHours(-2), now) == "Once a week, in SRT_Dados\\backups. The last 5 are kept. Last backup: today 12:32"
-            && MainWindow.AutoBackupLine(false, now.AddHours(-2), now) == "Once a week, in SRT_Dados\\backups. The last 5 are kept.", MainWindow.AutoBackupLine(true, now.AddHours(-2), now));
+        check("Automáticas: a linha do interruptor diz quando, quantas e a última (a pasta fica na dica)",
+            MainWindow.AutoBackupLine(false, null, now) == "Saves a backup every week. Keeps the latest 5 automatic backups."
+            && MainWindow.AutoBackupLine(true, now.AddHours(-2), now) == "Saves a backup every week. Keeps the latest 5 automatic backups. Last backup: today 12:32"
+            && MainWindow.AutoBackupLine(false, now.AddHours(-2), now) == "Saves a backup every week. Keeps the latest 5 automatic backups.", MainWindow.AutoBackupLine(true, now.AddHours(-2), now));
 
         var tmp = Path.Combine(Path.GetTempPath(), "srt-sino3-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tmp);
@@ -350,8 +359,14 @@ static class Sino3Tests
             && xaml.Contains("x:Name=\"AccDropsMore\" FontSize=\"12\" Margin=\"10,0,0,0\" Visibility=\"{Binding Visibility, ElementName=AccDrops}\"")
             && xaml.Contains("Click=\"AccDropsMenu_Click\""), "");
         var dr = Read("src", "Views", "MainWindow.Drops.cs");
-        check("Drops: o menu tem o filtro, marcar e desmarcar as mostradas (com Undo) e o histórico",
-            dr.Contains("\"Mark shown as claimed\"") && dr.Contains("\"Unmark shown\"") && dr.Contains("\"Drop history…\"") && dr.Contains("Toast(MarkedShownText(before.Count, claimed), Tone.Info, \"Undo\""), "");
+        check("Drops: o menu tem SHOW com o filtro, ACTIONS com marcar e desmarcar as mostradas (com Undo) e o histórico",
+            dr.Contains("m.Items.Add(Title(\"Show\"));") && dr.Contains("m.Items.Add(Title(\"Actions\"));")
+            && dr.IndexOf("Title(\"Show\")", StringComparison.Ordinal) < dr.IndexOf("Title(\"Actions\")", StringComparison.Ordinal)
+            && dr.Contains("Loc.F(\"Mark shown as claimed ({0})\", toMark)") && dr.Contains("Loc.F(\"Unmark shown ({0})\", toUnmark)")
+            && dr.Contains("toMark > 0") && dr.Contains("toUnmark > 0")
+            && dr.Contains("\"Drop history…\"") && dr.Contains("Toast(MarkedShownText(before.Count, claimed), Tone.Info, \"Undo\""), "");
+        check("Drops: as ações dizem quantas contas mudam (as por marcar e as marcadas)",
+            MainWindow.MarkShownCounts(new[] { true, false, false }) == (2, 1) && MainWindow.MarkShownCounts(Array.Empty<bool>()) == (0, 0), "");
         check("Drops: o filtro entra na lista das Accounts e não filtra com os drops escondidos",
             Read("src", "Views", "MainWindow.Accounts.cs").Contains("list = DropFiltered(list);") && dr.Contains("if (_dropFilter == DropFilter.All || _s?.DropsShown == false"), "");
         check("Drops: o histórico diz que uma marca não prova o drop", dr.Contains("so a mark is not proof the drop was received."), "");

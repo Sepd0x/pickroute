@@ -260,6 +260,9 @@ On Android, a new IP is mobile data off and on over ADB; on an iPhone, you use A
 **Is it a VPN? Does it work on servers that block VPNs?**<br>
 No, and usually yes: there's no VPN server in between, and servers see an ordinary mobile IP from your carrier, not a datacenter. The details and the limits are in [Pickroute or a VPN?](#pickroute-or-a-vpn)
 
+**Which CS2 server picker should I use? Is there a Steam Route Tool alternative?**<br>
+They all block Valve's relays in the regions you turn off with Windows Firewall. On Linux, Server Picker X. If you play Dota 2 or Deadlock too, Pickroute's rule is for `cs2.exe` only, so the other games keep every region. Steam Route Tool, Server Picker X and CS2 Region Picker are open source and smaller downloads. [The four compared, with links to each one's code](https://sepd0x.github.io/pickroute/cs2-server-picker-comparison/)
+
 **Can this get me VAC banned?**<br>
 It never touches the game, and switching accounts never asks for your Steam password. It won't hide a cheat from VAC, and we can't speak for Valve or for a server's admins, who set their own rules. The rest is in [Is it safe?](#is-it-safe)
 
@@ -416,13 +419,15 @@ Log > Feature ideas lists what people would like the app to do next. You can vot
 
 Step by step, on the website:
 
-**Server picker**
+**Server picker and network test**
 
 - [CS2 region picker](https://sepd0x.github.io/pickroute/cs2-region-picker/): Choose where matchmaking puts you.
 - [Server pickers compared](https://sepd0x.github.io/pickroute/cs2-server-picker-comparison/): How each one blocks, read in its code.
 - [Server picker not working](https://sepd0x.github.io/pickroute/cs2-server-picker-not-working/): What to check when blocked regions still show up.
 - [CS2 ping test](https://sepd0x.github.io/pickroute/cs2-ping-test/): Your ping to every region, and what to do about spikes.
 - [CS2 packet loss test](https://sepd0x.github.io/pickroute/cs2-packet-loss-test/): Loss and jitter to every region, and what to do.
+- [CS2 network test](https://sepd0x.github.io/pickroute/cs2-network-test/): Can you play now, and what to fix first.
+- [Failed to reach official servers](https://sepd0x.github.io/pickroute/cs2-failed-to-reach-official-servers/): What to check, in order, when CS2 can't connect.
 - [Dota 2 and Deadlock regions](https://sepd0x.github.io/pickroute/dota-2-deadlock-region-picker/): The same region picker for Dota 2 and Deadlock.
 
 **Community servers over mobile data**
@@ -434,19 +439,26 @@ Step by step, on the website:
 - [CS2 IP ban](https://sepd0x.github.io/pickroute/cs2-ip-ban/): Which ban you have and how to get back in.
 - [Phones that work](https://sepd0x.github.io/pickroute/phones-that-work/): Phone models players say work, by connection.
 
-**Accounts and configs**
+**Steam accounts**
 
 - [Steam account switcher](https://sepd0x.github.io/pickroute/steam-account-switcher/): No passwords, ban marks per server.
 - [Steam profile editor](https://sepd0x.github.io/pickroute/steam-profile-editor/): Name, avatar and privacy on many accounts.
+- [Idle Steam hours](https://sepd0x.github.io/pickroute/steam-idle-hours/): Steam counts hours, no password asked.
+
+**CS2 configs and crosshairs**
+
 - [Copy CS2 settings](https://sepd0x.github.io/pickroute/copy-cs2-config/): Crosshair, binds and video on every account.
 - [CS2 config file location](https://sepd0x.github.io/pickroute/cs2-config-file-location/): Where the cfg folder is, and what each file holds.
+- [Crosshair code not working](https://sepd0x.github.io/pickroute/cs2-crosshair-code-not-working/): Old CSGO- codes and the new CS code.
+- [CS2 crosshair codes](https://sepd0x.github.io/pickroute/cs2-crosshair-codes/): Keep them by name, put one on every account.
 
 **The app**
 
+- [All guides](https://sepd0x.github.io/pickroute/guides/): Every guide, by topic.
 - [Is it safe?](https://sepd0x.github.io/pickroute/is-it-safe/): What it changes and how to check the download.
 - [Screenshots](https://sepd0x.github.io/pickroute/screenshots/): Every page of the app, as it really looks.
 
-The app is in English, Português (Brasil), Español, Русский, Türkçe, Deutsch and Polski: Settings > General > Language. The website is also in [Português](https://sepd0x.github.io/pickroute/pt-br/), [Español](https://sepd0x.github.io/pickroute/es/), [Русский](https://sepd0x.github.io/pickroute/ru/) and [Türkçe](https://sepd0x.github.io/pickroute/tr/).
+The app is in English, Português (Brasil), Español, Русский, Türkçe, Deutsch and Polski: Settings > General > Language. The website is also in [Português](https://sepd0x.github.io/pickroute/pt-br/), [Español](https://sepd0x.github.io/pickroute/es/), [Русский](https://sepd0x.github.io/pickroute/ru/), [Türkçe](https://sepd0x.github.io/pickroute/tr/), [Deutsch](https://sepd0x.github.io/pickroute/de/) and [Polski](https://sepd0x.github.io/pickroute/pl/).
 
 ## Support
 

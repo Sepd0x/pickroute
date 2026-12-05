@@ -237,10 +237,11 @@ static class EstatisticasGTests
         check("TELEMETRY.md: nenhuma linha dos contadores fala de um que o código já não conta", tokens.Count > 60 && orfas.Count == 0, string.Join(", ", orfas));
         check("TELEMETRY.md: o tr_ novo está na lista, com as suas faixas", table.Contains("| `tr_<band>` |") && table.Contains("`lt2`, `2_10`, `10_30`, `30_120`, `gt120`"), "");
 
-        // ligada do README, da guia is-it-safe (5 línguas) e da Settings > Privacy
+        // ligada do README, da guia is-it-safe (7 línguas) e da Settings > Privacy; o alemão e o polaco traduzem o nome da ligação
         check("TELEMETRY.md: o README liga a lista", Read("README.md").Contains("[docs/TELEMETRY.md](docs/TELEMETRY.md)"), "");
-        foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/" })
-            check($"TELEMETRY.md: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} liga a lista", Read(("site/" + l + "is-it-safe/index.html").Split('/')).Contains("/blob/main/docs/TELEMETRY.md\">What the usage stats send</a>"), "");
+        foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/", "de/", "pl/" })
+            check($"TELEMETRY.md: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} liga a lista", Read(("site/" + l + "is-it-safe/index.html").Split('/')) is var safe
+                && (l is "de/" or "pl/" ? safe.Contains("/blob/main/docs/TELEMETRY.md\">") : safe.Contains("/blob/main/docs/TELEMETRY.md\">What the usage stats send</a>")), "");
         check("TELEMETRY.md: a Settings > Privacy diz onde está a lista", Read("src", "MainWindow.xaml").Contains("docs/TELEMETRY.md lists every field."), "");
     }
 
@@ -336,7 +337,7 @@ static class EstatisticasGTests
         // nenhum texto para pessoas ficou com os botões de antes (o CHANGELOG e as notas das versões contam a história)
         var velhos = new[] { "Accept and Turn off", "Accept or Turn off", "counts as Turn off", "(Turn off)", "Turn off sends nothing" };
         var textos = new[] { "README.md", "site/llms.txt", "site/index.html", "site/is-it-safe/index.html", "docs/PRIVACY-AND-SECURITY.md", "docs/SMOKE.md", "tools/site-pages.mjs" }
-            .Concat(new[] { "es", "pt-br", "ru", "tr" }.SelectMany(l => new[] { $"tools/i18n/{l}.json", $"site/{l}/index.html", $"site/{l}/is-it-safe/index.html" }));
+            .Concat(new[] { "es", "pt-br", "ru", "tr", "de", "pl" }.SelectMany(l => new[] { $"tools/i18n/{l}.json", $"site/{l}/index.html", $"site/{l}/is-it-safe/index.html" }));
         var ficaram = textos.Where(f => velhos.Any(Read(f.Split('/')).Contains)).ToList();
         check("Aviso das estatísticas: nenhum texto cita Accept e Turn off nas estatísticas", ficaram.Count == 0, string.Join(", ", ficaram));
         check("Aviso das estatísticas: o README, o llms.txt e a guia is-it-safe dizem os botões novos",

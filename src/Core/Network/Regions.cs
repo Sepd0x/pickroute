@@ -103,7 +103,8 @@ public static class Regions
 
     static async Task<string> Download(string url)
     {
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        // Steam's relay list is a few hundred KB: at most 4 MB is read
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 4 * 1024 * 1024 };
         return await http.GetStringAsync(url);
     }
 

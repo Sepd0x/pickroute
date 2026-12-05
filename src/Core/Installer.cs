@@ -183,6 +183,7 @@ public static class Installer
         if (!Directory.Exists(data)) return (0, 0, false);
         var partial = toData + ".partial";
         if (Directory.Exists(partial) && !SRT.Program.DeleteTree(partial)) throw new IOException(Loc.F("{0} is left from an earlier try and can't be removed", partial));
+        LockedFromStart(partial, target);
         var (files, skipped) = CopyData(data, partial);
         if (files < 0)
             throw new IOException(Loc.F("{0} goes through a link, or where it really is couldn't be confirmed (a folder synced by OneDrive does this), so it wasn't copied. Copy it to {1} yourself.", data, toData));
@@ -191,6 +192,23 @@ public static class Installer
         SettingsBackup.TameFile(Path.Combine(partial, SettingsBackup.SettingsFile));
         Directory.Move(partial, toData);
         return (files, skipped, false);
+    }
+
+    /// <summary>
+    /// The copy's folder made with the data folder's own permissions (<see cref="DataLock.Acl"/>) before anything goes in, so the
+    /// imported log, settings and IDs are never readable by every account on the PC, not even until the next start locks the folder.
+    /// Only as admin and where programs without admin rights can't write (as <see cref="DataLock.Lock"/>); otherwise, or when Windows
+    /// refuses, the folder is made as before and the next start locks it.
+    /// </summary>
+    public static bool LockedFromStart(string dir, string appDir)
+    {
+        if (!Adb.Elevated || Adb.UsersCanWrite(appDir)) return false;
+        try { new DirectoryInfo(dir).Create(DataLock.Acl(DataLock.Me)); return true; }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or InvalidOperationException or System.Security.Principal.IdentityNotMappedException)
+        {
+            Log.Warn("The copied data folder: couldn't make it admins-only from the start (" + ex.Message + "); the next start does it.");
+            return false;
+        }
     }
 
     // ------------------------------------------------------------ Windows Settings > Installed apps
@@ -303,6 +321,12 @@ public static class Installer
     public static bool Skip(string name) =>
         name.Equals(AppIds.Files.Owned, StringComparison.OrdinalIgnoreCase) || name.Equals(AppIds.Files.RunningFlag, StringComparison.OrdinalIgnoreCase)
         || name.EndsWith(AppIds.Files.TmpSuffix, StringComparison.OrdinalIgnoreCase) || name.Contains(AppIds.Files.BrokenMark, StringComparison.OrdinalIgnoreCase)
+        // The copies a save keeps (settings.json.prev, owned.json.prev): Store.Load falls back to them when the file is damaged or
+        // missing, so one put in the old folder would come in untamed. Only the files themselves are copied, and settings.json tamed
+        || name.EndsWith(".prev", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".bak", StringComparison.OrdinalIgnoreCase)
+        || name.EndsWith(".old", StringComparison.OrdinalIgnoreCase)
+        // A crash report waiting to be sent: one put in the old folder would go out with no question
+        || name.Equals(AppIds.Files.CrashOutbox, StringComparison.OrdinalIgnoreCase) || name.Equals(AppIds.Files.CrashPending, StringComparison.OrdinalIgnoreCase)
         // No program from the old folder goes into Program Files. The app downloads ADB again, checked
         || name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
         || name.EndsWith(".sys", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)

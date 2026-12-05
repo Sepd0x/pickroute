@@ -106,7 +106,11 @@ public sealed class NoticeCenter
     /// <summary>Newest first.</summary>
     public IReadOnlyList<Notice> Items { get { lock (_lock) return _items.OrderByDescending(n => n.At).ToList(); } }
 
-    public int Unread { get { lock (_lock) return _items.Count(n => !n.Read); } }
+    /// <summary>
+    /// The bell's number: unread notices, but never one that asks (the star request is not news: it keeps its row and dot, and never
+    /// counts). Nothing that asks goes to Windows either: AddAsk shows no toast.
+    /// </summary>
+    public int Unread { get { lock (_lock) return _items.Count(n => !n.Read && n.Ask == null); } }
 
     /// <summary>
     /// Adds a notice, or counts it on the same unread-or-read row from the last <see cref="Merge"/> (same area, level and text). Returns
@@ -238,11 +242,10 @@ public sealed class NoticeCenter
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
         // Line and paragraph separators are new lines too; format characters (the bidi marks that show "gpj.exe" as "exe.jpg", the
-        // invisible ones) are left out: these texts can come from someone else (a backup, a name in it)
-        var t = new string(text.Where(c => char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format)
-            .Select(c => char.IsControl(c) || char.GetUnicodeCategory(c) is System.Globalization.UnicodeCategory.LineSeparator or System.Globalization.UnicodeCategory.ParagraphSeparator ? ' ' : c).ToArray()).Trim();
+        // invisible ones, the tags above U+FFFF too) are left out: these texts can come from someone else (a backup, a name in it)
+        var t = PlainText.Strip(text).Trim();
         while (t.Contains("  ")) t = t.Replace("  ", " ");
-        if (t.Length > MaxText) t = t[..(MaxText - 1)].TrimEnd() + "…";
+        if (t.Length > MaxText) t = PlainText.Cut(t, MaxText - 1).TrimEnd() + "…";
         return t.Length == 0 ? null : t;
     }
 

@@ -159,6 +159,15 @@ static class FuncoesNovasTests
         check("Avisos: sem marcas bidi nem invisíveis, separadores de linha viram espaço", bidi == "fotogpj.exe xy", bidi);
         var longText = NoticeCenter.Clean(new string('x', 900));
         check("Avisos: texto comprido cortado", longText.Length == NoticeCenter.MaxText && longText.EndsWith("…"), longText.Length.ToString());
+        // Acima de U+FFFF: as marcas de etiqueta (U+E0001, U+E0041) são Format mas vêm em dois chars, que um a um parecem Surrogate;
+        // meio carácter sozinho sai; um emoji fica e nunca é cortado ao meio
+        var tag = char.ConvertFromUtf32(0xE0001) + char.ConvertFromUtf32(0xE0041);
+        var acima = NoticeCenter.Clean("a" + tag + "b" + (char)0xD800 + "c" + char.ConvertFromUtf32(0x1F600));
+        check("Avisos: marcas acima de U+FFFF e meio carácter saem, o emoji fica", acima == "abc" + char.ConvertFromUtf32(0x1F600), acima);
+        var emojis = NoticeCenter.Clean(new string('x', NoticeCenter.MaxText - 2) + string.Concat(Enumerable.Repeat(char.ConvertFromUtf32(0x1F600), 5)));
+        check("Avisos: o corte nunca parte um emoji", emojis.EndsWith("…") && emojis.Count(char.IsHighSurrogate) == emojis.Count(char.IsLowSurrogate)
+            && !char.IsHighSurrogate(emojis[^2]), emojis.Length.ToString());
+        check("Texto de fora: Cut nunca deixa meio carácter", PlainText.Cut("ab" + char.ConvertFromUtf32(0x1F600), 3) == "ab" && PlainText.Cut("abc", 5) == "abc" && PlainText.Cut(null, 3) == null, "");
         for (var i = 0; i < 250; i++) c.Add(NoticeArea.App, NoticeLevel.Info, "n" + i, t0.AddHours(1).AddSeconds(i));
         check("Avisos: no máximo 200", c.Items.Count == NoticeCenter.Max && c.Items[0].Text == "n249", "");
         c.Add(NoticeArea.App, NoticeLevel.Info, "later", t0.AddDays(15));
@@ -390,6 +399,30 @@ static class FuncoesNovasTests
             undone.Ok && !su.SystemUndone && su.ProtectOnStart && su.Language == "tr" && SettingsBackup.SettingsLeftOut.Contains("SystemUndone"), File.ReadAllText(Path.Combine(arranca, "settings.json")));
         check("Restauro: só o ProtectOnStart (desligado em quase todas as cópias) não junta a linha da proteção à pergunta",
             !undone.ComesBackOff.Any(c => c.StartsWith("Protection settings")), string.Join(" | ", undone.ComesBackOff));
+
+        // Ataque: o telemóvel e a janela deste PC. PhoneSeen falso tirava a regra do CS2 sem telemóvel ligado; CleanupOnExit (com
+        // CloseAsked) tirava a proteção ao fechar, sem pergunta; o hotspot ia sem o seu adaptador. E uma definição de proteção que a
+        // cópia nem tem (ProtectOnStart) voltava ao valor por omissão, desligado, em vez do deste PC
+        var semChaves = SettingsBackup.Inspect(new MemoryStream(Zip(("pickroute-backup.json", Manifest()), ("settings.json",
+            "{\"PhoneSeen\":false,\"CleanupOnExit\":true,\"CloseAsked\":true,\"EgressSsid\":\"Hotspot de outro\",\"Language\":\"pl\"}"))));
+        var esteTel = Path.Combine(tmp, "j");
+        Write(esteTel, "settings.json", "{\"PhoneSeen\":true,\"ProtectOnStart\":true,\"CleanupOnExit\":false,\"CloseAsked\":false,\"EgressSsid\":\"O meu hotspot\"}");
+        SettingsBackup.Restore(semChaves, esteTel, U(2026, 12, 6, 3));
+        Store.TryParse<Settings>(File.ReadAllText(Path.Combine(esteTel, "settings.json")), out var st2);
+        check("Restauro: PhoneSeen, CleanupOnExit, CloseAsked e o hotspot ficam os deste PC; a proteção que a cópia não traz também",
+            semChaves.Ok && st2.PhoneSeen && !st2.CleanupOnExit && !st2.CloseAsked && st2.EgressSsid == "O meu hotspot" && st2.ProtectOnStart && st2.Language == "pl",
+            File.ReadAllText(Path.Combine(esteTel, "settings.json")));
+        check("Cópia: nunca o nome do hotspot nem o estado do telemóvel deste PC",
+            new[] { "PhoneSeen", "CloseAsked", "CleanupOnExit", "EgressSsid" }.All(SettingsBackup.SettingsLeftOut.Contains), "");
+
+        // Ataque: o id de um modelo de perfil dá nome à foto que a app (admin) grava; com "..\" ia para outra pasta
+        check("Restauro recusa: um modelo com um id que a app não faz (..\\)", Estragada(Zip(("pickroute-backup.json", Manifest()), ("profiles/templates.json",
+            "[{\"Id\":\"..\\\\..\\\\..\\\\Windows\\\\x\",\"Title\":\"T\"}]")), out var w5), w5);
+        check("Modelos: o id só com letras, dígitos, - e _ (um GUID e os antigos t1 passam)", ProfileTemplate.GoodId(Guid.NewGuid().ToString("N")) && ProfileTemplate.GoodId("t1")
+            && !ProfileTemplate.GoodId(@"..\x") && !ProfileTemplate.GoodId("a/b") && !ProfileTemplate.GoodId("") && !ProfileTemplate.GoodId(new string('a', 65)), "");
+        var perfis = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Profiles.cs"));
+        check("Modelos: a foto só se grava dentro da pasta dos avatares, com um id bom",
+            perfis.Contains("if (!ProfileTemplate.GoodId(t.Id)) t.Id = Guid.NewGuid().ToString(\"N\");") && perfis.Contains("the picture's name points outside the avatars folder"), "");
 
         // Os IPs por conta (o que cada servidor viu num ban) e o último servidor de cada conta são deste PC e desta ligação
         var contas = Data(tmp, "h", "SEALED-SECRET-4", "198.51.100.9");
