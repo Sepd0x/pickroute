@@ -3509,5 +3509,20 @@
  "Picture copied. Paste it in Discord or Reddit.": "Imagen copiada. Pégala en Discord o Reddit.",
  "Picture saved.": "Imagen guardada.",
  "Couldn't save the picture there. Try another folder.": "No se pudo guardar la imagen ahí. Prueba otra carpeta.",
- "Connected on a new IP.": "Conectado con una IP nueva."
+ "Connected on a new IP.": "Conectado con una IP nueva.",
+ "An Android phone": "Un teléfono Android",
+ "A {0} phone": "Un teléfono {0}",
+ "Hotspot over Wi-Fi": "Punto de acceso por Wi-Fi",
+ "iPhone over USB": "iPhone por USB",
+ "No": "No",
+ "If the line is \"RNDIS\" or \"Remote NDIS\": Update driver > Browse my computer > Let me pick > Network adapters > Microsoft > \"Remote NDIS Compatible Device\".": "Si la línea es \"RNDIS\" o \"Remote NDIS\": Actualizar controlador > Buscar en mi equipo > Elegir de una lista > Adaptadores de red > Microsoft > \"Remote NDIS Compatible Device\".",
+ "Couldn't send it now. It asks again later.": "No se pudo enviar ahora. Volverá a preguntar más tarde.",
+ "Did Pickroute work on this phone?": "¿Pickroute funcionó en este teléfono?",
+ "Help us improve phone compatibility.": "Ayúdanos a mejorar la compatibilidad con teléfonos.",
+ "Thanks, sent.": "Gracias, enviado.",
+ "Optional report: {0}, {1}, {2}, {3} and your answer. No ID or IP.": "Informe opcional: {0}, {1}, {2}, {3} y tu respuesta. Sin ID ni IP.",
+ "Optional report: {0}, {1}, {2}, {3}, your answer, and that setup stopped at {4}. No ID or IP.": "Informe opcional: {0}, {1}, {2}, {3}, tu respuesta y que la configuración se detuvo en {4}. Sin ID ni IP.",
+ "USB tethering greyed out? Use a data cable, not a charge-only one, and turn on mobile data. Some plans block it: use the hotspot.": "¿Anclaje USB en gris? Usa un cable de datos, no uno solo de carga, y activa los datos móviles. Algunos planes lo bloquean: usa el punto de acceso.",
+ "On in the phone, but Windows doesn't see it? Device Manager > the \"RNDIS\" line with a yellow mark > Update driver > Browse my computer > Let me pick > Network adapters > Microsoft > Remote NDIS Compatible Device.": "¿Activado en el teléfono, pero Windows no lo ve? Administrador de dispositivos > la línea \"RNDIS\" con una marca amarilla > Actualizar controlador > Buscar en mi equipo > Elegir de una lista > Adaptadores de red > Microsoft > Remote NDIS Compatible Device.",
+ "Tapped Don't Trust, or no question? On the iPhone, open Settings, then General > Transfer or Reset iPhone > Reset > Reset Location & Privacy, then plug it in again. This also resets location and privacy permissions for other apps.": "¿Tocaste No confiar, o no salió la pregunta? En el iPhone: Ajustes > General > Transferir o restablecer el iPhone > Restablecer > Restablecer localización y privacidad, y vuelve a conectarlo. Esto también restablece los permisos de localización y privacidad de otras apps."
 }

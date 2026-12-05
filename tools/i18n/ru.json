@@ -152,7 +152,8 @@
   "CS2 packet loss test": "Тест потери пакетов в CS2",
   "Loss and jitter to every region, and what to do.": "Потери и джиттер до каждого региона и что с ними делать.",
   "Example: each region with its ping; the far ones go dark when you turn them off.": "Пример: каждый регион с пингом; дальние темнеют, когда вы их отключаете.",
-  "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping": "Pickroute, сервер пикер (выбор региона) для CS2. Страница Regions: все регионы матчмейкинга на круговой шкале и в списке по континентам, у каждого свой пинг"
+  "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping": "Pickroute, сервер пикер (выбор региона) для CS2. Страница Regions: все регионы матчмейкинга на круговой шкале и в списке по континентам, у каждого свой пинг",
+  "Phones that work": "Телефоны, которые работают"
  },
  "js": {
   "IP servers see. Example, banned on this server": "IP, который видят серверы. Пример: забанен на этом сервере",
@@ -1114,7 +1115,9 @@
   "Pickroute: CS2 server picker and mobile data IP changer": "Pickroute: выбор сервера в CS2 и смена IP через телефон",
   "program the CS2 rule blocks: cs2.exe": "программа, которую блокирует правило CS2: cs2.exe",
   "How each one blocks, read in its code.": "Как блокирует каждый, по их коду.",
-  "packet loss to the closest region, example": "потеря пакетов до ближайшего региона, пример"
+  "packet loss to the closest region, example": "потеря пакетов до ближайшего региона, пример",
+  "answers a model needs to be listed": "столько ответов нужно модели, чтобы попасть в список",
+  "Phone models players say work, by connection.": "Модели телефонов, с которыми, по словам игроков, всё работает."
  },
  "is-it-safe": {
   "Is Pickroute safe? What it changes and how to check it": "Безопасен ли Pickroute? Что меняет и как проверить",
@@ -1259,5 +1262,48 @@
   "Where are my templates kept?": "Где хранятся мои шаблоны?",
   "On your PC only, in SRT_Dados/profiles. Nothing leaves your PC except what you apply to Steam.": "Только на вашем ПК, в SRT_Dados/profiles. Ничего не покидает ваш ПК, кроме того, что вы применяете в Steam.",
   "Pickroute, the Steam profile editor. The Profiles page: step 1, the look every picked account gets, with its name, picture, country, bio and privacy": "Pickroute, редактор профилей Steam. Страница Profiles: шаг 1, оформление для каждого выбранного аккаунта: имя, аватар, страна, описание и приватность"
+ },
+ "phones-that-work": {
+  "Phones that work with Pickroute": "Телефоны, которые работают с Pickroute",
+  "Phone models players say work with Pickroute for CS2 over mobile data, Android and iPhone, by USB or hotspot, from 3 or more answers each.": "Модели телефонов, с которыми Pickroute, по словам игроков, работает для CS2 через мобильный интернет: Android и iPhone, по USB или точке доступа.",
+  "After Phone setup, the app asks once: did it work with your phone? It asks only with usage stats on, and sends Yes or No with the phone's maker and model, Android or iOS, and how the PC was connected. No IP, carrier, IMEI, serial number or phone name is sent. A model is listed once it has 3 or more answers.": "После Phone setup (настройка телефона) приложение один раз спрашивает: заработало ли с вашим телефоном? Оно спрашивает, только если включена статистика использования, и отправляет Да или Нет с маркой и моделью телефона, Android или iOS, и способом подключения ПК. IP, оператор, IMEI, серийный номер и имя телефона не отправляются. Модель попадает в список, когда у неё 3 ответа или больше.",
+  "The list": "Список",
+  "Add your phone": "Добавьте свой телефон",
+  "If it didn't work": "Если не заработало",
+  "Answers a model needs to be listed": "Столько ответов нужно модели, чтобы попасть в список",
+  "<i1></i1>Yes or No": "<i1></i1>Да или Нет",
+  "Answers a model needs to be listed: 3": "Столько ответов нужно модели, чтобы попасть в список: 3",
+  "Asked once after Phone setup, only with usage stats on.": "Спрашивается один раз после Phone setup, только со включённой статистикой использования.",
+  "Phone models with 3 or more answers: <samp1/>. Last updated: <samp2/>.": "Моделей телефонов с 3 ответами или больше: <samp1/>. Обновлено: <samp2/>.",
+  "Not on the list? <a1>Add your phone</a1>.": "Вашего телефона нет в списке? <a1>Добавьте его</a1>.",
+  "Phone": "Телефон",
+  "The maker and the model, as the phone reports them. Every iPhone is counted as one model, iPhone.": "Марка и модель, как их сообщает телефон. Все iPhone считаются одной моделью, iPhone.",
+  "System": "Система",
+  "Android or iOS.": "Android или iOS.",
+  "Worked": "Работает",
+  "How many answered Yes.": "Сколько ответили Да.",
+  "Didn't work": "Не работает",
+  "How many answered No.": "Сколько ответили Нет.",
+  "USB tethering": "USB tethering",
+  "Yes / No, with an Android phone on a USB cable.": "Да / Нет, с телефоном Android по USB-кабелю.",
+  "Wi-Fi hotspot": "Точка доступа Wi-Fi",
+  "Yes / No, with the PC on the phone's Wi-Fi hotspot.": "Да / Нет, когда ПК подключён к точке доступа Wi-Fi телефона.",
+  "iPhone USB": "iPhone по USB",
+  "Yes / No, with an iPhone on a USB cable and Personal Hotspot on.": "Да / Нет, с iPhone по USB-кабелю и включённым Personal Hotspot (Режим модема).",
+  "<b1>Open Phone setup</b1> in the app and connect your phone, by USB cable or its Wi-Fi hotspot.": "<b1>Откройте Phone setup</b1> в приложении и подключите телефон, по USB-кабелю или через его точку доступа Wi-Fi.",
+  "<b1>Keep usage stats on.</b1> Without them the app doesn't ask (Settings &gt; Send usage stats).": "<b1>Оставьте статистику использования включённой.</b1> Без неё приложение не спрашивает (Settings &gt; Send usage stats).",
+  "<b1>Answer the question.</b1> When Phone setup is done, the app asks once: did it work with your phone? Yes or No.": "<b1>Ответьте на вопрос.</b1> Когда Phone setup закончен, приложение один раз спрашивает: заработало ли с вашим телефоном? Да или Нет.",
+  "<b1>Wait for 3 answers.</b1> A model shows up here once it has 3 or more, yours and other players'.": "<b1>Дождитесь 3 ответов.</b1> Модель появляется здесь, когда у неё 3 ответа или больше: ваш и других игроков.",
+  "<b1>Windows sees nothing.</b1> Most often the cable only charges: use a data cable, ideally the one that came with the phone. Unlock the phone and try another USB port, one on the back of the PC. Phone setup checks every 2 seconds and turns the step green as soon as Windows sees the phone.": "<b1>Windows ничего не видит.</b1> Чаще всего кабель только заряжает: возьмите кабель для передачи данных, лучше тот, что был в комплекте с телефоном. Разблокируйте телефон и попробуйте другой USB-порт, на задней стороне ПК. Phone setup проверяет каждые 2 секунды и делает шаг зелёным, как только Windows увидит телефон.",
+  "<b1>USB tethering is off, or the phone's Wi-Fi is on.</b1> Turn on USB tethering (Personal Hotspot on an iPhone) and turn off the phone's Wi-Fi, so it shares mobile data and not your home Wi-Fi. While the phone's Wi-Fi is on, the app keeps your servers and CS2 blocked.": "<b1>USB tethering выключен, или на телефоне включён Wi-Fi.</b1> Включите USB tethering (USB-модем; на iPhone Personal Hotspot) и выключите Wi-Fi на телефоне, чтобы он раздавал мобильный интернет, а не ваш домашний Wi-Fi. Пока на телефоне включён Wi-Fi, приложение держит ваши серверы и CS2 заблокированными.",
+  "<b1>The driver.</b1> Phone setup has a step for the driver and turns it green when Windows has it. An iPhone needs Apple's driver, which comes with Apple's Devices app. Then the iPhone asks whether to trust this computer: tap Trust.": "<b1>Драйвер.</b1> В Phone setup есть шаг для драйвера, и он становится зелёным, когда драйвер есть в Windows. Для iPhone нужен драйвер Apple, он идёт вместе с приложением Apple Devices. Потом iPhone спросит, доверять ли этому компьютеру: нажмите «Доверять».",
+  "<b1>No data cable?</b1> In Phone setup, Use the hotspot opens the Wi-Fi list. When the PC joins a new network, the app asks whether it is the phone's hotspot.": "<b1>Нет кабеля для данных?</b1> В Phone setup кнопка Use the hotspot открывает список сетей Wi-Fi. Когда ПК подключается к новой сети, приложение спрашивает, точка доступа ли это вашего телефона.",
+  "Step by step: <a1>set up an Android phone</a1>, <a2>set up an iPhone</a2>, and <a3>what to expect on mobile data</a3>. More answers in the <a4>FAQ on GitHub</a4>.": "По шагам: <a1>настройка телефона Android</a1>, <a2>настройка iPhone</a2> и <a3>чего ждать от мобильного интернета</a3>. Больше ответов в <a4>FAQ на GitHub</a4> (на английском).",
+  "Why isn't my phone on the list?": "Почему моего телефона нет в списке?",
+  "A model is listed once it has 3 or more answers. Answer the question after Phone setup, with usage stats on, and your answer counts for your model.": "Модель попадает в список, когда у неё 3 ответа или больше. Ответьте на вопрос после Phone setup со включённой статистикой использования, и ваш ответ засчитается вашей модели.",
+  "What does the app send with my answer?": "Что приложение отправляет вместе с ответом?",
+  "Yes or No, the phone's maker and model, Android or iOS, and how the PC was connected to it. No IP, carrier, IMEI, serial number or phone name. It asks only with usage stats on.": "Да или Нет, марку и модель телефона, Android или iOS, и как к нему подключён ПК. Ни IP, ни оператора, ни IMEI, ни серийного номера, ни имени телефона. Оно спрашивает, только если включена статистика использования.",
+  "Does my phone have to be on the list?": "Мой телефон должен быть в списке?",
+  "No. The list only shows what players have answered so far. Pickroute works with Android phones and iPhones, by USB cable or Wi-Fi hotspot.": "Нет. Список показывает только то, что игроки уже ответили. Pickroute работает с телефонами Android и iPhone, по USB-кабелю или через точку доступа Wi-Fi."
  }
 }

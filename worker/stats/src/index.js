@@ -1,6 +1,7 @@
 // Usage stats for Pickroute (beta), with a random install ID (pseudonymous; the heat map and /v1/env have no ID). README > Telemetry says what the app sends.
 // Also the website's visit counter (/v1/site), with no ID and no cookie, only counts per day. Rows with an install ID are
 // deleted after 90 days (12 months before 1.1.0) by the dashboard Worker's daily cron (src/dashboard.js, src/retain.js), the added-up counts stay.
+// 1.2.0: "Did it work with your phone?" (POST /v1/phone, no ID, no country, counts per day kept 400 days) and its public list (GET /v1/phones).
 //
 // What is kept: a random ID made on the PC (fixed per install until beta.7, new every day in beta.8, fixed per install again
 // since beta.9 so returns can be counted; never made from the PC or the user, and Delete my stats in the app deletes it all here), the app and Windows versions, the mode, how the phone is connected,
@@ -21,7 +22,7 @@ import { ideasRoute, IDEAS_PATHS } from './ideas.js';
 import { loadDown, loadUp, loadRefused } from './load.js';
 import { crashReport } from './crash.js';
 import { liveKey, liveReady, oldLive, LIVE_DDL } from './livekey.js';
-import { keptFrom } from './retain.js';
+import { keptFrom, PHONE_DAYS } from './retain.js';
 
 const MAX_BODY = contract.limits.bodyBytes;
 // Rows written a day, index updates included (D1 counts them). Well under D1's free 100,000: the per-install limit below is keyed
@@ -59,7 +60,7 @@ export const SITE_ROWS = 20000;
 // in English and under /pt-br/, /es/, /ru/ and /tr/ (tools/site-i18n.mjs): the same pages, one folder down
 export const SITE_ORIGIN = 'https://sepd0x.github.io';
 const SITE_EN = ['/', '/change-ip-with-phone/', '/copy-cs2-config/', '/cs2-ip-ban/', '/cs2-iphone-hotspot/', '/cs2-mobile-data/', '/cs2-ping-test/', '/cs2-packet-loss-test/', '/cs2-config-file-location/', '/cs2-region-picker/', '/cs2-server-picker-comparison/', '/hide-ip-cs2/', '/is-it-safe/',
-  '/steam-account-switcher/', '/steam-profile-editor/', '/cs2-server-picker-not-working/', '/dota-2-deadlock-region-picker/', '/screenshots/'];
+  '/steam-account-switcher/', '/steam-profile-editor/', '/cs2-server-picker-not-working/', '/dota-2-deadlock-region-picker/', '/screenshots/', '/phones-that-work/'];
 export const SITE_PAGES = ['', '/pt-br', '/es', '/ru', '/tr'].flatMap((l) => SITE_EN.map((p) => l + p));
 const SITE_TABLE = 'CREATE TABLE IF NOT EXISTS site (day TEXT NOT NULL, page TEXT NOT NULL, ref TEXT NOT NULL, country TEXT NOT NULL, event TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, page, ref, country, event))';
 const HOSTNAME = /^(?=.{3,80}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/;
@@ -314,6 +315,7 @@ async function withinBudget(env, day, stmts, cost, kind = 'report') {
     await env.DB.prepare(LIVE_TABLE).run();
     await env.DB.prepare(ENV_TABLE).run();
     await env.DB.prepare(SITE_TABLE).run();
+    await env.DB.prepare(PHONES_TABLE).run();
     for (const s of IDAY_DDL) await env.DB.prepare(s).run();
     try { await env.DB.batch(stmts); } catch (e2) { if (overBudget(e2)) return new Response('later', { status: 429 }); throw e2; }
   }
@@ -379,6 +381,98 @@ async function envReport(request, env) {
   }
   stmts.push(env.DB.prepare('INSERT INTO env (day, k, v, n, dev) VALUES (?, ?, ?, 1, ?) ON CONFLICT (day, k, v, dev) DO UPDATE SET n = n + 1').bind(day, 'reports', 'all', dev));
   return withinBudget(env, day, stmts, 2 * stmts.length, 'new');
+}
+
+// 1.2.0: "Did it work with your phone?" (POST /v1/phone), asked once per phone and connection type, only with usage stats on.
+// No ID and no country: the answer is added into the day's counts by brand, model, Android or iOS version, connection, yes or no
+// and, for a no, the Phone setup step it stopped on. Kept PHONE_DAYS (retain.js), the old days deleted by the dashboard's cron.
+const PHONE = contract.phone;
+const PHONE_BRAND = /^[a-z0-9][a-z0-9 ._-]{0,19}$/;
+const PHONE_MODEL = /^[A-Za-z0-9][A-Za-z0-9 ._+()-]{0,39}$/;
+export const PHONES_TABLE = 'CREATE TABLE IF NOT EXISTS phones (day TEXT NOT NULL, brand TEXT NOT NULL, model TEXT NOT NULL, os TEXT NOT NULL, osv TEXT NOT NULL, link TEXT NOT NULL, '
+  + 'ok INTEGER NOT NULL, step TEXT NOT NULL, dev INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL, PRIMARY KEY (day, brand, model, os, osv, link, ok, step, dev))';
+const none = (x) => x === null || x === undefined;
+
+/**
+ * The row an answer is kept as, or null when anything in it is wrong. '' stands for what is not known (model, version, step).
+ * Only these fields are read: anything else in the body (an ID, a name) is never looked at.
+ */
+export function phoneRow(b) {
+  if (!plain(b)) return null;
+  const brand = typeof b.brand === 'string' ? b.brand.toLowerCase() : null;
+  if (!brand || !PHONE_BRAND.test(brand)) return null;
+  if (!PHONE.os.includes(b.os) || !PHONE.links.includes(b.link)) return null;
+  const ios = b.os === 'ios';
+  // An iPhone connects by its own USB driver or its hotspot, an Android phone by USB tethering or its hotspot
+  if ((b.link === 'iphone_usb' && !ios) || (b.link === 'usb' && ios)) return null;
+  // An iPhone's model is never sent (only "iPhone"), so the list can't name one
+  if (!none(b.model) && (typeof b.model !== 'string' || (ios ? b.model !== 'iPhone' : !PHONE_MODEL.test(b.model)))) return null;
+  const [lo, hi] = ios ? [12, 40] : [4, 40];
+  if (!none(b.osv) && (typeof b.osv !== 'string' || !/^\d{1,2}$/.test(b.osv) || +b.osv < lo || +b.osv > hi)) return null;
+  if (typeof b.ok !== 'boolean') return null;
+  // A yes has no step; a no may say where Phone setup stopped (null when not known)
+  if (b.ok ? !none(b.step) : !none(b.step) && !PHONE.steps.includes(b.step)) return null;
+  return { brand, model: none(b.model) ? '' : b.model, os: b.os, osv: none(b.osv) ? '' : String(+b.osv), link: b.link, ok: b.ok ? 1 : 0, step: none(b.step) ? '' : b.step, dev: b.dev === true ? 1 : 0 };
+}
+
+/** POST /v1/phone: one answer, added into the day's counts. Like the environment report, only the day's row budget limits it. */
+async function phoneReport(request, env) {
+  if (!/^application\/json\s*(;|$)/i.test(request.headers.get('content-type') || '')) return new Response('json only', { status: 415 });
+  if (Number(request.headers.get('content-length') || 0) > PHONE.bodyBytes) return new Response('too big', { status: 413 });
+  let b;
+  try {
+    const text = await readCapped(request, PHONE.bodyBytes);
+    if (text === null) return new Response('too big', { status: 413 });
+    b = JSON.parse(text);
+  } catch { return new Response('bad json', { status: 400 }); }
+  if (!plain(b) || b.v !== 1 || !VERSION.test(b.app)) return new Response('bad', { status: 400 });
+  const r = phoneRow(b);
+  if (!r) return new Response('bad', { status: 400 });
+  const day = new Date().toISOString().slice(0, 10);
+  const stmt = env.DB.prepare('INSERT INTO phones (day, brand, model, os, osv, link, ok, step, dev, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1) '
+    + 'ON CONFLICT (day, brand, model, os, osv, link, ok, step, dev) DO UPDATE SET n = n + 1').bind(day, r.brand, r.model, r.os, r.osv, r.link, r.ok, r.step, r.dev);
+  return withinBudget(env, day, [stmt], 2, 'new');
+}
+
+// The public list is worked out at most once an hour per isolate (and per database), so a page asking often reads D1 once
+const PHONES_MAX_AGE = 3600_000;
+const phonesMemo = new WeakMap();
+/** The public list: every kept day added up, release builds only, the models with at least minReports answers. */
+export async function phonesList(db, now) {
+  const day = new Date(now).toISOString().slice(0, 10);
+  let rows = [];
+  try {
+    rows = (await db.prepare("SELECT brand, model, os, link, ok, SUM(n) AS n FROM phones WHERE dev = 0 AND model != '' AND day >= ? GROUP BY brand, model, os, link, ok")
+      .bind(new Date(now - (PHONE_DAYS - 1) * 864e5).toISOString().slice(0, 10)).all()).results ?? [];
+  } catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; }
+  const by = new Map();
+  for (const r of rows) {
+    const k = `${r.brand}\u0000${r.model}\u0000${r.os}`;
+    const m = by.get(k) || by.set(k, { brand: r.brand, model: r.model, os: r.os, yes: 0, no: 0, links: {} }).get(k);
+    const l = m.links[r.link] || (m.links[r.link] = { yes: 0, no: 0 });
+    m[r.ok ? 'yes' : 'no'] += r.n; l[r.ok ? 'yes' : 'no'] += r.n;
+  }
+  const phones = [...by.values()].filter((m) => m.yes + m.no >= PHONE.minReports)
+    .sort((a, b) => b.yes + b.no - (a.yes + a.no) || (a.brand < b.brand ? -1 : a.brand > b.brand ? 1 : 0) || (a.model < b.model ? -1 : a.model > b.model ? 1 : 0))
+    .slice(0, 300)
+    // the links in the contract's order
+    .map((m) => ({ ...m, links: Object.fromEntries(PHONE.links.filter((l) => m.links[l]).map((l) => [l, m.links[l]])) }));
+  return { v: 1, min: PHONE.minReports, updated: day, phones,
+    total: { yes: phones.reduce((s, m) => s + m.yes, 0), no: phones.reduce((s, m) => s + m.no, 0) } };
+}
+
+/** GET /v1/phones: the public list, the same for everyone, cached an hour (here and by whoever asks). */
+async function phonesRoute(request, env) {
+  const head = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' };
+  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('GET only', { status: 405, headers: { allow: 'GET, HEAD', 'access-control-allow-origin': '*' } });
+  if (!await ipAllowed(request, env.RL_LATEST)) return slowDown({ 'access-control-allow-origin': '*' });
+  const now = Date.now();
+  let hit = phonesMemo.get(env.DB);
+  if (!hit || now - hit.at >= PHONES_MAX_AGE || now < hit.at) {
+    hit = { at: now, body: JSON.stringify(await phonesList(env.DB, now)) };
+    phonesMemo.set(env.DB, hit);
+  }
+  return new Response(request.method === 'HEAD' ? null : hit.body, { headers: head });
 }
 
 /**
@@ -518,12 +612,15 @@ export default {
       if (!await ipAllowed(request, env.RL_LOAD)) return slowDown();
       return down ? loadDown(url) : loadUp(request);
     }
+    // 1.2.0: the phones people said it worked with (or not), as counts per model; no ID, no country
+    if (url.pathname === '/v1/phones') return phonesRoute(request, env);
     if (request.method !== 'POST') return new Response('Pickroute stats. See the README.', { status: 404 });
     // 1.1.2 (src/crash.js): a crash report the person chose to send. Its own day budget, outside the reports'; the same per-IP limit
     if (url.pathname === '/v1/crash') return crashReport(request, env, { allowed: await appAllowed(request, env) });
-    if (['/v1', '/v1/live', '/v1/env', '/v1/forget'].includes(url.pathname) && !await appAllowed(request, env)) return slowDown();
+    if (['/v1', '/v1/live', '/v1/env', '/v1/phone', '/v1/forget'].includes(url.pathname) && !await appAllowed(request, env)) return slowDown();
     if (request.method === 'POST' && url.pathname === '/v1/live') return live(request, env);
     if (request.method === 'POST' && url.pathname === '/v1/env') return envReport(request, env);
+    if (request.method === 'POST' && url.pathname === '/v1/phone') return phoneReport(request, env);
     if (request.method === 'POST' && url.pathname === '/v1/forget') return forget(request, env);
     if (request.method !== 'POST' || url.pathname !== '/v1') return new Response('Pickroute stats. See the README.', { status: 404 });
     const b = await body(request);

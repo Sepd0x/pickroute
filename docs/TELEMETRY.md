@@ -143,6 +143,33 @@ The server keeps only how many reports said each value that day.
 | `net` | The phone's network: `5g`, `4g`, `3g`, `2g` | `"4g"` |
 | `dev` | The developer's own PCs and builds | `false` |
 
+## Did Pickroute work on this phone?
+
+`POST /v1/phone`, since 1.2.0. Phones and ways of connecting differ a lot and only a few were tested, so the app asks one line,
+**Did Pickroute work on this phone?** with Yes and No, never in a window of its own: at the end of Phone setup (when every step is
+green and the app has checked the phone's connection, or when the same step stays red for 90 seconds) and on Connection under
+Phone (once the phone's connection is checked). Only with the usage stats on, once per phone and way of connecting (Yes and Not
+now put it away; after a No it is asked once more only when the connection works, so a phone that got there later counts too;
+the list of phones already asked is kept in `SRT_Dados` only and never sent). The line says what goes before anything does, and nothing goes until
+you press Yes or No. With **no ID and no country**, like the setup report: the server keeps only how many answers said each
+combination that day.
+
+| Field | What it is | Example |
+|---|---|---|
+| `v` | The format's version | `1` |
+| `app` | The app's version | `"1.2.0"` |
+| `brand` | The phone's brand as the phone gives it over ADB (`ro.product.brand`), or the maker Windows names on USB without ADB, lowercase. An iPhone is `apple` | `"samsung"` |
+| `model` | The phone's model as its maker names it over ADB (`ro.product.model`), never the name you gave the phone. `iPhone` for any iPhone (the app can't read which one), `null` without ADB | `"SM-S918B"` |
+| `os` | `android` or `ios` | `"android"` |
+| `osv` | Android's main version over ADB, `null` without ADB and on an iPhone | `"14"` |
+| `link` | How the phone is connected: `usb` (Android USB tethering), `hotspot` (the phone's Wi-Fi hotspot) or `iphone_usb` (an iPhone's Personal Hotspot over USB) | `"usb"` |
+| `ok` | Yes (`true`) or No (`false`) | `false` |
+| `step` | With No only, the Phone setup step it was at, by its short name (as in `phone_setup_<step>` above, `hotspot` for the hotspot's own row), or `done` when every step was green. `null` with Yes | `"tetheroff"` |
+| `dev` | The developer's own PCs and builds | `false` |
+
+Never sent with it: the phone's serial number, IMEI, name, carrier, Wi-Fi network, battery or any IP. The server publishes the
+totals (`GET /v1/phones`) only for models with 3 answers or more, with no day, for the site's list of phones that work.
+
 ## Delete my stats
 
 `POST /v1/forget`. Only when you click Settings > Delete my stats. The server deletes every row kept under the ID, and the app

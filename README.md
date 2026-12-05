@@ -426,6 +426,7 @@ Step by step, on the website:
 - [CS2 on mobile data](https://sepd0x.github.io/pickroute/cs2-mobile-data/): Ping, lag and how much data a match uses.
 - [Hide your IP without a VPN](https://sepd0x.github.io/pickroute/hide-ip-cs2/): Who sees your IP, and every method compared.
 - [CS2 IP ban](https://sepd0x.github.io/pickroute/cs2-ip-ban/): Which ban you have and how to get back in.
+- [Phones that work](https://sepd0x.github.io/pickroute/phones-that-work/): Phone models players say work, by connection.
 
 **Accounts and configs**
 

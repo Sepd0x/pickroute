@@ -142,8 +142,36 @@ const WINDOWS = { 19045: 'Windows 10 22H2', 22621: 'Windows 11 22H2', 22631: 'Wi
 const ENV_LABEL = { win: { s: 'Pequena', m: 'Média', l: 'Grande' }, scale: { '100': '100%', '125': '125%', '150': '150%', '175p': '175%+' }, net: { '5g': '5G', '4g': '4G', '3g': '3G', '2g': '2G' },
   brand: { samsung: 'Samsung', google: 'Google', xiaomi: 'Xiaomi', oneplus: 'OnePlus', motorola: 'Motorola', oppo: 'OPPO', realme: 'realme', vivo: 'vivo', huawei: 'Huawei',
     honor: 'Honor', nothing: 'Nothing', sony: 'Sony', asus: 'ASUS', nokia: 'Nokia', zte: 'ZTE', tcl: 'TCL', other: 'Outra' } };
+// 1.2.0: "Did it work with your phone?" (phones, no ID): the step a no stopped on (contract.phone.steps, Phone setup's and the hotspot's)
+const PHONE_STEP_LABEL = { ...SETUP_LABEL, hotspot: 'Hotspot', done: 'Pronto (e mesmo assim não deu)' };
+const PHONE_STEPS = contract.phone.steps.map((k) => [k, PHONE_STEP_LABEL[k] ?? k]);
 /** The dashboard's labels for the contract's names, so test/contract.test.mjs can check none is missing. */
-export const LABELS = { bands: BANDS, brand: ENV_LABEL.brand, setup: SETUP_LABEL, checks: CHECK_TITLE };
+export const LABELS = { bands: BANDS, brand: ENV_LABEL.brand, setup: SETUP_LABEL, checks: CHECK_TITLE,
+  phoneSteps: Object.fromEntries(PHONE_STEPS) };
+
+/**
+ * The phones block: the answers of the period (rows of phones added up by everything but the day), with the yes and no in total, by
+ * link, by system and version, by model (all of them, the ones under minReports and the unknown model too) and the steps of the no.
+ */
+export function phonesBlock(rows) {
+  const P = contract.phone;
+  const out = { yes: 0, no: 0, min: P.minReports, links: P.links.map((k) => ({ k, yes: 0, no: 0 })), os: [], models: [], steps: PHONE_STEPS.map(([key, k]) => ({ key, k, n: 0 })), stepUnknown: 0 };
+  const os = new Map(), models = new Map();
+  for (const r of rows) {
+    const n = r.n || 0, a = r.ok ? 'yes' : 'no';
+    out[a] += n;
+    const l = out.links.find((x) => x.k === r.link); if (l) l[a] += n;
+    const ok = `${r.os}\u0000${r.osv}`;
+    (os.get(ok) || os.set(ok, { os: r.os, osv: r.osv || null, yes: 0, no: 0 }).get(ok))[a] += n;
+    const mk = `${r.brand}\u0000${r.model}\u0000${r.os}`;
+    (models.get(mk) || models.set(mk, { brand: r.brand, model: r.model || '(unknown)', os: r.os, yes: 0, no: 0 }).get(mk))[a] += n;
+    if (!r.ok) { const s = out.steps.find((x) => x.key === r.step); if (s) s.n += n; else out.stepUnknown += n; }
+  }
+  const order = (x, y) => y.yes + y.no - (x.yes + x.no);
+  out.os = [...os.values()].sort((x, y) => order(x, y) || (x.os < y.os ? -1 : x.os > y.os ? 1 : 0) || (+x.osv || 0) - (+y.osv || 0));
+  out.models = [...models.values()].sort((x, y) => order(x, y) || (x.brand < y.brand ? -1 : x.brand > y.brand ? 1 : 0) || (x.model < y.model ? -1 : x.model > y.model ? 1 : 0)).slice(0, 300);
+  return out;
+}
 
 /** One row per band, in order: { band, n } or, with byLink, { band, usb, hotspot }. */
 function bandRows(fam, get) { return BANDS[fam].map(([b, label]) => ({ band: label, ...get(b) })); }
@@ -247,7 +275,7 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
   const installFrom = atLeast(day(now - (INSTALL_DAYS - 1) * 864e5)), d90 = atLeast(day(now - 89 * 864e5));
   const FAILED = Symbol('rolled');
   const rolledP = rawFrom ? readRolledAll(db, W, { prevSince, installFrom, d90, rawFrom, keep }).catch(() => FAILED) : null;
-  const [pingsR, countsR, clicksR, heat, errorsR, envRows, installDaysR, hoursR, lastR, lastAnyRR, budgetR, recentR, errFirstR, siteR, firstRR, sumsRR, rolled, rawKept] = await Promise.all([
+  const [pingsR, countsR, clicksR, heat, errorsR, envRows, installDaysR, hoursR, lastR, lastAnyRR, budgetR, recentR, errFirstR, siteR, firstRR, sumsRR, rolled, rawKept, phonesR] = await Promise.all([
     // The version and the mode of the day are the newest report's, not the highest text ("0.1.0-beta.10" < "0.1.0-beta.9" as
     // text). The link is the best the install-day had (USB, then hotspot), so a report from before the phone was up doesn't win.
     // v4: r = the reports of the install-day (data health: the share from builds before beta.10)
@@ -306,6 +334,8 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
     // the ids with id_install in the days still read from the tables (the kept ids of the written days come from iday)
     // (name written as a range: an equality would take the whole counts_install index, every id_install row ever, not the days read)
     rawFrom ? all(`SELECT DISTINCT id FROM counts WHERE name >= 'id_install' AND name <= 'id_install' AND ${W.sql} AND day >= ?`, ...W.args, rawFrom) : [],
+    // 1.2.0: the answers to "Did it work with your phone?" (no ID, like env: only dev and the period)
+    soft('phones', all(`SELECT brand, model, os, osv, link, ok, step, SUM(n) AS n FROM phones WHERE dev = ? AND day >= ?${ud()} GROUP BY brand, model, os, osv, link, ok, step`, d, since)),
   ]);
   if (rolled === FAILED) return summary(db, { period, f, dev, now, exclude, sums, until, clock });
   // The written days and the days read from the tables, as one list of rows each (newest day first, as the queries return them)
@@ -779,6 +809,8 @@ export async function summary(db, { period, f, dev, now, exclude = [], sums = 's
     fresh, recentDays, hourly, sameTime, funnelProtected, funnelDays, cohortsDaily, site,
     cs2: { ...cs2, rejoin, regions, regionsDen: inWin.length, sessions: C('cs2_start'), hoursProtected: Math.round(C('min_prot') / 60), hoursCs2: Math.round(C('min_cs2') / 60) }, phone, firstScreen, sessions, firsts, updates, scroll, settings: Object.entries(settings).map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1)),
     active, setup, setupOpened: opened, cohorts: cohortList, cohortsExact, installs, env,
+    // 1.2.0: Did it work with your phone? (not filtered, like env)
+    phones: phonesBlock(phonesR),
     checks, versionMetrics, adoption,
     crashPlaces: Object.values(crashPlaces).sort((a, b) => b.n - a.n).slice(0, 20),
     // v4: added, nothing above changed

@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { readTheme } from './design-tokens.mjs';
 import { stamp, pagesOf, LANGS, same, write as writeLanguages } from './site-i18n.mjs';
 import { shotFile, shotAlt } from './shot-names.mjs';
+import { readPhones, phonesHtml } from './site-phones.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -1121,6 +1122,30 @@ export const pages = [
       ['Is Pickroute free?', 'Yes. It is free for Windows 10 and 11, with no account, and the app is in English, Portuguese, Spanish, Russian and Turkish.'],
     ],
   },
+  {
+    // The answers to "Did it work with your phone?": only the totals the stats server publishes (site/phones.json, refreshed
+    // by node tools/site-phones.mjs --fetch), only models with 3 or more answers. The help for a phone that didn't work
+    // says only what docs/FAQ.md, docs/SETUP.md and the other guides say.
+    slug: 'phones-that-work',
+    title: 'Phones that work with Pickroute',
+    desc: 'Phone models players say work with Pickroute for CS2 over mobile data, Android and iPhone, by USB or hotspot, from 3 or more answers each.',
+    nav: 'Phones that work',
+    blurb: 'Phone models players say work, by connection.',
+    h1: 'Phones that work with Pickroute',
+    lead: "After Phone setup, the app asks once: did it work with your phone? It asks only with usage stats on, and sends Yes or No with the phone's maker and model, Android or iOS, and how the PC was connected. No IP, carrier, IMEI, serial number or phone name is sent. A model is listed once it has 3 or more answers.",
+    crop: ['connection', 104, 40, 672, 240, 'The Connection page: the IP servers see, and your home IP hidden under This PC'],
+    related: ['change-ip-with-phone', 'cs2-iphone-hotspot', 'cs2-mobile-data'],
+    sections: [
+      ['The list', phonesHtml(readPhones(site))],
+      ['Add your phone', '<ol><li><b>Open Phone setup</b> in the app and connect your phone, by USB cable or its Wi-Fi hotspot.</li><li><b>Keep usage stats on.</b> Without them the app doesn\'t ask (Settings &gt; Send usage stats).</li><li><b>Answer the question.</b> When Phone setup is done, the app asks once: did it work with your phone? Yes or No.</li><li><b>Wait for 3 answers.</b> A model shows up here once it has 3 or more, yours and other players\'.</li></ol>'],
+      ["If it didn't work", `<ul><li><b>Windows sees nothing.</b> Most often the cable only charges: use a data cable, ideally the one that came with the phone. Unlock the phone and try another USB port, one on the back of the PC. Phone setup checks every 2 seconds and turns the step green as soon as Windows sees the phone.</li><li><b>USB tethering is off, or the phone's Wi-Fi is on.</b> Turn on USB tethering (Personal Hotspot on an iPhone) and turn off the phone's Wi-Fi, so it shares mobile data and not your home Wi-Fi. While the phone's Wi-Fi is on, the app keeps your servers and CS2 blocked.</li><li><b>The driver.</b> Phone setup has a step for the driver and turns it green when Windows has it. An iPhone needs Apple's driver, which comes with Apple's Devices app. Then the iPhone asks whether to trust this computer: tap Trust.</li><li><b>No data cable?</b> In Phone setup, Use the hotspot opens the Wi-Fi list. When the PC joins a new network, the app asks whether it is the phone's hotspot.</li></ul><p>Step by step: <a href="../change-ip-with-phone/#set-it-up">set up an Android phone</a>, <a href="../cs2-iphone-hotspot/#set-it-up">set up an iPhone</a>, and <a href="../cs2-mobile-data/">what to expect on mobile data</a>. More answers in the <a href="${REPO}/blob/main/docs/FAQ.md#phone-and-connection">FAQ on GitHub</a>.</p>`],
+    ],
+    faq: [
+      ["Why isn't my phone on the list?", 'A model is listed once it has 3 or more answers. Answer the question after Phone setup, with usage stats on, and your answer counts for your model.'],
+      ['What does the app send with my answer?', "Yes or No, the phone's maker and model, Android or iOS, and how the PC was connected to it. No IP, carrier, IMEI, serial number or phone name. It asks only with usage stats on."],
+      ['Does my phone have to be on the list?', 'No. The list only shows what players have answered so far. Pickroute works with Android phones and iPhones, by USB cable or Wi-Fi hotspot.'],
+    ],
+  },
 ];
 
 const bySlug = Object.fromEntries(pages.map((p) => [p.slug, p]));
@@ -1130,7 +1155,7 @@ const bySlug = Object.fromEntries(pages.map((p) => [p.slug, p]));
 // related guides (sorted by it). No address changes. tools/site-seo.test.mjs checks that all five follow it.
 export const GROUPS = [
   ['Server picker', ['cs2-region-picker', 'cs2-server-picker-comparison', 'cs2-server-picker-not-working', 'cs2-ping-test', 'cs2-packet-loss-test', 'dota-2-deadlock-region-picker']],
-  ['Community servers over mobile data', ['change-ip-with-phone', 'cs2-iphone-hotspot', 'cs2-mobile-data', 'hide-ip-cs2', 'cs2-ip-ban']],
+  ['Community servers over mobile data', ['change-ip-with-phone', 'cs2-iphone-hotspot', 'cs2-mobile-data', 'hide-ip-cs2', 'cs2-ip-ban', 'phones-that-work']],
   ['Accounts and configs', ['steam-account-switcher', 'steam-profile-editor', 'copy-cs2-config', 'cs2-config-file-location']],
   ['The app', ['is-it-safe', 'screenshots']],
 ];
@@ -1188,6 +1213,8 @@ const SIG = {
   'cs2-server-picker-not-working': ['8/30', 'Regions CS2 can play in', 'Example', 'From the Regions page of the app, with the block on.'],
   'dota-2-deadlock-region-picker': ['3', 'Games on the Regions page', 'CS2, Dota 2, Deadlock', 'Each game with its own regions and its own rule.'],
   'screenshots': ['6', 'Pages of the app on this page', 'Real screenshots', 'Taken from the app, with example IPs and names.'],
+  // a number that doesn't change with the list, so its words keep their translations
+  'phones-that-work': ['3', 'Answers a model needs to be listed', 'Yes or No', 'Asked once after Phone setup, only with usage stats on.'],
 };
 
 // Each guide's piece of the 3D world (site/assets/guides/src/world.js): the scene, what it shows in words (on screen
@@ -1210,6 +1237,7 @@ const WORLD = {
   'cs2-server-picker-not-working': ['regions', "Example: the regions you turn off go dark, blocked for cs2.exe only; CS2 matches in the ones left on.", 'Play it again'],
   'dota-2-deadlock-region-picker': ['regions', "Example: the regions you turn off go dark, blocked for the game's exe only; it matches in the ones left on.", 'Play it again'],
   'screenshots': ['phone', "Only CS2, Steam and your servers take the phone; the browser, Discord and downloads stay home. Example IP.", 'Play it again'],
+  'phones-that-work': ['phone', "Only CS2, Steam and your servers take the phone; the browser, Discord and downloads stay home. Example IP.", 'Play it again'],
 };
 
 // The caption under the app's own screen in the text: which page of the app it is, and that it is the real one.

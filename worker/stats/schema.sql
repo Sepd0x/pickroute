@@ -32,6 +32,10 @@ CREATE INDEX IF NOT EXISTS live_ts ON live (ts);
 -- beta.9. The environment report (POST /v1/env): no install ID and no country, only counts per day of each value (Windows language,
 -- window and scale bands, Windows build, phone brand and Android version, 4G/5G). k = reports counts the reports. Made by the Worker if missing.
 CREATE TABLE IF NOT EXISTS env (day TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, n INTEGER NOT NULL, dev INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, k, v, dev));
+-- 1.2.0 (migrations/0010-phones.sql): "Did it work with your phone?" (POST /v1/phone): no install ID, no IP and no country, only counts per
+-- day of brand, model ('' unknown), os, its version ('' unknown), link, yes or no and the Phone setup step of a no ('' unknown).
+-- Kept 400 days (src/retain.js PHONE_DAYS). Same text as src/index.js PHONES_TABLE; made by the Worker if missing.
+CREATE TABLE IF NOT EXISTS phones (day TEXT NOT NULL, brand TEXT NOT NULL, model TEXT NOT NULL, os TEXT NOT NULL, osv TEXT NOT NULL, link TEXT NOT NULL, ok INTEGER NOT NULL, step TEXT NOT NULL, dev INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL, PRIMARY KEY (day, brand, model, os, osv, link, ok, step, dev));
 -- The website's visit counter (POST /v1/site): no ID, no IP, no cookie, only counts per day of page, referrer host,
 -- country and event (view or download). Its own share of the day's budget (day:site, SITE_ROWS in src/index.js) with its own
 -- triggers, next to the two above. Made by the Worker if missing. 20,000 (3,000 stopped the counter at 750 visits a day);
