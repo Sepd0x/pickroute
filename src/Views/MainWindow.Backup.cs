@@ -46,6 +46,57 @@ public partial class MainWindow
         finally { _backingUp = false; }
     }
 
+    /// <summary>Settings > Maintenance > Backup and restore > Back up automatically. Turned on, the first one is made at the next tick.</summary>
+    void AutoBackup_Click(object sender, RoutedEventArgs e)
+    {
+        _s.AutoBackup = AutoBackupBox.IsChecked == true;
+        _autoBackupRetry = null;
+        SaveSettings();
+        ShowAutoBackupText();
+    }
+
+    /// <summary>The switch's line: what it does, and when the last automatic backup was made.</summary>
+    void ShowAutoBackupText()
+    {
+        if (AutoBackupText == null) return;
+        AutoBackupText.Text = AutoBackupLine(_s.AutoBackup, _s.LastAutoBackupAt, DateTime.Now);
+    }
+
+    /// <summary>"Once a week, in SRT_Dados\backups. The last 5 are kept." and, once one was made, "Last backup: today 14:32".</summary>
+    public static string AutoBackupLine(bool on, DateTime? last, DateTime now) =>
+        Loc.F("Once a week, in SRT_Dados\\{0}. The last {1} are kept.", SettingsBackup.AutoFolder, SettingsBackup.AutoKeep)
+        + (on && last is DateTime l ? " " + LastBackupText(l, now) : "");
+
+    DateTime? _autoBackupRetry;
+    bool _autoBackupRunning;
+
+    /// <summary>
+    /// Every tick: an automatic backup when one is due (SettingsBackup.AutoDue), off the window's thread. Never in the demo, in a copy
+    /// that writes nothing or while a backup or a restore runs. A failure waits an hour before the next try, and says so once in the Log.
+    /// </summary>
+    void WatchAutoBackup(DateTime now)
+    {
+        if (_demo || Paths.ReadOnly || _backingUp || _autoBackupRunning || !SettingsBackup.AutoDue(_s.AutoBackup, _s.LastAutoBackupAt, now)) return;
+        if (_autoBackupRetry is DateTime r && now < r) return;
+        _autoBackupRunning = true;
+        SaveSettings();   // the backup reads the files
+        var data = Paths.Data;
+        Task.Run(() => SettingsBackup.AutoBackup(data, now)).ContinueWith(t => Dispatcher.BeginInvoke(() =>
+        {
+            _autoBackupRunning = false;
+            if (t.IsFaulted)
+            {
+                _autoBackupRetry = now.AddHours(1);
+                Log.WarnOnce("auto-backup", "Automatic backup failed (" + t.Exception?.GetBaseException().Message + "). Trying again in an hour.");
+                return;
+            }
+            _s.LastAutoBackupAt = now;
+            SaveSettings();
+            ShowAutoBackupText();
+            Log.Ok("Automatic backup saved: " + Path.GetFileName(t.Result) + ".");
+        }));
+    }
+
     /// <summary>What a saved backup says: the file, and that the key isn't in it.</summary>
     public static string BackupSavedText(string file) =>
         Loc.F("Backup saved: {0}. Your Steam Web API key isn't in it.", file);
@@ -140,6 +191,7 @@ public partial class MainWindow
         var aside = _demo ? null : LatestAside(Paths.Data);
         UndoRestoreRow.Visibility = aside != null ? Visibility.Visible : Visibility.Collapsed;
         if (aside != null) UndoRestoreText.Text = Loc.F("What you had before the last restore is in SRT_Dados\\{0}.", aside);
+        ShowAutoBackupText();
     }
 
     /// <summary>"Last backup: today 14:32", "yesterday 09:10", or the date.</summary>

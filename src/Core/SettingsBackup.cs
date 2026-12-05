@@ -70,7 +70,7 @@ public static class SettingsBackup
         "LastUpdateCheck", "LastGithubCheck", "UpdateLatest", "UpdateLatestTest", "CountUpdateCheck",
         "StatsAccepted", "StatsNotice", "StatsOff",
         "LegacyCleaned", "RulesRenamed", "SystemUndone",
-        "LastBackupAt", "LastBackupFile",
+        "LastBackupAt", "LastBackupFile", "LastAutoBackupAt",
     };
 
     /// <summary>
@@ -121,12 +121,15 @@ public static class SettingsBackup
     {
         parts = new();
         using var ms = new MemoryStream();
+        // 1.2.0: each file's SHA-256 goes in the manifest (Sums), so the restore can tell a file that changed after the backup was made
+        var sums = new JsonObject();
         using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
         {
             void Add(string entry, byte[] data)
             {
                 using var s = zip.CreateEntry(entry, CompressionLevel.Optimal).Open();
                 s.Write(data);
+                sums[entry] = Sha256(data);
             }
             void AddJson(string entry, object value) => Add(entry, new UTF8Encoding(false).GetBytes(value is JsonNode n ? n.ToJsonString(Opt) : JsonSerializer.Serialize(value, value.GetType(), Opt)));
 
@@ -197,6 +200,7 @@ public static class SettingsBackup
             {
                 ["Kind"] = Kind, ["Format"] = Format, ["App"] = AppIds.Name + " " + AppInfo.Version, ["Created"] = DropReset.Utc(now),
                 ["Parts"] = new JsonArray(parts.Select(p => (JsonNode)p.Id).ToArray()),
+                ["Sums"] = sums,
             });
         }
         return ms.ToArray();
@@ -334,6 +338,7 @@ public static class SettingsBackup
                   || SnapshotEntry.IsMatch(name) || AvatarEntry.IsMatch(name)))
                 plan.Problems.Add(Loc.F("The backup has a file a backup never has: {0}.", NoticeCenter.Clean(name)));
         if (plan.Problems.Count > 0) return plan;
+        if (SumsProblem(manifest, entries) is string bad) { plan.Problems.Add(bad); return plan; }
 
         if (entries.TryGetValue(SettingsFile, out var sb))
         {
@@ -465,6 +470,28 @@ public static class SettingsBackup
     /// Every file of the .zip, each read up to its limit whatever the .zip says its size is. A name twice, a folder trick ("..", a drive,
     /// a backslash), too many files or too many bytes: <paramref name="why"/> says so and nothing is kept.
     /// </summary>
+    /// <summary>A file's SHA-256, in lower-case hex.</summary>
+    public static string Sha256(byte[] data) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(data)).ToLowerInvariant();
+
+    /// <summary>
+    /// 1.2.0. The manifest's checksums (Sums), when it has them: every file but the manifest is listed, each listed file is there, and
+    /// each one's SHA-256 matches. A backup from before 1.2.0 has none and is read as before. Null when all is well, else why not.
+    /// </summary>
+    public static string SumsProblem(JsonObject manifest, IReadOnlyDictionary<string, byte[]> entries)
+    {
+        if (manifest["Sums"] is null) return null;
+        if (manifest["Sums"] is not JsonObject sums) return Loc.T("The backup's list of checksums is damaged.");
+        foreach (var (name, data) in entries)
+        {
+            if (name == Manifest) continue;
+            if (sums[name] is not JsonValue v || !v.TryGetValue<string>(out var want)) return Loc.F("{0} in the backup has no checksum: it was added after the backup was made.", NoticeCenter.Clean(name));
+            if (!string.Equals(want, Sha256(data), StringComparison.OrdinalIgnoreCase)) return Loc.F("{0} in the backup doesn't match its checksum: it changed after the backup was made.", NoticeCenter.Clean(name));
+        }
+        foreach (var kv in sums)
+            if (!entries.ContainsKey(kv.Key)) return Loc.F("{0} is missing from the backup.", NoticeCenter.Clean(kv.Key));
+        return null;
+    }
+
     static Dictionary<string, byte[]> ReadEntries(Stream zipStream, out string why)
     {
         why = null;
@@ -597,5 +624,53 @@ public static class SettingsBackup
     static bool IsDeviceName(string n) => Regex.IsMatch(n.Split('.')[0].Trim(), @"^(CON|PRN|AUX|NUL|COM\d|LPT\d)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>The file name offered when saving, with the time so two backups of a day don't take each other's name: "Pickroute-backup-2026-12-04_1432.zip".</summary>
+    // ------------------------------------------------------------ Automatic backups (1.2.0)
+
+    /// <summary>The folder in SRT_Dados the automatic backups go to.</summary>
+    public const string AutoFolder = "backups";
+    /// <summary>How many automatic backups are kept: the oldest go when there are more.</summary>
+    public const int AutoKeep = 5;
+    public static readonly TimeSpan AutoEvery = TimeSpan.FromDays(7);
+    static readonly Regex AutoFile = new(@"^Pickroute-auto-\d{4}-\d{2}-\d{2}_\d{4}\.zip$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// An automatic backup is due: the switch is on and the last one is a week old, or there is none, or its time is in the future
+    /// (the clock went back).
+    /// </summary>
+    public static bool AutoDue(bool on, DateTime? last, DateTime now) => on && (last is not DateTime l || now - l >= AutoEvery || l > now.AddDays(1));
+
+    /// <summary>An automatic backup's file name: Pickroute-auto-2026-12-05_1432.zip (sorts by time).</summary>
+    public static string AutoName(DateTime now) => $"{AppIds.Name}-auto-{now:yyyy-MM-dd_HHmm}.zip";
+
+    /// <summary>
+    /// Makes an automatic backup in <paramref name="dataDir"/>\backups, then keeps only the newest <see cref="AutoKeep"/>. Returns its
+    /// path. Refuses a backups folder that is a link (it would write somewhere else).
+    /// </summary>
+    public static string AutoBackup(string dataDir, DateTime now)
+    {
+        var dir = Path.Combine(dataDir, AutoFolder);
+        if (Paths.IsLink(dir)) throw new IOException("The backups folder is a link.");
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, AutoName(now));
+        Export(dataDir, path, now);
+        AutoPrune(dir, AutoKeep);
+        return path;
+    }
+
+    /// <summary>
+    /// The automatic backups of <paramref name="dir"/> past the newest <paramref name="keep"/> are deleted (only files named as one,
+    /// never a link or anything else in the folder). Returns the names deleted.
+    /// </summary>
+    public static List<string> AutoPrune(string dir, int keep)
+    {
+        var gone = new List<string>();
+        if (!Directory.Exists(dir) || Paths.IsLink(dir)) return gone;
+        var autos = Directory.GetFiles(dir).Where(f => AutoFile.IsMatch(Path.GetFileName(f)) && !Paths.IsLink(f))
+            .OrderByDescending(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase).ToList();
+        foreach (var f in autos.Skip(Math.Max(0, keep)))
+            try { File.Delete(f); gone.Add(Path.GetFileName(f)); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return gone;
+    }
+
     public static string SuggestedName(DateTime now) => $"{AppIds.Name}-backup-{now:yyyy-MM-dd_HHmm}.zip";
 }

@@ -21,6 +21,25 @@ public sealed class Notice
     /// <see cref="NoticeCenter.AddAsk"/>; null for every other notice. Its buttons take it away (<see cref="NoticeCenter.Remove"/>).
     /// </summary>
     public string Ask { get; set; }
+    /// <summary>
+    /// 1.2.0. What kind of problem it is (<see cref="NoticeKind"/>), when the app can tell it is over: <see cref="NoticeCenter.Resolve"/>
+    /// marks it. Null for every other notice.
+    /// </summary>
+    public string Kind { get; set; }
+    /// <summary>1.2.0. When the problem was over (the phone came back): the row stays, read, with "Resolved" under it.</summary>
+    public DateTime? Resolved { get; set; }
+    /// <summary>1.2.0. The one account it is about (a SteamID64): its row opens Accounts on that account. Null for the rest.</summary>
+    public string Account { get; set; }
+}
+
+/// <summary>The kinds of notice the app can see the end of.</summary>
+public static class NoticeKind
+{
+    /// <summary>
+    /// The phone connection dropped, or protection is on without a phone yet: resolved when protection is back. These always come as a
+    /// Windows notification too, with the window in the notification area (Settings > General > Notifications can't turn them off).
+    /// </summary>
+    public const string Protection = "protection";
 }
 
 /// <summary>The notices that ask something, and what their buttons say and do.</summary>
@@ -41,23 +60,47 @@ public sealed class NoticeCenter
 {
     public const string FileName = "notices.json";
     public const int Max = 200, MaxText = 500;
-    public static readonly TimeSpan Keep = TimeSpan.FromDays(14);
+    /// <summary>How long a notice is kept by default (Settings > General > Notifications > Keep notifications for).</summary>
+    public const int KeepDaysDefault = 14;
+    /// <summary>The choices of Keep notifications for, in days.</summary>
+    public static readonly int[] KeepDaysChoices = [7, 14, 30];
     public static readonly TimeSpan Merge = TimeSpan.FromMinutes(10);
+
+    /// <summary>A saved number of days as one of <see cref="KeepDaysChoices"/> (anything else, from an old or edited file: the default).</summary>
+    public static int KeepDaysOf(int days) => KeepDaysChoices.Contains(days) ? days : KeepDaysDefault;
 
     readonly object _lock = new();
     readonly string _path;
     List<Notice> _items;
+    TimeSpan _keep = TimeSpan.FromDays(KeepDaysDefault);
 
     /// <summary>Something was added or read: the badge and the list redraw.</summary>
     public event Action Changed;
 
     /// <param name="path">notices.json, or null to keep the list in memory only (tests, a copy that writes nothing).</param>
-    public NoticeCenter(string path)
+    /// <param name="keepDays">How many days a notice is kept (<see cref="KeepDaysOf"/>).</param>
+    public NoticeCenter(string path, int keepDays = KeepDaysDefault)
     {
         _path = path;
+        _keep = TimeSpan.FromDays(KeepDaysOf(keepDays));
         _items = path == null ? new() : (Store.Load(path, () => new List<Notice>()) ?? new());
         _items.RemoveAll(n => n == null || string.IsNullOrWhiteSpace(n.Text));
+        foreach (var n in _items) if (n.Account != null && !SteamIds.IsId64(n.Account)) n.Account = null;   // an edited file opens no other page
         Trim(AppClock.Now);
+    }
+
+    /// <summary>How many days a notice is kept. A shorter time takes the older ones away now.</summary>
+    public int KeepDays
+    {
+        get => (int)_keep.TotalDays;
+        set
+        {
+            var keep = TimeSpan.FromDays(KeepDaysOf(value));
+            int before;
+            lock (_lock) { if (keep == _keep) return; _keep = keep; before = _items.Count; Trim(AppClock.Now); if (_items.Count == before) return; }
+            Save();
+            Changed?.Invoke();
+        }
     }
 
     /// <summary>Newest first.</summary>
@@ -68,28 +111,32 @@ public sealed class NoticeCenter
     /// <summary>
     /// Adds a notice, or counts it on the same unread-or-read row from the last <see cref="Merge"/> (same area, level and text). Returns
     /// the row. Empty text adds nothing. <paramref name="read"/>: it was seen as it came (a toast that said OK on the page you're on),
-    /// so it doesn't count on the bell.
+    /// so it doesn't count on the bell. <paramref name="kind"/>: a problem the app can see the end of (<see cref="NoticeKind"/>);
+    /// <paramref name="account"/>: the one account it is about (a SteamID64, else left out). A resolved row is never counted on again:
+    /// the same problem after it is a new row.
     /// </summary>
-    public Notice Add(NoticeArea area, NoticeLevel level, string text, DateTime? at = null, bool read = false)
+    public Notice Add(NoticeArea area, NoticeLevel level, string text, DateTime? at = null, bool read = false, string kind = null, string account = null)
     {
         text = Clean(text);
         if (text == null) return null;
         var now = at ?? AppClock.Now;
+        if (account != null && !SteamIds.IsId64(account)) account = null;
         Notice n;
         lock (_lock)
         {
-            n = _items.FirstOrDefault(x => x.Ask == null && x.Area == area && x.Level == level && x.Text == text && now - x.At < Merge && now >= x.At);
+            n = _items.FirstOrDefault(x => x.Ask == null && x.Resolved == null && x.Area == area && x.Level == level && x.Text == text && x.Account == account && now - x.At < Merge && now >= x.At);
             if (n != null)
             {
                 n.Times++;
                 n.At = now;
                 n.Read = read;
+                n.Kind = kind;
                 _items.Remove(n);
                 _items.Insert(0, n);
             }
             else
             {
-                n = new Notice { Id = (_items.Count == 0 ? 0 : _items.Max(x => x.Id)) + 1, At = now, Area = area, Level = level, Text = text, Read = read };
+                n = new Notice { Id = (_items.Count == 0 ? 0 : _items.Max(x => x.Id)) + 1, At = now, Area = area, Level = level, Text = text, Read = read, Kind = kind, Account = account };
                 _items.Insert(0, n);
             }
             Trim(now);
@@ -145,6 +192,27 @@ public sealed class NoticeCenter
     }
 
 
+    /// <summary>
+    /// 1.2.0. The problem of <paramref name="kind"/> is over (protection is back): each of its rows not resolved yet gets the time,
+    /// and is read. Nothing is taken away: the row stays, with "Resolved" under it. Returns how many.
+    /// </summary>
+    public int Resolve(string kind, DateTime? at = null)
+    {
+        if (string.IsNullOrEmpty(kind)) return 0;
+        var now = at ?? AppClock.Now;
+        int count;
+        lock (_lock)
+        {
+            var open = _items.Where(n => n.Kind == kind && n.Resolved == null && n.At <= now).ToList();
+            foreach (var n in open) { n.Resolved = now; n.Read = true; }
+            count = open.Count;
+        }
+        if (count == 0) return 0;
+        Save();
+        Changed?.Invoke();
+        return count;
+    }
+
     /// <summary>Marks every notice read, or only one area's (the page you opened).</summary>
     public void MarkAllRead(NoticeArea? area = null)
     {
@@ -180,7 +248,7 @@ public sealed class NoticeCenter
 
     void Trim(DateTime now)
     {
-        _items.RemoveAll(n => now - n.At > Keep);
+        _items.RemoveAll(n => now - n.At > _keep);
         if (_items.Count > Max) _items.RemoveRange(Max, _items.Count - Max);
     }
 
@@ -217,6 +285,22 @@ public sealed class NoticeCenter
     /// </summary>
     public static bool SeenAsItCame(NoticeLevel level, bool windowShown, bool reminder) =>
         windowShown && !reminder && level is NoticeLevel.Ok or NoticeLevel.Info;
+
+    /// <summary>
+    /// 1.2.0. With the window in the notification area, a toast also comes as a Windows notification (still at most a few an hour):
+    /// a problem (an error) and a protection notice always, the rest only with Settings > General > Notifications > Windows
+    /// notifications on. An information never had one of its own.
+    /// </summary>
+    public static bool WindowsNotice(NoticeLevel level, string kind, bool windowsNotices) =>
+        level == NoticeLevel.Error || kind == NoticeKind.Protection || (windowsNotices && level != NoticeLevel.Info);
+
+    /// <summary>1.2.0. The line under a resolved notice: "Resolved · 14:05", "Resolved · yesterday 14:05"; null while it isn't.</summary>
+    public static string ResolvedText(Notice n, DateTime now)
+    {
+        if (n?.Resolved is not DateTime r) return null;
+        var when = r.Date == now.Date ? r.ToString("HH:mm") : r.Date == now.Date.AddDays(-1) ? Loc.F("yesterday {0}", r.ToString("HH:mm")) : Fmt.When(r);
+        return Loc.T("Resolved") + " · " + when;
+    }
 
     /// <summary>The line under a notice: where and when ("Connection · 14:02", "Accounts · yesterday 09:30"), and "×3" when it repeated.</summary>
     public static string WhereText(Notice n, DateTime now)

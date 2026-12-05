@@ -238,7 +238,9 @@ there.
   one, Esc closes the list. At most 480 tall, then it scrolls. Empty: "No notifications." No coloured backgrounds, no
   animation on the bell. A toast that says OK or tells something while the window is open comes in read; a warning, an
   error, what came while the window was in the notification area and the weekly drops' reminder count on the bell. Opening a
-  page reads its notices. Then the activity pill
+  page reads its notices. A notice the app sees the end of (the phone dropped, protection on without a phone) gets a line of
+  its own under where and when once protection is back, "✓ Resolved · 14:05" in 11.5 px `Good`, and is read; it stays in the
+  list. A notice about one account (the weekly drops reminder for one) opens Accounts searched to it. Then the activity pill
   while something runs, then on the right the state chip (24 px, rounded, a 10 % wash of the state's colour, its
   `StatusMark`, the state SemiBold and the IP in mono; a click goes to Connection), Quick actions (26 px, one pill in two
   halves on a 1 px `LineStrong`: a lightning mark in `Muted`, the main command SemiBold in `Text` (Next account, then the
@@ -478,7 +480,10 @@ there.
   dot on the gift's top right; the right-click menu has Mark weekly drop as claimed and Remind me each week; a card adds
   "2.5 h played this week" under the level and hours when the public profile has them (the table has it in the gift's tip).
   The page's panel (Weekly drops) has Show weekly drops (on; off hides the line, the gifts and the menu lines and stops the
-  reminders) and the reminders' switch.
+  reminders) and the reminders' switch. After the weekly drops line, 10 px on, a 12 px `Info` link with what shows ("Show: all
+  accounts ▾", gone with the line): its menu picks All accounts, Marked as claimed, Not marked or Reminder on (a check on the
+  one in use; not kept after a restart), then Mark shown as claimed and Unmark shown (the toast has Undo) and Drop history…, a
+  window with the last 8 weeks ("This week: 2 of 8 marked (Ana, Rui)") and that a mark is not proof.
 - **Configs:** the Sync line ("Sync: from main account nightfall · last run …") opens its menu (the four modes, When,
   What it copies, Sync now, Undo last sync); the bar with the search (from 8 accounts), the count, Compare and Copy
   config…; the table Account (up to 600, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Auto-sync (54 px rows, the crosshair in a 36 px box, … for more;
@@ -641,7 +646,7 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Steam cleanup | `PageCleanup` | list | `24,16,24,18` | `CleanList` | | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |
 | Log | `PageLog` | list | `24,16,24,18` | `LogList` | | |
-| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, CS2, Privacy, Pages, Appearance, General, Updates, Maintenance, Backup and restore, Remove Pickroute, About, View, Weekly drops | |
+| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, CS2, Privacy, Pages, Appearance, General, Notifications, Updates, Maintenance, Backup and restore, Remove Pickroute, About, View, Weekly drops | |
 
 ### Settings, option by option
 
@@ -666,9 +671,10 @@ its ends (`Look.WheelOut`), like Profiles.
 | Pages | `PartPhoneBox`, `PartAccountsBox`, `PartConfigsBox`, `PartProfilesBox`, `PartSteamGamesBox` |
 | Appearance | `SideModeBox` |
 | General | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox` |
+| Notifications | `WindowsNoticesBox`, `NoticeKeepBox` |
 | Updates | `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox`, `CheckNowBtn`, `ProjectNewsBox` |
 | Maintenance | |
-| Backup and restore | |
+| Backup and restore | `AutoBackupBox` |
 | Remove Pickroute | |
 | About | |
 | View | `AccViewBox` |
@@ -676,10 +682,10 @@ its ends (`Look.WheelOut`), like Profiles.
 
 To move or add an option: change it here and in `MainWindow.xaml` in the same step, and the texts that point to it
 (the test lists them).
-**Three levels.** Settings shows the app's own settings, one section at a time (`SettingsSections`): General, Appearance,
+**Three levels.** Settings shows the app's own settings, one section at a time (`SettingsSections`): General (with Notifications: Windows notifications, on, and Keep notifications for, 7, 14 or 30 days; problems and protection always come as a Windows notification), Appearance,
 Quick actions and keys (Next account and Hotkeys and sounds), Steam and CS2 (Steam, CS2 and Open with CS2), Privacy, Updates,
 Maintenance (with Backup and restore: Settings backup with Back up settings… and Restore from backup…, the last backup
-under them with Show in folder, and Undo last restore while a recovery copy is there; then Remove Pickroute, red, last) and About; it opens at the section last open, also after a restart
+under them with Show in folder, Back up automatically (off; once a week into SRT_Dados\backups, the last 5 kept, its line says the last one), and Undo last restore while a recovery copy is there; then Remove Pickroute, red, last) and About; it opens at the section last open, also after a restart
 (`Settings.SettingsSection`). Under them, PAGE AND MODULE SETTINGS lists Connection, Servers, Accounts and Modules (the Pages
 group); the three that open on their page carry an 11 px `Faint` open-elsewhere mark (E8A7) on the right, and their line of what
 is there stays one line, cut with an ellipsis. A page's own groups (`PageSettingsGroups`: Connection has Protection, Mobile data and Change IP;

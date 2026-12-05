@@ -46,6 +46,9 @@ public partial class MainWindow
             ShowContacts();   // Settings > Privacy > What the app contacts, when it is open
             TestVersionsBox.IsChecked = _s.TestVersions;
             ProjectNewsBox.IsChecked = _s.ProjectNews;
+            WindowsNoticesBox.IsChecked = _s.WindowsNotices;
+            NoticeKeepBox.SelectedIndex = Array.IndexOf(NoticeCenter.KeepDaysChoices, NoticeCenter.KeepDaysOf(_s.NoticeKeepDays));
+            AutoBackupBox.IsChecked = _s.AutoBackup;
             DropRemindersBox.IsChecked = _s.DropReminders;
             DropsShownBox.IsChecked = _s.DropsShown;
             DropRemindersBox.IsEnabled = _s.DropsShown;
@@ -279,7 +282,7 @@ public partial class MainWindow
     /// </summary>
     public static readonly (string Name, string[] Groups)[] SettingsSections =
     [
-        ("General", ["General"]),
+        ("General", ["General", "Notifications"]),
         ("Appearance", ["Appearance"]),
         ("Quick actions and keys", ["Next account", "Hotkeys and sounds"]),
         ("Steam and CS2", ["Steam", "CS2", "Open with CS2"]),
