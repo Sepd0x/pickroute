@@ -162,10 +162,11 @@ public static class Ideas
         foreach (var e in arr.EnumerateArray())
         {
             if (Int(e, "n") is not int num || num < 1) continue;
-            var t = Str(e, "t");
+            // Other people's words: without the marks that turn text around or hide it, on one line, never half a character
+            var t = PlainText.Cut(PlainText.Strip(Str(e, "t")), Max);
             var s = Str(e, "s");
             if (string.IsNullOrWhiteSpace(t) || !States.Contains(s)) continue;
-            list.Add(new Idea(num, t.Length > Max ? t[..Max] : t, s, Math.Max(0, Int(e, "k") ?? 0)));
+            list.Add(new Idea(num, t, s, Math.Max(0, Int(e, "k") ?? 0)));
             if (list.Count >= 500) break;
         }
         return list;

@@ -242,11 +242,10 @@ public sealed class NoticeCenter
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
         // Line and paragraph separators are new lines too; format characters (the bidi marks that show "gpj.exe" as "exe.jpg", the
-        // invisible ones) are left out: these texts can come from someone else (a backup, a name in it)
-        var t = new string(text.Where(c => char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format)
-            .Select(c => char.IsControl(c) || char.GetUnicodeCategory(c) is System.Globalization.UnicodeCategory.LineSeparator or System.Globalization.UnicodeCategory.ParagraphSeparator ? ' ' : c).ToArray()).Trim();
+        // invisible ones, the tags above U+FFFF too) are left out: these texts can come from someone else (a backup, a name in it)
+        var t = PlainText.Strip(text).Trim();
         while (t.Contains("  ")) t = t.Replace("  ", " ");
-        if (t.Length > MaxText) t = t[..(MaxText - 1)].TrimEnd() + "…";
+        if (t.Length > MaxText) t = PlainText.Cut(t, MaxText - 1).TrimEnd() + "…";
         return t.Length == 0 ? null : t;
     }
 
