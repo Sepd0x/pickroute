@@ -37,7 +37,7 @@ export const IDEAS_PER_DAY_ALL = 180;
 // IDEAS_VOTE_ROWS for everyone in 19 minutes
 export const VOTE_IDEAS_PER_ID_DAY = 30;
 export const IDEAS_LIST = 200;       // the most the app is sent
-export const IDEAS_FORGET_MAX = 500; // votes one forget deletes (an install with more asks again)
+export const IDEAS_FORGET_MAX = 500; // votes one forget request deletes; with more left it answers { more: true } and the app asks again
 export const IDEAS_FORGET_ROWS = 2000; // writes a day for Delete my votes (budget row <day>:iforget), apart from Delete my stats'
 export const STATES = ['new', 'planned', 'done', 'wont'];
 // True: a new idea waits, out of the list, until the dashboard shows it (moderation before, not after). IDs are made up by the sender,
@@ -329,7 +329,11 @@ async function forget(request, env, now) {
   const db = env.DB;
   await ensureIdeas(db);
   const voter = await voterOf(b.id);
-  const votes = ((await db.prepare(`SELECT n FROM idea_votes WHERE voter = ? LIMIT ${IDEAS_FORGET_MAX}`).bind(voter).all()).results ?? []).map((r) => r.n);
+  // One batch a request; one more row read says whether some are left, and then the answer is 200 { more: true } and the app asks
+  // again before it forgets its ID (with the ID gone, the votes left could never be deleted)
+  const found = ((await db.prepare(`SELECT n FROM idea_votes WHERE voter = ? LIMIT ${IDEAS_FORGET_MAX + 1}`).bind(voter).all()).results ?? []).map((r) => r.n);
+  const more = found.length > IDEAS_FORGET_MAX;
+  const votes = found.slice(0, IDEAS_FORGET_MAX);
   const authored = await db.prepare('SELECT COUNT(*) AS c FROM ideas WHERE author = ?').bind(voter).first();
   if (!votes.length && !(authored?.c)) return new Response(null, { status: 204 });
   const stmts = votes.map((n) => db.prepare('DELETE FROM idea_votes WHERE n = ? AND voter = ?').bind(n, voter));
@@ -343,7 +347,7 @@ async function forget(request, env, now) {
   stmts.unshift(db.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(key, cost));
   try { await db.batch(stmts); } catch (e) { if (overBudget(e)) return json({ error: 'later' }, 429); throw e; }
   forgetIdeasMemo();
-  return new Response(null, { status: 204 });
+  return more ? json({ more: true }) : new Response(null, { status: 204 });
 }
 
 export const IDEAS_PATHS = ['/v1/ideas', '/v1/ideas/vote', '/v1/ideas/forget'];

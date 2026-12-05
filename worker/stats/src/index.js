@@ -291,6 +291,8 @@ function budgetKeys(day, kind) {
 }
 
 const overBudget = (e) => /over budget/i.test(String(e && e.message));
+// A report past its install's hourly limit inside the batch (see the reports' INSERT INTO pings)
+const perHourRefused = (e) => /NOT NULL constraint failed: pings\.day/i.test(String(e && e.message));
 
 /** Writes the batch inside the day's row budget (see DAILY_ROWS). cost = rows the statements write, index updates included. */
 async function withinBudget(env, day, stmts, cost, kind = 'report') {
@@ -313,7 +315,7 @@ async function withinBudget(env, day, stmts, cost, kind = 'report') {
   for (const [k] of keys)
     stmts.unshift(env.DB.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(k, cost));
   try { await env.DB.batch(stmts); } catch (e) {
-    if (overBudget(e)) return new Response('later', { status: 429 });
+    if (overBudget(e) || perHourRefused(e)) return new Response('later', { status: 429 });
     // wrangler deploy doesn't run schema.sql: the beta.9 tables are made the first time they're needed
     if (!/no such table/i.test(String(e && e.message))) throw e;
     await env.DB.prepare(HEAT_TABLE).run();
@@ -321,7 +323,7 @@ async function withinBudget(env, day, stmts, cost, kind = 'report') {
     await env.DB.prepare(ENV_TABLE).run();
     await env.DB.prepare(SITE_TABLE).run();
     for (const s of IDAY_DDL) await env.DB.prepare(s).run();
-    try { await env.DB.batch(stmts); } catch (e2) { if (overBudget(e2)) return new Response('later', { status: 429 }); throw e2; }
+    try { await env.DB.batch(stmts); } catch (e2) { if (overBudget(e2) || perHourRefused(e2)) return new Response('later', { status: 429 }); throw e2; }
   }
   return new Response(null, { status: 204 });
 }
@@ -552,9 +554,12 @@ export default {
     const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM pings WHERE id = ? AND ts = ?').bind(b.id, hour).first();
     if ((recent ? recent.n : 0) >= PER_HOUR + (b.exit === true ? 1 : 0)) return new Response('later', { status: 429 });
 
+    // The same limit again inside the batch (one transaction), so reports sent at the same moment can't all pass on the reading
+    // above: past it the day is NULL, the NOT NULL of pings.day refuses the row and the whole batch writes nothing (perHourRefused)
     const stmts = [
-      env.DB.prepare(`INSERT INTO pings (rowid, day, ts, id, app, os, mode, link, minutes, country, dev) VALUES (${ANY_ROWID}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .bind(day, hour, b.id, b.app, word(b.os), word(b.mode), word(b.link), int(b.minutes, MAX_MINUTES), cc, dev),
+      env.DB.prepare(`INSERT INTO pings (rowid, day, ts, id, app, os, mode, link, minutes, country, dev) VALUES (${ANY_ROWID}, `
+        + 'CASE WHEN (SELECT COUNT(*) FROM pings WHERE id = ? AND ts = ?) < ? THEN ? END, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(b.id, hour, PER_HOUR + (b.exit === true ? 1 : 0), day, hour, b.id, b.app, word(b.os), word(b.mode), word(b.link), int(b.minutes, MAX_MINUTES), cc, dev),
     ];
     // Caps a little above what the app sends (it stops at 140 buttons and 90 counters with their bands, 30 errors). The good
     // names are picked before the cap, so junk first in the body can't push real counters out.

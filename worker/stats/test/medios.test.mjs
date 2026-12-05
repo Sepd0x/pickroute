@@ -162,3 +162,43 @@ test('W10 per-IP limit: 20 ideas from one IP don\'t stop a report from the same 
   const src = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
   assert.equal((src.match(/appAllowed\(request, env, sideLimiter\(env\)\)/g) || []).length, 3, 'ideas, crash reports and Delete my stats');
 });
+
+// ------------------------------------------------------------ Delete my votes past one batch; the hourly limit at the same moment
+test('A6 ideas: Delete my votes with more than one batch of votes answers more, and the next request deletes the rest', async () => {
+  const { voterOf, IDEAS_FORGET_MAX } = await import('../src/ideas.js');
+  const E = { DB: fakeD1() };
+  await worker.fetch(req('/v1/ideas', { v: 1, id: ID(77), app: '1.2.0', t: 'An idea that makes the tables' }), E);
+  const voter = await voterOf(ID(78));
+  const day0 = Date.parse(new Date().toISOString().slice(0, 10));
+  const ins = E.DB.raw.prepare('INSERT INTO idea_votes (n, voter, ts) VALUES (?, ?, ?)');
+  for (let n = 1000; n < 1000 + IDEAS_FORGET_MAX + 40; n++) ins.run(n, voter, day0 - 864e5);
+  const forget = () => worker.fetch(req('/v1/ideas/forget', { v: 1, id: ID(78), app: '1.2.0' }), E);
+  const first = await forget();
+  assert.equal(first.status, 200);
+  assert.deepEqual(await first.json(), { more: true });
+  assert.equal(E.DB.raw.prepare('SELECT COUNT(*) c FROM idea_votes WHERE voter = ?').get(voter).c, 40);
+  assert.equal((await forget()).status, 204);
+  assert.equal(E.DB.raw.prepare('SELECT COUNT(*) c FROM idea_votes WHERE voter = ?').get(voter).c, 0);
+  // the app asks again on more, and forgets its ID only at the end
+  const app = readFileSync(new URL('../../../src/Core/Ideas.cs', import.meta.url), 'utf8');
+  assert.match(app, /Has\(d\.RootElement, "more", out var more\)/);
+});
+
+function slowD1(ms = 3) {
+  const d = fakeD1();
+  const later = () => new Promise((r) => setTimeout(r, ms));
+  const wrap = (s) => ({ ...s, bind: (...a) => wrap(s.bind(...a)), first: async () => { await later(); return s.first(); }, all: async () => { await later(); return s.all(); }, run: async () => { await later(); return s.run(); } });
+  return { raw: d.raw, prepare: (sql) => wrap(d.prepare(sql)), batch: async (l) => { await later(); return d.batch(l); } };
+}
+
+test('A7 report: 20 reports of one install at the same moment keep at most the hour\'s limit', async () => {
+  const DB = slowD1();
+  const env = { DB };
+  const res = await Promise.all(Array.from({ length: 20 }, () => worker.fetch(req('/v1', { v: 1, id: ID(4242), app: '1.2.0', minutes: 5, counts: { tray_open: 1 } }), env)));
+  const kept = DB.raw.prepare('SELECT COUNT(*) c FROM pings WHERE id = ?').get(ID(4242)).c;
+  assert.equal(kept, 6, `kept ${kept}`);
+  assert.equal(res.filter((r) => r.status === 204).length, 6);
+  assert.equal(res.filter((r) => r.status === 429).length, 14);
+  // a refused one leaves nothing of its batch
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) c FROM counts WHERE id = ?').get(ID(4242)).c, 6);
+});
