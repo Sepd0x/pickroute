@@ -226,7 +226,16 @@ there.
   12.5 px `Faint` and Ctrl+K in a 10.5 px mono key box; a click or Ctrl+K opens it under the field, 420 wide like the
   Quick actions menu: a box to type in, then up to eight results, each its icon, its name and, on the right in `Faint`,
   where and what it is ("Network · Page", "Protection · Setting"); the arrows pick, Enter opens, Esc closes. Empty, it
-  lists the pages and the Quick actions; the settings come with a word), the activity pill
+  lists the pages and the Quick actions; the settings come with a word), 8 px after it the notice center's bell (a 26 px
+  round button, 1 px `Line`, a 13 px bell in `Muted`, `Surface` and `Text` under the mouse; the unread count on its top right
+  in a 14 px `Accent` pill, 9.5 px SemiBold `AccentText`, "99+" past 99, nothing at 0). A click opens the list under it, 420
+  wide like the search, over the page and never a page of its own: NOTICES (10.5 px `Faint` capitals) with Mark all read
+  and Clear (`LinkBtn`) on its right, then one row per notice, newest first, rounded 8 with `Lift` under the mouse: the
+  toast's icon in its colour, the text in 12.5 px `Text` (`Muted` once read), under it where and when in 11.5 px `Faint`
+  ("Connection · 14:02", "yesterday 09:30", "· ×3" when it repeated), and a 6 px `Accent` dot while unread; a row opens its
+  page. Empty: "Nothing new." A toast that says OK or tells something while the window is open comes in read; a warning, an
+  error, what came while the window was in the notification area and the weekly drops' reminder count on the bell. Opening a
+  page reads its notices. Then the activity pill
   while something runs, then on the right the state chip (24 px, rounded, a 10 % wash of the state's colour, its
   `StatusMark`, the state SemiBold and the IP in mono; a click goes to Connection), Quick actions (26 px, one pill in two
   halves on a 1 px `LineStrong`: a lightning mark in `Muted`, the main command SemiBold in `Text` (Next account, then the
@@ -348,7 +357,9 @@ there.
     (`VirtualizingStackPanel`, recycling, never inside the page's `ScrollViewer`). Things side by side (Accounts' cards,
     Profiles' two columns) go in lines of as many as fit (`ListLine`), so the lines are what the list makes. Inside a
     page of steps (Profiles) such a list has a `MaxHeight` (step 2: 10 lines of 42 px, so up to 20 accounts show whole)
-    and `Look.WheelOut`, so the wheel goes on to the page at its top and bottom.
+    and `Look.WheelOut`, so the wheel goes on to the page at its top and bottom. A list of fixed-height rows that scrolls
+    with the page under other zones (Idle's Library) stays in the page's `ScrollViewer` and holds only the rows around the
+    view, in blocks of 16; the rows above and below are the list's padding, the same height, so nothing moves.
   - **A panel from the right** (Apply to accounts, History) and a question on the page take the keyboard when they open (the
     panel's ×, the question's Cancel), keep Tab inside them, close with Esc and give the keyboard back to the button they were
     opened from (the row's or the bar's …). A tick in a list only redraws the counts, never the list, so the keyboard stays
@@ -455,7 +466,13 @@ there.
   with the search, the filters, the cards or rows switch, Most recent, Refresh and Show hidden (its place kept, as wide as
   the longer of Show hidden and Hide hidden, so nothing on the bar moves when an account is hidden); cards 236 px wide
   (`Surface`, rounded 10, the account in use with an accent outline). Rows by themselves from 8 accounts, cards under, until the cards or rows
-  switch is used, and then its pick stays (`ShowRows`); nothing on the page offers it.
+  switch is used, and then its pick stays (`ShowRows`); nothing on the page offers it. The title's line ends with CS2's
+  weekly drops: " · Weekly drops reset in about 4 d 13 h" ("resetting about now" within an hour of it; always "about", Valve
+  publishes no time, and its tip says so). Each account has the drop mark left of its star (`AccDrop`, a 13 px box,
+  `RouteOff`, `Good` once this week's drop is marked as claimed; a click marks or unmarks it) and, with its reminder on, a
+  5 px `Accent` dot on the mark's top right; the right-click menu has Drop claimed this week and Remind me when drops
+  reset; a card adds "2.5 h played since the reset" under the level and hours when the public profile has them. The
+  reminders' switch is in the page's panel (Weekly drops).
 - **Configs:** the Sync line ("Sync: from main account nightfall · last run …") opens its menu (the four modes, When,
   What it copies, Sync now, Undo last sync); the bar with the search (from 8 accounts), the count, Compare and Copy
   config…; the table Account (up to 600, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Auto-sync (54 px rows, the crosshair in a 36 px box, … for more;
@@ -614,7 +631,7 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Steam cleanup | `PageCleanup` | list | `24,16,24,18` | `CleanList` | | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |
 | Log | `PageLog` | list | `24,16,24,18` | `LogList` | | |
-| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, Privacy, Pages, Appearance, General, Updates, Maintenance, Remove Pickroute, About, View | |
+| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, Privacy, Pages, Appearance, General, Updates, Maintenance, Backup, Remove Pickroute, About, View, Weekly drops | |
 
 ### Settings, option by option
 
@@ -640,19 +657,21 @@ its ends (`Look.WheelOut`), like Profiles.
 | General | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox` |
 | Updates | `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox`, `CheckNowBtn`, `ProjectNewsBox` |
 | Maintenance | |
+| Backup | |
 | Remove Pickroute | |
 | About | |
 | View | `AccViewBox` |
+| Weekly drops | `DropRemindersBox` |
 
 To move or add an option: change it here and in `MainWindow.xaml` in the same step, and the texts that point to it
 (the test lists them).
 **Three levels.** Settings shows the app's own settings, one section at a time (`SettingsSections`): General, Appearance,
 Quick actions and keys (Next account and Hotkeys and sounds), Steam and CS2 (Steam and Open with CS2), Privacy, Updates,
-Maintenance (with Remove Pickroute, red, last) and About; it opens at the section last open, also after a restart
+Maintenance (with Backup, then Remove Pickroute, red, last) and About; it opens at the section last open, also after a restart
 (`Settings.SettingsSection`). Under them, PAGE AND MODULE SETTINGS lists Connection, Servers, Accounts and Modules (the Pages
 group); the three that open on their page carry an 11 px `Faint` open-elsewhere mark (E8A7) on the right, and their line of what
 is there stays one line, cut with an ellipsis. A page's own groups (`PageSettingsGroups`: Connection has Protection, Mobile data and Change IP;
-Servers has Player flags; Accounts has View) are written in Settings' XAML but move at start to `PagePanel`, a 420 px panel
+Servers has Player flags; Accounts has View and Weekly drops) are written in Settings' XAML but move at start to `PagePanel`, a 420 px panel
 on the right of the page (`Surface`, 1 px `LineStrong` on its left), opened by the page's Page settings: title "{page} settings"
 in Display 18, one line in `Muted`, the groups, then ALSO FOR THIS PAGE, IN SETTINGS with `LinkBtn` links to the app sections
 that touch the page (`PageSettingsAlso`). Behind it the page dims (`#80000000`, `PagePanelShade`). X, Esc, a click on the dimmed page or another page closes it. Each setting lives in one place; Find a setting and

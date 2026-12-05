@@ -64,6 +64,8 @@ an exact number: the server refuses a name in a family below that isn't one of i
 | `st_<band>` | Time from the start until the window is ready: `lt1`, `1_2`, `2_4`, `4_8`, `gt8` seconds |
 | `tp_<band>` | Time from the start until Status first says Protected: `lt10`, `10_30`, `30_60` seconds, `1_3m`, `gt3m` |
 | `tr_<band>` | Since 1.1.0, once per install and only when the stats were on from the first start: minutes from the first start until the first region rule: `lt2`, `2_10`, `10_30`, `30_120`, `gt120` |
+| `firstprot_<band>`, `firstip_<band>`, `firstacc_<band>` | Since 1.2.0, once per install each and only when the stats were on from the first start (never after they were turned off): the time from the first start until Status first said Protected (`firstprot`), the first Change IP that gave a new IP (`firstip`) and the first account switch that logged in (`firstacc`), in bands: `lt10`, `10_60` minutes, `1_24h`, `1_7d`, `gt7d`. Never the date or the hour |
+| `back_d2`, `back_d7` | Since 1.2.0, once per install each and on the same terms: the app was open again on the day after the first start (`back_d2`), and on the 7th day after it or a later one (`back_d7`). The days are your PC's; never the date |
 | `sess_<band>` | How long a session lasted: `lt5`, `5_15`, `15_30`, `30_60` minutes, `1_2h`, `gt2h` |
 | `scl_<page>_<band>` | How far down a page was scrolled on a visit: `0`, `25`, `50`, `75`, `100` percent |
 | `fs_<page>` | The first page opened after the start |

@@ -1,24 +1,11 @@
-using System.Text.Json.Serialization;
-
 namespace SRT;
 
-// 1.2 extras whose pages come later: weekly drops (Core/WeeklyDrops.cs), backup and restore (Core/SettingsBackup.cs),
-// Discord Rich Presence (Core/DiscordPresence.cs) and the notice center (Core/Notices.cs). With ExtrasPreview off (the default, and
-// there is no switch on screen yet) none of them runs in the released app; the development build (Debug) runs them always.
+// 1.2 extras: weekly drops (Core/WeeklyDrops.cs, on Accounts), backup and restore (Core/SettingsBackup.cs, Settings > Maintenance >
+// Backup), Discord Rich Presence (Core/DiscordPresence.cs, its page) and the notice center (Core/Notices.cs, the bell in the top bar).
+// Each on screen since 1.2.0; the hidden ExtrasPreview switch that ran them before their pages is gone (an old settings.json that
+// still has it reads fine: an unknown name is skipped).
 public sealed partial class Settings
 {
-    /// <summary>Hidden switch: the extras run before their pages exist. Only in settings.json until the pages come.</summary>
-    public bool ExtrasPreview { get; set; }
-
-    /// <summary>The extras run: <see cref="ExtrasPreview"/> on, or a Debug build.</summary>
-    [JsonIgnore]
-    public bool ExtrasOn =>
-#if DEBUG
-        true;
-#else
-        ExtrasPreview;
-#endif
-
     /// <summary>Discord shows what you play through the app. Off by default: nothing talks to Discord until you turn it on.</summary>
     public bool DiscordPresence { get; set; }
 

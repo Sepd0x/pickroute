@@ -39,6 +39,7 @@ public partial class MainWindow
         ShowGone();
         AccountsEmptyText.Text = AccEmptyText();
         ApplyAccountFilter();
+        ShowDrops(AppClock.UtcNow);   // the new cards' drop marks
         if (HideLogins) RemaskLog();
         Log.Info($"{Fmt.CountEn(_accounts.Count, "Steam account")} on this PC.");
         ConfigsAccountsLoaded();   // a new account gets the CS2 config (Configs page)
@@ -603,6 +604,7 @@ public partial class MainWindow
             Log.Ok($"Switched to {a.Name}" + (cs2 ? " (CS2 opening)." : "."));
             foreach (var x in _accounts) x.Active = x == a;
             UpdateQuickInfo();
+            WentWell("firstacc");   // 1.2.0: the first switch for the stats; the star request waits while CS2 opens
             _ = Task.Delay(8000).ContinueWith(_ => Dispatcher.Invoke(() =>
             {
                 var active = Steam.InUseSteamId();
