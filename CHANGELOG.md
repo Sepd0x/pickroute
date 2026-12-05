@@ -163,6 +163,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Usage stats that couldn't be sent wait 30 minutes (or what the server asks) before trying again, instead of 5.
 - With an Android emulator open, the app no longer takes it for your phone.
 - ADB taking too long to answer no longer counts as "no phone", which let traffic through while the phone's Wi-Fi was on.
+- When an older install moves itself to the `Pickroute` folder and the move fails half way, that folder is no longer left without the app: an older version that was already there comes back, and goes only once the new one has started.
 
 ### Security
 - Restoring a settings backup never turns protection down. If the backup has no phone, CS2 or Steam outside the protected connection, the phone part off or "use with protection off", those stay as they are on this PC and the restore question says so. A backup someone shared, or an old one of yours, can no longer put your home IP in the next match.
