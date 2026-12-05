@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.1.2",
- "ui": "523837ac485363a98b0e53b627924d9ba0e918ca680d7685bad96747973c754a",
+ "ui": "158dff5966cd53fbdd648b6da4197d4c5f624e3e792437edb16bc1c678835424",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -34,7 +34,7 @@
   },
   {
    "file": "docs/screenshots/regions.png",
-   "sha256": "728e5f26159d850a3b37b5eba6bd6dc19ccab4d9d83cd0ec1ac5e61f77623623",
+   "sha256": "0076b327d77e387b7950f7b2b4ea362520caded05db6ed1e39b8cf6d94ac73ed",
    "size": [
     2480,
     1600
@@ -42,7 +42,7 @@
   },
   {
    "file": "docs/screenshots/accounts.png",
-   "sha256": "f78e8ceaea56f889af941b0c346cf495d152dae871ad8c51ed2d2f674025914d",
+   "sha256": "e859b3d4b7f9a2940f61faf44d1f2df2e832ea2355604bb10d3f0976959ef8ec",
    "size": [
     2480,
     1600
@@ -66,7 +66,7 @@
   },
   {
    "file": "docs/assets/shots/accounts.png",
-   "sha256": "e1be40dcc2dfcf267215839d4718ea62d02775c5b2ccf2d37fd981d486efe104",
+   "sha256": "948ce3cfd84e75282ed3d5eda6c0a9d3d397a8c07bdae969c900abcfbd9d22ca",
    "size": [
     2572,
     1692
@@ -74,7 +74,7 @@
   },
   {
    "file": "docs/assets/shots/accounts.webp",
-   "sha256": "55072106f550718a696f5a00e9e0f3d656a3392f9fba3d6512e8963d60441104"
+   "sha256": "de8c3ac009dca3faaf4a46065daaa805202c3b1efdd6f59e7754308b78dcb3cf"
   },
   {
    "file": "docs/assets/shots/configs.png",
@@ -210,7 +210,7 @@
   },
   {
    "file": "docs/assets/shots/regions.png",
-   "sha256": "09d0b677d3b04aee83f309aea089d0880254d457debd18c050c68e20aab21378",
+   "sha256": "6ec3c5db4ee6b57fd6ccc7b6b034652df901bf8ed21697a34cd001d7c3baf3b8",
    "size": [
     2572,
     1692
@@ -218,7 +218,7 @@
   },
   {
    "file": "docs/assets/shots/regions.webp",
-   "sha256": "d0c29a8ea2b54ea0014403daeec5e09d1981c4b62db75e198bd6680051aa3c69"
+   "sha256": "4b2146564f12ec111bb82ac8dc20d2b966462317215f643896cc281a6bfde0c8"
   },
   {
    "file": "docs/assets/shots/servers.png",
@@ -250,7 +250,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/regions.png",
-   "sha256": "3f5e227f5515ba4b2b80b61ac858ffa1519b5f9c1ac16a903b9f4777de28b872",
+   "sha256": "fcec72b72182f1c1b07dc8b252fbe5b01129bd64a94dceca8197396e6d3fe5d7",
    "size": [
     1240,
     800
@@ -266,7 +266,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/accounts.png",
-   "sha256": "5cd168afeacbc53d21448ed84c3ecd57d7074362c59192be94a6838772f25b79",
+   "sha256": "0116301790da09b32beeb7d8e98d5d2f0ed4a6da8dcf07dcf663da686a9fa606",
    "size": [
     1240,
     1076

@@ -659,8 +659,8 @@ Ctrl+K find both levels and open the setting where it lives. A section keeps 7 t
   under the same `#B0000000` shade (Continue or Esc closes it and the doors open in its place). A `DialogGroup` box 560 px wide:
   the title, one line in `Sub`, then three rows 14 px apart, each a 32 px square tile (`Surface2`, 1 px `LineStrong`) with a
   15 px icon in `Accent` (shield, undo, fingerprint), 12 px to its right the title SemiBold and its line in 12 px `Sub`.
-  The third row is About's Check this file, same text, same check, a grey `Btn` on the right and the answer under the line.
-  At the bottom, Privacy and security in `LinkBtn` on the left and Continue, the box's one `Primary`, on the right.
+  The third row is About's Check this file (the same check and tip, one plain line instead of About's technical one), a grey `Btn` on the right and the answer under the line.
+  At the bottom, Privacy and security in `LinkBtn` in `Accent` with the 10 px open-outside icon on the left and Continue, the box's one `Primary`, on the right.
 - **The first start's two doors** (`StartPane`, `src/Views/MainWindow.Start.cs`): where the tour opened by itself,
   a `DialogGroup` box 640 px wide over the same `#B0000000` shade, titled with the question. Two equal tiles in the `Door` style
   (`Surface2`, 1 px `LineStrong`, `Accent` border under the mouse or the keyboard, square), 12 px apart: a 112 px drawing of

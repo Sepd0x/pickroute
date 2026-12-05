@@ -182,11 +182,12 @@ public static class Texts
     /// app changes and how it goes, and Check this file. The same facts as Settings > About, said for someone who just clicked Yes.
     /// </summary>
     public const string SafeTitle = "Is Pickroute safe?";
-    public const string SafeSub = "You just gave it admin. Here is what it does with it, and how to check.";
-    public const string SafeAdmin = "What admin is for";
-    public const string SafeAdminText = "Windows only lets an admin add firewall rules and routes. Pickroute adds them to block the regions you turn off and to send CS2 through your phone. Programs you add open as you, never as admin.";
-    public const string SafeUndo = "How it all goes away";
-    public const string SafeUndoText = "Settings > About lists every rule and route it made, read from Windows, and Undo system changes takes them out with the app left open. Removing the app takes them out too.";
+    public const string SafeSub = "What it changes on your PC, and how you stay in control.";
+    public const string SafeAdmin = "Why it needs admin";
+    public const string SafeAdminText = "Only an admin can add Windows firewall rules and routes. Pickroute uses them to block the regions you turn off and to send CS2 through your phone. Programs you add open without admin unless you tick As admin.";
+    public const string SafeUndo = "You can undo it all";
+    public const string SafeUndoText = "Settings > About shows every rule and route it made, and Undo system changes takes them all out. Uninstalling Pickroute removes them too.";
+    public const string SafeCheckText = "Checks that this file is the official release, signed on GitHub.";
     public const string SafeContinue = "Continue";
 
     /// <summary>The usage counters of the doors (tour_*: the Worker keeps them per install, no deploy needed).</summary>

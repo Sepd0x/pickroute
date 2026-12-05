@@ -32,7 +32,7 @@ static class PrimeiroArranqueTests
         check("GSI caixa: no grupo Steam da secção Steam and CS2, um Switch com o texto combinado",
             steam.Contains("<CheckBox x:Name=\"GameStateBox\" Style=\"{StaticResource Switch}\" Click=\"GameStateBox_Click\"")
             && steam.Contains("<TextBlock Text=\"Read the match from CS2\"/>")
-            && steam.Contains("Text=\"CS2 sends the map, mode, round and score to the app on this PC only (Game State Integration). Off takes its file out of CS2's cfg folder.\""), "");
+            && steam.Contains("Text=\"CS2 tells the app your map, mode, round and score, on this PC only, for Discord and Idle (Game State Integration). Off removes its file from CS2.\""), "");
         check("GSI caixa: a secção continua a ter só Steam e Open with CS2 (nada novo no SettingsSections)",
             Src("Views", "MainWindow.Settings.cs").Contains("(\"Steam and CS2\", [\"Steam\", \"Open with CS2\"]),"), "");
         check("GSI caixa: mostra o que está guardado", Src("Views", "MainWindow.Settings.cs").Contains("GameStateBox.IsChecked = _s.GameStateOn;"), "");
@@ -43,7 +43,7 @@ static class PrimeiroArranqueTests
             && click.Contains("WatchGameState();"), "");
         check("GSI caixa: ligada pela pessoa mas desligada pelo projeto, diz porquê (e guarda a escolha)",
             click.Contains("if (_s.GameStateOn && ProjectSays(ProjectSwitch.GameState)) return;"), "");
-        var keys = new[] { "Read the match from CS2", "CS2 sends the map, mode, round and score to the app on this PC only (Game State Integration). Off takes its file out of CS2's cfg folder.",
+        var keys = new[] { "Read the match from CS2", "CS2 tells the app your map, mode, round and score, on this PC only, for Discord and Idle (Game State Integration). Off removes its file from CS2.",
             "Puts gamestate_integration_pickroute.cfg in CS2's cfg folder. CS2 then sends the match to the app on 127.0.0.1 with the app's own token. For Discord's {map} and {score}, and to stop Idle when a match starts." };
         check("GSI caixa: os textos nas 4 línguas, com os marcadores {map} e {score} intactos",
             Langs.All(l => Loc.Load(l) is var t && keys.All(t.ContainsKey) && t[keys[2]].Contains("{map}") && t[keys[2]].Contains("{score}")), "");
@@ -103,11 +103,11 @@ static class PrimeiroArranqueTests
         check("Seguro: um só Primary, o Continue", Regex.Matches(pane, @"Style=""\{StaticResource Primary\}""").Count == 1
             && pane.Contains("x:Name=\"SafeContinueBtn\" DockPanel.Dock=\"Right\" Style=\"{StaticResource Primary}\""), "");
         check("Seguro: o título, o subtítulo e as duas linhas vêm do Texts (traduzidos)",
-            new[] { "SafeTitle", "SafeSub", "SafeAdmin", "SafeAdminText", "SafeUndo", "SafeUndoText", "SafeContinue" }.All(t => pane.Contains("{x:Static local:Texts." + t + "}")), "");
+            new[] { "SafeTitle", "SafeSub", "SafeAdmin", "SafeAdminText", "SafeUndo", "SafeUndoText", "SafeCheckText", "SafeContinue" }.All(t => pane.Contains("{x:Static local:Texts." + t + "}")), "");
         var about = xaml[xaml.IndexOf("x:Name=\"AboutGroup\"", StringComparison.Ordinal)..];
         const string checkText = "Its fingerprint (SHA-256) against the release on GitHub, signed with the project's key: the check an update gets before it installs.";
-        check("Seguro: o Check this file diz o mesmo que o do About (o mesmo texto e a mesma dica)",
-            pane.Contains(checkText) && about.Contains(checkText) && pane.Contains("Content=\"Check this file\"")
+        check("Seguro: o Check this file é o do About (o mesmo botão e a mesma dica; a linha é mais simples, o About guarda a técnica)",
+            !pane.Contains(checkText) && about.Contains(checkText) && Texts.SafeCheckText.Contains("official release") && pane.Contains("Content=\"Check this file\"")
             && pane.Contains("ToolTip=\"Downloads the release's .sha256 and its signature from GitHub (a few bytes) and compares them with this file.\""), "");
         var aboutCs = Src("Views", "MainWindow.About.cs");
         check("Seguro: os dois botões fazem a mesma verificação (CheckThisFile), cada um com a sua linha de resposta",
@@ -116,6 +116,8 @@ static class PrimeiroArranqueTests
         var tags = Regex.Matches(pane, @"Tag=""(https://[^""]+)""").Select(m => m.Groups[1].Value).ToList();
         check("Seguro: o link da página é a Privacy and security do projeto, aceite pelo AboutUrlOk",
             tags.Count == 1 && tags.All(MainWindow.AboutUrlOk) && tags[0].EndsWith("/docs/PRIVACY-AND-SECURITY.md") && pane.Contains("Click=\"AboutLink_Click\""), string.Join(",", tags));
+        check("Seguro: o link Privacy and security lê-se como link (Accent e o ícone de abrir fora) e tem nome para leitores de ecrã",
+            pane.Contains("Foreground=\"{StaticResource Accent}\" AutomationProperties.Name=\"Privacy and security\"") && pane.Contains("<Run Text=\"Privacy and security\"/><Run Text=\"  &#xE8A7;\""), "");
         check("Seguro: o Undo system changes de que a página fala existe no About",
             about.Contains("Content=\"Undo system changes…\"") && Texts.SafeUndoText.Contains("Undo system changes") && Texts.SafeUndoText.Contains("Settings > About"), "");
         check("Seguro: a caixa tem largura fixa e cabe na janela mais pequena", pane.Contains("Style=\"{StaticResource DialogGroup}\" Width=\"560\""), "");
@@ -124,14 +126,17 @@ static class PrimeiroArranqueTests
     // Os textos: curtos, nas 4 línguas, sem travessões
     static void Textos(Action<string, bool, string> check)
     {
-        var keys = new[] { Texts.SafeTitle, Texts.SafeSub, Texts.SafeAdmin, Texts.SafeAdminText, Texts.SafeUndo, Texts.SafeUndoText, Texts.SafeContinue,
+        var keys = new[] { Texts.SafeTitle, Texts.SafeSub, Texts.SafeAdmin, Texts.SafeAdminText, Texts.SafeUndo, Texts.SafeUndoText, Texts.SafeCheckText, Texts.SafeContinue,
             "Check this file", "Privacy and security" };
         var falta = Langs.SelectMany(l => { var t = Loc.Load(l); return keys.Where(k => !t.ContainsKey(k) || string.IsNullOrWhiteSpace(t[k])).Select(k => l + ": " + k); }).ToList();
         check("Seguro: os textos da página estão nas 4 línguas", falta.Count == 0, string.Join(" | ", falta));
         check("Seguro: o admin e a firewall em palavras simples (o que faz e porquê)",
             Texts.SafeAdminText.Contains("firewall rules and routes") && Texts.SafeAdminText.Contains("block the regions") && Texts.SafeAdminText.Contains("CS2 through your phone")
-            && Texts.SafeAdminText.Contains("never as admin"), "");
-        check("Seguro: curta (as duas linhas em menos de 200 caracteres cada)", Texts.SafeAdminText.Length < 200 && Texts.SafeUndoText.Length < 200,
+            && Texts.SafeAdminText.Contains("open without admin unless you tick As admin"), "");
+        check("Seguro: nada diz que os programas nunca abrem como admin (o Open with CS2 tem a caixa As admin)",
+            !Src("MainWindow.xaml").Contains("never as admin") && !Texts.SafeAdminText.Contains("never as admin") && Src("MainWindow.xaml").Contains("Programs you add open without admin unless you tick As admin."), "");
+        check("Seguro: curta (as linhas em menos de 220 caracteres cada, três linhas de texto na caixa)",
+            Texts.SafeAdminText.Length < 220 && Texts.SafeUndoText.Length < 220 && Texts.SafeCheckText.Length < 100,
             Texts.SafeAdminText.Length + " " + Texts.SafeUndoText.Length);
         var all = keys.Concat(Langs.SelectMany(l => keys.Select(k => Loc.Load(l).GetValueOrDefault(k) ?? ""))).ToList();
         check("Seguro: sem travessões", all.All(s => !s.Contains('—') && !s.Contains('–')), "");

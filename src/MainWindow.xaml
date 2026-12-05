@@ -6711,7 +6711,7 @@
                                                   ToolTip="Puts gamestate_integration_pickroute.cfg in CS2's cfg folder. CS2 then sends the match to the app on 127.0.0.1 with the app's own token. For Discord's {map} and {score}, and to stop Idle when a match starts.">
                                             <StackPanel>
                                                 <TextBlock Text="Read the match from CS2"/>
-                                                <TextBlock Text="CS2 sends the map, mode, round and score to the app on this PC only (Game State Integration). Off takes its file out of CS2's cfg folder." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="CS2 tells the app your map, mode, round and score, on this PC only, for Discord and Idle (Game State Integration). Off removes its file from CS2." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                     </StackPanel>
@@ -6961,7 +6961,7 @@
                                                         Tag="https://github.com/Sepd0x/pickroute/blob/main/docs/PRIVACY-AND-SECURITY.md" Content="Privacy and security"/>
                                                 <StackPanel>
                                                     <TextBlock Text="What it does as admin"/>
-                                                    <TextBlock Style="{StaticResource OptSub}" Text="Firewall rules, routes and the phone adapter's priority; install, update and remove. Reading needs no admin. Programs you add open as you, never as admin."/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="Firewall rules, routes and the phone adapter's priority; install, update and remove. Reading needs no admin. Programs you add open without admin unless you tick As admin."/>
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
@@ -7327,8 +7327,7 @@
                             </Border>
                             <StackPanel Grid.Column="1" Margin="12,0,0,0">
                                 <TextBlock Text="Check this file" FontWeight="SemiBold"/>
-                                <TextBlock Text="Its fingerprint (SHA-256) against the release on GitHub, signed with the project's key: the check an update gets before it installs."
-                                           Style="{StaticResource Sub}" FontSize="12" LineHeight="17" Margin="0,2,0,0"/>
+                                <TextBlock Text="{x:Static local:Texts.SafeCheckText}" Style="{StaticResource Sub}" FontSize="12" LineHeight="17" Margin="0,2,0,0"/>
                                 <TextBlock x:Name="SafeFileResult" FontSize="12" LineHeight="16.8" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
                             </StackPanel>
                             <Button x:Name="SafeCheckFileBtn" Grid.Column="2" Margin="16,0,0,0" VerticalAlignment="Top" Click="SafeCheckFile_Click" Content="Check this file"
@@ -7336,8 +7335,11 @@
                         </Grid>
                         <DockPanel Margin="0,20,0,0" LastChildFill="False">
                             <Button x:Name="SafeContinueBtn" DockPanel.Dock="Right" Style="{StaticResource Primary}" Margin="0" Click="SafeContinue_Click" Content="{x:Static local:Texts.SafeContinue}"/>
+                            <!-- in Accent with the open-outside icon, so it reads as a link (it opens the page on GitHub) -->
                             <Button DockPanel.Dock="Left" Style="{StaticResource LinkBtn}" Margin="-8,0,0,0" VerticalAlignment="Center" Click="AboutLink_Click"
-                                    Tag="https://github.com/Sepd0x/pickroute/blob/main/docs/PRIVACY-AND-SECURITY.md" Content="Privacy and security"/>
+                                    Tag="https://github.com/Sepd0x/pickroute/blob/main/docs/PRIVACY-AND-SECURITY.md" Foreground="{StaticResource Accent}" AutomationProperties.Name="Privacy and security">
+                                <TextBlock><Run Text="Privacy and security"/><Run Text="  &#xE8A7;" FontFamily="{StaticResource Icons}" FontSize="10"/></TextBlock>
+                            </Button>
                         </DockPanel>
                     </StackPanel>
                 </HeaderedContentControl>
