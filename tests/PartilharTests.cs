@@ -105,6 +105,11 @@ static class PartilharTests
         var xc = ShareCode.Of(new SavedCrosshair { Name = "k1ng's AWP", Code = Xh, Added = DateTime.UtcNow, From = "conta-secreta" });
         var xr = ShareCode.Read(xc);
         check("Partilhar: uma mira vai e volta igual (nome e código do CS2)", xr.Ok && xr.Crosshair is { Name: "k1ng's AWP", Code: Xh } && xr.Preset == null, xr.Error ?? xc);
+        // Um código vem de outra pessoa: um nome com a marca que inverte o texto (ou uma etiqueta acima de U+FFFF) mostraria outro nome
+        var virado = ShareCode.Read(ShareCode.Of(new SavedCrosshair { Name = "mira" + (char)0x202E + "exe.gpj", Code = Xh }));
+        var etiqueta = ShareCode.Read(ShareCode.Of(new SavedCrosshair { Name = "mira" + char.ConvertFromUtf32(0xE0041), Code = Xh }));
+        var comEmoji = ShareCode.Read(ShareCode.Of(new SavedCrosshair { Name = "mira " + char.ConvertFromUtf32(0x1F525), Code = Xh }));
+        check("Partilhar: nome com marca bidi ou etiqueta escondida recusado, com emoji passa", !virado.Ok && !etiqueta.Ok && comEmoji.Ok, virado.Error + " | " + etiqueta.Error);
         var old = ShareCode.Read(ShareCode.Of(new SavedCrosshair { Name = "Old", Code = Legacy }));
         check("Partilhar: uma mira guardada com código CSGO sai com o código que o CS2 importa hoje",
             old.Ok && CrosshairCode.IsCs2(old.Crosshair.Code) && old.Crosshair.Code == CrosshairCode.ToCurrent(Legacy), old.Error ?? "");

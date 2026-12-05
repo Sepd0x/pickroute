@@ -159,6 +159,15 @@ static class FuncoesNovasTests
         check("Avisos: sem marcas bidi nem invisíveis, separadores de linha viram espaço", bidi == "fotogpj.exe xy", bidi);
         var longText = NoticeCenter.Clean(new string('x', 900));
         check("Avisos: texto comprido cortado", longText.Length == NoticeCenter.MaxText && longText.EndsWith("…"), longText.Length.ToString());
+        // Acima de U+FFFF: as marcas de etiqueta (U+E0001, U+E0041) são Format mas vêm em dois chars, que um a um parecem Surrogate;
+        // meio carácter sozinho sai; um emoji fica e nunca é cortado ao meio
+        var tag = char.ConvertFromUtf32(0xE0001) + char.ConvertFromUtf32(0xE0041);
+        var acima = NoticeCenter.Clean("a" + tag + "b" + (char)0xD800 + "c" + char.ConvertFromUtf32(0x1F600));
+        check("Avisos: marcas acima de U+FFFF e meio carácter saem, o emoji fica", acima == "abc" + char.ConvertFromUtf32(0x1F600), acima);
+        var emojis = NoticeCenter.Clean(new string('x', NoticeCenter.MaxText - 2) + string.Concat(Enumerable.Repeat(char.ConvertFromUtf32(0x1F600), 5)));
+        check("Avisos: o corte nunca parte um emoji", emojis.EndsWith("…") && emojis.Count(char.IsHighSurrogate) == emojis.Count(char.IsLowSurrogate)
+            && !char.IsHighSurrogate(emojis[^2]), emojis.Length.ToString());
+        check("Texto de fora: Cut nunca deixa meio carácter", PlainText.Cut("ab" + char.ConvertFromUtf32(0x1F600), 3) == "ab" && PlainText.Cut("abc", 5) == "abc" && PlainText.Cut(null, 3) == null, "");
         for (var i = 0; i < 250; i++) c.Add(NoticeArea.App, NoticeLevel.Info, "n" + i, t0.AddHours(1).AddSeconds(i));
         check("Avisos: no máximo 200", c.Items.Count == NoticeCenter.Max && c.Items[0].Text == "n249", "");
         c.Add(NoticeArea.App, NoticeLevel.Info, "later", t0.AddDays(15));
