@@ -193,7 +193,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
      "name": "How do I change my region in CS2?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "CS2 has no region setting. Matchmaking puts you where your ping to Valve's relays is good, and Max Acceptable Matchmaking Ping only caps the ping. To choose, block the regions you don't want: open Regions in Pickroute, turn off what you don't want, and matchmaking can only find you a match where you left regions on."
+      "text": "CS2 has no region setting. Matchmaking puts you where your ping to Valve's relays is good, and Max Acceptable Matchmaking Ping only caps the ping. To choose, block the regions you don't want: open Regions in Pickroute, turn off what you don't want, and matchmaking finds you a match where you left regions on. A region you left on can still pass you to a nearby blocked one through its relay: set Max Acceptable Matchmaking Ping to the number the Regions page gives, and that stops too."
      }
     },
     {
@@ -201,7 +201,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
      "name": "How do I force CS2 to only put me in EU servers?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Open the Regions page and click your continent's shortcut (Europe only in Europe), or Only this region on one region. Every other region is blocked for cs2.exe, so matchmaking can only find you a match where you left regions on. Max Acceptable Matchmaking Ping in CS2's settings only limits the ping; it doesn't pick a region."
+      "text": "Open the Regions page and click your continent's shortcut (Europe only in Europe), or Only this region on one region. Every other region is blocked for cs2.exe, so matchmaking finds you a match where you left regions on. Max Acceptable Matchmaking Ping in CS2's settings doesn't pick a region, but set it to the number the Regions page gives, or a region you left on can still pass you to a nearby blocked one."
      }
     },
     {
@@ -217,7 +217,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
      "name": "Does it work for Premier?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Yes. Premier, Competitive, Casual, Deathmatch and Wingman all pick a server by ping to Valve's relays, so they all follow the regions you left on. With few regions on, Premier can take longer to find a match."
+      "text": "Yes. Premier, Competitive, Casual, Deathmatch and Wingman all pick a server by ping to Valve's relays, so they all follow the regions you left on (with Max Acceptable Matchmaking Ping set as the Regions page says). With few regions on, Premier can take longer to find a match."
      }
     },
     {
@@ -1007,7 +1007,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
     <div class="ghero-copy">
       <p class="crumbs"><a href="../">Pickroute</a><i aria-hidden="true">/</i><a href="../guides/#server-picker-and-network-test">Guides</a><i aria-hidden="true">/</i><span>CS2 region picker</span></p>
       <h1 class="long">CS2 server picker: how to change your region in CS2, free</h1>
-      <p class="lead">CS2 has no region setting: matchmaking picks the region for you, by ping. The Regions page of Pickroute lists Valve's matchmaking regions with the ping of each one, and blocks the ones you turn off. Premier, Competitive, Casual, Deathmatch and Wingman then only find matches in the regions you left on.</p>
+      <p class="lead">CS2 has no region setting: matchmaking picks the region for you, by ping. The Regions page of Pickroute lists Valve's matchmaking regions with the ping of each one, and blocks the ones you turn off. Premier, Competitive, Casual, Deathmatch and Wingman then find matches in the regions you left on. A region you left on can still pass you to a nearby blocked one through its relay: set Max Acceptable Matchmaking Ping to the number the Regions page gives, and that stops too.</p>
       <div class="guide-entry"><a class="guide-start" href="#how-cs2-picks-your-region">Read the guide</a><details class="guide-contents"><summary>On this page</summary><nav aria-label="Guide contents"><ol><li><a href="#how-cs2-picks-your-region">How CS2 picks your region</a></li><li><a href="#change-your-region-step-by-step">How to use the CS2 server picker, step by step</a></li><li><a href="#what-the-regions-page-does">What the Regions page does</a></li><li><a href="#check-it-in-the-code">Check it in the code</a></li><li><a href="#cs2-server-pickers-compared">CS2 server pickers compared</a></li><li><a href="#do-it-by-hand-without-the-app">Do it by hand, without the app</a></li><li><a href="#things-to-know">Things to know</a></li><li><a href="#faq">FAQ</a></li></ol></nav></details></div>
       <div class="groom" aria-hidden="true"></div>
       <div class="gw-foot">
@@ -1032,7 +1032,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
           <div class="get-desk"><a class="btn" href="https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Download for Windows</a><p class="rel">v1.1.1 · 64.0 MB · 29 Nov 2026 · <a href="https://github.com/Sepd0x/pickroute/releases/tag/v1.1.1">Release notes and checksums</a></p><p class="rel-ss">Windows may say "Windows protected your PC": click More info, then Run anyway. <a href="../is-it-safe/">Why it's safe</a></p><p class="rel-ss">It asks for admin only to add the firewall rules and routes it uses. Undo system changes in the app, or uninstalling it, takes them all out.</p></div>
           <div class="get-phone"><p class="get-note">It's a Windows app. Open this page on your PC:</p><div class="copyrow"><code class="url"><span class="nw">sepd0x.github.io</span>/<wbr><span class="nw">pickroute</span>/<wbr><span class="nw">cs2-region-picker</span></code><button class="btn" type="button" data-share data-copy="https://sepd0x.github.io/pickroute/cs2-region-picker/">Send to PC</button></div><a class="link" href="https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe">Download the .exe anyway</a></div>
           <ul class="checks" aria-label="At a glance"><li>Free</li><li>Public source</li><li>No account</li><li>Doesn't touch cs2.exe</li><li><a href="https://www.virustotal.com/gui/file/c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c/detection">VirusTotal report</a></li></ul>
-          <p class="safe">Windows warns once: the .exe isn't code-signed yet. Updates are checked with a signature. <a href="../is-it-safe/">How to check it</a></p>
+          <p class="safe">Windows may warn first: the .exe isn't code-signed yet. Updates are checked with a signature. <a href="../is-it-safe/">How to check it</a></p>
           <p class="req">Windows 10/11 · Android or iPhone, by USB cable or hotspot · uses mobile data · admin · app in English, Português, Español, Русский, Türkçe, Deutsch, Polski</p>
         </div>
         <nav class="toc" aria-labelledby="toc-h">
@@ -1068,7 +1068,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
           <div class="get-desk"><a class="btn" href="https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Download for Windows</a><p class="rel">v1.1.1 · 64.0 MB · 29 Nov 2026 · <a href="https://github.com/Sepd0x/pickroute/releases/tag/v1.1.1">Release notes and checksums</a></p><p class="rel-ss">Windows may say "Windows protected your PC": click More info, then Run anyway. <a href="../is-it-safe/">Why it's safe</a></p><p class="rel-ss">It asks for admin only to add the firewall rules and routes it uses. Undo system changes in the app, or uninstalling it, takes them all out.</p></div>
           <div class="get-phone"><p class="get-note">It's a Windows app. Open this page on your PC:</p><div class="copyrow"><code class="url"><span class="nw">sepd0x.github.io</span>/<wbr><span class="nw">pickroute</span>/<wbr><span class="nw">cs2-region-picker</span></code><button class="btn" type="button" data-share data-copy="https://sepd0x.github.io/pickroute/cs2-region-picker/">Send to PC</button></div><a class="link" href="https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe">Download the .exe anyway</a></div>
           <ul class="checks" aria-label="At a glance"><li>Free</li><li>Public source</li><li>No account</li><li>Doesn't touch cs2.exe</li><li><a href="https://www.virustotal.com/gui/file/c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c/detection">VirusTotal report</a></li></ul>
-          <p class="safe">Windows warns once: the .exe isn't code-signed yet. Updates are checked with a signature. <a href="../is-it-safe/">How to check it</a></p>
+          <p class="safe">Windows may warn first: the .exe isn't code-signed yet. Updates are checked with a signature. <a href="../is-it-safe/">How to check it</a></p>
           <p class="req">Windows 10/11 · Android or iPhone, by USB cable or hotspot · uses mobile data · admin · app in English, Português, Español, Русский, Türkçe, Deutsch, Polski</p>
       </aside>
       <h2 id="change-your-region-step-by-step">How to use the CS2 server picker, step by step</h2>
@@ -1094,10 +1094,10 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
     </article>
     <section class="gfaq" aria-labelledby="faq">
       <h2 id="faq">FAQ</h2>
-      <details><summary>How do I change my region in CS2?</summary><p>CS2 has no region setting. Matchmaking puts you where your ping to Valve's relays is good, and Max Acceptable Matchmaking Ping only caps the ping. To choose, block the regions you don't want: open Regions in Pickroute, turn off what you don't want, and matchmaking can only find you a match where you left regions on.</p></details>
-      <details><summary>How do I force CS2 to only put me in EU servers?</summary><p>Open the Regions page and click your continent's shortcut (Europe only in Europe), or Only this region on one region. Every other region is blocked for cs2.exe, so matchmaking can only find you a match where you left regions on. Max Acceptable Matchmaking Ping in CS2's settings only limits the ping; it doesn't pick a region.</p></details>
+      <details><summary>How do I change my region in CS2?</summary><p>CS2 has no region setting. Matchmaking puts you where your ping to Valve's relays is good, and Max Acceptable Matchmaking Ping only caps the ping. To choose, block the regions you don't want: open Regions in Pickroute, turn off what you don't want, and matchmaking finds you a match where you left regions on. A region you left on can still pass you to a nearby blocked one through its relay: set Max Acceptable Matchmaking Ping to the number the Regions page gives, and that stops too.</p></details>
+      <details><summary>How do I force CS2 to only put me in EU servers?</summary><p>Open the Regions page and click your continent's shortcut (Europe only in Europe), or Only this region on one region. Every other region is blocked for cs2.exe, so matchmaking finds you a match where you left regions on. Max Acceptable Matchmaking Ping in CS2's settings doesn't pick a region, but set it to the number the Regions page gives, or a region you left on can still pass you to a nearby blocked one.</p></details>
       <details><summary>Is there a region lock in CS2?</summary><p>Not one you can set in the game. To lock yourself to one region, click Only this region on it: every other region stays blocked for cs2.exe until you click Allow all.</p></details>
-      <details><summary>Does it work for Premier?</summary><p>Yes. Premier, Competitive, Casual, Deathmatch and Wingman all pick a server by ping to Valve's relays, so they all follow the regions you left on. With few regions on, Premier can take longer to find a match.</p></details>
+      <details><summary>Does it work for Premier?</summary><p>Yes. Premier, Competitive, Casual, Deathmatch and Wingman all pick a server by ping to Valve's relays, so they all follow the regions you left on (with Max Acceptable Matchmaking Ping set as the Regions page says). With few regions on, Premier can take longer to find a match.</p></details>
       <details><summary>Can I choose which players I meet?</summary><p>No. It picks the regions your matches are played in, not the players. Players from anywhere can queue into a region they can reach.</p></details>
       <details><summary>Do I need the phone for Regions?</summary><p>No. Regions works with or without the phone and doesn't depend on protection. The ping is measured through the phone while protection is on, and through your home connection when it's off.</p></details>
       <details><summary>What is a CS2 server picker?</summary><p>A Windows tool that chooses which regions CS2 matchmaking can put you in. CS2 has no region setting, so a server picker blocks Valve's relays in the regions you don't want with Windows Firewall, and matchmaking only finds matches in the regions left on. In Pickroute it is the Regions page.</p></details>
