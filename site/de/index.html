@@ -161,7 +161,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
       ],
       "featureList": [
         "Routing nur fürs Spiel: CS2, Steam und deine Server über die mobilen Daten des Handys",
-        "IP-Wechsel per ADB und „IP wechseln & erneut beitreten“ nach einem Kick oder IP-Bann, mit dem nächsten Konto, das auf diesem Server nicht gebannt ist",
+        "IP-Wechsel per ADB und „IP wechseln & rejoinen“ nach einem Kick oder IP-Bann, mit dem nächsten Konto, das auf diesem Server nicht gebannt ist",
         "Kill Switch über die Windows-Firewall: kein automatischer Wechsel zurück zur Heim-IP, wenn das Handy die Verbindung verliert",
         "Live-Prüfungen und ein IP-Leak-Test",
         "Serverliste mit Servername, Map, Spielerzahl und übers Handy gemessenem Ping",
@@ -1280,7 +1280,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
   <div class="beat b-cover" data-beat="0" id="top">
     <div class="wrap"><div class="copy">
       <h1 id="h1">Ändere deine CS2-IP über die mobilen Daten deines Handys</h1>
-      <p class="lead">CS2 and Steam go through your phone, so community servers see your carrier's IP, not your home IP. IP banned? On Android one click gets a new IP and puts you back on the server; on an iPhone you switch Airplane Mode yourself.</p>
+      <p class="lead">CS2 und Steam laufen über dein Handy, damit Community-Server die IP deines Mobilfunkanbieters sehen, nicht deine Heim-IP. IP gebannt? Auf Android holst du dir mit einem Klick eine neue IP und bist wieder auf dem Server; beim iPhone schaltest du den Flugmodus selbst ein und aus.</p>
       <div class="get-desk">
         <div class="actions">
           <a class="btn" href="https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe">
@@ -1365,13 +1365,13 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
   <section class="story" id="ban" aria-labelledby="ban-h">
     <div class="beat beat-long" data-beat="4">
       <div class="wrap"><div class="copy">
-        <h2 id="ban-h">IP banned? <span class="m">Back in with one click on Android.</span></h2>
+        <h2 id="ban-h">IP gebannt? <span class="m">Auf Android mit einem Klick wieder drin.</span></h2>
         <p class="sub">So funktioniert das Umgehen eines CS2-IP-Banns auf Community-Servern. Das gilt nur für servereigene IP-Banns, nicht für Sperren von Valve: Eine neue IP ändert nichts an einem VAC- oder Game-Bann.</p>
         <div class="said big" aria-hidden="true"><span class="ip digits" id="ban-ip">198.51.100.23</span><span id="ban-ip-note">IP, die Server sehen. Beispiel, auf diesem Server gebannt</span></div>
         <ol class="log" id="ban-log">
           <li><time>21:14:02</time><span class="w">Von EU Retakes #1 gekickt: gebannt</span></li>
           <li><time>21:14:02</time><span><b>main</b> auf diesem Server als gebannt markiert</span></li>
-          <li><time>21:14:03</time><span><kbd>Ctrl+Shift+F10</kbd> IP wechseln \&amp; erneut beitreten</span></li>
+          <li><time>21:14:03</time><span><kbd>Ctrl+Shift+F10</kbd> IP wechseln &amp; rejoinen</span></li>
           <li><time>21:14:04</time><span>Android: mobile Daten aus, dann an</span></li>
           <li><time>21:14:12</time><span>Neue IP <b>192.0.2.140</b>, neuer IP-Bereich (vorher 198.51)</span></li>
           <li><time>21:14:20</time><span>Nach einem Bann: Steam meldet sich als <b>alt_2</b> an</span></li>
@@ -1395,8 +1395,8 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
   <section class="app" id="features" aria-labelledby="features-h">
     <div class="beat" data-beat="5">
       <div class="wrap"><div class="copy">
-        <h2 id="features-h">What it does. <span class="m">One window, every tool.</span></h2>
-        <p>The route you just followed shows on the Connection page: the IP servers see, the phone, the live checks and Change IP. Example IPs and names. The other pages look after your servers, Steam accounts, regions, configs, profiles, crosshairs and more.</p>
+        <h2 id="features-h">Was sie kann. <span class="m">Ein Fenster, alle Werkzeuge.</span></h2>
+        <p>Die Route, die du gerade gesehen hast, zeigt die Seite Verbindung: die IP, die Server sehen, das Handy, die laufenden Prüfungen und IP wechseln. IPs und Namen sind Beispiele. Die anderen Seiten kümmern sich um deine Server, Steam-Konten, Regionen, Configs, Profile, Fadenkreuze und mehr.</p>
       </div></div>
     </div>
     <div class="solid app-body">
@@ -1419,7 +1419,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
           <figcaption>So sieht die App aus, mit Beispiel-IPs und -Namen. <span class="tap">Klick oder tipp auf das Bild, um es in voller Größe zu öffnen.</span></figcaption>
         </figure>
         <ol class="pages" id="pages">
-          <li class="on" data-pg="connection"><h3><span aria-hidden="true">01</span> Verbindung</h3><p class="big"><span class="bn">192.0.2.140</span><small>IP, die Server nach „IP wechseln“ sehen (Beispiel)</small></p><p>Schutzstatus, die für Server sichtbare IP neben deiner Heim-IP, das Handy, Live-Prüfungen und ein IP-Leak-Test. Hier findest du auch „IP wechseln“.</p><ol class="mk-key"><li><span>IP deines Mobilfunkanbieters, die Server sehen</span></li><li><span>Deine Heim-IP, verdeckt</span></li><li><span><b>IP wechseln \&amp; erneut beitreten</b>, auch per <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> direkt im Spiel</span></li></ol><a href="change-ip-with-phone/">IP mit dem Handy wechseln</a></li>
+          <li class="on" data-pg="connection"><h3><span aria-hidden="true">01</span> Verbindung</h3><p class="big"><span class="bn">192.0.2.140</span><small>IP, die Server nach „IP wechseln“ sehen (Beispiel)</small></p><p>Schutzstatus, die für Server sichtbare IP neben deiner Heim-IP, das Handy, Live-Prüfungen und ein IP-Leak-Test. Hier findest du auch „IP wechseln“.</p><ol class="mk-key"><li><span>IP deines Mobilfunkanbieters, die Server sehen</span></li><li><span>Deine Heim-IP, verdeckt</span></li><li><span><b>IP wechseln &amp; rejoinen</b>, auch per <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> direkt im Spiel</span></li></ol><a href="change-ip-with-phone/">IP mit dem Handy wechseln</a></li>
           <li data-pg="servers"><h3><span aria-hidden="true">02</span> Server</h3><p class="big"><span class="bn">14/16</span><small>Spieler auf EU Retakes #1, Beispiel</small></p><p>Füg <code>IP:port</code>- oder <code>steam://connect</code>-Links ein. Die App zeigt dir Servername, Map, Spielerzahl und den übers Handy gemessenen Ping. Ist ein Server voll, kann sie auf einen freien Platz warten.</p><ol class="mk-key"><li><span>Spieler, live über das Handy</span></li><li><span>Beitreten</span></li><li><span><code>IP:port</code>- oder <code>steam://</code>-Links einfügen</span></li></ol><a href="cs2-ip-ban/">Auf einem Server gebannt? CS2-IP-Bann</a></li>
           <li data-pg="accounts"><h3><span aria-hidden="true">03</span> Konten</h3><p class="big"><span class="bn">8/8</span><small>auf diesem PC gespeicherte Konten, Beispiel</small></p><p>Wechsle ohne erneute Passworteingabe zwischen den Steam-Konten, die auf deinem PC gespeichert sind. Sieh VAC-, Game- und Handelsbanns, Cooldowns und Bannstatus pro Server.</p><ol class="mk-key"><li><span>Das aktive Konto</span></li><li><span>Bannstatus auf einem Server</span></li><li><span>Anmelden, ohne Passwort</span></li></ol><a href="steam-account-switcher/">Steam-Kontowechsler</a></li>
           <li data-pg="regions"><h3><span aria-hidden="true">04</span> Regionen</h3><p class="big"><span class="bn">8/30</span><small>Verfügbare Matchmaking-Regionen für CS2 (Beispiel)</small></p><p>Wähl anhand des Pings, in welchen Regionen du Matches finden willst. Eine Firewall-Regel für <code>cs2.exe</code> sperrt die Regionen, die du deaktivierst. Du willst nur den CS2-Server-Picker nutzen? Das geht ohne Handy, VPN oder Steam-Login.</p><ol class="mk-key"><li><span>Regionen, in denen CS2 spielen kann</span></li><li><span>Alle über einem Ping-Limit sperren</span></li><li><span>Eine Region ausschalten</span></li></ol><a href="cs2-region-picker/">CS2-Regionswahl</a></li>
@@ -1453,9 +1453,9 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
           <p><b>Öffentlich nachvollziehbarer Build.</b> <span class="vh"><!--rel:ver-->v1.1.1<!--/rel-->, SHA-256 <!--rel:sha-->c46001d2a2476bb704094a7af757d58393440d15affcbf2e9953165d6742bd0c<!--/rel-->. </span>GitHub Actions erstellt jedes Release aus dem öffentlichen Quellcode, inklusive eines überprüfbaren Herkunftsnachweises (Attestation).</p>
         </li>
         <li class="rv" style="--i:3">
-          <span class="rd" aria-hidden="true">1&times;<small> SmartScreen may ask first</small></span>
+          <span class="rd" aria-hidden="true">1&times;<small> SmartScreen fragt eventuell vorher</small></span>
           <div class="ss" aria-hidden="true"><b>Der Computer wurde durch Windows geschützt</b><p>Der Start einer unbekannten App wurde durch SmartScreen verhindert.</p><div><span class="run">Trotzdem ausführen</span><span>Nicht ausführen</span></div></div>
-          <p><b>Windows may warn first.</b> The .exe isn't code-signed yet, so SmartScreen may ask first: More info, then Run anyway. Updates are checked with a signature. <a href="is-it-safe/">How to check it</a></p>
+          <p><b>Windows warnt eventuell vorher.</b> Die .exe hat noch keine Codesignatur, deshalb fragt SmartScreen eventuell erst nach: „Weitere Informationen“, dann „Trotzdem ausführen“. Updates werden mit einer Signatur geprüft. <a href="is-it-safe/">So prüfst du die Datei</a></p>
         </li>
       </ul>
       <p class="trust-foot rv">Kein Konto nötig. Du entscheidest, ob du Nutzungsstatistiken teilen willst: Beim ersten Start hast du die Wahl zwischen „Statistiken senden“ und „Nicht senden“. Vor deiner Zustimmung wird nichts gesendet. IPs, Server und Konten werden nie übermittelt. <a href="https://github.com/Sepd0x/pickroute#telemetry">Was gesendet wird</a></p>
@@ -1526,7 +1526,7 @@ ul.guides li>span:not(.n){color:var(--ink3);font-size:.95rem;line-height:1.45}
       <h3 class="duo-h rv" id="phones-h">Android oder iPhone. <span class="m">Nur der IP-Wechsel funktioniert anders.</span></h3>
       <p class="sub rv">Der Schutz funktioniert auf beiden gleich.</p>
       <div class="duo" role="group" aria-labelledby="phones-h">
-        <div class="rv"><img class="ph-still" src="../img/world-android.webp" alt="Ein Android-Handy auf seinem Ständer: Mobile Daten an, USB-Tethering an" width="1250" height="1250" loading="lazy" decoding="async"><p class="mini" aria-hidden="true"><span class="sw"><i></i>Mobile Daten</span> aus und an, vom PC aus</p><h4>Android <span>USB oder Hotspot</span></h4><p>Mit „IP wechseln“ änderst du die IP per Klick am PC, mit „IP wechseln &amp; erneut beitreten“ auch direkt im Spiel. Dafür muss USB-Debugging auf dem Handy aktiviert sein.</p></div>
+        <div class="rv"><img class="ph-still" src="../img/world-android.webp" alt="Ein Android-Handy auf seinem Ständer: Mobile Daten an, USB-Tethering an" width="1250" height="1250" loading="lazy" decoding="async"><p class="mini" aria-hidden="true"><span class="sw"><i></i>Mobile Daten</span> aus und an, vom PC aus</p><h4>Android <span>USB oder Hotspot</span></h4><p>Mit „IP wechseln“ änderst du die IP per Klick am PC, mit „IP wechseln &amp; rejoinen“ auch direkt im Spiel. Dafür muss USB-Debugging auf dem Handy aktiviert sein.</p></div>
         <div class="rv" style="--i:1"><img class="ph-still" src="../img/world-iphone.webp" alt="Ein iPhone auf seinem Ständer: Flugmodus aus, Persönlicher Hotspot an" width="1250" height="1250" loading="lazy" decoding="async"><p class="mini" aria-hidden="true"><span class="sw off"><i></i>Flugmodus</span> an und aus, am Handy</p><h4>iPhone <span>USB oder Hotspot</span></h4><p>Schutz, Kill Switch und die anderen Seiten funktionieren auch mit dem iPhone. Unter „Handy einrichten“ findest du die passenden Schritte fürs iPhone. Für eine neue IP schaltest du den Flugmodus direkt am Handy ein und wieder aus (nur bei Android geht das vom PC aus). Die App sagt dir, wann.</p></div>
       </div>
       <div class="setup-foot">
