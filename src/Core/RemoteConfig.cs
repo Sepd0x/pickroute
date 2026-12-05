@@ -12,7 +12,7 @@ namespace SRT.Core;
 /// on by the config (it only ever turns things off). Protection, the kill switch, routes, firewall rules, --restore and Remove are not on
 /// it and never will be: whoever has rules or routes in place always needs the app to take them away.
 /// </summary>
-public enum ProjectSwitch { Idle, Achievements, Discord, Ideas, CrashReports, Crosshairs }
+public enum ProjectSwitch { Idle, Achievements, Discord, Ideas, CrashReports, Crosshairs, GameState }
 
 /// <summary>Security notices show as a band in the window and can't be turned off; news go by the Project news switch.</summary>
 public enum ProjectNoticeKind { News, Security }
@@ -57,6 +57,7 @@ public sealed partial class RemoteConfig
     {
         ["idle"] = ProjectSwitch.Idle, ["achievements"] = ProjectSwitch.Achievements, ["discord"] = ProjectSwitch.Discord,
         ["ideas"] = ProjectSwitch.Ideas, ["crash-reports"] = ProjectSwitch.CrashReports, ["crosshairs"] = ProjectSwitch.Crosshairs,
+        ["game-state"] = ProjectSwitch.GameState,
     };
 
     /// <summary>How the Log names each part.</summary>
@@ -64,6 +65,7 @@ public sealed partial class RemoteConfig
     {
         ProjectSwitch.Idle => "Idle", ProjectSwitch.Achievements => "Achievements", ProjectSwitch.Discord => "Discord",
         ProjectSwitch.Ideas => "Feature ideas", ProjectSwitch.CrashReports => "Crash reports", ProjectSwitch.Crosshairs => "Crosshairs",
+        ProjectSwitch.GameState => "Game State Integration",
         _ => s.ToString(),
     };
 

@@ -4118,6 +4118,7 @@
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{protected}" Tag="{}{protected}" Click="DcMarker_Click" ToolTip="Protected, and nothing when you aren't: no one learns when your home IP shows"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{map}" Tag="{}{map}" Click="DcMarker_Click" ToolTip="The map. Empty unless Share the map is on"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{server}" Tag="{}{server}" Click="DcMarker_Click" ToolTip="The server's name. Empty unless Share the server's name is on"/>
+                                                    <Button Style="{StaticResource DcMarker}" Content="{}{score}" Tag="{}{score}" Click="DcMarker_Click" ToolTip="The score: CT 8 : 5 T. Empty unless Share the score is on"/>
                                                 </WrapPanel>
                                             </StackPanel>
                                         </Border>
@@ -4150,6 +4151,13 @@
                                             <StackPanel>
                                                 <TextBlock Text="Share the map"/>
                                                 <TextBlock Text="{}{map} shows the map of a server in your Servers list. Everyone who sees your profile sees it." Style="{StaticResource DcSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="DcScoreBox" Style="{StaticResource DcSwitch}" Click="DcPick_Click">
+                                            <StackPanel>
+                                                <TextBlock Text="Share the score"/>
+                                                <TextBlock Text="{}{score} shows your match's score as CS2 says it: CT 8 : 5 T. Everyone who sees your profile sees it. Empty while Hide usernames is on."
+                                                           Style="{StaticResource DcSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <CheckBox x:Name="DcServerBox" Style="{StaticResource DcSwitch}" Click="DcPick_Click">

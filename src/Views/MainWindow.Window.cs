@@ -283,6 +283,7 @@ public partial class MainWindow
         StopCommands();
         StopSteamGames();
         StopDiscord();
+        StopGameState(removeCfg: false);   // the cfg stays for the next start; only the port closes
         Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;   // a static event: it would hold the window
         Cs2Console.Joined -= OnCs2Joined;
         _tray?.Dispose();

@@ -941,6 +941,8 @@ await GuardFirewallTests.Run(Check);
 ProtecaoModoTests.Run(Check);
 // A configuração do projeto: só desliga a lista fechada e mostra avisos, assinada com chave própria (ConfigRemotaTests.cs)
 await ConfigRemotaTests.Run(Check);
+// O Game State Integration do CS2: o cfg, o servidor só em 127.0.0.1 com token, a partida, o Discord, o Idle, o Remove e um ataque (GameStateTests.cs)
+await GameStateTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;
