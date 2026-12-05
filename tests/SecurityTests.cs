@@ -413,6 +413,19 @@ static class SecurityTests
                 Installer.InstallData(from7, to7);
                 check("Instalar: umas definições com um nome repetido ficam de lado e a app começa do zero",
                     !File.Exists(Path.Combine(to7, "SRT_Dados", "settings.json")) && File.Exists(Path.Combine(to7, "SRT_Dados", "settings.json" + AppIds.Files.BrokenMark + "outside")), "");
+                // Um setup.txt na pasta antiga (sem settings.json) não chega à instalação: o primeiro arranque leria dele o "sim" às
+                // estatísticas e o Check for updates sem perguntar
+                var from8 = Path.Combine(tmp, "orig8");
+                Directory.CreateDirectory(Path.Combine(from8, "SRT_Dados"));
+                File.WriteAllText(Path.Combine(from8, "SRT_Dados", AppIds.Files.Setup), "lang=auto;parts=phone;stats=on;count=on;check=off");
+                File.WriteAllText(Path.Combine(from8, "SRT_Dados", "accounts.json"), "[]");
+                var to8 = Path.Combine(tmp, "dest8");
+                var d8 = Installer.InstallData(from8, to8);
+                var data8 = Path.Combine(to8, "SRT_Dados");
+                check("Instalar: o setup.txt da pasta antiga não é copiado (estatísticas e atualizações não chegam sem perguntar)",
+                    Installer.Skip(AppIds.Files.Setup) && Installer.Skip("SETUP.TXT") && d8 == (1, 0, false) && File.Exists(Path.Combine(data8, "accounts.json"))
+                    && !File.Exists(Path.Combine(data8, AppIds.Files.Setup))
+                    && Setup.ReadNew(Path.Combine(data8, AppIds.Files.Setup), Path.Combine(data8, AppIds.Files.Settings)) == null, d8.ToString());
 
                 // Segunda revisão: o SRT_Dados do destino está numa pasta do utilizador aqui (tmp), como um movido em vez de copiado
                 var msg4 = "";

@@ -176,6 +176,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - A restored backup turns off its programs to open with CS2 however the file spells it, and a backup with a setting written twice is refused as damaged. A backup no longer carries each account's last server nor the IP a server saw at a ban.
 - Installing from an older folder brings its settings the same careful way as a restore: protection never comes down, programs to open with CS2 come off and never as admin, and the usage stats question is asked again.
 - Installing from an older folder no longer brings its spare copies of the settings (`.prev`, `.bak`, `.old`) nor its unsent crash reports: only the settings file itself, checked the careful way.
+- Installing from an older folder no longer brings the choices an earlier install left there (usage stats, Check for updates, pages): only the ones you pick in this install count, and anything else is asked again.
 - Steam cleanup lists folders only when Steam's folder really is a Steam install (steam.exe and steamapps in it), never Windows or a system folder.
 - The CS2 lock goes only to a CS2 inside a Steam library, or the one the app saved: another program named cs2.exe can no longer take it.
 - A Steam library added by another program counts only when its cs2.exe is signed by Valve, so a fake library can't take the CS2 lock either.

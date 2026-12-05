@@ -327,6 +327,9 @@ public static class Installer
         || name.EndsWith(".old", StringComparison.OrdinalIgnoreCase)
         // A crash report waiting to be sent: one put in the old folder would go out with no question
         || name.Equals(AppIds.Files.CrashOutbox, StringComparison.OrdinalIgnoreCase) || name.Equals(AppIds.Files.CrashPending, StringComparison.OrdinalIgnoreCase)
+        // The install's choices (setup.txt) are only the ones this install writes: one in the old folder would bring the usage stats'
+        // answer and Check for updates in without asking, while there is no settings file yet
+        || name.Equals(AppIds.Files.Setup, StringComparison.OrdinalIgnoreCase)
         // No program from the old folder goes into Program Files. The app downloads ADB again, checked
         || name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
         || name.EndsWith(".sys", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)
