@@ -24,7 +24,7 @@ static class Criticos26NovTests
         var pt = Lang("pt-BR");
         check("Traduções: pt-BR com uma palavra para cada ação (Join, Log in, Sign in)",
             pt["Join"] == "Conectar" && pt["Log in"] == "Entrar" && pt["Sign in"] == "Fazer login", $"{pt["Join"]} / {pt["Log in"]} / {pt["Sign in"]}");
-        foreach (var code in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var code in LocTests.Translated)
         {
             var t = Lang(code);
             check($"Traduções: {code} sem a mesma palavra para Join e Sign in", t["Join"] != t["Sign in"], t["Join"]);

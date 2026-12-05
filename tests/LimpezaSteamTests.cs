@@ -366,7 +366,7 @@ static class LimpezaSteamTests
                 .Select(MainWindow.CleanWhy).Distinct().Count() == 6 && MainWindow.CleanWhy(null) == null, "");
             check("Limpeza: só a recusada não fica marcada à partida", MainWindow.CleanTickFirst(items[0]) && !MainWindow.CleanTickFirst(items[1])
                 && !MainWindow.CleanTickFirst(new(CleanupKind.WebCache, "x", 0, 0, null)), "");
-            foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
+            foreach (var lang in LocTests.Translated)
             {
                 var t = Loc.Load(lang);
                 var keys = SteamCleanup.Kinds.SelectMany(k => new[] { MainWindow.CleanName(k), MainWindow.CleanWhat(k) }).Append("Steam cleanup").ToList();

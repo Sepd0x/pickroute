@@ -321,7 +321,7 @@ static class EstatisticasGTests
             && !Telemetry.NoticeShort.Contains("Turn off") && !Telemetry.NoticeChangedFor(1).Contains("Turn off"), "");
 
         // as 4 línguas têm os dois botões, e o "Don't send" não é a palavra do "Turn off" (em turco "Kapat" é também "Close")
-        foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var lang in LocTests.Translated)
         {
             var t = JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", lang + ".json"))!;
             check($"Aviso das estatísticas: {lang} tem Send stats e Don't send, diferentes do Turn off e um do outro",

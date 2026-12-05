@@ -186,7 +186,7 @@ static class SettingsNiveisTests
 
         // Texts that pointed at the old place: a page's own group is "Connection > Page settings > X" (or "Page settings > X" on
         // the page itself), the pages on and off are "Settings > Modules"
-        var langs = new[] { "pt-BR", "es", "ru", "tr" }.ToDictionary(c => c, c => System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(Src("Lang", c + ".json")));
+        var langs = LocTests.Translated.ToDictionary(c => c, c => System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(Src("Lang", c + ".json")));
         var old = new Regex("Settings > (Protection|Mobile data|Change IP|Player flags|Pages|Use the app with protection off)");
         var code = string.Join("\n", Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src"), "*.*", SearchOption.AllDirectories)
             .Where(f => (f.EndsWith(".cs") || f.EndsWith(".xaml")) && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")

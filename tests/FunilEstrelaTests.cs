@@ -189,7 +189,7 @@ static class FunilEstrelaTests
         check("Estrela: a linha guarda-se no notices.json com o Ask", n3 != null && lido.Items.Count == 1 && lido.Items[0].Ask == NoticeAsk.Star && lido.Items[0].Text == StarAsk.Text, "");
 
         // as 4 línguas
-        foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var lang in LocTests.Translated)
         {
             var t = JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", lang + ".json"))!;
             check($"Estrela: {lang} tem a linha e os dois botões", t.TryGetValue(StarAsk.Text, out var a) && a.Contains("GitHub") && a.Contains("Pickroute")

@@ -5,16 +5,36 @@ using System.Text.RegularExpressions;
 using SRT;
 using SRT.Core;
 
-// A app em pt-BR, es, ru e tr (src/Loc.cs, src/Lang/*.json). O inglês é a chave.
+// A app em pt-BR, es, ru, tr, de e pl (src/Loc.cs, src/Lang/*.json). O inglês é a chave.
 static class LocTests
 {
+    /// <summary>As línguas da app além do inglês que têm a sua tabela embebida (Lang.&lt;código&gt;.json): os testes de textos correm em todas.</summary>
+    internal static string[] Translated => Loc.Codes.Where(c => c != "en" && typeof(Loc).Assembly.GetManifestResourceInfo("Lang." + c + ".json") != null).ToArray();
+
     public static void Run(Action<string, bool, string> check)
     {
         var repo = SecurityTests.Repo();
         var keys = Keys(repo);
         check("Idiomas: há textos para traduzir", keys.Count > 300, keys.Count.ToString());
 
-        foreach (var code in new[] { "pt-BR", "es", "ru", "tr" })
+        // cada língua do seletor tem a sua tabela (o alemão chega numa mudança à parte: tirar o "de" daqui quando src/Lang/de.json existir)
+        var noTable = Loc.Codes.Where(c => c != "en" && !Translated.Contains(c) && c != "de").ToList();
+        check("Idiomas: cada língua do seletor tem a sua tabela em src/Lang", noTable.Count == 0 && Translated.Contains("pl"), string.Join(",", noTable));
+        check("Idiomas: o seletor tem Polski e Deutsch, um nome por código", Loc.Names.Length == Loc.Codes.Length
+            && Loc.Names[Array.IndexOf(Loc.Codes, "pl")] == "Polski" && Loc.Names[Array.IndexOf(Loc.Codes, "de")] == "Deutsch", string.Join(",", Loc.Names));
+
+        // plurais do polaco: 1 | 2-4, 22-24... | o resto (5-21, 25-31, 112-114...), e o russo continua igual (21 é singular)
+        int[] ns = { 1, 2, 4, 5, 11, 12, 14, 21, 22, 25, 101, 102, 112, 122 };
+        var plIdx = string.Join(",", ns.Select(n => Loc.PluralIndex("pl", n, 3)));
+        var ruIdx = string.Join(",", ns.Select(n => Loc.PluralIndex("ru", n, 3)));
+        check("Idiomas: as formas do plural em polaco", plIdx == "0,1,1,2,2,2,2,2,1,2,2,1,2,1", plIdx);
+        check("Idiomas: as formas do plural em russo ficam iguais", ruIdx == "0,1,1,2,2,2,2,0,1,2,0,1,2,1", ruIdx);
+        check("Idiomas: com duas formas (es, de) só o 1 é singular", Loc.PluralIndex("de", 1, 2) == 0 && Loc.PluralIndex("de", 21, 2) == 1 && Loc.PluralIndex("es", 0, 2) == 1, "");
+        var plT = Loc.Load("pl");
+        var badPl = plT.Where(kv => kv.Value.Contains('|') && kv.Value.Split('|').Length != 3 && !kv.Key.Contains('|')).Select(kv => kv.Key).ToList();
+        check("Idiomas pl: cada plural tem as três formas (1, 2-4, 5+)", badPl.Count == 0, string.Join(" | ", badPl));
+
+        foreach (var code in Translated)
         {
             var t = Loc.Load(code);
             var missing = keys.Where(k => !t.ContainsKey(k)).ToList();

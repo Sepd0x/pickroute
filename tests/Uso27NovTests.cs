@@ -145,7 +145,7 @@ static class Uso27NovTests
             && mw.Contains("IsVisibleChanged=\"PageSettings_VisibleChanged\""), "");
         check("Settings for this page: os passos numerados (1 a 4) contam pelo nome, e o Show e o Get key da chave não são opções",
             finder.Contains("!t.All(char.IsDigit)") && finder.Contains("Below(row).Any(x => x is TextBox or PasswordBox or ComboBox)"), "");
-        foreach (var code in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var code in LocTests.Translated)
         {
             var t = Loc.Load(code);
             check($"Settings for this page: {code} traduz o link e o título do painel",

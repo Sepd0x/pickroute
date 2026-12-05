@@ -97,7 +97,7 @@ Click a picture for the details of that page.
 
 **Configs.** Copy binds, crosshair, game settings and video between your accounts, with backups.
 
-The app is in English, Brazilian Portuguese, Spanish, Russian and Turkish, and follows the language of Windows the first time.
+The app is in English, Brazilian Portuguese, Spanish, Russian, Turkish, German and Polish, and follows the language of Windows the first time.
 
 <p align="center">
   <a href="docs/FEATURES.md#accounts"><picture><source media="(max-width: 600px)" srcset="docs/assets/shots/crop-accounts-mobile.webp" type="image/webp"><source srcset="docs/assets/shots/crop-accounts.webp" type="image/webp"><img src="docs/assets/shots/crop-accounts.png" alt="Pickroute, the Steam account switcher. Accounts: Steam accounts with the one in use, a ban on one server, a cooldown and a VAC ban" width="838"></picture></a>
@@ -440,7 +440,7 @@ Step by step, on the website:
 - [Is it safe?](https://sepd0x.github.io/pickroute/is-it-safe/): What it changes and how to check the download.
 - [Screenshots](https://sepd0x.github.io/pickroute/screenshots/): Every page of the app, as it really looks.
 
-The app is in English, Português (Brasil), Español, Русский and Türkçe: Settings > General > Language. The website is also in [Português](https://sepd0x.github.io/pickroute/pt-br/), [Español](https://sepd0x.github.io/pickroute/es/), [Русский](https://sepd0x.github.io/pickroute/ru/) and [Türkçe](https://sepd0x.github.io/pickroute/tr/).
+The app is in English, Português (Brasil), Español, Русский, Türkçe, Deutsch and Polski: Settings > General > Language. The website is also in [Português](https://sepd0x.github.io/pickroute/pt-br/), [Español](https://sepd0x.github.io/pickroute/es/), [Русский](https://sepd0x.github.io/pickroute/ru/) and [Türkçe](https://sepd0x.github.io/pickroute/tr/).
 
 ## Support
 

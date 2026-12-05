@@ -169,7 +169,7 @@ static class TelemoveisTests
 
     static void Linguas(Action<string, bool, string> check)
     {
-        foreach (var code in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var code in LocTests.Translated)
         {
             var raw = File.ReadAllText(Path.Combine(Repo, "src", "Lang", code + ".json"));
             using var d = JsonDocument.Parse(raw);

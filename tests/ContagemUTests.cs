@@ -164,7 +164,7 @@ static class ContagemUTests
         check("Update check: o aviso diz a frase nova nas duas listas", Telemetry.NoticeShort.Contains(Telemetry.NoticeDontSend) && Telemetry.NoticeText.Contains(Telemetry.NoticeDontSend)
             && Telemetry.NoticeDontSend == "Don't send turns off the usage stats. The daily update check is counted apart, with no ID and no IP kept: Settings > Count my daily update check.", "");
         check("Update check: o NoticeVersion fica no 5", Telemetry.NoticeVersion == 5, "");
-        foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var lang in LocTests.Translated)
         {
             var t = JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", lang + ".json"))!;
             var keys = new[] { "Count my daily update check", "Counted per day, and per half hour while the app is open, with no ID and no IP kept. Off: the check asks GitHub.", Telemetry.NoticeDontSend,

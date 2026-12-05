@@ -40,7 +40,7 @@ static class ProcuraTests
         check("Procura: as Quick actions com as partes delas", s.Contains("if (_s?.Parts.Accounts != false)") && s.Contains("if (_s?.Parts.Phone != false)"), "");
         check("Procura: só as definições que se veem em Settings", s.Contains("foreach (var s in SettingsIndex().Where(s => ShownInSettings(s.Target)))"), "");
         check("Procura: setas, Enter e Esc", s.Contains("if (e.Key == Key.Escape) { SearchPop.IsOpen = false;") && s.Contains("if (e.Key == Key.Enter) { if (_searchShown.Count > 0) PickSearch(_searchAt);"), "");
-        foreach (var code in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var code in LocTests.Translated)
             check($"Procura {code}: os textos traduzidos", Loc.Load(code) is var t && new[] { "Search pages and actions", "Search pages, actions and settings", "Page", "Action", "Setting", "Nothing found. Try another word." }.All(t.ContainsKey), "");
         check("Procura: em russo cabe numa linha (Поиск)", Loc.Load("ru")["Search pages and actions"] == "Поиск", "");
     }

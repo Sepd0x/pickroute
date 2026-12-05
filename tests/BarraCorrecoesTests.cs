@@ -70,7 +70,7 @@ static class BarraCorrecoesTests
         var fold = Regex.Match(nav, @"void Fold\([\s\S]*?\n    }").Value;
         check("Barra B3: desenhar não conta como clique, e o grupo diz aberto ou fechado",
             fold.Contains("_folding = true;") && fold.Contains("finally { _folding = false; }") && fold.Contains("AutomationProperties.SetItemStatus(head, Loc.T(folded ? \"closed\" : \"open\"));"), "");
-        check("Barra B3: aberto e fechado traduzidos", new[] { "pt-BR", "es", "ru", "tr" }.All(c => Loc.Load(c) is var t && t.ContainsKey("open") && t.ContainsKey("closed"))
+        check("Barra B3: aberto e fechado traduzidos", LocTests.Translated.All(c => Loc.Load(c) is var t && t.ContainsKey("open") && t.ContainsKey("closed"))
             && Loc.Load("pt-BR")["closed"] == "fechado", "");
         check("Barra B3: a Accounts fixada de origem fica sempre na árvore a 1240 (a cópia fixada leva o NavAccounts)",
             PageRegistry.DefaultPinned.Contains("Accounts") && PageRegistry.Find("Accounts").AutomationId == "NavAccounts", "");
