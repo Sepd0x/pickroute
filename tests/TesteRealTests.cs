@@ -18,7 +18,7 @@ static class TesteRealTests
             !ps.Contains("Password", StringComparison.OrdinalIgnoreCase) && !ps.Contains("loginusers"), "");
         check("Teste real: acaba sempre com --restore e conta as regras pelos três prefixos da app",
             ps.Contains("} finally {") && ps.IndexOf("Restore-Test $rulesBefore", ps.IndexOf("} finally {", StringComparison.Ordinal), StringComparison.Ordinal) > 0
-            && ps.Contains("-ArgumentList '--restore'") && ps.Contains($"'{AppIds.RulePrefix} - *', '{AppIds.FormerRulePrefix} - *', 'ServerRouteTool v9*'"), "");
+            && ps.Contains("ProcessStartInfo((Join-Path $AppDir 'Pickroute.exe'), '--restore')") && ps.Contains($"'{AppIds.RulePrefix} - *', '{AppIds.FormerRulePrefix} - *', 'ServerRouteTool v9*'"), "");
         // A cópia do --restore nunca fica aberta, e a tarefa Start with Windows da instalação real volta
         check("Teste real: o --restore do teste fecha a sua cópia e repõe o Start with Windows da instalação real",
             ps.Contains("if (-not $r.HasExited) { try { $r.Kill()") && ps.Contains("$taskFile = Save-Task") && ps.Contains("Put-Task $taskFile")

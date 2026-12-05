@@ -105,6 +105,23 @@ static class GameStateTests
         }
         else check("GSI cfg: junção de teste criada (mklink /J)", false, "");
 
+        // Uma junção mais acima (a biblioteca ou a pasta game trocada por uma junção): a pasta cfg é real do outro lado, mas o caminho
+        // passa por um link. Antes só se via a pasta cfg e o ficheiro, e a app escrevia (e apagava) do outro lado
+        var alvo = Path.Combine(tmp, "alvo-acima", "csgo", "cfg");
+        Directory.CreateDirectory(alvo);
+        var jUp = Path.Combine(tmp, "JUp", "game");
+        Directory.CreateDirectory(Path.GetDirectoryName(jUp)!);
+        if (Mklink($"/J \"{jUp}\" \"{Path.Combine(tmp, "alvo-acima")}\"", jUp))
+        {
+            var viaUp = Path.Combine(jUp, "csgo", "cfg");
+            var wu = Cs2GameState.WriteCfg(viaUp, text, out _);
+            File.WriteAllText(Path.Combine(alvo, Cs2GameState.CfgName), "posto do outro lado");
+            var removed = Cs2GameState.RemoveCfg(viaUp, out _);
+            check("GSI cfg: uma junção numa pasta de cima também recusa, a escrever e a apagar", wu == Cs2GameState.Wrote.Linked && !removed
+                && File.ReadAllText(Path.Combine(alvo, Cs2GameState.CfgName)) == "posto do outro lado", wu.ToString());
+        }
+        else check("GSI cfg: junção de teste criada (mklink /J)", false, "");
+
         // game-state.json: só pastas csgo\cfg; Remove tira de cada uma
         check("GSI Remove: só apaga em pastas ...\\csgo\\cfg", Cs2GameState.IsOurCfgDir(cfgDir) && !Cs2GameState.IsOurCfgDir(Environment.SystemDirectory)
             && !Cs2GameState.IsOurCfgDir(@"\\server\share\csgo\cfg") && !Cs2GameState.IsOurCfgDir("csgo\\cfg") && !Cs2GameState.IsOurCfgDir(null), "");

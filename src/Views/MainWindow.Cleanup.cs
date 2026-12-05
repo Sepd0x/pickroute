@@ -128,6 +128,7 @@ public partial class MainWindow
         SteamCleanup.PickedNotLocal => Loc.T("Pick a folder on a disk of this PC."),
         SteamCleanup.PickedNotThere => Loc.T("That folder isn't there."),
         SteamCleanup.PickedLinked => Loc.T("That folder's path goes through a link or junction. Pick the real folder."),
+        SteamCleanup.PickedNotSteam => Loc.T("That isn't a Steam install: it needs steam.exe and steamapps, and it can't be a Windows or system folder."),
         _ => Loc.T("That isn't Steam's folder: there is no steam.exe in it."),
     };
 

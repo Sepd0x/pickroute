@@ -186,11 +186,54 @@ public static class SteamCleanup
             if (links > 0) { left.Add((item, LinkInside)); continue; }
             if (!fixedDisk(item.Path)) { left.Add((item, NoRecycleBin)); continue; }
             bool gone;
-            try { gone = recycle(item.Path); } catch { gone = false; }
+            try
+            {
+                // The folders above it held while it moves: between the check and the move, none of them (a library, %LOCALAPPDATA%\Steam)
+                // can be renamed away and put back as a junction to somewhere else
+                using var held = HoldAbove(item.Path);
+                if (held == null) { left.Add((item, LinkOnPath)); continue; }
+                if (LinkOnTheWay(item.Path)) { left.Add((item, LinkOnPath)); continue; }
+                gone = recycle(item.Path);
+            }
+            catch { gone = false; }
             if (gone) { moved++; movedBytes += bytes; }
             else left.Add((item, NotMoved));
         }
         return new(false, moved, movedBytes, left);
+    }
+
+    /// <summary>
+    /// Every folder above <paramref name="path"/> (not the disk's root), held open without delete sharing: while they are held nobody can
+    /// rename or remove them, so the path can't be sent through a junction. Null when one is a link, isn't where it was named, or can't
+    /// be held. Dispose to let go.
+    /// </summary>
+    public static IDisposable HoldAbove(string path)
+    {
+        var held = new List<SafeFile.Held>();
+        try
+        {
+            var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            var root = Path.GetPathRoot(full);
+            if (string.IsNullOrEmpty(root)) return null;
+            var at = root;
+            var parts = full[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
+            foreach (var part in parts.Take(parts.Length - 1))
+            {
+                at = Path.Combine(at, part);
+                held.Add(SafeFile.Hold(at));
+            }
+            return new Holds(held);
+        }
+        catch
+        {
+            foreach (var h in held) h.Dispose();
+            return null;
+        }
+    }
+
+    sealed class Holds(List<SafeFile.Held> held) : IDisposable
+    {
+        public void Dispose() { foreach (var h in held) h.Dispose(); }
     }
 
     /// <summary>The item's folder is the one its kind names (its last parts), so a changed list can't send anything else.</summary>
@@ -231,6 +274,7 @@ public static class SteamCleanup
     public const string PickedNotThere = "the folder isn't there";
     public const string PickedLinked = "the folder's path goes through a link or junction";
     public const string PickedNoSteam = "there is no steam.exe in it";
+    public const string PickedNotSteam = "it isn't a Steam install (no steamapps), or it is a Windows or system folder";
 
     /// <summary>
     /// Why a folder picked by hand (Steam not found) can't be Steam's folder, or null: a full local path, a real folder all the
@@ -243,6 +287,8 @@ public static class SteamCleanup
         if (LinkOnTheWay(dir)) return PickedLinked;
         var exe = Path.Combine(dir, "steam.exe");
         if (!File.Exists(exe) || Paths.IsLink(exe)) return PickedNoSteam;
+        // The same rule as Steam's folder from Windows: steamapps too, and never Windows, a disk's root, Program Files or a profile
+        if (!RealSteam(dir)) return PickedNotSteam;
         return null;
     }
 
@@ -253,7 +299,9 @@ public static class SteamCleanup
     public static List<(CleanupKind Kind, string Root, string Path)> PlacesHere(string picked = null)
     {
         var steam = Steam.InstallDir() ?? (picked != null && PickedProblem(picked) == null ? Path.GetFullPath(picked) : null);
-        if (steam == null) return new();
+        // Where Steam is comes from HKCU, which any program of yours can change: a root that isn't a Steam install (C:\Windows, a
+        // profile, Program Files itself) lists nothing, so its logs or dumps are never offered, let alone moved as admin
+        if (steam == null || !RealSteam(steam)) return new();
         string vdf = null;
         try
         {
@@ -262,7 +310,54 @@ public static class SteamCleanup
         }
         catch { }
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return Places(steam, string.IsNullOrEmpty(local) ? null : Path.Combine(local, "Steam"), OwnedGames.Libraries(steam, vdf));
+        return Places(steam, string.IsNullOrEmpty(local) ? null : Path.Combine(local, "Steam"), OwnedGames.Libraries(steam, vdf).Where(l => RealLibrary(l)));
+    }
+
+    /// <summary>
+    /// Folders that are never a Steam folder nor a library: Windows and what is under it, and the roots of the disk, Program Files,
+    /// ProgramData, Users and your profile (a library is a folder of its own inside them, never one of them).
+    /// </summary>
+    static bool Forbidden(string full, string windowsDir)
+    {
+        string N(string p) => string.IsNullOrEmpty(p) ? null : Path.TrimEndingDirectorySeparator(Path.GetFullPath(p));
+        var f = N(full);
+        var win = N(windowsDir);
+        if (f == null || win != null && (f.Equals(win, StringComparison.OrdinalIgnoreCase) || f.StartsWith(win + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))) return true;
+        var profile = N(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+        var roots = new[]
+        {
+            N(Path.GetPathRoot(f)), N(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)), N(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)),
+            N(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)), profile, profile == null ? null : N(Path.GetDirectoryName(profile)),
+        };
+        return roots.Any(r => r != null && f.Equals(r, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// A real Steam install: a full local path, not one of the <see cref="Forbidden"/> folders, with steam.exe and steamapps in it (both
+    /// real, not links). <paramref name="windowsDir"/>: Windows' folder (null = this PC's).
+    /// </summary>
+    public static bool RealSteam(string dir, string windowsDir = null)
+    {
+        try
+        {
+            if (!LocalFull(dir) || Forbidden(dir, windowsDir ?? Environment.GetFolderPath(Environment.SpecialFolder.Windows))) return false;
+            var exe = Path.Combine(dir, "steam.exe");
+            var apps = Path.Combine(dir, "steamapps");
+            return File.Exists(exe) && Directory.Exists(apps) && !Paths.IsLink(exe) && !Paths.IsLink(apps);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>A Steam library: a full local path, not a <see cref="Forbidden"/> folder, with a real steamapps folder in it.</summary>
+    public static bool RealLibrary(string dir, string windowsDir = null)
+    {
+        try
+        {
+            if (!LocalFull(dir) || Forbidden(dir, windowsDir ?? Environment.GetFolderPath(Environment.SpecialFolder.Windows))) return false;
+            var apps = Path.Combine(dir, "steamapps");
+            return Directory.Exists(apps) && !Paths.IsLink(apps);
+        }
+        catch { return false; }
     }
 
     /// <summary>
