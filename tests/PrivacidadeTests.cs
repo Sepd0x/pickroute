@@ -43,6 +43,7 @@ static class PrivacidadeTests
             BarraLateral(check);
             NomesDeRede(check);
             CartaoDaConta(check);
+            ConfiancaCaduca(check);
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
     }
@@ -258,6 +259,35 @@ static class PrivacidadeTests
         check("Pergunta do hotspot: o nome passa por NetShown (Connection e Phone setup)", Src("Views/MainWindow.Protection.cs").Contains("HotspotAskText(NetShown(a.Ssid))")
             && Src("Views/MainWindow.Phone.cs").Contains("HotspotAskText(NetShown(ssid))") && !System.Text.RegularExpressions.Regex.IsMatch(Src("Views/MainWindow.Phone.cs") + Src("Views/MainWindow.Protection.cs"), @"HotspotAskText\((?!NetShown\(|string )"), "");
         check("Save bug report continua a escrever (hidden)", Report.HideSsids("x (connected to Casa) y") == "x (connected to (hidden)) y", "");
+    }
+
+    /// <summary>
+    /// A confiança na ligação do telemóvel caduca quando o IP não responde: no USB do Android a chave (adaptador e IP local) fica igual
+    /// quando o telemóvel passa para o Wi-Fi de casa, e uma confiança sem prazo deixava o CS2 sair com o IP de casa.
+    /// </summary>
+    static void ConfiancaCaduca(Action<string, bool, string> check)
+    {
+        var lapsed = typeof(MainWindow).GetMethod("TrustLapsed", Any);
+        var t0 = new DateTime(2026, 12, 5, 20, 0, 0);
+        bool L(string? verified, string? key, DateTime? since, int fails, bool cs2, DateTime now) => lapsed?.Invoke(null, new object?[] { verified, key, since, fails, cs2, now }) is true;
+        // CS2 fechado: 2 minutos sem resposta
+        check("Telemóvel, CS2 fechado: com a falha há menos de 2 min, a confiança fica", lapsed != null && !L("k1", "k1", t0, 1, false, t0.AddSeconds(119)), "");
+        check("Telemóvel, CS2 fechado: 2 min sem resposta tiram a confiança", L("k1", "k1", t0, 2, false, t0.AddMinutes(2)), "");
+        // CS2 aberto: 2 medições falhadas seguidas (cerca de 30 s), uma partida não começa nesse tempo
+        check("Telemóvel, CS2 aberto: uma medição falhada ainda não tira a confiança", !L("k1", "k1", t0, 1, true, t0.AddSeconds(15)), "");
+        check("Telemóvel, CS2 aberto: duas medições falhadas seguidas tiram a confiança, sem esperar 2 min", L("k1", "k1", t0, 2, true, t0.AddSeconds(15)), "");
+        check("Telemóvel: o prazo com o CS2 aberto é de 2 medições e sem ele de 2 min",
+            MainWindow.TrustLapseChecks == 2 && MainWindow.TrustLapse == TimeSpan.FromMinutes(2), "");
+        check("Telemóvel: a responder (sem falha), nada caduca", !L("k1", "k1", null, 0, false, t0.AddHours(1)) && !L("k1", "k1", null, 0, true, t0.AddHours(1)), "");
+        check("Telemóvel: nada a tirar sem confiança, ou noutra ligação", !L(null, "k1", t0, 9, true, t0.AddHours(1)) && !L("k0", "k1", t0, 9, true, t0.AddHours(1)), "");
+        var src = Src("Views/MainWindow.Protection.cs");
+        check("Telemóvel: as falhas seguidas contam-se e voltam a 0 com uma resposta", src.Contains("_noAnswerChecks = _noAnswerSince == null ? 0 : _noAnswerChecks + 1;"), "");
+        check("Telemóvel: o Wi-Fi do telemóvel visto no adb tira a confiança logo", Src("Views/MainWindow.Phone.cs").Contains("Log.Warn(t); _verifiedKey = null; }"), "");
+        var body = Body(Src("Views/MainWindow.Protection.cs"), "async Task RefreshPublicIpsCore(");
+        var at = body.IndexOf("if (TrustLapsed(_verifiedKey, key, _noAnswerSince, _noAnswerChecks, Steam.Cs2Running, DateTime.Now))", StringComparison.Ordinal);
+        check("Telemóvel: a medição tira a confiança e manda o Guard bloquear", at > 0 && body.IndexOf("_verifiedKey = null;", at, StringComparison.Ordinal) > at
+            && body.IndexOf("SyncNow(force: true)", at, StringComparison.Ordinal) > at && at > body.IndexOf("_noAnswerSince = NoAnswerSince(", StringComparison.Ordinal), at < 0 ? "sem a verificação" : "");
+        check("Telemóvel: o Log diz porquê e que fica bloqueado", MainWindow.TrustLapsedText(false).Contains("blocked") && !MainWindow.TrustLapsedText(true).Contains("blocked"), "");
     }
 
     /// <summary>

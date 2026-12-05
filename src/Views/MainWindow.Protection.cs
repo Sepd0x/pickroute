@@ -1012,6 +1012,26 @@ public partial class MainWindow
 
     public static bool NoAnswerTooLong(DateTime? since, DateTime now) => since != null && now - since.Value >= TimeSpan.FromSeconds(30);
 
+    /// <summary>How long the phone's connection stays trusted while its IP doesn't answer, with CS2 closed (2 checks of 90 s).</summary>
+    public static readonly TimeSpan TrustLapse = TimeSpan.FromMinutes(2);
+
+    /// <summary>With CS2 open: failed checks in a row that end the trust (checks every 15 s, so about 30 s: a match can't start on it).</summary>
+    public const int TrustLapseChecks = 2;
+
+    /// <summary>
+    /// The trusted connection's IP stopped answering: with CS2 open after <see cref="TrustLapseChecks"/> failed checks in a row, with it
+    /// closed after <see cref="TrustLapse"/>. Its trust goes until it answers again.
+    /// </summary>
+    public static bool TrustLapsed(string verifiedKey, string key, DateTime? noAnswerSince, int failsInRow, bool cs2Running, DateTime now) =>
+        verifiedKey != null && verifiedKey == key && noAnswerSince is DateTime since
+        && (cs2Running ? failsInRow >= TrustLapseChecks : now - since >= TrustLapse);
+
+    /// <summary>Failed checks in a row on the phone's connection (0 when it answered, or with no phone connection).</summary>
+    int _noAnswerChecks;
+
+    public static string TrustLapsedText(bool unprotected) => "The phone's IP stopped answering, so the app can't tell it isn't your home IP"
+        + (unprotected ? "." : ". Servers and CS2 blocked until it answers.");
+
     /// <summary>The Status while the phone's IP isn't checked yet: after 30 s with no answer it says why it may be.</summary>
     public static (string Title, string Sub) UncheckedHero(bool noAnswer, string blocked) => noAnswer
         ? (Loc.T("The phone has no internet"), Loc.F("{0} stay blocked. The phone's IP doesn't answer: check that mobile data is on on the phone. The app keeps checking.", blocked))
@@ -1098,6 +1118,7 @@ public partial class MainWindow
         // The check can't wait forever with no word (with mobile data off it stayed on "Checking the phone's IP…"): after 30 s with no
         // answer the Status says so, and the phone's mobile data is turned on if it is off.
         _noAnswerSince = NoAnswerSince(e, key, _noAnswerSince, DateTime.Now);
+        _noAnswerChecks = _noAnswerSince == null ? 0 : _noAnswerChecks + 1;
         if (_noAnswerSince == null) _noAnswerHandled = false;
         else if (!_noAnswerHandled && !_changingIp && NoAnswerTooLong(_noAnswerSince, DateTime.Now))
         {
@@ -1115,6 +1136,16 @@ public partial class MainWindow
         var same = SameAsHome(e, homeRef, rep?.HasHome, h != null || _s.LastHomeIpFromHome);
         // Protection off (or No phone): the phone is still checked for when protection is on, but nothing is blocked now
         var unprotected = rep?.Unprotected == true;
+        // The trust in the phone's connection lapses when its IP stops answering (TrustLapsed): the connection's key (adapter and
+        // local IP) stays the same when an Android phone moves from mobile data to the home Wi-Fi over USB, so a trust kept with no
+        // answer would let CS2 out with the home IP. Blocked as a connection not checked yet; trusted again at the next answer.
+        // (The phone's Wi-Fi seen on adb ends the trust at once: MainWindow.Phone.cs.)
+        if (TrustLapsed(_verifiedKey, key, _noAnswerSince, _noAnswerChecks, Steam.Cs2Running, DateTime.Now))
+        {
+            _verifiedKey = null;
+            Log.Warn(TrustLapsedText(unprotected));
+            _ = SyncNow(force: true);
+        }
         if (e != null)
         {
             var changed = false;
