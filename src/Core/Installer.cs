@@ -303,6 +303,12 @@ public static class Installer
     public static bool Skip(string name) =>
         name.Equals(AppIds.Files.Owned, StringComparison.OrdinalIgnoreCase) || name.Equals(AppIds.Files.RunningFlag, StringComparison.OrdinalIgnoreCase)
         || name.EndsWith(AppIds.Files.TmpSuffix, StringComparison.OrdinalIgnoreCase) || name.Contains(AppIds.Files.BrokenMark, StringComparison.OrdinalIgnoreCase)
+        // The copies a save keeps (settings.json.prev, owned.json.prev): Store.Load falls back to them when the file is damaged or
+        // missing, so one put in the old folder would come in untamed. Only the files themselves are copied, and settings.json tamed
+        || name.EndsWith(".prev", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".bak", StringComparison.OrdinalIgnoreCase)
+        || name.EndsWith(".old", StringComparison.OrdinalIgnoreCase)
+        // A crash report waiting to be sent: one put in the old folder would go out with no question
+        || name.Equals(AppIds.Files.CrashOutbox, StringComparison.OrdinalIgnoreCase) || name.Equals(AppIds.Files.CrashPending, StringComparison.OrdinalIgnoreCase)
         // No program from the old folder goes into Program Files. The app downloads ADB again, checked
         || name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
         || name.EndsWith(".sys", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)

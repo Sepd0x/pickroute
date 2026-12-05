@@ -116,6 +116,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Names and texts that come from outside the app (a backup's snapshots, the project's notices) lose the invisible marks that can turn text around on screen.
 - A restored backup turns off its programs to open with CS2 however the file spells it, and a backup with a setting written twice is refused as damaged. A backup no longer carries each account's last server nor the IP a server saw at a ban.
 - Installing from an older folder brings its settings the same careful way as a restore: protection never comes down, programs to open with CS2 come off and never as admin, and the usage stats question is asked again.
+- Installing from an older folder no longer brings its spare copies of the settings (`.prev`, `.bak`, `.old`) nor its unsent crash reports: only the settings file itself, checked the careful way.
 - Steam cleanup lists folders only when Steam's folder really is a Steam install (steam.exe and steamapps in it), never Windows or a system folder.
 - The CS2 lock goes only to a CS2 inside a Steam library, or the one the app saved: another program named cs2.exe can no longer take it.
 - Only ADB and its two files come out of Google's download, each with a size limit.
