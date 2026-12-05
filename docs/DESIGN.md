@@ -548,16 +548,20 @@ there.
   send this game's stats in time", Try again, Open Steam, Copy details) with the bar and the columns under it, counts "—".
 - **Steam cleanup:** in the Steam group after Achievements, shown with Accounts. The title's line: "6 folders · 2.41 GB ·
   Steam closed" ("Measuring…" while it measures); the page's one filled button on the title's right only while folders are
-  ticked: "Send 3 to Recycle Bin (2.41 GB)", or "Close Steam and clean" while Steam is open (asks first, as the launch options
-  do, then opens Steam again). Under it the grey line with an info icon, always there: only folders Steam makes again,
-  never games, saves, settings, screenshots or sign-ins, and everything to the Recycle Bin. Steam open: a `Warn` state as
-  Crosshairs' CS2 one, "Steam is open" with Close Steam (a `LinkBtn`, closes only). After a run: a `Good` mark, what moved
-  and Open Recycle Bin. Then the zone What can go (Tick all, Untick all, Refresh on its right) and 52 px rows as Idle's:
-  tick 28 | the name over its 12 px `Muted` line (what Steam does without it) | Where 260 in 12 px mono `Faint` | Size 110 in
-  12.5 px mono `Info`, on the right. A folder that can't go has a red mark in the tick's place and its line in `Bad` (a link
-  or junction on its path or inside, no Recycle Bin on its disk); the full path in the row's tooltip. Ticked from the start:
-  the library and store cache, logs and crash dumps; the download cache, the shader caches (one row per library) and Steam's
-  web pages are left for you. Empty: Steam wasn't found on this PC., or Nothing to clean., with Refresh.
+  ticked, always with the size: "Send 3 to Recycle Bin (2.41 GB)", or "Close Steam and clean (2.41 GB)" while Steam is open
+  (asks first, as the launch options do, saying CS2, a game started from Steam and a download stop with it, then opens Steam
+  again). Under it the grey line with an info icon, always there: only Steam's temporary files and diagnostic data, never
+  games, saves, settings or screenshots, everything to the Recycle Bin where you can restore it (no promise about sign-ins:
+  the web cache can ask for one). Steam open: a `Warn` state as Crosshairs' CS2 one, "Steam is open" with Close Steam (a
+  `LinkBtn`, closes only). After a run: a `Good` mark, what moved ("3 folders (1.79 GB) moved to the Recycle Bin. You can
+  restore them there.") and Open Recycle Bin. Then the zone Files available for cleanup (Select all, Deselect all, Refresh
+  on its right) and 52 px rows as Idle's: tick 28 | the name over its 12 px `Muted` line (what Steam does without it) |
+  Location 260 in 12 px mono `Faint` | Size 110 in 12.5 px mono `Info`, on the right. The rows ticked from the start come
+  first (the library and store cache, logs, crash dumps), then the download cache, the shader caches (one row per library,
+  named with its disk: "Shader cache (D:)") and the Steam web cache. A folder that can't go has a red mark in the tick's
+  place and its line in `Bad` (a link or junction on its path or inside, no Recycle Bin on its disk); the full path in the
+  row's tooltip. Empty: Steam wasn't found on this PC. with Pick the Steam folder… (the filled button; only a real folder
+  with steam.exe, for this run of the app) and Refresh, or Nothing to clean. with Refresh.
 - **Profiles:** 1 The look (the template and its fields, the picture, Privacy; Copy the look of an account…), 2 Accounts
   (Pick All, Signed in, None and the count on the step's line; two columns of accounts with Sign in), 3 Review and apply
   (Fields to change, Now, After and Status for the accounts picked, Use this template on new accounts, Apply; Restore
