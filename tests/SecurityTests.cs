@@ -67,11 +67,30 @@ static class SecurityTests
             && src.Contains("n.Get(\"path\") is string path && OnThisPc(path)"), "");
     }
 
+    /// <summary>
+    /// A instalação copia o SRT_Dados antigo (log, definições, IDs) para o Program Files: a pasta da cópia nasce já só para admins
+    /// (DataLock.Acl), em vez de ficar legível por todas as contas até ao arranque seguinte.
+    /// </summary>
+    static void DadosCopiadosFechados(CoreTests.CheckFn check, string tmp)
+    {
+        var src = File.ReadAllText(Path.Combine(Repo(), "src", "Core", "Installer.cs"));
+        var install = src[src.IndexOf("public static (int Files, int Skipped, bool Kept) InstallData", StringComparison.Ordinal)..];
+        var trancar = install.IndexOf("LockedFromStart(partial, target);", StringComparison.Ordinal);
+        var copiar = install.IndexOf("CopyData(data, partial)", StringComparison.Ordinal);
+        check("Instalar: a pasta da cópia dos dados nasce fechada, antes de entrar qualquer ficheiro", trancar > 0 && copiar > trancar, $"{trancar} {copiar}");
+        if (!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))
+        {
+            var d = Path.Combine(tmp, "dados-fechados");
+            check("Instalar: sem admin a pasta não é feita aqui (fica para o CopyData, como antes)", !Installer.LockedFromStart(d, tmp) && !Directory.Exists(d), "");
+        }
+    }
+
     public static void Run(CoreTests.CheckFn check)
     {
         var tmp = Path.Combine(Path.GetTempPath(), "srt-seg-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tmp);
         CaminhosDaSteam(check);
+        DadosCopiadosFechados(check, tmp);
         try
         {
             // Uma DLL posta ao lado do exe (ou na pasta atual) deixa de ser carregada pelo nome; as do System32 continuam
