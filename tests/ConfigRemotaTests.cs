@@ -122,7 +122,7 @@ static class ConfigRemotaTests
         check("Config: os sete sítios estão ligados (Idle, Achievements x2, Crosshairs, Ideas x2, Discord, Crash x2)",
             usos.Count(u => u.F == "MainWindow.Idle.cs") == 1 && usos.Count(u => u.F == "MainWindow.Achievements.cs") == 2 && usos.Count(u => u.F == "MainWindow.Crosshairs.cs") == 1
             && usos.Count(u => u.F == "MainWindow.Ideas.cs") == 2 && usos.Count(u => u.F == "MainWindow.Extras.cs") == 1 && usos.Count(u => u.F == "MainWindow.CrashReport.cs") == 2
-            && usos.Count(u => u.F == "MainWindow.GameState.cs") == 1, usos.Count.ToString());
+            && usos.Count(u => u.F == "MainWindow.GameState.cs") == 2, usos.Count.ToString());   // GameState: o tick e a caixa do Settings (diz porquê e para)
         var program = Read("src", "Program.cs") + Read("src", "App.xaml.cs");
         check("Config: o arranque (--restore, a instância única) nunca a lê: nunca impede a app de abrir", !program.Contains("RemoteConfig") && !program.Contains("ProjectSwitch"), "");
 

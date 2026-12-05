@@ -152,7 +152,8 @@
   "CS2 packet loss test": "Teste de perda de pacotes do CS2",
   "Loss and jitter to every region, and what to do.": "Perda e jitter em cada região, e o que fazer.",
   "Example: each region with its ping; the far ones go dark when you turn them off.": "Exemplo: cada região com seu ping; as distantes ficam escuras quando você as desliga.",
-  "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping": "Pickroute, o seletor de servidor (server picker) do CS2. A página Regions: cada região de matchmaking num mostrador e numa lista por continente, cada uma com seu ping"
+  "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping": "Pickroute, o seletor de servidor (server picker) do CS2. A página Regions: cada região de matchmaking num mostrador e numa lista por continente, cada uma com seu ping",
+  "It asks for admin only to add the firewall rules and routes it uses. Undo system changes in the app, or uninstalling it, takes them all out.": "Ele pede administrador só para adicionar as regras do firewall e as rotas que usa. Undo system changes no app, ou desinstalar, tira todas."
  },
  "js": {
   "IP servers see. Example, banned on this server": "IP que os servidores veem. Exemplo, banido neste servidor",
