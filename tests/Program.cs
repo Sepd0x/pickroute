@@ -154,8 +154,10 @@ if (args is ["--miras"]) { CrosshairsTests.Run(Check); return fails == 0 ? 0 : 1
 if (args is ["--modulos"]) { PaginasModulosTests.Run(Check); return fails == 0 ? 0 : 1; }
 CrosshairsTests.Run(Check);
 // "--extras": só os dos drops semanais, cópia e restauro, Discord e centro de avisos (FuncoesNovasTests.cs)
-if (args is ["--extras"]) { FuncoesNovasTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--extras"]) { FuncoesNovasTests.Run(Check); SinoCopiaDropsTests.Run(Check); return fails == 0 ? 0 : 1; }
 FuncoesNovasTests.Run(Check);
+// Os ecrãs dos extras: o sino, o Backup no Settings e os drops nas Accounts (SinoCopiaDropsTests.cs)
+SinoCopiaDropsTests.Run(Check);
 // "--discord": só os do Discord à medida de cada um: marcadores, limites, links, imagens e o ID próprio (DiscordPersonalizadoTests.cs)
 if (args is ["--discord"]) { DiscordPersonalizadoTests.Run(Check); return fails == 0 ? 0 : 1; }
 DiscordPersonalizadoTests.Run(Check);

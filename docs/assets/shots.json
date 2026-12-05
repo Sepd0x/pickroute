@@ -366,31 +366,31 @@
   "files": [
    {
     "file": "site/img/poster-1280.webp",
-    "sha256": "dd3b2b0bf1c4c07c795d6e8e6761466c1879c28be00bd9f06a5a2e264f6375ad"
+    "sha256": "bc58721cc34c4c9837d0587ced5c5e6aa010d7b6f392bcb3fef390c4f50d9c4b"
    },
    {
     "file": "site/img/poster-1366.webp",
-    "sha256": "0b53b327dd416ba628769dd638e87f899d7165a68a1e76d7ba0e72bd68224ae2"
+    "sha256": "c8e21620bdccb409b84ddc065c560b561736923be277822489e934c54abd6182"
    },
    {
     "file": "site/img/poster-1440.webp",
-    "sha256": "1592801315131cd2ede518eeb1e084b22f4caacd4cb9e7ab964ade1406ca27c6"
+    "sha256": "1e1ad223b554ecb385f4a19445f1c8d5acbb05ea7ae9358c9ce5449656385596"
    },
    {
     "file": "site/img/poster-1536.webp",
-    "sha256": "4d4a1dd3e29b45d6e9b81e8bddc54af1d8aa2a2dfeaf807929ac9ad78b876cd4"
+    "sha256": "aed59c99329349e11970e091a0b7e626fd9658d641b0b0b725d27e320654587b"
    },
    {
     "file": "site/img/poster-1920.webp",
-    "sha256": "d3f84fc4cdcbeb41c660d6776245f8645d447389baff9550003df53fdfc2eed8"
+    "sha256": "0ccfdcfe4ba59f108e84acb1dec38b7eb6afb150e4142cbcd53ab1a4e0364766"
    },
    {
     "file": "site/img/poster-390.webp",
-    "sha256": "03661733b0250ef10018b6dbfdb81f7f04f984a30296635252c67238c6c620ac"
+    "sha256": "36b5333365496b1d358251757d57764cf952bd2055faff56f0271839c8275363"
    },
    {
     "file": "site/img/world-tower.webp",
-    "sha256": "e7e3fd8f7880986873871af75a0974c791aa7ecd40b1a5bc5c3f07adf2fb57bf"
+    "sha256": "362cf5ec45a02f270935de26275bc53c45e41e908e14650f33328b6a8e72afca"
    },
    {
     "file": "site/img/world-plug.webp",
