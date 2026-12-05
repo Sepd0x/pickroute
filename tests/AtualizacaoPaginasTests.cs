@@ -85,7 +85,7 @@ static class AtualizacaoPaginasTests
         finally { Updater.WorkerLimit = was; }
         var upd = Src("Core", "Updater.cs");
         check("O prazo cobre cabeçalhos e corpo, e a procura toda tem tempo para o GitHub depois do Worker",
-            upd.Contains("limit.CancelAfter(WorkerLimit);") && upd.Contains("await resp.Content.ReadAsStringAsync(limit.Token)")
+            upd.Contains("limit.CancelAfter(WorkerLimit);") && upd.Contains("await resp.Content.ReadAsStreamAsync(limit.Token).WaitAsync(limit.Token)") && upd.Contains("await CopyWithIdle(src, ms, WorkerLimit, 4096, null, limit.Token)")
             && Src("Views", "MainWindow.Update.cs").Contains("new CancellationTokenSource(50000)"), "");
     }
 

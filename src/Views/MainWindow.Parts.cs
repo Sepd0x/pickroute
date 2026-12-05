@@ -38,6 +38,13 @@ public partial class MainWindow
     public static bool PhoneInMatch(Parts parts, bool demo, bool changingIp, bool adbFound, int second, bool cs2Running, bool phoneReady) =>
         parts.Phone && !demo && !changingIp && adbFound && second % 2 == 0 && cs2Running && phoneReady;
 
+    /// <summary>
+    /// The same rule, with CS2 looked for only when everything else says yes. Looking for cs2.exe lists every process on the PC:
+    /// 10 to 15 ms on the window's thread, every second, was most of what the app did at rest (in the window and in the tray).
+    /// </summary>
+    public static bool PhoneInMatch(Parts parts, bool demo, bool changingIp, bool adbFound, int second, Func<bool> cs2Running, bool phoneReady) =>
+        PhoneInMatch(parts, demo, changingIp, adbFound, second, true, phoneReady) && cs2Running();
+
     /// <summary>Longest wait for a full phone read in a match: the 10 s tick's read, plus room for one it skipped while the 2 s one ran.</summary>
     public const double FullReadEvery = 15;
 
@@ -52,10 +59,12 @@ public partial class MainWindow
     public static AppPart? PartOfPage(string page) => page switch
     {
         "Connection" or "Servers" => AppPart.Phone,
-        "Accounts" or "Cleanup" => AppPart.Accounts,
+        "Accounts" => AppPart.Accounts,
+        "Cleanup" => AppPart.Cleanup,
         "Configs" => AppPart.Configs,
         "Profiles" => AppPart.Profiles,
-        "Idle" or "Achievements" => AppPart.SteamGames,
+        "Idle" => AppPart.SteamGames,
+        "Achievements" => AppPart.Achievements,
         _ => null,
     };
 
@@ -77,7 +86,8 @@ public partial class MainWindow
         if (part == AppPart.Phone && !on)
             return "Phone features (Connection, Servers) are off" + by
                 + ": no adb, no iPhone search, no quality pings and no home IP questions until you turn them on in Settings > Modules or open Phone setup.";
-        if (part == AppPart.SteamGames) return "Idle and Achievements are " + (on ? "on" : "off") + by + ".";
+        if (part == AppPart.SteamGames) return "Idle is " + (on ? "on" : "off") + by + ".";
+        if (part == AppPart.Cleanup) return "Steam cleanup is " + (on ? "on" : "off") + by + ".";
         return (part != AppPart.Phone ? part + (on ? " is on" : " is off") : "Phone features (Connection, Servers) are on") + by + ".";
     }
 
@@ -102,7 +112,7 @@ public partial class MainWindow
         Log.Info(PartLogText(part, on, why));
         if (on) StartPart(part);
         else if (part == AppPart.Phone && !_demo) PhonePartOff();
-        else if (part == AppPart.SteamGames) SteamGamesOff();
+        else if (part == AppPart.SteamGames || part == AppPart.Achievements && !_s.Parts.GamesEngine) SteamGamesOff();
         ShowContacts();   // Settings > Privacy > What the app contacts follows the parts
         ApplyPartsUi();
     }
@@ -146,6 +156,9 @@ public partial class MainWindow
         return p;
     }
 
+    /// <summary>The install's What goes in step picked the parts: the doors hide Choose what shows and no door changes them.</summary>
+    public static bool DoorsKeepParts(bool partsChosen) => partsChosen;
+
     static Visibility Shown(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>The window follows the parts: the sidebar, a page that went off, the bars and the Settings > Pages switches.</summary>
@@ -165,6 +178,8 @@ public partial class MainWindow
         PartConfigsBox.IsChecked = p.Configs;
         PartProfilesBox.IsChecked = p.Profiles;
         PartSteamGamesBox.IsChecked = p.SteamGames;
+        PartCleanupBox.IsChecked = p.Cleanup;
+        PartAchievementsBox.IsChecked = p.Achievements;
         if (IsLoaded) UpdateQuickInfo();
     }
 
@@ -214,8 +229,9 @@ public partial class MainWindow
     }
 
     // Idle and Achievements have no tick at the doors: they stay as they are
+    // Steam cleanup follows the Accounts tick there, as it did before it was a part of its own; Achievements stays as it is
     Parts DoorTicks() => new(DoorPartPhone.IsChecked == true, DoorPartAccounts.IsChecked == true, DoorPartConfigs.IsChecked == true, DoorPartProfiles.IsChecked == true,
-        _s.PartSteamGames);
+        _s.PartSteamGames, DoorPartAccounts.IsChecked == true, _s.Parts.Achievements);
 
     /// <summary>Turns a part on if it was off (a page of it opened, Phone setup, protection turned on). Nothing happens when it is on.</summary>
     void PartWanted(AppPart part, string why) => SetPart(part, true, why);
@@ -237,7 +253,7 @@ public partial class MainWindow
     /// <summary>A part just turned on: its work runs now. Before the start is done (no tick yet) the start itself runs it.</summary>
     void StartPart(AppPart part)
     {
-        if (_demo || !_tick.IsEnabled || part == AppPart.SteamGames) return;   // the games engine starts only when a page asks for it
+        if (_demo || !_tick.IsEnabled || part is AppPart.SteamGames or AppPart.Achievements) return;   // the games engine starts only when a page asks for it
         if (part == AppPart.Phone)
         {
             _qualityAt = DateTime.MinValue;

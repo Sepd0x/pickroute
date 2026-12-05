@@ -138,6 +138,24 @@ public static class Texts
     public const string AllowNoQuestion =
         "No question on the phone? Unlock it and look in the notifications. Still nothing: unplug the cable and plug it back in, or in Developer options tap \"Revoke USB debugging authorizations\" and plug in again.";
 
+    // ------------------------------------------------------------ Phone setup: help where phones fail most (1.2.0)
+
+    /// <summary>After this long on USB tethering, the row adds what stops it most: a greyed out switch, then a missing driver.</summary>
+    public const int TetherHelpAfterSeconds = 30;
+    // Each starts with the question it answers, so the step's own line stays the first thing to read
+    public const string TetherGreyedOut = "USB tethering greyed out? Use a data cable, not a charge-only one, and turn on mobile data. Some plans block it: use the hotspot.";
+    public const string TetherNoDriver = "On in the phone, but Windows doesn't see it? Device Manager > the \"RNDIS\" line with a yellow mark > Update driver > Browse my computer > Let me pick > Network adapters > Microsoft > Remote NDIS Compatible Device.";
+    /// <summary>Code 28 (no driver) on an Android: often the tethering's own driver (RNDIS), which Windows has but doesn't pick.</summary>
+    public const string RndisFix = "If the line is \"RNDIS\" or \"Remote NDIS\": Update driver > Browse my computer > Let me pick > Network adapters > Microsoft > \"Remote NDIS Compatible Device\".";
+    public const string IphoneTrustReset = "Tapped Don't Trust, or no question? On the iPhone, open Settings, then General > Transfer or Reset iPhone > Reset > Reset Location & Privacy, then plug it in again. This also resets location and privacy permissions for other apps.";
+
+    // ------------------------------------------------------------ Did Pickroute work on this phone? (1.2.0)
+
+    public const string AskQuestion = "Did Pickroute work on this phone?";
+    public const string AskWhy = "Help us improve phone compatibility.";
+    public const string AskThanks = "Thanks, sent.";
+    public const string AskNotSent = "Couldn't send it now. It asks again later.";
+
     // ------------------------------------------------------------ Regions: what the phone adds (shown once)
 
     public const string RegionsPitch = "Regions works without a phone. Plug your phone in and servers see your carrier's IP instead of your home IP, and Change IP gets you a new one in seconds.";
@@ -176,6 +194,20 @@ public static class Texts
 
     /// <summary>The network the PC's Wi-Fi joined after Use the hotspot, to confirm (the app can't tell a phone's hotspot from a router).</summary>
     public static string HotspotSeen(string ssid) => Loc.F("The PC's Wi-Fi is now on \"{0}\". Is that the phone's hotspot?", ssid);
+
+    /// <summary>
+    /// The first start's short safety page, before the doors (MainWindow.Safe.cs): admin and the firewall in plain words, what the
+    /// app changes and how it goes, and Check this file. The same facts as Settings > About, said for someone who just clicked Yes.
+    /// </summary>
+    // Not a question: asking whether it is safe puts the doubt there first (About keeps its "Is it safe?")
+    public const string SafeTitle = "How Pickroute works";
+    public const string SafeSub = "What it changes on your PC, and how you stay in control.";
+    public const string SafeAdmin = "Why it needs admin";
+    public const string SafeAdminText = "Only an admin can add Windows firewall rules and routes. Pickroute uses them to block the regions you turn off and to send CS2 through your phone. Programs you add open without admin unless you tick As admin.";
+    public const string SafeUndo = "You can undo it all";
+    public const string SafeUndoText = "Settings > About shows every rule and route it made, and Undo system changes takes them all out. Uninstalling Pickroute removes them too.";
+    public const string SafeCheckText = "Checks that this file is the official release, signed on GitHub.";
+    public const string SafeContinue = "Continue";
 
     /// <summary>The usage counters of the doors (tour_*: the Worker keeps them per install, no deploy needed).</summary>
     public enum Door { Regions, Phone, Tour, Later }

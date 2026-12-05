@@ -110,7 +110,11 @@ $env:SRT_UI_SMOKE = $Probe
 $env:SRT_UI_SMOKE_BREAK = $(if ($Proof) { '1' } else { '' })
 $tRun = Get-Date
 $job = [SmokeJob]::Make()
-$proc = Start-Process -FilePath (Join-Path $App 'Pickroute.exe') -WorkingDirectory $App -PassThru
+# Never through the shell (Start-Process): an exe that asks for admin would ask for UAC; this way it fails with 740 instead
+$psi = New-Object System.Diagnostics.ProcessStartInfo((Join-Path $App 'Pickroute.exe'))
+$psi.UseShellExecute = $false
+$psi.WorkingDirectory = $App
+$proc = [System.Diagnostics.Process]::Start($psi)
 if (-not [SmokeJob]::Add($job, $proc.Handle)) { $proc.Kill(); Quit 2 "COULDN'T RUN: the app couldn't be put in a job" }
 
 # ------------------------------------------------------------------ what one look at the screen finds
@@ -282,6 +286,12 @@ function Visit-Step([string]$page, [string]$label, $main, [switch]$Group) {
   Check-Inside $label
 }
 
+# The texts on screen in the main window, in order: what a person reads on the page now
+function Page-Texts($main) {
+  (@($main.FindAll($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Text))) |
+      Where-Object { -not $_.Current.IsOffscreen } | ForEach-Object { $_.Current.Name })) -join "`n"
+}
+
 function Visible-Of($main, $type) {
   $c = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $type)
   @($main.FindAll($TS::Descendants, $c) | Where-Object { -not $_.Current.IsOffscreen -and $_.Current.IsEnabled })
@@ -373,8 +383,14 @@ try {
     $subs = @(Visible-Of $main $CT::RadioButton | Where-Object { -not $_.Current.AutomationId -and $_.Current.Name })
     foreach ($s in $subs) {
       $sub = "$page > $(Short $s.Current.Name 30)"
+      # A group picked from UI Automation (Select, as Voice Access and screen readers do) shows its own settings: the page's texts
+      # change, unless it was the one open already. Settings' sections once only changed on a mouse click, and this test saw General
+      # eight times
+      $was = try { $s.GetCurrentPattern($Sel).Current.IsSelected } catch { $true }
+      $before = Page-Texts $main
       try { $s.GetCurrentPattern($Sel).Select() } catch { continue }
       if (-not (Visit-Step $page $sub $main -Group)) { throw 'the app closed' }
+      if (-not $was -and (Page-Texts $main) -eq $before) { Add-Finding "a11y|$sub|picked from UI Automation, the page doesn't change" "a group inside a page" }
     }
     Visit-Menus $main $page
     if ($opened) { $null = Toggle-Id $main $opened }

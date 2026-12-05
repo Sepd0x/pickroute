@@ -49,7 +49,9 @@ static class SoOQueUsasTests
         var raw = File.ReadAllText(file);
         check("Partes desligadas: o telemóvel desligado fica guardado (o false escreve-se, não volta a ligar ao abrir)",
             !back.PartPhone && back.PartAccounts && !back.PartConfigs && back.PartProfiles && raw.Contains("\"PartPhone\": false"), raw.Length.ToString());
-        check("Partes desligadas: os cinco interruptores (Idle e Achievements o quinto) e mais nenhum", typeof(Settings).GetProperties().Count(p => p.Name.StartsWith("Part", StringComparison.Ordinal) && p.PropertyType == typeof(bool)) == 5, "");
+        // 1.2: Steam cleanup e Achievements são partes suas (bool?: num settings antigo seguem Accounts e Idle); PartsChosen é da instalação
+        check("Partes desligadas: os sete interruptores (Idle o quinto, Steam cleanup e Achievements a seguir) e mais nenhum",
+            typeof(Settings).GetProperties().Count(p => p.Name.StartsWith("Part", StringComparison.Ordinal) && p.Name != "PartsChosen" && (p.PropertyType == typeof(bool) || p.PropertyType == typeof(bool?))) == 7, "");
         check("Partes desligadas: Parts.With e Has batem certo", Parts.All.With(AppPart.Phone, false) is { Phone: false, Accounts: true, Configs: true, Profiles: true }
             && !Parts.All.With(AppPart.Profiles, false).Has(AppPart.Profiles) && Parts.All.With(AppPart.Phone, false).With(AppPart.Phone, true) == Parts.All, "");
     }
@@ -167,7 +169,7 @@ static class SoOQueUsasTests
             && tick.Contains("if (jobs.Quality) _ = WatchQuality();") && tick.Contains("if (jobs.Phone) _ = RefreshPhone();") && tick.Contains("if (jobs.PublicIps) _ = RefreshPublicIps();")
             && tick.Contains("if (_s.Parts.SteamAccounts) WatchSteamAccounts();") && !tick.Contains("DateTime.Now.Second % 10 < 5"), "");
         check("Partes desligadas: a leitura de 2 s num jogo passa pelo PhoneInMatch",
-            main.Contains("if (PhoneInMatch(_s.Parts, _demo, _changingIp, _adb != null, DateTime.Now.Second, Steam.Cs2Running, _phone?.Ready == true)) _ = RefreshPhone(wifiOnly: true);"), "");
+            main.Contains("if (PhoneInMatch(_s.Parts, _demo, _changingIp, _adb != null, DateTime.Now.Second, () => Steam.Cs2Running, _phone?.Ready == true)) _ = RefreshPhone(wifiOnly: true);"), "");
         check("Partes desligadas: o porteiro segue a definição guardada logo a seguir a ler as definições",
             // 1.1.2 (M4): as listas a null passam pelo FillLists
             main.Contains("_s = _demo ? new Settings() : Store.FillLists(Store.Load(Paths.File(AppIds.Files.Settings), () => new Settings()));   // M4: no null lists\n        ApplyPartsAtStart();"), "");
@@ -262,8 +264,8 @@ static class SoOQueUsasTests
             privacy > 0 && pages > privacy && app > pages && xaml.Contains("Tag=\"modules\" Click=\"SetPageNav_Click\"") && MainWindow.SectionGroups("Modules").SequenceEqual(new[] { "Pages" }), "");
         var group = pages < 0 ? "" : xaml[pages..app];
         var tags = System.Text.RegularExpressions.Regex.Matches(group, "Click=\"PartSwitch_Click\" Tag=\"(\\w+)\"").Select(m => m.Groups[1].Value).ToList();
-        // Show Idle and Achievements (Tag="SteamGames") a seguir ao de Profiles
-        check("Partes na janela: um interruptor por parte, pela ordem da barra lateral", tags.SequenceEqual(new[] { "Phone", "Accounts", "Configs", "Profiles", "SteamGames" })
+        // Show Idle (Tag="SteamGames") a seguir ao de Profiles; 1.2: Steam cleanup a seguir a Accounts e Show Achievements a seguir ao Idle
+        check("Partes na janela: um interruptor por parte, pela ordem da barra lateral", tags.SequenceEqual(new[] { "Phone", "Accounts", "Cleanup", "Configs", "Profiles", "SteamGames", "Achievements" })
             && tags.All(t => Enum.TryParse<AppPart>(t, out _)) && group.Contains("Text=\"Connection and Servers\"")
             && group.Contains("Regions is always on. A page that is off leaves the sidebar and runs nothing in the background."), string.Join(",", tags));
         check("Partes na janela: as portas têm Choose what shows (palavra simples) e os vistos fechados por baixo",

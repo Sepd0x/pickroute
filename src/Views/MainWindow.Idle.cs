@@ -30,8 +30,9 @@ public partial class MainWindow
     List<IdleRunRow> _idleRunRows = new();
     /// <summary>Running now's clocks: only while the page is open and a game runs.</summary>
     DispatcherTimer _idleClock;
-    /// <summary>The demo's Steam (src/Privado); null = the real one.</summary>
-    IdleNow _idleDemo;
+    /// <summary>The demo's Steam (src/Privado); null = the real one. Set to null here: without src/Privado (the public build) nothing
+    /// else sets it, and the build would warn.</summary>
+    IdleNow _idleDemo = null;
 
     /// <summary>What the page draws from: Steam open, CS2 open, the Steam name, the engine's games.</summary>
     public sealed record IdleNow(bool SteamOpen, bool Cs2Open, string Account, IReadOnlyList<GameSession> Sessions);
@@ -295,11 +296,12 @@ public partial class MainWindow
         }).ToList();
         // the engine said a game started or stopped while the keyboard was on a tick: back on the same game's tick after
         // A visit (or a tick of the engine) that changes nothing keeps the rows on the screen: they were all made again each time
-        if (!IdleSameRows(IdleList.ItemsSource as List<IdleGameRow>, shown))
+        if (!IdleSameRows(_idleLib, shown))
         {
             var keep = Keyboard.FocusedElement is FrameworkElement { DataContext: IdleGameRow had } fe && IdleList.IsAncestorOf(fe) ? had.AppId : (uint?)null;
-            IdleList.ItemsSource = shown;
-            if (keep is uint k) FocusRowTick(IdleList, shown.FindIndex(x => x.AppId == k));
+            _idleLib = shown;
+            IdleRowsFit(reset: true);
+            if (keep is uint k && shown.FindIndex(x => x.AppId == k) is var i && i >= _idleFirst && i < _idleLast) FocusRowTick(IdleList, i - _idleFirst);
         }
         IdleNoMatch.Visibility = lib.Count > 0 && shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         IdleNoGames.Visibility = lib.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -316,6 +318,81 @@ public partial class MainWindow
                 || a.Picked != b.Picked || a.Status != b.Status || a.Why != b.Why) return false;
         }
         return true;
+    }
+
+    // ------------------------------------------------------------ Library: only the rows in sight are made
+
+    // Library scrolls with the page, under Running now and Needs your OK, so a virtualizing panel can't tell which rows are in
+    // sight (inside the page's scroll it gets all the room it asks for, and makes every row). The page keeps every row in _idleLib;
+    // the list holds the ones around the view, and the rows above and below it are empty room of the same height (the list's
+    // padding). It looks and scrolls the same, and 1,000 games make about 40 rows instead of 1,000.
+
+    /// <summary>A Library row's height (the row template's Height).</summary>
+    public const double IdleRowHeight = 40;
+    /// <summary>Rows are added and taken away in blocks this big, half a block past each edge of the view, so a scroll changes them now and then.</summary>
+    public const int IdleRowBlock = 16;
+    /// <summary>Every row Library shows now (search, filter and order applied); the list holds rows [_idleFirst, _idleLast) of it.</summary>
+    List<IdleGameRow> _idleLib = new();
+    readonly System.Collections.ObjectModel.ObservableCollection<IdleGameRow> _idleLibShown = new();
+    int _idleFirst, _idleLast;
+    bool _idleRowsHooked;
+
+    /// <summary>
+    /// The rows to make for a view from <paramref name="top"/> to <paramref name="bottom"/> (in the list's own pixels, row 0 at 0): the
+    /// ones it touches and half a block more each way, rounded out to whole blocks. Never past <paramref name="count"/>.
+    /// </summary>
+    public static (int First, int Last) IdleRowWindow(double top, double bottom, int count, double rowHeight = IdleRowHeight, int block = IdleRowBlock)
+    {
+        if (count <= 0 || rowHeight <= 0 || block <= 0) return (0, 0);
+        if (double.IsNaN(top) || double.IsNaN(bottom) || bottom < top) (top, bottom) = (0, 0);
+        var from = (int)Math.Max(0, Math.Min(count, Math.Floor(top / rowHeight) - block / 2));
+        var to = (int)Math.Max(0, Math.Min(count, Math.Ceiling(bottom / rowHeight) + block / 2));
+        var first = Math.Min(from / block * block, count);
+        var last = Math.Min((to + block - 1) / block * block, count);
+        return (first, Math.Max(first, last));
+    }
+
+    /// <summary>
+    /// The list holds the rows around the view now. <paramref name="reset"/>: _idleLib is new, so every row is put in again. Before
+    /// the page has a size (the first visit), a screen's height of rows from the top.
+    /// </summary>
+    void IdleRowsFit(bool reset = false)
+    {
+        if (!_idleRowsHooked)
+        {
+            _idleRowsHooked = true;
+            IdleList.ItemsSource = _idleLibShown;
+            // the page's own scroll only: the search box and the menus scroll inside themselves too, and their event comes up here
+            IdleScroll.ScrollChanged += (_, e) => { if (e.OriginalSource == IdleScroll) IdleRowsFit(); };
+        }
+        double top = 0, bottom = SystemParameters.VirtualScreenHeight;
+        if (IdleList.IsVisible && IdleScroll.ViewportHeight > 0)
+        {
+            try
+            {
+                var view = IdleScroll.TransformToDescendant(IdleList).TransformBounds(new Rect(0, 0, IdleScroll.ViewportWidth, IdleScroll.ViewportHeight));
+                (top, bottom) = (view.Top, view.Bottom);
+            }
+            catch (InvalidOperationException) { }   // not laid out together yet
+        }
+        var n = _idleLib.Count;
+        var (first, last) = IdleRowWindow(top, bottom, n);
+        if (!reset && first == _idleFirst && last == _idleLast) return;
+        if (reset || last <= _idleFirst || first >= _idleLast || _idleLibShown.Count != _idleLast - _idleFirst)
+        {
+            _idleLibShown.Clear();
+            for (var i = first; i < last; i++) _idleLibShown.Add(_idleLib[i]);
+        }
+        else
+        {
+            // the rows that stay keep what was made for them; only the ones coming into the block are made
+            for (; _idleFirst < first; _idleFirst++) _idleLibShown.RemoveAt(0);
+            for (; _idleFirst > first; ) _idleLibShown.Insert(0, _idleLib[--_idleFirst]);
+            for (; _idleLast > last; _idleLast--) _idleLibShown.RemoveAt(_idleLibShown.Count - 1);
+            for (; _idleLast < last; _idleLast++) _idleLibShown.Add(_idleLib[_idleLast]);
+        }
+        (_idleFirst, _idleLast) = (first, last);
+        IdleList.Padding = new Thickness(0, first * IdleRowHeight, 0, (n - last) * IdleRowHeight);
     }
 
     void IdleSearch_Changed(object sender, TextChangedEventArgs e) { if (IdleList != null && PageIdle.IsVisible) ShowIdle(); }

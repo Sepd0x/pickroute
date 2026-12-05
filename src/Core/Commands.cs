@@ -202,9 +202,33 @@ public static class Commands
             + "if($t){[void](New-Object -ComObject WScript.Shell).Popup($t,30,'Pickroute',48);exit 1}}";
     }
 
-    /// <summary>PowerShell's arguments that send <paramref name="c"/> (an account goes by what is given: the Jump List gives a SteamID64).</summary>
+    /// <summary>
+    /// PowerShell's arguments that send <paramref name="c"/> (an account goes by what is given: the Jump List gives a SteamID64). Everything
+    /// after -Command is PowerShell code, so an account name that isn't only letters, digits, _ . - goes in single quotes, with its
+    /// double quotes left out (they would end the command line's own quotes): a name like "a;b" or "$(x)" is sent as text, never run.
+    /// </summary>
     public static string PowerShellArgs(AppCommand c, string openExe = null, string pipeName = null) =>
-        "-NoProfile -NonInteractive -WindowStyle Hidden -Command \"" + ClientScript(openExe, pipeName) + "\" " + ToLine(c);
+        "-NoProfile -NonInteractive -WindowStyle Hidden -Command \"" + ClientScript(openExe, pipeName) + "\" "
+        + (c.Kind == CommandKind.Account && !PlainWord(c.Account) ? AccountWord + " " + PsQuoted(c.Account) : ToLine(c));
+
+    /// <summary>Only ASCII letters, digits, _ . and -: safe as it is on a PowerShell line.</summary>
+    static bool PlainWord(string s) => !string.IsNullOrEmpty(s) && s.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '_' or '.' or '-');
+
+    /// <summary>
+    /// Text in PowerShell's single quotes: each quote PowerShell takes as one (' and the typographic U+2018 to U+201B) doubled, double quotes
+    /// left out (the command line's own).
+    /// </summary>
+    public static string PsQuoted(string s)
+    {
+        var sb = new StringBuilder("'");
+        foreach (var ch in s ?? "")
+        {
+            if (ch == '"') continue;
+            sb.Append(ch);
+            if (ch == '\'' || ch >= (char)0x2018 && ch <= (char)0x201B) sb.Append(ch);
+        }
+        return sb.Append('\'').ToString();
+    }
 
     /// <summary>A SteamID64: 17 digits.</summary>
     public static bool IsSteamId(string s) => s is { Length: 17 } && s.All(char.IsAsciiDigit);
@@ -355,22 +379,22 @@ public sealed class CommandServer : IDisposable
         var why = Commands.Refused(_me, who);
         if (why != null)
         {
-            _log?.Invoke($"A command from the command line was refused: {why}.");
+            Quiet($"A command from the command line was refused: {why}.");
             reply = CommandReply.No(Loc.T("Pickroute only takes commands from your own Windows account, in the same Windows session."));
         }
         else if (bad != null || line == null)
         {
-            _log?.Invoke($"A command from the command line was refused: {bad ?? "nothing sent"}.");
+            Quiet($"A command from the command line was refused: {bad ?? "nothing sent"}.");
             reply = CommandReply.No(UsageText);
         }
         else if (Commands.FromLine(line, out var notOne) is not AppCommand cmd)
         {
-            _log?.Invoke($"A command from the command line was refused: {notOne}.");
+            Quiet($"A command from the command line was refused: {notOne}.");
             reply = CommandReply.No(UsageText);
         }
         else if (TooSoon(_ran, _now()) is string soon)
         {
-            _log?.Invoke($"Command line: {Commands.LogName(cmd)} not run, {soon}.");
+            Quiet($"Command line: {Commands.LogName(cmd)} not run, {soon}.");
             reply = new(false, Loc.T("Too many commands at once. Try again in a moment."), Busy: true);
         }
         else
@@ -390,6 +414,30 @@ public sealed class CommandServer : IDisposable
         var sink = new byte[512];
         try { while (await pipe.ReadAsync(sink, send.Token).ConfigureAwait(false) > 0) { } }
         catch (Exception ex) when (ex is OperationCanceledException or IOException) { }
+    }
+
+    /// <summary>The most lines a minute for commands refused or not run: a program in a loop would otherwise push the rest out of the Log.</summary>
+    public const int MaxQuietPerMinute = 5;
+
+    readonly Queue<DateTime> _quiet = new();
+    int _unsaid;
+
+    /// <summary>A refused command's line, at most <see cref="MaxQuietPerMinute"/> a minute; the next one written says how many were left out.</summary>
+    void Quiet(string text)
+    {
+        if (!QuietNow(_quiet, _now())) { _unsaid++; return; }
+        var more = _unsaid;
+        _unsaid = 0;
+        _log?.Invoke(more > 0 ? $"{text} ({more} more refused or not run before it, not written.)" : text);
+    }
+
+    /// <summary>Whether a refused command's line goes to the Log now (<paramref name="said"/>: when the last ones went; older than a minute go).</summary>
+    public static bool QuietNow(Queue<DateTime> said, DateTime now)
+    {
+        while (said.Count > 0 && now - said.Peek() >= TimeSpan.FromMinutes(1)) said.Dequeue();
+        if (said.Count >= MaxQuietPerMinute) return false;
+        said.Enqueue(now);
+        return true;
     }
 
     /// <summary>

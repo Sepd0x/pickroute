@@ -51,7 +51,7 @@ public partial class MainWindow
         if (id == "NetworkTest") ShowNetworkTest();
         if (id == "Achievements") ShowAchievementsPage();
         if (id == "Cleanup") ShowCleanupPage();
-        if (id == "Settings") { ShowLaunchOptions(); ShowAbout(); }
+        if (id == "Settings") { ShowLaunchOptions(); ShowAbout(); ShowBackupLast(); }
         if (id == "Regions") ShowRegionsPitch();
     }
 
@@ -348,10 +348,14 @@ public partial class MainWindow
     /// scroll with Log and Settings one under the other (at 1080p and 200 % a fifth group's tile was cut under Log).
     /// <paramref name="extent"/> and <paramref name="viewport"/>: the pages' scroll now; <paramref name="row"/>: the row Log takes
     /// back when they go one under the other again. Measured, not counted: the rows' sum said 1080p at 200 % didn't fit
-    /// before Integrations, and it did.
+    /// before Integrations, and it did. They go back one under the other only with <see cref="FootSlack"/> to spare, so
+    /// dragging the window's edge near the limit doesn't make them flip.
     /// </summary>
     public static bool NavFootSide(bool list, double extent, double viewport, bool sideNow, double row) =>
-        !list && (sideNow ? extent + row : extent) > viewport + 0.5;
+        !list && (sideNow ? extent + row > viewport - FootSlack : extent > viewport + 0.5);
+
+    /// <summary>The room Log's row needs to spare before Log and Settings go back one under the other.</summary>
+    public const double FootSlack = 16;
 
     /// <summary>Log's and Settings' names and tooltips while they sit side by side without them.</summary>
     readonly Dictionary<RadioButton, (string Name, object Tip)> _footNames = new();
@@ -406,9 +410,17 @@ public partial class MainWindow
         var want = NavFootSide(_listNow, SideNavScroll.ExtentHeight, SideNavScroll.ViewportHeight, side, row);
         if (want != side) FitRows(tiles, others + (want ? -1 : 0), rule, want);
         _footSide = want;
+        PageIntoView();
     }
 
     bool _footSide;
+
+    /// <summary>While the tiles scroll, the page on screen's tile scrolls into view (its first copy that shows, Pinned's if pinned).</summary>
+    void PageIntoView()
+    {
+        if (_listNow || SideNavScroll.ExtentHeight <= SideNavScroll.ViewportHeight + 0.5) return;
+        if (_navs.TryGetValue(_page, out var l) && l.FirstOrDefault(b => b.IsVisible && SideNavTop.IsAncestorOf(b)) is { } tile) tile.BringIntoView();
+    }
 
     /// <summary>The rows' height for the room (NavFit), the foot as asked; returns the row.</summary>
     double FitRows(List<RadioButton> tiles, int others, double rule, bool side)

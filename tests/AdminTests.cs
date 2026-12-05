@@ -42,7 +42,7 @@ static class AdminTests
             var admin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
             Check("Corre como admin", admin);
             if (!admin) return 1;
-            try { await Body(); await OpenWithNotElevated(); await SteamHelperNotElevated(); AdbFolder(); await RegionTests.Admin(Check); }
+            try { await Body(); await OpenWithNotElevated(); await SteamHelperNotElevated(); AdbFolder(); await RegionTests.Admin(Check); InstaladorTests.Admin(Check); }
             catch (Exception ex) { Check("Exceção", false, ex.ToString()); }
             finally { await Cleanup(); }
             _out.WriteLine(_fails == 0 ? "TUDO OK" : $"{_fails} FALHA(S)");

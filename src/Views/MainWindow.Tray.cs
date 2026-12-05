@@ -232,6 +232,41 @@ public partial class MainWindow
         _tray?.Balloon(Loc.T("Pickroute is still running"), TrayHintText);
     }
 
+    // ------------------------------------------------------------ In the tray: only what still works without the window
+
+    /// <summary>Seconds in the tray before the window's memory is handed back to Windows (a quick look and back keeps it).</summary>
+    public const int TrimAfterSeconds = 5;
+    int _awayCount;
+
+    /// <summary>
+    /// The window went away (the tray, or Start with Windows). Protection, the counters and every check go on as before; the texts
+    /// that only the window shows wait (the cooldowns' countdowns, the servers' "x min ago"). After a few seconds still away, the
+    /// memory the window's drawing used goes back to Windows, for the game: what Task Manager shows for the app drops to a fraction,
+    /// and the pages come back from memory, not disk, when the window does.
+    /// </summary>
+    async void WindowAway()
+    {
+        var away = ++_awayCount;
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(TrimAfterSeconds));
+            if (IsVisible || away != _awayCount || _quitting || _restored || _closingDone) return;
+            SetProcessWorkingSetSize(System.Diagnostics.Process.GetCurrentProcess().Handle, -1, -1);
+        }
+        catch { }
+    }
+
+    /// <summary>The window is back: the texts that waited in the tray are brought up to date at once.</summary>
+    void WindowBack()
+    {
+        _awayCount++;
+        foreach (var a in _accounts.Where(a => a.Meta.CooldownUntil != null)) a.TickCooldown();
+        foreach (var srv in _servers.Where(x => x.IsLast)) srv.Raise(nameof(ServerItem.LastText));
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    static extern bool SetProcessWorkingSetSize(IntPtr process, nint min, nint max);
+
     /// <summary>The first X to the notification area, shown once: it says nothing about protection, which may be off or in No phone mode.</summary>
     public static string TrayHintText => Loc.T("Click the icon to open the app; right-click it for Regions or Quit.");
 

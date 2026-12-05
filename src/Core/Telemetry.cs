@@ -79,6 +79,16 @@ public static class Telemetry
         public DateTime? FirstRun { get; set; }
         /// <summary>1.1.0. tr_ was counted, or can't be any more (the stats were turned off before the first region rule): never again.</summary>
         public bool RegionTimed { get; set; }
+        /// <summary>
+        /// 1.2.0. The first steps (<see cref="FirstSteps"/>) and the returns (<see cref="BackSteps"/>) counted, or that can't be any more
+        /// (the stats were off when it happened, or the day went by): never again.
+        /// </summary>
+        public List<string> Firsts { get; set; } = new();
+        /// <summary>
+        /// 1.2.0. The phones "Did it work with your phone?" was answered for (or put away with Not now), by PhoneFacts.Key: asked
+        /// once per phone and way of connecting. Kept on this PC only, never sent.
+        /// </summary>
+        public List<string> PhoneAsked { get; set; } = new();
     }
     public sealed class ErrorItem { public string Type { get; set; } public string At { get; set; } public int N { get; set; } }
 
@@ -108,7 +118,9 @@ public static class Telemetry
     /// docs/PRIVACY-AND-SECURITY.md.
     /// </summary>
     public static string NoticeShort =>
-        Loc.T("Pickroute sends usage stats when it opens and closes and every 30 minutes while it's open, so bugs get found and fixed. You can turn them off here or any time in Settings.") + "\n\n"
+        // 1.2: "If you choose to..." in place of "Pickroute sends usage stats...", which read as if they were sent already. The words
+        // only: what is sent is the same, so NoticeVersion stays 5 and nobody who answered is asked again
+        Loc.T("If you choose to send usage stats, Pickroute sends them when it opens and closes and every 30 minutes while it's open, so bugs get found and fixed. You can turn them off here or any time in Settings.") + "\n\n"
         + NoticeSent + "\n"
         + Loc.T("Never sent: IPs, servers, accounts, Steam names or IDs, your carrier, anything you type.") + "\n"
         + Loc.T("Kept by the author (Sepd0x on GitHub) on Cloudflare, only to fix bugs and improve the app, for 90 days. "
@@ -127,7 +139,7 @@ public static class Telemetry
 
     /// <summary>The full list (the notice until beta.10), shown under See the full list. README > Telemetry has the same list.</summary>
     public static string NoticeText =>
-        Loc.T("Pickroute sends usage stats when it opens and closes (and every 30 minutes while it's open), so bugs get found and fixed. You can turn them off in Settings:") + "\n\n"
+        Loc.T("If you choose to send usage stats, Pickroute sends them when it opens and closes (and every 30 minutes while it's open), so bugs get found and fixed. You can turn them off in Settings:") + "\n\n"
         + NoticeList + "\n\n"
         + Loc.T("Never IPs, servers, accounts, Steam names or IDs, your carrier or anything you type.") + "\n\n"
         + Loc.T(NoticeDontSend);
@@ -209,7 +221,13 @@ public static class Telemetry
         {
             if (!_on) return;
             // A first region rule written while off isn't seen, so the time to it can't be told any more
-            lock (Gate) if (_st != null && _st.FirstRun != null) _st.RegionTimed = true;
+            lock (Gate) if (_st != null && _st.FirstRun != null)
+                {
+                    _st.RegionTimed = true;
+                    // 1.2.0: the same for the first steps and the returns: what happens while off is never told later
+                    _st.Firsts ??= new();
+                    foreach (var s in FirstSteps.Concat(BackSteps)) if (!_st.Firsts.Contains(s)) _st.Firsts.Add(s);
+                }
             Save();
             _on = false;
             _phoneEnv = null;   // a phone seen before or while off is never sent after turning stats on again
@@ -681,6 +699,8 @@ public static class Telemetry
     public static string ProtectedBand(TimeSpan t) => t.TotalSeconds < 10 ? "lt10" : t.TotalSeconds < 30 ? "10_30" : t.TotalSeconds < 60 ? "30_60" : t.TotalSeconds < 180 ? "1_3m" : "gt3m";
     /// <summary>Minutes from the first start to the first region rule, in bands: under 2, 2 to 10, 10 to 30, 30 to 120, more.</summary>
     public static string RegionBand(TimeSpan t) => t.TotalMinutes < 2 ? "lt2" : t.TotalMinutes < 10 ? "2_10" : t.TotalMinutes < 30 ? "10_30" : t.TotalMinutes < 120 ? "30_120" : "gt120";
+    /// <summary>1.2.0. Time from the first start to a first step, in bands: under 10 minutes, 10 to 60, 1 to 24 hours, 1 to 7 days, more.</summary>
+    public static string FirstBand(TimeSpan t) => t.TotalMinutes < 10 ? "lt10" : t.TotalMinutes < 60 ? "10_60" : t.TotalHours < 24 ? "1_24h" : t.TotalDays < 7 ? "1_7d" : "gt7d";
     /// <summary>How far down a screen was scrolled (0 top, 1 bottom), in bands of 25%.</summary>
     public static string ScrollBand(double f) => f >= 0.99 ? "100" : f >= 0.75 ? "75" : f >= 0.5 ? "50" : f >= 0.25 ? "25" : "0";
 
@@ -843,6 +863,7 @@ public static class Telemetry
         Count("app_start");
         Count(withWindows ? "start_auto" : "start_hand");
         if (Crash.LastUnclean) Count("unclean_exit");
+        Back(DateTime.Now);   // 1.2.0: back on the 2nd or the 7th day
     }
 
     /// <summary>The window is ready: the time since the exe started, in bands (once per start).</summary>
@@ -893,6 +914,63 @@ public static class Telemetry
         Count("tr_" + band);
         Save();
         return band;
+    }
+
+    /// <summary>
+    /// 1.2.0. The first steps of the funnel, after the first region rule (tr_): protection first turned on and working (Status says
+    /// Protected), the first Change IP that gave a new IP, the first account switch that logged in. Each is counted once per install,
+    /// as its family and the band of time since the first start (<see cref="FirstBand"/>), so the server adds them up with no need
+    /// to put an install's days together. The same rules as tr_: only with the stats on from the first start, and never after they
+    /// were off.
+    /// </summary>
+    public static readonly string[] FirstSteps = { "firstprot", "firstip", "firstacc" };
+
+    /// <summary>1.2.0. The returns: the app opened again on the 2nd day after the first start, and on the 7th day or a later one.</summary>
+    public static readonly string[] BackSteps = { "back_d2", "back_d7" };
+
+    /// <summary>A first step happened (one of <see cref="FirstSteps"/>): counted once, with its band.</summary>
+    public static void First(string step) => First(step, DateTime.UtcNow);
+
+    /// <summary>The same at <paramref name="utcNow"/> (the tests). The counter counted, or null.</summary>
+    public static string First(string step, DateTime utcNow)
+    {
+        if (!_on || Array.IndexOf(FirstSteps, step) < 0) return null;
+        string name;
+        lock (Gate)
+        {
+            if (_st == null || _st.FirstRun is not DateTime first) return null;
+            _st.Firsts ??= new();
+            if (_st.Firsts.Contains(step)) return null;
+            _st.Firsts.Add(step);
+            name = step + "_" + FirstBand(utcNow - first);
+        }
+        Add(s => s.Counts, name);
+        Save();
+        return name;
+    }
+
+    /// <summary>
+    /// The app is open on this day (at the start and every hour): the 2nd day after the first start counts back_d2, the 7th day or a
+    /// later one back_d7, each once. Days are the PC's own days. A 2nd day without the app can't be told later: back_d2 is gone then.
+    /// Returns what was counted.
+    /// </summary>
+    public static List<string> Back(DateTime localNow)
+    {
+        var got = new List<string>();
+        if (!_on) return got;
+        bool changed = false, d2 = false, d7 = false;
+        lock (Gate)
+        {
+            if (_st == null || _st.FirstRun is not DateTime first) return got;
+            _st.Firsts ??= new();
+            var day = (localNow.Date - first.ToLocalTime().Date).Days;
+            if (day >= 1 && !_st.Firsts.Contains(BackSteps[0])) { _st.Firsts.Add(BackSteps[0]); changed = true; d2 = day == 1; }
+            if (day >= 6 && !_st.Firsts.Contains(BackSteps[1])) { _st.Firsts.Add(BackSteps[1]); changed = true; d7 = true; }
+        }
+        if (d2) { Count("back_d2"); got.Add(BackSteps[0]); }
+        if (d7) { Count("back_d7"); got.Add(BackSteps[1]); }
+        if (changed) Save();
+        return got;
     }
 
     /// <summary>
@@ -1023,6 +1101,41 @@ public static class Telemetry
             if (await Post(body, TimeSpan.FromSeconds(8), Url + "/env")) lock (Gate) { _st.EnvDay = today; try { Store.Save(File_, _st); } catch { } }
         }
         catch (Exception ex) { NotSent(Url + "/env", Kind(ex)); }
+    }
+
+    // "Did it work with your phone?" (PhoneAsk): its own request with no ID and no country, only while the stats are on
+
+    /// <summary>The phones already asked about here (PhoneFacts.Key). Empty with the stats off: the line never shows then.</summary>
+    public static IReadOnlyList<string> PhonesAsked()
+    {
+        lock (Gate) return _on && _st != null ? _st.PhoneAsked.ToList() : new List<string>();
+    }
+
+    /// <summary>
+    /// Not asked again for this phone and way of connecting: Yes or Not now (<paramref name="ok"/> true or null) for good, No until
+    /// it works (PhoneAsk.Due). At most 20 kept, the oldest go first.
+    /// </summary>
+    public static void PhoneAskedFor(PhoneFacts f, bool? ok = null)
+    {
+        if (f == null) return;
+        var key = PhoneAsk.AskedKey(f, ok);
+        lock (Gate)
+        {
+            if (_st == null) return;
+            if (!_st.PhoneAsked.Contains(key)) _st.PhoneAsked.Add(key);
+            while (_st.PhoneAsked.Count > 20) _st.PhoneAsked.RemoveAt(0);
+            try { Store.Save(File_, _st); } catch { }
+        }
+    }
+
+    /// <summary>The answer, to POST /v1/phone. False with the stats off or when it didn't get there (then it can be asked again).</summary>
+    public static async Task<bool> SendPhone(PhoneFacts f, bool ok, string step)
+    {
+        if (f == null) return false;
+        bool dev;
+        lock (Gate) { if (!_on || _st == null) return false; dev = Dev || _st.Mine; }
+        try { return await Post(PhoneAsk.Body(f, ok, step, dev), TimeSpan.FromSeconds(8), Url + "/phone").ConfigureAwait(false); }
+        catch (Exception ex) { NotSent(Url + "/phone", Kind(ex)); return false; }
     }
 
     /// <summary>
@@ -1513,7 +1626,8 @@ public static class Telemetry
     public static void SentOk(string url) => Log.Again(NotSentKey + url + "|");
 
     /// <summary>What each address is, for the Log.</summary>
-    static string What(string url) => url == Url ? "report" : url.EndsWith("/live", StringComparison.Ordinal) ? "5-minute signal" : url.EndsWith("/env", StringComparison.Ordinal) ? "environment report" : "request";
+    static string What(string url) => url == Url ? "report" : url.EndsWith("/live", StringComparison.Ordinal) ? "5-minute signal" : url.EndsWith("/env", StringComparison.Ordinal) ? "environment report"
+        : url.EndsWith("/phone", StringComparison.Ordinal) ? "answer to Did it work with your phone?" : "request";
 
     /// <summary>
     /// Why a send to <paramref name="url"/> didn't go, in the Log: once per kind of failure until one goes through again, so stats
@@ -1598,6 +1712,7 @@ public static class Telemetry
     static void OnTick()
     {
         if (!_on) return;
+        Back(DateTime.Now);   // 1.2.0: an app left open past midnight is back on the next day too
         bool due;
         lock (Gate)
         {

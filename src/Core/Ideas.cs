@@ -142,6 +142,8 @@ public static class Ideas
     }
 
     public static readonly string[] States = { "new", "planned", "done", "wont" };
+    /// <summary>Delete my votes asks at most this many times in one go (the server deletes a batch each time).</summary>
+    public const int ForgetRounds = 10;
 
     // The server's answers, read so that nothing odd in them (a number as text, a body that isn't JSON) can throw
     static JsonDocument Doc(string body)
@@ -235,7 +237,8 @@ public static class Ideas
 
     /// <summary>
     /// Delete my votes: the server takes this PC's votes back and its name off its ideas (the text stays), then this PC forgets its
-    /// ideas ID and what it voted. True also when there was nothing to delete (no ID was ever made). False when the server couldn't be reached.
+    /// ideas ID and what it voted. True also when there was nothing to delete (no ID was ever made). False when the server couldn't be reached
+    /// or didn't finish: the ID is then kept, so Delete my votes can be asked again.
     /// </summary>
     public static async Task<bool> Forget()
     {
@@ -243,8 +246,16 @@ public static class Ideas
         if (!IdShape.IsMatch(l.Id ?? "")) { Save(new Local()); return true; }
         try
         {
-            var (status, _) = await Http("POST", ListUrl + "/forget", ForgetBody(l.Id, App)).ConfigureAwait(false);
-            if (status is not (200 or 204)) return false;
+            // The server deletes a batch of votes a request and answers { "more": true } while some are left: ask again, and forget
+            // the ID only once it says nothing is left (with the ID gone, the votes left could never be deleted)
+            for (var round = 1; ; round++)
+            {
+                var (status, body) = await Http("POST", ListUrl + "/forget", ForgetBody(l.Id, App)).ConfigureAwait(false);
+                if (status is not (200 or 204)) return false;
+                using var d = Doc(body);
+                if (!(Has(d.RootElement, "more", out var more) && more.ValueKind == JsonValueKind.True)) break;
+                if (round >= ForgetRounds) return false;
+            }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { return false; }
         Save(new Local());

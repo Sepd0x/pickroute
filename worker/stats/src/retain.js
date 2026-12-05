@@ -3,6 +3,9 @@
 // 90 days since 1.1.0, was 365. The daily cron deletes the days before RETAIN_DAYS ago; the added-up tables with no
 // ID (heat, env, site, live_hourly, gh_daily, memo) stay.
 export const RETAIN_DAYS = 90;
+// 1.2.0: the answers to "Did it work with your phone?" (phones, no ID) are kept this long, then the daily cron deletes them.
+// The public list (GET /v1/phones) reads the same days.
+export const PHONE_DAYS = 400;
 
 const ymd = (t) => new Date(t).toISOString().slice(0, 10);
 

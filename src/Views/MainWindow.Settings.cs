@@ -47,6 +47,8 @@ public partial class MainWindow
             TestVersionsBox.IsChecked = _s.TestVersions;
             ProjectNewsBox.IsChecked = _s.ProjectNews;
             DropRemindersBox.IsChecked = _s.DropReminders;
+            DropsShownBox.IsChecked = _s.DropsShown;
+            DropRemindersBox.IsEnabled = _s.DropsShown;
             KeepOffBox.IsChecked = _s.KeepPcOffPhone;
             LockCs2Box.IsChecked = _s.LockCs2;
             SteamEgressBox.IsChecked = SteamEgressConn.IsChecked = _s.SteamOnEgress;
@@ -64,6 +66,7 @@ public partial class MainWindow
             LanguageBox.SelectedIndex = _s.Language is null or "auto" ? 0 : Math.Max(0, Array.FindIndex(Loc.Codes, c => string.Equals(c, _s.Language, StringComparison.OrdinalIgnoreCase)) + 1);
             SideModeBox.SelectedIndex = (int)_s.SideMode;
             LaunchOptsBox.IsChecked = _s.Cs2LaunchOptions;
+            GameStateBox.IsChecked = _s.GameStateOn;
             (_s.DataWarnGb, DataWarnBox.Text) = DataWarnOnOpen(_s.DataWarnGb);
             _s.DataResetDay = DataResetDayOf(_s.DataResetDay.ToString(System.Globalization.CultureInfo.InvariantCulture));
             DataResetBox.Text = _s.DataResetDay.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -243,6 +246,21 @@ public partial class MainWindow
         // Settings opens at the section you left it on, also after a restart (the demo always at General, for the captures)
         if (!_sectionRead) { _sectionRead = true; _section = LastSection(_s.SettingsSection, _demo); }
         ShowSection(_section);
+        if (!_sectionFollows) { _sectionFollows = true; FollowChecked(SetNav, () => _section, ShowSection); }
+    }
+
+    bool _sectionFollows;
+
+    /// <summary>
+    /// Settings' sections also change when their button is checked without a click: UI Automation's Select (Voice Access, screen
+    /// readers, the UI smoke test) checks it and raises no Click, so the button showed picked over General's groups. A click checks it
+    /// first and then clicks: the second ShowSection of the same section only scrolls to the top again, as a click on the open one does.
+    /// ShowSection checks the buttons itself after it took the new section, so that doesn't come back here.
+    /// </summary>
+    public static void FollowChecked(Panel nav, Func<string> shown, Action<string> show)
+    {
+        foreach (var r in nav.Children.OfType<RadioButton>())
+            r.Checked += (s, _) => { if ((s as FrameworkElement)?.Tag is string n && n != shown()) show(n); };
     }
 
     bool _sectionRead;
@@ -281,11 +299,11 @@ public partial class MainWindow
         ("General", ["General"]),
         ("Appearance", ["Appearance"]),
         ("Quick actions and keys", ["Next account", "Hotkeys and sounds"]),
-        ("Steam and CS2", ["Steam", "Open with CS2"]),
+        ("Steam and CS2", ["Steam", "CS2", "Open with CS2"]),
         ("Privacy", ["Privacy"]),
         ("Updates", ["Updates"]),
-        ("Maintenance", ["Maintenance", "Backup", "Remove Pickroute"]),
-        ("About", ["About"]),
+        ("Maintenance", ["Maintenance", "Backup and restore", "Remove Pickroute"]),
+        ("About", ["About", "What's new"]),
     ];
 
     /// <summary>The pages on and off: the lower list's Modules shows them in Settings, as a section of their own.</summary>

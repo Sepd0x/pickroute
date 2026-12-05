@@ -428,21 +428,45 @@ public static class Adb
     /// Like ZipFile.ExtractToDirectory with overwrite, but every file (and every folder on its way) is checked for links first:
     /// as admin, a junction in place of platform-tools, or a link in place of adb.exe, would otherwise write somewhere else.
     /// </summary>
+    /// <para>Only the ADB files the app uses (<see cref="AdbFiles"/> in platform-tools), each up to <see cref="MaxAdbFile"/>: a zip
+    /// swapped on the way (a broken server or TLS) can't write settings.json or anything else into SRT_Dados.</para>
     public static void Extract(string zip, string to)
     {
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(to));
         using var archive = ZipFile.OpenRead(zip);
         foreach (var e in archive.Entries)
         {
+            if (!TakenFromZip(e.FullName)) continue;
+            if (e.Length > MaxAdbFile) throw new IOException(e.FullName + " is too big for ADB");
             var dest = Path.GetFullPath(Path.Combine(root, e.FullName));
             if (!dest.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw new IOException(e.FullName + " points outside the folder");
             Paths.NoLink(dest, root);
             if (e.FullName.EndsWith('/') || e.FullName.EndsWith('\\')) { Directory.CreateDirectory(dest); continue; }
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             Paths.NoLink(dest, root);   // the folders just made, too
-            e.ExtractToFile(dest, true);
+            // Read up to the limit whatever the zip says its size is
+            using (var src = e.Open())
+            using (var fs = new FileStream(dest, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                var buf = new byte[81920];
+                long got = 0;
+                int n;
+                while ((n = src.Read(buf, 0, buf.Length)) > 0)
+                {
+                    got += n;
+                    if (got > MaxAdbFile) throw new IOException(e.FullName + " is too big for ADB");
+                    fs.Write(buf, 0, n);
+                }
+            }
         }
     }
+
+    /// <summary>The most one ADB file may be (adb.exe is about 6 MB).</summary>
+    public const long MaxAdbFile = 64L * 1024 * 1024;
+
+    /// <summary>A zip entry the app takes: platform-tools/ and one of the ADB files, nothing else.</summary>
+    public static bool TakenFromZip(string entry) =>
+        entry != null && AdbFiles.Any(f => string.Equals(entry, "platform-tools/" + f, StringComparison.OrdinalIgnoreCase));
 
     static string _used;
 

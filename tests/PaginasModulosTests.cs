@@ -262,7 +262,7 @@ static class PaginasModulosTests
             && idleCode.Contains("Ticked = IdleTicked,") && idleCode.Contains("ShowIdle(library: false); }, DispatcherPriority.Background);") && idleCode.Contains("if (library) ShowIdleLibrary(now, live);")
             && xhCode.Contains("Ticked = XhTicked,"), "");
         check("Caixas: a do Idle recusada (limite da Steam, CS2 aberto) desmarca-se depois de a ligação acabar de a escrever", idleCode.Contains("Dispatcher.BeginInvoke(() => r.Picked = false);"), "");
-        check("Caixas: quando o motor refaz a Library, o teclado volta à caixa do mesmo jogo", idleCode.Contains("if (keep is uint k) FocusRowTick(IdleList, shown.FindIndex(x => x.AppId == k));"), "");
+        check("Caixas: quando o motor refaz a Library, o teclado volta à caixa do mesmo jogo", idleCode.Contains("if (keep is uint k && shown.FindIndex(x => x.AppId == k) is var i && i >= _idleFirst && i < _idleLast) FocusRowTick(IdleList, i - _idleFirst);"), "");
 
         // ---------------- painéis e perguntas: Esc, o Tab fica dentro, o foco volta ao botão que os abriu
         var focus = Repo("src", "Views", "MainWindow.PageFocus.cs");
@@ -287,7 +287,7 @@ static class PaginasModulosTests
 
         // ---------------- nomes para o leitor de ecrã
         check("Nomes: o interruptor de Settings > Pages, os filtros, a ordem, as procuras e a caixa de cada conta",
-            xaml.Contains("Tag=\"SteamGames\" AutomationProperties.Name=\"Show Idle and Achievements\"")
+            xaml.Contains("Tag=\"SteamGames\" AutomationProperties.Name=\"Show Idle\"") && xaml.Contains("Tag=\"Achievements\" AutomationProperties.Name=\"Show Achievements\"")
             && new[] { "AchFAll", "AchFUnlocked", "AchFLocked", "IdleFAll", "IdleFInstalled", "IdleFNever" }.All(n => Regex.IsMatch(xaml, $@"x:Name=""{n}""[^>]*AutomationProperties\.Name=""[^""]+"""))
             && idleCode.Contains("AutomationProperties.SetName(IdleSortBtn, Loc.F(\"Order: {0}\", IdleSortName.Text));")
             && new[] { "XhSearch", "AchSearch", "IdleSearch" }.All(n => Regex.IsMatch(xaml, $@"x:Name=""{n}""[^>]*AutomationProperties\.Name=""Search"))
@@ -653,32 +653,35 @@ static class PaginasModulosTests
         check("Achievements: o XAML fica entre Crosshairs e Log", At("x:Name=\"PageCrosshairs\"") < At("x:Name=\"PageAchievements\"") && At("x:Name=\"PageAchievements\"") < At("x:Name=\"PageLog\""), "");
         check("Achievements: Page settings abre Steam and CS2, Modules (o Pages) e Privacy (o nome da conta)", MainWindow.PageSettingsAlso.TryGetValue("achievements", out var g) && g.SequenceEqual(new[] { "Steam and CS2", "Modules", "Privacy" })
             && xaml.Contains("Tag=\"achievements\" Content=\"Page settings\""), "");
-        check("Parte: Idle e Achievements são a parte SteamGames", MainWindow.PartOfPage("Achievements") == AppPart.SteamGames && MainWindow.PartOfPage("Idle") == AppPart.SteamGames, "");
-        check("Parte: escondida de origem, também com Parts.All (como a app sempre foi)", !Parts.All.SteamGames && !MainWindow.NavShown(Parts.All, "Achievements")
-            && MainWindow.NavShown(Parts.All.With(AppPart.SteamGames, true), "Achievements") && MainWindow.NavShown(Parts.All, "Crosshairs")
+        // 1.2: Achievements é uma parte à parte (estava com o Idle); umas definições antigas seguem o Idle (InstaladorTests.cs)
+        check("Parte: Idle é a parte SteamGames e Achievements a sua", MainWindow.PartOfPage("Achievements") == AppPart.Achievements && MainWindow.PartOfPage("Idle") == AppPart.SteamGames, "");
+        check("Parte: escondida de origem, também com Parts.All (como a app sempre foi)", !Parts.All.SteamGames && !Parts.All.Achievements && !MainWindow.NavShown(Parts.All, "Achievements")
+            && MainWindow.NavShown(Parts.All.With(AppPart.Achievements, true), "Achievements") && MainWindow.NavShown(new Parts(true, true, true, true, true), "Achievements") && MainWindow.NavShown(Parts.All, "Crosshairs")
             && Parts.All.With(AppPart.SteamGames, true).Has(AppPart.SteamGames) && Parts.All.With(AppPart.SteamGames, true).With(AppPart.SteamGames, false) == Parts.All, "");
         var fresh = new Settings();
         check("Parte: uma instalação nova e umas definições antigas abrem com ela desligada", !fresh.PartSteamGames && fresh.Parts == Parts.All
             && Store.TryParse("{\"PartPhone\":true,\"SteamGamesPreview\":true}", out Settings old) && !old.PartSteamGames && !old.Parts.SteamGames, "");
         var s = new Settings();
         s.SetPart(AppPart.SteamGames, true);
-        check("Parte: o interruptor liga-a e o resto fica igual", s.PartSteamGames && s.Parts == Parts.All with { SteamGames = true }, "");
-        check("Parte: o Log diz Idle and Achievements", MainWindow.PartLogText(AppPart.SteamGames, true, "Settings > Pages") == "Idle and Achievements are on (Settings > Pages)."
-            && MainWindow.PartLogText(AppPart.SteamGames, false, null) == "Idle and Achievements are off.", "");
+        check("Parte: o interruptor liga o Idle e o resto fica igual (o Achievements já tem valor seu)", s.PartSteamGames && s.Parts == Parts.All with { SteamGames = true } && s.PartAchievements == false, "");
+        check("Parte: o Log diz Idle", MainWindow.PartLogText(AppPart.SteamGames, true, "Settings > Pages") == "Idle is on (Settings > Pages)."
+            && MainWindow.PartLogText(AppPart.SteamGames, false, null) == "Idle is off." && MainWindow.PartLogText(AppPart.Achievements, true, null) == "Achievements is on.", "");
         var parts = Repo("src", "Views", "MainWindow.Parts.cs");
-        check("Parte: o interruptor de Settings segue a parte, as portas não a mudam, ligar não arranca nada e desligar para os jogos",
-            parts.Contains("PartSteamGamesBox.IsChecked = p.SteamGames;") && !parts.Contains("FindName(\"PartSteamGamesBox\")")
-            && parts.Contains("DoorPartProfiles.IsChecked == true,\n        _s.PartSteamGames);") && parts.Contains("|| part == AppPart.SteamGames) return;")
-            && parts.Contains("else if (part == AppPart.SteamGames) SteamGamesOff();") && Repo("src", "Views", "MainWindow.SteamGames.cs").Contains("_games?.StopAll("), "");
+        check("Parte: os interruptores de Settings seguem as partes, as portas não as mudam, ligar não arranca nada e desligar para os jogos",
+            parts.Contains("PartSteamGamesBox.IsChecked = p.SteamGames;") && parts.Contains("PartAchievementsBox.IsChecked = p.Achievements;") && !parts.Contains("FindName(\"PartSteamGamesBox\")")
+            && parts.Contains("_s.PartSteamGames, DoorPartAccounts.IsChecked == true, _s.Parts.Achievements);") && parts.Contains("part is AppPart.SteamGames or AppPart.Achievements) return;")
+            && parts.Contains("else if (part == AppPart.SteamGames || part == AppPart.Achievements && !_s.Parts.GamesEngine) SteamGamesOff();") && Repo("src", "Views", "MainWindow.SteamGames.cs").Contains("_games?.StopAll("), "");
         // Settings > Pages > Show Idle and Achievements: a seguir ao de Profiles, como os outros, desligado de origem (a definição nova é false)
         // desde os três níveis o grupo a seguir ao Pages (o Modules) é o Appearance
         var pagesGroup = xaml.Substring(At("Header=\"Pages\""), At("Header=\"Appearance\"") - At("Header=\"Pages\""));
-        check("Parte: Settings > Pages tem Show Idle and Achievements a seguir a Profiles, com a linha de descrição, no Tag SteamGames",
-            Regex.IsMatch(pagesGroup, @"Text=""The same look on several Steam accounts\."" Style=""\{StaticResource OptSub\}""/>\s*</StackPanel>\s*</CheckBox>\s*<CheckBox x:Name=""PartSteamGamesBox"" Style=""\{StaticResource Switch\}"" Click=""PartSwitch_Click"" Tag=""SteamGames"" AutomationProperties.Name=""Show Idle and Achievements"">\s*<StackPanel>\s*<TextBlock Text=""Show Idle and Achievements""/>\s*<TextBlock Text=""[^""]+"" Style=""\{StaticResource OptSub\}""/>")
-            && !Regex.IsMatch(pagesGroup, @"x:Name=""PartSteamGamesBox""[^>]*IsChecked") && Enum.TryParse<AppPart>("SteamGames", out _) && !new Settings().PartSteamGames
-            && design.Contains("`PartProfilesBox`, `PartSteamGamesBox` |"), "");
-        check("Parte: o texto do interruptor está nas 4 línguas", new[] { "pt-BR", "es", "ru", "tr" }.All(l => Regex.IsMatch(Repo("src", "Lang", l + ".json"), @"""Show Idle and Achievements"": ""[^""]+""")
-            && Repo("src", "Lang", l + ".json").Contains("\"Steam games idling for hours, and achievements unlocked or locked. Off from the start.\": \"")), "");
+        check("Parte: Settings > Pages tem Show Idle a seguir a Profiles e Show Achievements a seguir, com a linha de descrição",
+            Regex.IsMatch(pagesGroup, @"Text=""The same look on several Steam accounts\."" Style=""\{StaticResource OptSub\}""/>\s*</StackPanel>\s*</CheckBox>\s*<CheckBox x:Name=""PartSteamGamesBox"" Style=""\{StaticResource Switch\}"" Click=""PartSwitch_Click"" Tag=""SteamGames"" AutomationProperties.Name=""Show Idle"">\s*<StackPanel>\s*<TextBlock Text=""Show Idle""/>\s*<TextBlock Text=""[^""]+"" Style=""\{StaticResource OptSub\}""/>")
+            && Regex.IsMatch(pagesGroup, @"<CheckBox x:Name=""PartAchievementsBox"" Style=""\{StaticResource Switch\}"" Click=""PartSwitch_Click"" Tag=""Achievements"" AutomationProperties.Name=""Show Achievements"">")
+            && !Regex.IsMatch(pagesGroup, @"x:Name=""Part(SteamGames|Achievements)Box""[^>]*IsChecked") && Enum.TryParse<AppPart>("SteamGames", out _) && !new Settings().PartSteamGames
+            && design.Contains("`PartProfilesBox`, `PartSteamGamesBox`, `PartAchievementsBox` |"), "");
+        check("Parte: o texto dos interruptores está nas 4 línguas", new[] { "pt-BR", "es", "ru", "tr" }.All(l => Regex.IsMatch(Repo("src", "Lang", l + ".json"), @"""Show Idle"": ""[^""]+""")
+            && Regex.IsMatch(Repo("src", "Lang", l + ".json"), @"""Show Achievements"": ""[^""]+""")
+            && Repo("src", "Lang", l + ".json").Contains("\"Steam games idling for hours. Off from the start.\": \"")), "");
         check("Parte: o modo demo liga-a só no demo (src/Privado), nunca o código público", !Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src"), "*.cs", SearchOption.AllDirectories)
             .Where(f => !Regex.IsMatch(f, @"[\\/](bin|obj|Privado)[\\/]")).Any(f => File.ReadAllText(f).Contains("PartSteamGames = true")), "");
 

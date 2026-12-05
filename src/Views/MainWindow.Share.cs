@@ -140,7 +140,9 @@ public partial class MainWindow
         if (dlg.ShowDialog(this) != true) return;
         try
         {
-            File.WriteAllBytes(dlg.FileName, ShareCardView.Png(bmp));
+            // By handle (SafeFile), as the snapshot export: Pictures is a folder other programs can change, and a file planted at the
+            // offered name (a hard link to a file only admins can change) would otherwise be written through, as admin
+            SafeFile.Write(dlg.FileName, ShareCardView.Png(bmp));
             Toast(Loc.T("Picture saved."), true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

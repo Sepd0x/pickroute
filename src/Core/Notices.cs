@@ -16,6 +16,18 @@ public sealed class Notice
     /// <summary>The same notice again: counted here instead of a new row.</summary>
     public int Times { get; set; } = 1;
     public bool Read { get; set; }
+    /// <summary>
+    /// 1.2.0. A notice that asks something and has its own buttons (<see cref="NoticeAsk"/>), added with
+    /// <see cref="NoticeCenter.AddAsk"/>; null for every other notice. Its buttons take it away (<see cref="NoticeCenter.Remove"/>).
+    /// </summary>
+    public string Ask { get; set; }
+}
+
+/// <summary>The notices that ask something, and what their buttons say and do.</summary>
+public static class NoticeAsk
+{
+    /// <summary>The star request (<see cref="StarAsk"/>): Star on GitHub opens the project's page, Not now takes it away. Both for good.</summary>
+    public const string Star = "star";
 }
 
 /// <summary>
@@ -49,7 +61,7 @@ public sealed class NoticeCenter
     }
 
     /// <summary>Newest first.</summary>
-    public IReadOnlyList<Notice> Items { get { lock (_lock) return _items.ToList(); } }
+    public IReadOnlyList<Notice> Items { get { lock (_lock) return _items.OrderByDescending(n => n.At).ToList(); } }
 
     public int Unread { get { lock (_lock) return _items.Count(n => !n.Read); } }
 
@@ -66,7 +78,7 @@ public sealed class NoticeCenter
         Notice n;
         lock (_lock)
         {
-            n = _items.FirstOrDefault(x => x.Area == area && x.Level == level && x.Text == text && now - x.At < Merge && now >= x.At);
+            n = _items.FirstOrDefault(x => x.Ask == null && x.Area == area && x.Level == level && x.Text == text && now - x.At < Merge && now >= x.At);
             if (n != null)
             {
                 n.Times++;
@@ -87,12 +99,51 @@ public sealed class NoticeCenter
         return n;
     }
 
+    /// <summary>
+    /// 1.2.0. A notice that asks something (<see cref="NoticeAsk"/>): always a row of its own, never counted on another. Null when
+    /// <paramref name="ask"/> or the text is empty.
+    /// </summary>
+    public Notice AddAsk(NoticeArea area, string ask, string text, DateTime? at = null)
+    {
+        text = Clean(text);
+        if (text == null || string.IsNullOrWhiteSpace(ask)) return null;
+        var now = at ?? AppClock.Now;
+        Notice n;
+        lock (_lock)
+        {
+            n = new Notice { Id = (_items.Count == 0 ? 0 : _items.Max(x => x.Id)) + 1, At = now, Area = area, Level = NoticeLevel.Info, Text = text, Ask = ask };
+            _items.Insert(0, n);
+            Trim(now);
+        }
+        Save();
+        Changed?.Invoke();
+        return n;
+    }
+
+    /// <summary>1.2.0. Takes one notice away (the buttons of a notice that asks, and the bell's Dismiss). False when it isn't there.</summary>
+    public bool Remove(long id)
+    {
+        lock (_lock) { if (_items.RemoveAll(n => n.Id == id) == 0) return false; }
+        Save();
+        Changed?.Invoke();
+        return true;
+    }
+
     public void MarkRead(long id)
     {
         lock (_lock) { if (_items.FirstOrDefault(n => n.Id == id) is not { Read: false } n) return; n.Read = true; }
         Save();
         Changed?.Invoke();
     }
+
+    /// <summary>The bell's right-click Mark as unread: the row counts on the bell again.</summary>
+    public void MarkUnread(long id)
+    {
+        lock (_lock) { if (_items.FirstOrDefault(n => n.Id == id) is not { Read: true } n) return; n.Read = false; }
+        Save();
+        Changed?.Invoke();
+    }
+
 
     /// <summary>Marks every notice read, or only one area's (the page you opened).</summary>
     public void MarkAllRead(NoticeArea? area = null)
@@ -118,7 +169,10 @@ public sealed class NoticeCenter
     public static string Clean(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
-        var t = new string(text.Select(c => char.IsControl(c) ? ' ' : c).ToArray()).Trim();
+        // Line and paragraph separators are new lines too; format characters (the bidi marks that show "gpj.exe" as "exe.jpg", the
+        // invisible ones) are left out: these texts can come from someone else (a backup, a name in it)
+        var t = new string(text.Where(c => char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format)
+            .Select(c => char.IsControl(c) || char.GetUnicodeCategory(c) is System.Globalization.UnicodeCategory.LineSeparator or System.Globalization.UnicodeCategory.ParagraphSeparator ? ' ' : c).ToArray()).Trim();
         while (t.Contains("  ")) t = t.Replace("  ", " ");
         if (t.Length > MaxText) t = t[..(MaxText - 1)].TrimEnd() + "…";
         return t.Length == 0 ? null : t;
@@ -167,7 +221,8 @@ public sealed class NoticeCenter
     /// <summary>The line under a notice: where and when ("Connection · 14:02", "Accounts · yesterday 09:30"), and "×3" when it repeated.</summary>
     public static string WhereText(Notice n, DateTime now)
     {
-        var where = n.Area switch { NoticeArea.Drops => Loc.T("Weekly drops"), NoticeArea.Update => Loc.T("Updates"), _ => Loc.T(n.Area.ToString()) };
+        // App: what came while the window was in the notification area, from the app as a whole
+        var where = n.Area switch { NoticeArea.Drops => Loc.T("Weekly drops"), NoticeArea.Update => Loc.T("Updates"), NoticeArea.App => "Pickroute", _ => Loc.T(n.Area.ToString()) };
         var when = n.At.Date == now.Date ? n.At.ToString("HH:mm") : n.At.Date == now.Date.AddDays(-1) ? Loc.F("yesterday {0}", n.At.ToString("HH:mm")) : Fmt.When(n.At);
         return where + " · " + when + (n.Times > 1 ? " · ×" + n.Times : "");
     }

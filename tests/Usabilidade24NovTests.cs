@@ -42,7 +42,9 @@ static class Usabilidade24NovTests
         check("Portas: os cartões têm estilo no tema (sem estilo o WPF carrega o tema do Windows)",
             Src("Theme.xaml").Contains("x:Key=\"Door\"") && Regex.Matches(xaml, "Style=\"\\{StaticResource Door\\}\"").Count == 2, "");
         var tour = Src("Views", "MainWindow.Tour.cs");
-        check("Portas: abrem onde a visita abria sozinha (uma vez, antes de qualquer telemóvel)", tour.Contains("OpenDoors();") && !tour.Contains("OpenTour(auto: true);"), "");
+        // Is Pickroute safe? vem antes, uma vez (OpenFirstStart, PrimeiroArranqueTests.cs); depois dele, ou sem ele, as portas
+        check("Portas: abrem onde a visita abria sozinha (uma vez, antes de qualquer telemóvel)", tour.Contains("OpenFirstStart();") && !tour.Contains("OpenTour(auto: true);")
+            && Src("Views", "MainWindow.Safe.cs").Contains("else OpenDoors();"), "");
         var start = Src("Views", "MainWindow.Start.cs");
         check("Portas: vistas ficam guardadas ao abrir, e a visita continua atrás de Show me around",
             start.Contains("_s.TourSeen = true;") && start.Contains("OpenTour(auto: true);"), "");

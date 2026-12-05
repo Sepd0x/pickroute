@@ -1,0 +1,48 @@
+{
+  "76561190000000101": {
+    "Note": "Conta principal",
+    "Tags": "main",
+    "Favorite": true,
+    "Hidden": false,
+    "ExcludeQuick": false,
+    "LastServer": "203.0.113.10:27015",
+    "LastServerName": "[PT] Comunidade #1",
+    "LastServerAt": "2026-11-20T17:50:00Z",
+    "LastUsed": "2026-11-20T17:50:00Z",
+    "Profile": {
+      "Persona": "Principal",
+      "Private": false,
+      "Limited": false,
+      "VacBans": 0,
+      "GameBans": 0,
+      "CommunityBan": false,
+      "Level": 12,
+      "Checked": "0001-01-01T00:00:00"
+    }
+  },
+  "76561190000000102": {
+    "Note": "Smurf",
+    "Tags": "alt",
+    "Favorite": false,
+    "Hidden": false,
+    "ExcludeQuick": true,
+    "CooldownUntil": "2026-11-23T18:30:00Z",
+    "ServerBans": {
+      "203.0.113.11:27016": {
+        "At": "2026-11-19T18:30:00Z",
+        "Name": "[PT] Comunidade #2 Retakes",
+        "Network": "Comunidade PT",
+        "Until": "2026-11-26T18:30:00Z",
+        "Over": true,
+        "Ip": "192.0.2.41"
+      }
+    },
+    "LastUsed": "2026-11-19T18:30:00Z"
+  },
+  "76561190000000103": {
+    "Tags": "velha",
+    "Favorite": false,
+    "Hidden": true,
+    "ExcludeQuick": false
+  }
+}

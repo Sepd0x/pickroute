@@ -162,6 +162,44 @@ static class CartaoPartilharTests
         check("Cartão: o botão só lê o histórico e as marcas, não mede nem escreve na rede",
             !Regex.IsMatch(share, @"NetworkBroker|Firewall\.|Routes\.|Adb\.|Bufferbloat\.Run|HttpClient|ApplyRule"), "");
         check("Cartão: o cartão leva as palavras pessoais e os servidores ao detetor", share.Contains("PersonalWords()") && share.Contains("ServerName") && share.Contains("ShareCard.Safe"), "");
+        // A app (admin) grava numa pasta que tu escolhes e que outros programas mudam (Imagens): pelo handle, como a exportação dos snapshots
+        var xh = File.ReadAllText(Path.Combine(repo, "src/Views/MainWindow.Crosshairs.cs"));
+        check("Cartão e miras: Save PNG e Export the list gravam com SafeFile, nunca File.WriteAll*",
+            share.Contains("SafeFile.Write(dlg.FileName") && !share.Contains("File.WriteAllBytes(dlg.FileName")
+            && xh.Contains("SafeFile.Write(dlg.FileName") && !xh.Contains("File.WriteAllText(dlg.FileName"), "");
+        GravarPorHandle(check);
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    static extern bool CreateHardLinkW(string newFile, string existing, IntPtr security);
+
+    /// <summary>
+    /// Prova do ataque: um programa sem admin deixa no nome que a janela oferece (pickroute-result-AAAA-MM-DD.png) um hard link para um
+    /// ficheiro que não pode mudar. Escrito com File.WriteAllBytes, a app (admin) escrevia por cima desse ficheiro; com SafeFile o nome
+    /// passa a ser um ficheiro novo e o outro fica como estava.
+    /// </summary>
+    static void GravarPorHandle(Action<string, bool, string> check)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "srt-cartao-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var alvo = Path.Combine(dir, "so-admins.dll");
+            File.WriteAllText(alvo, "original");
+            var nome = Path.Combine(dir, ShareCard.FileName(new DateTime(2026, 12, 5)));
+            if (!CreateHardLinkW(nome, alvo, IntPtr.Zero)) { Console.WriteLine("SALTO Cartão: hard link (não foi possível criar)"); return; }
+            // o que fazia antes: escreve através do hard link
+            var antes = Path.Combine(dir, "antes.dll");
+            File.WriteAllText(antes, "original");
+            var nomeAntes = Path.Combine(dir, "antes.png");
+            CreateHardLinkW(nomeAntes, antes, IntPtr.Zero);
+            File.WriteAllBytes(nomeAntes, [1, 2, 3]);
+            check("Cartão: prova, File.WriteAllBytes escreve através de um hard link", File.ReadAllText(antes) != "original", "");
+            SafeFile.Write(nome, [0x89, 0x50, 0x4E, 0x47]);
+            check("Cartão: com SafeFile o ficheiro do outro lado do hard link fica como estava", File.ReadAllText(alvo) == "original"
+                && File.ReadAllBytes(nome) is [0x89, 0x50, 0x4E, 0x47], File.ReadAllText(alvo));
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
     }
 
     /// <summary>A imagem a sério: 2400 por 1260, PNG, e nenhum texto da árvore visual deixa fugir nada.</summary>

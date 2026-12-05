@@ -125,7 +125,10 @@ public partial class MainWindow : Window
         // The day the notice was accepted: the dashboard's "new users" (also once for someone coming from beta.7, who sees it once;
         // not for an older notice accepted again, that's no first start)
         if (stats.FirstStart && !_demo) { Telemetry.Count("first_start"); Telemetry.FirstRunNow(); }   // 1.1.0: the clock of tr_ starts here
+        // The install's What goes in step (Core/Setup.cs): which mix was picked, counted once with the first start
+        if (stats.FirstStart && !_demo && _s.PartsChosen) Telemetry.Count(SetupCount(_s.Parts));
         if (stats.FirstStart && !_demo && !Rec.On) Loaded += (_, _) => FirstStartCheck();   // Steam and CS2 found?
+        WhatsNewAtStart(stats.FirstStart);   // once after each update, never with CS2 open (MainWindow.WhatsNew.cs)
         Loaded += (_, _) => ShowNoticeBell();   // the bell's number from the notices kept since last time
         LoadFlags();
         LoadOpenWith();
@@ -168,7 +171,7 @@ public partial class MainWindow : Window
         _tick.Tick += async (_, _) => await OnTick();
         _queryTimer.Tick += async (_, _) =>
         {
-            foreach (var srv in _servers.Where(x => x.IsLast)) srv.Raise(nameof(ServerItem.LastText));
+            if (IsVisible) foreach (var srv in _servers.Where(x => x.IsLast)) srv.Raise(nameof(ServerItem.LastText));   // in the tray, WindowBack does it
             if (PageLog.IsVisible) UpdateDiagInfo();
             // Following a player keeps the list fresh on every page, also with the window minimized.
             if ((AutoQueryBox.IsChecked == true && PageServers.IsVisible) || _flags.Any(f => f.Follow)) await QueryServers(true);
@@ -178,9 +181,11 @@ public partial class MainWindow : Window
             OnSecond();
             // In a match, the phone's Wi-Fi coming back on is checked every 2 s (Android moves tethering to Wi-Fi at once). Only with
             // a phone seen ready, and only its Wi-Fi (the 10 s tick reads the rest); RefreshPhone skips it while another read runs.
-            if (PhoneInMatch(_s.Parts, _demo, _changingIp, _adb != null, DateTime.Now.Second, Steam.Cs2Running, _phone?.Ready == true)) _ = RefreshPhone(wifiOnly: true);
+            if (PhoneInMatch(_s.Parts, _demo, _changingIp, _adb != null, DateTime.Now.Second, () => Steam.Cs2Running, _phone?.Ready == true)) _ = RefreshPhone(wifiOnly: true);
         };
         _toastTimer.Tick += (_, _) => HideToast();
+        // In the tray the window's texts wait (MainWindow.Tray.cs): they catch up when it comes back
+        IsVisibleChanged += (_, _) => { if (IsVisible) WindowBack(); else WindowAway(); };
 
         StateChanged += (_, _) =>
         {
@@ -281,9 +286,17 @@ public partial class MainWindow : Window
 
     async Task OnTick()
     {
-        WatchSteamLog();
-        if (_s.Parts.SteamAccounts) WatchSteamAccounts();   // off with Accounts, Configs and Profiles off
-        await SyncNow();
+        // Each part that runs without waiting asks "does CS2 (Steam, OBS) run?" through one look at the processes
+        // (SessionProcesses.Reuse): the tick asked it several times in a row, 10 to 15 ms each on a PC with 500 processes
+        Task sync;
+        using (SessionProcesses.Reuse())
+        {
+            WatchSteamLog();
+            if (_s.Parts.SteamAccounts) WatchSteamAccounts();   // off with Accounts, Configs and Profiles off
+            sync = SyncNow();   // up to its first wait
+        }
+        await sync;
+        using var look = SessionProcesses.Reuse();
         DiagTick();
         WatchCs2Console();
         WatchGameState();
@@ -291,6 +304,7 @@ public partial class MainWindow : Window
         WatchSteamForLaunchOptions();
         WatchSteamGames();
         WatchExtras();
+        WatchStar();
         WatchProject();
         CountData();
         WatchStreaming();
@@ -310,7 +324,7 @@ public partial class MainWindow : Window
         var ended = new List<string>();
         foreach (var a in _accounts.Where(a => a.Meta.CooldownUntil != null))
         {
-            a.TickCooldown();
+            if (IsVisible) a.TickCooldown();   // the countdown's text; in the tray nobody reads it (WindowBack brings it up to date)
             if (a.Meta.CooldownUntil <= AppClock.Now)
             {
                 a.Meta.CooldownUntil = null;

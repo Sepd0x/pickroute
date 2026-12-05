@@ -293,6 +293,9 @@ public static class Cs2GameState
         if (dir == null || !Directory.Exists(dir)) return Wrote.NoFolder;
         var path = Path.Combine(dir, CfgName);
         if (SafeFile.Linked(dir, path)) { error = SafeFile.SteamLinked; return Wrote.Linked; }
+        // Every folder above held while it is written (none can be swapped for a junction half way), and none of them a link
+        using var held = SteamCleanup.HoldAbove(path);
+        if (held == null) { error = SafeFile.SteamLinked; return Wrote.Linked; }
         try
         {
             if (File.Exists(path) && ReadSmall(path) == text) return Wrote.Same;
@@ -310,6 +313,8 @@ public static class Cs2GameState
         var path = Path.Combine(dir, CfgName);
         if (!File.Exists(path)) return true;
         if (SafeFile.Linked(dir, path)) { error = SafeFile.SteamLinked; return false; }
+        using var held = SteamCleanup.HoldAbove(path);
+        if (held == null) { error = SafeFile.SteamLinked; return false; }
         try
         {
             SafeFile.Delete(path);

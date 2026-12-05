@@ -113,11 +113,11 @@ The app is in English, Brazilian Portuguese, Spanish, Russian and Turkish, and f
 
 Two ways to use it, and you can do both. Either way you need Windows 10 or 11 (64-bit), admin rights and Windows Firewall on.
 
-**Download** [`Pickroute.exe`](https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe) (<!--rel:size-->64.0 MB<!--/rel-->, from the [latest release](https://github.com/Sepd0x/pickroute/releases/tag/v1.1.1)). Put it in a folder only admins can change, like `C:\Program Files\Pickroute`. Started from Downloads or the Desktop, it offers to install itself there in one click.
+**Download** [`Pickroute.exe`](https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe) (<!--rel:size-->64.0 MB<!--/rel-->, from the [latest release](https://github.com/Sepd0x/pickroute/releases/tag/v1.1.1)). Put it in a folder only admins can change, like `C:\Program Files\Pickroute`. Started from Downloads or the Desktop, it installs itself there in four short steps, in one window: the language; your features (Network essentials, CS2 player or Everything, or one by one); setup options (a desktop shortcut, Start with Windows, usage stats with none picked for you, and the daily update count); and the install location (Program Files: on another disk only its own Program Files folder, and only when only admins can change it), with a summary before Install. Nothing is copied until you click Install, then Open Pickroute starts it. Installing over a copy you already have skips the steps and only asks to confirm. After each update, What's new lists the new things once, each with a button to where it is, never with CS2 open, and Settings > About shows it again.
 
 ### Pick your CS2 regions (no phone)
 
-1. **Open the app.** It asks for admin. The first start asks about usage stats (Send stats or Don't send) and what you want to do first: pick **Pick my regions**.
+1. **Open the app.** It asks for admin. The first start (or the install's steps) asks about usage stats (Send stats or Don't send), then what you want to do first: pick **Pick my regions**.
 2. **Turn off the regions you don't want** on Regions, one by one or with a shortcut: Only this region, Closest 3, your continent only or Ping under X ms. Keep at least one on.
 3. **Close the app, start CS2 and queue.** The block stays with the app closed, for `cs2.exe` only, until you click **Allow all**.
 
@@ -315,7 +315,7 @@ The app measures the phone's IP by asking 1.0.0.1 (Cloudflare's `/cdn-cgi/trace`
 
 ## Telemetry
 
-Pickroute sends usage stats so bugs can be found and the parts people use get better, only if you say yes. The first start asks, with Send stats and Don't send, before anything is sent. Closing the question counts as Don't send, and Settings changes your answer any time.
+Pickroute sends usage stats so bugs can be found and the parts people use get better, only if you say yes. The first start asks, with Send stats and Don't send, before anything is sent (a new install asks in its Setup options step instead, with nothing picked for you). The question opens with "If you choose to send usage stats, Pickroute sends them...". Closing the question counts as Don't send, and Settings changes your answer any time.
 
 - **You decide first.** At the first start, before the app opens, a notice lists what is sent, with Send stats and Don't send, two buttons of the same weight: neither is highlighted and Enter picks neither. Until you answer, nothing is sent and no ID is made. Don't send (or <kbd>Esc</kbd>) opens the app the same, and no usage stats are sent. The daily update check is apart: [Update check](#update-check).
 - **A switch, any time.** Settings > Send usage stats. Off: no report, no 5-minute signal, no setup report, no errors, and nothing new is counted. The ID and what was already counted and waiting to go stay on your PC, so turning it on again carries on with the same ID. The choice is saved with the other settings. Anyone who accepted in a beta sees the notice once more after updating, with Send stats and Don't send, and keeps what they choose.
@@ -380,7 +380,7 @@ When the app has been open for 20 seconds, every 30 minutes while it stays open 
 - how long ago the app was set up, in the bands above, and on how many of the last 7 days it was open (a number from 1 to 7; the days themselves stay on your PC)
 - for each CS2 match, from the network summary CS2 writes when you leave a server: whether it was a Valve or a community server, whether it was on your home connection (No phone, or protection off), and, for a match through the phone, whether it lagged and the ping, jitter, late messages and lost packets in rough bands (for example ping 50 to 80 ms). Never the server, the map or the time
 - how many times CS2 joined a server (`join`, from CS2's console log), only the number, never which server
-- how the app started (with Windows or by you), how long each session lasted, how long the start took and how long until Protected, all in rough bands, and, once per install (since 1.1.0, and only if the stats were on from the first start), how long from the first start until the first region rule, in rough bands too (under 2 minutes, 2 to 10, 10 to 30, 30 to 120, more), and whether the last session ended without closing (a crash or a forced close). A crash that closes the app goes as its type and place in the code, like the errors
+- how the app started (with Windows or by you), how long each session lasted, how long the start took and how long until Protected, all in rough bands, and, once per install (since 1.1.0, and only if the stats were on from the first start), how long from the first start until the first region rule, in rough bands too (under 2 minutes, 2 to 10, 10 to 30, 30 to 120, more), and since 1.2.0, on the same terms, how long until the first time Protected, the first Change IP with a new IP and the first account switch (under 10 minutes, 10 to 60, 1 to 24 hours, 1 to 7 days, more) and whether the app was opened again the next day and a week or more later (never a date), and whether the last session ended without closing (a crash or a forced close). A crash that closes the app goes as its type and place in the code, like the errors
 - how far down each screen you scroll, in quarters, and the update notice: seen, accepted, declined, failed, done
 - the settings you changed from how they come, by name only (for example `CloseToTray`). Only on/off settings and the mode, never a text, a path or a list
 - for each Change IP that gave a new IP: airplane mode or mobile data off and on, how long it took and how many attempts (in bands), and the quality measured after it; how many times the phone's connection dropped in a session (0, 1, 2, 3 or more) and whether the app told you to check the USB cable; mobile data used through the phone that day (under 250 MB, up to 500 MB, 1 GB, 2 GB, more)
@@ -426,6 +426,7 @@ Step by step, on the website:
 - [CS2 on mobile data](https://sepd0x.github.io/pickroute/cs2-mobile-data/): Ping, lag and how much data a match uses.
 - [Hide your IP without a VPN](https://sepd0x.github.io/pickroute/hide-ip-cs2/): Who sees your IP, and every method compared.
 - [CS2 IP ban](https://sepd0x.github.io/pickroute/cs2-ip-ban/): Which ban you have and how to get back in.
+- [Phones that work](https://sepd0x.github.io/pickroute/phones-that-work/): Phone models players say work, by connection.
 
 **Accounts and configs**
 

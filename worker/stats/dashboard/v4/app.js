@@ -454,7 +454,48 @@
       ${box('Por segmento', 'novas no período: ligação, país, versão e modo do 1.º dia', [['e', 'activation.segments']], A.n ? `<div class="envg">${seg('Ligação', A.segments.link, LINKS)}${seg('País', A.segments.country, COUNTRY)}${seg('Versão', A.segments.version)}${seg('Modo', A.segments.mode, MODES)}</div>` : empty('Nenhuma instalação nova no período.'), 's8')}
       ${box('Por dia de instalação', 'cada linha: as novas desse dia e onde chegaram nos 7 primeiros dias', [['e', 'activation.cohorts']], coh.length ? `<div class="tw"><table class="t"><thead><tr><th>1.º dia</th><th class="n">Novas</th><th class="n">Telemóvel</th><th class="n">Protected</th><th class="n">Partida (telemóvel)</th><th class="n">Regiões</th><th class="n">Jogaram</th><th class="n">Troca IP novo</th><th class="n">D1</th></tr></thead><tbody>${coh.map((c) => `<tr><td>${dd(c.day)}${c.immature ? ' <small class="dim">a decorrer</small>' : ''}</td><td class="n">${N(c.n)}</td>${c.steps.slice(1).map((v) => `<td class="n">${share(v, c.n) || '-'}</td>`).join('')}<td class="n">${share(c.regions, c.n) || '-'}</td><td class="n">${share(c.played, c.n) || '-'}</td><td class="n">${share(c.ip_changed, c.steps[1]) || '-'}</td><td class="n">${c.d1 ? share(c.d1.back, c.d1.n) : '<span class="dim">ainda não</span>'}</td></tr>`).join('')}</tbody></table></div>` : empty('Nenhuma instalação nova no período.'), 's12')}
       ${box('Aquisição por dia', 'site e GitHub, contagens · os downloads no dia em que aconteceram', [['e', 'site.days'], ['e', 'github.history']], `<div class="tw"><table class="t"><thead><tr><th>Dia</th><th class="n">Visitas ao site</th><th class="n">Cliques em Download</th><th class="n">Downloads do exe</th><th class="n">Novas (aceitaram)</th></tr></thead><tbody>${R.days.slice(-14).reverse().map((d) => { const sd = (SI.days || []).find((x) => x.date === d.date); const gd = GP.byDay.get(d.date); return `<tr><td>${dd(d.date)}${d.date === R.asOf ? ' <small class="dim">até agora</small>' : ''}</td><td class="n">${sOk && sd ? N(sd.views) : '<span class="dim">-</span>'}</td><td class="n">${sOk && sd ? N(sd.downloads) : '<span class="dim">-</span>'}</td><td class="n">${gd == null ? '<span class="dim">-</span>' : N(gd)}</td><td class="n">${N(d.fresh)}</td></tr>`; }).join('')}</tbody></table></div><p class="note">Downloads do exe por dia: a diferença entre o retrato das 03:07 UTC do dia seguinte e o desse dia (traço: falta um dos dois; o de hoje só se sabe amanhã). As novas estão aqui ao lado, não na mesma conta.</p>`, 's12')}
+      ${firstsBox(R)}
     </div>`;
+  }
+
+  // 1.2.0: os primeiros passos que a própria app conta, uma vez por instalação, com quanto tempo depois do 1.º arranque. Só somas:
+  // nada junta os dias de uma instalação. A base são os 1.ºs arranques do mesmo período.
+  function firstsBox(R) {
+    const F = R.firsts;
+    if (!F) return '';
+    const label = { regions: '1.ª região bloqueada', protected: '1.ª vez Protected', ip: '1.º Change IP com IP novo', account: '1.ª troca de conta' };
+    const when = (rows) => (sumN(rows) ? rows.filter((x) => x.n).map((x) => `${esc(x.band)}: ${N(x.n)}`).join(' · ') : '<span class="dim">-</span>');
+    const row = (k, n, w) => `<tr><td>${esc(k)}</td><td class="n">${N(n)}</td><td class="n">${F.starts ? share(n, F.starts) : '<span class="dim">sem base</span>'}</td><td>${w}</td></tr>`;
+    const any = F.steps.some((s) => s.n) || F.back2 || F.back7;
+    const body = `<div class="tw"><table class="t"><thead><tr><th>Passo</th><th class="n">Sim</th><th class="n">dos 1.ºs arranques</th><th>Quando, depois do 1.º arranque</th></tr></thead><tbody>
+      ${row('1.º arranque (aceitou o aviso)', F.starts, '')}
+      ${F.steps.map((s) => row(label[s.id] || s.id, s.n, when(s.when))).join('')}
+      ${row('Voltou no 2.º dia', F.back2, 'o dia a seguir ao 1.º arranque')}
+      ${row('Voltou ao 7.º dia ou depois', F.back7, 'a 1.ª vez que abriu 6 ou mais dias depois do 1.º arranque')}
+      </tbody></table></div><p class="note">${any ? '' : 'Ainda não chegou nenhum: estes passos contam a partir da 1.2.0. '}A app conta cada passo uma vez na vida da instalação, só com as estatísticas ligadas desde o 1.º arranque e nunca depois de as desligarem. São somas, sem juntar os dias de cada instalação: um passo do período pode ser de uma instalação que começou antes dele, por isso em períodos curtos a percentagem pode passar dos 100%. A 1.ª região vem do tr_ (desde a 1.1.0).</p>`;
+    return box('C. Primeiros passos, contados pela app', 'uma vez por instalação · sim e quando · desde a 1.2.0', [['e', 'firsts']], body, 's12');
+  }
+
+  // 1.2.0: "Did it work with your phone?", a pergunta da app uma vez por telemóvel e ligação (só com as estatísticas ligadas). Sem ID
+  // e sem país: só contagens por marca, modelo, sistema, ligação, sim ou não e o passo do Phone setup de um não.
+  function phonesBox(R, D) {
+    const P = R.phones;
+    if (!P) return '';
+    const LK = { usb: 'Cabo USB (Android)', hotspot: 'Hotspot', iphone_usb: 'Cabo USB (iPhone)' };
+    const OSN = { android: 'Android', ios: 'iOS' };
+    const all = P.yes + P.no;
+    const yn = (x) => `<td class="n">${N(x.yes)}</td><td class="n">${N(x.no)}</td><td class="n">${share(x.yes, x.yes + x.no) || '-'}</td>`;
+    const head = (first) => `<thead><tr><th>${first}</th><th class="n">Sim</th><th class="n">Não</th><th class="n">Funcionou</th></tr></thead>`;
+    const steps = P.steps.filter((s) => s.n);
+    const body = all ? `<div class="envg">
+      <div><h3>Por ligação</h3><div class="tw"><table class="t">${head('Ligação')}<tbody>${P.links.filter((l) => l.yes + l.no).map((l) => `<tr><td>${esc(LK[l.k] || l.k)}</td>${yn(l)}</tr>`).join('')}</tbody></table></div></div>
+      <div><h3>Por sistema</h3><div class="tw"><table class="t">${head('Sistema')}<tbody>${P.os.map((o) => `<tr><td>${esc(OSN[o.os] || o.os)} ${o.osv ? esc(o.osv) : '<span class="dim">versão?</span>'}</td>${yn(o)}</tr>`).join('')}</tbody></table></div></div>
+      <div><h3>Onde parou (os não)</h3><div class="kv2">${steps.map((s) => `<span>${esc(s.k)}</span><span>${N(s.n)}</span>`).join('')}${P.stepUnknown ? `<span class="dim">Passo desconhecido</span><span>${N(P.stepUnknown)}</span>` : ''}${steps.length || P.stepUnknown ? '' : '<span class="dim">Nenhum não.</span><span></span>'}</div></div>
+    </div>
+    <h3>Por modelo</h3><div class="tw"><table class="t"><thead><tr><th>Marca</th><th>Modelo</th><th>Sistema</th><th class="n">Sim</th><th class="n">Não</th><th class="n">Funcionou</th></tr></thead><tbody>${P.models.map((m) => `<tr><td>${esc(m.brand)}</td><td>${m.model === '(unknown)' ? '<span class="dim">(unknown)</span>' : esc(m.model)}${m.yes + m.no < P.min ? ' <small class="dim">fora da lista pública</small>' : ''}</td><td>${esc(OSN[m.os] || m.os)}</td>${yn(m)}</tr>`).join('')}</tbody></table></div>
+    <p class="note">Não segue os filtros. Uma resposta por telemóvel e ligação, sem ID nem país. A lista pública (/v1/phones) mostra só os modelos com ${N(P.min)} ou mais respostas, nunca o modelo desconhecido, e conta todos os dias guardados (400), não só o período.</p>`
+      : empty('Nenhuma resposta no período.', 'A pergunta chega com a 1.2.0, só com as estatísticas ligadas.');
+    return box('Funcionou com o telemóvel?', `${N(all)} ${all === 1 ? 'resposta' : 'respostas'} · ${N(P.yes)} sim, ${N(P.no)} não · ${periodTxt(D)}`, [['e', 'phones']], body, 's12');
   }
 
   // ------------------------------------------------ Crescimento: quantas, se ficam
@@ -907,6 +948,7 @@
       ${box('Versões publicadas', 'downloads do exe e uso', [['x', 'GitHub releases'], ['e', 'versions']], rel.length ? `<div class="tw"><table class="t"><thead><tr><th>Versão</th><th>Saiu</th><th class="n">Downloads</th><th class="n">Inst.-dia</th></tr></thead><tbody>${rel.map((r) => { const v = short(r.tag.replace(/^v/, '')); const u = R.versions.find((x) => short(x.k) === v); return `<tr><td>${esc(v)}</td><td>${r.date ? dd(r.date) : ''}</td><td class="n">${N(r.exe)}</td><td class="n">${u ? N(u.n) : '<span class="dim">0</span>'}</td></tr>`; }).join('')}</tbody></table></div>` : empty(G === undefined ? 'A ler o GitHub…' : 'GitHub sem resposta.'), 's5')}
       ${(() => { const tr = improve(D).filter((x) => x.href === '#sistema'); return tr.length ? box('Sugestão', '', [], `<div class="al">${tr.map((x) => `<div class="${x.tone}"><b>${esc(x.t)}</b><p>${esc(x.d)}</p></div>`).join('')}</div>`, 's12') : ''; })()}
       ${box('Ambiente', `${N(env.reports || 0)} ${env.reports === 1 ? 'relatório' : 'relatórios'}, um por dia, sem ID`, [['e', 'env'], ['e', 'oses']], envRows.length || (R.oses || []).length ? `<div class="envg w4">${envRows.map(([t2, rows]) => `<div><h3>${t2}</h3><div class="kv2">${rows.map((x) => `<span>${esc(x.k)}</span><span>${N(x.n)}${tot(rows) >= 10 ? ` <small class="dim">${Math.round((100 * x.n) / tot(rows))}%</small>` : ''}</span>`).join('')}</div></div>`).join('')}<div><h3>Windows (do relatório com ID)</h3><div class="kv2">${(R.oses || []).map((o) => `<span>${esc(o.k)}</span><span>${N(o.n)}</span>`).join('')}</div></div></div><p class="note">Não segue os filtros. Da marca, nunca o modelo.</p>` : empty('Nenhum relatório de ambiente no período.'), 's12')}
+      ${phonesBox(R, D)}
       ${box('Outros contadores', 'sem bloco próprio', [['e', 'counters']], others.length ? `<div class="tw"><table class="t"><tbody>${others.map(([code, n]) => `<tr><td class="mono">${esc(code)}</td><td class="n">${N(n)}</td></tr>`).join('')}</tbody></table></div>` : empty('Todos os contadores têm o seu bloco.'), 's4')}
       ${box('Definições', 'o que cada número quer dizer (as mesmas do /api/brief, em inglês)', [['b', 'definitions']], defs.length ? `<details class="box"><summary>Mostrar as ${defs.length} definições</summary><dl class="defs">${defs.map(([k2, v]) => `<dt>${esc(k2)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>` : empty('A ler o brief…'), 's8')}
     </div>`;

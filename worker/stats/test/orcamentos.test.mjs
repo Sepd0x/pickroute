@@ -105,8 +105,10 @@ test('crash: the day\'s different summaries stop at CRASH_SEEN_ROWS from a store
   const DB = fakeD1();
   const now = Date.UTC(2026, 11, 5, 12);
   for (let i = 0; i < CRASH_SEEN_ROWS + 20; i++) await crashReport(req('/v1/crash', crashBody({ summary: `S${i}@A.b` })), { DB }, { now });
-  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM crash_seen').get().n, CRASH_SEEN_ROWS);
-  assert.equal(budgetOf(DB, '2026-12-05:crashseen'), CRASH_SEEN_ROWS);
+  assert.equal(DB.raw.prepare("SELECT COUNT(*) n FROM crash_seen WHERE summary <> '*'").get().n, CRASH_SEEN_ROWS);
+  // 1.2.0: the 20 with no room are counted in one more row, under their version and kind with the place '*'
+  assert.deepEqual({ ...DB.raw.prepare("SELECT app, kind, n FROM crash_seen WHERE summary = '*'").get() }, { app: '1.1.2', kind: 'dotnet', n: 20 });
+  assert.equal(budgetOf(DB, '2026-12-05:crashseen'), CRASH_SEEN_ROWS + 1);
   const src = readFileSync(new URL('../src/crash.js', import.meta.url), 'utf8');
   assert.ok(!/COUNT\(\*\) FROM crash_seen/.test(src), 'no request counts the day\'s crash_seen');
 });
@@ -225,7 +227,7 @@ test('per-IP limit: 300 requests from 300 /64 of one /48 in a minute are stopped
 
 test('per-IP limit: every route that writes asks the network limit too; the update check and the open-app signal don\'t', async () => {
   const src = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
-  for (const route of ['/v1/site', 'IDEAS_PATHS', '/v1/crash', "'/v1', '/v1/live', '/v1/env', '/v1/forget'"]) assert.ok(src.includes(route));
+  for (const route of ['/v1/site', 'IDEAS_PATHS', '/v1/crash', "'/v1', '/v1/live', '/v1/env', '/v1/phone'", "url.pathname === '/v1/forget' && !await appAllowed("]) assert.ok(src.includes(route), route);
   assert.equal((src.match(/await ipAllowed\(request, env\.RL_APP\)/g) || []).length, 0, 'RL_APP only through appAllowed');
   assert.match(src, /appAllowed\(request, env, env\.RL_SITE\)/);
   const wr = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');

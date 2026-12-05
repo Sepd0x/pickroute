@@ -49,6 +49,9 @@ public partial class MainWindow
     public static (string Code, string Error, bool Converted) XhPasteCheck(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return (null, null, false);
+        // A Pickroute share link or code (ShareCode): its crosshair, or why not. A message with a plain CS2 code too reads that code
+        if (XhShared(text) is var (shared, why) && (shared != null || CrosshairCode.Find(text) == null))
+            return shared != null ? XhPasteCheck(shared.Code) : (null, why, false);
         if (CrosshairCode.Find(text) is string found)
         {
             if (!CrosshairCode.TryDecode(found, out var x)) return (null, Loc.T("This isn't a crosshair code: a match share code looks the same."), false);
@@ -62,6 +65,18 @@ public partial class MainWindow
             return (null, tok.Length < 46 ? Loc.T("This code is cut short: a CS2 crosshair code is CS and 44 letters.")
                 : Loc.T("This isn't a crosshair code. Check it was copied whole."), false);
         return (null, Loc.T("No crosshair code in this text. It starts with CS or CSGO-."), false);
+    }
+
+    /// <summary>
+    /// The crosshair in a Pickroute share link or code, or why it can't be one (a regions preset, a damaged code); null when the text
+    /// has no share code.
+    /// </summary>
+    public static (SharedCrosshair Crosshair, string Error)? XhShared(string text)
+    {
+        if (!ShareCode.Has(text)) return null;
+        var r = ShareCode.Read(text);
+        if (!r.Ok) return (null, r.Error);
+        return r.Crosshair != null ? (r.Crosshair, null) : (null, Loc.T("This is a regions preset: import it on Regions, under Preset."));
     }
 
     static readonly Regex XhToken = new(@"CSGO-[-A-Za-z0-9]*|\bCS[A-Za-z0-9]{6,}", RegexOptions.Compiled);
@@ -224,7 +239,13 @@ public partial class MainWindow
         XhPasteEdge.Visibility = XhPasteErr.Visibility = err != null ? Visibility.Visible : Visibility.Collapsed;
         XhPasteErrText.Text = err ?? "";
         XhPasteOk.Visibility = code != null ? Visibility.Visible : Visibility.Collapsed;
-        XhPasteNote.Visibility = converted ? Visibility.Visible : Visibility.Collapsed;
+        // A share link brings its name: said before Save, next to the crosshair drawn (an old code's note stays on the right)
+        var sharedName = code != null && XhShared(XhPasteText.Text) is ({ } sc, _) ? sc.Name : null;
+        XhPasteNote.Text = sharedName != null ? Loc.F("From a share link · “{0}”", sharedName) : Loc.T("Old CSGO code: turned into a CS2 one.");
+        XhPasteNote.Foreground = sharedName != null ? Ui.Text : Ui.Faint;
+        XhPasteNote.Margin = sharedName != null ? new Thickness(0, 0, 12, 0) : new Thickness(10, 0, 0, 0);
+        DockPanel.SetDock(XhPasteNote, sharedName != null ? Dock.Left : Dock.Right);
+        XhPasteNote.Visibility = converted || sharedName != null ? Visibility.Visible : Visibility.Collapsed;
         if (code != null && CrosshairCode.TryDecode(code, out var x))
         {
             var c = CrosshairCode.Preview(x);
@@ -259,7 +280,8 @@ public partial class MainWindow
                 return had;
             }
             var raw = CrosshairCode.Find(text) ?? text.Trim();
-            if (XhLib.Add(XhNameFrom(text, raw), code) is not SavedCrosshair it) { Toast(Loc.F("The list is full ({0} crosshairs). Remove one first.", CrosshairLibrary.MaxItems), false); return null; }
+            var name = XhShared(text) is ({ } shared, _) && XhCurrent(shared.Code) == code ? shared.Name : XhNameFrom(text, raw);
+            if (XhLib.Add(name, code) is not SavedCrosshair it) { Toast(Loc.F("The list is full ({0} crosshairs). Remove one first.", CrosshairLibrary.MaxItems), false); return null; }
             Log.Info($"Crosshairs: saved \"{it.Name}\".");
             _xhPicked = it.Name;
             ShowCrosshairs();
@@ -376,7 +398,8 @@ public partial class MainWindow
         if (dlg.ShowDialog(this) != true) return;
         try
         {
-            File.WriteAllText(dlg.FileName, XhListJson(XhLib.Items));
+            // By handle (SafeFile), as the snapshot export: the folder you pick is one other programs can change
+            SafeFile.Write(dlg.FileName, new System.Text.UTF8Encoding(false).GetBytes(XhListJson(XhLib.Items)));
             Log.Ok($"Crosshairs: exported {Fmt.CountEn(XhLib.Items.Count, "crosshair")}.");
             Toast(Loc.F("Exported to {0}. It has each crosshair's name and code, nothing else.", dlg.FileName), true);
         }
@@ -389,6 +412,18 @@ public partial class MainWindow
     {
         if (XhOf(sender) is not XhRow r) return;
         try { Clipboard.SetText(r.Code); Toast(Loc.T("Code copied."), true); }
+        catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
+    }
+
+    /// <summary>Copies a link to the site's share page with the crosshair's name and code (Core/ShareCode.cs), not the account it came from.</summary>
+    void XhRowShare_Click(object sender, RoutedEventArgs e)
+    {
+        if (XhOf(sender) is not XhRow r) return;
+        try
+        {
+            Clipboard.SetText(ShareCode.CrosshairMessage(new SavedCrosshair { Name = r.Name, Code = r.Code }));
+            Toast(Loc.T("Share link copied. Whoever opens it sees the crosshair, and can add it in Pickroute or paste its code in CS2."), true);
+        }
         catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
     }
 

@@ -28,7 +28,27 @@ public static class Installer
 
     /// <summary>The install folder, or the one older copies were installed in (Remove and Windows' Uninstall button work from both).</summary>
     public static bool IsInstallDir(string dir, string target = null, string legacy = null) =>
-        dir != null && (SameDir(dir, target ?? Target) || SameDir(dir, legacy ?? AppIds.LegacyInstallDir));
+        dir != null && ((target != null ? SameDir(dir, target) : IsHome(dir)) || SameDir(dir, legacy ?? AppIds.LegacyInstallDir));
+
+    /// <summary>
+    /// A place an install may be: <see cref="Target"/>, or Program Files\Pickroute on another local fixed disk (the install's Where
+    /// step, Core/Setup.cs). Only the shape and the disk are read here; the app still checks at each start that only admins can
+    /// change the folder (Program.FolderProblem), so a folder others can write never runs.
+    /// </summary>
+    public static bool IsHome(string dir)
+    {
+        if (string.IsNullOrEmpty(dir)) return false;
+        try
+        {
+            if (SameDir(dir, Target)) return true;
+            var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir));
+            var root = Path.GetPathRoot(full);
+            if (root == null || root.Length != 3 || root[1] != ':' || !char.IsLetter(root[0])) return false;   // a drive letter, never \\server\share
+            if (!SameDir(full, Setup.HomeOn(root))) return false;
+            return new DriveInfo(root).DriveType == DriveType.Fixed;
+        }
+        catch { return false; }
+    }
 
     /// <summary><paramref name="exe"/> is in <see cref="Target"/> or in the older install folder.</summary>
     public static bool IsInstalled(string exe) => exe != null && IsInstallDir(Path.GetDirectoryName(Path.GetFullPath(exe)));
@@ -166,6 +186,9 @@ public static class Installer
         var (files, skipped) = CopyData(data, partial);
         if (files < 0)
             throw new IOException(Loc.F("{0} goes through a link, or where it really is couldn't be confirmed (a folder synced by OneDrive does this), so it wasn't copied. Copy it to {1} yourself.", data, toData));
+        // The old folder is one programs without admin rights can change: its settings come as a backup's do (protection never comes
+        // down, programs to open with CS2 off and never as admin, the usage stats asked again)
+        SettingsBackup.TameFile(Path.Combine(partial, SettingsBackup.SettingsFile));
         Directory.Move(partial, toData);
         return (files, skipped, false);
     }
@@ -203,7 +226,7 @@ public static class Installer
     /// </summary>
     public static string KeepRegistered(string exe, string version, RegistryKey root = null, string key = UninstallKey, string target = null)
     {
-        if (exe == null || version == null || !SameDir(Path.GetDirectoryName(exe)!, target ?? Target)) return null;
+        if (exe == null || version == null || !(target != null ? SameDir(Path.GetDirectoryName(exe)!, target) : IsHome(Path.GetDirectoryName(exe)))) return null;
         try
         {
             using var hk = root == null ? RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64) : null;

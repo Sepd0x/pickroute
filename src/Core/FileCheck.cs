@@ -41,11 +41,11 @@ public static class FileCheck
         return string.Equals(want, fileSha, StringComparison.OrdinalIgnoreCase) ? FileCheckResult.Official : FileCheckResult.Different;
     }
 
-    /// <summary>The line the About row shows for a result.</summary>
+    /// <summary>The line the About row (and the first start's page) shows for a result: short; the SHA-256 is in its tip.</summary>
     public static string Text(FileCheckResult r, string version) => r switch
     {
-        FileCheckResult.Official => Loc.F("This is the official Pickroute {0} file: its SHA-256 matches the release, signed with the project's key. That says where it comes from, not that any program is risk-free.", Updater.Clean(version)),
-        FileCheckResult.Different => Loc.F("This file is not the one released as Pickroute {0}: its SHA-256 is different. Download it again from the GitHub release.", Updater.Clean(version)),
+        FileCheckResult.Official => Loc.F("File verified: it matches the signed Pickroute {0} release. That proves where it comes from, not that any program is risk-free.", Updater.Clean(version)),
+        FileCheckResult.Different => Loc.F("Not the released Pickroute {0}: this file's fingerprint is different. Download it again from the GitHub release.", Updater.Clean(version)),
         FileCheckResult.NotSigned => Loc.T("Couldn't check: the release's hash isn't signed with the project's key."),
         FileCheckResult.NoRelease => Loc.F("There is no release of Pickroute {0} on GitHub to check against. A copy built on a PC has none.", Updater.Clean(version)),
         _ => Loc.T("Couldn't reach GitHub. Check your connection and try again."),

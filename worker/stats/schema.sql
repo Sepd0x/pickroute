@@ -32,6 +32,10 @@ CREATE INDEX IF NOT EXISTS live_ts ON live (ts);
 -- beta.9. The environment report (POST /v1/env): no install ID and no country, only counts per day of each value (Windows language,
 -- window and scale bands, Windows build, phone brand and Android version, 4G/5G). k = reports counts the reports. Made by the Worker if missing.
 CREATE TABLE IF NOT EXISTS env (day TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, n INTEGER NOT NULL, dev INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, k, v, dev));
+-- 1.2.0 (migrations/0010-phones.sql): "Did it work with your phone?" (POST /v1/phone): no install ID, no IP and no country, only counts per
+-- day of brand, model ('' unknown), os, its version ('' unknown), link, yes or no and the Phone setup step of a no ('' unknown).
+-- Kept 400 days (src/retain.js PHONE_DAYS). Same text as src/index.js PHONES_TABLE; made by the Worker if missing.
+CREATE TABLE IF NOT EXISTS phones (day TEXT NOT NULL, brand TEXT NOT NULL, model TEXT NOT NULL, os TEXT NOT NULL, osv TEXT NOT NULL, link TEXT NOT NULL, ok INTEGER NOT NULL, step TEXT NOT NULL, dev INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL, PRIMARY KEY (day, brand, model, os, osv, link, ok, step, dev));
 -- The website's visit counter (POST /v1/site): no ID, no IP, no cookie, only counts per day of page, referrer host,
 -- country and event (view or download). Its own share of the day's budget (day:site, SITE_ROWS in src/index.js) with its own
 -- triggers, next to the two above. Made by the Worker if missing. 20,000 (3,000 stopped the counter at 750 visits a day);
@@ -93,6 +97,8 @@ CREATE TABLE IF NOT EXISTS crash_seen (day TEXT NOT NULL, app TEXT NOT NULL, kin
 CREATE TRIGGER IF NOT EXISTS budget_crash_insert BEFORE INSERT ON budget WHEN NEW.day LIKE '%:crash' AND NEW.rows > 1000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS budget_crash_update BEFORE UPDATE ON budget WHEN NEW.day LIKE '%:crash' AND NEW.rows > 1000 BEGIN SELECT RAISE(ABORT, 'over budget'); END;
 CREATE TRIGGER IF NOT EXISTS crash_seen_count AFTER INSERT ON crash_seen BEGIN INSERT INTO budget (day, rows) VALUES (NEW.day || ':crashseen', 1) ON CONFLICT (day) DO UPDATE SET rows = rows + 1; END;
+-- 1.2.0: the rows of versions that can't be one (kept as 0.0.0-other, src/versions.js) a day, for CRASH_SEEN_OTHER. The Worker makes it too.
+CREATE TRIGGER IF NOT EXISTS crash_seen_other AFTER INSERT ON crash_seen WHEN NEW.app = '0.0.0-other' BEGIN INSERT INTO budget (day, rows) VALUES (NEW.day || ':crashother', 1) ON CONFLICT (day) DO UPDATE SET rows = rows + 1; END;
 -- Feature ideas (src/ideas.js, migrations/0006-ideas.sql): the ideas sent from the app, one vote per install (a hash of a random ideas ID,
 -- not the usage stats ID), and the budget row <day>:ideas capped at IDEAS_ROWS (votes' share <day>:ivotes at IDEAS_VOTE_ROWS). Same text as src/ideas.js; made by the Stats Worker if missing.
 CREATE TABLE IF NOT EXISTS ideas (n INTEGER PRIMARY KEY, ts INTEGER NOT NULL, t TEXT NOT NULL, norm TEXT NOT NULL, s TEXT NOT NULL DEFAULT 'new', hidden INTEGER NOT NULL DEFAULT 0, merged INTEGER, k INTEGER NOT NULL DEFAULT 0, author TEXT, app TEXT);

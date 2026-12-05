@@ -53,8 +53,33 @@ static class UiSmokeTests
             && !Regex.IsMatch(ps, @"PrintWindow|CopyFromScreen|\.Save\(", RegexOptions.IgnoreCase));
         check("ui-smoke.ps1: cada janela da app vai para baixo das outras sem tirar o foco, e a janela não é maximizada",
             ps.Contains("SetWindowPos(h, new IntPtr(1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10)") && ps.Contains("[SmokeJob]::Back([IntPtr]$h)") && !ps.Contains("Maximized"));
+        check("ui-smoke.ps1: um grupo de uma página escolhido por UI Automation tem de mudar o que a página mostra (as secções das Settings)",
+            ps.Contains("$before = Page-Texts $main") && ps.Contains("if (-not $was -and (Page-Texts $main) -eq $before) { Add-Finding \"a11y|$sub|picked from UI Automation, the page doesn't change\""));
         check("ui-smoke.ps1: nunca apaga nada (pasta nova em %TEMP% por corrida)",
             !Regex.IsMatch(ps, @"Remove-Item|\brm\b|\bdel\b|\.Delete\(", RegexOptions.IgnoreCase));
+
+        // O exe da app pede admin: lançado pela shell (Start-Process, ShellExecute, start "") pede UAC e, numa pasta que tu mudas, abre
+        // "Install Pickroute". Os guiões arrancam-no sem a shell (UseShellExecute=$false): sem admin falha com 740, nunca pede UAC.
+        // Start-Process só para o cmd.exe do Worker local e para o PowerShell que o teste-real relança como admin (o UAC dele, um só).
+        var tools = Path.Combine(SecurityTests.Repo(), "tools");
+        var scripts = Directory.EnumerateFiles(tools, "*.*", SearchOption.TopDirectoryOnly)
+            .Where(f => f.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".mjs", StringComparison.OrdinalIgnoreCase)
+                || f.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".bat", StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(f => Path.GetFileName(f), f => File.ReadAllText(f));
+        var shellStarts = scripts.SelectMany(kv => Regex.Matches(kv.Value, @"Start-Process\s+(?:-FilePath\s+)?(\S+)", RegexOptions.IgnoreCase)
+                .Select(m => (File: kv.Key, Target: m.Groups[1].Value)))
+            .Where(s => !Regex.IsMatch(s.Target, @"^(cmd\.exe|powershell)$", RegexOptions.IgnoreCase)).ToList();
+        check("tools: nenhum guião lança um exe com Start-Process (só o cmd.exe e o PowerShell do teste-real)", shellStarts.Count == 0,
+            string.Join(", ", shellStarts.Select(s => s.File + ": " + s.Target)));
+        check("tools: nenhum guião lança o Pickroute.exe pela shell (UseShellExecute, start \"\", Invoke-Item, shell: true)",
+            !scripts.Any(kv => Regex.IsMatch(kv.Value, @"UseShellExecute\s*=\s*\$?true|Invoke-Item[^\n]*Pickroute|\bstart\s+""""[^\n]*Pickroute", RegexOptions.IgnoreCase)
+                || kv.Value.Contains("Pickroute.exe", StringComparison.OrdinalIgnoreCase) && Regex.IsMatch(kv.Value, @"shell:\s*true[^\n]*Pickroute|Pickroute[^\n]*shell:\s*true")), "");
+        var real = Read("tools", "teste-real.ps1");
+        check("ui-smoke.ps1 e teste-real.ps1: o Pickroute.exe arranca sem a shell",
+            ps.Contains("$psi = New-Object System.Diagnostics.ProcessStartInfo((Join-Path $App 'Pickroute.exe'))") && ps.Contains("$psi.UseShellExecute = $false")
+            && ps.Contains("$proc = [System.Diagnostics.Process]::Start($psi)")
+            && real.Contains("$psi = New-Object System.Diagnostics.ProcessStartInfo((Join-Path $AppDir 'Pickroute.exe'), '--restore')")
+            && real.Contains("$r = [System.Diagnostics.Process]::Start($psi)"), "");
 
         // A lista do que já se sabe: chave<TAB>quantos, sem crashes nem o nome antigo (esses falham sempre)
         var known = File.ReadAllLines(Path.Combine(SecurityTests.Repo(), "tools", "ui-smoke-known.txt")).Where(l => l.Trim().Length > 0 && !l.StartsWith('#')).ToList();
