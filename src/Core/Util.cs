@@ -228,8 +228,18 @@ public static class Store
         if (TryParse(raw, out T value)) return value;
         // Empty, cut short by a power loss or not JSON: keep the broken file and use the last good copy
         var name = Path.GetFileName(path);
-        try { System.IO.File.Copy(path, $"{path}{AppIds.Files.BrokenMark}{DateTime.UtcNow:yyyyMMdd-HHmmss}", true); } catch { }
-        PruneBroken(path);
+        // A copy that writes nothing (--restore from a folder other programs can change, a data folder others can change): no copy and
+        // no clean-up there, as admin. Else the copy is never written through a link put in its place.
+        if (!Paths.ReadOnly)
+        {
+            try
+            {
+                var dir = Path.GetDirectoryName(Path.GetFullPath(path))!;
+                System.IO.File.Copy(path, Paths.NoLink($"{path}{AppIds.Files.BrokenMark}{DateTime.UtcNow:yyyyMMdd-HHmmss}", dir), true);
+            }
+            catch { }
+            PruneBroken(path);
+        }
         try
         {
             if (System.IO.File.Exists(path + ".prev") && TryParse(System.IO.File.ReadAllText(path + ".prev", Encoding.UTF8), out value))
