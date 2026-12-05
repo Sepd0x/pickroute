@@ -636,14 +636,28 @@ public static class Telemetry
         }
     }
 
-    /// <summary>Something under the click that does something (a button, a box to type in, a list row, a scroll bar). A disabled button doesn't count: that click is dead.</summary>
-    static bool Interactive(DependencyObject d, Window stop)
+    /// <summary>
+    /// An element that does something on a click without being a control: the shade behind a side panel, which closes it. Set in
+    /// the XAML (core:Telemetry.Acts="True"), so a click there isn't counted as a click that did nothing.
+    /// </summary>
+    public static readonly DependencyProperty ActsProperty =
+        DependencyProperty.RegisterAttached("Acts", typeof(bool), typeof(Telemetry), new PropertyMetadata(false));
+    public static bool GetActs(DependencyObject d) => (bool)d.GetValue(ActsProperty);
+    public static void SetActs(DependencyObject d, bool v) => d.SetValue(ActsProperty, v);
+
+    /// <summary>
+    /// Something under the click that does something (a button, a box to type in, a list row, a scroll bar). A disabled button doesn't count: that click is dead.
+    /// 1.2.0: also what the app makes clickable by hand: the hand pointer on it (a spoke of the Regions dial, the search box and the
+    /// state in the top bar, a crosshair's row) or Acts. Those clicks worked and were counted as doing nothing (69 on Regions in a week).
+    /// </summary>
+    public static bool Interactive(DependencyObject d, DependencyObject stop)
     {
         for (var i = 0; d != null && i < 60 && !ReferenceEquals(d, stop); i++)
         {
             if (d is UIElement { IsEnabled: false }) return false;
             if (d is ButtonBase or MenuItem or TextBoxBase or PasswordBox or ComboBox or ComboBoxItem or ListBoxItem or DataGridRow or DataGridCell
                 or ScrollBar or Thumb or Slider or Hyperlink or Expander or TabItem) return true;
+            if (d is FrameworkElement fe && (ReferenceEquals(fe.Cursor, Cursors.Hand) || GetActs(fe))) return true;
             d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
         }
         return false;

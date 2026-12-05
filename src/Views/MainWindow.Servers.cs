@@ -56,14 +56,29 @@ public partial class MainWindow
         var n = ServerList.SelectedItems.Count;
         RemoveBtn.IsEnabled = n > 0;
         // The button says what it asks (with one server marked, Refresh only ever asked that one)
-        QueryBtn.Content = RefreshLabel(n, !string.IsNullOrEmpty(ServerSearch.Text.Trim()));
+        ShowQueryBtn();
+    }
+
+    /// <summary>The Refresh button's words and state now: what it asks, or busy while a Refresh it started runs.</summary>
+    void ShowQueryBtn()
+    {
+        QueryBtn.Content = RefreshLabel(ServerList.SelectedItems.Count, !string.IsNullOrEmpty(ServerSearch.Text.Trim()), _queryBusy);
+        QueryBtn.IsEnabled = !_queryBusy;
     }
 
     public static string RefreshLabel(int selected) => RefreshLabel(selected, false);
 
-    /// <summary>With a search, none marked asks only the servers shown (it said "Refresh all").</summary>
-    public static string RefreshLabel(int selected, bool filtered) =>
-        selected <= 0 ? (filtered ? Loc.T("Refresh shown") : Loc.T("Refresh all")) : selected == 1 ? Loc.T("Refresh 1") : Loc.F("Refresh {0}", selected);
+    /// <summary>With a search, none marked asks only the servers shown (it said "Refresh all"). Busy: a Refresh is running.</summary>
+    public static string RefreshLabel(int selected, bool filtered, bool busy = false) =>
+        busy ? Loc.T("Refreshing…")
+        : selected <= 0 ? (filtered ? Loc.T("Refresh shown") : Loc.T("Refresh all")) : selected == 1 ? Loc.T("Refresh 1") : Loc.F("Refresh {0}", selected);
+
+    /// <summary>
+    /// Refresh with no server in the list: nothing to ask, so it says how to add one (with no server the click looked like it did
+    /// nothing, or blamed the phone). Null when there are servers.
+    /// </summary>
+    public static string RefreshNothingText(int servers) =>
+        servers > 0 ? null : Loc.T("No servers to refresh yet. Paste a server's IP:port in the box above, or import a file.");
 
     /// <summary>
     /// Unmarking a server (there was no way back to none marked): a click on the only marked row, a click on the empty
@@ -267,7 +282,7 @@ public partial class MainWindow
             return s.Key.Contains(q, StringComparison.OrdinalIgnoreCase) || (s.ServerName ?? "").Contains(q, StringComparison.OrdinalIgnoreCase)
                 || (s.Map ?? "").Contains(q, StringComparison.OrdinalIgnoreCase) || (s.Label ?? "").Contains(q, StringComparison.OrdinalIgnoreCase);
         };
-        QueryBtn.Content = RefreshLabel(ServerList.SelectedItems.Count, !string.IsNullOrEmpty(q));
+        ShowQueryBtn();
     }
 
     List<ServerItem> SelectedOrAll()
@@ -301,11 +316,20 @@ public partial class MainWindow
     /// <summary>A Refresh or new servers came in while the servers were being asked: one more round right after.</summary>
     bool _queryAgain;
 
+    /// <summary>A Refresh clicked by hand is running: its button says so and waits (3 clicks in a second on it were common).</summary>
+    bool _queryBusy;
+
     async Task QueryServers(bool quiet, bool queue = false)
     {
         // Servers off (the phone part) asks no server, also on the home connection, where PhoneWork doesn't
         // hold it: no A2S, no ping, and nothing queued for later
         if (_demo || !ServersAsked(_s.Parts)) return;
+        if (!quiet && RefreshNothingText(_servers.Count) is string none)
+        {
+            Toast(none, Tone.Info);
+            BulkInput.Focus();
+            return;
+        }
         if (_querying)
         {
             if (!quiet || queue) _queryAgain = true;
@@ -325,6 +349,7 @@ public partial class MainWindow
             return;
         }
         _querying = true;
+        if (!quiet) { _queryBusy = true; ShowQueryBtn(); }
         try
         {
             var targets = quiet ? _servers.ToList() : SelectedOrAll();
@@ -339,7 +364,11 @@ public partial class MainWindow
             }));
             if (!quiet) Toast(RespondedText(ok, targets.Count, notAsked), ok > 0);
         }
-        finally { _querying = false; }
+        finally
+        {
+            _querying = false;
+            if (_queryBusy) { _queryBusy = false; ShowQueryBtn(); }
+        }
         ApplyServerBans();   // the network of a ban is known by name only after the server answers
         await CheckFollowed();
         if (_queryAgain) { _queryAgain = false; await QueryServers(true); }

@@ -1366,6 +1366,7 @@ public partial class MainWindow
             EgressIsp.Text = onPhone ? Loc.T("Protection off · the whole PC is using the phone") : OffEgressLine(_egressPublic, PhoneReadyOff(_last));
         }
         CopyIpBtn.Visibility = _egressPublic == null || !inUse ? Visibility.Collapsed : Visibility.Visible;
+        EgressIp.Cursor = IpClickCopies(CopyIpBtn.Visibility) ? Cursors.Hand : null;
         RevealBtn.Visibility = _homePublic == null ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -1450,6 +1451,17 @@ public partial class MainWindow
         if (_egressPublic == null) return;
         Clipboard.SetText(_egressPublic);
         Toast(Loc.T("IP copied."), true);
+    }
+
+    /// <summary>
+    /// A click on the big IP copies it, as the Copy button beside it, only when that button is there (1.2.0: the IP was the most
+    /// clicked thing on Connection that did nothing).
+    /// </summary>
+    public static bool IpClickCopies(Visibility copyBtn) => copyBtn == Visibility.Visible;
+
+    void EgressIp_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (IpClickCopies(CopyIpBtn.Visibility)) CopyEgressIp_Click(sender, e);
     }
 
     async void LeakTest_Click(object sender, RoutedEventArgs e) => await RunCommand(Loc.T("Leak test"), Loc.T("testing…"), LeakTest);
