@@ -167,7 +167,7 @@ static class SoOQueUsasTests
             && tick.Contains("if (jobs.Quality) _ = WatchQuality();") && tick.Contains("if (jobs.Phone) _ = RefreshPhone();") && tick.Contains("if (jobs.PublicIps) _ = RefreshPublicIps();")
             && tick.Contains("if (_s.Parts.SteamAccounts) WatchSteamAccounts();") && !tick.Contains("DateTime.Now.Second % 10 < 5"), "");
         check("Partes desligadas: a leitura de 2 s num jogo passa pelo PhoneInMatch",
-            main.Contains("if (PhoneInMatch(_s.Parts, _demo, _changingIp, _adb != null, DateTime.Now.Second, Steam.Cs2Running, _phone?.Ready == true)) _ = RefreshPhone(wifiOnly: true);"), "");
+            main.Contains("if (PhoneInMatch(_s.Parts, _demo, _changingIp, _adb != null, DateTime.Now.Second, () => Steam.Cs2Running, _phone?.Ready == true)) _ = RefreshPhone(wifiOnly: true);"), "");
         check("Partes desligadas: o porteiro segue a definição guardada logo a seguir a ler as definições",
             // 1.1.2 (M4): as listas a null passam pelo FillLists
             main.Contains("_s = _demo ? new Settings() : Store.FillLists(Store.Load(Paths.File(AppIds.Files.Settings), () => new Settings()));   // M4: no null lists\n        ApplyPartsAtStart();"), "");

@@ -38,6 +38,13 @@ public partial class MainWindow
     public static bool PhoneInMatch(Parts parts, bool demo, bool changingIp, bool adbFound, int second, bool cs2Running, bool phoneReady) =>
         parts.Phone && !demo && !changingIp && adbFound && second % 2 == 0 && cs2Running && phoneReady;
 
+    /// <summary>
+    /// The same rule, with CS2 looked for only when everything else says yes. Looking for cs2.exe lists every process on the PC:
+    /// 10 to 15 ms on the window's thread, every second, was most of what the app did at rest (in the window and in the tray).
+    /// </summary>
+    public static bool PhoneInMatch(Parts parts, bool demo, bool changingIp, bool adbFound, int second, Func<bool> cs2Running, bool phoneReady) =>
+        PhoneInMatch(parts, demo, changingIp, adbFound, second, true, phoneReady) && cs2Running();
+
     /// <summary>Longest wait for a full phone read in a match: the 10 s tick's read, plus room for one it skipped while the 2 s one ran.</summary>
     public const double FullReadEvery = 15;
 
