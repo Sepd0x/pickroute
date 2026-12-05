@@ -138,6 +138,25 @@ static class IdeasTests
             && Ideas.Load().Id == null && Ideas.Load().Voted.Count == 0 && Ideas.Load().Mine.Count == 0, "");
         sent.Clear();
         check("Ideias: Delete my votes sem ID nunca feito não manda nada", await Ideas.Forget() && sent.Count == 0, "");
+
+        // Com mais votos do que um lote, o servidor responde { "more": true }: a app pede outra vez e só esquece o ID quando acabou
+        answers.Enqueue((201, """{"n":8,"dup":false,"k":1,"s":"new"}"""));
+        await Ideas.Send("Another idea that makes an ID again");
+        check("Ideias: enviar outra ideia volta a fazer o ID", Ideas.Load().Id != null, "");
+        sent.Clear();
+        answers.Enqueue((200, """{"more":true}"""));
+        answers.Enqueue((204, ""));
+        check("Ideias: Delete my votes pede outra vez enquanto o servidor diz more, e só depois esquece o ID",
+            await Ideas.Forget() && sent.Count == 2 && sent.All(s => s.Url.EndsWith("/v1/ideas/forget")) && Ideas.Load().Id == null, sent.Count.ToString());
+        answers.Enqueue((201, """{"n":9,"dup":false,"k":1,"s":"new"}"""));
+        await Ideas.Send("A third idea that makes an ID again");
+        var keep = Ideas.Load().Id;
+        sent.Clear();
+        for (var i = 0; i < Ideas.ForgetRounds; i++) answers.Enqueue((200, """{"more":true}"""));
+        check("Ideias: Delete my votes que não acaba guarda o ID para se pedir outra vez", keep != null && !await Ideas.Forget() && Ideas.Load().Id == keep && sent.Count == Ideas.ForgetRounds, sent.Count.ToString());
+        answers.Enqueue((200, """{"more":true}"""));
+        answers.Enqueue((429, "later"));
+        check("Ideias: Delete my votes a meio com o servidor ocupado guarda o ID", !await Ideas.Forget() && Ideas.Load().Id == keep, "");
     }
 
     /// <summary>The usage stats ID on this PC, if any (to prove the ideas ID is another one).</summary>
