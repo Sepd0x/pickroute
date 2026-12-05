@@ -1089,7 +1089,7 @@
  "index": {
   "Pickroute: CS2 server picker and mobile data IP changer": "Pickroute: CS2-Server-Picker und IP-Wechsel per mobile Daten",
   "Free for Windows: CS2 plays through your phone's mobile data, so servers see your carrier's IP. Just the server picker? No phone, VPN or Steam sign-in.": "CS2 über die mobilen Daten deines Handys, Server sehen die IP deines Mobilfunkanbieters. Nur der Server-Picker? Ohne Handy, VPN oder Steam-Login. Gratis.",
-  "CS2 IP changer, CS2 IP ban bypass, change IP CS2, Counter-Strike 2 IP ban, hide IP CS2, CS2 kill switch, Steam account switcher, CS2 alt accounts, CS2 config sync, CS2 region selector, USB tethering": "CS2 IP Changer, CS2 IP-Bann umgehen, CS2 IP ändern, Counter-Strike 2 IP-Bann, CS2 IP verstecken, CS2 Kill Switch, Steam Account Switcher, CS2 Zweitaccounts, CS2 Config Sync, CS2 Region Picker, USB-Tethering",
+  "CS2 IP changer, CS2 IP ban bypass, change IP CS2, Counter-Strike 2 IP ban, hide IP CS2, CS2 kill switch, Steam account switcher, CS2 alt accounts, CS2 config sync, CS2 region selector, USB tethering": "CS2 IP changer, CS2 IP-Bann umgehen, CS2 IP ändern, Counter-Strike 2 IP-Bann, CS2 IP verstecken, CS2 Kill Switch, Steam Account Switcher, CS2 Zweitaccounts, CS2 Config Sync, CS2 Region Picker, USB-Tethering",
   "Route CS2 and Steam through your phone's mobile data. Community servers see your carrier's IP, not your home IP. Free for Windows 10 and 11.": "Leite CS2 und Steam über die mobilen Daten deines Handys. Community-Server sehen die IP deines Mobilfunkanbieters, nicht deine Heim-IP. Kostenlos für Windows 10 und 11.",
   "Route CS2 and Steam through your phone's mobile data. Community servers see your carrier's IP, not your home IP.": "Leite CS2 und Steam über die mobilen Daten deines Handys. Community-Server sehen die IP deines Mobilfunkanbieters, nicht deine Heim-IP.",
   "Safety checks": "Sicherheitsprüfungen",
@@ -1290,7 +1290,7 @@
   "Keep your home IP <span1>out of their logs.</span1>": "Deine Heim-IP bleibt <span1>aus den Server-Logs raus.</span1>",
   "Free, one .exe. Every release is built by GitHub Actions from the public source, and updates are checked with a signature.": "Kostenlos, nur eine .exe. GitHub Actions erstellt jedes Release aus dem öffentlichen Quellcode. Updates werden anhand einer Signatur überprüft.",
   "Star on GitHub": "Auf GitHub einen Star geben",
-  "CS2 IP Changer": "CS2 IP Changer",
+  "CS2 IP Changer": "CS2 IP changer",
   "CS2IPChanger": "CS2IPChanger",
   "Windows app that routes CS2 and Steam through your phone's mobile data (Android or iPhone), so Counter-Strike 2 community servers see your carrier's IP and not your home IP. Change IP over ADB and rejoin after an IP ban, Windows Firewall kill switch, Steam account switcher, CS2 config manager, Steam profile editor and matchmaking region picker.": "Windows-App, die CS2 und Steam über die mobilen Daten deines Handys leitet (Android oder iPhone), damit Community-Server von Counter-Strike 2 die IP deines Mobilfunkanbieters statt deiner Heim-IP sehen. IP-Wechsel per ADB und erneuter Serverbeitritt nach einem IP-Bann, Kill Switch über die Windows-Firewall, Steam-Kontowechsler, CS2-Config-Manager, Steam-Profil-Editor und Regionswahl fürs Matchmaking.",
   "Network tool for games": "Netzwerk-Tool für Spiele",
