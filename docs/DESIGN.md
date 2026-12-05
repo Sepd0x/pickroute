@@ -194,7 +194,12 @@ there.
   for the next ones, like Stream Deck; its icon a plug, U+E95F, as a chain read as a web link); from the app's core out,
   the outside last, next to the foot; Log and Settings at the foot (Modules joins them
   when it exists, with Suggestions as its tab). Pinned on top: Connection, Regions and Accounts to start with; each one pins
-  its own. A pinned page shows in Pinned and in its group, lit in both.
+  its own. A pinned page shows in Pinned and in its group, lit in both. A page's icon is a Segoe Fluent character, except
+  another company's symbol: Discord's page draws Discord's own symbol (the path of the Symbol SVG on discord.com/branding,
+  `PageRegistry.DiscordSymbol`, `Look.Mark`), 26 px in the tiles, 18 px in the list (1 px out on each side, so the name stays
+  52 px in), 15 px in search, `Stretch="Uniform"`, always white, also picked and under the pointer: Discord's brand allows
+  "color, black or white" and no recolouring, so it never takes `Muted` or `Accent` like the other icons (the picked page
+  shows by its tile and its `NavMark`). A bubble read as chat. A module from outside brings a character, never a shape.
 - From 1336 px of window (in DIP, at the window's zoom: the page is never narrower than at 1240 with the tiles) the sidebar
   is a 200 px list, and stays one down to 1312 so dragging the edge doesn't make it jump (`PageRegistry.ShowList`). A page:
   a 30 px row 8 px in from each side, rounded 8, its 16 px icon 24 px in and its 13 px name 52 px in, `Muted`; under the pointer
@@ -215,8 +220,9 @@ there.
   (always the tiles). When the tiles still scroll at their shortest (1080p at 200 % with Integrations: its tile was cut
   under Log), Log and Settings share one row, side by side, 52 px each, their icons only, the name in the tooltip and kept
   for a screen reader, the `NavMark` only on Log's (on the sidebar's edge); measured from the scroll after the rows are set,
-  not counted, and back one under the other as soon as Log's row fits (`NavFootSide`). Never in the list. If the pages
-  still don't fit, they scroll; Log and Settings stay at the foot.
+  not counted, and back one under the other once Log's row fits with 16 px to spare (`NavFootSide`, `FootSlack`), so
+  dragging the edge near the limit doesn't make them flip. Never in the list. If the pages still don't fit, they scroll,
+  the page on screen's tile scrolled into view; Log and Settings stay at the foot.
 - The keyboard focus ring (`FocusRing`, 1 px `Accent`, 2 px out) shows only after Tab or an arrow key, and goes at the next
   click or when the window is activated again (otherwise a blue rectangle stayed on the sidebar after Alt+Tab; WPF
   draws it whenever the last input was a key, Alt included). `FocusRingShown` in `Theme.xaml` holds it for every ring.

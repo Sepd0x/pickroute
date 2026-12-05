@@ -11,7 +11,7 @@ namespace SRT;
 public partial class MainWindow
 {
     /// <summary>One result: its name, what it is (Page, Action, Setting), where (the group), the words it is found by, its icon, what a pick does.</summary>
-    public sealed record SearchHit(string Title, string Kind, string Detail, string Words, string Glyph, Action Run, bool IsSetting = false);
+    public sealed record SearchHit(string Title, string Kind, string Detail, string Words, string Glyph, Action Run, bool IsSetting = false, System.Windows.Media.Geometry Mark = null);
 
     List<SearchHit> _searchAll = new();
     List<SearchHit> _searchShown = new();
@@ -41,7 +41,7 @@ public partial class MainWindow
         {
             var group = p.Group == NavGroup.Bottom ? "" : Loc.T(PageRegistry.GroupLook(p.Group).Name);
             var id = p.Id;
-            list.Add(new(PageText(p, p.Name), Loc.T("Page"), group, $"{p.Name} {p.Id} {PageText(p, p.Tip)}", p.Glyph, () => ShowPage(id)));
+            list.Add(new(PageText(p, p.Name), Loc.T("Page"), group, $"{p.Name} {p.Id} {PageText(p, p.Tip)}", p.Glyph, () => ShowPage(id), Mark: MarkOf(p)));
         }
         if (_s?.Parts.Accounts != false)
             list.Add(new(Loc.T("Next account"), Loc.T("Action"), _s?.HotkeySwitch ?? "", "Next account switch account login rotation Quick actions", "", () => QaNext_Click(this, null)));
@@ -97,7 +97,12 @@ public partial class MainWindow
         {
             var h = _searchShown[i];
             var row = new DockPanel();
-            row.Children.Add(new TextBlock { Text = h.Glyph, FontFamily = (System.Windows.Media.FontFamily)FindResource("Icons"), FontSize = 15, Foreground = Ui.Muted, Width = 28, VerticalAlignment = VerticalAlignment.Center });
+            // a page with another company's symbol (Discord's) shows it white, 15 px, as the sidebar does
+            if (h.Mark != null)
+                row.Children.Add(new System.Windows.Shapes.Path { Data = h.Mark, Fill = System.Windows.Media.Brushes.White, Stretch = System.Windows.Media.Stretch.Uniform, Width = 15, Height = 15,
+                    Margin = new Thickness(0, 0, 13, 0), VerticalAlignment = VerticalAlignment.Center });
+            else
+                row.Children.Add(new TextBlock { Text = h.Glyph, FontFamily = (System.Windows.Media.FontFamily)FindResource("Icons"), FontSize = 15, Foreground = Ui.Muted, Width = 28, VerticalAlignment = VerticalAlignment.Center });
             var right = new TextBlock { Text = string.Join(" · ", new[] { h.Detail, h.Kind }.Where(x => !string.IsNullOrEmpty(x))), FontSize = 12, Foreground = Ui.Faint, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
             DockPanel.SetDock(right, Dock.Right);
             row.Children.Add(right);
