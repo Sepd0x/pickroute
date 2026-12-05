@@ -1618,9 +1618,11 @@ public static class Telemetry
     {
         if (TestSend != null) return await TestSend(url, body).ConfigureAwait(false);
         // No redirects: a 307 or 308 would send the report, with the stats ID, again to wherever it points
-        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }, true) { Timeout = timeout };
+        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }, true) { Timeout = timeout, MaxResponseContentBufferSize = MaxAnswerBytes };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.Name);
-        using var resp = await http.PostAsync(url, new StringContent(body, Encoding.UTF8, "application/json")).ConfigureAwait(false);
+        // Only the status and the headers count: the answer's body is never read (a huge one can't fill the memory)
+        using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
         if (resp.IsSuccessStatusCode) { SentOk(url); return true; }
         // B6 (1.1.2): how long the server asked to wait (Retry-After: seconds or a date), for the report's next try
         var ra = resp.Headers.RetryAfter;
@@ -1628,6 +1630,9 @@ public static class Telemetry
         if (!NotYet((int)resp.StatusCode)) NotSent(url, "the server answered " + (int)resp.StatusCode);
         return false;   // kept for the next try
     }
+
+    /// <summary>The most of a send's answer that may ever be held: the app reads only its status and headers.</summary>
+    public const int MaxAnswerBytes = 64 * 1024;
 
     /// <summary>
     /// 429 is the stats server's own "not yet": a report within 10 minutes of the last one, or the 5-minute signal sooner than

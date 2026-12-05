@@ -183,7 +183,7 @@ public static class Installer
         if (!Directory.Exists(data)) return (0, 0, false);
         var partial = toData + ".partial";
         if (Directory.Exists(partial) && !SRT.Program.DeleteTree(partial)) throw new IOException(Loc.F("{0} is left from an earlier try and can't be removed", partial));
-        LockedFromStart(partial, target);
+        var locked = LockedFromStart(partial, target);
         var (files, skipped) = CopyData(data, partial);
         if (files < 0)
             throw new IOException(Loc.F("{0} goes through a link, or where it really is couldn't be confirmed (a folder synced by OneDrive does this), so it wasn't copied. Copy it to {1} yourself.", data, toData));
@@ -191,14 +191,30 @@ public static class Installer
         // down, programs to open with CS2 off and never as admin, the usage stats asked again)
         SettingsBackup.TameFile(Path.Combine(partial, SettingsBackup.SettingsFile));
         Directory.Move(partial, toData);
+        LockAfterCopy(toData, target, locked, Adb.Elevated);
         return (files, skipped, false);
+    }
+
+    /// <summary>
+    /// The copied data folder when <see cref="LockedFromStart"/> couldn't make it admins-only: locked now, under its final name, the way
+    /// each start of the app does it (<see cref="DataLock.AtStart"/>). Null = nothing to do, or locked now; otherwise why not, written to
+    /// the log, and the installed copy's first start tries again. Without admin nothing is locked here, as at the app's start.
+    /// </summary>
+    public static string LockAfterCopy(string dir, string appDir, bool lockedFromStart, bool elevated, Func<string, string, string> lockDir = null)
+    {
+        if (lockedFromStart || !elevated) return null;
+        string why;
+        try { why = (lockDir ?? ((d, a) => DataLock.Lock(d, a, true, DataLock.Me)))(dir, appDir); }
+        catch (Exception ex) { why = ex.Message; }
+        if (why != null) Log.Warn("The copied data folder: not admins-only yet (" + why + "); the next start locks it.");
+        return why;
     }
 
     /// <summary>
     /// The copy's folder made with the data folder's own permissions (<see cref="DataLock.Acl"/>) before anything goes in, so the
     /// imported log, settings and IDs are never readable by every account on the PC, not even until the next start locks the folder.
     /// Only as admin and where programs without admin rights can't write (as <see cref="DataLock.Lock"/>); otherwise, or when Windows
-    /// refuses, the folder is made as before and the next start locks it.
+    /// refuses, the folder is made as before and locked once the copy is done (<see cref="LockAfterCopy"/>), or else at the next start.
     /// </summary>
     public static bool LockedFromStart(string dir, string appDir)
     {
@@ -327,6 +343,9 @@ public static class Installer
         || name.EndsWith(".old", StringComparison.OrdinalIgnoreCase)
         // A crash report waiting to be sent: one put in the old folder would go out with no question
         || name.Equals(AppIds.Files.CrashOutbox, StringComparison.OrdinalIgnoreCase) || name.Equals(AppIds.Files.CrashPending, StringComparison.OrdinalIgnoreCase)
+        // The install's choices (setup.txt) are only the ones this install writes: one in the old folder would bring the usage stats'
+        // answer and Check for updates in without asking, while there is no settings file yet
+        || name.Equals(AppIds.Files.Setup, StringComparison.OrdinalIgnoreCase)
         // No program from the old folder goes into Program Files. The app downloads ADB again, checked
         || name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
         || name.EndsWith(".sys", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)

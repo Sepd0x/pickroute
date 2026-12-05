@@ -163,6 +163,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Usage stats that couldn't be sent wait 30 minutes (or what the server asks) before trying again, instead of 5.
 - With an Android emulator open, the app no longer takes it for your phone.
 - ADB taking too long to answer no longer counts as "no phone", which let traffic through while the phone's Wi-Fi was on.
+- When an older install moves itself to the `Pickroute` folder and the move fails half way, that folder is no longer left without the app: an older version that was already there comes back, and goes only once the new one has started.
 
 ### Security
 - Restoring a settings backup never turns protection down. If the backup has no phone, CS2 or Steam outside the protected connection, the phone part off or "use with protection off", those stay as they are on this PC and the restore question says so. A backup someone shared, or an old one of yours, can no longer put your home IP in the next match.
@@ -170,12 +171,14 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - A profile template from a backup needs a plain name (letters, digits, `-` and `_`), and its picture is always saved inside the app's avatars folder.
 - Save PNG on the share card and Export the list on Crosshairs now write the file the same careful way as the other exports, so a file another program left under that name can't make the app write somewhere else.
 - Saving a settings backup, a config snapshot, the crosshair list or the share card refuses a folder that goes through a link or junction, and says to pick another folder.
+- Save bug report writes its .zip the same careful way: a Desktop that goes through a link or junction is never written through, and the .zip goes to the app's data folder instead (the message says where).
 - Steam cleanup holds the folders above each one while it goes to the Recycle Bin, so none of them can be swapped for a link half way.
 - A program sending wrong commands over and over fills at most 5 lines a minute in the Log, and an account name in the PowerShell command line is always sent as text.
 - Names and texts that come from outside the app (a backup's snapshots, the project's notices) lose the invisible marks that can turn text around on screen.
 - A restored backup turns off its programs to open with CS2 however the file spells it, and a backup with a setting written twice is refused as damaged. A backup no longer carries each account's last server nor the IP a server saw at a ban.
 - Installing from an older folder brings its settings the same careful way as a restore: protection never comes down, programs to open with CS2 come off and never as admin, and the usage stats question is asked again.
 - Installing from an older folder no longer brings its spare copies of the settings (`.prev`, `.bak`, `.old`) nor its unsent crash reports: only the settings file itself, checked the careful way.
+- Installing from an older folder no longer brings the choices an earlier install left there (usage stats, Check for updates, pages): only the ones you pick in this install count, and anything else is asked again.
 - Steam cleanup lists folders only when Steam's folder really is a Steam install (steam.exe and steamapps in it), never Windows or a system folder.
 - The CS2 lock goes only to a CS2 inside a Steam library, or the one the app saved: another program named cs2.exe can no longer take it.
 - A Steam library added by another program counts only when its cs2.exe is signed by Valve, so a fake library can't take the CS2 lock either.

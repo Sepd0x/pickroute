@@ -63,8 +63,9 @@ public static class Relocate
 
     // ------------------------------------------------------------ Step 1: the copy in the older folder
 
-    /// <summary>What step 1 did, so <see cref="Undo"/> can put it back, and the lines for the Log.</summary>
-    public sealed record Moved(string Exe, bool CopiedExe, bool MovedData, List<string> Lines);
+    /// <summary>What step 1 did, so <see cref="Undo"/> can put it back, and the lines for the Log. Kept: the older version that was in
+    /// the new folder, set aside next to it (Pickroute.exe.old) until the new copy has started; null when there was none.</summary>
+    public sealed record Moved(string Exe, bool CopiedExe, bool MovedData, List<string> Lines, string Kept = null);
 
     /// <summary>
     /// Copies the held exe <paramref name="self"/> to the new folder (unless the same or a newer version is there) and moves SRT_Dados
@@ -83,16 +84,33 @@ public static class Relocate
         var exe = NewExe(p);
         var installed = Installer.InstalledVersion(p.NewDir);
         var copy = !Installer.KeepExe(installed, version);
+        string kept = null;
         if (copy)
         {
-            Installer.CopyExe(self, exe);
+            // An older version there is set aside, not replaced: a move that fails after this puts it back, so the new folder never
+            // ends up without an exe. The new copy deletes it once it has started (Updater.CleanupOld, the .old of an update).
+            if (File.Exists(exe))
+            {
+                kept = exe + AppIds.OldSuffix;
+                File.Move(exe, kept, true);
+            }
+            try { Installer.CopyExe(self, exe); }
+            catch { PutBack(exe, kept); throw; }
             lines.Add($"Copied the app from {p.OldDir} to {exe}.");
         }
         else lines.Add($"{exe} is there already, version {installed}.");
         bool moved;
         try { moved = MoveData(p, unsafeDir, wait ?? TimeSpan.FromSeconds(10), lines); }
-        catch { if (copy) TryDelete(exe); throw; }
-        return new Moved(exe, copy, moved, lines);
+        catch { if (copy) PutBack(exe, kept); throw; }
+        return new Moved(exe, copy, moved, lines, kept);
+    }
+
+    /// <summary>The exe step 1 copied goes, and the version that was there before (<paramref name="kept"/>, null = none) comes back
+    /// to its name. A copy that can't be deleted stays: it is the checked app, so the folder still has an exe that works.</summary>
+    static void PutBack(string exe, string kept)
+    {
+        TryDelete(exe);
+        if (kept != null && File.Exists(kept) && !File.Exists(exe)) File.Move(kept, exe);
     }
 
     /// <summary>
@@ -131,7 +149,7 @@ public static class Relocate
     }
 
     /// <summary>Puts back what <see cref="Move"/> did when the new copy couldn't be started: SRT_Dados to the older folder, and the
-    /// exe it copied goes.</summary>
+    /// exe it copied goes, and the version that was there before comes back.</summary>
     public static void Undo(Moved m, Places p)
     {
         if (m == null) return;
@@ -141,7 +159,7 @@ public static class Relocate
             var to = Path.Combine(p.NewDir, AppIds.DataFolder);
             if (Directory.Exists(to) && !Directory.Exists(from)) Directory.Move(to, from);
         }
-        if (m.CopiedExe) TryDelete(m.Exe);
+        if (m.CopiedExe) PutBack(m.Exe, m.Kept);
     }
 
     /// <summary>Why the new folder can't be used (null = it can): it, or the folder it would be made in, is a link or can be changed

@@ -36,8 +36,10 @@ public static class Report
     /// <summary>
     /// Creates the zip on the Desktop (or in SRT_Dados if there's no Desktop) and returns its path.
     /// <paramref name="settingsJson"/> already comes without the key and the home IP; every IP in <paramref name="hide"/> becomes "home-ip".
+    /// <paramref name="fallbackDir"/>: where it goes when that folder goes through a link or junction (SRT_Dados when null).
     /// </summary>
-    public static string Export(string now, string settingsJson, string steamDir, string cs2Console, IEnumerable<string> hide, string outDir = null, IEnumerable<string> personal = null)
+    public static string Export(string now, string settingsJson, string steamDir, string cs2Console, IEnumerable<string> hide, string outDir = null,
+        IEnumerable<string> personal = null, string fallbackDir = null)
     {
         var desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
         var dir = outDir ?? (!string.IsNullOrEmpty(desk) && Directory.Exists(desk) ? desk : Paths.Data);
@@ -90,7 +92,16 @@ public static class Report
         }
         AddTail("cs2/console.log", cs2Console, outside: true);
         zip.Dispose();
-        SafeFile.Write(path, ms.ToArray());
+        // As the other exports (SafeFile.WriteExport): a folder that goes through a link or junction is refused, never written through.
+        // Refused on the Desktop, the zip goes to the app's own data folder, as when there is no Desktop.
+        var bytes = ms.ToArray();
+        var other = fallbackDir ?? Paths.Data;
+        try { SafeFile.WriteExport(path, bytes); }
+        catch (IOException ex) when (ex.Message == SafeFile.ExportLinked && !SafeFile.Same(Path.GetFullPath(dir), other))
+        {
+            path = Path.Combine(other, Path.GetFileName(path));
+            SafeFile.WriteExport(path, bytes);
+        }
         return path;
     }
 }
