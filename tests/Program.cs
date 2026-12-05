@@ -939,6 +939,8 @@ await GuardFirewallTests.Run(Check);
 ProtecaoModoTests.Run(Check);
 // A configuração do projeto: só desliga a lista fechada e mostra avisos, assinada com chave própria (ConfigRemotaTests.cs)
 await ConfigRemotaTests.Run(Check);
+// Is Pickroute safe? no primeiro arranque, uma vez e só em instalações novas; a frase da faixa manda para o Change IP (PrimeiroArranqueTests.cs)
+PrimeiroArranqueTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

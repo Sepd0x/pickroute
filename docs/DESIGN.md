@@ -233,7 +233,7 @@ there.
   struck through, and why follows in `Warn` ("new IP off: iPhone"); a command that can't run has its name in `Faint` and
   the line says what it needs in `Warn` ("Needs Phone setup · a click opens it"). Under a hairline: Steps of Next
   account… and Keys: Settings > Hotkeys and sounds (`LinkBtn`).
-  A dialog covers the page, not this bar (`Dialog`, Phone setup's `SetupPane` and the doors' `StartPane`, all 40 px from
+  A dialog covers the page, not this bar (`Dialog`, Phone setup's `SetupPane`, the safety page's `SafePane` and the doors' `StartPane`, all 40 px from
   the top, so the bar keeps its colours and the window buttons stay clickable). A dialog box (`DialogGroup`: a question, Phone
   setup, the two doors, the tour) is square, `Surface` with the `Edge` rim and a `LineStrong` line inside it, its title inside
   the box (`DialogTitle`: 16 px Display SemiBold on a 20 px line, 8 px over the text), the X 8 px from its right edge; its
@@ -648,6 +648,12 @@ Ctrl+K find both levels and open the setting where it lives. A section keeps 7 t
   4 to 6 stops; the buttons are Skip tour, Back and Next, the last stop's are Later and Open Phone setup. Nothing in it
   is clickable but its box. The box stays 360 px in every language: "2 of 5" sits in its title (`Faint`, Cascadia Mono), and
   the buttons go to a second line when a language doesn't fit them (ru, es and pt-BR cut them otherwise).
+- **Is Pickroute safe?** (`SafePane`, `src/Views/MainWindow.Safe.cs`): on a new install only, once, just before the doors and
+  under the same `#B0000000` shade (Continue or Esc closes it and the doors open in its place). A `DialogGroup` box 560 px wide:
+  the title, one line in `Sub`, then three rows 14 px apart, each a 32 px square tile (`Surface2`, 1 px `LineStrong`) with a
+  15 px icon in `Accent` (shield, undo, fingerprint), 12 px to its right the title SemiBold and its line in 12 px `Sub`.
+  The third row is About's Check this file, same text, same check, a grey `Btn` on the right and the answer under the line.
+  At the bottom, Privacy and security in `LinkBtn` on the left and Continue, the box's one `Primary`, on the right.
 - **The first start's two doors** (`StartPane`, `src/Views/MainWindow.Start.cs`): where the tour opened by itself,
   a `DialogGroup` box 640 px wide over the same `#B0000000` shade, titled with the question. Two equal tiles in the `Door` style
   (`Surface2`, 1 px `LineStrong`, `Accent` border under the mouse or the keyboard, square), 12 px apart: a 112 px drawing of

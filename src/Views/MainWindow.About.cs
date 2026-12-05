@@ -59,12 +59,18 @@ public partial class MainWindow
     /// Check this file: this exe's SHA-256 against the signed hash of the release with the same version on GitHub (FileCheck). The
     /// line under the button says what came out; nothing is sent but the two small downloads from github.com.
     /// </summary>
-    async void AboutCheckFile_Click(object sender, RoutedEventArgs e)
+    void AboutCheckFile_Click(object sender, RoutedEventArgs e) => CheckThisFile(AboutCheckFileBtn, AboutFileResult);
+
+    /// <summary>
+    /// The check behind both Check this file buttons (About, and the first start's Is Pickroute safe? page): one at a time, its
+    /// button greyed while it runs, the answer in the line under it.
+    /// </summary>
+    async void CheckThisFile(System.Windows.Controls.Button button, System.Windows.Controls.TextBlock result)
     {
         if (_fileChecking) return;
         _fileChecking = true;
-        AboutCheckFileBtn.IsEnabled = false;
-        ShowFileCheck(Loc.T("Checking…"), "Muted");
+        button.IsEnabled = false;
+        ShowFileCheck(result, Loc.T("Checking…"), "Muted");
         try
         {
             FileCheckResult r;
@@ -72,23 +78,23 @@ public partial class MainWindow
             else
             {
                 var exe = Environment.ProcessPath;
-                if (string.IsNullOrEmpty(exe)) return;
+                if (string.IsNullOrEmpty(exe)) { result.Visibility = Visibility.Collapsed; return; }
                 string sha;
                 try { sha = await Task.Run(() => Updater.Sha256Of(exe)); }
-                catch (Exception ex) { ShowFileCheck(Loc.F("Couldn't read this file: {0}", ex.Message), "Bad"); return; }
+                catch (Exception ex) { ShowFileCheck(result, Loc.F("Couldn't read this file: {0}", ex.Message), "Bad"); return; }
                 r = await FileCheck.Run(sha, AppInfo.Version);
             }
-            ShowFileCheck(FileCheck.Text(r, AppInfo.Version), FileCheckBrush(r));
+            ShowFileCheck(result, FileCheck.Text(r, AppInfo.Version), FileCheckBrush(r));
             Log.Info("Check this file: " + r + " (" + Updater.Clean(AppInfo.Version) + ").");
         }
-        finally { _fileChecking = false; AboutCheckFileBtn.IsEnabled = true; }
+        finally { _fileChecking = false; button.IsEnabled = true; }
     }
 
-    void ShowFileCheck(string text, string brush)
+    void ShowFileCheck(System.Windows.Controls.TextBlock result, string text, string brush)
     {
-        AboutFileResult.Text = text;
-        AboutFileResult.Foreground = (System.Windows.Media.Brush)FindResource(brush);
-        AboutFileResult.Visibility = Visibility.Visible;
+        result.Text = text;
+        result.Foreground = (System.Windows.Media.Brush)FindResource(brush);
+        result.Visibility = Visibility.Visible;
     }
 
     // ------------------------------------------------------------ Undo system changes
