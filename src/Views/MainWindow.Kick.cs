@@ -427,7 +427,13 @@ public partial class MainWindow
                 asksProtection: SwitchChangesIp && IpStep(_protOn, _s.UseWithProtectionOff, afterBan: true) != IpWhenOff.Change)
             : Loc.F("You were kicked from the server{0}. Not a ban: you can rejoin.", why), false);
         UpdateRejoinBtn();
-        if (inList != null && Dialog.Visibility != Visibility.Visible && !_changingIp && !_rejoining) _ = OfferRejoin(d);
+        // An automation of yours that takes this ban asks nothing (it says why it ran on the Automations page); one that can't run
+        // now (a limit, the server not in your list) leaves the question as it always was
+        var auto = new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Kick = kind, Server = server };
+        var taken = AutoTakes(auto);
+        if (taken) Log.Info("An automation of yours takes this one, so the app doesn't ask.");
+        if (!taken && inList != null && Dialog.Visibility != Visibility.Visible && !_changingIp && !_rejoining) _ = OfferRejoin(d);
+        AutoRaise(auto);
     }
 
     /// <summary>The account Steam is on, also one it logged in to a moment ago (the list is read again for it).</summary>
@@ -487,8 +493,9 @@ public partial class MainWindow
         if (!d.WantsSwitch)
         {
             // A kick is not about the IP or the account: the same account joins again, no new IP
-            if (await Ask(Loc.T("You were kicked"), Loc.F("CS2 says you were kicked from {0}{1}. Rejoin?", _s.LastServer, why), Loc.T("Rejoin"), Loc.T("Not now")))
-                await RunCommand(Loc.T("Rejoin"), Loc.T("starting…"), () => RunSwitch(new SwitchSteps(false, false, true, true), "After the kick"));
+            var rejoin = await Ask(Loc.T("You were kicked"), Loc.F("CS2 says you were kicked from {0}{1}. Rejoin?", _s.LastServer, why), Loc.T("Rejoin"), Loc.T("Not now"));
+            AutoBuiltin("askafter", Loc.F("Kicked from {0}", _s.LastServer), rejoin ? Loc.T("Asked whether to rejoin: you said yes") : Loc.T("Asked whether to rejoin: you said not now"));
+            if (rejoin) await RunCommand(Loc.T("Rejoin"), Loc.T("starting…"), () => RunSwitch(new SwitchSteps(false, false, true, true), "After the kick"));
             return;
         }
         var next = NextQuick(_servers.FirstOrDefault(x => x.Key == _s.LastServer));
@@ -500,8 +507,10 @@ public partial class MainWindow
             return;
         }
         var text = BanQuestion(d.Kind == KickKind.Vpn, _s.LastServer, d.BanCode, d.For, next.Name, OnHome, SwitchChangesIp);
-        if (await Ask(title, text, Loc.T("Next account"), Loc.T("Not now")))
-            await RejoinAfterBan(d.Kind == KickKind.Vpn ? "After the VPN block" : "After the ban");
+        var yes = await Ask(title, text, Loc.T("Next account"), Loc.T("Not now"));
+        AutoBuiltin("askafter", d.Kind == KickKind.Vpn ? Loc.F("VPN-blocked on {0}", _s.LastServer) : Loc.F("Banned from {0}", _s.LastServer),
+            yes ? Loc.T("Asked whether to go to the next account: you said yes") : Loc.T("Asked whether to go to the next account: you said not now"));
+        if (yes) await RejoinAfterBan(d.Kind == KickKind.Vpn ? "After the VPN block" : "After the ban");
     }
 
     /// <summary>The last line of Join's "banned here" question: on the home connection the switch can't change the IP.</summary>

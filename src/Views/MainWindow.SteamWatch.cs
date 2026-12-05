@@ -178,6 +178,7 @@ public partial class MainWindow
         var hex = code == null ? "?" : $"0x{(uint)code.Value:X8}";
         var name = code is int c && CrashCodes.TryGetValue((uint)c, out var n) ? n : null;
         Diag.Write("cs2-exit", new { code, hex, reason = name, minutes = min });
+        AutoRaise(new AutoEvent(AutoTrigger.Cs2Closed, DateTime.Now) { Exit = Cs2ExitOf(_cs2.ClosedReason != null, code) });
         if (_cs2.ClosedReason is string why) Log.Info($"CS2 closed by {why} after {min} min.");
         else if (code == 0) Log.Info($"CS2 closed normally after {min} min.");
         else if (code == null) Log.Info($"CS2 closed after {min} min (Windows didn't give its exit code).");

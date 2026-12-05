@@ -27,6 +27,7 @@ public partial class MainWindow
             _qualityLevel = Quality.Settled(_quality, _qualityLevel);
             ShowQuality(q);
             if (_qualityLevel != before) OnQualityChanged(before, q);
+            AutoRaise(new AutoEvent(AutoTrigger.LinkSample, DateTime.Now) { PingMs = AutoPing(q) });
         }
         finally { _measuring = false; }
     }
@@ -93,6 +94,7 @@ public partial class MainWindow
         if (Steam.Cs2Running && _consoleServer != null && !_servers.Any(x => x.Key == _consoleServer))
         {
             Toast(Loc.F("Weak mobile connection: {0}. CS2 is on a server outside your list, so Whole PC stays on.", q.Text), Tone.Error);
+            AutoBuiltin("weak", Loc.F("The phone's connection turned weak: {0}", q.Text), Loc.T("Whole PC stayed on: CS2 is on a server outside your list"), false);
             return true;
         }
         _s.WholePcBeforeWeak = _s.Mode == "all" ? "all" : "game";
@@ -102,6 +104,7 @@ public partial class MainWindow
         ApplySettingsToUi();
         Log.Warn("Weak connection: switched to Game only, so CS2 doesn't share the phone with the rest of the PC. The app goes back to Whole PC when it's fine again (with CS2 closed). Turn this off in Connection > Page settings > Mobile data.");
         Toast(Loc.F("Weak mobile connection ({0}): switched to Game only for now. The rest of the PC is back on your home network.", q.Text), false);
+        AutoBuiltin("weak", Loc.F("The phone's connection turned weak: {0}", q.Text), Loc.T("Switched Whole PC to Game only until it's fine again"));
         _ = SyncNow(force: true);
         return true;
     }
@@ -117,6 +120,7 @@ public partial class MainWindow
         ApplySettingsToUi();
         Log.Info(back == "all" ? "Connection fine again: back to Whole PC, always." : "Connection fine again: back to Whole PC while CS2 is open.");
         Toast(WholePcBackText(back), true);
+        AutoBuiltin("weak", Loc.T("The phone's connection is fine again, and CS2 is closed"), back == "all" ? Loc.T("Back to Whole PC, always") : Loc.T("Back to Whole PC while CS2 is open"));
         _ = SyncNow(force: true);
     }
 
