@@ -13,6 +13,8 @@ if (args.Length > 1 && args[0] == "--dll-search") return SecurityTests.DllSearch
 if (args.Length > 1 && args[0] == "--cultura") return CulturaTests.Child(args[1]);
 // "--ui-smoke": o smoke test da UI a sério (tools/ui-smoke.ps1, abre a build Debug sem UAC); "--ui-smoke --proof": a prova dele
 if (args is ["--ui-smoke"] or ["--ui-smoke", "--proof"]) return UiSmokeTests.Smoke(args.Length > 1);
+// "--orcamento [exe] [--guardar | --guardar-antes]": o orçamento de desempenho a sério, 3 arranques do demo (OrcamentoDesempenhoTests.cs)
+if (args.Length > 0 && args[0] == "--orcamento") return OrcamentoDesempenhoTests.Medir(args);
 
 // "--a2s <ip> <porta> <ip local>": pergunta a um servidor real (pelo telemóvel) e mostra os jogadores
 if (args.Length > 3 && args[0] == "--a2s")
@@ -99,6 +101,7 @@ if (args is ["--region-games"])
     return fails == 0 ? 0 : 1;
 }
 DesempenhoTests.Run(Check);
+OrcamentoDesempenhoTests.Run(Check);
 // No GitHub Actions (CI=true) não há Steam, telemóvel nem IP de casa: o que depende deste PC é saltado em vez de falhar.
 var ci = Environment.GetEnvironmentVariable("CI") == "true";
 void Env(string name, bool ok, string detail = "")
