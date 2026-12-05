@@ -384,6 +384,8 @@ static class FuncoesNovasTests
             && DiscordPresence.EventOf("{\"evt\":5}") == null && DiscordPresence.EventOf("nope") == null && DiscordPresence.EventOf("[1]") == null, "");
         check("Discord: o ID da aplicação é só números", DiscordPresence.IsId("1234567890123456789") && !DiscordPresence.IsId("abc") && !DiscordPresence.IsId(""), "");
         check("Discord: sem o ID da aplicação fica desligado", DiscordPresence.Available == DiscordPresence.IsId(DiscordPresence.ApplicationId), "");
+        check("Discord: a aplicação Pickroute tem o seu ID, por isso a presença pode ser ligada", DiscordPresence.IsId(DiscordPresence.ApplicationId) && DiscordPresence.Available, DiscordPresence.ApplicationId);
+        check("Discord: mesmo com o ID, a presença vem desligada de origem", !new Settings().DiscordPresence, "");
         var src = Read("src", "Core", "DiscordPresence.cs");
         check("Discord: o pipe abre-se com identidade anónima e o outro lado tem de ser o Discord", src.Contains("TokenImpersonationLevel.Anonymous") && src.Contains("GetNamedPipeServerProcessId"), "");
 

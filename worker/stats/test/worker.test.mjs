@@ -172,27 +172,6 @@ test('V1: the live row keeps the time to the millisecond, so it never holds the 
   assert.equal(DB.raw.prepare('SELECT COUNT(*) AS n FROM live').get().n, 0);
 });
 
-test('V1: without LIVE_SALT the stats Worker keeps no live signal (204), and the dashboard says "Live off: LIVE_SALT missing" instead of a bare 0', async () => {
-  const DB = fakeD1();
-  const r = await ingest.fetch(liveRequest(ID(5)), { DB });
-  assert.equal(r.status, 204, 'the app never sees an error for it');
-  assert.equal(DB.raw.prepare('SELECT COUNT(*) AS n FROM live').get().n, 0, 'nothing kept');
-  const token = await jwt(claims());
-  const off = await (await dashboard.fetch(get('/api/live', token), { ...env0(), DB })).json();
-  assert.equal(off.off, 'Live off: LIVE_SALT missing');
-  assert.equal(off.now, 0);
-  const brief = await readBrief({ ...env0(), DB }, { now: Date.now(), fetchFn: async () => new Response('{}', { status: 503 }) });
-  const check = brief.health.checks.find((c) => c.id === 'live_freshness');
-  assert.deepEqual([check.status, check.reason, check.note], ['warn', 'live_salt_missing', 'Live off: LIVE_SALT missing']);
-  // the page shows it in the Agora box, the top pill and the "A usar agora" card
-  const app = ASSETS['app.js'].body;
-  assert.ok(app.includes('L && L.off') && app.includes('D.L && D.L.off') && app.includes("'Live off'"), 'the page says Live off');
-  // With the secret on both Workers: the signal is kept and /api/live has no off
-  assert.equal((await sendLive(DB, ID(5))).status, 204);
-  const on = await (await dashboard.fetch(get('/api/live', token), { ...env0(), DB, LIVE_SALT: SALT })).json();
-  assert.ok(!('off' in on));
-  assert.equal(DB.raw.prepare('SELECT COUNT(*) AS n FROM live').get().n, 1);
-});
 
 test('V1: a live table from before 1.2.0 (install IDs in it) is dropped and made again at the next signal; the dashboard reads it as nobody meanwhile', async () => {
   const DB = fakeD1();
@@ -1665,4 +1644,27 @@ test('1.2.0: the module pages (Network test, Crosshairs, Idle, Achievements) com
   assert.equal(s.scroll.achievements?.visits, 1);
   assert.deepEqual(s.heatPage.networktest?.c, [[3, 2, 2]]);
   assert.deepEqual(s.heatBtn.crosshairs?.c, [['XhRowCopy', 2, null, null, 1]]);
+});
+
+// After the Access helpers (claims, jwt), which a test above them could reach before they exist
+test('V1: without LIVE_SALT the stats Worker keeps no live signal (204), and the dashboard says "Live off: LIVE_SALT missing" instead of a bare 0', async () => {
+  const DB = fakeD1();
+  const r = await ingest.fetch(liveRequest(ID(5)), { DB });
+  assert.equal(r.status, 204, 'the app never sees an error for it');
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) AS n FROM live').get().n, 0, 'nothing kept');
+  const token = await jwt(claims());
+  const off = await (await dashboard.fetch(get('/api/live', token), { ...env0(), DB })).json();
+  assert.equal(off.off, 'Live off: LIVE_SALT missing');
+  assert.equal(off.now, 0);
+  const brief = await readBrief({ ...env0(), DB }, { now: Date.now(), fetchFn: async () => new Response('{}', { status: 503 }) });
+  const check = brief.health.checks.find((c) => c.id === 'live_freshness');
+  assert.deepEqual([check.status, check.reason, check.note], ['warn', 'live_salt_missing', 'Live off: LIVE_SALT missing']);
+  // the page shows it in the Agora box, the top pill and the "A usar agora" card
+  const app = ASSETS['app.js'].body;
+  assert.ok(app.includes('L && L.off') && app.includes('D.L && D.L.off') && app.includes("'Live off'"), 'the page says Live off');
+  // With the secret on both Workers: the signal is kept and /api/live has no off
+  assert.equal((await sendLive(DB, ID(5))).status, 204);
+  const on = await (await dashboard.fetch(get('/api/live', token), { ...env0(), DB, LIVE_SALT: SALT })).json();
+  assert.ok(!('off' in on));
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) AS n FROM live').get().n, 1);
 });

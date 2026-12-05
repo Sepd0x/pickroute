@@ -35,10 +35,10 @@ public readonly record struct PresenceState(bool Cs2Running, DateTime? Cs2Since,
 public sealed class DiscordPresence : IDisposable
 {
     /// <summary>
-    /// The Pickroute application on Discord's developer portal: public (every Rich Presence app ships its own), not a secret. Empty until
-    /// that application is made, and until then the presence stays off (<see cref="Available"/>).
+    /// The Pickroute application on Discord's developer portal: public (every Rich Presence app ships its own), not a secret. With it
+    /// the presence can be turned on (<see cref="Available"/>); it is still off until the person turns it on on the Discord page.
     /// </summary>
-    public const string ApplicationId = "";
+    public const string ApplicationId = "1578562495906451468";
 
     public const int MaxFrame = 64 * 1024;
     public static readonly TimeSpan MinGap = TimeSpan.FromSeconds(15);

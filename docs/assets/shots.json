@@ -9,7 +9,7 @@
   "src/Views/NoticeWindow.xaml",
   "src/Views/SteamLoginWindow.xaml"
  ],
- "made": "2026-12-04",
+ "made": "2026-12-05",
  "scale": 2,
  "base": [
   1240,
@@ -358,27 +358,27 @@
   "files": [
    {
     "file": "site/img/poster-1280.webp",
-    "sha256": "0123a633f4479c8003d0b00e304eb4ee624877859e586019de2d0ab56d177644"
+    "sha256": "3c09635b384d11fdcf8f73881349195983e077d0082dcbc57a491f7a76895009"
    },
    {
     "file": "site/img/poster-1366.webp",
-    "sha256": "41574c4f7522cea48372243467e9768856d01a5c137ac66dae867eaf517efd02"
+    "sha256": "2f79c9c7f0cc33c27dc11b7aa2bd879da21f1bf60e99ae368061ec642153250b"
    },
    {
     "file": "site/img/poster-1440.webp",
-    "sha256": "72f9c4b2c7d604560d68cdc7bf877654bcf54842b0989cb3768ac92e3ac9d961"
+    "sha256": "06a80e24ec368ffb0f43401edc785f67db8addffad7633a4e547dc2e403d00a9"
    },
    {
     "file": "site/img/poster-1536.webp",
-    "sha256": "53e0b530eabbba2d047fbf90ed70504cc157aa4ad85762e2a16f740aa6b91608"
+    "sha256": "05a4420d188120e6caf2918d543b52387beaf0ee1ce0e4cb54bb688ef02a5500"
    },
    {
     "file": "site/img/poster-1920.webp",
-    "sha256": "a5fc30e8b37d9739bc988ead661341833b6af8f976e15acfd1a8e1329102ef79"
+    "sha256": "129de7cb7042b0cbdfa003c7a031cf3f0cf18ab3c0e352afdfa0c16017699733"
    },
    {
     "file": "site/img/poster-390.webp",
-    "sha256": "7b4e7827f148d56972e57a01d157a5c5880e92042534707b8b88df542b681bba"
+    "sha256": "7738928c2b64e6039ed53a8ce5a85a1590de857894bc1f7ed9843b1531cc3e99"
    },
    {
     "file": "site/img/world-tower.webp",
