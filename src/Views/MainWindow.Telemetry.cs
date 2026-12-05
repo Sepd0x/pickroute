@@ -179,6 +179,9 @@ public partial class MainWindow
         else Toast(Loc.T("Couldn't reach the stats server. Nothing was deleted; try again later."), Tone.Error);
     }
 
+    /// <summary>The shades beside a side panel (page settings, Configs, Crosshairs, Achievements' history): a click on one closes the panel.</summary>
+    internal FrameworkElement[] ClickShades() => [PagePanelShade, CfgDim, XhDim, AchDim];
+
     /// <summary>After Telemetry.Start: the screen open now, and the tray (no screen) when the window hides.</summary>
     void TelemetryHook()
     {
@@ -196,6 +199,8 @@ public partial class MainWindow
         Telemetry.HeatFrom(this, () => SetupPane.Visibility == Visibility.Visible || Dialog.Visibility == Visibility.Visible
             || SafePane.Visibility == Visibility.Visible || StartPane.Visibility == Visibility.Visible || TourPane.Visibility == Visibility.Visible
             || IdeasPane.Visibility == Visibility.Visible);
+        // 1.2.0: a click on the shade beside a side panel closes it: it did something
+        foreach (var shade in ClickShades()) Telemetry.SetActs(shade, true);
         Loaded += (_, _) => Telemetry.Ready();
         Activated += (_, _) => Telemetry.Activated();
         Telemetry.Screen(TelemetryScreen());

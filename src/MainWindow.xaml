@@ -1275,7 +1275,7 @@
                                             <TextBlock Text="{Binding Text, ElementName=EgressIpKey, Converter={StaticResource Upper}}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
                                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                                 <TextBlock x:Name="EgressIp" Text="—" FontFamily="{StaticResource Mono}" FontSize="40" FontWeight="SemiBold" LineHeight="44"
-                                                           LineStackingStrategy="BlockLineHeight" VerticalAlignment="Center"/>
+                                                           LineStackingStrategy="BlockLineHeight" VerticalAlignment="Center" MouseLeftButtonUp="EgressIp_Click"/>
                                                 <Button x:Name="CopyIpBtn" Style="{StaticResource CopyBtn}" Content="&#xE8C8;" Click="CopyEgressIp_Click" Margin="14,0,0,0" ToolTip="Copy IP"/>
                                             </StackPanel>
                                             <TextBlock x:Name="EgressIsp" Text="—" Foreground="{StaticResource Muted}" Margin="0,3,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"

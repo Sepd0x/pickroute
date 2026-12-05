@@ -47,6 +47,10 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - What's new: after an update, the app lists the version's new things once, each with its name, a short line and a button that opens it. A page that is turned off asks before it turns on. It waits until CS2 is closed, and Settings > About > What's new shows it again.
 
 ### Changed
+- The update notice says that updating takes a few seconds and keeps your settings, servers and accounts as they are. The Update question says the same.
+- Click the big IP on Connection to copy it, like the copy button next to it.
+- On the Regions dial, a click on the end of a long city name now turns that region on or off, like the rest of its spoke.
+- The usage stats (when they are on) no longer count a click on the Regions dial, the search box at the top or the dark area beside a side panel as a click that did nothing. Those clicks work.
 - The Preset panel on Regions is in two rows: the picker with Apply preset and Save current selection, then Copy share link, Import preset… and Manage, whose menu has Rename preset and Remove preset.
 - Pickroute uses less of your PC while it waits next to CS2. At rest it used about 1.3 seconds of processor time every minute, mostly looking for cs2.exe every second (each look goes through every process on the PC, about 15 ms with 500 of them). Now it looks only when it needs the answer, and the 5-second check looks once for all its questions instead of up to eight times: about a third of the processor time with the window open and a fifth in the notification area. In the notification area the countdowns and the servers' "x min ago" wait for the window, and after 5 seconds the memory the window used goes back to Windows, so Task Manager shows about 9 MB instead of 170 MB. The window comes back as quick as before.
 - Idle's library builds only the games on the screen, as Accounts does. With 1,000 games the page opened in about 5 seconds and clearing the search, filtering or ordering took 2 to 4 seconds; now it opens in a quarter of a second and those take about a tenth, with about 100 MB less memory. It looks and scrolls the same.
@@ -77,6 +81,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - After a Change IP that lands in the same range as before, the message now points to Keep changing until the IP is in a new range under Change IP, where the box is, instead of Settings.
 
 ### Fixed
+- Servers > Refresh all with no servers in the list now says how to add one, instead of seeming to do nothing or blaming the phone. While a refresh runs, the button says Refreshing… and waits until it ends.
 - A new Steam account gets your CS2 config again when it shows up while CS2 is open. The copy waited for CS2 to close, then saw the config CS2 writes on an account's first start and took it for a change you made in game, so the new account kept CS2's defaults. An account that already had its own config and was changed in game is still left as it is.
 - The Log no longer says "CS2 closed with error 0x00000103" every 5 seconds while CS2 is still open. Windows sometimes reports a CS2 as exited while it still runs; the app took that for a crash, over and over. Now each CS2 that really closes gets one line, and a code that only means "still running" is never shown as an error.
 - Remove everything, Uninstall in Windows Settings and `--restore` take away the Start with Windows task of an older copy (named CS2 IP Changer) even when Windows won't delete the Pickroute one. Before, the older task stayed behind.

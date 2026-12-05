@@ -344,10 +344,21 @@ public sealed class RegionDial : FrameworkElement
         if (_spokes.Count == 0 || _scale <= 0) return null;
         var dx = (p.X - _ox) / _scale - C; var dy = (p.Y - _oy) / _scale - C;
         var dist = Math.Sqrt(dx * dx + dy * dy);
-        if (dist < R0 || dist > 284) return null;
+        if (dist < R0 || dist > LabelReach) return null;
         var deg = Math.Atan2(dy, dx) * 180 / Math.PI;
-        return _spokes.OrderBy(s => Math.Abs(Math.IEEERemainder(s.Deg - deg, 360))).First().Item;
+        var near = _spokes.OrderBy(s => Math.Abs(Math.IEEERemainder(s.Deg - deg, 360))).First();
+        return InReach(dist, Math.Abs(Math.IEEERemainder(near.Deg - deg, 360))) ? near.Item : null;
     }
+
+    /// <summary>How far out a city's name goes (from 220, about 90 px for the longest).</summary>
+    public const double LabelReach = 320;
+
+    /// <summary>
+    /// A click this far from the centre and this many degrees from the nearest spoke toggles that spoke's region. Up to 284 as
+    /// before; 1.2.0: past it only on the name itself (4 degrees either side), since the end of a long city name did nothing.
+    /// </summary>
+    public static bool InReach(double dist, double degOff) =>
+        dist >= R0 && (dist <= 284 || dist <= LabelReach && degOff <= 4);
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
