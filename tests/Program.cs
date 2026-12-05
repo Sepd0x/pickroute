@@ -254,7 +254,7 @@ Env("Tabela TCP lida", other.l != null, other.l == null ? "nenhum programa com l
 #if PRIVADO
 // Diagnóstico: gravar e exportar para uma pasta de teste (nunca o Ambiente de trabalho). Só na build de desenvolvimento.
 Diag.Write("teste", new { a = 1, texto = "ação" });
-var zipDir = Path.Combine(Path.GetTempPath(), "srt-teste-zip");
+var zipDir = Path.Combine(Path.GetTempPath(), "srt-teste-zip-" + Guid.NewGuid().ToString("N")[..8]);   // its own: two suites at once made the same zip name
 Directory.CreateDirectory(zipDir);
 var zipPath = Diag.Export("agora de teste", "{}", Steam.InstallDir(), null, zipDir);
 using (var z = System.IO.Compression.ZipFile.OpenRead(zipPath))
@@ -271,6 +271,7 @@ using (var z = System.IO.Compression.ZipFile.OpenRead(zipPath))
     var d = new StreamReader(z.GetEntry(names.First(n => n.StartsWith("diag/"))).Open()).ReadToEnd();
     Check("Linha do diagnóstico em JSON", d.Contains("\"k\":\"teste\"") && d.Contains("ação"), d.Trim().Split('\n').Last());
 }
+try { Directory.Delete(zipDir, true); } catch { }
 #endif
 
 // Registo de ligação do Steam (cópia do ficheiro trazido do outro PC, se existir)

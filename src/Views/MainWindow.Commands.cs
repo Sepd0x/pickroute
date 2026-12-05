@@ -91,6 +91,15 @@ public partial class MainWindow
 
     string _jumpSig;
 
+    /// <summary>The window is closing: the Jump List is written one last time for while the app is closed.</summary>
+    bool _closing;
+
+    /// <summary>
+    /// The Jump List leaves the accounts out with Hide usernames on (or a stream app open), and, written at close, also with "while OBS or
+    /// Streamlabs is open" on: Windows keeps the list after the app closes, and the app can't see OBS open then.
+    /// </summary>
+    public static bool JumpHidesNames(bool hideLogins, bool autoStreamer, bool closing) => hideLogins || (closing && autoStreamer);
+
     /// <summary>
     /// The taskbar icon's Jump List (right-click): Change IP, Next account and the last accounts used. Each line starts Windows
     /// PowerShell without admin, which hands the command to this copy (no UAC on each click); with the app closed it opens the app.
@@ -100,7 +109,7 @@ public partial class MainWindow
     {
         if (_demo || _removing || _s == null || _hwnd == IntPtr.Zero || Application.Current == null) return;
         var entries = Commands.JumpEntries(_s.Parts.Phone, _s.NoPhone, _s.Parts.Accounts, _accounts.Count,
-            _accounts.Select(a => new Commands.JumpAccount(a.SteamId, a.Name, a.Meta.LastUsed, a.Active)), HideLogins);
+            _accounts.Select(a => new Commands.JumpAccount(a.SteamId, a.Name, a.Meta.LastUsed, a.Active)), JumpHidesNames(HideLogins, _s.AutoStreamer, _closing));
         var exe = Environment.ProcessPath;
         var sig = Loc.Lang + "\n" + exe + "\n" + string.Join("\n", entries.Select(e => e.Category + "|" + e.Title + "|" + Commands.ToLine(e.Command)));
         if (sig == _jumpSig) return;

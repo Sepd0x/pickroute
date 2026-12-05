@@ -13,7 +13,7 @@ one the app no longer sends. The server's side is in [`worker/stats`](../worker/
 [`worker/stats/contract.json`](../worker/stats/contract.json).
 
 Never sent, in any of these requests (the update check included): IPs (yours, the phone's or a server's), server names or addresses, Steam accounts,
-logins, names or IDs, your carrier, city or region, players' names, file paths, the text of an error, or anything you typed.
+logins, names or IDs, your carrier or city, players' names, file paths, the text of an error, or anything you typed.
 
 ## The report
 
@@ -112,7 +112,7 @@ The server keeps a few counters of its own made from the fields above, which the
 ## The 5-minute signal
 
 `POST /v1/live`. Every 5 minutes while the app is open (and once 30 seconds after the start), so the dashboard knows how many
-use the app right now. The server keeps only the last one of each install, and from 1.2.0 not with the ID: under a key made from it
+use the app right now. The server keeps only the last one of each install, deletes it a day after it came (from 1.2.0; before, 90 days), and from 1.2.0 not with the ID: under a key made from it
 with a secret only the server has (HMAC-SHA-256), so nothing in the database ties the time it keeps to the install's reports.
 
 | Field | What it is | Example |
@@ -171,7 +171,8 @@ combination that day.
 | `dev` | The developer's own PCs and builds | `false` |
 
 Never sent with it: the phone's serial number, IMEI, name, carrier, Wi-Fi network, battery or any IP. The server publishes the
-totals (`GET /v1/phones`) only for models with 3 answers or more, with no day, for the site's list of phones that work.
+totals (`GET /v1/phones`) only for models with 3 answers or more, with no day, for the site's list of phones that work. Each
+day's counts are deleted after 400 days.
 
 ## Delete my stats
 

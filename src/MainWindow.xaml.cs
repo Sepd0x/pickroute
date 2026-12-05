@@ -291,6 +291,7 @@ public partial class MainWindow : Window
         Task sync;
         using (SessionProcesses.Reuse())
         {
+            WatchStreaming();   // first: OBS just opened hides the names before anything below shows or sends them (Discord included)
             WatchSteamLog();
             if (_s.Parts.SteamAccounts) WatchSteamAccounts();   // off with Accounts, Configs and Profiles off
             sync = SyncNow();   // up to its first wait
@@ -307,7 +308,6 @@ public partial class MainWindow : Window
         WatchStar();
         WatchProject();
         CountData();
-        WatchStreaming();
         // With every part on, the same conditions as before (MainWindow.Parts.cs); with the phone off, none of the three
         // A2 (1.1.2): with protection on and no phone watched on adb, every tick with CS2 open
         var jobs = JobsAt(_s.Parts, _changingIp, _ipRunning, (DateTime.Now - _lastIpCheck).TotalSeconds, Steam.Cs2Running, DateTime.Now.Second,

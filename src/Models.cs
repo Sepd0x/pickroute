@@ -597,7 +597,7 @@ public sealed class AccountItem : Observable
     public bool Active { get => _active; set { if (Set(ref _active, value)) { Raise(nameof(CardBorder)); Raise(nameof(LoginText)); } } }
     /// <summary>The card's button: "In use" on the account Steam is on, "Log in" on the others.</summary>
     public string LoginText => Active ? Loc.T("In use") : Loc.T("Log in");
-    public bool Streamer { get => _streamer; set { if (Set(ref _streamer, value)) { Raise(nameof(LoginShown)); Raise(nameof(Name)); Raise(nameof(Initial)); Raise(nameof(Tip)); } } }
+    public bool Streamer { get => _streamer; set { if (Set(ref _streamer, value)) { Raise(nameof(LoginShown)); Raise(nameof(Name)); Raise(nameof(Initial)); Raise(nameof(Tip)); Raise(nameof(LastServerText)); Raise(nameof(ServerBansTip)); } } }
     public bool Busy { get => _busy; set => Set(ref _busy, value); }
     public bool Favorite { get => Meta.Favorite; set { Meta.Favorite = value; Raise(nameof(Favorite)); Raise(nameof(StarGlyph)); } }
     public string StarGlyph => Favorite ? "" : "";
@@ -667,7 +667,9 @@ public sealed class AccountItem : Observable
     public bool HasLastServer => Meta.LastServer != null;
     public string LastServerText => Meta.LastServer == null ? null
         // the time first, on one line cut at its end ("ago" wrapped alone onto the card's next line)
-        : Loc.F("Last: {0} · {1}", Fmt.Ago(Meta.LastServerAt), string.IsNullOrWhiteSpace(Meta.LastServerName) ? Meta.LastServer : Meta.LastServerName);
+        : Loc.F("Last: {0} · {1}", Fmt.Ago(Meta.LastServerAt), !string.IsNullOrWhiteSpace(Meta.LastServerName) ? Meta.LastServerName : HideAddress ? "•••" : Meta.LastServer);
+    /// <summary>Hide usernames on (not the recording build, which blurs on screen): server addresses show as •••.</summary>
+    bool HideAddress => Streamer && !Rec.On;
     /// <summary>Eligible for Switch: not skipped, no cooldown, no VAC/game ban.</summary>
     public bool Usable => InRotation && !InCooldown && !HasVac && !HasGameBan;
     public string CooldownText => InCooldown ? Loc.F("Cooldown {0}", Fmt.Left(Meta.CooldownUntil.Value - AppClock.Now)) : null;
@@ -694,7 +696,7 @@ public sealed class AccountItem : Observable
         return null;
     }
     public string ServerBansTip => !HasServerBans ? null
-        : Loc.T("Banned by these servers (not a Steam ban):") + "\n" + string.Join("\n", Meta.ServerBans.OrderByDescending(b => b.Value?.At).Select(b => $"• {b.Value?.Name ?? b.Key} ({b.Key}), {Fmt.When(b.Value?.At)}" + (b.Value?.Until is DateTime u ? ", " + Loc.F("until {0}", Fmt.When(u)) : "")))
+        : Loc.T("Banned by these servers (not a Steam ban):") + "\n" + string.Join("\n", Meta.ServerBans.OrderByDescending(b => b.Value?.At).Select(b => $"• {b.Value?.Name ?? (HideAddress ? "•••" : b.Key)} ({(HideAddress ? "•••" : b.Key)}), {Fmt.When(b.Value?.At)}" + (b.Value?.Until is DateTime u ? ", " + Loc.F("until {0}", Fmt.When(u)) : "")))
           + "\n" + Loc.T("It also counts on servers of the same community (same name tag, or the community name you set on Servers). Next account skips this account there. Right-click > Clear server bans to undo.");
 
     public Brush CardBorder => Active ? Ui.Accent : Ui.Line;
@@ -703,7 +705,10 @@ public sealed class AccountItem : Observable
     {
         get
         {
-            var lines = new List<string> { Name, Loc.F("Username: {0}", LoginShown), $"SteamID64: {SteamId}" };
+            // With Hide usernames on: no SteamID64 (it leads to the profile, and ties your other accounts to you on stream) and no
+            // server address (where you play). The recording build blurs them on screen instead.
+            var hide = HideAddress;
+            var lines = new List<string> { Name, Loc.F("Username: {0}", LoginShown), $"SteamID64: {(hide ? "•••" : SteamId)}" };
             if (P != null)
             {
                 lines.Add("");
@@ -720,8 +725,8 @@ public sealed class AccountItem : Observable
             else lines.Add("\n" + Loc.T("No status yet: click \"Refresh\"."));
             if (InCooldown) lines.Add("\n" + Loc.F("Cooldown set by you until {0}", Fmt.When(Meta.CooldownUntil)));
             if (Excluded) lines.Add(Loc.T("Not in rotation: Next account never picks it."));
-            if (HasServerBans) lines.Add(Loc.F("Banned on {0} in your list: {1}", Fmt.Count(Meta.ServerBans.Count, "server"), string.Join(", ", Meta.ServerBans.Keys)));
-            if (Meta.LastServer != null) lines.Add(Loc.F("Last server: {0} ({1}), {2}", Meta.LastServerName ?? Meta.LastServer, Meta.LastServer, Fmt.When(Meta.LastServerAt)));
+            if (HasServerBans) lines.Add(Loc.F("Banned on {0} in your list: {1}", Fmt.Count(Meta.ServerBans.Count, "server"), hide ? "•••" : string.Join(", ", Meta.ServerBans.Keys)));
+            if (Meta.LastServer != null) lines.Add(Loc.F("Last server: {0} ({1}), {2}", hide && Meta.LastServerName == null ? "•••" : Meta.LastServerName ?? Meta.LastServer, hide ? "•••" : Meta.LastServer, Fmt.When(Meta.LastServerAt)));
             if (HasNote) lines.Add("\n" + Loc.F("Note: {0}", Note));
             lines.Add("\n" + Loc.T("Click Log in to switch. Right-click for more options."));
             return string.Join("\n", lines);
