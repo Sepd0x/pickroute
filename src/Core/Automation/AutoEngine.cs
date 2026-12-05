@@ -87,6 +87,11 @@ public interface IAutoWorld
     /// <summary>The command running now (a button, a key, another automation), or null.</summary>
     string Busy { get; }
     Task Pause(TimeSpan t);
+    /// <summary>
+    /// An event only CS2's match info said (<see cref="AutoEvent.Unverified"/>) is true by another source: CS2's process or its
+    /// console (a match that ended: CS2 closed, or the console no longer on a server).
+    /// </summary>
+    bool Confirms(AutoEvent e);
 }
 
 /// <summary>"For 1 min": the ping has to stay at or over the limit that long, and after firing it fires again only once it went under (no repeats while it stays bad).</summary>
@@ -159,7 +164,7 @@ public sealed class AutoEngine
     {
         e = Stamp(e);
         var runs = new List<AutoRun>();
-        if (e.Trigger is AutoTrigger.MatchEnded or AutoTrigger.Cs2Closed) await ResumeAfterMatch(runs);
+        if (e.Trigger is AutoTrigger.MatchEnded or AutoTrigger.Cs2Closed) await ResumeAfterMatch(e, runs);
         foreach (var (s, t, run) in Decide(e, setups, commit: true, runs))
             runs.Add(await Execute(s, t, e, run, 0));
         return runs;
@@ -194,7 +199,8 @@ public sealed class AutoEngine
             if (level >= AutoLevel.CutsConnection && _w.InMatch && !AfterKickOrCrash(e)) { run.Lines.Add(new(false, Loc.F("Wouldn't now: {0} (you're in a match)", plan.Text))); ok = false; continue; }
             if (step.AfterMatch && _w.InMatch) run.Lines.Add(new(null, Loc.T("Would wait for the match to end first.")));
             if (level == AutoLevel.LowersProtection) run.Lines.Add(new(null, Loc.T("Would ask you on screen first: this lowers protection.")));
-            run.Lines.Add(new(true, Loc.F("Would: {0}", plan.Text)));
+            // a ✓ is only for what was checked; a step is what it would do, so a dot, never a tick that reads as done
+            run.Lines.Add(new(null, Loc.F("Would: {0}", plan.Text)));
         }
         run.End = ok ? RunEnd.Done : RunEnd.NotRun;
         run.Result = Loc.T("No changes made.");
@@ -280,6 +286,13 @@ public sealed class AutoEngine
         return null;
     }
 
+    /// <summary>Takes back the time Decide counted for a run that did nothing.</summary>
+    void Unstamp(AutoTemplate t, DateTime at)
+    {
+        if (_ran.TryGetValue(t.Id, out var times)) times.Remove(at);
+        if (t.ChangesIp) _ipRuns.Remove(at);
+    }
+
     /// <summary>A kick, a ban or a crash already took you out of the server: a step that cuts the connection doesn't wait for the match.</summary>
     static bool AfterKickOrCrash(AutoEvent e) => e.Trigger == AutoTrigger.Kicked || (e.Trigger == AutoTrigger.Cs2Closed && e.Exit == Cs2Exit.Crash);
 
@@ -305,6 +318,14 @@ public sealed class AutoEngine
                 var plan = _w.Plan(step, s, e);
                 var level = Max(step.Level, plan.Level);
                 if (!plan.Can) { run.Lines.Add(new(false, Loc.F("Not done: {0}", plan.Text))); stopped = plan.Text; break; }
+                if (e.Unverified && (AutoCatalog.TouchesNetwork(step.Action) || level >= AutoLevel.CutsConnection) && !_w.Confirms(e))
+                {
+                    run.Lines.Add(new(false, Loc.F("Not done: {0} (only CS2's match info said so; CS2's console didn't confirm it)", plan.Text)));
+                    stopped = Loc.T("CS2's console didn't confirm it");
+                    // a false match spends nothing: the gap, the hourly count and the IP budget stay for the real one
+                    if (i == 0) Unstamp(t, e.At);
+                    break;
+                }
                 if (level >= AutoLevel.CutsConnection && _w.InMatch && !AfterKickOrCrash(e))
                 {
                     run.Lines.Add(new(false, Loc.F("Not done: {0} (you're in a match)", plan.Text)));
@@ -365,8 +386,11 @@ public sealed class AutoEngine
     }
 
     /// <summary>The match ended (or CS2 closed): the steps that waited for it run now, within 2 hours.</summary>
-    async Task ResumeAfterMatch(List<AutoRun> runs)
+    async Task ResumeAfterMatch(AutoEvent end, List<AutoRun> runs)
     {
+        // "the match ended" from CS2's match info alone could be made up by another program: the steps wait on until CS2's
+        // console or its process agrees (or CS2 closes, which the app sees by itself)
+        if (end.Unverified && !_w.Confirms(end)) return;
         var due = _afterMatch.ToList();
         _afterMatch.Clear();
         foreach (var p in due)

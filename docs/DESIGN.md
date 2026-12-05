@@ -562,23 +562,27 @@ there.
   place and its line in `Bad` (a link or junction on its path or inside, no Recycle Bin on its disk); the full path in the
   row's tooltip. Empty: Steam wasn't found on this PC. with Pick the Steam folder… (the filled button; only a real folder
   with steam.exe, for this run of the app) and Refresh, or Nothing to clean. with Refresh.
-- **Automations:** the only page of the Automation group, always shown (no part). The title, then "2 of yours enabled · 5
-  runs today, built-in included" (12.5 px `Muted`) and the grey line with an info icon (Preview, protection never off,
-  nothing changes the IP mid-match). No filled button: nothing on the page starts a command, Preview actions changes nothing.
-  Four zones, in this order, each a 16 px title (`AutoZoneTitle`, over the rows' 13) 28 px under the zone before, with a
-  12 px `Faint` note on the right: Your automations (three templates, a `Switch` before the name, off from the start), Built-in
-  automations (the app's own, which run as before; only Weak connection has a switch, the same setting as
-  Connection > Page settings > Mobile data; each says where it is changed: Change in Regions, Settings, Connection, Configs), Quick actions (the
-  top bar menu's three commands with the same icon, name, key chip and line of steps as `QaNext`, `QaRejoin`, `QaChange`; "Also in
-  the top bar") and Run history. A row: the 13 px SemiBold name, its state next to it (11.5 px SemiBold: On `Good`, Off `Faint`,
-  Stopped `Warn`, Always on `Good`), its sentence 22 px in (12.5 px `Muted`, at most 760 wide, one line where it can), when it
-  last ran (12 px: `Good` completed, `Bad` failed, `Warn` waiting or stopped, `Faint` skipped or never run), and on the right
-  Preview actions (`LinkBtn`, `Text`) and the place it is changed (`LinkBtn`, `Muted`). Preview actions writes under the row in
-  a `Surface3` box 12 px in (12.5 px, normal font): "Simulated · no changes made" in `Info` SemiBold first, then the simulated
-  trigger, a ✓ ✗ line per condition and step, and "Result: it would run now." or why not; a preview never goes in the Run
-  history. Turning on one that changes the IP asks first (`Ask`: what it does, then "Can't be undone: the new IP, the account
-  switch.", Turn on and Keep off). Run history: a 7 px dot in the run's colour, "name · 14:02 · Completed." (12.5 px) and a
-  Built-in tag, then why on one line in 12 px `Muted`; Copy on the zone's right. Empty: "No runs yet.".
+- **Automations:** the only page of the Automation group, always shown (no part). The title, then "2 of your automations
+  enabled · 5 total runs today" (12.5 px `Muted`) and the grey line with an info icon (Preview, automations never turn off
+  protection or change the IP during a match). No filled button: nothing on the page starts a command, Preview actions
+  changes nothing. Four zones, in this order, each a 16 px title (`AutoZoneTitle`, over the rows' 13) 28 px under the zone
+  before, with a 12 px `Muted` note on the right: Your automations ("Disabled by default": three templates, a `Switch`
+  before the name), Built-in automations ("Managed in other settings": the app's own, which run as before; only Weak
+  connection has a switch, the same setting as
+  Connection > Page settings > Mobile data; each says where it is changed: Change in Regions, Settings, Connection, Configs),
+  Quick actions (the top bar menu's three commands with the same icon, name, key chip and line of steps as `QaNext`,
+  `QaRejoin`, `QaChange`; "Also in the top bar") and Run history. A row: the 13 px SemiBold name, its state next to it
+  (11.5 px SemiBold: On `Good`, Off `Muted`, Stopped `Warn`, Always on `Good`), its sentence 22 px in (12.5 px `Muted`, at
+  most 760 wide, one line where it can), when it last ran (12 px: `Good` completed, `Bad` failed, `Warn` waiting or stopped,
+  `Muted` skipped or never run), and on the right Preview actions (`LinkBtn`, `Text`) and the place it is changed
+  (`LinkBtn`, `Muted`; Start Idle when CS2 closes has Choose games in Idle: Idle opens, and back on the page the games
+  ticked there are taken). Preview actions opens a box under the row (`AutoTestFrame`: `Surface2`, 1 px `Line`, radius 8,
+  12 px in; 12.5 px, normal font) and becomes Hide preview: "Simulated · no changes made" in `Info` SemiBold first, then the
+  simulated trigger, a ✓ or ✗ per thing checked and a · per step it would take, and last, SemiBold, "Result: Would run
+  now." in `Good` or "Result: Would not run (why)." in `Muted`; a preview never goes in the Run history. Turning on one
+  that changes the IP asks first (`Ask`: what it does, then "Can't be undone: the new IP, the account switch.", Turn on
+  and Keep off). Run history: a 7 px dot in the run's colour, "name · 14:02 · Completed." (12.5 px) and a Built-in tag,
+  then why on one line in 12 px `Muted`; Copy on the zone's right. Empty: "No runs yet.".
 - **Profiles:** 1 The look (the template and its fields, the picture, Privacy; Copy the look of an account…), 2 Accounts
   (Pick All, Signed in, None and the count on the step's line; two columns of accounts with Sign in), 3 Review and apply
   (Fields to change, Now, After and Status for the accounts picked, Use this template on new accounts, Apply; Restore

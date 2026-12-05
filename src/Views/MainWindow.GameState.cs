@@ -150,7 +150,8 @@ public partial class MainWindow
         }
         Cs2GameState.Raise(e);
         if (e.Kind is MatchEventKind.Started or MatchEventKind.Ended)
-            AutoRaise(new AutoEvent(e.Kind == MatchEventKind.Started ? AutoTrigger.MatchStarted : AutoTrigger.MatchEnded, DateTime.Now));
+            // any program on the PC can imitate CS2 here: marked, so nothing that touches the IP, the account or the firewall runs on it alone
+            AutoRaise(new AutoEvent(e.Kind == MatchEventKind.Started ? AutoTrigger.MatchStarted : AutoTrigger.MatchEnded, DateTime.Now) { Unverified = true });
     }
 
     /// <summary>A match started: the games idling stop (Steam would count them while you play, and they take the PC's time).</summary>

@@ -88,6 +88,7 @@ public partial class MainWindow
         public bool WindowShown => w.IsVisible && w.WindowState != WindowState.Minimized;
         public string Busy => w._command ?? (w._changingIp ? Loc.T("Change IP") : w._switching || w._rejoining ? Loc.T("the account switch") : null);
         public Task Pause(TimeSpan t) => Task.Delay(t);
+        public bool Confirms(AutoEvent e) => MatchConfirmed(e.Trigger, Steam.Cs2Running, w._consoleServer != null);
         public Task<bool> AskOnScreen(string title, string text) => w.Ask(title, text, Loc.T("Do it"), Loc.T("Not now"), danger: true);
 
         public (bool Ok, string Text) Check(string condition, AutoSetup s, AutoEvent e) => condition switch
@@ -97,7 +98,7 @@ public partial class MainWindow
             AutoCatalog.ServerInList => w._servers.Any(x => x.Key == (e.Server ?? w._s.LastServer))
                 ? (true, Loc.T("The server is in your list")) : (false, Loc.T("The server isn't in your list")),
             AutoCatalog.IdleReady => !w._s.PartSteamGames ? (false, Loc.T("Idle and Achievements are off in Settings > Modules"))
-                : s.Games.Count == 0 ? (false, Loc.T("No games picked: tick them on Idle, then Use Idle's games"))
+                : s.Games.Count == 0 ? (false, Loc.T("No games picked: Choose games in Idle"))
                 : (true, Loc.F("{0} games picked", s.Games.Count)),
             _ => (false, condition),
         };
@@ -163,6 +164,18 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// What CS2's match info (Game State Integration, which any program on the PC can imitate) said, as the app sees it by itself:
+    /// a match that ended means CS2 closed or its console is no longer on a server; one that started, CS2 open and on a server.
+    /// Anything else is never confirmed.
+    /// </summary>
+    public static bool MatchConfirmed(AutoTrigger t, bool cs2Running, bool consoleOnServer) => t switch
+    {
+        AutoTrigger.MatchEnded => !cs2Running || !consoleOnServer,
+        AutoTrigger.MatchStarted => cs2Running && consoleOnServer,
+        _ => false,
+    };
+
     /// <summary>A preset that leaves every region on lowers what Regions keeps out: it asks on screen every time.</summary>
     public static bool PresetLowers(RegionPreset p) => p != null && (p.Blocked?.Count ?? 0) == 0 && p.Keep == null;
 
@@ -206,7 +219,7 @@ public partial class MainWindow
     /// <summary>Open with CS2: the programs that are on.</summary>
     public static string BuiltinOpenWith(IReadOnlyList<string> programs) => programs.Count == 0
         ? Loc.T("No programs in Settings > Open with CS2.")
-        : Loc.F("The app opens CS2: {0} open too, unless already open.", string.Join(", ", programs));
+        : Loc.F("When CS2 opens, the app also opens your selected apps: {0}.", string.Join(", ", programs));
 
     /// <summary>The weak connection drop (Connection > Page settings > Mobile data).</summary>
     public static string BuiltinWeak(bool on, bool wholePc, bool dropped) =>
@@ -252,7 +265,7 @@ public partial class MainWindow
         if (FindName("AutoState_" + tag) is not TextBlock chip) return;
         var (text, look) = AutoStateChip(on, paused, always);
         chip.Text = text;
-        chip.Foreground = look switch { AutoChip.On => Ui.Good, AutoChip.Warn => Ui.Warn, _ => Ui.Faint };
+        chip.Foreground = look switch { AutoChip.On => Ui.Good, AutoChip.Warn => Ui.Warn, _ => Ui.Muted };
     }
 
     string BuiltinNow(string id) => id switch
@@ -267,10 +280,10 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ The page
 
-    /// <summary>"2 of yours enabled · 5 runs today, built-in included" (the runs that did something, yours and the app's own).</summary>
+    /// <summary>"2 of your automations enabled · 5 total runs today" (the runs that did something, yours and the app's own).</summary>
     public static string AutoSummary(int on, int ranToday) =>
-        (on == 0 ? Loc.T("None of yours enabled") : on == 1 ? Loc.T("1 of yours enabled") : Loc.F("{0} of yours enabled", on))
-        + " · " + (ranToday == 0 ? Loc.T("no runs today") : ranToday == 1 ? Loc.T("1 run today, built-in included") : Loc.F("{0} runs today, built-in included", ranToday));
+        (on == 0 ? Loc.T("None of your automations enabled") : on == 1 ? Loc.T("1 of your automations enabled") : Loc.F("{0} of your automations enabled", on))
+        + " · " + (ranToday == 0 ? Loc.T("no runs today") : ranToday == 1 ? Loc.T("1 total run today") : Loc.F("{0} total runs today", ranToday));
 
     /// <summary>Under a row: when it last ran and how it ended ("14:02 · Completed.", "Skipped: CS2 isn't open"), or never.</summary>
     public static string AutoLastText(AutoRun r, DateTime now) => r == null ? Loc.T("Never run")
@@ -281,7 +294,7 @@ public partial class MainWindow
         RunEnd.Done => Ui.Good,
         RunEnd.Failed => Ui.Bad,
         RunEnd.Waiting => Ui.Warn,
-        _ => Ui.Faint,
+        _ => Ui.Muted,
     };
 
     readonly List<AutoRunRow> _autoRows = new();
@@ -289,6 +302,15 @@ public partial class MainWindow
     void ShowAutomationsPage()
     {
         if (PageAutomations == null) return;
+        // back from Choose games in Idle: the games ticked there become the automation's
+        if (_autoChoosingIdle && _idlePicked.Count > 0)
+        {
+            var idle = AutoSetupOf("idle");
+            TakeIdleGames(idle);
+            SaveSettings();
+            Toast(Loc.F("Idle's games taken: {0}.", idle.Games.Count), true);
+        }
+        _autoChoosingIdle = false;
         var now = DateTime.Now;
         var on = AutoSetups.Count(s => s is { On: true });
         AutoSummaryText.Text = AutoSummary(on, _autoTrace.Runs.Count(r => !r.Test && r.End != RunEnd.NotRun && r.At.Date == now.Date));
@@ -400,14 +422,14 @@ public partial class MainWindow
         s.Games = running.Concat(_idlePicked).Distinct().Take(32).ToList();
     }
 
+    /// <summary>Set by Choose games in Idle: the next time this page opens, Idle's ticked games are taken.</summary>
+    bool _autoChoosingIdle;
+
+    /// <summary>Choose games in Idle: Idle opens to tick them; back here, they are the automation's.</summary>
     void AutoIdleGames_Click(object sender, RoutedEventArgs e)
     {
-        var s = AutoSetupOf("idle");
-        TakeIdleGames(s);
-        if (s.Games.Count == 0) Toast(Loc.T("No games running or ticked on Idle."), Tone.Warn, Loc.T("Open Idle"), () => { ShowPage("Idle"); return Task.CompletedTask; });
-        else Toast(Loc.F("Idle's games taken: {0}.", s.Games.Count), true);
-        SaveSettings();
-        ShowAutomationsPage();
+        _autoChoosingIdle = true;
+        ShowPage("Idle");
     }
 
     void AutoLaggy_Changed(object sender, SelectionChangedEventArgs e)
@@ -443,39 +465,71 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Test without doing: what it would do now, under its row. Nothing is changed and nothing is counted.</summary>
+    /// <summary>Preview actions: what it would do now, under its row, and Hide preview to close it. Nothing is changed and nothing is counted.</summary>
     void AutoTest_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.Tag is not string id || FindName("AutoTest_" + AutoTag(id)) is not TextBlock box) return;
+        if ((sender as FrameworkElement)?.Tag is not string id || FindName("AutoTest_" + AutoTag(id)) is not TextBlock box
+            || box.Parent is not FrameworkElement frame) return;
+        var btn = AutoPreviewButton(id);
+        if (frame.Visibility == Visibility.Visible)
+        {
+            frame.Visibility = Visibility.Collapsed;
+            if (btn != null) btn.Content = Loc.T("Preview actions");
+            return;
+        }
         // a box of its own that says first it was only simulated, so it never reads as a run that happened
+        var (lines, would) = AutoTestLines(id);
         box.Inlines.Clear();
         box.Inlines.Add(new System.Windows.Documents.Run(Loc.T("Simulated · no changes made")) { FontWeight = FontWeights.SemiBold, Foreground = Ui.Info });
-        foreach (var l in AutoTestLines(id)) { box.Inlines.Add(new System.Windows.Documents.LineBreak()); box.Inlines.Add(new System.Windows.Documents.Run(l)); }
-        box.Visibility = Visibility.Visible;
+        for (var i = 0; i < lines.Count; i++)
+        {
+            box.Inlines.Add(new System.Windows.Documents.LineBreak());
+            var run = new System.Windows.Documents.Run(lines[i]);
+            // the result last, in SemiBold: green when it would run, grey when not
+            if (would != null && i == lines.Count - 1) { run.FontWeight = FontWeights.SemiBold; run.Foreground = would == true ? Ui.Good : Ui.Muted; }
+            box.Inlines.Add(run);
+        }
+        frame.Visibility = Visibility.Visible;
+        if (btn != null) btn.Content = Loc.T("Hide preview");
         Log.Info($"Automations: Preview actions ({id}), nothing changed.");
     }
 
-    IEnumerable<string> AutoTestLines(string id)
+    /// <summary>The row's Preview actions button (the place it is changed carries the same Tag, so it is told by its click).</summary>
+    Button AutoPreviewButton(string id) => FindName("PageAutomations") is DependencyObject page
+        ? Descend(page).OfType<Button>().FirstOrDefault(b => Equals(b.Tag, id) && b.Content is string c && (c == Loc.T("Preview actions") || c == Loc.T("Hide preview")))
+        : null;
+
+    static IEnumerable<DependencyObject> Descend(DependencyObject d)
+    {
+        foreach (var c in LogicalTreeHelper.GetChildren(d).OfType<DependencyObject>())
+        {
+            yield return c;
+            foreach (var g in Descend(c)) yield return g;
+        }
+    }
+
+    /// <summary>The preview's lines; would: for your automations, whether the last line (the result) says it would run now.</summary>
+    (List<string> Lines, bool? Would) AutoTestLines(string id)
     {
         static string Mark(bool? ok) => ok switch { true => "✓ ", false => "✗ ", _ => "· " };
         switch (id)
         {
-            case "qanext": return [QuickTest(_nextLine ?? NextLine(false, null, true, null, _accounts.Count, false, false))];
-            case "qarejoin": return [QuickTest(RejoinLineNow())];
-            case "qachange": return [QuickTest(ChangeLine(_s.NoPhone, ChangeIpReady))];
+            case "qanext": return ([QuickTest(_nextLine ?? NextLine(false, null, true, null, _accounts.Count, false, false))], null);
+            case "qarejoin": return ([QuickTest(RejoinLineNow())], null);
+            case "qachange": return ([QuickTest(ChangeLine(_s.NoPhone, ChangeIpReady))], null);
         }
         if (AutoCatalog.Find(id) is { } t)
         {
             var s = AutoSetups.FirstOrDefault(x => x?.Template == id)?.Clamp() ?? new AutoSetup { Template = id, Agreed = true };
             var run = Auto.Test(s, AutoPretend(t, s));
-            return new[] { run.When }.Concat(run.Lines.Select(l => Mark(l.Ok) + l.Text)).Append(PreviewResult(run));
+            return (new[] { run.When }.Concat(run.Lines.Select(l => Mark(l.Ok) + l.Text)).Append(PreviewResult(run)).ToList(), run.End == RunEnd.Done);
         }
-        return [BuiltinNow(id)];
+        return ([BuiltinNow(id)], null);
     }
 
     /// <summary>The preview's last line: whether it would run now, and if not the first thing that stops it.</summary>
-    public static string PreviewResult(AutoRun run) => run.End == RunEnd.Done ? Loc.T("Result: it would run now.")
-        : Loc.F("Result: it wouldn't run now ({0}).", run.Lines.FirstOrDefault(l => l.Ok == false)?.Text ?? run.Result);
+    public static string PreviewResult(AutoRun run) => run.End == RunEnd.Done ? Loc.T("Result: Would run now.")
+        : Loc.F("Result: Would not run ({0}).", run.Lines.FirstOrDefault(l => l.Ok == false)?.Text ?? run.Result);
 
     /// <summary>"Would: new IP › log in to atlas › rejoin last server", or what it needs now.</summary>
     public static string QuickTest(QuickLine line) => line.Blocked ? Loc.F("Can't run now: {0}", line.Plain) : Loc.F("Would: {0}", line.Plain);

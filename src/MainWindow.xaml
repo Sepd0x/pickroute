@@ -7425,7 +7425,7 @@
                             </Style>
                             <Style x:Key="AutoZoneNote" TargetType="TextBlock">
                                 <Setter Property="FontSize" Value="12"/>
-                                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
                                 <Setter Property="VerticalAlignment" Value="Center"/>
                             </Style>
                             <Style x:Key="AutoName" TargetType="TextBlock">
@@ -7440,7 +7440,7 @@
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                                 <Setter Property="Margin" Value="10,0,0,0"/>
                                 <Setter Property="VerticalAlignment" Value="Center"/>
-                                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
                             </Style>
                             <Style x:Key="AutoLine" TargetType="TextBlock">
                                 <Setter Property="FontSize" Value="12.5"/>
@@ -7452,23 +7452,28 @@
                             </Style>
                             <Style x:Key="AutoLast" TargetType="TextBlock">
                                 <Setter Property="FontSize" Value="12"/>
-                                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
                                 <Setter Property="Margin" Value="22,3,0,0"/>
                                 <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
                             </Style>
                             <!-- Preview actions' answer: a box of its own under the row ("Simulated · no changes made" first), so it never
                                  reads as a run that happened; until the page is drawn again -->
-                            <Style x:Key="AutoTestBox" TargetType="TextBlock">
-                                <Setter Property="FontSize" Value="12.5"/>
-                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
-                                <Setter Property="Background" Value="{StaticResource Surface3}"/>
+                            <Style x:Key="AutoTestFrame" TargetType="Border">
+                                <Setter Property="Background" Value="{StaticResource Surface2}"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+                                <Setter Property="BorderThickness" Value="1"/>
+                                <Setter Property="CornerRadius" Value="8"/>
                                 <Setter Property="Padding" Value="12,8"/>
-                                <Setter Property="TextWrapping" Value="Wrap"/>
-                                <Setter Property="LineHeight" Value="19"/>
                                 <Setter Property="MaxWidth" Value="760"/>
                                 <Setter Property="HorizontalAlignment" Value="Left"/>
                                 <Setter Property="Margin" Value="22,8,0,0"/>
                                 <Setter Property="Visibility" Value="Collapsed"/>
+                            </Style>
+                            <Style x:Key="AutoTestBox" TargetType="TextBlock">
+                                <Setter Property="FontSize" Value="12.5"/>
+                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                <Setter Property="TextWrapping" Value="Wrap"/>
+                                <Setter Property="LineHeight" Value="19"/>
                             </Style>
                             <Style x:Key="AutoKey" TargetType="Border">
                                 <Setter Property="BorderBrush" Value="{StaticResource LineStrong}"/>
@@ -7494,18 +7499,18 @@
                         <ScrollViewer x:Name="AutoScroll" Padding="0" VerticalScrollBarVisibility="Auto">
                             <StackPanel TextElement.FontSize="13" Margin="24,16,24,18">
                                 <TextBlock Text="Automations" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
-                                <!-- "2 of yours enabled · 5 runs today, built-in ones included" -->
+                                <!-- "2 of your automations enabled · 5 total runs today" -->
                                 <TextBlock x:Name="AutoSummaryText" Margin="0,4,0,0" FontSize="12.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
                                 <DockPanel Margin="0,12,0,0" HorizontalAlignment="Left">
                                     <TextBlock DockPanel.Dock="Left" Text="&#xE946;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="0,2,8,0"/>
-                                    <TextBlock Text="Preview any automation without making changes. Protection is never turned off, and nothing changes your IP in the middle of a match."
+                                    <TextBlock Text="Preview automations without making changes. Automations never turn off protection or change your IP during a match."
                                                FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap" MaxWidth="980"/>
                                 </DockPanel>
 
                                 <!-- Yours: three templates, off from the start. None lowers protection -->
                                 <Border Style="{StaticResource AutoZone}">
                                     <DockPanel>
-                                        <TextBlock DockPanel.Dock="Right" Text="Off until you turn one on" Style="{StaticResource AutoZoneNote}"/>
+                                        <TextBlock DockPanel.Dock="Right" Text="Disabled by default" Style="{StaticResource AutoZoneNote}"/>
                                         <TextBlock Text="Your automations" Style="{StaticResource AutoZoneTitle}"/>
                                     </DockPanel>
                                 </Border>
@@ -7524,7 +7529,7 @@
                                         </DockPanel>
                                         <TextBlock x:Name="AutoLine_Ban" Style="{StaticResource AutoLine}"/>
                                         <TextBlock x:Name="AutoLast_Ban" Style="{StaticResource AutoLast}"/>
-                                        <TextBlock x:Name="AutoTest_Ban" Style="{StaticResource AutoTestBox}"/>
+                                        <Border Style="{StaticResource AutoTestFrame}"><TextBlock x:Name="AutoTest_Ban" Style="{StaticResource AutoTestBox}"/></Border>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource AutoRowBox}">
@@ -7534,17 +7539,17 @@
                                                     VerticalAlignment="Center" ToolTip="As if the ping stayed high now. Nothing changes."/>
                                             <StackPanel Orientation="Horizontal">
                                                 <CheckBox x:Name="AutoOn_Laggy" Style="{StaticResource Switch}" Tag="laggy" Click="AutoOn_Click" VerticalAlignment="Center" HorizontalAlignment="Left"
-                                                          AutomationProperties.Name="High ping: warn and apply preset">
-                                                    <TextBlock Style="{StaticResource AutoName}" Text="High ping: warn and apply preset"/>
+                                                          AutomationProperties.Name="High phone ping: warn and apply preset">
+                                                    <TextBlock Style="{StaticResource AutoName}" Text="High phone ping: warn and apply preset"/>
                                                 </CheckBox>
                                                 <TextBlock x:Name="AutoState_Laggy" Style="{StaticResource AutoState}"/>
                                             </StackPanel>
                                         </DockPanel>
                                         <TextBlock x:Name="AutoLine_Laggy" Style="{StaticResource AutoLine}"/>
                                         <StackPanel Orientation="Horizontal" Margin="22,8,0,0">
-                                            <TextBlock Text="Ping from" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Text="Ping threshold" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                             <ComboBox x:Name="AutoLaggyPing" Style="{StaticResource FieldCombo}" Width="96" SelectedValuePath="Tag" SelectionChanged="AutoLaggy_Changed"
-                                                      AutomationProperties.Name="Ping from">
+                                                      AutomationProperties.Name="Ping threshold">
                                                 <ComboBoxItem Tag="60" Content="60 ms"/>
                                                 <ComboBoxItem Tag="80" Content="80 ms"/>
                                                 <ComboBoxItem Tag="100" Content="100 ms"/>
@@ -7555,7 +7560,7 @@
                                                       AutomationProperties.Name="Preset" ToolTip="Your region presets (Regions > Preset)"/>
                                         </StackPanel>
                                         <TextBlock x:Name="AutoLast_Laggy" Style="{StaticResource AutoLast}"/>
-                                        <TextBlock x:Name="AutoTest_Laggy" Style="{StaticResource AutoTestBox}"/>
+                                        <Border Style="{StaticResource AutoTestFrame}"><TextBlock x:Name="AutoTest_Laggy" Style="{StaticResource AutoTestBox}"/></Border>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource AutoRowBox}">
@@ -7564,8 +7569,8 @@
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Button Style="{StaticResource LinkBtn}" Tag="idle" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"
                                                         ToolTip="As if CS2 just closed. Nothing changes."/>
-                                                <Button x:Name="AutoIdleGamesBtn" Style="{StaticResource LinkBtn}" Content="Use Idle's games" Foreground="{StaticResource Muted}" Margin="4,0,0,0"
-                                                        Click="AutoIdleGames_Click" ToolTip="The games running on Idle now, and the ones ticked there"/>
+                                                <Button x:Name="AutoIdleGamesBtn" Style="{StaticResource LinkBtn}" Content="Choose games in Idle" Foreground="{StaticResource Muted}" Margin="4,0,0,0"
+                                                        Click="AutoIdleGames_Click" ToolTip="Opens Idle: the games you tick there are the ones this starts"/>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal">
                                                 <CheckBox x:Name="AutoOn_Idle" Style="{StaticResource Switch}" Tag="idle" Click="AutoOn_Click" VerticalAlignment="Center" HorizontalAlignment="Left"
@@ -7577,14 +7582,14 @@
                                         </DockPanel>
                                         <TextBlock x:Name="AutoLine_Idle" Style="{StaticResource AutoLine}"/>
                                         <TextBlock x:Name="AutoLast_Idle" Style="{StaticResource AutoLast}"/>
-                                        <TextBlock x:Name="AutoTest_Idle" Style="{StaticResource AutoTestBox}"/>
+                                        <Border Style="{StaticResource AutoTestFrame}"><TextBlock x:Name="AutoTest_Idle" Style="{StaticResource AutoTestBox}"/></Border>
                                     </StackPanel>
                                 </Border>
 
                                 <!-- The app's own: they run as they always did, changed where they always were -->
                                 <Border Style="{StaticResource AutoZone}">
                                     <DockPanel>
-                                        <TextBlock DockPanel.Dock="Right" Text="They run as they always did" Style="{StaticResource AutoZoneNote}"/>
+                                        <TextBlock DockPanel.Dock="Right" Text="Managed in other settings" Style="{StaticResource AutoZoneNote}"/>
                                         <TextBlock Text="Built-in automations" Style="{StaticResource AutoZoneTitle}"/>
                                     </DockPanel>
                                 </Border>
@@ -7603,7 +7608,7 @@
                                         </DockPanel>
                                         <TextBlock x:Name="AutoLine_StartPreset" Style="{StaticResource AutoLine}"/>
                                         <TextBlock x:Name="AutoLast_StartPreset" Style="{StaticResource AutoLast}"/>
-                                        <TextBlock x:Name="AutoTest_StartPreset" Style="{StaticResource AutoTestBox}"/>
+                                        <Border Style="{StaticResource AutoTestFrame}"><TextBlock x:Name="AutoTest_StartPreset" Style="{StaticResource AutoTestBox}"/></Border>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource AutoRowBox}">
@@ -7621,7 +7626,7 @@
                                         </DockPanel>
                                         <TextBlock x:Name="AutoLine_OpenWith" Style="{StaticResource AutoLine}"/>
                                         <TextBlock x:Name="AutoLast_OpenWith" Style="{StaticResource AutoLast}"/>
-                                        <TextBlock x:Name="AutoTest_OpenWith" Style="{StaticResource AutoTestBox}"/>
+                                        <Border Style="{StaticResource AutoTestFrame}"><TextBlock x:Name="AutoTest_OpenWith" Style="{StaticResource AutoTestBox}"/></Border>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource AutoRowBox}">
@@ -7642,7 +7647,7 @@
                                         </DockPanel>
                                         <TextBlock x:Name="AutoLine_Weak" Style="{StaticResource AutoLine}"/>
                                         <TextBlock x:Name="AutoLast_Weak" Style="{StaticResource AutoLast}"/>
-                                        <TextBlock x:Name="AutoTest_Weak" Style="{StaticResource AutoTestBox}"/>
+                                        <Border Style="{StaticResource AutoTestFrame}"><TextBlock x:Name="AutoTest_Weak" Style="{StaticResource AutoTestBox}"/></Border>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource AutoRowBox}">
@@ -7660,7 +7665,7 @@
                                         </DockPanel>
                                         <TextBlock x:Name="AutoLine_Configs" Style="{StaticResource AutoLine}"/>
                                         <TextBlock x:Name="AutoLast_Configs" Style="{StaticResource AutoLast}"/>
-                                        <TextBlock x:Name="AutoTest_Configs" Style="{StaticResource AutoTestBox}"/>
+                                        <Border Style="{StaticResource AutoTestFrame}"><TextBlock x:Name="AutoTest_Configs" Style="{StaticResource AutoTestBox}"/></Border>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource AutoRowBox}">
@@ -7675,7 +7680,7 @@
                                         </DockPanel>
                                         <TextBlock x:Name="AutoLine_AskAfter" Style="{StaticResource AutoLine}"/>
                                         <TextBlock x:Name="AutoLast_AskAfter" Style="{StaticResource AutoLast}"/>
-                                        <TextBlock x:Name="AutoTest_AskAfter" Style="{StaticResource AutoTestBox}"/>
+                                        <Border Style="{StaticResource AutoTestFrame}"><TextBlock x:Name="AutoTest_AskAfter" Style="{StaticResource AutoTestBox}"/></Border>
                                     </StackPanel>
                                 </Border>
 
@@ -7702,7 +7707,7 @@
                                             </StackPanel>
                                         </DockPanel>
                                         <TextBlock x:Name="AutoLine_QaNext" Style="{StaticResource AutoLine}"/>
-                                        <TextBlock x:Name="AutoTest_QaNext" Style="{StaticResource AutoTestBox}"/>
+                                        <Border Style="{StaticResource AutoTestFrame}"><TextBlock x:Name="AutoTest_QaNext" Style="{StaticResource AutoTestBox}"/></Border>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource AutoRowBox}">
@@ -7717,7 +7722,7 @@
                                             </StackPanel>
                                         </DockPanel>
                                         <TextBlock x:Name="AutoLine_QaRejoin" Style="{StaticResource AutoLine}"/>
-                                        <TextBlock x:Name="AutoTest_QaRejoin" Style="{StaticResource AutoTestBox}"/>
+                                        <Border Style="{StaticResource AutoTestFrame}"><TextBlock x:Name="AutoTest_QaRejoin" Style="{StaticResource AutoTestBox}"/></Border>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource AutoRowBox}">
@@ -7732,7 +7737,7 @@
                                             </StackPanel>
                                         </DockPanel>
                                         <TextBlock x:Name="AutoLine_QaChange" Style="{StaticResource AutoLine}"/>
-                                        <TextBlock x:Name="AutoTest_QaChange" Style="{StaticResource AutoTestBox}"/>
+                                        <Border Style="{StaticResource AutoTestFrame}"><TextBlock x:Name="AutoTest_QaChange" Style="{StaticResource AutoTestBox}"/></Border>
                                     </StackPanel>
                                 </Border>
 

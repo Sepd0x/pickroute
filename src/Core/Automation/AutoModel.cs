@@ -31,6 +31,12 @@ public sealed record AutoEvent(AutoTrigger Trigger, DateTime At)
     public int Depth { get; init; }
     /// <summary>Made up by Test without doing: the same decisions, nothing done.</summary>
     public bool Pretend { get; init; }
+    /// <summary>
+    /// Said only by CS2's match info (Game State Integration): any program on the PC can read its token and send a made-up match.
+    /// A step that changes the IP, the account or the firewall never runs on it alone: CS2's console or its process has to agree
+    /// (<see cref="IAutoWorld.Confirms"/>).
+    /// </summary>
+    public bool Unverified { get; init; }
 }
 
 /// <summary>
@@ -91,6 +97,9 @@ public static class AutoCatalog
 
     public static bool ChangesIp(string action) => action == ChangeIpRejoin;
 
+    /// <summary>Changes the IP, the account or the firewall (a region preset writes the firewall rule): never on an unverified event alone.</summary>
+    public static bool TouchesNetwork(string action) => action is ChangeIpRejoin or Preset;
+
     // conditions
     public const string Cs2Open = "cs2-open", Cs2Closed = "cs2-closed", ServerInList = "server-in-list", IdleReady = "idle-ready";
 
@@ -102,7 +111,7 @@ public static class AutoCatalog
     [
         new("ban", Loc.Key("Banned: Change IP & rejoin"), AutoTrigger.Kicked, [ServerInList],
             [new(ChangeIpRejoin, AutoLevel.CutsConnection)], TimeSpan.FromMinutes(2), 6),
-        new("laggy", Loc.Key("High ping: warn and apply preset"), AutoTrigger.LinkSample, [Cs2Open],
+        new("laggy", Loc.Key("High phone ping: warn and apply preset"), AutoTrigger.LinkSample, [Cs2Open],
             [new(Notify, AutoLevel.Notify), new(Preset, AutoLevel.Undoable, AfterMatch: true)], TimeSpan.FromMinutes(1), 3),
         new("idle", Loc.Key("Start Idle when CS2 closes"), AutoTrigger.Cs2Closed, [IdleReady],
             [new(Wait, AutoLevel.Notify), new(Idle, AutoLevel.Undoable, Recheck: Cs2Closed)], TimeSpan.FromMinutes(1), 10),
@@ -124,7 +133,7 @@ public static class AutoCatalog
         "ban" => Loc.T("A server in your list bans or VPN-blocks you: Change IP & rejoin, the same as the Quick action (with the next account if this one is banned)."),
         "laggy" => Loc.F("Ping {0} ms or more for {1} with CS2 open: a warning, then the preset {2} after the match.",
             s.PingMs, Fmt.Left(TimeSpan.FromSeconds(s.ForSeconds)), presetName ?? Loc.T("(none picked)")),
-        "idle" => games == 0 ? Loc.F("CS2 closes on its own: after {0} min, if it's still closed, Idle starts. Pick the games on Idle first.", s.WaitMinutes)
+        "idle" => games == 0 ? Loc.F("CS2 closes on its own: after {0} min, if it's still closed, Idle starts. Choose games in Idle first.", s.WaitMinutes)
             : Loc.F("CS2 closes on its own: after {0} min, if it's still closed, Idle starts your {1} games.", s.WaitMinutes, games),
         _ => "",
     };

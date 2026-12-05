@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using SRT;
 using SRT.Core;
 
@@ -8,7 +9,7 @@ using SRT.Core;
 // e as automações que a app já tinha a fazer o mesmo de antes (só ganharam uma linha no registo).
 static class AutomacoesTests
 {
-    static string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo(), "src" }.Concat(p).ToArray()));
+    static string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo(), "src" }.Concat(p).ToArray())).Replace("\r\n", "\n");   // a checkout with autocrlf has CRLF
 
     /// <summary>A app como o motor a vê, com tudo à mão: cada Run conta, cada pergunta no ecrã também.</summary>
     sealed class Mundo : IAutoWorld
@@ -23,6 +24,8 @@ static class AutomacoesTests
         public string Busy => Ocupado;
         public Task Pause(TimeSpan t) { Ocupado = null; return Task.CompletedTask; }
         public Task<bool> AskOnScreen(string title, string text) { Perguntas++; return Task.FromResult(Sim); }
+        public bool Consola;
+        public bool Confirms(AutoEvent e) => Consola;
 
         public (bool Ok, string Text) Check(string c, AutoSetup s, AutoEvent e) => c switch
         {
@@ -166,6 +169,7 @@ static class AutomacoesTests
         public string Busy => m.Busy;
         public Task Pause(TimeSpan t) => m.Pause(t);
         public Task<bool> AskOnScreen(string title, string text) => m.AskOnScreen(title, text);
+        public bool Confirms(AutoEvent e) => m.Confirms(e);
         public (bool Ok, string Text) Check(string c, AutoSetup s, AutoEvent e) => m.Check(c, s, e);
         public AutoPlan Plan(AutoStep step, AutoSetup s, AutoEvent e) => m.Plan(step, s, e);
         public async Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e)
@@ -247,6 +251,7 @@ static class AutomacoesTests
         public string Busy => "Join";
         public Task Pause(TimeSpan t) => Task.CompletedTask;
         public Task<bool> AskOnScreen(string title, string text) => Task.FromResult(true);
+        public bool Confirms(AutoEvent e) => false;
         public (bool Ok, string Text) Check(string c, AutoSetup s, AutoEvent e) => m.Check(c, s, e);
         public AutoPlan Plan(AutoStep step, AutoSetup s, AutoEvent e) => m.Plan(step, s, e);
         public Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e) => m.Run(step, s, e);
@@ -314,12 +319,25 @@ static class AutomacoesTests
         var ec = new AutoEngine(wc, r.Now);
         var rc = ec.Test(Ban(), Banido(r.Agora));
         check("Testar sem fazer: diz a condição que falta", rc.End == RunEnd.NotRun && rc.Lines.Any(l => l.Ok == false && l.Text.Contains("isn't in your list")), rc.Plain);
-        check("Testar sem fazer: a última linha diz se correria agora e, se não, porquê", MainWindow.PreviewResult(rc) == "Result: it wouldn't run now (The server isn't in your list)."
-            && MainWindow.PreviewResult(new AutoEngine(new Mundo(), r.Now).Test(Ban(), Banido(r.Agora))) == "Result: it would run now.", MainWindow.PreviewResult(rc));
+        var bom = new AutoEngine(new Mundo(), r.Now).Test(Ban(), Banido(r.Agora));
+        check("Testar sem fazer: o ✓ é só para o que foi lido; os passos (o que faria) ficam sempre com um ponto",
+            rc.Lines.Any(l => l.Text.StartsWith("Would:")) && rc.Lines.Concat(bom.Lines).Where(l => l.Text.StartsWith("Would:")).All(l => l.Ok == null)
+            && bom.Lines.Any(l => l.Ok == true && l.Text.Contains("in your list")), rc.Plain);
+        check("Testar sem fazer: a última linha diz se correria agora e, se não, porquê", MainWindow.PreviewResult(rc) == "Result: Would not run (The server isn't in your list)."
+            && MainWindow.PreviewResult(bom) == "Result: Would run now.", MainWindow.PreviewResult(rc));
         var pag = Src("Views", "MainWindow.Automation.cs");
         check("Testar sem fazer: nunca entra no Run history nem no Copy, e a caixa começa por dizer que foi simulado",
             pag.Contains("_autoTrace.Runs.Where(r => !r.Test).Take(40)) _autoRows.Add") && pag.Contains("_autoTrace.Runs.Where(r => !r.Test).Take(40).Select(r => r.Plain)")
             && pag.Contains("Loc.T(\"Simulated · no changes made\")"), "");
+        var xp = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml"));
+        check("Testar sem fazer: a caixa tem cantos de 8 px e um fundo mais escuro; o resultado a SemiBold, verde se correria",
+            Regex.Matches(xp, "<Border Style=\"\\{StaticResource AutoTestFrame\\}\"><TextBlock x:Name=\"AutoTest_").Count == 11
+            && Regex.IsMatch(xp, "x:Key=\"AutoTestFrame\"[\\s\\S]{0,300}Surface2[\\s\\S]{0,300}CornerRadius\" Value=\"8\"")
+            && pag.Contains("run.FontWeight = FontWeights.SemiBold; run.Foreground = would == true ? Ui.Good : Ui.Muted;"), "");
+        check("Testar sem fazer: aberta, o botão diz Hide preview e fecha-a",
+            pag.Contains("btn.Content = Loc.T(\"Hide preview\")") && pag.Contains("frame.Visibility = Visibility.Collapsed;"), "");
+        check("Testar sem fazer: Choose games in Idle abre o Idle, e ao voltar os jogos marcados lá passam para a automação",
+            pag.Contains("_autoChoosingIdle = true;\n        ShowPage(\"Idle\");") && pag.Contains("if (_autoChoosingIdle && _idlePicked.Count > 0)"), "");
         check("Testar sem fazer: as Quick actions dizem o que fariam com a mesma linha do menu",
             MainWindow.QuickTest(MainWindow.ChangeLine(false, true)) == "Would: new IP only" && MainWindow.QuickTest(MainWindow.ChangeLine(true, true)).StartsWith("Can't run now"), "");
         var src = Src("Views", "MainWindow.Automation.cs");
@@ -354,6 +372,36 @@ static class AutomacoesTests
         w = new Mundo { Partida = true }; e = new AutoEngine(w, r.Now);
         await e.Raise(Banido(r.Agora), [Ban()]);
         check("Partida: depois de um ban (já saíste) a troca de IP não espera pela partida", w.Feitos.SequenceEqual(new[] { AutoCatalog.ChangeIpRejoin }), "");
+
+        // GSI: qualquer programa do PC lê o token e manda uma partida falsa. Um "partida acabou" só do GSI não solta o preset
+        // (firewall): espera pela consola do CS2 ou pelo processo do CS2 a fechar
+        w = new Mundo { Partida = true }; r = new Relogio(); e = new AutoEngine(w, r.Now);
+        s = Laggy();
+        for (var i = 0; i < 3; i++) await e.Raise(new AutoEvent(AutoTrigger.LinkSample, r.Agora.AddSeconds(30 * i)) { PingMs = 200 }, [s]);
+        w.Partida = false;
+        await e.Raise(new AutoEvent(AutoTrigger.MatchEnded, r.Agora.AddMinutes(5)) { Unverified = true }, [s]);
+        check("GSI: um fim de partida só do GSI (falsificável) não aplica o preset; continua à espera", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify }) && e.Waiting == 1, string.Join(",", w.Feitos));
+        w.Consola = true;
+        await e.Raise(new AutoEvent(AutoTrigger.MatchEnded, r.Agora.AddMinutes(6)) { Unverified = true }, [s]);
+        check("GSI: com a consola do CS2 a confirmar, o preset entra", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify, AutoCatalog.Preset }) && e.Waiting == 0, string.Join(",", w.Feitos));
+        w = new Mundo { Partida = true }; e = new AutoEngine(w, r.Now);
+        for (var i = 0; i < 3; i++) await e.Raise(new AutoEvent(AutoTrigger.LinkSample, r.Agora.AddSeconds(30 * i)) { PingMs = 200 }, [s]);
+        w.Partida = false;
+        await e.Raise(new AutoEvent(AutoTrigger.Cs2Closed, r.Agora.AddMinutes(5)) { Exit = Cs2Exit.Normal }, [s]);
+        check("GSI: o CS2 a fechar (o processo, visto pela app) solta o preset sem o GSI", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify, AutoCatalog.Preset }), string.Join(",", w.Feitos));
+        w = new Mundo(); e = new AutoEngine(w, r.Now);
+        var falso = await e.Raise(Banido(r.Agora) with { Unverified = true }, [Ban()]);
+        check("GSI: um evento não confirmado nunca muda o IP nem a conta sozinho", w.Feitos.Count == 0
+            && falso[0].Lines.Any(l => l.Ok == false && l.Text.Contains("match info")), falso.FirstOrDefault()?.Plain);
+        w.Consola = true;
+        await e.Raise(Banido(r.Agora.AddMinutes(1)) with { Unverified = true }, [Ban()]);
+        check("GSI: confirmado pela consola, corre (o falso de 1 min antes não gastou o intervalo nem o orçamento de IP)", w.Feitos.SequenceEqual(new[] { AutoCatalog.ChangeIpRejoin }), string.Join(",", w.Feitos));
+        check("GSI: só a mudança de IP, conta ou firewall pede confirmação (o aviso e o Idle não)", AutoCatalog.TouchesNetwork(AutoCatalog.Preset) && AutoCatalog.TouchesNetwork(AutoCatalog.ChangeIpRejoin)
+            && !AutoCatalog.TouchesNetwork(AutoCatalog.Notify) && !AutoCatalog.TouchesNetwork(AutoCatalog.Idle), "");
+        check("GSI: a confirmação vem do processo e da consola do CS2", MainWindow.MatchConfirmed(AutoTrigger.MatchEnded, false, true) && MainWindow.MatchConfirmed(AutoTrigger.MatchEnded, true, false)
+            && !MainWindow.MatchConfirmed(AutoTrigger.MatchEnded, true, true) && MainWindow.MatchConfirmed(AutoTrigger.MatchStarted, true, true)
+            && !MainWindow.MatchConfirmed(AutoTrigger.MatchStarted, true, false) && !MainWindow.MatchConfirmed(AutoTrigger.Kicked, true, true), "");
+        check("GSI: os eventos da partida chegam marcados como não confirmados", Src("Views", "MainWindow.GameState.cs").Contains("AutoTrigger.MatchEnded, DateTime.Now) { Unverified = true }"), "");
     }
 
     static void Registo(Action<string, bool, string> check)
@@ -371,7 +419,7 @@ static class AutomacoesTests
         var b = t.Builtin("weak", "Weak connection: switch to Game only", at.AddDays(20), "The phone's connection turned weak: 180 ms", "Switched Whole PC to Game only until it's fine again");
         check("Registo: as da app escrevem o que as fez correr e o que fizeram", b.Builtin && b.Lines.Count == 2 && b.End == RunEnd.Done && t.Last("weak") == b && b.Plain.Contains("180 ms"), b.Plain);
         check("Registo: hora e resultado na linha da página", MainWindow.AutoLastText(b, at.AddDays(20)).StartsWith("10:00 · ") && MainWindow.AutoLastText(null, at) == "Never run", MainWindow.AutoLastText(b, at.AddDays(20)));
-        check("Registo: o resumo da página", MainWindow.AutoSummary(0, 0) == "None of yours enabled · no runs today" && MainWindow.AutoSummary(2, 3) == "2 of yours enabled · 3 runs today, built-in included", MainWindow.AutoSummary(2, 3));
+        check("Registo: o resumo da página", MainWindow.AutoSummary(0, 0) == "None of your automations enabled · no runs today" && MainWindow.AutoSummary(2, 3) == "2 of your automations enabled · 3 total runs today", MainWindow.AutoSummary(2, 3));
     }
 
     static void Definicoes(Action<string, bool, string> check)
