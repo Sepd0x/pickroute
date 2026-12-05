@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { TOOL_PAGES } from './site-i18n.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = join(ROOT, 'site');
@@ -17,7 +18,7 @@ const LANGS = ['pt-br/', 'es/', 'ru/', 'tr/'];
 const read = (f) => readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
 const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const guides = readdirSync(SITE, { withFileTypes: true })
-  .filter((d) => d.isDirectory() && !LANGS.includes(d.name + '/') && existsSync(join(SITE, d.name, 'index.html'))).map((d) => d.name);
+  .filter((d) => d.isDirectory() && !LANGS.includes(d.name + '/') && existsSync(join(SITE, d.name, 'index.html')) && !TOOL_PAGES.includes(d.name)).map((d) => d.name);
 const GROUPS = ['Server picker', 'Community servers over mobile data', 'Accounts and configs', 'The app'];
 const slugs = (s, re) => [...s.matchAll(re)].map((m) => m[1]);
 const SLUG = '([a-z0-9]+(?:-[a-z0-9]+)+|[a-z]+)';

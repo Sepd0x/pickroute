@@ -133,12 +133,16 @@ public partial class MainWindow
     /// switches) it asks GitHub; the automatic one asks <paramref name="worker"/> when the count is on and GitHub was asked in the last
     /// week (Updater.ViaWorker), else GitHub. A check that asked GitHub is noted, for the weekly one. Static, with the network passed
     /// in, so the tests see every request.
+    /// The asking runs off the window's thread: a request's setup (Windows' proxy lookup can take seconds on a new PC), the server's
+    /// answer, the JSON of GitHub's releases and the Log lines on the way all held the window before ("didn't respond for 6 s ...
+    /// CheckForUpdates"). Only the settings are read and written on the caller's thread, before and after.
     /// </summary>
     public static async Task<Updater.CheckResult> RunCheck(Settings s, bool manual, DateTime now, string worker, HttpMessageHandler handler = null,
         Func<bool, CancellationToken, Task<Updater.Release>> github = null, CancellationToken ct = default)
     {
         if (!s.CheckUpdates) return null;
-        var res = await Updater.Check(s.TestVersions, manual, s.CountUpdateCheck == true, s.LastGithubCheck, now, AppInfo.Version, worker, handler, github, ct);
+        var (test, count, lastGithub) = (s.TestVersions, s.CountUpdateCheck == true, s.LastGithubCheck);
+        var res = await Task.Run(() => Updater.Check(test, manual, count, lastGithub, now, AppInfo.Version, worker, handler, github, ct), ct);
         if (!res.Worker) s.LastGithubCheck = now;
         return res;
     }
@@ -165,7 +169,9 @@ public partial class MainWindow
         if (!Updater.OpenSignalDue(_nextOpenSignal, now)) return;
         _nextOpenSignal = Updater.NextOpenSignal(now, Random.Shared.NextDouble());
         if (!_openSignalSaid) { _openSignalSaid = true; Log.Info("Open-app count: while the app is open it tells the project's server every 30 minutes (no ID, no IP kept). Off with Count my daily update check."); }
-        _ = Updater.SignalOpen(worker, _s.TestVersions);
+        // Off the window's thread, like the update check (RunCheck): the request's setup doesn't hold the window
+        var test = _s.TestVersions;
+        _ = Task.Run(() => Updater.SignalOpen(worker, test));
     }
 
     /// <summary>The toast when the check finds a newer version; a test version (pre-release) says so.</summary>

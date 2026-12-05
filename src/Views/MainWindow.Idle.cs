@@ -30,8 +30,9 @@ public partial class MainWindow
     List<IdleRunRow> _idleRunRows = new();
     /// <summary>Running now's clocks: only while the page is open and a game runs.</summary>
     DispatcherTimer _idleClock;
-    /// <summary>The demo's Steam (src/Privado); null = the real one.</summary>
-    IdleNow _idleDemo;
+    /// <summary>The demo's Steam (src/Privado); null = the real one. Set to null here: without src/Privado (the public build) nothing
+    /// else sets it, and the build would warn.</summary>
+    IdleNow _idleDemo = null;
 
     /// <summary>What the page draws from: Steam open, CS2 open, the Steam name, the engine's games.</summary>
     public sealed record IdleNow(bool SteamOpen, bool Cs2Open, string Account, IReadOnlyList<GameSession> Sessions);

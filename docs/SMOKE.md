@@ -7,6 +7,30 @@ About 20 minutes. Write down the result; anything that fails gets fixed with a t
 
 `tools/teste-real.ps1` does the code, the exe and the steps below that a script can do on its own (1 to 5, 8, 9, 14, 17; Join with `-Jogo`), with one UAC prompt, and leaves `publish/testes-auto/<date>/relatorio.md` with pictures. The rest stays by hand.
 
+## A clean Windows (every release)
+
+`tools/sandbox/pc-limpo.ps1` runs the release candidate in Windows Sandbox, a throwaway Windows with nothing installed (no .NET, no
+Steam, no earlier copy): what someone who downloads the app sees. No UAC prompt on the PC. It needs the Windows feature "Windows
+Sandbox" (Windows 10/11 Pro or above), turned on once with admin rights and a restart.
+
+```
+powershell -ExecutionPolicy Bypass -File tools\sandbox\pc-limpo.ps1
+powershell -ExecutionPolicy Bypass -File tools\sandbox\pc-limpo.ps1 -Exe <the release's Pickroute.exe>
+```
+
+It makes the Release build (or takes `-Exe`), then runs twice: without the Internet, then with it (`-Rede com|sem` for one). Inside,
+`tools/sandbox/dentro.ps1` copies the exe to Downloads marked as downloaded from the Internet, opens it as a double-click does
+(SmartScreen and Windows' warnings pictured, then Run anyway), presses Install, answers the first start (Don't send, the doors, every
+step of Show me around), opens every page and group with a picture, keeps the Log, then Settings > Remove Pickroute with Delete everything picked.
+It then compares what Windows had before the app with what it has after: Firewall rules, routes, tasks, services, shortcuts, Program
+Files, ProgramData, the user's folders and the registry. The Sandbox shuts itself down at the end (`-Fica` leaves it open). The Sandbox
+window goes to a second screen when there is one and never takes the focus.
+
+Output: `publish/pc-limpo/<date>/<sem-rede|com-rede>/relatorio.md` with the failures first (high: stops someone or leaves something
+behind; medium: works but wrong or confusing; low), `capturas/`, `logs/` (the app's Log before Remove, the script's own log).
+`dentro.ps1 -Ensaio <Debug Pickroute.exe>` walks the same steps on this PC without admin, Install and Remove, to check the script.
+`node --test tools/sandbox-pc-limpo.test.mjs` checks the script against the app's names.
+
 ## The UI smoke test (every change to a page)
 
 `tools/ui-smoke.ps1` opens every page the way a new user sees it and fails on a page broken by a XAML change. No UAC prompt, nothing

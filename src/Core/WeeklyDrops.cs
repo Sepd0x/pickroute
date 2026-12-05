@@ -153,7 +153,7 @@ public sealed class WeeklyDrops
     }
 
     /// <summary>The card's line for <see cref="HoursSince"/>: "2.5 h played since the reset".</summary>
-    public static string HoursText(double? played) => played is double p ? Loc.F("{0} h played since the reset", p.ToString("0.#", Loc.Culture)) : null;
+    public static string HoursText(double? played) => played is double p ? Loc.F("{0} h played this week", p.ToString("0.#", Loc.Culture)) : null;
 
     /// <summary>
     /// The accounts to remind now: reminders on, past the reset for sure, not reminded this week, marked for it and not claimed. Empty
@@ -170,6 +170,13 @@ public sealed class WeeklyDrops
 
     /// <summary>The reminder's text, with the accounts' names (as the Accounts page shows them).</summary>
     public static string ReminderText(IReadOnlyList<string> names) => names.Count == 1
-        ? Loc.F("CS2's weekly drops have reset. Not claimed yet: {0}.", names[0])
-        : Loc.F("CS2's weekly drops have reset. Not claimed yet on {0} accounts: {1}.", names.Count, string.Join(", ", names.Take(5)) + (names.Count > 5 ? "…" : ""));
+        ? Loc.F("CS2's weekly drops have probably reset. Not marked as claimed yet: {0}.", names[0])
+        : Loc.F("CS2's weekly drops have probably reset. Not marked as claimed yet on {0} accounts: {1}.", names.Count, string.Join(", ", names.Take(5)) + (names.Count > 5 ? "…" : ""));
+
+    /// <summary>
+    /// The line under Accounts' title: "Weekly drops · 2 of 8 marked · reset in about 4 d 8 h" ("resetting about now" within an hour
+    /// of it). Marked, not claimed: the app can't check Steam.
+    /// </summary>
+    public static string SummaryText(int marked, int accounts, DateTime utc) =>
+        Loc.F("Weekly drops · {0} of {1} marked · {2}", marked, accounts, DropReset.Near(utc) ? Loc.T("resetting about now") : Loc.F("reset in about {0}", Fmt.Left(DropReset.Left(utc))));
 }

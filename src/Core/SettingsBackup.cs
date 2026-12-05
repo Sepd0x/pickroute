@@ -70,6 +70,7 @@ public static class SettingsBackup
         "LastUpdateCheck", "LastGithubCheck", "UpdateLatest", "UpdateLatestTest", "CountUpdateCheck",
         "StatsAccepted", "StatsNotice", "StatsOff",
         "LegacyCleaned", "RulesRenamed", "SystemUndone",
+        "LastBackupAt", "LastBackupFile",
     };
 
     /// <summary>
@@ -423,10 +424,11 @@ public static class SettingsBackup
         }
     }
 
-    /// <summary>Null, or a string under <paramref name="max"/> characters (and not empty when <paramref name="allowEmpty"/> is false).</summary>
-    static bool Text(string s, int max, bool allowEmpty = true) => s == null ? allowEmpty : s.Length <= max && (allowEmpty || s.Trim().Length > 0);
+    /// <summary>Null, or a string under <paramref name="max"/> characters (and not empty when <paramref name="allowEmpty"/> is false). Share codes check with it too.</summary>
+    internal static bool Text(string s, int max, bool allowEmpty = true) => s == null ? allowEmpty : s.Length <= max && (allowEmpty || s.Trim().Length > 0);
 
-    static bool TryJson<T>(byte[] b, out T node) where T : JsonNode
+    /// <summary>JSON from bytes, at most 32 deep, or false. Share codes (<see cref="ShareCode"/>) read with it too.</summary>
+    internal static bool TryJson<T>(byte[] b, out T node) where T : JsonNode
     {
         node = null;
         try
@@ -595,6 +597,6 @@ public static class SettingsBackup
 
     static bool IsDeviceName(string n) => Regex.IsMatch(n.Split('.')[0].Trim(), @"^(CON|PRN|AUX|NUL|COM\d|LPT\d)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    /// <summary>The file name offered when saving: "Pickroute backup 2026-12-04.zip".</summary>
-    public static string SuggestedName(DateTime now) => $"{AppIds.Name} backup {now:yyyy-MM-dd}.zip";
+    /// <summary>The file name offered when saving, with the time so two backups of a day don't take each other's name: "Pickroute-backup-2026-12-04_1432.zip".</summary>
+    public static string SuggestedName(DateTime now) => $"{AppIds.Name}-backup-{now:yyyy-MM-dd_HHmm}.zip";
 }

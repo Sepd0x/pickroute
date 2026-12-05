@@ -75,7 +75,7 @@ public partial class MainWindow
             d.NoteHours(a.SteamId, a.Meta.Profile.Cs2Hours, now);
             changed |= d.Accounts[a.SteamId].HoursWeek != week;
         }
-        var due = d.Due(_s.DropReminders, _accounts.Select(a => a.SteamId), now);
+        var due = d.Due(_s.DropReminders && _s.DropsShown, _accounts.Select(a => a.SteamId), now);   // Show weekly drops off: no reminder either
         if (due.Count > 0)
         {
             d.Reminded(now);

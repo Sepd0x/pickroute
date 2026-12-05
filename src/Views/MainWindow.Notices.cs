@@ -15,7 +15,7 @@ public partial class MainWindow
     public static string BellCount(int unread) => unread <= 0 ? "" : unread > 99 ? "99+" : unread.ToString();
 
     /// <summary>The bell's tip (and its name for a screen reader): how many are new.</summary>
-    public static string BellTip(int unread) => unread <= 0 ? Loc.T("Notices: nothing new") : unread == 1 ? Loc.T("Notices: 1 new") : Loc.F("Notices: {0} new", unread);
+    public static string BellTip(int unread) => unread <= 0 ? Loc.T("Notifications: nothing new") : unread == 1 ? Loc.T("Notifications: 1 new") : Loc.F("Notifications: {0} new", unread);
 
     /// <summary>A notice's icon and colour, as the toast shows it.</summary>
     static (string Glyph, Brush Brush) NoticeLook(NoticeLevel level) => level switch
@@ -63,7 +63,7 @@ public partial class MainWindow
             var icon = new TextBlock { Text = glyph, Style = (Style)FindResource("Icon"), FontSize = 12, Foreground = brush, Margin = new Thickness(0, 2, 10, 0), VerticalAlignment = VerticalAlignment.Top };
             var text = new StackPanel();
             text.Children.Add(new TextBlock { Text = Loc.T(n.Text), TextWrapping = TextWrapping.Wrap, FontSize = 12.5, LineHeight = 17.5, Foreground = n.Read ? Ui.Muted : Ui.Text });
-            text.Children.Add(new TextBlock { Text = NoticeCenter.WhereText(n, now), FontSize = 11.5, Foreground = Ui.Faint, Margin = new Thickness(0, 2, 0, 0) });
+            text.Children.Add(new TextBlock { Text = NoticeCenter.WhereText(n, now), FontSize = 11.5, Foreground = Ui.Muted, Margin = new Thickness(0, 3, 0, 0) });
             Grid.SetColumn(text, 1);
             row.Children.Add(icon);
             row.Children.Add(text);
@@ -77,13 +77,14 @@ public partial class MainWindow
             {
                 // A notice that asks (the star request): its own buttons, and the row itself does nothing on a click
                 if (NoticeAskButtons(n) is FrameworkElement buttons) text.Children.Add(buttons);
-                NoticeList.Children.Add(new Border { Padding = new Thickness(10, 7, 10, 7), Child = row, Tag = n.Id });
+                NoticeList.Children.Add(new Border { Padding = new Thickness(12, 9, 12, 9), Child = row, Tag = n.Id });
                 continue;
             }
             var page = NoticeCenter.PageOf(n.Area);
             var b = new Button { Style = (Style)((FrameworkElement)NoticePop.Child).FindResource("NoticeRow"), Content = row, Tag = n.Id };
             b.Cursor = NoticeOpens(page) ? Cursors.Hand : Cursors.Arrow;
             b.Click += (_, _) => NoticePicked(n.Id, page);
+            b.ContextMenu = NoticeMenu(n);
             NoticeList.Children.Add(b);
         }
         NoticeNone.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -103,6 +104,38 @@ public partial class MainWindow
 
     /// <summary>The page is there to open (a part turned off has no page).</summary>
     bool NoticeOpens(string page) => page != null && PageRegistry.Find(page) is PageEntry p && PageOn(p);
+
+    /// <summary>A row's right-click: Mark as read or unread, Dismiss (only this row goes) and Copy message.</summary>
+    ContextMenu NoticeMenu(Notice n)
+    {
+        var m = new ContextMenu { LayoutTransform = ZoomTransform(_zoom) };
+        MenuItem Item(string text, string glyph, Action run)
+        {
+            var i = new MenuItem { Header = Loc.T(text), Tag = glyph };
+            i.Click += (_, _) => run();
+            return i;
+        }
+        m.Items.Add(n.Read ? Item("Mark as unread", "", () => Notices.MarkUnread(n.Id)) : Item("Mark as read", "", () => Notices.MarkRead(n.Id)));
+        m.Items.Add(Item("Dismiss", "", () => Notices.Remove(n.Id)));
+        m.Items.Add(Item("Copy message", "", () =>
+        {
+            try { Clipboard.SetText(Loc.T(n.Text)); } catch { Toast(Loc.T("Couldn't copy. Try again."), false); }
+        }));
+        return m;
+    }
+
+    /// <summary>The list from the keyboard: Esc closes it, the arrows move from row to row (Enter opens one, as a click).</summary>
+    void NoticePop_Key(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape) { NoticePop.IsOpen = false; NoticeBell.Focus(); e.Handled = true; return; }
+        if (e.Key is not (Key.Down or Key.Up) || NoticeList.Children.Count == 0) return;
+        var rows = NoticeList.Children.OfType<Button>().ToList();
+        var at = rows.FindIndex(r => r.IsKeyboardFocusWithin);
+        var next = at < 0 ? (e.Key == Key.Down ? 0 : rows.Count - 1) : Math.Clamp(at + (e.Key == Key.Down ? 1 : -1), 0, rows.Count - 1);
+        rows[next].Focus();
+        rows[next].BringIntoView();
+        e.Handled = true;
+    }
 
     void NoticeReadAll_Click(object sender, RoutedEventArgs e) => Notices.MarkAllRead();
 
