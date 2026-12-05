@@ -231,7 +231,7 @@ static class PaginasModulosTests
             && Repo("tools", "loc-keys.mjs").Contains(@"Loc\.(?:[TF]|Key|In)"), "");
         check("Línguas: 1 mudança e N mudanças num modelo só; em inglês como antes", MainWindow.AchChangesText(0, 1) == "1 change: 1 to lock" && MainWindow.AchChangesText(2, 1) == "3 changes: 2 to unlock, 1 to lock"
             && MainWindow.AchHistoryTitle(new HistoryEntry { Action = "lock-all", Changes = { new() { Id = "a", On = false } } }) == "Lock all: 1 locked", "");
-        check("Línguas: o turco mantém Regions como nome da página (como nas outras frases do tr.json)", Loc.Load("tr").TryGetValue("Regions", out var trRegions) && trRegions == "Regions", "");
+        check("Línguas: o turco chama Bölgeler à página Regions (como nas outras frases do tr.json)", Loc.Load("tr").TryGetValue("Regions", out var trRegions) && trRegions == "Bölgeler", "");
 
         // ---------------- Achievements: só na conta em que a lista foi lida
         check("Conta: Apply, Lock all e Unlock all param se a Steam mudou de conta; mesma conta, sem conta lida ou Steam fechada, seguem",
