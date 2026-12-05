@@ -3350,5 +3350,7 @@
  "Pickroute isn't open. Open it first: the command goes to the app that is open.": "Pickroute açık değil. Önce açın: komut açık olan uygulamaya gider.",
  "Pickroute is open but didn't answer the command. If it runs in another Windows account or is an older version, use its window.": "Pickroute açık ama komuta yanıt vermedi. Başka bir Windows hesabında çalışıyorsa veya eski bir sürümse, penceresini kullanın.",
  "Pickroute only takes commands from your own Windows account, in the same Windows session.": "Pickroute yalnızca kendi Windows hesabınızdan ve aynı Windows oturumundan gelen komutları kabul eder.",
- "Too many commands at once. Try again in a moment.": "Aynı anda çok fazla komut. Birazdan yeniden deneyin."
+ "Too many commands at once. Try again in a moment.": "Aynı anda çok fazla komut. Birazdan yeniden deneyin.",
+ "Pickroute helps? A star on GitHub helps others find it.": "Pickroute işine yarıyor mu? GitHub'da bir yıldız, başkalarının onu bulmasına yardım eder.",
+ "Star on GitHub": "GitHub'da yıldız ver"
 }

@@ -873,6 +873,8 @@ QualidadeRegioesTests.Run(Check);
 await SoOQueUsasTests.Run(Check);
 // As estatísticas: o aviso com Send stats e Don't send do mesmo peso, See what is sent, a lista campo a campo e o tr_ (EstatisticasGTests.cs)
 EstatisticasGTests.Run(Check);
+// Os primeiros passos contados uma vez por instalação e o pedido de estrela no centro de avisos (FunilEstrelaTests.cs)
+FunilEstrelaTests.Run(Check);
 // A procura de atualizações pelo Worker, contada por dia e canal, sem ID nem IP (ContagemUTests.cs)
 ContagemUTests.Run(Check);
 // Quantas apps estão abertas: um sinal a cada 30 minutos, sem ID nem IP, com a procura e a contagem ligadas (AbertasTests.cs)

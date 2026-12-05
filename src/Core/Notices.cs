@@ -16,6 +16,18 @@ public sealed class Notice
     /// <summary>The same notice again: counted here instead of a new row.</summary>
     public int Times { get; set; } = 1;
     public bool Read { get; set; }
+    /// <summary>
+    /// 1.2.0. A notice that asks something and has its own buttons (<see cref="NoticeAsk"/>), added with
+    /// <see cref="NoticeCenter.AddAsk"/>; null for every other notice. Its buttons take it away (<see cref="NoticeCenter.Remove"/>).
+    /// </summary>
+    public string Ask { get; set; }
+}
+
+/// <summary>The notices that ask something, and what their buttons say and do.</summary>
+public static class NoticeAsk
+{
+    /// <summary>The star request (<see cref="StarAsk"/>): Star on GitHub opens the project's page, Not now takes it away. Both for good.</summary>
+    public const string Star = "star";
 }
 
 /// <summary>
@@ -65,7 +77,7 @@ public sealed class NoticeCenter
         Notice n;
         lock (_lock)
         {
-            n = _items.FirstOrDefault(x => x.Area == area && x.Level == level && x.Text == text && now - x.At < Merge && now >= x.At);
+            n = _items.FirstOrDefault(x => x.Ask == null && x.Area == area && x.Level == level && x.Text == text && now - x.At < Merge && now >= x.At);
             if (n != null)
             {
                 n.Times++;
@@ -84,6 +96,36 @@ public sealed class NoticeCenter
         Save();
         Changed?.Invoke();
         return n;
+    }
+
+    /// <summary>
+    /// 1.2.0. A notice that asks something (<see cref="NoticeAsk"/>): always a row of its own, never counted on another. Null when
+    /// <paramref name="ask"/> or the text is empty.
+    /// </summary>
+    public Notice AddAsk(NoticeArea area, string ask, string text, DateTime? at = null)
+    {
+        text = Clean(text);
+        if (text == null || string.IsNullOrWhiteSpace(ask)) return null;
+        var now = at ?? AppClock.Now;
+        Notice n;
+        lock (_lock)
+        {
+            n = new Notice { Id = (_items.Count == 0 ? 0 : _items.Max(x => x.Id)) + 1, At = now, Area = area, Level = NoticeLevel.Info, Text = text, Ask = ask };
+            _items.Insert(0, n);
+            Trim(now);
+        }
+        Save();
+        Changed?.Invoke();
+        return n;
+    }
+
+    /// <summary>1.2.0. Takes one notice away (the buttons of a notice that asks). False when it isn't there.</summary>
+    public bool Remove(long id)
+    {
+        lock (_lock) { if (_items.RemoveAll(n => n.Id == id) == 0) return false; }
+        Save();
+        Changed?.Invoke();
+        return true;
     }
 
     public void MarkRead(long id)
