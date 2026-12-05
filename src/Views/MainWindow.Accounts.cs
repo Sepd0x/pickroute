@@ -39,6 +39,7 @@ public partial class MainWindow
         ShowGone();
         AccountsEmptyText.Text = AccEmptyText();
         ApplyAccountFilter();
+        ShowDrops(AppClock.UtcNow);   // the new cards' drop marks
         if (HideLogins) RemaskLog();
         Log.Info($"{Fmt.CountEn(_accounts.Count, "Steam account")} on this PC.");
         ConfigsAccountsLoaded();   // a new account gets the CS2 config (Configs page)

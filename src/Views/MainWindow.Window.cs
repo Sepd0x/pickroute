@@ -32,6 +32,7 @@ public partial class MainWindow
         foreach (var p in PageRegistry.All)
             if (PageOf(p.Id) is FrameworkElement el) el.Visibility = p.Id == id ? Visibility.Visible : Visibility.Collapsed;
         PageTitle.Text = PageText(entry, entry.Name);
+        if (IsVisible) NoticesSeen(id);   // the bell: what came from this page is read now
         // Opening a part's page turns that part on, without a restart
         if (PartOfPage(id) is AppPart part) PartWanted(part, id + " opened");
         if (IsVisible) Telemetry.Screen(TelemetryScreen());
@@ -41,6 +42,7 @@ public partial class MainWindow
             if (stale.Count > 0) _ = RefreshAccounts(stale);
         }
         if (id == "Log") UpdateDiagInfo();
+        if (id == "Accounts") ShowDrops(AppClock.UtcNow);
         if (id == "Configs") ShowConfigs();
         if (id == "Crosshairs") ShowCrosshairs();
         if (id == "Discord") ShowDiscordPage();

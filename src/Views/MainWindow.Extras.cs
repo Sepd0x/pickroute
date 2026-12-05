@@ -3,8 +3,9 @@ using SRT.Core;
 
 namespace SRT;
 
-// 1.2 extras before their pages (Models.Extras.cs): the notice center fills from every toast, the weekly drops remind the accounts
-// marked for it, and Discord shows CS2 through the app when turned on. All of it only with Settings.ExtrasOn; no control on screen yet.
+// 1.2 extras (Models.Extras.cs): the notice center fills from every toast (the bell in the top bar, MainWindow.Notices.cs), the weekly
+// drops count down on Accounts and remind the accounts marked for it, and Discord shows CS2 through the app when turned on. The demo
+// keeps the notices and the drops in memory only.
 public partial class MainWindow
 {
     NoticeCenter _notices;
@@ -14,17 +15,26 @@ public partial class MainWindow
     /// <summary>The area the next toast is about, when the code that shows it knows better than the page that is open.</summary>
     NoticeArea? _noticeArea;
 
-    bool ExtrasRun => _s?.ExtrasOn == true && !_demo;
+    /// <summary>The notice center, made the first time it's needed (in memory only in the demo or a copy that writes nothing).</summary>
+    NoticeCenter Notices => _notices ??= MakeNotices();
 
-    /// <summary>The notice center, made the first time it's needed; null while the extras are off.</summary>
-    NoticeCenter Notices => !ExtrasRun ? null : _notices ??= new NoticeCenter(Paths.ReadOnly ? null : Paths.File(NoticeCenter.FileName));
+    NoticeCenter MakeNotices()
+    {
+        var n = new NoticeCenter(_demo || Paths.ReadOnly ? null : Paths.File(NoticeCenter.FileName));
+        n.Changed += () => Dispatcher.BeginInvoke(ShowNoticeBell);
+        return n;
+    }
 
-    WeeklyDrops Drops => !ExtrasRun ? null : _weeklyDrops ??= WeeklyDrops.Load(Paths.File(WeeklyDrops.FileName));
+    WeeklyDrops Drops => _weeklyDrops ??= _demo ? new WeeklyDrops() : WeeklyDrops.Load(Paths.File(WeeklyDrops.FileName));
 
     /// <summary>Every toast goes to the notice center too (in English, as the Log keeps it), with the page it came from.</summary>
     void NoteNotice(string text, string tone)
     {
-        try { Notices?.Add(_noticeArea ?? NoticeCenter.AreaOf(PageNow()), NoticeCenter.LevelOf(tone), Loc.En(text)); }
+        try
+        {
+            var level = NoticeCenter.LevelOf(tone);
+            Notices.Add(_noticeArea ?? NoticeCenter.AreaOf(PageNow()), level, Loc.En(text), read: NoticeCenter.SeenAsItCame(level, IsVisible, _noticeArea != null));
+        }
         catch (Exception ex) { Log.WarnOnce("notices", "The notice center missed a notice (" + ex.Message + ")."); }
     }
 
@@ -42,16 +52,17 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Every tick: Discord (it has its page and its own switch, off by default), then the weekly drops' reminder and the hours since
-    /// the reset, which wait for their page (nothing while the extras are off).
+    /// Every tick: Discord (it has its page and its own switch, off by default), then the weekly drops: the reminder, the hours since
+    /// the reset and the countdown on Accounts. Nothing of the drops in the demo (its accounts and clock are made up).
     /// </summary>
     void WatchExtras()
     {
         var now = DateTime.UtcNow;
         if (_demo) StopDiscord(); else WatchDiscord(now);
         if (PageDiscord?.IsVisible == true) DcShowState();
-        if (!ExtrasRun) return;
+        if (_demo) return;
         WatchDrops(now);
+        if (PageAccounts?.IsVisible == true) ShowDrops(now);
     }
 
     void WatchDrops(DateTime now)
