@@ -85,10 +85,14 @@ void Check(string name, bool ok, string detail = "")
 // "--cartao": só os testes do cartão para partilhar e do CS2 max ping (CartaoPartilharTests.cs); "--cartao <pasta>": as versões em PNG
 if (args is ["--cartao"]) { CartaoPartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 if (args is ["--cartao", var cartaoDir]) return CartaoPartilharTests.Shots(cartaoDir);
+// "--partilhar": só os dos códigos para partilhar presets de regiões e miras (PartilharTests.cs)
+if (args is ["--partilhar"]) { PartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--marcadores": só a procura de marcadores de conflito deixados por um merge (MarcadoresConflitoTests.cs)
 if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--config": só a configuração do projeto (ConfigRemotaTests.cs)
 if (args is ["--config"]) { await ConfigRemotaTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--atualizacao-111": só os de quem vem da 1.1.1 pela atualização automática (Atualizacao111Tests.cs, dados em tests/Dados111)
+if (args is ["--atualizacao-111"]) { Atualizacao111Tests.Run(Check); await Desinstalar120Tests.Run(Check); return fails == 0 ? 0 : 1; }
 RegionPresetsTests.Run(Check);
 if (args is ["--region-presets"]) return fails == 0 ? 0 : 1;
 RegionGamesTests.Run(Check);
@@ -156,6 +160,7 @@ if (args is ["--miras"]) { CrosshairsTests.Run(Check); return fails == 0 ? 0 : 1
 // "--modulos": só os das páginas dos módulos e das peças comuns (PaginasModulosTests.cs)
 if (args is ["--modulos"]) { PaginasModulosTests.Run(Check); return fails == 0 ? 0 : 1; }
 CrosshairsTests.Run(Check);
+PartilharTests.Run(Check);
 // "--extras": só os dos drops semanais, cópia e restauro, Discord e centro de avisos (FuncoesNovasTests.cs)
 if (args is ["--extras"]) { FuncoesNovasTests.Run(Check); SinoCopiaDropsTests.Run(Check); return fails == 0 ? 0 : 1; }
 FuncoesNovasTests.Run(Check);
@@ -176,6 +181,8 @@ IdeasTests.Run(Check);
 // "--nome-dentro": só os do nome Pickroute por dentro e da mudança de uma cópia da pasta antiga (NomeDentroTests.cs)
 if (args is ["--nome-dentro"]) { await NomeDentroTests.Run(Check); return fails == 0 ? 0 : 1; }
 await NomeDentroTests.Run(Check);
+Atualizacao111Tests.Run(Check);
+await Desinstalar120Tests.Run(Check);
 // "--pasta-antiga": só os da pasta de instalação antiga depois da mudança (PastaAntigaTests.cs)
 if (args is ["--pasta-antiga"]) { await PastaAntigaTests.Run(Check); return fails == 0 ? 0 : 1; }
 await PastaAntigaTests.Run(Check);
@@ -889,6 +896,8 @@ await SoOQueUsasTests.Run(Check);
 EstatisticasGTests.Run(Check);
 // Os primeiros passos contados uma vez por instalação e o pedido de estrela no centro de avisos (FunilEstrelaTests.cs)
 FunilEstrelaTests.Run(Check);
+// Did it work with your phone? e a ajuda do Phone setup onde mais falha (TelemoveisTests.cs)
+TelemoveisTests.Run(Check);
 // A procura de atualizações pelo Worker, contada por dia e canal, sem ID nem IP (ContagemUTests.cs)
 ContagemUTests.Run(Check);
 // Quantas apps estão abertas: um sinal a cada 30 minutos, sem ID nem IP, com a procura e a contagem ligadas (AbertasTests.cs)
@@ -899,6 +908,8 @@ SemLigacoesTests.Run(Check);
 ContatosVTests.Run(Check);
 // Atualizações e páginas (AtualizacaoPaginasTests.cs)
 AtualizacaoPaginasTests.Run(Check);
+// O teste num Windows limpo: as secções das Settings por UI Automation e a procura de atualizações fora da janela (PcLimpoTests.cs)
+PcLimpoTests.Run(Check);
 // Partes desligadas, Closest 3, contactos e lista da Valve (Auditoria2Tests.cs)
 Auditoria2Tests.Run(Check);
 // Accounts, textos, Connection, mostrador, presets, Servers e rodapé (QaManualTests.cs)
@@ -961,6 +972,8 @@ await ConfigRemotaTests.Run(Check);
 await GameStateTests.Run(Check);
 // Is Pickroute safe? no primeiro arranque, uma vez e só em instalações novas; a frase da faixa manda para o Change IP (PrimeiroArranqueTests.cs)
 PrimeiroArranqueTests.Run(Check);
+// A instalação em passos (língua, o que entra, opções, onde), as portas sem repetir a escolha e o What's new (InstaladorTests.cs)
+InstaladorTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

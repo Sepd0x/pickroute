@@ -290,7 +290,46 @@ public static class Program
     static int RunInstall(string from)
     {
         Styles();
-        return InstallWindow(from, Installer.Target).ShowAndWait() ? 0 : 1;
+        // An install that lives on another disk is updated where it is (its Installed apps entry says where)
+        var existing = Setup.Existing();
+        var target = existing ?? Installer.Target;
+        var blockLeft = Firewall.BlockLeft(Firewall.Remaining(), unreadableCounts: false);
+        // A new install walks through the steps; an update, or a copy that brings its own SRT_Dados, only confirms
+        if (!blockLeft && Setup.Needed(from, target, AppIds.LegacyInstallDir, existing))
+        {
+            var w = SetupSteps(from, Setup.Places(Installer.Target, Setup.FixedRoots(), Installer.TargetProblem));
+            w.ShowDialog();
+            return w.Exe != null ? 0 : 1;
+        }
+        return InstallWindow(from, target).ShowAndWait() ? 0 : 1;
+    }
+
+    /// <summary>The install's steps (Views/SetupWindow.cs), with what Install does once the Where step is done.</summary>
+    internal static SetupWindow SetupSteps(string from, IReadOnlyList<string> places) => new(from, places, SetupInstall);
+
+    /// <summary>
+    /// Install, from the steps: the exe to the picked place (checked again: only admins can change it), what was picked for the first
+    /// start, the Start menu link, and the desktop link and the sign-in task when picked. Null = done; else why not.
+    /// </summary>
+    static async Task<string> SetupInstall(SetupWindow w)
+    {
+        var target = w.Target;
+        // Only a place the steps offered, and it is checked again now: a folder that became writable meanwhile is refused
+        if (!w.Places.Any(p => Installer.SameDir(p, target))) return Loc.T("that folder isn't one of the places offered");
+        w.Say(Loc.F("Copying to {0}…", target));
+        Installer.Result r;
+        try { r = await Task.Run(() => Installer.Install(w.From, target, AppInfo.Version)); }
+        catch (Exception ex) { return ex.Message; }
+        if (r.DataError != null) return DataNotCopiedText(r.DataError, r.Exe);
+        try { Setup.Write(target, w.Choices); }
+        catch (Exception ex) { return Loc.F("the choices couldn't be saved ({0})", ex.Message); }
+        var note = "";
+        if (Shortcuts.KeepStartMenu(r.Exe, target: target) is string sm) note += Loc.F("Couldn't add it to the Start menu ({0}).", sm) + " ";
+        if (w.Desktop && Shortcuts.AddDesktop(r.Exe) is string dk) note += Loc.F("Couldn't put a shortcut on the desktop ({0}).", dk) + " ";
+        if (w.StartWithWindows && await Autostart.TurnOn(r.Exe) is string task) note += Loc.F("Couldn't set it to start with Windows ({0}). Settings > General can try again.", task) + " ";
+        w.Exe = r.Exe;
+        w.Done(note.Trim());
+        return null;
     }
 
     /// <summary>Install: the exe is in place but SRT_Dados isn't. The reason is an exception's message, with or without its full stop.</summary>

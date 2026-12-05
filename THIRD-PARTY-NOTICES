@@ -29,7 +29,8 @@ Copyright (c) .NET Foundation and Contributors
 ----------------------------------------------------------------------------------------------------
 csgo-sharecode (7.0.0)    https://github.com/akiver/csgo-sharecode
 Where: src/Core/Steam/CrosshairCodes.cs (the layouts of CS2's crosshair share codes and how they are read and
-       written, ported to C#), and the codes of its tests in tests/CrosshairsTests.cs.
+       written, ported to C#), and the codes of its tests in tests/CrosshairsTests.cs; site/assets/js/share-code.js
+       (the same reading, ported to JavaScript, for the website's share page).
 License: MIT
 
 Copyright (c) 2017-present AkiVer

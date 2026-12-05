@@ -166,7 +166,8 @@ static class Auditoria26NovTests
             && !prof.Contains("ShowTemplate(t); SaveTemplates();") && prof.Split("ShowAfterCopy(t); SaveTemplates();").Length == 4, "");
         // A barra lateral tem os ícones das páginas
         var theme = Src("Theme.xaml");
-        var nav = theme.Substring(theme.IndexOf("<Style x:Key=\"Nav\" TargetType=\"RadioButton\">"), 2600);
+        var navAt = theme.IndexOf("<Style x:Key=\"Nav\" TargetType=\"RadioButton\">");
+        var nav = theme.Substring(navAt, Math.Max(2600, theme.IndexOf("</Style>", navAt) - navAt));
         // as páginas vêm do registo (src/Core/PageRegistry.cs): cada uma com um ícone de um carácter
         var navRows = SRT.Core.PageRegistry.All.Count(p => p.Glyph.Length == 1 && p.Glyph[0] >= '' && p.Glyph[0] <= '');
         check("Barra lateral: cada página com o seu ícone antes do nome, a azul na página aberta",

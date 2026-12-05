@@ -22,6 +22,9 @@ public sealed partial class Settings
     public bool TourSeen { get; set; }
     /// <summary>The first start's "How Pickroute works" page was shown (once, before the doors; never to someone updating, see MainWindow.SafeDue).</summary>
     public bool SafeSeen { get; set; }
+    /// <summary>The version whose What's new was shown (or that was installed new, which has nothing to show). Null in a settings file
+    /// from before: that copy was updated, so What's new shows once (Core/WhatsNew.cs).</summary>
+    public string WhatsNewSeen { get; set; }
     /// <summary>The first start's door: "regions", "phone", or null (none picked). With no phone yet the app opens on
     /// Regions, unless "phone" was picked (MainWindow.StartOnRegions).</summary>
     public string StartDoor { get; set; }
@@ -757,11 +760,16 @@ public sealed class AccountItem : Observable
     public string DropHours { get => _dropHours; set { if (Set(ref _dropHours, value)) { Raise(nameof(HasDropHours)); Raise(nameof(DropTip)); } } }
     public bool HasDropHours => _dropHours != null;
     public Brush DropBrush => DropClaimed ? Ui.Good : Ui.RouteOff;
-    public string DropTip => (DropClaimed ? Loc.T("Drop claimed this week. Click to unmark it.") : Loc.T("Weekly drop not marked yet. Click when you got it."))
+    public string DropTip => (DropClaimed ? Loc.T("Weekly drop marked as claimed. Click to undo.") : Loc.T("Mark this week's drop as claimed. The app can't check Steam: you mark it."))
         + (DropHours != null ? "\n" + DropHours : "")
-        + (DropRemind ? "\n" + Loc.T("Reminder on: the app tells you when the drops reset.") : "");
-    public string DropMenuText => DropClaimed ? Loc.T("Unmark this week's drop") : Loc.T("Drop claimed this week");
-    public string DropRemindMenuText => DropRemind ? Loc.T("Stop the drop reminder") : Loc.T("Remind me when drops reset");
+        + (DropRemind ? "\n" + Loc.T("Weekly reminder on.") : "")
+        + "\n" + Loc.T("Right-click the account for the reminder.");
+    public string DropMenuText => DropClaimed ? Loc.T("Unmark weekly drop") : Loc.T("Mark weekly drop as claimed");
+    public string DropRemindMenuText => DropRemind ? Loc.T("Turn off weekly drop reminder") : Loc.T("Remind me each week");
+
+    bool _dropsShown = true;
+    /// <summary>Settings.DropsShown: off hides the mark on every card and row.</summary>
+    public bool DropsShown { get => _dropsShown; set => Set(ref _dropsShown, value); }
 
     public void TickCooldown()
     {

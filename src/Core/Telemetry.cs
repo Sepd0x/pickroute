@@ -84,6 +84,11 @@ public static class Telemetry
         /// (the stats were off when it happened, or the day went by): never again.
         /// </summary>
         public List<string> Firsts { get; set; } = new();
+        /// <summary>
+        /// 1.2.0. The phones "Did it work with your phone?" was answered for (or put away with Not now), by PhoneFacts.Key: asked
+        /// once per phone and way of connecting. Kept on this PC only, never sent.
+        /// </summary>
+        public List<string> PhoneAsked { get; set; } = new();
     }
     public sealed class ErrorItem { public string Type { get; set; } public string At { get; set; } public int N { get; set; } }
 
@@ -113,7 +118,9 @@ public static class Telemetry
     /// docs/PRIVACY-AND-SECURITY.md.
     /// </summary>
     public static string NoticeShort =>
-        Loc.T("Pickroute sends usage stats when it opens and closes and every 30 minutes while it's open, so bugs get found and fixed. You can turn them off here or any time in Settings.") + "\n\n"
+        // 1.2: "If you choose to..." in place of "Pickroute sends usage stats...", which read as if they were sent already. The words
+        // only: what is sent is the same, so NoticeVersion stays 5 and nobody who answered is asked again
+        Loc.T("If you choose to send usage stats, Pickroute sends them when it opens and closes and every 30 minutes while it's open, so bugs get found and fixed. You can turn them off here or any time in Settings.") + "\n\n"
         + NoticeSent + "\n"
         + Loc.T("Never sent: IPs, servers, accounts, Steam names or IDs, your carrier, anything you type.") + "\n"
         + Loc.T("Kept by the author (Sepd0x on GitHub) on Cloudflare, only to fix bugs and improve the app, for 90 days. "
@@ -132,7 +139,7 @@ public static class Telemetry
 
     /// <summary>The full list (the notice until beta.10), shown under See the full list. README > Telemetry has the same list.</summary>
     public static string NoticeText =>
-        Loc.T("Pickroute sends usage stats when it opens and closes (and every 30 minutes while it's open), so bugs get found and fixed. You can turn them off in Settings:") + "\n\n"
+        Loc.T("If you choose to send usage stats, Pickroute sends them when it opens and closes (and every 30 minutes while it's open), so bugs get found and fixed. You can turn them off in Settings:") + "\n\n"
         + NoticeList + "\n\n"
         + Loc.T("Never IPs, servers, accounts, Steam names or IDs, your carrier or anything you type.") + "\n\n"
         + Loc.T(NoticeDontSend);
@@ -1096,6 +1103,41 @@ public static class Telemetry
         catch (Exception ex) { NotSent(Url + "/env", Kind(ex)); }
     }
 
+    // "Did it work with your phone?" (PhoneAsk): its own request with no ID and no country, only while the stats are on
+
+    /// <summary>The phones already asked about here (PhoneFacts.Key). Empty with the stats off: the line never shows then.</summary>
+    public static IReadOnlyList<string> PhonesAsked()
+    {
+        lock (Gate) return _on && _st != null ? _st.PhoneAsked.ToList() : new List<string>();
+    }
+
+    /// <summary>
+    /// Not asked again for this phone and way of connecting: Yes or Not now (<paramref name="ok"/> true or null) for good, No until
+    /// it works (PhoneAsk.Due). At most 20 kept, the oldest go first.
+    /// </summary>
+    public static void PhoneAskedFor(PhoneFacts f, bool? ok = null)
+    {
+        if (f == null) return;
+        var key = PhoneAsk.AskedKey(f, ok);
+        lock (Gate)
+        {
+            if (_st == null) return;
+            if (!_st.PhoneAsked.Contains(key)) _st.PhoneAsked.Add(key);
+            while (_st.PhoneAsked.Count > 20) _st.PhoneAsked.RemoveAt(0);
+            try { Store.Save(File_, _st); } catch { }
+        }
+    }
+
+    /// <summary>The answer, to POST /v1/phone. False with the stats off or when it didn't get there (then it can be asked again).</summary>
+    public static async Task<bool> SendPhone(PhoneFacts f, bool ok, string step)
+    {
+        if (f == null) return false;
+        bool dev;
+        lock (Gate) { if (!_on || _st == null) return false; dev = Dev || _st.Mine; }
+        try { return await Post(PhoneAsk.Body(f, ok, step, dev), TimeSpan.FromSeconds(8), Url + "/phone").ConfigureAwait(false); }
+        catch (Exception ex) { NotSent(Url + "/phone", Kind(ex)); return false; }
+    }
+
     /// <summary>
     /// This install has a stats ID (what <see cref="Forget"/> deletes by). None when the stats were never on here (Don't send at the
     /// first start): then Delete my stats has nothing to delete and makes no new ID. Only reads; with the stats off, from the file.
@@ -1584,7 +1626,8 @@ public static class Telemetry
     public static void SentOk(string url) => Log.Again(NotSentKey + url + "|");
 
     /// <summary>What each address is, for the Log.</summary>
-    static string What(string url) => url == Url ? "report" : url.EndsWith("/live", StringComparison.Ordinal) ? "5-minute signal" : url.EndsWith("/env", StringComparison.Ordinal) ? "environment report" : "request";
+    static string What(string url) => url == Url ? "report" : url.EndsWith("/live", StringComparison.Ordinal) ? "5-minute signal" : url.EndsWith("/env", StringComparison.Ordinal) ? "environment report"
+        : url.EndsWith("/phone", StringComparison.Ordinal) ? "answer to Did it work with your phone?" : "request";
 
     /// <summary>
     /// Why a send to <paramref name="url"/> didn't go, in the Log: once per kind of failure until one goes through again, so stats

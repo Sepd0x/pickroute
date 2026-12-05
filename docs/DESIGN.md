@@ -194,7 +194,12 @@ there.
   for the next ones, like Stream Deck; its icon a plug, U+E95F, as a chain read as a web link); from the app's core out,
   the outside last, next to the foot; Log and Settings at the foot (Modules joins them
   when it exists, with Suggestions as its tab). Pinned on top: Connection, Regions and Accounts to start with; each one pins
-  its own. A pinned page shows in Pinned and in its group, lit in both.
+  its own. A pinned page shows in Pinned and in its group, lit in both. A page's icon is a Segoe Fluent character, except
+  another company's symbol: Discord's page draws Discord's own symbol (the path of the Symbol SVG on discord.com/branding,
+  `PageRegistry.DiscordSymbol`, `Look.Mark`), 26 px in the tiles, 18 px in the list (1 px out on each side, so the name stays
+  52 px in), 15 px in search, `Stretch="Uniform"`, always white, also picked and under the pointer: Discord's brand allows
+  "color, black or white" and no recolouring, so it never takes `Muted` or `Accent` like the other icons (the picked page
+  shows by its tile and its `NavMark`). A bubble read as chat. A module from outside brings a character, never a shape.
 - From 1336 px of window (in DIP, at the window's zoom: the page is never narrower than at 1240 with the tiles) the sidebar
   is a 200 px list, and stays one down to 1312 so dragging the edge doesn't make it jump (`PageRegistry.ShowList`). A page:
   a 30 px row 8 px in from each side, rounded 8, its 16 px icon 24 px in and its 13 px name 52 px in, `Muted`; under the pointer
@@ -215,8 +220,9 @@ there.
   (always the tiles). When the tiles still scroll at their shortest (1080p at 200 % with Integrations: its tile was cut
   under Log), Log and Settings share one row, side by side, 52 px each, their icons only, the name in the tooltip and kept
   for a screen reader, the `NavMark` only on Log's (on the sidebar's edge); measured from the scroll after the rows are set,
-  not counted, and back one under the other as soon as Log's row fits (`NavFootSide`). Never in the list. If the pages
-  still don't fit, they scroll; Log and Settings stay at the foot.
+  not counted, and back one under the other once Log's row fits with 16 px to spare (`NavFootSide`, `FootSlack`), so
+  dragging the edge near the limit doesn't make them flip. Never in the list. If the pages still don't fit, they scroll,
+  the page on screen's tile scrolled into view; Log and Settings stay at the foot.
 - The keyboard focus ring (`FocusRing`, 1 px `Accent`, 2 px out) shows only after Tab or an arrow key, and goes at the next
   click or when the window is activated again (otherwise a blue rectangle stayed on the sidebar after Alt+Tab; WPF
   draws it whenever the last input was a key, Alt included). `FocusRingShown` in `Theme.xaml` holds it for every ring.
@@ -228,12 +234,15 @@ there.
   where and what it is ("Network · Page", "Protection · Setting"); the arrows pick, Enter opens, Esc closes. Empty, it
   lists the pages and the Quick actions; the settings come with a word), 8 px after it the notice center's bell (a 26 px
   round button, 1 px `Line`, a 13 px bell in `Muted`, `Surface` and `Text` under the mouse; the unread count on its top right
-  in a 14 px `Accent` pill, 9.5 px SemiBold `AccentText`, "99+" past 99, nothing at 0). A click opens the list under it, 420
-  wide like the search, over the page and never a page of its own: NOTICES (10.5 px `Faint` capitals) with Mark all read
-  and Clear (`LinkBtn`) on its right, then one row per notice, newest first, rounded 8 with `Lift` under the mouse: the
-  toast's icon in its colour, the text in 12.5 px `Text` (`Muted` once read), under it where and when in 11.5 px `Faint`
-  ("Connection · 14:02", "yesterday 09:30", "· ×3" when it repeated), and a 6 px `Accent` dot while unread; a row opens its
-  page. Empty: "Nothing new." A toast that says OK or tells something while the window is open comes in read; a warning, an
+  in a 14 px `Accent` pill, 9.5 px SemiBold `AccentText`, "99+" past 99, nothing at 0). A click opens the list under it, 432
+  wide with 8 px inside, over the page and never a page of its own: NOTIFICATIONS (10.5 px `Faint` capitals) with Mark all
+  as read and Clear all (`LinkBtn`) on its right, then one row per notification by time, newest first, 12 px in and 9 over and
+  under, rounded 8 with `Lift` under the mouse: the toast's icon in its colour, the text in 12.5 px `Text` (`Muted` once
+  read), under it where and when in 11.5 px `Muted` ("Connection · 14:02", "Pickroute" for what came while the window was in
+  the notification area, "yesterday 09:30", "· ×3" when it repeated), and a 6 px `Accent` dot while unread; a row opens its
+  page, and its right-click has Mark as read or unread, Dismiss and Copy message. The arrows move from row to row, Enter opens
+  one, Esc closes the list. At most 480 tall, then it scrolls. Empty: "No notifications." No coloured backgrounds, no
+  animation on the bell. A toast that says OK or tells something while the window is open comes in read; a warning, an
   error, what came while the window was in the notification area and the weekly drops' reminder count on the bell. Opening a
   page reads its notices. Then the activity pill
   while something runs, then on the right the state chip (24 px, rounded, a 10 % wash of the state's colour, its
@@ -301,6 +310,17 @@ there.
   by itself last time") is the other one, for the same reason: Send and Don't send the same grey `Btn`, Esc and closing are
   Don't send, and the report is in view from the start in the window's scrolling box (`moreShown`: up to 300 px high, the
   same `Muted` text as See the full list, no button to hide it).
+- **The install's steps** (`SetupWindow`, `src/Views/SetupWindow.cs`, a new install only; an update keeps the one
+  `NoticeWindow`): the same frame as `NoticeWindow` (3 px `TopLine`, one `Group`, 560 wide), a `Faint` "Step 2 of 4" line
+  over the step, Back (`Ghost`) on the left, Cancel (`Btn`) and one `Primary` on the right (Next, Install on Where, Open
+  Pickroute at the end). Choices are `Choice` radios made round here (box radius 6.5, dot 2.5: one of many), ticks per page
+  are the square `Check` (any of many), options are `Switch`. Ticks that match no mix pick a Custom radio that can't be
+  clicked. The usage stats answer is two round radios with none picked and Next off until one is: no answer is picked for
+  you, as in the notice. Install location has only the places offered as radios, never a field to type a folder, then
+  Ready to install: one `Text` line per choice.
+- **What's new** (`WhatsNewWindow`, once after each update and from Settings > About): the same frame, the version in
+  `Muted` under the title, then per new thing its name in SemiBold over one `Muted` line, its grey `Btn` on the right, all
+  buttons 170 wide, a 1 px `Line` between, and Got it as the one `Primary` (Esc too).
 - **See what is sent** (Settings > Privacy): a grey `Btn`, first in the row with Delete my stats, that
   turns into Hide what is sent. Under the row it opens one line in `Text` (on or off, and when the last report went), one
   `OptSub` line (the server adds the country; docs/TELEMETRY.md), and a read-only box (`StatsPreviewText`: `Field`, 1 px
@@ -322,8 +342,8 @@ there.
   checked yet, the latest version and when, a newer one, or why it failed), and a plain `Button` on the right. Greyed while
   Check for updates is off or a check runs. No colour of its own.
 - **Settings > Modules**: a group of its own between Privacy and App (so App keeps
-  its 7 things), with its row in the list. Five `Switch` rows in the sidebar's order, Connection and Servers, Accounts,
-  Configs, Profiles, Show Idle and Achievements (off from the start), each with one `OptSub` line, then a `SetRow` with one `OptSub` line: Regions is always on, and a page
+  its 7 things), with its row in the list. Seven `Switch` rows in the sidebar's order, Connection and Servers, Accounts,
+  Steam cleanup, Configs, Profiles, Show Idle and Show Achievements (both off from the start), each with one `OptSub` line, then a `SetRow` with one `OptSub` line: Regions is always on, and a page
   that is off leaves the sidebar and runs nothing in the background. Connection and Servers stays on while protection is on
   (a toast says to turn protection off first). No colour of its own.
 - The route's colours (`Top1` to `Top3`) only on the window's top line and the toast's strip, the brand's mark. Gradients elsewhere looked cheap, so the sidebar's mark, the route on Connection (`RouteOn`, `RouteMid`) and the
@@ -430,7 +450,9 @@ there.
 - **Searches:** 200 px on every page (Servers, Accounts, Configs, Crosshairs, Idle, Achievements, Log).
 - **Regions:** the title's line counts (8 allowed · best 24 ms · region blocking on), the list's source and Refresh on its right;
   the bar with the game tabs, Preset (a pill that opens the presets; the preset's name in a 96 px slot, so the pills after
-  it never move) and the pills Closest 3, Europe only and Allow all
+  it never move; in it two rows of buttons, the picker with Apply preset and Save current selection, then Copy share link,
+  Import preset… and Manage (a menu: Rename preset, then Remove preset under a line), then Apply when CS2 starts) and the
+  pills Closest 3, Europe only and Allow all
   (block off); Ping under with Block slower; the regions by continent (a continent folds to one line), each with a round
   tick, its ping and a short bar; Only this region on the row under the mouse; the warning and the tip as one line each
   that opens; the dial on the right (as tall as the room; in a wider window than 1240 x 800 it sits in the middle of what is
@@ -466,13 +488,16 @@ there.
   with the search, the filters, the cards or rows switch, Most recent, Refresh and Show hidden (its place kept, as wide as
   the longer of Show hidden and Hide hidden, so nothing on the bar moves when an account is hidden); cards 236 px wide
   (`Surface`, rounded 10, the account in use with an accent outline). Rows by themselves from 8 accounts, cards under, until the cards or rows
-  switch is used, and then its pick stays (`ShowRows`); nothing on the page offers it. The title's line ends with CS2's
-  weekly drops: " · Weekly drops reset in about 4 d 13 h" ("resetting about now" within an hour of it; always "about", Valve
-  publishes no time, and its tip says so). Each account has the drop mark left of its star (`AccDrop`, a 13 px box,
-  `RouteOff`, `Good` once this week's drop is marked as claimed; a click marks or unmarks it) and, with its reminder on, a
-  5 px `Accent` dot on the mark's top right; the right-click menu has Drop claimed this week and Remind me when drops
-  reset; a card adds "2.5 h played since the reset" under the level and hours when the public profile has them. The
-  reminders' switch is in the page's panel (Weekly drops).
+  switch is used, and then its pick stays (`ShowRows`); nothing on the page offers it. Under the title's line, a line of
+  its own in 12 px `Faint` for CS2's weekly drops: "Weekly drops · 2 of 8 marked · reset in about 4 d 13 h" ("resetting
+  about now" within an hour of it; always "about", Valve publishes no time, and its tip says so). Marked, never claimed as a
+  fact: the app can't check Steam. Each account has a gift left of its star (`AccDrop`, the `DropMark` drawing, 16 px, a
+  1.2 px line in `RouteOff`; `Good` with an 8 px `Good` circle and a check on its corner once this week's drop is marked,
+  so it is never the colour alone); a click marks or unmarks it and the toast has Undo. With its reminder on, a 5 px `Accent`
+  dot on the gift's top right; the right-click menu has Mark weekly drop as claimed and Remind me each week; a card adds
+  "2.5 h played this week" under the level and hours when the public profile has them (the table has it in the gift's tip).
+  The page's panel (Weekly drops) has Show weekly drops (on; off hides the line, the gifts and the menu lines and stops the
+  reminders) and the reminders' switch.
 - **Configs:** the Sync line ("Sync: from main account nightfall · last run …") opens its menu (the four modes, When,
   What it copies, Sync now, Undo last sync); the bar with the search (from 8 accounts), the count, Compare and Copy
   config…; the table Account (up to 600, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Auto-sync (54 px rows, the crosshair in a 36 px box, … for more;
@@ -486,7 +511,9 @@ there.
   search (200 px, a 12 px magnifier in it), From an account… (the accounts with a crosshair, a click saves it under the
   account's Steam name, or "Crosshair" without one, never its login) and … (Import a list…, Export the list…). The table: the crosshair drawn in a 36 px box (`#0E0E10`,
   `LineStrong`, rounded 6), the name over its line in 12.5 px mono `Muted` (as Configs says a crosshair), the code in 12 px mono
-  cut with "...", Copy and … (Apply to accounts…, Rename…, Copy code, Copy console commands, then Remove under a line); 54 px
+  cut with "...", Copy and … (Apply to accounts…, Rename…, Copy code, Copy share link, Copy console commands, then Remove under
+  a line); the paste box also takes a share link, and says "From a share link · “name”" in `Text` right after the crosshair
+  drawn, before its line in mono (an old CSGO code's note stays on the right in `Faint`); 54 px
   rows with `LineSoft` under them, the row under the pointer or picked in `Lift`, rounded 8. A click on a row opens Apply to
   accounts as a 440 px panel from the right over the page dimmed at 50 %, like Configs' Copy config…: the crosshair, then the
   accounts in three groups, Can change (ticked; All and None), Already has it and Needs one CS2 launch (no CS2 settings file
@@ -635,7 +662,7 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Steam cleanup | `PageCleanup` | list | `24,16,24,18` | `CleanList` | | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |
 | Log | `PageLog` | list | `24,16,24,18` | `LogList` | | |
-| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, CS2, Privacy, Pages, Appearance, General, Updates, Maintenance, Backup, Remove Pickroute, About, View, Weekly drops | |
+| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, CS2, Privacy, Pages, Appearance, General, Updates, Maintenance, Backup and restore, Remove Pickroute, About, What's new, View, Weekly drops | |
 
 ### Settings, option by option
 
@@ -657,22 +684,24 @@ its ends (`Look.WheelOut`), like Profiles.
 | Steam | `ApiKeyPwd`, `ApiKeyBox` |
 | CS2 | `LaunchOptsBox`, `GameStateBox` |
 | Privacy | `OptStreamer`, `AutoStreamerBox`, `StatsBox`, `StatsPreviewText`, `ContactsText` |
-| Pages | `PartPhoneBox`, `PartAccountsBox`, `PartConfigsBox`, `PartProfilesBox`, `PartSteamGamesBox` |
+| Pages | `PartPhoneBox`, `PartAccountsBox`, `PartCleanupBox`, `PartConfigsBox`, `PartProfilesBox`, `PartSteamGamesBox`, `PartAchievementsBox` |
 | Appearance | `SideModeBox` |
 | General | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox` |
 | Updates | `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox`, `CheckNowBtn`, `ProjectNewsBox` |
 | Maintenance | |
-| Backup | |
+| Backup and restore | |
 | Remove Pickroute | |
 | About | |
+| What's new | |
 | View | `AccViewBox` |
-| Weekly drops | `DropRemindersBox` |
+| Weekly drops | `DropsShownBox`, `DropRemindersBox` |
 
 To move or add an option: change it here and in `MainWindow.xaml` in the same step, and the texts that point to it
 (the test lists them).
 **Three levels.** Settings shows the app's own settings, one section at a time (`SettingsSections`): General, Appearance,
 Quick actions and keys (Next account and Hotkeys and sounds), Steam and CS2 (Steam, CS2 and Open with CS2), Privacy, Updates,
-Maintenance (with Backup, then Remove Pickroute, red, last) and About; it opens at the section last open, also after a restart
+Maintenance (with Backup and restore: Settings backup with Back up settings… and Restore from backup…, the last backup
+under them with Show in folder, and Undo last restore while a recovery copy is there; then Remove Pickroute, red, last) and About (with What's new under it); it opens at the section last open, also after a restart
 (`Settings.SettingsSection`). Under them, PAGE AND MODULE SETTINGS lists Connection, Servers, Accounts and Modules (the Pages
 group); the three that open on their page carry an 11 px `Faint` open-elsewhere mark (E8A7) on the right, and their line of what
 is there stays one line, cut with an ellipsis. A page's own groups (`PageSettingsGroups`: Connection has Protection, Mobile data and Change IP;
@@ -725,6 +754,10 @@ Ctrl+K find both levels and open the setting where it lives. A section keeps 7 t
 - **How Phone setup ends** (`SetupEnd`): one `Primary` button at most, on the right. A step still to do: Close
   alone, grey (`Btn`). Nothing left to do with protection off: Close grey and Turn on protection `Primary` (`SetupTurnOnBtn`),
   the step that comes next. Nothing left to do with protection on, or in No phone mode: Done alone, `Primary`.
+- **Did Pickroute work on this phone?** (`SetupAsk` above Phone setup's foot, `NetAsk` under Connection > Phone): a line, never a
+  dialog. A hairline (`Line`) on top, 10 px under it the question in SemiBold with Yes and No as grey `Btn`s (26 px high) and
+  Not now as a quieter `LinkBtn` (12 px, `Faint`: it defers, it is not a third answer) on the right, then what goes in 12 px `Faint`. No `Primary`: it must not compete with the panel's one
+  filled button. After an answer the line says "Thanks, sent." in `Muted` for 2.5 s, then goes.
 - **A row of Phone setup never says done for something the PC can't see**: a hotspot that is picked with the PC
   off it is the red step (Connection, with Wi-Fi list), so the summary can't say "ready" and Turn on protection isn't offered.
 - **A note on a page**: a warning or a tip is one line with its sign and a chevron that opens the rest under

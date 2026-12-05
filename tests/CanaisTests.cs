@@ -49,7 +49,7 @@ static class CanaisTests
         var upd = Src("Views", "MainWindow.Update.cs");
         check("Canais: a procura diária e o Update usam o canal da opção",
             // desde a 1.1.0 a diária passa pelo RunCheck, que leva o canal da opção ao Worker e ao GitHub
-            upd.Contains("res = await RunCheck(_s, force, DateTime.Now, Updater.WorkerInUse, ct: cts.Token);") && upd.Contains("await Updater.Check(s.TestVersions,")
+            upd.Contains("res = await RunCheck(_s, force, DateTime.Now, Updater.WorkerInUse, ct: cts.Token);") && upd.Contains("var (test, count, lastGithub) = (s.TestVersions,") && upd.Contains("Updater.Check(test, manual, count, lastGithub,")
             && upd.Contains("_update = await Updater.Latest(_s.TestVersions, cts.Token) ?? _update;"), "");
         check("Canais: a app guarda se a versão vista é de teste", upd.Contains("_s.UpdateLatestTest = r?.Test == true;"), "");
         check("Canais: desligar a opção esquece uma versão de teste já vista e procura a estável",
