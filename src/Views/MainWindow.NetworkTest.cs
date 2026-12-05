@@ -251,7 +251,8 @@ public partial class MainWindow
             // Names, the relays and Steam at once
             var key = _s.SteamApiKey;
             var hasKey = !string.IsNullOrWhiteSpace(key);
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(6) };
+            // Steam's answers are read whole: at most 4 MB each
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(6), MaxResponseContentBufferSize = 4 * 1024 * 1024 };
             http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
             var dnsTask = Task.WhenAll(Diagnosis.DnsHosts.Select(h => Diagnosis.Resolve(h)));
             var webTask = SteamStatus.ProbeWeb(http);

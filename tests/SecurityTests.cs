@@ -49,10 +49,72 @@ static class SecurityTests
         return 0;
     }
 
+    /// <summary>
+    /// Respostas lidas inteiras têm teto (MaxResponseContentBufferSize: o GetStringAsync e o ReadAsStringAsync de uma resposta
+    /// guardada param nele), e os envios com o ID (ideias, relatórios) não seguem 307/308, que reenviariam o corpo para outro sítio.
+    /// </summary>
+    static void LeiturasERedirecionamentos(CoreTests.CheckFn check)
+    {
+        string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { Repo(), "src" }.Concat(p).ToArray()));
+        var comTeto = new (string Nome, string Texto, int Quantos)[]
+        {
+            ("Ideas.cs", Src("Core", "Ideas.cs"), 1), ("Regions.cs", Src("Core", "Network", "Regions.cs"), 1),
+            ("PublicIp.cs", Src("Core", "Network", "PublicIp.cs"), 2), ("SteamProfiles.cs", Src("Core", "Steam", "SteamProfiles.cs"), 1),
+            ("Updater.cs", Src("Core", "Updater.cs"), 1), ("MainWindow.NetworkTest.cs", Src("Views", "MainWindow.NetworkTest.cs"), 1),
+        };
+        var falta = comTeto.Where(f => System.Text.RegularExpressions.Regex.Matches(f.Texto, @"MaxResponseContentBufferSize = ").Count < f.Quantos).Select(f => f.Nome).ToList();
+        check("Rede: as respostas lidas inteiras têm teto", falta.Count == 0, string.Join(", ", falta));
+        var ideias = Src("Core", "Ideas.cs");
+        var tele = Src("Core", "Telemetry.cs");
+        var envio = tele[tele.IndexOf("static async Task<bool> PostNow", StringComparison.Ordinal)..];
+        envio = envio[..envio.IndexOf("PostAsync", StringComparison.Ordinal)];
+        check("Rede: ideias e relatórios não seguem redirecionamentos", ideias.Contains("AllowAutoRedirect = false") && envio.Contains("AllowAutoRedirect = false")
+            && Ideas.MaxListBytes <= 4 * 1024 * 1024, "");
+    }
+
+    /// <summary>
+    /// O SteamPath do HKCU e o libraryfolders.vdf mudam-se sem admin: um \\servidor\pasta ali fazia a app (como admin) ir à rede antes
+    /// de qualquer verificação. Só caminhos com letra de disco contam.
+    /// </summary>
+    static void CaminhosDaSteam(CoreTests.CheckFn check)
+    {
+        check("Steam: caminho com letra de disco conta", Steam.OnThisPc(@"C:\Program Files (x86)\Steam") && Steam.OnThisPc("D:/SteamLibrary"), "");
+        var maus = new[] { @"\\192.0.2.1\steam", "//192.0.2.1/steam", @"\\?\C:\Steam", @"\\.\PhysicalDrive0", @"C:Steam", "Steam", "", null, "C:\\a\0b" };
+        var aceites = maus.Where(Steam.OnThisPc).ToList();
+        check("Steam: partilha de rede, dispositivo ou caminho relativo não contam", aceites.Count == 0, string.Join(" | ", aceites));
+        var vdf = "\"libraryfolders\" { \"0\" { \"path\" \"E:\\\\Jogos\" } \"1\" { \"path\" \"\\\\\\\\192.0.2.1\\\\x\" } }";
+        var libs = OwnedGames.Libraries(@"C:\Steam", vdf);
+        check("Steam: a biblioteca numa partilha de rede fica de fora", libs.Count == 2 && libs[1] == @"E:\Jogos", string.Join(" | ", libs));
+        var src = File.ReadAllText(Path.Combine(Repo(), "src", "Core", "Steam", "SteamAccounts.cs"));
+        check("Steam: o SteamPath e as bibliotecas do FindCs2 passam pelo OnThisPc", src.Contains("if (OnThisPc(p) && Directory.Exists(p))")
+            && src.Contains("n.Get(\"path\") is string path && OnThisPc(path)"), "");
+    }
+
+    /// <summary>
+    /// A instalação copia o SRT_Dados antigo (log, definições, IDs) para o Program Files: a pasta da cópia nasce já só para admins
+    /// (DataLock.Acl), em vez de ficar legível por todas as contas até ao arranque seguinte.
+    /// </summary>
+    static void DadosCopiadosFechados(CoreTests.CheckFn check, string tmp)
+    {
+        var src = File.ReadAllText(Path.Combine(Repo(), "src", "Core", "Installer.cs"));
+        var install = src[src.IndexOf("public static (int Files, int Skipped, bool Kept) InstallData", StringComparison.Ordinal)..];
+        var trancar = install.IndexOf("LockedFromStart(partial, target);", StringComparison.Ordinal);
+        var copiar = install.IndexOf("CopyData(data, partial)", StringComparison.Ordinal);
+        check("Instalar: a pasta da cópia dos dados nasce fechada, antes de entrar qualquer ficheiro", trancar > 0 && copiar > trancar, $"{trancar} {copiar}");
+        if (!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))
+        {
+            var d = Path.Combine(tmp, "dados-fechados");
+            check("Instalar: sem admin a pasta não é feita aqui (fica para o CopyData, como antes)", !Installer.LockedFromStart(d, tmp) && !Directory.Exists(d), "");
+        }
+    }
+
     public static void Run(CoreTests.CheckFn check)
     {
         var tmp = Path.Combine(Path.GetTempPath(), "srt-seg-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tmp);
+        LeiturasERedirecionamentos(check);
+        CaminhosDaSteam(check);
+        DadosCopiadosFechados(check, tmp);
         try
         {
             // Uma DLL posta ao lado do exe (ou na pasta atual) deixa de ser carregada pelo nome; as do System32 continuam
@@ -310,12 +372,17 @@ static class SecurityTests
                 // Um owned.json posto na pasta antiga não passa a ser de confiança; restos de gravações também não vão
                 var src3 = Path.Combine(tmp, "dados3");
                 Directory.CreateDirectory(src3);
-                foreach (var f in new[] { "owned.json", "running.flag", "settings.json.tmp", "settings.json.broken-20261101-120000", "settings.json", "settings.json.prev" })
+                foreach (var f in new[] { "owned.json", "running.flag", "settings.json.tmp", "settings.json.broken-20261101-120000", "settings.json", "settings.json.prev",
+                    "owned.json.prev", "servers.json.bak", "crash-send.json", "crash-report.json" })
                     File.WriteAllText(Path.Combine(src3, f), "{}");
                 var dst3 = Path.Combine(tmp, "dados3-destino");
                 Installer.CopyData(src3, dst3);
                 var got3 = Directory.GetFiles(dst3).Select(Path.GetFileName).OrderBy(f => f).ToList();
-                check("Instalar: owned.json, running.flag, .tmp e .broken ficam de fora", got3.SequenceEqual(new[] { "settings.json", "settings.json.prev" }), string.Join(", ", got3));
+                // Os .prev ficam de fora: o Store.Load cai neles com o ficheiro estragado ou em falta, e passariam sem o filtro
+                // (um settings.json.prev com "Abrir com o CS2" como admin, um owned.json.prev com rotas que não são da app).
+                // A fila de relatórios de erro também: iria sem pergunta
+                check("Instalar: owned.json, running.flag, .tmp, .broken, .prev, .bak e a fila de relatórios ficam de fora", got3.SequenceEqual(new[] { "settings.json" }), string.Join(", ", got3));
+                check("Instalar: os nomes da fila de relatórios são os da app", AppIds.Files.CrashOutbox == "crash-send.json" && AppIds.Files.CrashPending == "crash-report.json", "");
 
                 // Uma cópia cortada a meio (.partial) não conta como SRT_Dados feito; com SRT_Dados no destino, fica o de lá
                 var from4 = Path.Combine(tmp, "orig4");

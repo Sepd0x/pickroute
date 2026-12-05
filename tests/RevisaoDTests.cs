@@ -88,10 +88,13 @@ static class RevisaoDTests
         check("O WatchStreaming usa essa frase", Src("Views", "MainWindow.Recording.cs").Contains("Log.Info(StreamingLogLine(open, _s.AutoStreamer));"), "");
 
         // O aviso de dados chega mesmo com o limite abaixo do que já se gastou
-        check("Limite abaixo do gasto avisa", MainWindow.WarnNow(5_000_000_000, 3, null, "2026-11"), "");
+        // (o aviso a 100 % é agora DataMeter.Due, que também tem o de 80 %: PlafondTests.cs)
+        var nov15 = new DateTime(2026, 11, 15, 12, 0, 0);
+        bool Over(long bytes, double gb, string warned) => DataMeter.Due(bytes, gb, "2026-11", "2026-11", warned, nov15, false) == DataWarning.Over;
+        check("Limite abaixo do gasto avisa", Over(5_000_000_000, 3, null), "");
         check("Uma vez por mês, e nada sem limite ou abaixo dele",
-            !MainWindow.WarnNow(5_000_000_000, 3, "2026-11", "2026-11") && !MainWindow.WarnNow(5_000_000_000, 0, null, "2026-11") && !MainWindow.WarnNow(2_000_000_000, 3, null, "2026-11") && MainWindow.WarnNow(3_000_000_000, 3, "2026-10", "2026-11"), "");
-        check("O CountData usa essa regra", Src("Views", "MainWindow.Tray.cs").Contains("if (WarnNow(_s.DataMonthBytes, _s.DataWarnGb, _s.DataWarnedMonth, _s.DataMonth))"), "");
+            !Over(5_000_000_000, 3, "2026-11") && !Over(5_000_000_000, 0, null) && !Over(2_000_000_000, 3, null) && Over(3_000_000_000, 3, "2026-10"), "");
+        check("O CountData usa essa regra", Src("Views", "MainWindow.Tray.cs").Contains("DataMeter.Due(_s.DataMonthBytes, _s.DataWarnGb, _s.DataMonth, _s.DataNearMonth, _s.DataWarnedMonth, now, Steam.Cs2Running, _s.DataResetDay)"), "");
 
         // Make the others look like diz que também leva a privacidade
         var ident = xaml[xaml.IndexOf("x:Name=\"ProfIdentBtn\"")..];

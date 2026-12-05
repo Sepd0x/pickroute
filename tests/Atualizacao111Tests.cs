@@ -163,6 +163,8 @@ static class Atualizacao111Tests
         ("NoticeKeepDays", 14, "o sino guarda 14 dias, como numa instalação nova"),
         ("AutoBackup", false, "cópia automática semanal desligada de origem"),
         ("LastAutoBackupAt", null, "nenhuma cópia automática feita"),
+        ("DataNearMonth", null, "o aviso dos 80 % do plano de dados ainda não foi mostrado"),
+        ("DataResetDay", 1, "o plano de dados renova no dia 1, o mês do calendário, como a contagem da 1.1.1"),
     ];
 
     /// <summary>

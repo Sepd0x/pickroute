@@ -21,6 +21,8 @@ const guides = readdirSync(SITE, { withFileTypes: true })
   .filter((d) => d.isDirectory() && !LANGS.includes(d.name + '/') && existsSync(join(SITE, d.name, 'index.html')) && !TOOL_PAGES.includes(d.name)).map((d) => d.name);
 const pages = LANGS.flatMap((l) => ['', ...guides.map((g) => g + '/')].map((g) => `${l}${g}index.html`));
 const PAGES = Object.keys(SHOT_NAMES);
+// the home's own six (its structured data and its app tour); the pages of 1.2.0 are on their guides and the screenshots page
+const HOME = ['connection', 'servers', 'accounts', 'regions', 'configs', 'profiles'];
 
 test('AI images: every screenshot has a name that says what it shows, and the name maps back to its file', () => {
   for (const p of PAGES) {
@@ -67,7 +69,7 @@ test('AI images: the structured data names the screenshots with a caption, on th
   for (const l of LANGS) {
     const ld = [...read(`${l}index.html`).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
     const app = ld.flatMap((d) => d['@graph'] || [d]).find((n) => n['@type'] === 'SoftwareApplication');
-    assert.equal(app.screenshot.length, PAGES.length, `${l}: six screenshots`);
+    assert.equal(app.screenshot.length, HOME.length, `${l}: six screenshots`);
     for (const s of app.screenshot) {
       assert.equal(s['@type'], 'ImageObject');
       assert.match(s.url, new RegExp(`^${BASE}img/pickroute-`));
@@ -111,14 +113,14 @@ test('AI images: llms.txt keeps the facts AI answers got wrong', () => {
 
 // A page with only the screenshots, so image search has a page whose title and captions say Pickroute and
 // what people look for (AI answers show pictures from Bing Images with the title of the page they come from).
-test('AI images: the screenshots page shows all six, the two main pages first, with captions and a gallery that start with Pickroute', () => {
-  const order = ['connection', 'regions', 'servers', 'accounts', 'configs', 'profiles'];
+test('AI images: the screenshots page shows them all, the two main pages first, with captions and a gallery that start with Pickroute', () => {
+  const order = ['connection', 'regions', 'servers', 'accounts', 'configs', 'profiles', 'crosshairs', 'network-test', 'idle'];
   for (const l of LANGS) {
     const html = read(`${l}screenshots/index.html`);
     const title = html.match(/<title>([^<]*)<\/title>/)[1];
     assert.ok(title.includes('Pickroute') && title.length <= 60, `${l}: the title says Pickroute and fits (${title})`);
     const figs = [...html.matchAll(/<figure class="shotfig">([\s\S]*?)<\/figure>/g)].map((m) => m[1]);
-    assert.deepEqual(figs.map((f) => (f.match(/<img src="[^"]*img\/(pickroute-[a-z0-9-]+)\.png"/) || [])[1]), order.map(shotFile), `${l}: the six screenshots, Connection and Regions first`);
+    assert.deepEqual(figs.map((f) => (f.match(/<img src="[^"]*img\/(pickroute-[a-z0-9-]+)\.png"/) || [])[1]), order.map(shotFile), `${l}: every screenshot, Connection and Regions first`);
     for (const f of figs) assert.match(f, /<figcaption>Pickroute, /, `${l}: every caption starts with Pickroute`);
     const g = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]))
       .flatMap((d) => d['@graph'] || [d]).find((n) => n['@type'] === 'ImageGallery');

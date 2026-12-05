@@ -143,6 +143,8 @@ if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return 
 if (args is ["--privacidade"]) { PrivacidadeTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--regioes-atalhos": só os dos presets, da leitura de hora a hora, da bandeja e do aviso de dados na Regions (RegioesAtalhosTests.cs)
 if (args is ["--regioes-atalhos"]) { RegioesAtalhosTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--plafond": só os do plafond de dados móveis (PlafondTests.cs)
+if (args is ["--plafond"]) { PlafondTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--rede-extra": só os do estado da Steam, do bufferbloat e do diagnóstico (RedeExtraTests.cs)
 if (args is ["--rede-extra"]) { RedeExtraTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--escala": só os da escala (EscalaTests.cs): milhares de marcados, centenas de contas, tetos dos ficheiros, Log rápido
@@ -932,6 +934,8 @@ AtualizacoesTests.Run(Check);
 RegioesPingMaximoTests.Run(Check);
 // Regions: presets, leitura de hora a hora, bandeja e o aviso de dados (RegioesAtalhosTests.cs)
 RegioesAtalhosTests.Run(Check);
+// O plafond de dados móveis: avisos a 80 % e 100 %, nunca com o CS2 aberto (PlafondTests.cs)
+PlafondTests.Run(Check);
 // Settings e atualizações (SettingsAtualizacoesTests.cs)
 SettingsAtualizacoesTests.Run(Check);
 // Rede: estado da Steam, bufferbloat e o diagnóstico de um botão (RedeExtraTests.cs)
@@ -980,6 +984,8 @@ await GameStateTests.Run(Check);
 PrimeiroArranqueTests.Run(Check);
 // A instalação em passos (língua, o que entra, opções, onde), as portas sem repetir a escolha e o What's new (InstaladorTests.cs)
 InstaladorTests.Run(Check);
+// Uma semana de estatísticas: Refresh all com a lista vazia, cliques que contavam como sem efeito, o IP que copia, o aviso de atualização (PainelCliquesTests.cs)
+PainelCliquesTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

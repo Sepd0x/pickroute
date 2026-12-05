@@ -15,6 +15,9 @@ export const SHOT_NAMES = {
   regions: 'pickroute-cs2-server-picker-regions',
   configs: 'pickroute-copy-cs2-config',
   profiles: 'pickroute-steam-profile-editor',
+  crosshairs: 'pickroute-cs2-crosshair-codes',
+  'network-test': 'pickroute-cs2-network-test',
+  idle: 'pickroute-steam-idle-hours',
 };
 
 // What each screenshot is, in the words people search with. It opens the screenshot's alt on every page (the home page and
@@ -26,6 +29,9 @@ export const SHOT_TOPIC = {
   regions: 'Pickroute, the CS2 server picker.',
   configs: 'Pickroute, copy CS2 settings between accounts.',
   profiles: 'Pickroute, the Steam profile editor.',
+  crosshairs: 'Pickroute, CS2 crosshair codes on every account.',
+  'network-test': 'Pickroute, the CS2 network test.',
+  idle: 'Pickroute, idle Steam games for hours.',
 };
 export const shotAlt = (page, alt) => `${SHOT_TOPIC[page]} ${alt}`;
 
