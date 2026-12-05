@@ -880,7 +880,7 @@ public partial class MainWindow
                 UndoEgressPick(_last.Adapters);
                 return;
             }
-            if (!await Ask(Loc.T("Phone hotspot"), HotspotAskText(a.Ssid), Loc.T("It's the phone")))
+            if (!await Ask(Loc.T("Phone hotspot"), HotspotAskText(NetShown(a.Ssid)), Loc.T("It's the phone")))
             {
                 UndoEgressPick(_last.Adapters);
                 return;

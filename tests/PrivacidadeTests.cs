@@ -41,6 +41,7 @@ static class PrivacidadeTests
             check("Privacidade: os testes da janela correram até ao fim", error == null, error?.ToString() ?? "");
             S10(check);
             BarraLateral(check);
+            NomesDeRede(check);
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
     }
@@ -234,5 +235,27 @@ static class PrivacidadeTests
         check("Barra lateral: o IP do telemóvel aparece como sempre", Side("203.0.113.5", false, true, true, false) == "203.0.113.5", "");
         check("Barra lateral: nada a meio de uma troca ou sem telemóvel", Side("203.0.113.5", false, false, false, false) == "" && Side(null, false, true, false, false) == "", "");
         check("Barra lateral: a janela usa SideIpShown", Body(Src("Views/MainWindow.Protection.cs"), "void ShowIps()").Contains("SideIp.Text = SideIpShown("), "");
+    }
+
+    /// <summary>
+    /// Com Hide usernames, os nomes de Wi-Fi saem do Log no ecrã (e do Copy all), da caixa do telemóvel e da pergunta do hotspot, como já
+    /// saíam dos Checks: o SSID de casa encontra a casa em mapas públicos, e o hotspot de um iPhone tem muitas vezes o nome do dono.
+    /// </summary>
+    static void NomesDeRede(Action<string, bool, string> check)
+    {
+        var hide = typeof(MainWindow).GetMethod("HideNetworkNames", Any);
+        string Hide(string text, params string[] names) => hide?.Invoke(null, new object[] { text, names }) as string ?? "<sem HideNetworkNames>";
+        var agora = Hide("Phone connection: hotspot \"iPhone de Exemplo\" on Wi-Fi.", "iPhone de Exemplo");
+        check("Log: o hotspot de agora sai como •••", hide != null && !agora.Contains("Exemplo") && agora.Contains("•••"), agora);
+        var antes = Hide("The phone's Wi-Fi is on (connected to RedeAntiga). Turn it off before you turn on protection.");
+        check("Log: um nome de rede de antes, nas linhas da app, também sai", !antes.Contains("RedeAntiga") && antes.Contains("(connected to •••)"), antes);
+        var solto = Hide("Wi-Fi CasaExemplo5G dropped", "CasaExemplo5G", "ab", null!);
+        check("Log: um nome conhecido sai onde estiver; nomes de 1 ou 2 letras não mexem no resto", !solto.Contains("CasaExemplo5G") && solto.Contains("dropped"), solto);
+        var mask = Body(Src("Views/MainWindow.Window.cs"), "void MaskLog(LogEntry e)");
+        check("Log: MaskLog esconde os nomes de rede", mask.Contains("HideNetworkNames(text, NetworkNames())"), "");
+        check("Caixa do telemóvel: o Wi-Fi do telemóvel passa por NetShown", Src("Views/MainWindow.Phone.cs").Contains("Loc.F(\"Connected to {0}.\", NetShown(info.WifiSsid))"), "");
+        check("Pergunta do hotspot: o nome passa por NetShown (Connection e Phone setup)", Src("Views/MainWindow.Protection.cs").Contains("HotspotAskText(NetShown(a.Ssid))")
+            && Src("Views/MainWindow.Phone.cs").Contains("HotspotAskText(NetShown(ssid))") && !System.Text.RegularExpressions.Regex.IsMatch(Src("Views/MainWindow.Phone.cs") + Src("Views/MainWindow.Protection.cs"), @"HotspotAskText\((?!NetShown\(|string )"), "");
+        check("Save bug report continua a escrever (hidden)", Report.HideSsids("x (connected to Casa) y") == "x (connected to (hidden)) y", "");
     }
 }

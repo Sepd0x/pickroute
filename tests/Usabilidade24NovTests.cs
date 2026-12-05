@@ -147,7 +147,7 @@ static class Usabilidade24NovTests
         check("Hotspot: nome escondido só com um Wi-Fi ligado", MainWindow.HotspotNameHidden(new[] { Wifi(null, hidden: true) }) && !MainWindow.HotspotNameHidden(new[] { Wifi("Casa") }), "");
 
         var phone = Src("Views", "MainWindow.Phone.cs");
-        check("Hotspot: a confirmação é a mesma da lista da Connection", phone.Contains("HotspotAskText(ssid)") && Src("Views", "MainWindow.Protection.cs").Contains("HotspotAskText(a.Ssid)"), "");
+        check("Hotspot: a confirmação é a mesma da lista da Connection", phone.Contains("HotspotAskText(NetShown(ssid))") && Src("Views", "MainWindow.Protection.cs").Contains("HotspotAskText(NetShown(a.Ssid))"), "");
         check("Hotspot: conta quem pede e quem fica no hotspot (phone_*, por instalação)", phone.Contains("Telemetry.Count(\"phone_hotspot_ask\");") && phone.Contains("Telemetry.Count(\"phone_hotspot_ok\");"), "");
         check("Hotspot: o botão cinzento e o azul na linha", Src("MainWindow.xaml").Contains("{Binding HasQuietAction") && Src("MainWindow.xaml").Contains("{Binding HasMainAction"), "");
     }

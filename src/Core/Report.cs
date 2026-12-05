@@ -19,7 +19,10 @@ public static class Report
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     /// <summary>The Wi-Fi names in the app's Log lines, as (hidden).</summary>
-    public static string HideSsids(string text) => SsidInLine.Replace(text ?? "", "(hidden)");
+    public static string HideSsids(string text) => HideSsids(text, "(hidden)");
+
+    /// <summary>The same, with <paramref name="mask"/> in their place (the Log on screen uses •••).</summary>
+    public static string HideSsids(string text, string mask) => SsidInLine.Replace(text ?? "", mask);
 
     // Before 1.0.0 the Log wrote "The phone connection IP (x) is the same as your home IP" and
     // "The phone's IP (x) is the same as your home IP" with x whole. That x was the home IP then; after the provider changes it, it is

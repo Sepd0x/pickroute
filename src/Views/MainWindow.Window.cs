@@ -131,7 +131,21 @@ public partial class MainWindow
         foreach (var ip in _homeIpsSeen)
             text = Regex.Replace(text, @"(?<![\d.])" + Regex.Escape(ip) + @"(?![\d])", "•••");
         if (LoginMask() is Regex logins) text = logins.Replace(text, "•••");
+        text = HideNetworkNames(text, NetworkNames());
         e.Shown = text == e.Text ? null : text;
+    }
+
+    /// <summary>
+    /// The Wi-Fi names in a Log line, as •••: the ones the app knows now (hotspot, adapters, the phone's Wi-Fi) and any name in the app's
+    /// own lines that say one ("(connected to X)", hotspot "X"), so a name from before a change stays hidden too. A home SSID finds the home
+    /// on public maps, and an iPhone's hotspot is often named after its owner.
+    /// </summary>
+    public static string HideNetworkNames(string text, IEnumerable<string> names)
+    {
+        text = Report.HideSsids(text ?? "", "•••");
+        foreach (var n in (names ?? []).Where(n => n is { Length: >= 3 }).Distinct(StringComparer.Ordinal).OrderByDescending(n => n.Length))
+            text = text.Replace(n, "•••", StringComparison.Ordinal);
+        return text;
     }
 
     Regex _loginMask;

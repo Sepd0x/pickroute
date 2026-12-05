@@ -84,7 +84,7 @@ public partial class MainWindow
             SetPhone(Ui.Good, Loc.T("Ready to change IP"), info.Summary + " · " + Loc.T("Wi-Fi on, not connected (still mobile data)"));
         else if (info.WifiOn)
             SetPhone(Ui.Warn, Loc.T("Phone Wi-Fi is on"),
-                (info.WifiSsid != null ? Loc.F("Connected to {0}.", info.WifiSsid) + " " : "") + Loc.T("With Wi-Fi on, the PC may get your home network instead of mobile data."));
+                (info.WifiSsid != null ? Loc.F("Connected to {0}.", NetShown(info.WifiSsid)) + " " : "") + Loc.T("With Wi-Fi on, the PC may get your home network instead of mobile data."));
         else if (_last != null && _last.Egress == null && _last.Candidate == null)
             SetPhone(Ui.Warn, Loc.T("Phone found, no connection yet"), info.Summary + ". " + Loc.T("Turn on USB tethering."));
         else SetPhone(Ui.Good, Loc.T("Ready to change IP"), info.Summary);
@@ -706,7 +706,7 @@ public partial class MainWindow
                     var wifi = HotspotJoined(await Task.Run(Net.Scan), _hotspotFrom, _hotspotFromGateway);
                     if (wifi?.Ssid != ssid) { why = Loc.T(Texts.HotspotMoved); break; }
                     // The same question as Connection > Phone > How the PC connects to the phone (the app can't tell a phone from a router)
-                    if (!await Ask(Loc.T("Phone hotspot"), HotspotAskText(ssid), Loc.T("It's the phone"))) break;
+                    if (!await Ask(Loc.T("Phone hotspot"), HotspotAskText(NetShown(ssid)), Loc.T("It's the phone"))) break;
                     Busy(Loc.T("Using the phone's hotspot…"));
                     Telemetry.Count("phone_hotspot_ok");
                     await UseOffer(new ConnectionOffer(wifi.Id, ssid, null, true));
