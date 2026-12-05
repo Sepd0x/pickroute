@@ -8,6 +8,9 @@ static class CoreTests
     public delegate void CheckFn(string name, bool ok, string detail = "");
 
     // Junção de teste numa pasta temporária (não precisa de admin)
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    static extern bool CreateHardLinkW(string newFile, string existing, IntPtr security);
+
     static bool Junction(string link, string target)
     {
         var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), $"/c mklink /J \"{link}\" \"{target}\"")
@@ -193,6 +196,21 @@ static class CoreTests
                     var refused = false;
                     try { folder.Open(@"..\fora.txt", FileMode.Create, FileAccess.Write).Dispose(); } catch (ArgumentException) { refused = true; }
                     check("Contas: nada fora da pasta presa", refused && !File.Exists(Path.Combine(root, "Steam", "fora.txt")));
+                    // Ataque: a cópia datada do loginusers.vdf tinha um nome que se adivinha ao segundo e abria com Create (escrevia
+                    // através de um hard link posto lá). Agora o nome leva 8 caracteres ao acaso e abre só como ficheiro novo
+                    var alvo = Path.Combine(root, "so-admins.txt");
+                    File.WriteAllText(alvo, "original");
+                    var plantado = "loginusers.vdf.srt-backup-20261205-200000";
+                    var hard = CreateHardLinkW(Path.Combine(config, plantado), alvo, IntPtr.Zero);
+                    var novoRecusado = false;
+                    try { folder.Open(plantado, FileMode.CreateNew, FileAccess.Write).Dispose(); } catch (IOException) { novoRecusado = true; }
+                    check("Contas: a cópia datada abre só como ficheiro novo e nunca escreve através de um hard link", !hard || novoRecusado && File.ReadAllText(alvo) == "original");
+                    var n1 = Steam.BackupName("loginusers.vdf", new DateTime(2026, 12, 5, 20, 0, 0));
+                    var n2 = Steam.BackupName("loginusers.vdf", new DateTime(2026, 12, 5, 20, 0, 0));
+                    check("Contas: o nome da cópia datada não se adivinha (hora e 8 caracteres ao acaso)", n1 != n2
+                        && System.Text.RegularExpressions.Regex.IsMatch(n1, @"^loginusers\.vdf\.srt-backup-20261205-200000-[0-9a-f]{8}$"));
+                    check("Contas: a cópia datada usa CreateNew", File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Steam", "SteamAccounts.cs"))
+                        .Contains("folder.Open(BackupName(name, DateTime.Now), FileMode.CreateNew, FileAccess.Write)"));
                 }
                 // Uma junção na pasta config é recusada; uma pasta Steam inteira movida com junção continua a funcionar
                 var real = Path.Combine(root, "real");

@@ -399,7 +399,7 @@ public partial class MainWindow
         try
         {
             // By handle (SafeFile), as the snapshot export: the folder you pick is one other programs can change
-            SafeFile.Write(dlg.FileName, new System.Text.UTF8Encoding(false).GetBytes(XhListJson(XhLib.Items)));
+            SafeFile.WriteExport(dlg.FileName, new System.Text.UTF8Encoding(false).GetBytes(XhListJson(XhLib.Items)));
             Log.Ok($"Crosshairs: exported {Fmt.CountEn(XhLib.Items.Count, "crosshair")}.");
             Toast(Loc.F("Exported to {0}. It has each crosshair's name and code, nothing else.", dlg.FileName), true);
         }
