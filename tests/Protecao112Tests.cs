@@ -70,7 +70,7 @@ static class Protecao112Tests
         check("S5: diz quanto tempo fica (90 dias, como o Worker) e as tentativas da app",
             part.Contains("deletes each one after 90 days") && part.Contains($"up to {CrashReport.MaxTries} times within {CrashReport.MaxAge.TotalDays} days")
             && File.ReadAllText(Path.Combine(Repo, "worker", "stats", "src", "crash.js")).Contains("CRASH_KEEP_DAYS = 90"));
-        check("S5: o relatório está na lista do que sai do PC e do que fica nele", doc.Contains("| A crash report, since 1.1.2:") && doc.Contains("(`crash-send.json`)"));
+        check("S5: o relatório está na lista do que sai do PC e do que fica nele", doc.Contains("| A crash report, since 1.2.0:") && doc.Contains("(`crash-send.json`)"));
     }
 
     // A7: com Send, a app apagava o relatório antes de o enviar e não voltava a tentar: um servidor em baixo (ou cheio) perdia-o.
