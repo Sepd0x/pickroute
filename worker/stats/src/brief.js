@@ -85,7 +85,7 @@ export const DEFINITIONS = {
   yesterday_complete: 'Yesterday as a complete day, with the day before and the same weekday a week before.',
   severity: 'Order of anomalies: bad, high, warn, medium, info (rank 0 to 4). bad and warn are data problems; high, medium and info are about the product.',
   base: 'The n behind an anomaly: installs for errors and funnels, installs for cadence, days of baseline for spikes.',
-  reasons: 'Why a value is null: not_measured (no source), no_source_rows (the source has no rows), not_mature (the days needed are not over), table_missing, low_n, not_historical (a past day: live and GitHub are now only), no_answer (the source did not answer), no_picture_pair (no GitHub picture the day before), snapshot_daily_0307utc (today\'s downloads are known tomorrow), token_<state> (GitHub traffic needs the token).',
+  reasons: 'Why a value is null: not_measured (no source), no_source_rows (the source has no rows), not_mature (the days needed are not over), table_missing, low_n, not_historical (a past day: live and GitHub are now only), no_answer (the source did not answer), live_salt_missing (Live off: the Workers have no LIVE_SALT, so no live signal is kept), no_picture_pair (no GitHub picture the day before), snapshot_daily_0307utc (today\'s downloads are known tomorrow), token_<state> (GitHub traffic needs the token).',
   crash_free_sessions_7d: 'App starts (app_start) in the last 7 days without a crash counted, as a share of the starts.',
   minutes_median_active_d7: 'Median, over the installs active in the last 7 days, of their minutes with the app open in those days.',
   stars: 'GitHub stars now, and the stars added in the last 7 days from the daily pictures.',
@@ -158,7 +158,7 @@ export function buildBrief({ S, L = null, G = null, GH = { days: [] }, UC = null
   const staleKind = fm != null && fm <= 180 ? null : B.rows === 0 && (anyM == null || anyM > 720) ? 'nothing_arrived' : anyM != null && anyM <= 180 ? 'only_owner_or_dev_pcs' : 'quiet';
   add({ id: 'freshness', status: fm == null ? 'bad' : fm > 720 ? 'bad' : fm > 180 ? 'warn' : 'ok', value: fm, unit: 'min', at: iso(fr.lastTs), rule: 'warn>180 bad>720', stale_kind: staleKind, rows_today: B.rows, ...(fm == null ? { reason: 'no_source_rows' } : {}) });
   add({ id: 'any_pc_freshness', status: 'ok', value: anyM, unit: 'min', at: iso(fr.lastAny), note: 'any PC, the developer\'s and dev builds included' });
-  add(historical ? { id: 'live_freshness', status: 'ok', value: null, reason: 'not_historical' } : L ? { id: 'live_freshness', status: 'ok', value: mins(now, L.lastTs), unit: 'min', at: iso(L.lastTs) } : { id: 'live_freshness', status: 'warn', value: null, reason: 'no_answer' });
+  add(historical ? { id: 'live_freshness', status: 'ok', value: null, reason: 'not_historical' } : L && L.off ? { id: 'live_freshness', status: 'warn', value: null, reason: 'live_salt_missing', note: L.off } : L ? { id: 'live_freshness', status: 'ok', value: mins(now, L.lastTs), unit: 'min', at: iso(L.lastTs) } : { id: 'live_freshness', status: 'warn', value: null, reason: 'no_answer' });
   const share = (a, b) => (b ? r3(a / b) : 0);
   const budgetGone = (S.warnings || []).some((w) => /^budget:/.test(w)) || (tables && !tables.includes('budget'));
   const bR = share(B.rows, B.cap), bL = share(B.live, B.liveCap), bS = share(B.site, B.siteCap);
