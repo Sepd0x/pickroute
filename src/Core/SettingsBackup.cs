@@ -70,6 +70,7 @@ public static class SettingsBackup
         "LastUpdateCheck", "LastGithubCheck", "UpdateLatest", "UpdateLatestTest", "CountUpdateCheck",
         "StatsAccepted", "StatsNotice", "StatsOff",
         "LegacyCleaned", "RulesRenamed", "SystemUndone",
+        "LastBackupAt", "LastBackupFile",
     };
 
     /// <summary>
@@ -595,6 +596,6 @@ public static class SettingsBackup
 
     static bool IsDeviceName(string n) => Regex.IsMatch(n.Split('.')[0].Trim(), @"^(CON|PRN|AUX|NUL|COM\d|LPT\d)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    /// <summary>The file name offered when saving: "Pickroute backup 2026-12-04.zip".</summary>
-    public static string SuggestedName(DateTime now) => $"{AppIds.Name} backup {now:yyyy-MM-dd}.zip";
+    /// <summary>The file name offered when saving, with the time so two backups of a day don't take each other's name: "Pickroute-backup-2026-12-04_1432.zip".</summary>
+    public static string SuggestedName(DateTime now) => $"{AppIds.Name}-backup-{now:yyyy-MM-dd_HHmm}.zip";
 }
