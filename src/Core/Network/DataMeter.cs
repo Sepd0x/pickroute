@@ -30,13 +30,28 @@ public sealed class DataMeter
         return d;
     }
 
-    /// <summary>"2026-11": the month the bytes count for (local time, the way a carrier counts).</summary>
-    public static string Month(DateTime now) => now.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>
+    /// "2026-11": the plan's month the bytes count for (local time, the way a carrier counts), named after the month it started in.
+    /// A plan that renews on day 15 counts 15 November to 14 December as "2026-11"; day 1 (the default) is the calendar month.
+    /// </summary>
+    public static string Month(DateTime now, int renewDay = 1) => Start(now, renewDay).ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// The day the plan's month that <paramref name="now"/> falls in started. A renew day past the end of a month is that month's
+    /// last day (31 is 30 November and 28 or 29 February).
+    /// </summary>
+    public static DateTime Start(DateTime now, int renewDay = 1)
+    {
+        renewDay = Math.Clamp(renewDay, 1, 31);
+        static DateTime On(DateTime m, int day) => new(m.Year, m.Month, Math.Min(day, DateTime.DaysInMonth(m.Year, m.Month)));
+        var start = On(now, renewDay);
+        return now.Date >= start ? start : On(now.AddMonths(-1), renewDay);
+    }
 
     /// <summary>The month's total after adding: a new month starts from zero.</summary>
-    public static (string Month, long Bytes) AddToMonth(string month, long bytes, long added, DateTime now)
+    public static (string Month, long Bytes) AddToMonth(string month, long bytes, long added, DateTime now, int renewDay = 1)
     {
-        var m = Month(now);
+        var m = Month(now, renewDay);
         return (m, (month == m ? bytes : 0) + added);
     }
 
@@ -55,9 +70,9 @@ public sealed class DataMeter
     /// crossing: a plan set below what was already used this month warns on the next tick. Nothing while CS2 is open (it waits, so
     /// no notification comes up over a match), with the plan off, or for a month that isn't the current one.
     /// </summary>
-    public static DataWarning Due(long monthBytes, double planGb, string month, string nearMonth, string overMonth, DateTime now, bool cs2Open)
+    public static DataWarning Due(long monthBytes, double planGb, string month, string nearMonth, string overMonth, DateTime now, bool cs2Open, int renewDay = 1)
     {
-        if (planGb <= 0 || cs2Open || month == null || month != Month(now)) return DataWarning.None;
+        if (planGb <= 0 || cs2Open || month == null || month != Month(now, renewDay)) return DataWarning.None;
         var plan = Bytes(planGb);
         if (monthBytes >= plan) return overMonth == month ? DataWarning.None : DataWarning.Over;
         if (monthBytes >= (long)(plan * NearShare)) return nearMonth == month || overMonth == month ? DataWarning.None : DataWarning.Near;

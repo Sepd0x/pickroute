@@ -161,6 +161,8 @@ public sealed partial class Settings
     public string DataWarnedMonth { get; set; }
     /// <summary>The month the 80 % warning was shown (or passed over by the used-up one).</summary>
     public string DataNearMonth { get; set; }
+    /// <summary>The day of the month the mobile data plan renews (1 = the calendar month): the plan's month runs from it.</summary>
+    public int DataResetDay { get; set; } = 1;
     /// <summary>The close question (keep protection or turn it off) was answered once: the answer is CleanupOnExit, changed in Settings.</summary>
     public bool CloseAsked { get; set; }
     public int DefaultPort { get; set; } = 27015;

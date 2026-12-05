@@ -355,7 +355,7 @@ public partial class MainWindow
         if (added > 0)
         {
             Telemetry.Data(added);
-            (_s.DataMonth, _s.DataMonthBytes) = DataMeter.AddToMonth(_s.DataMonth, _s.DataMonthBytes, added, now);
+            (_s.DataMonth, _s.DataMonthBytes) = DataMeter.AddToMonth(_s.DataMonth, _s.DataMonthBytes, added, now, _s.DataResetDay);
             if ((now - _dataSaved).TotalMinutes >= 2) { _dataSaved = now; SaveSettings(); }
         }
         WarnData(now);
@@ -368,23 +368,38 @@ public partial class MainWindow
     /// </summary>
     void WarnData(DateTime now)
     {
-        var due = DataMeter.Due(_s.DataMonthBytes, _s.DataWarnGb, _s.DataMonth, _s.DataNearMonth, _s.DataWarnedMonth, now, Steam.Cs2Running);
+        var due = DataMeter.Due(_s.DataMonthBytes, _s.DataWarnGb, _s.DataMonth, _s.DataNearMonth, _s.DataWarnedMonth, now, Steam.Cs2Running, _s.DataResetDay);
         if (due == DataWarning.None) return;
         if (due == DataWarning.Over) _s.DataWarnedMonth = _s.DataMonth;
         _s.DataNearMonth = _s.DataMonth;
         SaveSettings();
-        Toast(DataWarnText(due, _s.DataMonthBytes, _s.DataWarnGb, _s.WholePc), Tone.Warn);
+        // The toast's button, and a click on the Windows notification when the window is in the notification area, open the box
+        if (_tray != null) _tray.NextBalloonClick = () => { ShowFromTray(); OpenDataPlan(); };
+        Toast(DataWarnText(due, _s.DataMonthBytes, _s.DataWarnGb, _s.WholePc), Tone.Warn, DataPlanAction, () => { OpenDataPlan(); return Task.CompletedTask; });
+        if (_tray != null) _tray.NextBalloonClick = null;
     }
 
-    /// <summary>What the plan warning says; in Whole PC, also that Game only keeps the rest of the PC off the phone.</summary>
+    public const string DataPlanAction = "Mobile data settings";
+
+    /// <summary>Connection's page settings, on the Monthly data plan box (the warnings' button).</summary>
+    void OpenDataPlan()
+    {
+        OpenPagePanel("net");
+        Dispatcher.BeginInvoke(() => DataWarnBox.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// What the plan warning says: what was used on this PC against the plan you set (never what the carrier has left: the app only
+    /// counts this PC's phone adapter), in GB both, and in Whole PC that Game only keeps Windows updates and downloads off the phone.
+    /// </summary>
     public static string DataWarnText(DataWarning due, long monthBytes, double planGb, bool wholePc)
     {
-        var used = DataMeter.Text(monthBytes);
-        var plan = planGb.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+        var used = (monthBytes / 1_000_000_000.0).ToString("0.00", Loc.Culture);
+        var plan = planGb.ToString("0.#", Loc.Culture);
         var text = due == DataWarning.Over
-            ? Loc.F("{0} of mobile data used through the phone this month: your {1} GB plan is used up (Connection > Page settings > Mobile data).", used, plan)
-            : Loc.F("{0} of mobile data used through the phone this month: 80 % of your {1} GB plan (Connection > Page settings > Mobile data).", used, plan);
-        return wholePc ? text + " " + Loc.T("In Whole PC, Windows updates and downloads use it too: Game only keeps them on your home connection.") : text;
+            ? Loc.F("Mobile data: {0} of {1} GB used this billing cycle on this PC. You've reached your configured data limit.", used, plan)
+            : Loc.F("Mobile data: {0} of {1} GB used this billing cycle on this PC. You've reached 80% of your configured plan.", used, plan);
+        return wholePc ? text + " " + Loc.T("Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.") : text;
     }
 
     /// <summary>
@@ -396,14 +411,28 @@ public partial class MainWindow
     void ShowData()
     {
         var now = AppClock.Now;
-        var month = _s.DataMonth == DataMeter.Month(now) ? _s.DataMonthBytes : 0;
-        DataUsage.Text = DataText(_data.Session, month, now);
+        var month = _s.DataMonth == DataMeter.Month(now, _s.DataResetDay) ? _s.DataMonthBytes : 0;
+        DataUsage.Text = DataText(_data.Session, month, now, _s.DataResetDay);
         DataUsage.Visibility = _s.NoPhone || (month == 0 && _data.Session == 0) ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    /// <summary>"Mobile data: 85 MB since the app opened, 1.24 GB in November."</summary>
-    public static string DataText(long session, long month, DateTime now) =>
-        Loc.F("Mobile data: {0} since the app opened, {1} in {2}.", DataMeter.Text(session), DataMeter.Text(month), MonthName(now));
+    /// <summary>
+    /// "Mobile data: 85 MB since the app opened, 1.24 GB in November.", or with a plan that renews on another day than the 1st,
+    /// "… 1.24 GB since November 15." (the day the plan's month started, in the app's language).
+    /// </summary>
+    public static string DataText(long session, long month, DateTime now, int renewDay = 1) => renewDay <= 1
+        ? Loc.F("Mobile data: {0} since the app opened, {1} in {2}.", DataMeter.Text(session), DataMeter.Text(month), MonthName(now))
+        : Loc.F("Mobile data: {0} since the app opened, {1} since {2}.", DataMeter.Text(session), DataMeter.Text(month), DayName(DataMeter.Start(now, renewDay)));
+
+    /// <summary>A day and its month in the app's language ("November 15", "15 de novembro", "15 ноября", "15 Kasım").</summary>
+    public static string DayName(DateTime day)
+    {
+        // English by hand: the invariant culture's "M" is "MMMM dd" ("November 05")
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        if (Loc.Lang == "en") return day.ToString("MMMM d", culture);
+        try { culture = System.Globalization.CultureInfo.GetCultureInfo(Loc.Lang); } catch (System.Globalization.CultureNotFoundException) { return day.ToString("MMMM d", culture); }
+        return day.ToString("M", culture);
+    }
 
     /// <summary>The month in the app's language ("November", "novembro", "ноябрь", "Kasım"); it stayed in English.</summary>
     public static string MonthName(DateTime now)
@@ -428,6 +457,34 @@ public partial class MainWindow
         _s.DataWarnGb = DataWarnGbOf(DataWarnBox.Text);
         DataWarnBox.Text = _s.DataWarnGb > 0 ? _s.DataWarnGb.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : "0";
         SaveSettings();
+    }
+
+    /// <summary>Connection > Page settings > Mobile data > Plan renews on day: 1 to 31, anything else 1 (the calendar month).</summary>
+    public static int DataResetDayOf(string text) =>
+        int.TryParse((text ?? "").Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var d) && d is >= 1 and <= 31 ? d : 1;
+
+    /// <summary>
+    /// The renew day moved: what was counted in the plan's month of now (and its warnings) moves to the new month's name, so the
+    /// count goes on instead of starting from zero and a warning already shown doesn't come again. Other months stay as they are.
+    /// </summary>
+    public static (string Month, string Warned, string Near) DataRenewMoved(string month, string warned, string near, int oldDay, int newDay, DateTime now)
+    {
+        var was = DataMeter.Month(now, oldDay);
+        var next = DataMeter.Month(now, newDay);
+        string Move(string m) => m == was ? next : m;
+        return (Move(month), Move(warned), Move(near));
+    }
+
+    void DataReset_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_uiLock) return;
+        var day = DataResetDayOf(DataResetBox.Text);
+        DataResetBox.Text = day.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (day == _s.DataResetDay) return;
+        (_s.DataMonth, _s.DataWarnedMonth, _s.DataNearMonth) = DataRenewMoved(_s.DataMonth, _s.DataWarnedMonth, _s.DataNearMonth, _s.DataResetDay, day, AppClock.Now);
+        _s.DataResetDay = day;
+        SaveSettings();
+        ShowData();
     }
 
 

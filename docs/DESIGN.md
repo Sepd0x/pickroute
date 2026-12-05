@@ -642,7 +642,7 @@ its ends (`Look.WheelOut`), like Profiles.
 | Group | Options |
 |---|---|
 | Protection | `LockCs2Box`, `UseOffBox`, `ProtectOnStartBox`, `CleanupBox` |
-| Mobile data | `SteamEgressBox`, `KeepOffBox`, `AutoModeBox`, `DataWarnBox` |
+| Mobile data | `SteamEgressBox`, `KeepOffBox`, `AutoModeBox`, `DataWarnBox`, `DataResetBox` |
 | Change IP | `MethodCombo`, `OffSecondsBox`, `AttemptsBox`, `New16Box`, `GoodLinkBox` |
 | Next account | `SwIpBox`, `SwAccountBox`, `SwRejoinBox`, `SwOpenWithBox` |
 | Hotkeys and sounds | `HotkeySwitchBox`, `HotkeyRejoinBox`, `SoundsBox` |

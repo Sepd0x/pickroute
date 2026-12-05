@@ -94,7 +94,7 @@ static class RevisaoDTests
         check("Limite abaixo do gasto avisa", Over(5_000_000_000, 3, null), "");
         check("Uma vez por mês, e nada sem limite ou abaixo dele",
             !Over(5_000_000_000, 3, "2026-11") && !Over(5_000_000_000, 0, null) && !Over(2_000_000_000, 3, null) && Over(3_000_000_000, 3, "2026-10"), "");
-        check("O CountData usa essa regra", Src("Views", "MainWindow.Tray.cs").Contains("DataMeter.Due(_s.DataMonthBytes, _s.DataWarnGb, _s.DataMonth, _s.DataNearMonth, _s.DataWarnedMonth, now, Steam.Cs2Running)"), "");
+        check("O CountData usa essa regra", Src("Views", "MainWindow.Tray.cs").Contains("DataMeter.Due(_s.DataMonthBytes, _s.DataWarnGb, _s.DataMonth, _s.DataNearMonth, _s.DataWarnedMonth, now, Steam.Cs2Running, _s.DataResetDay)"), "");
 
         // Make the others look like diz que também leva a privacidade
         var ident = xaml[xaml.IndexOf("x:Name=\"ProfIdentBtn\"")..];
