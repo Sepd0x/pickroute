@@ -36,7 +36,12 @@ static class PcLimpoTests
         var show = settings[settings.IndexOf("void ShowSection(string name)", StringComparison.Ordinal)..];
         check("PC limpo: ShowSection guarda a secção antes de marcar os botões",
             show.IndexOf("_section = name;", StringComparison.Ordinal) is var a && a > 0 && a < show.IndexOf("r.IsChecked = r.Tag as string == name;", StringComparison.Ordinal), "");
+        BackgroundSave(check);
         var upd = Src("Views", "MainWindow.Update.cs");
+        var after = upd[upd.IndexOf("if (!TakeCheck(_s, test, res, DateTime.Now))", StringComparison.Ordinal)..];
+        after = after[..after.IndexOf("finally", StringComparison.Ordinal)];
+        check("PC limpo: depois da procura as definições gravam-se fora da thread da janela (o flush levou 4 s num disco ocupado)",
+            after.Contains("Store.SaveInBackground(Paths.File(AppIds.Files.Settings), _s)") && !after.Contains("SaveSettings();"), "");
         var tick = upd[upd.IndexOf("void OpenSignalTick()", StringComparison.Ordinal)..];
         check("PC limpo: o sinal de app aberta também sai da thread da janela", tick.Contains("_ = Task.Run(() => Updater.SignalOpen(worker, test));"), "");
         // O ui-smoke viu o mesmo aviso de 6 s na procura dos IPs públicos depois de a procura de atualizações sair da janela
@@ -45,6 +50,39 @@ static class PcLimpoTests
         ips = ips[..ips.IndexOf("try { e = await tE; }", StringComparison.Ordinal)];
         check("PC limpo: os IPs públicos procuram-se fora da thread da janela",
             ips.Contains("var tE = Task.Run(() => Net.EgressPublicIp(candidate));") && ips.Contains("var tH = Task.Run(() => Net.HomePublicIp(homeIf));"), "");
+    }
+
+    // ---------------- Gravar em segundo plano: o que se grava é o de agora, e uma cópia mais velha nunca passa por cima de uma nova
+    sealed class Box { public int V { get; set; } public List<int> L { get; set; } = new(); }
+
+    static void BackgroundSave(Action<string, bool, string> check)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "pickroute-pclimpo-" + Environment.ProcessId);
+        Directory.CreateDirectory(dir);
+        var file = Path.Combine(dir, "settings.json");
+        var box = new Box { V = 1 };
+        var t = Store.SaveInBackground(file, box);
+        box.V = 2; box.L.Add(9);   // muda logo a seguir, na thread de quem gravou: a cópia que vai para o disco é a de antes
+        t.Wait();
+        var got = Store.Peek<Box>(file);
+        check("PC limpo: gravar em segundo plano grava o que havia na altura", got?.V == 1 && got.L.Count == 0, $"{got?.V}");
+        // Uma gravação mais nova que chega primeiro ganha: a mais velha, em segundo plano, não a desfaz
+        // Com a porta das gravações fechada por esta thread (o lock entra outra vez na mesma thread): a escrita em segundo plano fica
+        // à espera, e a gravação normal, mais nova, passa à frente
+        var saveLock = typeof(Store).GetField("SaveLock", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+        Task slow;
+        bool waiting;
+        lock (saveLock)
+        {
+            slow = Store.SaveInBackground(file, new Box { V = 10 });
+            Thread.Sleep(150);
+            waiting = !slow.IsCompleted;   // na thread de quem grava já teria acabado
+            Store.Save(file, new Box { V = 11 });
+        }
+        slow.Wait();
+        got = Store.Peek<Box>(file);
+        check("PC limpo: a escrita não corre na thread de quem grava", waiting, "");
+        check("PC limpo: uma gravação velha em segundo plano não passa por cima de uma mais nova", got?.V == 11, $"{got?.V}");
     }
 
     // ---------------- As secções das Settings por UI Automation
