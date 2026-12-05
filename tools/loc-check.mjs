@@ -34,7 +34,8 @@ const englishRe = new RegExp(`(?<![\\p{L}'])(${ENGLISH.join('|')})(?![\\p{L}'])`
 const ph = (s) => (s.match(/\{[^{}\s]+\}/g) || []).sort().join(',');
 const lead = (s) => /^\s/.test(s), trail = (s) => /\s$/.test(s);
 const words = (s) => s.match(/\p{L}{3,}/gu) || [];
-const has = (text, name) => new RegExp(`(?<![\\p{L}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'u').test(text);
+// a whole word, not the start of a compound ("Regions-Preset")
+const has = (text, name) => new RegExp(`(?<![\\p{L}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}-])`, 'u').test(text);
 // keys the key extractor took from code by mistake (never shown): left alone
 const noise = (k) => /\r|\n\s*\/\/\/|Regex/.test(k);
 
@@ -57,7 +58,8 @@ export function check(code, table = JSON.parse(readFileSync(join(LANG, `${code}.
     if (hits.size >= 2) add('english words', k, [...hits].join(' '));
     for (const n of NAMES) {
       const own = table[n];
-      if (own && own !== n && k !== n && has(k, n) && has(bare, n) && !has(own, n)) add('page in English', k, n);
+      // not when the English is the own name with an ending (German "eines Servers" next to the page Server)
+      if (own && own !== n && k !== n && !n.startsWith(own) && has(k, n) && has(bare, n) && !has(own, n)) add('page in English', k, n);
     }
   }
   return out;

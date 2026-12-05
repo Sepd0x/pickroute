@@ -48,7 +48,7 @@ static class NomesFixosTests
             ["ru"] = new[] { "Быстрые действия", "Следующий аккаунт", "Сменить IP и перезайти", "Сменить IP" },
             ["tr"] = new[] { "Hızlı işlemler", "Sonraki hesap", "IP değiştir ve yeniden katıl", "IP değiştir" },
             ["pl"] = new[] { "Szybkie akcje", "Następne konto", "Zmień IP i dołącz ponownie", "Zmień IP" },
-            ["de"] = new[] { "Schnellaktionen", "Nächstes Konto", "IP wechseln & neu beitreten", "IP wechseln" },
+            ["de"] = new[] { "Schnellaktionen", "Nächstes Konto", "IP wechseln & rejoinen", "IP wechseln" },
         };
         string[] commands = { "Quick actions", "Next account", "Change IP & rejoin", "Change IP" };
         foreach (var code in Langs)
@@ -81,6 +81,14 @@ static class NomesFixosTests
         var plOld = pl.Where(kv => Regex.IsMatch(kv.Value, "Zmień IP i wróć|Zezwól na wszystkie|[Ss]tuknij|Kontrole|tethering(u)? USB|do Zmień IP"))
             .Select(kv => kv.Key[..Math.Min(40, kv.Key.Length)]).ToList();
         check("Nomes fixos pl: dołącz ponownie, Odblokuj wszystkie, dotknij, Diagnostyka, tethering przez USB", plOld.Count == 0, string.Join(" | ", plOld.Take(4)));
+        // de: Allow all is Alle freigeben, the leak test IP-Leak-Test, the ADB tool ADB-Tool, full imperatives (Wähle, Prüfe, Klicke auf)
+        if (LocTests.Translated.Contains("de"))
+        {
+            var de = Loc.Load("de");
+            var deOld = de.Where(kv => Regex.IsMatch(kv.Value, @"Alle erlauben|Lecktest|Handy-Tool|Bereichs-Bann|Absturzabbild|Steam aufräumen|(?<!\p{L})(Wähl|Prüf|Drück|drück|Steck|Entsperr|Probier|Installier|Kopier)(?=[ ,.:]|$)"))
+                .Select(kv => kv.Key[..Math.Min(40, kv.Key.Length)]).ToList();
+            check("Nomes fixos de: Alle freigeben, IP-Leak-Test, ADB-Tool, Steam-Bereinigung e imperativos inteiros", deOld.Count == 0, string.Join(" | ", deOld.Take(4)));
+        }
         check("Nomes fixos pl: Allow all e Checks com o nome da tabela", pl["Allow all"] == "Odblokuj wszystkie" && pl["Checks"] == "Diagnostyka", "");
         var pt = Loc.Load("pt-BR");
         check("Nomes fixos pt-BR: Ligar e Desligar a proteção, On e Off no mesmo género, o IP novo, Excluir",
