@@ -454,7 +454,26 @@
       ${box('Por segmento', 'novas no período: ligação, país, versão e modo do 1.º dia', [['e', 'activation.segments']], A.n ? `<div class="envg">${seg('Ligação', A.segments.link, LINKS)}${seg('País', A.segments.country, COUNTRY)}${seg('Versão', A.segments.version)}${seg('Modo', A.segments.mode, MODES)}</div>` : empty('Nenhuma instalação nova no período.'), 's8')}
       ${box('Por dia de instalação', 'cada linha: as novas desse dia e onde chegaram nos 7 primeiros dias', [['e', 'activation.cohorts']], coh.length ? `<div class="tw"><table class="t"><thead><tr><th>1.º dia</th><th class="n">Novas</th><th class="n">Telemóvel</th><th class="n">Protected</th><th class="n">Partida (telemóvel)</th><th class="n">Regiões</th><th class="n">Jogaram</th><th class="n">Troca IP novo</th><th class="n">D1</th></tr></thead><tbody>${coh.map((c) => `<tr><td>${dd(c.day)}${c.immature ? ' <small class="dim">a decorrer</small>' : ''}</td><td class="n">${N(c.n)}</td>${c.steps.slice(1).map((v) => `<td class="n">${share(v, c.n) || '-'}</td>`).join('')}<td class="n">${share(c.regions, c.n) || '-'}</td><td class="n">${share(c.played, c.n) || '-'}</td><td class="n">${share(c.ip_changed, c.steps[1]) || '-'}</td><td class="n">${c.d1 ? share(c.d1.back, c.d1.n) : '<span class="dim">ainda não</span>'}</td></tr>`).join('')}</tbody></table></div>` : empty('Nenhuma instalação nova no período.'), 's12')}
       ${box('Aquisição por dia', 'site e GitHub, contagens · os downloads no dia em que aconteceram', [['e', 'site.days'], ['e', 'github.history']], `<div class="tw"><table class="t"><thead><tr><th>Dia</th><th class="n">Visitas ao site</th><th class="n">Cliques em Download</th><th class="n">Downloads do exe</th><th class="n">Novas (aceitaram)</th></tr></thead><tbody>${R.days.slice(-14).reverse().map((d) => { const sd = (SI.days || []).find((x) => x.date === d.date); const gd = GP.byDay.get(d.date); return `<tr><td>${dd(d.date)}${d.date === R.asOf ? ' <small class="dim">até agora</small>' : ''}</td><td class="n">${sOk && sd ? N(sd.views) : '<span class="dim">-</span>'}</td><td class="n">${sOk && sd ? N(sd.downloads) : '<span class="dim">-</span>'}</td><td class="n">${gd == null ? '<span class="dim">-</span>' : N(gd)}</td><td class="n">${N(d.fresh)}</td></tr>`; }).join('')}</tbody></table></div><p class="note">Downloads do exe por dia: a diferença entre o retrato das 03:07 UTC do dia seguinte e o desse dia (traço: falta um dos dois; o de hoje só se sabe amanhã). As novas estão aqui ao lado, não na mesma conta.</p>`, 's12')}
+      ${firstsBox(R)}
     </div>`;
+  }
+
+  // 1.2.0: os primeiros passos que a própria app conta, uma vez por instalação, com quanto tempo depois do 1.º arranque. Só somas:
+  // nada junta os dias de uma instalação. A base são os 1.ºs arranques do mesmo período.
+  function firstsBox(R) {
+    const F = R.firsts;
+    if (!F) return '';
+    const label = { regions: '1.ª região bloqueada', protected: '1.ª vez Protected', ip: '1.º Change IP com IP novo', account: '1.ª troca de conta' };
+    const when = (rows) => (sumN(rows) ? rows.filter((x) => x.n).map((x) => `${esc(x.band)}: ${N(x.n)}`).join(' · ') : '<span class="dim">-</span>');
+    const row = (k, n, w) => `<tr><td>${esc(k)}</td><td class="n">${N(n)}</td><td class="n">${F.starts ? share(n, F.starts) : '<span class="dim">sem base</span>'}</td><td>${w}</td></tr>`;
+    const any = F.steps.some((s) => s.n) || F.back2 || F.back7;
+    const body = `<div class="tw"><table class="t"><thead><tr><th>Passo</th><th class="n">Sim</th><th class="n">dos 1.ºs arranques</th><th>Quando, depois do 1.º arranque</th></tr></thead><tbody>
+      ${row('1.º arranque (aceitou o aviso)', F.starts, '')}
+      ${F.steps.map((s) => row(label[s.id] || s.id, s.n, when(s.when))).join('')}
+      ${row('Voltou no 2.º dia', F.back2, 'o dia a seguir ao 1.º arranque')}
+      ${row('Voltou ao 7.º dia ou depois', F.back7, 'a 1.ª vez que abriu 6 ou mais dias depois do 1.º arranque')}
+      </tbody></table></div><p class="note">${any ? '' : 'Ainda não chegou nenhum: estes passos contam a partir da 1.2.0. '}A app conta cada passo uma vez na vida da instalação, só com as estatísticas ligadas desde o 1.º arranque e nunca depois de as desligarem. São somas, sem juntar os dias de cada instalação: um passo do período pode ser de uma instalação que começou antes dele, por isso em períodos curtos a percentagem pode passar dos 100%. A 1.ª região vem do tr_ (desde a 1.1.0).</p>`;
+    return box('C. Primeiros passos, contados pela app', 'uma vez por instalação · sim e quando · desde a 1.2.0', [['e', 'firsts']], body, 's12');
   }
 
   // ------------------------------------------------ Crescimento: quantas, se ficam
