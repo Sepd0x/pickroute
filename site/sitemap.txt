@@ -16,6 +16,7 @@ https://sepd0x.github.io/pickroute/is-it-safe/
 https://sepd0x.github.io/pickroute/cs2-server-picker-not-working/
 https://sepd0x.github.io/pickroute/dota-2-deadlock-region-picker/
 https://sepd0x.github.io/pickroute/screenshots/
+https://sepd0x.github.io/pickroute/phones-that-work/
 https://sepd0x.github.io/pickroute/share/
 https://sepd0x.github.io/pickroute/pt-br/
 https://sepd0x.github.io/pickroute/pt-br/cs2-region-picker/
@@ -35,6 +36,7 @@ https://sepd0x.github.io/pickroute/pt-br/is-it-safe/
 https://sepd0x.github.io/pickroute/pt-br/cs2-server-picker-not-working/
 https://sepd0x.github.io/pickroute/pt-br/dota-2-deadlock-region-picker/
 https://sepd0x.github.io/pickroute/pt-br/screenshots/
+https://sepd0x.github.io/pickroute/pt-br/phones-that-work/
 https://sepd0x.github.io/pickroute/pt-br/share/
 https://sepd0x.github.io/pickroute/es/
 https://sepd0x.github.io/pickroute/es/cs2-region-picker/
@@ -54,6 +56,7 @@ https://sepd0x.github.io/pickroute/es/is-it-safe/
 https://sepd0x.github.io/pickroute/es/cs2-server-picker-not-working/
 https://sepd0x.github.io/pickroute/es/dota-2-deadlock-region-picker/
 https://sepd0x.github.io/pickroute/es/screenshots/
+https://sepd0x.github.io/pickroute/es/phones-that-work/
 https://sepd0x.github.io/pickroute/es/share/
 https://sepd0x.github.io/pickroute/ru/
 https://sepd0x.github.io/pickroute/ru/cs2-region-picker/
@@ -73,6 +76,7 @@ https://sepd0x.github.io/pickroute/ru/is-it-safe/
 https://sepd0x.github.io/pickroute/ru/cs2-server-picker-not-working/
 https://sepd0x.github.io/pickroute/ru/dota-2-deadlock-region-picker/
 https://sepd0x.github.io/pickroute/ru/screenshots/
+https://sepd0x.github.io/pickroute/ru/phones-that-work/
 https://sepd0x.github.io/pickroute/ru/share/
 https://sepd0x.github.io/pickroute/tr/
 https://sepd0x.github.io/pickroute/tr/cs2-region-picker/
@@ -92,4 +96,5 @@ https://sepd0x.github.io/pickroute/tr/is-it-safe/
 https://sepd0x.github.io/pickroute/tr/cs2-server-picker-not-working/
 https://sepd0x.github.io/pickroute/tr/dota-2-deadlock-region-picker/
 https://sepd0x.github.io/pickroute/tr/screenshots/
+https://sepd0x.github.io/pickroute/tr/phones-that-work/
 https://sepd0x.github.io/pickroute/tr/share/

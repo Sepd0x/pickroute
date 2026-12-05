@@ -4,6 +4,7 @@ using System.Linq.Expressions;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using SRT;
 using SRT.Core;
 
@@ -149,6 +150,10 @@ static class Atualizacao111Tests
         ("SettingsSection", null, "Settings abre em General"),
         ("LastProjectConfigFetch", null, "a config do projeto nunca foi lida do GitHub"),
         ("PartSteamGames", false, "Idle e Achievements desligados, também para quem já tinha a app"),
+        ("SafeSeen", false, "a página How Pickroute works nunca foi vista; quem atualiza não a recebe (SafeDue só com as portas por mostrar)"),
+        ("DropsShown", true, "as drops semanais à vista em Accounts, como numa instalação nova"),
+        ("LastBackupAt", null, "nenhuma cópia feita nesta versão"),
+        ("LastBackupFile", null, "nenhuma cópia feita nesta versão"),
     ];
 
     /// <summary>
@@ -183,7 +188,10 @@ static class Atualizacao111Tests
         var all = props.Select(p => p.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? p.Name).ToList();
         var gone = Nomes111.Where(n => !all.Contains(n, StringComparer.OrdinalIgnoreCase)).ToList();
         check("1.1.1: cada definição que a 1.1.1 grava ainda é lida por esta versão", gone.Count == 0, string.Join(", ", gone));
-        var names = all.Where(n => n is not ("SteamApiKeySealed" or "SteamApiKey")).ToList();
+        // only what the public source declares: the development build adds settings of its own that a release never has
+        var publico = string.Join("\n", Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Replace('\\', '/').Contains("/src/Privado/")).Select(File.ReadAllText));
+        var names = all.Where(n => n is not ("SteamApiKeySealed" or "SteamApiKey") && Regex.IsMatch(publico, $@"\b{n}\s*\{{\s*get")).ToList();
         var novas = names.Where(n => !had.Contains(n)).ToList();
         var semLinha = novas.Where(n => Novas.All(x => x.Name != n)).ToList();
         check("1.1.1: cada definição nova tem o valor que quem vem da 1.1.1 recebe (tabela Novas)", semLinha.Count == 0, string.Join(", ", semLinha));

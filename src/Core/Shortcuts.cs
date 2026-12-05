@@ -26,7 +26,7 @@ public static class Shortcuts
 
     /// <summary>Only the copy in the install folder gets links (the same rule as its Installed apps entry).</summary>
     public static bool ForThisCopy(string exe, string target = null) =>
-        exe != null && Installer.SameDir(Path.GetDirectoryName(exe)!, target ?? Installer.Target);
+        exe != null && (target != null ? Installer.SameDir(Path.GetDirectoryName(exe)!, target) : Installer.IsHome(Path.GetDirectoryName(exe)));
 
     /// <summary>
     /// At each start of the installed copy: the Start menu link is there and opens this exe. Null = fine (or nothing to do);

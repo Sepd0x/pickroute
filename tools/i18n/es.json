@@ -153,7 +153,8 @@
   "Loss and jitter to every region, and what to do.": "Pérdida y jitter en cada región, y qué hacer.",
   "Example: each region with its ping; the far ones go dark when you turn them off.": "Ejemplo: cada región con su ping; las lejanas se apagan cuando las desactivas.",
   "Pickroute, the CS2 server picker. The Regions page: every matchmaking region on a dial and in a list by continent, each with its ping": "Pickroute, el selector de servidores (server picker) de CS2. La página Regions: cada región de matchmaking en un dial y en una lista por continente, cada una con su ping",
-  "It asks for admin only to add the firewall rules and routes it uses. Undo system changes in the app, or uninstalling it, takes them all out.": "Pide administrador solo para añadir las reglas del firewall y las rutas que usa. Undo system changes en la app, o desinstalarla, las quita todas."
+  "It asks for admin only to add the firewall rules and routes it uses. Undo system changes in the app, or uninstalling it, takes them all out.": "Pide administrador solo para añadir las reglas del firewall y las rutas que usa. Undo system changes en la app, o desinstalarla, las quita todas.",
+  "Phones that work": "Teléfonos que funcionan"
  },
  "js": {
   "IP servers see. Example, banned on this server": "IP que ven los servidores. Ejemplo, baneada en este servidor",
@@ -1115,7 +1116,9 @@
   "Pickroute: CS2 server picker and mobile data IP changer": "Pickroute: elegir servidor en CS2 y cambiar IP con el 4G",
   "program the CS2 rule blocks: cs2.exe": "programa que bloquea la regla de CS2: cs2.exe",
   "How each one blocks, read in its code.": "Cómo bloquea cada uno, leído en su código.",
-  "packet loss to the closest region, example": "pérdida de paquetes a la región más cercana, ejemplo"
+  "packet loss to the closest region, example": "pérdida de paquetes a la región más cercana, ejemplo",
+  "answers a model needs to be listed": "respuestas que necesita un modelo para aparecer",
+  "Phone models players say work, by connection.": "Modelos de teléfono que según los jugadores funcionan, por conexión."
  },
  "is-it-safe": {
   "Is Pickroute safe? What it changes and how to check it": "¿Pickroute es seguro? Qué cambia y cómo verificarlo",
@@ -1322,5 +1325,48 @@
   "Allows {n} of {m} regions": "Permite {n} de {m} regiones",
   "Blocks the remaining {k}": "Bloquea las otras {k}",
   "Not in Valve's list for this game": "No está en la lista de Valve para este juego"
+ },
+ "phones-that-work": {
+  "Phones that work with Pickroute": "Teléfonos que funcionan con Pickroute",
+  "Phone models players say work with Pickroute for CS2 over mobile data, Android and iPhone, by USB or hotspot, from 3 or more answers each.": "Modelos de teléfono que según los jugadores funcionan con Pickroute para CS2 con datos móviles, Android e iPhone, por USB o hotspot.",
+  "After Phone setup, the app asks once: did it work with your phone? It asks only with usage stats on, and sends Yes or No with the phone's maker and model, Android or iOS, and how the PC was connected. No IP, carrier, IMEI, serial number or phone name is sent. A model is listed once it has 3 or more answers.": "Después de Phone setup, la app pregunta una vez: ¿funcionó con tu teléfono? Solo pregunta con las estadísticas de uso activadas, y envía Sí o No con la marca y el modelo del teléfono, Android o iOS, y cómo se conectó el PC. No se envía la IP, la operadora, el IMEI, el número de serie ni el nombre del teléfono. Un modelo aparece en la lista cuando tiene 3 respuestas o más.",
+  "The list": "La lista",
+  "Add your phone": "Añade tu teléfono",
+  "If it didn't work": "Si no funcionó",
+  "Answers a model needs to be listed": "Respuestas que necesita un modelo para aparecer",
+  "<i1></i1>Yes or No": "<i1></i1>Sí o No",
+  "Answers a model needs to be listed: 3": "Respuestas que necesita un modelo para aparecer: 3",
+  "Asked once after Phone setup, only with usage stats on.": "Se pregunta una vez después de Phone setup, solo con las estadísticas de uso activadas.",
+  "Phone models with 3 or more answers: <samp1/>. Last updated: <samp2/>.": "Modelos de teléfono con 3 respuestas o más: <samp1/>. Última actualización: <samp2/>.",
+  "Not on the list? <a1>Add your phone</a1>.": "¿No está en la lista? <a1>Añade tu teléfono</a1>.",
+  "Phone": "Teléfono",
+  "The maker and the model, as the phone reports them. Every iPhone is counted as one model, iPhone.": "La marca y el modelo, tal como los indica el teléfono. Todos los iPhone cuentan como un solo modelo, iPhone.",
+  "System": "Sistema",
+  "Android or iOS.": "Android o iOS.",
+  "Worked": "Funcionó",
+  "How many answered Yes.": "Cuántos respondieron Sí.",
+  "Didn't work": "No funcionó",
+  "How many answered No.": "Cuántos respondieron No.",
+  "USB tethering": "USB tethering",
+  "Yes / No, with an Android phone on a USB cable.": "Sí / No, con un teléfono Android conectado por cable USB.",
+  "Wi-Fi hotspot": "Hotspot Wi-Fi",
+  "Yes / No, with the PC on the phone's Wi-Fi hotspot.": "Sí / No, con el PC conectado al hotspot Wi-Fi del teléfono.",
+  "iPhone USB": "iPhone por USB",
+  "Yes / No, with an iPhone on a USB cable and Personal Hotspot on.": "Sí / No, con un iPhone conectado por cable USB y Personal Hotspot activado.",
+  "<b1>Open Phone setup</b1> in the app and connect your phone, by USB cable or its Wi-Fi hotspot.": "<b1>Abre Phone setup</b1> en la app y conecta tu teléfono, por cable USB o por su hotspot Wi-Fi.",
+  "<b1>Keep usage stats on.</b1> Without them the app doesn't ask (Settings &gt; Send usage stats).": "<b1>Deja las estadísticas de uso activadas.</b1> Sin ellas la app no pregunta (Settings &gt; Send usage stats).",
+  "<b1>Answer the question.</b1> When Phone setup is done, the app asks once: did it work with your phone? Yes or No.": "<b1>Responde la pregunta.</b1> Al terminar Phone setup, la app pregunta una vez: ¿funcionó con tu teléfono? Sí o No.",
+  "<b1>Wait for 3 answers.</b1> A model shows up here once it has 3 or more, yours and other players'.": "<b1>Espera a las 3 respuestas.</b1> Un modelo aparece aquí cuando tiene 3 o más, la tuya y las de otros jugadores.",
+  "<b1>Windows sees nothing.</b1> Most often the cable only charges: use a data cable, ideally the one that came with the phone. Unlock the phone and try another USB port, one on the back of the PC. Phone setup checks every 2 seconds and turns the step green as soon as Windows sees the phone.": "<b1>Windows no ve nada.</b1> Casi siempre el cable solo carga: usa un cable de datos, mejor el que vino con el teléfono. Desbloquea el teléfono y prueba otro puerto USB, uno de la parte trasera del PC. Phone setup comprueba cada 2 segundos y pone el paso en verde en cuanto Windows ve el teléfono.",
+  "<b1>USB tethering is off, or the phone's Wi-Fi is on.</b1> Turn on USB tethering (Personal Hotspot on an iPhone) and turn off the phone's Wi-Fi, so it shares mobile data and not your home Wi-Fi. While the phone's Wi-Fi is on, the app keeps your servers and CS2 blocked.": "<b1>USB tethering está apagado, o el Wi-Fi del teléfono está encendido.</b1> Activa USB tethering (Anclaje a red USB; Personal Hotspot en un iPhone) y apaga el Wi-Fi del teléfono, para que comparta datos móviles y no tu Wi-Fi de casa. Mientras el Wi-Fi del teléfono esté encendido, la app mantiene bloqueados tus servidores y CS2.",
+  "<b1>The driver.</b1> Phone setup has a step for the driver and turns it green when Windows has it. An iPhone needs Apple's driver, which comes with Apple's Devices app. Then the iPhone asks whether to trust this computer: tap Trust.": "<b1>El driver.</b1> Phone setup tiene un paso para el driver y lo pone en verde cuando Windows lo tiene. Un iPhone necesita el driver de Apple, que viene con la app Dispositivos de Apple (Apple Devices). Después el iPhone pregunta si confiar en este ordenador: toca Confiar.",
+  "<b1>No data cable?</b1> In Phone setup, Use the hotspot opens the Wi-Fi list. When the PC joins a new network, the app asks whether it is the phone's hotspot.": "<b1>¿No tienes cable de datos?</b1> En Phone setup, Use the hotspot abre la lista de Wi-Fi. Cuando el PC se conecta a una red nueva, la app pregunta si es el hotspot del teléfono.",
+  "Step by step: <a1>set up an Android phone</a1>, <a2>set up an iPhone</a2>, and <a3>what to expect on mobile data</a3>. More answers in the <a4>FAQ on GitHub</a4>.": "Paso a paso: <a1>configurar un teléfono Android</a1>, <a2>configurar un iPhone</a2> y <a3>qué esperar con datos móviles</a3>. Más respuestas en las <a4>preguntas frecuentes en GitHub</a4> (en inglés).",
+  "Why isn't my phone on the list?": "¿Por qué mi teléfono no está en la lista?",
+  "A model is listed once it has 3 or more answers. Answer the question after Phone setup, with usage stats on, and your answer counts for your model.": "Un modelo aparece en la lista cuando tiene 3 respuestas o más. Responde la pregunta después de Phone setup, con las estadísticas de uso activadas, y tu respuesta cuenta para tu modelo.",
+  "What does the app send with my answer?": "¿Qué envía la app con mi respuesta?",
+  "Yes or No, the phone's maker and model, Android or iOS, and how the PC was connected to it. No IP, carrier, IMEI, serial number or phone name. It asks only with usage stats on.": "Sí o No, la marca y el modelo del teléfono, Android o iOS, y cómo se conectó el PC a él. Ni la IP, ni la operadora, ni el IMEI, ni el número de serie, ni el nombre del teléfono. Solo pregunta con las estadísticas de uso activadas.",
+  "Does my phone have to be on the list?": "¿Mi teléfono tiene que estar en la lista?",
+  "No. The list only shows what players have answered so far. Pickroute works with Android phones and iPhones, by USB cable or Wi-Fi hotspot.": "No. La lista solo muestra lo que los jugadores han respondido hasta ahora. Pickroute funciona con teléfonos Android y con iPhone, por cable USB o por hotspot Wi-Fi."
  }
 }

@@ -1,6 +1,6 @@
 # What the usage stats send, field by field
 
-Pickroute sends usage stats only if you pick **Send stats** at the first start (or turn on Settings > Send usage stats later).
+Pickroute sends usage stats only if you pick **Send stats** at the first start, or **Send usage stats** in the install's Setup options step (or turn on Settings > Send usage stats later). The question opens with: "If you choose to send usage stats, Pickroute sends them when it opens and closes and every 30 minutes while it's open, so bugs get found and fixed."
 **Don't send**, <kbd>Esc</kbd> or closing the question sends no usage stats, and the app works the same. The daily update
 check, and the open-app signal every 30 minutes, are apart from the stats: [Update check](#update-check), at the end. Settings > Privacy >
 **See what is sent** shows the next report exactly as it would go out, and when the last one went. Why the stats exist, who
@@ -100,6 +100,8 @@ an exact number: the server refuses a name in a family below that isn't one of i
 | `phone_hotspot_ask`, `phone_hotspot_ok` | Use the hotspot was pressed in Phone setup, and a hotspot was confirmed |
 | `adb_auto`, `adb_ok`, `adb_fail` | Phone setup's own download of the phone tool (ADB) started, worked or failed |
 | `tour_safe_shown`, `tour_safe_check` | The first start's How Pickroute works page was shown (once, on a new install), and its Check this file was pressed |
+| `tour_setup_network`, `tour_setup_player`, `tour_setup_everything`, `tour_setup_own` | Which pages the install's What goes in step picked: Only the network, CS2 player, Everything, or ticks changed by hand. Once, with the first start |
+| `tour_whatsnew_shown`, `tour_whatsnew_open` | What's new was shown after an update (once per version), and one of its buttons was clicked. Never which one |
 | `tour_door_shown`, `tour_door_<door>` | The first start's question was shown, and what was picked: `regions`, `phone`, `tour`, `later` |
 | `tour_shown`, `tour_again`, `tour_done`, `tour_setup`, `tour_skip_<stop>` | The first-run tour was shown, opened again, read to the end (and Phone setup opened from it) or skipped at a stop (1 to 5) |
 | `pitch_shown` | The note on Regions about the phone was shown |
@@ -143,6 +145,33 @@ The server keeps only how many reports said each value that day.
 | `android` | The phone's Android version, the main number only | `"14"` |
 | `net` | The phone's network: `5g`, `4g`, `3g`, `2g` | `"4g"` |
 | `dev` | The developer's own PCs and builds | `false` |
+
+## Did Pickroute work on this phone?
+
+`POST /v1/phone`, since 1.2.0. Phones and ways of connecting differ a lot and only a few were tested, so the app asks one line,
+**Did Pickroute work on this phone?** with Yes and No, never in a window of its own: at the end of Phone setup (when every step is
+green and the app has checked the phone's connection, or when the same step stays red for 90 seconds) and on Connection under
+Phone (once the phone's connection is checked). Only with the usage stats on, once per phone and way of connecting (Yes and Not
+now put it away; after a No it is asked once more only when the connection works, so a phone that got there later counts too;
+the list of phones already asked is kept in `SRT_Dados` only and never sent). The line says what goes before anything does, and nothing goes until
+you press Yes or No. With **no ID and no country**, like the setup report: the server keeps only how many answers said each
+combination that day.
+
+| Field | What it is | Example |
+|---|---|---|
+| `v` | The format's version | `1` |
+| `app` | The app's version | `"1.2.0"` |
+| `brand` | The phone's brand as the phone gives it over ADB (`ro.product.brand`), or the maker Windows names on USB without ADB, lowercase. An iPhone is `apple` | `"samsung"` |
+| `model` | The phone's model as its maker names it over ADB (`ro.product.model`), never the name you gave the phone. `iPhone` for any iPhone (the app can't read which one), `null` without ADB | `"SM-S918B"` |
+| `os` | `android` or `ios` | `"android"` |
+| `osv` | Android's main version over ADB, `null` without ADB and on an iPhone | `"14"` |
+| `link` | How the phone is connected: `usb` (Android USB tethering), `hotspot` (the phone's Wi-Fi hotspot) or `iphone_usb` (an iPhone's Personal Hotspot over USB) | `"usb"` |
+| `ok` | Yes (`true`) or No (`false`) | `false` |
+| `step` | With No only, the Phone setup step it was at, by its short name (as in `phone_setup_<step>` above, `hotspot` for the hotspot's own row), or `done` when every step was green. `null` with Yes | `"tetheroff"` |
+| `dev` | The developer's own PCs and builds | `false` |
+
+Never sent with it: the phone's serial number, IMEI, name, carrier, Wi-Fi network, battery or any IP. The server publishes the
+totals (`GET /v1/phones`) only for models with 3 answers or more, with no day, for the site's list of phones that work.
 
 ## Delete my stats
 

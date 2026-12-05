@@ -895,6 +895,8 @@ await SoOQueUsasTests.Run(Check);
 EstatisticasGTests.Run(Check);
 // Os primeiros passos contados uma vez por instalação e o pedido de estrela no centro de avisos (FunilEstrelaTests.cs)
 FunilEstrelaTests.Run(Check);
+// Did it work with your phone? e a ajuda do Phone setup onde mais falha (TelemoveisTests.cs)
+TelemoveisTests.Run(Check);
 // A procura de atualizações pelo Worker, contada por dia e canal, sem ID nem IP (ContagemUTests.cs)
 ContagemUTests.Run(Check);
 // Quantas apps estão abertas: um sinal a cada 30 minutos, sem ID nem IP, com a procura e a contagem ligadas (AbertasTests.cs)
@@ -969,6 +971,8 @@ await ConfigRemotaTests.Run(Check);
 await GameStateTests.Run(Check);
 // Is Pickroute safe? no primeiro arranque, uma vez e só em instalações novas; a frase da faixa manda para o Change IP (PrimeiroArranqueTests.cs)
 PrimeiroArranqueTests.Run(Check);
+// A instalação em passos (língua, o que entra, opções, onde), as portas sem repetir a escolha e o What's new (InstaladorTests.cs)
+InstaladorTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

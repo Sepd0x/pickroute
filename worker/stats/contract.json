@@ -21,6 +21,7 @@
     "SwitchOpenWith", "CommandSounds", "AutoModeByQuality", "NoPhone", "Mode", "ProtectOnStart", "UseWithProtectionOff",
     "TestVersions"],
   "setup": ["noadbtool", "adbfailed", "nousb", "usbdrivererror", "nousbdebugging", "unauthorized", "offline", "tetheroff", "wifion", "pconphone", "done"],
+  "phone": { "_": "1.2.0: Did it work with your phone? (POST /v1/phone, no ID, no country). The public list (GET /v1/phones) shows only models with at least minReports reports", "os": ["android", "ios"], "links": ["usb", "hotspot", "iphone_usb"], "steps": ["noadbtool", "adbfailed", "nousb", "usbdrivererror", "nousbdebugging", "unauthorized", "offline", "tetheroff", "wifion", "pconphone", "hotspot", "done"], "minReports": 3, "bodyBytes": 1024 },
   "checks": ["egress", "routes", "cs2", "kill", "firewall", "diff", "data", "quality", "steam", "pc", "regions"],
   "brands": ["samsung", "google", "xiaomi", "oneplus", "motorola", "oppo", "realme", "vivo", "huawei", "honor", "nothing", "sony", "asus", "nokia", "zte", "tcl", "other"],
   "data": ["lt250m", "250_500m", "500m_1g", "1_2g", "gt2g"],

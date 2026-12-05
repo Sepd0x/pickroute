@@ -419,8 +419,9 @@ static class IdleConquistasTests
         check("Idle: fechar a Steam pela app para os jogos primeiro", sa.IndexOf("await StopBeforeClose();", StringComparison.Ordinal) is var i && i > 0 && i < sa.IndexOf("if (SteamClosedNow()) { await WhileClosed", StringComparison.Ordinal), "");
         var win = Src("Views", "MainWindow.Window.cs");
         check("Idle: fechar a app para os jogos", win.Contains("StopSteamGames();"), "");
-        check("Idle: desligado por defeito, também para quem já tem definições (a parte Idle e Achievements)", !new SRT.Settings().PartSteamGames && !SRT.Core.Parts.All.SteamGames
-            && Src("Views", "MainWindow.SteamGames.cs").Contains("_s?.PartSteamGames != true"), "");
+        // 1.2: o motor corre com o Idle ou as Achievements (partes separadas, InstaladorTests.cs)
+        check("Idle: desligado por defeito, também para quem já tem definições (a parte Idle, e as Achievements)", !new SRT.Settings().PartSteamGames && !SRT.Core.Parts.All.SteamGames
+            && !SRT.Core.Parts.All.Achievements && Src("Views", "MainWindow.SteamGames.cs").Contains("_s?.Parts.GamesEngine != true"), "");
         check("Idle: nada no helper nem no gestor volta a tentar sozinho", !Src("Core", "Steam", "Local", "SteamGames.cs").Contains("retry", StringComparison.OrdinalIgnoreCase)
             && !Src("Core", "Steam", "Local", "HelperConnection.cs").Contains("retry", StringComparison.OrdinalIgnoreCase), "");
     }

@@ -22,6 +22,9 @@ public sealed partial class Settings
     public bool TourSeen { get; set; }
     /// <summary>The first start's "How Pickroute works" page was shown (once, before the doors; never to someone updating, see MainWindow.SafeDue).</summary>
     public bool SafeSeen { get; set; }
+    /// <summary>The version whose What's new was shown (or that was installed new, which has nothing to show). Null in a settings file
+    /// from before: that copy was updated, so What's new shows once (Core/WhatsNew.cs).</summary>
+    public string WhatsNewSeen { get; set; }
     /// <summary>The first start's door: "regions", "phone", or null (none picked). With no phone yet the app opens on
     /// Regions, unless "phone" was picked (MainWindow.StartOnRegions).</summary>
     public string StartDoor { get; set; }

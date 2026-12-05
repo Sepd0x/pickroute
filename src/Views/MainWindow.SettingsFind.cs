@@ -39,6 +39,7 @@ public partial class MainWindow
         ["Remove Pickroute"] = "uninstall delete remove",
         ["Maintenance"] = "logs folder firewall reset",
         ["Backup and restore"] = "backup restore export import zip copy move new pc save undo recovery",
+        ["What's new"] = "whats new changelog version release notes news update",
         ["Steam"] = "web api key",
         ["CS2"] = "launch options condebug console kicks bans game state integration gsi live match map score round",
         ["Protection"] = "kill switch block home ip leak vpn",

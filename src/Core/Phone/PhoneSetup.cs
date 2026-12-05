@@ -339,7 +339,8 @@ public static class PhoneSetup
         PhoneStep.UsbDriverError => (problem is int c
                 ? Loc.F("Windows sees the phone but its USB driver failed (code {0}). Unplug it, use another USB port or cable, or restart the phone.", c)
                 : Loc.T("Windows sees the phone but its USB driver failed. Unplug it, use another USB port or cable, or restart the phone."))
-            + (problem == 28 && samsung ? " " + Loc.T("If it keeps failing, install \"Samsung USB Driver for Mobile Phones\" from Samsung's website.") : ""),
+            + (problem == 28 && samsung ? " " + Loc.T("If it keeps failing, install \"Samsung USB Driver for Mobile Phones\" from Samsung's website.") : "")
+            + (problem == 28 ? "\n" + Loc.T(Texts.RndisFix) : ""),
         PhoneStep.NoUsbDebugging => Loc.T("Turn on USB debugging. Without it everything works except Change IP.") + "\n\n" + Loc.T(UsbDebuggingSteps)
             + (samsung ? "\n\n" + Loc.T("Still not found? Install \"Samsung USB Driver for Mobile Phones\" from Samsung's website.") : ""),
         PhoneStep.Unauthorized => Loc.T("On the phone, tick \"Always allow from this computer\", then tap Allow."),
@@ -547,7 +548,12 @@ public static class PhoneSetup
     /// cable step says what the app is looking at every 2 s and, after a while, what to try next, including the hotspot when there
     /// is no data cable; USB debugging and Allow add what to do when the phone doesn't answer.
     /// </summary>
-    public static string LiveDetail(SetupItem item, int seconds)
+    /// <remarks>
+    /// 1.2.0: USB tethering adds, after a while, what stops it most (a greyed out switch, then Windows without its RNDIS driver), and
+    /// the iPhone's Trust row says how to get the question back. <paramref name="iphone"/>: the iPhone's rows (Allow on Android
+    /// talks about USB debugging, which an iPhone doesn't have).
+    /// </remarks>
+    public static string LiveDetail(SetupItem item, int seconds, bool iphone = false)
     {
         if (item?.State != StepState.Todo) return item?.Detail;
         return item.Step switch
@@ -555,7 +561,11 @@ public static class PhoneSetup
             PhoneStep.NoUsb when item.Detail.StartsWith(Loc.T(Texts.CableTodo), StringComparison.Ordinal) || item.Detail.StartsWith(Loc.T(Texts.PhoneDropped), StringComparison.Ordinal) =>
                 item.Detail + "\n" + Texts.CableLive(seconds) + (seconds >= Texts.CableHelpAfterSeconds ? "\n" + Loc.T(Texts.CableStillNothing) : ""),
             PhoneStep.NoUsbDebugging when seconds >= 45 => item.Detail + "\n" + Loc.T(Texts.DebugStillRed),
-            PhoneStep.Unauthorized when seconds >= Texts.AllowHelpAfterSeconds => item.Detail + "\n" + Loc.T(Texts.AllowNoQuestion),
+            PhoneStep.Unauthorized when iphone && seconds >= Texts.AllowHelpAfterSeconds => item.Detail + "\n" + Loc.T(Texts.IphoneTrustReset),
+            PhoneStep.Unauthorized when !iphone && seconds >= Texts.AllowHelpAfterSeconds => item.Detail + "\n" + Loc.T(Texts.AllowNoQuestion),
+            // Only the USB tethering row itself (not the hotspot's Connection row, which shares the step)
+            PhoneStep.TetherOff when !iphone && item.Title == Loc.T("USB tethering") && seconds >= Texts.TetherHelpAfterSeconds =>
+                item.Detail + "\n" + Loc.T(Texts.TetherGreyedOut) + (seconds >= 2 * Texts.TetherHelpAfterSeconds ? "\n" + Loc.T(Texts.TetherNoDriver) : ""),
             _ => item.Detail,
         };
     }

@@ -168,6 +168,7 @@ public partial class MainWindow
             : Loc.T("Turns the phone's mobile data off and on until the carrier gives a new IP. Needs the phone set up over ADB.") + drop;
         UpdateRejoinBtn();
         UpdateDataCheck();
+        UpdateNetAsk();
     }
 
     /// <summary>
@@ -515,6 +516,7 @@ public partial class MainWindow
         var wasOpen = SetupPane.Visibility == Visibility.Visible;
         PartWanted(AppPart.Phone, "Phone setup opened");   // before the setup reads the phone
         SetupSteps.ItemsSource = _setupRows;
+        if (!wasOpen) ResetSetupAsk();
         SetupPane.Visibility = Visibility.Visible;
         if (_demo) { DemoPhoneSetup(); return; }
         if (wasOpen) return;
@@ -578,7 +580,8 @@ public partial class MainWindow
         _setupRows.Clear();
         foreach (var i in steps)
             _setupRows.Add(new SetupStepRow(i, now, _setupBusy == i.Step ? _setupBusyText : null, _setupBusy == null,
-                i == now ? PhoneSetup.LiveDetail(i, seconds) : null, _setupBusy == i.Step ? _setupPercent : null));
+                i == now ? PhoneSetup.LiveDetail(i, seconds, st.Iphone) : null, _setupBusy == i.Step ? _setupPercent : null));
+        ShowSetupAsk(st, steps, now, seconds);
         ShowGuide(now?.Step == PhoneStep.NoUsbDebugging && _setupBusy == null && !st.SeenBefore ? st : null);
         SetupSummary.Text = SetupSummaryText(steps, now, st.Hotspot && !st.Iphone, _protOn);
         SetupFoot.Text = _s.NoPhone ? Loc.T("You picked No phone under What goes through the phone, so the app isn't using the phone right now.")
