@@ -348,12 +348,16 @@ public static class DiscordApps
         {
             using var r = await Http.GetAsync(Url(id), HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
             if (!r.IsSuccessStatusCode || r.Content.Headers.ContentLength > MaxBody) return null;
-            var body = await r.Content.ReadAsStringAsync().ConfigureAwait(false);
-            if (body.Length > MaxBody || NameIn(body) is not string name) return null;
+            // Refused past MaxBody while it is still coming, never read whole first (an answer with no Content-Length)
+            using var src = await r.Content.ReadAsStreamAsync().ConfigureAwait(false);
+            using var ms = new MemoryStream();
+            await Updater.CopyWithIdle(src, ms, TimeSpan.FromSeconds(6), MaxBody, null, CancellationToken.None).ConfigureAwait(false);
+            var body = System.Text.Encoding.UTF8.GetString(ms.ToArray());
+            if (NameIn(body) is not string name) return null;
             lock (_names) _names[id] = name;
             return name;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or InvalidDataException or TimeoutException)
         {
             Log.WarnOnce("discord-app-name", "Couldn't read the Discord application's name (" + ex.Message + ").");
             return null;

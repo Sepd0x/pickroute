@@ -20,6 +20,8 @@ public sealed partial class Settings
     public bool PhoneSeen { get; set; }
     /// <summary>The first-run tour was shown. It opens by itself once, only before a phone is seen; Settings > General opens it again.</summary>
     public bool TourSeen { get; set; }
+    /// <summary>The first start's "How Pickroute works" page was shown (once, before the doors; never to someone updating, see MainWindow.SafeDue).</summary>
+    public bool SafeSeen { get; set; }
     /// <summary>The first start's door: "regions", "phone", or null (none picked). With no phone yet the app opens on
     /// Regions, unless "phone" was picked (MainWindow.StartOnRegions).</summary>
     public string StartDoor { get; set; }

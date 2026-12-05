@@ -84,7 +84,9 @@ test('crash: over the day\'s cap the version, kind and summary are still counted
   assert.match(html, /Fatal_Native_c0000005@wpfgfx_cor3\.dll/);
   // made-up summaries stop at CRASH_SEEN_ROWS different rows a day; the ones there keep counting
   for (let i = 0; i < CRASH_SEEN_ROWS + 10; i++) await crashReport(post(report({ summary: `Made_up_${i}@x` })), { DB }, { now });
-  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM crash_seen').get().n, CRASH_SEEN_ROWS);
+  assert.equal(DB.raw.prepare("SELECT COUNT(*) n FROM crash_seen WHERE summary <> '*'").get().n, CRASH_SEEN_ROWS);
+  // the ones with no room left (2 rows were there before, so 12) are still counted under their version and kind (1.2.0)
+  assert.equal(DB.raw.prepare("SELECT n FROM crash_seen WHERE summary = '*'").get().n, 12);
   await crashReport(post(report({ kind: 'native', summary: 'Fatal_Native_c0000005@wpfgfx_cor3.dll' })), { DB }, { now });
   assert.equal(DB.raw.prepare("SELECT n FROM crash_seen WHERE kind = 'native'").get().n, 2);
   // kept 90 days like the reports
