@@ -315,7 +315,7 @@ const UI = {
         { id: 'NoticeBell', label: 'Notifications (bell)', r: [534,7,26,28], note: '1.2: o centro de avisos, na barra do topo em todos os ecrãs' },
         { id: 'SettingChanged', label: 'Opções (ligar/desligar)', note: 'reorganização: o Settings mostra uma secção de cada vez; a captura é a General' },
         { id: 'SetNav', label: 'Secções da app (General … About)', r: [147,213,160,28], more: [[147,242,160,28],[147,271,160,28],[147,300,160,28],[147,329,160,28],[147,358,160,28],[147,387,160,28],[147,416,160,28]], note: '26 nov.: salta para o grupo' },
-        { id: 'SetPageNav', label: 'Page and module settings (Connection, Servers, Accounts, Modules)', r: [147,501,160,47], more: [[147,549,160,47],[147,597,160,47],[147,645,160,47]], note: 'reorganização: as definições de cada página abrem na página' },
+        { id: 'SetPageNav', label: 'Page and module settings (Connection, Servers, Accounts, Modules)', r: [147,501,160,65], more: [[147,567,160,47],[147,615,160,47],[147,663,160,47]], note: 'reorganização: as definições de cada página abrem na página' },
         { id: 'UseOff', label: 'Use the app with protection off', note: 'reorganização: vive no Page settings da Connection e da Servers' },
         { id: 'PartSwitch', label: 'Pages: Connection and Servers, Accounts, Steam cleanup, Configs, Profiles, Show Idle, Show Achievements', note: '1.1.0: cada parte ligada ou desligada' },
         { id: 'StartWithWindows', label: 'Start with Windows', r: [339,146,851,58] },
