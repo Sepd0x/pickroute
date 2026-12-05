@@ -688,8 +688,9 @@
                             <Grid HorizontalAlignment="Center">
                                 <TextBlock x:Name="icon" Text="{TemplateBinding Tag}" FontFamily="{StaticResource Icons}" FontSize="22" HorizontalAlignment="Center"
                                            FontWeight="Normal"/>
-                                <!-- Another company's symbol (Look.Mark, Discord's): 26 px, always white, as its brand allows (never recoloured) -->
-                                <Path x:Name="mark" Data="{TemplateBinding local:Look.Mark}" Fill="White" Stretch="Uniform" Width="26" Height="26"
+                                <!-- Another company's symbol (Look.Mark, Discord's), its shape untouched: in the icons' colour (Muted, Text under the
+                                     pointer, Accent when picked) and 16 px, so its filled shape carries the same ink as the 22 px line icons -->
+                                <Path x:Name="mark" Data="{TemplateBinding local:Look.Mark}" Fill="{Binding Foreground, ElementName=icon}" Stretch="Uniform" Width="16" Height="16"
                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Grid>
                             <ContentPresenter HorizontalAlignment="Center" Margin="{DynamicResource NavNameGap}" TextBlock.TextAlignment="Center"/>
@@ -738,8 +739,9 @@
                             <Grid VerticalAlignment="Center">
                                 <TextBlock x:Name="icon" Text="{TemplateBinding Tag}" FontFamily="{StaticResource Icons}" FontSize="16" Width="16"
                                            TextAlignment="Center" VerticalAlignment="Center" FontWeight="Normal"/>
-                                <!-- Another company's symbol (Look.Mark): 18 px, 1 px out on each side so the name stays 52 px in; always white -->
-                                <Path x:Name="mark" Data="{TemplateBinding local:Look.Mark}" Fill="White" Stretch="Uniform" Width="18" Height="18" Margin="-1,0"
+                                <!-- Another company's symbol (Look.Mark): in the icons' colour and 12 px, the same ink as the 16 px line icons,
+                                     centred in the icon's 16 px column so the name stays 52 px in -->
+                                <Path x:Name="mark" Data="{TemplateBinding local:Look.Mark}" Fill="{Binding Foreground, ElementName=icon}" Stretch="Uniform" Width="12" Height="12"
                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Grid>
                             <ContentPresenter Margin="12,0,0,0" VerticalAlignment="Center"/>
