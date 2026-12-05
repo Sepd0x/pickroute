@@ -207,6 +207,9 @@
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-account-switcher.png</image:loc></image:image>
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-copy-cs2-config.png</image:loc></image:image>
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-profile-editor.png</image:loc></image:image>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-crosshair-codes.png</image:loc></image:image>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-network-test.png</image:loc></image:image>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-idle-hours.png</image:loc></image:image>
   </url>
   <url>
     <loc>https://sepd0x.github.io/pickroute/phones-that-work/</loc>
@@ -218,6 +221,72 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/phones-that-work/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/phones-that-work/"/>
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-mobile-data-hide-ip.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/cs2-crosshair-code-not-working/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-crosshair-code-not-working/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-crosshair-codes.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/cs2-crosshair-codes/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-crosshair-codes/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-crosshair-codes.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/cs2-network-test/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-network-test/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-network-test.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/cs2-failed-to-reach-official-servers/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-failed-to-reach-official-servers/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-network-test.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/steam-idle-hours/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/steam-idle-hours/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-idle-hours.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/guides/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/guides/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/guides/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/guides/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/guides/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/guides/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/guides/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-server-picker-regions.png</image:loc></image:image>
   </url>
   <url>
     <loc>https://sepd0x.github.io/pickroute/share/</loc>
@@ -436,6 +505,9 @@
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-account-switcher.png</image:loc></image:image>
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-copy-cs2-config.png</image:loc></image:image>
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-profile-editor.png</image:loc></image:image>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-crosshair-codes.png</image:loc></image:image>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-network-test.png</image:loc></image:image>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-idle-hours.png</image:loc></image:image>
   </url>
   <url>
     <loc>https://sepd0x.github.io/pickroute/pt-br/phones-that-work/</loc>
@@ -447,6 +519,72 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/phones-that-work/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/phones-that-work/"/>
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-mobile-data-hide-ip.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/pt-br/cs2-crosshair-code-not-working/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-crosshair-code-not-working/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-crosshair-codes.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/pt-br/cs2-crosshair-codes/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-crosshair-codes/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-crosshair-codes.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/pt-br/cs2-network-test/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-network-test/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-network-test.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/pt-br/cs2-failed-to-reach-official-servers/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-failed-to-reach-official-servers/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-network-test.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/pt-br/steam-idle-hours/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/steam-idle-hours/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-idle-hours.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/pt-br/guides/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/guides/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/guides/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/guides/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/guides/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/guides/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/guides/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-server-picker-regions.png</image:loc></image:image>
   </url>
   <url>
     <loc>https://sepd0x.github.io/pickroute/pt-br/share/</loc>
@@ -665,6 +803,9 @@
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-account-switcher.png</image:loc></image:image>
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-copy-cs2-config.png</image:loc></image:image>
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-profile-editor.png</image:loc></image:image>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-crosshair-codes.png</image:loc></image:image>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-network-test.png</image:loc></image:image>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-idle-hours.png</image:loc></image:image>
   </url>
   <url>
     <loc>https://sepd0x.github.io/pickroute/es/phones-that-work/</loc>
@@ -676,6 +817,72 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/phones-that-work/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/phones-that-work/"/>
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-mobile-data-hide-ip.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/es/cs2-crosshair-code-not-working/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-crosshair-code-not-working/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-crosshair-codes.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/es/cs2-crosshair-codes/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-crosshair-codes/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-crosshair-codes.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/es/cs2-network-test/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-network-test/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-network-test.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/es/cs2-failed-to-reach-official-servers/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-failed-to-reach-official-servers/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-network-test.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/es/steam-idle-hours/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/steam-idle-hours/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-idle-hours.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/es/guides/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/guides/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/guides/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/guides/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/guides/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/guides/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/guides/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-server-picker-regions.png</image:loc></image:image>
   </url>
   <url>
     <loc>https://sepd0x.github.io/pickroute/es/share/</loc>
@@ -894,6 +1101,9 @@
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-account-switcher.png</image:loc></image:image>
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-copy-cs2-config.png</image:loc></image:image>
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-profile-editor.png</image:loc></image:image>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-crosshair-codes.png</image:loc></image:image>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-network-test.png</image:loc></image:image>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-idle-hours.png</image:loc></image:image>
   </url>
   <url>
     <loc>https://sepd0x.github.io/pickroute/ru/phones-that-work/</loc>
@@ -905,6 +1115,72 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/phones-that-work/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/phones-that-work/"/>
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-mobile-data-hide-ip.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/ru/cs2-crosshair-code-not-working/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-crosshair-code-not-working/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-crosshair-codes.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/ru/cs2-crosshair-codes/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-crosshair-codes/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-crosshair-codes.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/ru/cs2-network-test/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-network-test/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-network-test.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/ru/cs2-failed-to-reach-official-servers/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-failed-to-reach-official-servers/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-network-test.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/ru/steam-idle-hours/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/steam-idle-hours/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-idle-hours.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/ru/guides/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/guides/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/guides/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/guides/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/guides/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/guides/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/guides/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-server-picker-regions.png</image:loc></image:image>
   </url>
   <url>
     <loc>https://sepd0x.github.io/pickroute/ru/share/</loc>
@@ -1123,6 +1399,9 @@
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-account-switcher.png</image:loc></image:image>
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-copy-cs2-config.png</image:loc></image:image>
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-profile-editor.png</image:loc></image:image>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-crosshair-codes.png</image:loc></image:image>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-network-test.png</image:loc></image:image>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-idle-hours.png</image:loc></image:image>
   </url>
   <url>
     <loc>https://sepd0x.github.io/pickroute/tr/phones-that-work/</loc>
@@ -1134,6 +1413,72 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/phones-that-work/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/phones-that-work/"/>
     <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-mobile-data-hide-ip.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/tr/cs2-crosshair-code-not-working/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-crosshair-code-not-working/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-crosshair-code-not-working/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-crosshair-codes.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/tr/cs2-crosshair-codes/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-crosshair-codes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-crosshair-codes/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-crosshair-codes.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/tr/cs2-network-test/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-network-test/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-network-test/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-network-test.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/tr/cs2-failed-to-reach-official-servers/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/cs2-failed-to-reach-official-servers/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/cs2-failed-to-reach-official-servers/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-network-test.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/tr/steam-idle-hours/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/steam-idle-hours/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/steam-idle-hours/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-steam-idle-hours.png</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sepd0x.github.io/pickroute/tr/guides/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sepd0x.github.io/pickroute/guides/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://sepd0x.github.io/pickroute/pt-br/guides/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://sepd0x.github.io/pickroute/es/guides/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://sepd0x.github.io/pickroute/ru/guides/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://sepd0x.github.io/pickroute/tr/guides/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://sepd0x.github.io/pickroute/guides/"/>
+    <image:image><image:loc>https://sepd0x.github.io/pickroute/img/pickroute-cs2-server-picker-regions.png</image:loc></image:image>
   </url>
   <url>
     <loc>https://sepd0x.github.io/pickroute/tr/share/</loc>
