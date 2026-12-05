@@ -15,9 +15,11 @@ public enum SideMode { Automatic, Expanded, Compact }
 /// translated when drawn, unless <see cref="Translated"/> is false (a module from outside sends them already in the app's
 /// language). <paramref name="Glyph"/>: one Segoe Fluent character. <paramref name="Module"/>: the module that brings it
 /// ("pickroute.phone"), null for the app itself (Log, Settings, Modules). <paramref name="AutomationId"/>: the name UI
-/// Automation finds it by (the app's pages keep the x:Name they had: NavNet...).
+/// Automation finds it by (the app's pages keep the x:Name they had: NavNet...). <paramref name="Mark"/>: a shape (path data)
+/// the sidebar draws in white in place of the glyph, for another company's symbol; the glyph stays for the places that only
+/// take a character. Only the app's own pages have one.
 /// </summary>
-public sealed record PageEntry(string Id, string Name, string Glyph, NavGroup Group, int Order, string Tip = null, string Module = null, string AutomationId = null)
+public sealed record PageEntry(string Id, string Name, string Glyph, NavGroup Group, int Order, string Tip = null, string Module = null, string AutomationId = null, string Mark = null)
 {
     /// <summary>The app's own pages and its parts ("pickroute.*") have their texts in src/Lang; a module from outside doesn't.</summary>
     public bool Translated => Module == null || Module.StartsWith("pickroute.", StringComparison.Ordinal);
@@ -31,6 +33,13 @@ public sealed record PageEntry(string Id, string Name, string Glyph, NavGroup Gr
 /// </summary>
 public static class PageRegistry
 {
+    /// <summary>
+    /// Discord's symbol, the path of Discord-Symbol-Black.svg from the Symbol download on https://discord.com/branding, as it is
+    /// (viewBox 0 0 126.644 96). The brand: "Feel free to use our logo in color, black or white" and "do not edit, change,
+    /// distort, recolor, or reconfigure the Discord logo", so the sidebar draws it white only, never stretched.
+    /// </summary>
+    public const string DiscordSymbol = "M81.15,0c-1.2376,2.1973-2.3489,4.4704-3.3591,6.794-9.5975-1.4396-19.3718-1.4396-28.9945,0-.985-2.3236-2.1216-4.5967-3.3591-6.794-9.0166,1.5407-17.8059,4.2431-26.1405,8.0568C2.779,32.5304-1.6914,56.3725.5312,79.8863c9.6732,7.1476,20.5083,12.603,32.0505,16.0884,2.6014-3.4854,4.8998-7.1981,6.8698-11.0623-3.738-1.3891-7.3497-3.1318-10.8098-5.1523.9092-.6567,1.7932-1.3386,2.6519-1.9953,20.281,9.547,43.7696,9.547,64.0758,0,.8587.7072,1.7427,1.3891,2.6519,1.9953-3.4601,2.0457-7.0718,3.7632-10.835,5.1776,1.97,3.8642,4.2683,7.5769,6.8698,11.0623,11.5419-3.4854,22.3769-8.9156,32.0509-16.0631,2.626-27.2771-4.496-50.9172-18.817-71.8548C98.9811,4.2684,90.1918,1.5659,81.1752.0505l-.0252-.0505ZM42.2802,65.4144c-6.2383,0-11.4159-5.6575-11.4159-12.6535s4.9755-12.6788,11.3907-12.6788,11.5169,5.708,11.4159,12.6788c-.101,6.9708-5.026,12.6535-11.3907,12.6535ZM84.3576,65.4144c-6.2637,0-11.3907-5.6575-11.3907-12.6535s4.9755-12.6788,11.3907-12.6788,11.4917,5.708,11.3906,12.6788c-.101,6.9708-5.026,12.6535-11.3906,12.6535Z";
+
     static readonly List<PageEntry> _pages =
     [
         new("Connection", Loc.Key("Connection"), "", NavGroup.Network, 0, Loc.Key("The IP servers see, Change IP and the phone"), "pickroute.phone", "NavNet"),
@@ -44,7 +53,7 @@ public static class PageRegistry
         new("Cleanup", Loc.Key("Steam cleanup"), "", NavGroup.Steam, 4, Loc.Key("Steam's caches, logs and crash dumps to the Recycle Bin"), "pickroute.accounts", "NavCleanup"),
         new("Configs", Loc.Key("Configs"), "", NavGroup.CS2, 0, Loc.Key("CS2 config copied between your accounts"), "pickroute.configs", "NavConfigs"),
         new("Crosshairs", Loc.Key("Crosshairs"), "", NavGroup.CS2, 1, Loc.Key("Saved crosshairs, put on any account in one go"), "pickroute.crosshairs", "NavCrosshairs"),
-        new("Discord", Loc.Key("Discord"), "", NavGroup.Integrations, 0, Loc.Key("What your Discord profile shows while you play, written your way"), "pickroute.discord", "NavDiscord"),
+        new("Discord", Loc.Key("Discord"), "", NavGroup.Integrations, 0, Loc.Key("What your Discord profile shows while you play, written your way"), "pickroute.discord", "NavDiscord", DiscordSymbol),
         new("Log", Loc.Key("Log"), "", NavGroup.Bottom, 1, Loc.Key("Everything the app did, with timestamps"), null, "NavLog"),
         new("Settings", Loc.Key("Settings"), "", NavGroup.Bottom, 2, null, null, "NavSettings"),
     ];
@@ -85,6 +94,7 @@ public static class PageRegistry
         if (e.Glyph.Length != 1 || e.Glyph[0] < '' || e.Glyph[0] > '') return "the icon is not one Segoe Fluent character";
         if (new System.Globalization.StringInfo(e.Name).LengthInTextElements > MaxName) return $"the name is longer than {MaxName} letters";
         if (e.Group == NavGroup.Bottom) return "a module's page can't go at the foot of the sidebar";
+        if (e.Mark != null) return "a module's page draws a Segoe Fluent character, not a shape";
         return null;
     }
 

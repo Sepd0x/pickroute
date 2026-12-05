@@ -236,6 +236,18 @@ public partial class MainWindow
         return t;
     }
 
+    static readonly Dictionary<string, System.Windows.Media.Geometry> _marks = new();
+
+    /// <summary>A page's shape (<see cref="PageEntry.Mark"/>) read once and frozen, or null when it draws its character.</summary>
+    public static System.Windows.Media.Geometry MarkOf(PageEntry p)
+    {
+        if (p?.Mark == null) return null;
+        if (_marks.TryGetValue(p.Mark, out var g)) return g;
+        g = System.Windows.Media.Geometry.Parse(p.Mark);
+        g.Freeze();
+        return _marks[p.Mark] = g;
+    }
+
     /// <summary>
     /// A page in the sidebar: a row with its star (the list) or a tile (the tiles). The main one (in its group) is the one FindName
     /// and UI Automation know by the page's old name (NavNet...), unless the page is pinned: then the pinned copy has it and this
@@ -245,9 +257,11 @@ public partial class MainWindow
     {
         var b = new RadioButton
         {
-            Style = (Style)FindResource(_listNow ? "NavRow" : "Nav"), Tag = p.Glyph, Content = PageText(p, p.Name), ToolTip = PageText(p, p.Tip),
+            Style = (Style)FindResource(_listNow ? "NavRow" : "Nav"), Tag = p.Mark != null ? "" : p.Glyph, Content = PageText(p, p.Name), ToolTip = PageText(p, p.Tip),
             GroupName = "nav-" + _navId.Count,   // each its own: MarkNav keeps one page checked, in Pinned and in its group
         };
+        // another company's symbol (Discord's) drawn white in place of the character (Look.Mark in Nav and NavRow)
+        if (MarkOf(p) is { } mark) SRT.Look.SetMark(b, mark);
         if (!_listNow) b.Height = 54;
         // The page's old name (NavNet...), for FindName (the tour) and UI Automation (the real-PC test), goes on the copy that is
         // always in view: the pinned one when the page is pinned (its group may be closed), else the one in its group

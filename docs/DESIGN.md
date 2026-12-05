@@ -194,7 +194,12 @@ there.
   for the next ones, like Stream Deck; its icon a plug, U+E95F, as a chain read as a web link); from the app's core out,
   the outside last, next to the foot; Log and Settings at the foot (Modules joins them
   when it exists, with Suggestions as its tab). Pinned on top: Connection, Regions and Accounts to start with; each one pins
-  its own. A pinned page shows in Pinned and in its group, lit in both.
+  its own. A pinned page shows in Pinned and in its group, lit in both. A page's icon is a Segoe Fluent character, except
+  another company's symbol: Discord's page draws Discord's own symbol (the path of the Symbol SVG on discord.com/branding,
+  `PageRegistry.DiscordSymbol`, `Look.Mark`), 26 px in the tiles, 18 px in the list (1 px out on each side, so the name stays
+  52 px in), 15 px in search, `Stretch="Uniform"`, always white, also picked and under the pointer: Discord's brand allows
+  "color, black or white" and no recolouring, so it never takes `Muted` or `Accent` like the other icons (the picked page
+  shows by its tile and its `NavMark`). A bubble read as chat. A module from outside brings a character, never a shape.
 - From 1336 px of window (in DIP, at the window's zoom: the page is never narrower than at 1240 with the tiles) the sidebar
   is a 200 px list, and stays one down to 1312 so dragging the edge doesn't make it jump (`PageRegistry.ShowList`). A page:
   a 30 px row 8 px in from each side, rounded 8, its 16 px icon 24 px in and its 13 px name 52 px in, `Muted`; under the pointer

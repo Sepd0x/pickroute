@@ -27,7 +27,8 @@ static class BarraLateralTests
 
         // O desenho (as medidas da imagem aprovada)
         var theme = Src("Theme.xaml");
-        string Style(string key) => theme.Substring(theme.IndexOf($"<Style x:Key=\"{key}\""), 2400);
+        // até ao fim do estilo (o símbolo desenhado alongou o Nav e o NavRow), nunca menos de 2400
+        string Style(string key) { var i = theme.IndexOf($"<Style x:Key=\"{key}\""); return theme.Substring(i, Math.Max(2400, theme.IndexOf("</Style>", i) - i)); }
         var row = Style("NavRow");
         check("Barra A: linhas de 30 px, ícone 16, nome 13, marca 3 x 16, Surface2 na escolhida",
             row.Contains("<Setter Property=\"Height\" Value=\"30\"/>") && row.Contains("FontSize=\"16\" Width=\"16\"") && row.Contains("<Setter Property=\"FontSize\" Value=\"13\"/>")
@@ -85,6 +86,26 @@ static class BarraLateralTests
         check("Barra: Integrations com o ícone de ficha (a corrente lia-se como link)", PageRegistry.GroupLook(NavGroup.Integrations) == ("Integrations", ""), "");
         foreach (var (code, word) in new[] { ("pt-BR", "Integrações"), ("es", "Integraciones"), ("ru", "Интеграции"), ("tr", "Entegrasyonlar") })
             check($"Barra {code}: Integrations traduzido", Loc.Load(code).TryGetValue("Integrations", out var w) && w == word, w);
+        // O símbolo do Discord no lugar da bolha: o desenho oficial (discord.com/branding), branco sempre, sem o deformar
+        var dc = PageRegistry.Find("Discord");
+        check("Barra: o Discord tem o símbolo oficial (o caminho do SVG do Discord, viewBox 126.644 x 96)",
+            dc.Mark == PageRegistry.DiscordSymbol && PageRegistry.DiscordSymbol.StartsWith("M81.15,0c-1.2376,2.1973") && PageRegistry.DiscordSymbol.EndsWith("-5.026,12.6535-11.3906,12.6535Z")
+            && PageRegistry.DiscordSymbol.Length == 1012 && PageRegistry.All.Count(p => p.Mark != null) == 1, PageRegistry.DiscordSymbol.Length.ToString());
+        var g = MainWindow.MarkOf(dc);
+        check("Barra: o símbolo lê-se como desenho, na proporção do original (sem esticar)",
+            g != null && g.IsFrozen && Math.Abs(g.Bounds.Width / g.Bounds.Height - 126.644 / 96) < 0.02 && MainWindow.MarkOf(PageRegistry.Find("Log")) == null, $"{g?.Bounds}");
+        string Tpl(string key) => theme.Substring(theme.IndexOf($"<Style x:Key=\"{key}\""), 3200);
+        check("Barra: as fichas desenham o símbolo a 26 px e a lista a 18 px, brancos e Uniform (a marca só deixa cor, preto ou branco)",
+            Tpl("Nav").Contains("<Path x:Name=\"mark\" Data=\"{TemplateBinding local:Look.Mark}\" Fill=\"White\" Stretch=\"Uniform\" Width=\"26\" Height=\"26\"")
+            && Tpl("NavRow").Contains("<Path x:Name=\"mark\" Data=\"{TemplateBinding local:Look.Mark}\" Fill=\"White\" Stretch=\"Uniform\" Width=\"18\" Height=\"18\" Margin=\"-1,0\"")
+            && Tpl("Nav").Contains("<Trigger Property=\"local:Look.Mark\" Value=\"{x:Null}\">") && Tpl("NavRow").Contains("<Trigger Property=\"local:Look.Mark\" Value=\"{x:Null}\">")
+            && !Tpl("Nav").Contains("TargetName=\"mark\" Property=\"Fill\"") && !Tpl("NavRow").Contains("TargetName=\"mark\" Property=\"Fill\""), "");
+        check("Barra: com o símbolo a ficha não mostra o carácter, e a pesquisa mostra o símbolo branco",
+            navCode.Contains("Tag = p.Mark != null ? \"\" : p.Glyph") && navCode.Contains("if (MarkOf(p) is { } mark) SRT.Look.SetMark(b, mark);")
+            && Src("Views", "MainWindow.Search.cs").Contains("Mark: MarkOf(p)") && Src("Views", "MainWindow.Search.cs").Contains("Fill = System.Windows.Media.Brushes.White"), "");
+        check("Barra: um módulo de fora não traz desenho, só o carácter",
+            PageRegistry.Invalid(new PageEntry("example.x", "X", "", NavGroup.Integrations, 1, null, "example.x", null, "M0,0 L1,1Z")) != null
+            && PageRegistry.Invalid(new PageEntry("example.x", "X", "", NavGroup.Integrations, 1, null, "example.x")) == null, "");
         check("Barra: o CS2 fica com Configs e Crosshairs", PageRegistry.All.Where(p => p.Group == NavGroup.CS2).Select(p => p.Id).SequenceEqual(new[] { "Configs", "Crosshairs" }), "");
 
         // A 200 % (1080p, 960x508) a ficha nova ficava cortada debaixo do Log: Log e Settings lado a lado só quando as páginas fazem scroll
