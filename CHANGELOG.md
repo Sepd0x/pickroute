@@ -87,6 +87,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - After a Change IP that lands in the same range as before, the message now points to Keep changing until the IP is in a new range under Change IP, where the box is, instead of Settings.
 
 ### Fixed
+- Turkish: the app and the website read better. The Regions page is Bölgeler and regions are bölge everywhere, matchmaking and Max Acceptable Matchmaking Ping use the words of the Turkish CS2 client, Steam menus use the Turkish Steam names, every text speaks to you the same way, and page and button names inside sentences are the ones the app shows.
 - The window could stop answering for a few seconds right after the app opened, on a PC whose disk was busy: the daily update check, the check of your public IPs and the save after them now run in the background.
 - Screen readers and voice control: switches and buttons made of a title and a line under it now say their title, and Settings' sections open when picked with them, not only with a click. Settings' page links show their whole line on two lines instead of cutting it.
 - Servers > Refresh all with no servers in the list now says how to add one, instead of seeming to do nothing or blaming the phone. While a refresh runs, the button says Refreshing… and waits until it ends.

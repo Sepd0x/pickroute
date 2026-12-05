@@ -180,7 +180,7 @@ test('docs facts: the crash report is told on the site (every language) and in l
     'pt-br/': [/relatório de falha inteiro/, /só é enviado se você apertar Send/, /tirados antes de você ver/],
     'es/': [/informe de fallo completo/, /Solo se envía si pulsas Send/, /se quitan antes de que lo veas/],
     'ru/': [/весь записанный отчёт о сбое/, /только если нажать «Отправить»/, /убираются до того, как вы его увидите/],
-    'tr/': [/çökme raporunun tamamını/, /yalnızca Send'e basarsanız gönderilir/, /siz görmeden önce çıkarılır/],
+    'tr/': [/çökme raporunun tamamını/, /yalnızca Gönder'e basarsan gider/, /sen görmeden önce çıkarılır/],
   };
   for (const [l, res] of Object.entries(says)) {
     const page = read(`site/${l}is-it-safe/index.html`).replace(/&#39;|&apos;/g, "'");
