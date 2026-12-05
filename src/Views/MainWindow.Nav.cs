@@ -224,7 +224,10 @@ public partial class MainWindow
     /// <summary>A group's tile (under 1336 px): its icon, its name and its count; a click opens it in place (kept).</summary>
     ToggleButton GroupTile(NavGroup g, string name, string glyph, int count)
     {
-        var t = new ToggleButton { Style = (Style)FindResource("NavGroupTile"), Content = name, Tag = glyph, Uid = count.ToString(), ToolTip = name };
+        // a group with another company's symbol (Steam's) draws it in the character's place and colour (Look.Mark in NavGroupTile)
+        var mark = GroupMarkOf(g);
+        var t = new ToggleButton { Style = (Style)FindResource("NavGroupTile"), Content = name, Tag = mark != null ? "" : glyph, Uid = count.ToString(), ToolTip = name };
+        if (mark != null) SRT.Look.SetMark(t, mark);
         AutomationProperties.SetName(t, name);
         AutomationProperties.SetAutomationId(t, "NavGroup_" + g);
         OnToggled(t, () =>
@@ -240,13 +243,18 @@ public partial class MainWindow
     static readonly Dictionary<string, System.Windows.Media.Geometry> _marks = new();
 
     /// <summary>A page's shape (<see cref="PageEntry.Mark"/>) read once and frozen, or null when it draws its character.</summary>
-    public static System.Windows.Media.Geometry MarkOf(PageEntry p)
+    public static System.Windows.Media.Geometry MarkOf(PageEntry p) => Shape(p?.Mark);
+
+    /// <summary>A group's shape (<see cref="PageRegistry.GroupMark"/>, Steam's symbol) read once and frozen, or null.</summary>
+    public static System.Windows.Media.Geometry GroupMarkOf(NavGroup g) => Shape(PageRegistry.GroupMark(g));
+
+    static System.Windows.Media.Geometry Shape(string data)
     {
-        if (p?.Mark == null) return null;
-        if (_marks.TryGetValue(p.Mark, out var g)) return g;
-        g = System.Windows.Media.Geometry.Parse(p.Mark);
+        if (data == null) return null;
+        if (_marks.TryGetValue(data, out var g)) return g;
+        g = System.Windows.Media.Geometry.Parse(data);
         g.Freeze();
-        return _marks[p.Mark] = g;
+        return _marks[data] = g;
     }
 
     /// <summary>

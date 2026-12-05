@@ -849,11 +849,21 @@
                                        VerticalAlignment="Center" Margin="4,1,0,0"/>
                         </StackPanel>
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0">
-                            <TextBlock x:Name="icon" Text="{TemplateBinding Tag}" FontFamily="{StaticResource Icons}" FontSize="21" HorizontalAlignment="Center" FontWeight="Normal"/>
+                            <Grid HorizontalAlignment="Center">
+                                <TextBlock x:Name="icon" Text="{TemplateBinding Tag}" FontFamily="{StaticResource Icons}" FontSize="21" HorizontalAlignment="Center" FontWeight="Normal"/>
+                                <!-- Another company's symbol (Look.Mark, Steam's), its shape untouched: in the icon's colour (Muted, Text under
+                                     the pointer or open, Accent when a page inside is picked) and sized to the ink of the 21 px line icons
+                                     (17 px: 654 px² measured at 2x, Network 712, CS2 634) -->
+                                <Path x:Name="mark" Data="{TemplateBinding local:Look.Mark}" Fill="{Binding Foreground, ElementName=icon}" Stretch="Uniform" Width="17" Height="17"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
                             <ContentPresenter HorizontalAlignment="Center" Margin="0,3,0,0" TextBlock.TextAlignment="Center"/>
                         </StackPanel>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="local:Look.Mark" Value="{x:Null}">
+                            <Setter TargetName="mark" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="b" Property="Background" Value="{StaticResource Surface}"/>
                             <Setter Property="Foreground" Value="{StaticResource Text}"/>
