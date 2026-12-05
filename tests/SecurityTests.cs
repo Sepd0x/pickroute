@@ -138,6 +138,33 @@ static class SecurityTests
             arranque.Contains("var why = DataLock.AtStart();") && arranque.Contains("if (why != null && Adb.Elevated) Log.Warn(\"The data folder: left readable as it was (\" + why + \").\");"), "");
     }
 
+    /// <summary>
+    /// O zip do relatório de erros vai para o Ambiente de Trabalho, uma pasta que outros programas mudam: escreve-se como as outras
+    /// exportações (SafeFile.WriteExport), sem nunca passar por uma junção. Recusado ali, vai para a pasta de dados da app.
+    /// </summary>
+    static void ZipDoRelatorio(CoreTests.CheckFn check, string tmp)
+    {
+        var src = File.ReadAllText(Path.Combine(Repo(), "src", "Core", "Report.cs"));
+        check("Relatório: o zip é escrito como as exportações (WriteExport), não pelo SafeFile.Write",
+            src.Contains("SafeFile.WriteExport(path, bytes);") && !src.Contains("SafeFile.Write(path"), "");
+        var normal = Path.Combine(tmp, "rel-normal");
+        Directory.CreateDirectory(normal);
+        var z1 = Report.Export("agora", "{}", null, null, null, normal, fallbackDir: Path.Combine(tmp, "nao-existe"));
+        check("Relatório: numa pasta normal o zip fica lá", Path.GetDirectoryName(z1) == normal && File.Exists(z1), z1);
+        var real = Path.Combine(tmp, "rel-real");
+        var junta = Path.Combine(tmp, "rel-junta");
+        var outra = Path.Combine(tmp, "rel-outra");
+        Directory.CreateDirectory(real);
+        Directory.CreateDirectory(outra);
+        if (!Mklink($"/J \"{junta}\" \"{real}\"", junta)) { check("Relatório: junção de teste feita", false, "mklink /J falhou"); return; }
+        var z2 = Report.Export("agora", "{}", null, null, null, junta, fallbackDir: outra);
+        check("Relatório: pasta por uma junção é recusada e o zip vai para a pasta de dados",
+            Path.GetDirectoryName(z2) == outra && File.Exists(z2) && Directory.GetFiles(real).Length == 0, z2);
+        var msg = "";
+        try { Report.Export("agora", "{}", null, null, null, junta, fallbackDir: junta); } catch (IOException ex) { msg = ex.Message; }
+        check("Relatório: sem outra pasta, a junção dá erro e nada se escreve por ela", msg == SafeFile.ExportLinked && Directory.GetFiles(real).Length == 0, msg);
+    }
+
     public static void Run(CoreTests.CheckFn check)
     {
         var tmp = Path.Combine(Path.GetTempPath(), "srt-seg-" + Guid.NewGuid().ToString("N"));
@@ -145,6 +172,7 @@ static class SecurityTests
         LeiturasERedirecionamentos(check);
         CaminhosDaSteam(check);
         DadosCopiadosFechados(check, tmp);
+        ZipDoRelatorio(check, tmp);
         try
         {
             // Uma DLL posta ao lado do exe (ou na pasta atual) deixa de ser carregada pelo nome; as do System32 continuam
