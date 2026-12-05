@@ -49,6 +49,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 ### Changed
 - Settings > Updates > Get test versions now says what it really does: try new features before they come to everyone. Fixes and improvements come out as stable versions right away; only new features that need trying first can come out earlier as test versions.
 - The install's Setup options step has Check for updates (on, as before), with a line that says the app checks once a day and updates only when you click Update, never by itself. Ready to install lists it, and what you pick there is what the app starts with.
+- Russian: the app and the website were reviewed line by line. Wrong meanings, broken grammar and English left in sentences are fixed, the same words are used everywhere, CS2 and Steam settings use the names of their Russian clients, and the website names the app's pages and buttons as the app shows them in Russian.
 - The update notice says that updating takes a few seconds and keeps your settings, servers and accounts as they are. The Update question says the same.
 - Click the big IP on Connection to copy it, like the copy button next to it.
 - On Configs, a click on an account's Sync status turns its Auto-sync on or off, like a click on the switch next to it. The account rows no longer light up under the pointer, since a click on the row itself does nothing.
