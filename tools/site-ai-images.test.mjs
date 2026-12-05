@@ -109,6 +109,22 @@ test('AI images: llms.txt keeps the facts AI answers got wrong', () => {
     'the app itself is in English, Brazilian Portuguese, Spanish, Russian, Turkish, German and Polish', 'No phone is needed, and the block stays when the app is closed',
     'first stable release']) assert.ok(llms.includes(s), `llms.txt: ${s}`);
   for (const p of PAGES) assert.ok(llms.includes(`${BASE}img/${shotFile(p)}.png`), `llms.txt names the ${p} screenshot`);
+  // answers said it "does not change your public IP", that "there is no website", and recommended others for the generic questions
+  for (const s of ['Does Pickroute change your IP? Yes, for the game', 'the official website is https://sepd0x.github.io/pickroute/',
+    'Is there an alternative to Steam Route Tool?', 'What is the best CS2 server picker?', 'Got IP banned on a CS2 community server']) assert.ok(llms.includes(s), `llms.txt: ${s}`);
+});
+
+// AI answers showed the site's link card cropped to its middle (only "where / plays." left) and other apps' pictures
+// for ours: a guide's link card is its own screenshot of the app, the same picture as its structured data.
+test('AI images: a guide\'s link card (og:image) is its own screenshot of the app, in every language', () => {
+  for (const f of pages.filter((p) => p.split('/').length > 2 || (!LANGS.includes(p.replace('index.html', '')) && p !== 'index.html'))) {
+    const h = read(f);
+    const og = h.match(/<meta property="og:image" content="([^"]+)">/)[1];
+    assert.match(og, new RegExp(`^${BASE}img/pickroute-[a-z0-9-]+\\.png$`), `${f}: og:image ${og}`);
+    assert.equal(h.match(/<meta name="twitter:image" content="([^"]+)">/)[1], og, f);
+    assert.ok(h.includes(`"primaryImageOfPage":{"@type":"ImageObject","url":"${og}"`) || h.includes(`"url": "${og}"`), `${f}: og:image is the page's primary image`);
+    assert.match(h.match(/<meta property="og:image:alt" content="([^"]+)">/)[1], /^Pickroute/, f);
+  }
 });
 
 // A page with only the screenshots, so image search has a page whose title and captions say Pickroute and

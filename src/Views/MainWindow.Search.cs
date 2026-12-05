@@ -97,10 +97,10 @@ public partial class MainWindow
         {
             var h = _searchShown[i];
             var row = new DockPanel();
-            // a page with another company's symbol (Discord's) shows it white, 15 px, as the sidebar does
+            // a page with another company's symbol (Discord's) shows it like the other icons: Muted, 11 px (the ink of a 15 px line icon), in the same 28 px column
             if (h.Mark != null)
-                row.Children.Add(new System.Windows.Shapes.Path { Data = h.Mark, Fill = System.Windows.Media.Brushes.White, Stretch = System.Windows.Media.Stretch.Uniform, Width = 15, Height = 15,
-                    Margin = new Thickness(0, 0, 13, 0), VerticalAlignment = VerticalAlignment.Center });
+                row.Children.Add(new System.Windows.Shapes.Path { Data = h.Mark, Fill = Ui.Muted, Stretch = System.Windows.Media.Stretch.Uniform, Width = 11, Height = 11,
+                    Margin = new Thickness(2, 0, 15, 0), VerticalAlignment = VerticalAlignment.Center });
             else
                 row.Children.Add(new TextBlock { Text = h.Glyph, FontFamily = (System.Windows.Media.FontFamily)FindResource("Icons"), FontSize = 15, Foreground = Ui.Muted, Width = 28, VerticalAlignment = VerticalAlignment.Center });
             var right = new TextBlock { Text = string.Join(" · ", new[] { h.Detail, h.Kind }.Where(x => !string.IsNullOrEmpty(x))), FontSize = 12, Foreground = Ui.Faint, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };

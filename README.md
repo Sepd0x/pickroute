@@ -260,6 +260,9 @@ On Android, a new IP is mobile data off and on over ADB; on an iPhone, you use A
 **Is it a VPN? Does it work on servers that block VPNs?**<br>
 No, and usually yes: there's no VPN server in between, and servers see an ordinary mobile IP from your carrier, not a datacenter. The details and the limits are in [Pickroute or a VPN?](#pickroute-or-a-vpn)
 
+**Which CS2 server picker should I use? Is there a Steam Route Tool alternative?**<br>
+They all block Valve's relays in the regions you turn off with Windows Firewall. On Linux, Server Picker X. If you play Dota 2 or Deadlock too, Pickroute's rule is for `cs2.exe` only, so the other games keep every region. Steam Route Tool, Server Picker X and CS2 Region Picker are open source and smaller downloads. [The four compared, with links to each one's code](https://sepd0x.github.io/pickroute/cs2-server-picker-comparison/)
+
 **Can this get me VAC banned?**<br>
 It never touches the game, and switching accounts never asks for your Steam password. It won't hide a cheat from VAC, and we can't speak for Valve or for a server's admins, who set their own rules. The rest is in [Is it safe?](#is-it-safe)
 

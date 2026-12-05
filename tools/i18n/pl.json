@@ -800,8 +800,6 @@
   "Click Allow all on Regions. Pickroute.exe --restore also removes the rule.": "Kliknij Odblokuj wszystkie na stronie Regiony. Pickroute.exe --restore również usuwa regułę."
  },
  "cs2-server-picker-comparison": {
-  "Server Picker X vs Steam Route Tool vs Pickroute (CS2)": "Server Picker X vs Steam Route Tool vs Pickroute (CS2)",
-  "Four CS2 server pickers read in their code: which programs each firewall rule blocks, how to undo it, updates, size, licence, and where the others win.": "Cztery server pickery do CS2 sprawdzone w kodzie: co blokuje każda reguła zapory, jak ją cofnąć, aktualizacje, rozmiar, licencja i gdzie inne wygrywają.",
   "CS2 server pickers compared, from their code": "Server pickery do CS2 porównane na podstawie ich kodu",
   "Pickroute, Server Picker X, Steam Route Tool and CS2 Region Picker all pick your CS2 regions with Windows Firewall rules. What differs is what those rules block: three of them block Valve's relays for every program on the PC, Pickroute for the game's exe only. This page links each claim to the lines of code, and says where the others are the better pick.": "Pickroute, Server Picker X, Steam Route Tool i CS2 Region Picker wybierają regiony CS2 regułami Zapory systemu Windows. Różni je to, co te reguły blokują: trzy z nich blokują relaye Valve dla każdego programu na PC, Pickroute tylko dla exe gry. Ta strona linkuje każde twierdzenie do linii kodu i mówi, gdzie inne są lepszym wyborem.",
   "Who wrote this, and what was checked": "Kto to napisał i co sprawdzono",
@@ -814,7 +812,6 @@
   "Program the CS2 rule blocks: 1": "Program blokowany przez regułę CS2: 1",
   "The three other pickers we read write rules that name no program: every program.": "Trzy pozostałe pickery, które przeczytaliśmy, tworzą reguły bez programu: dla każdego programu.",
   "This page is written by Sepd0x, who makes Pickroute, so it is one side's page. To make it something you can check, every cell that says something about another picker links to the lines of its code, at the commit of the version you download today. Where we did not check something, the cell says so. There are no scores and no measured numbers here: the measurements on a PC with CS2 are not done yet.": "Tę stronę pisze Sepd0x, autor Pickroute, więc to głos jednej strony. Żeby dało się ją sprawdzić, każda komórka, która mówi coś o innym pickerze, linkuje do linii jego kodu, w commicie wersji, którą dziś pobierasz. Gdzie czegoś nie sprawdziliśmy, komórka to mówi. Nie ma tu ocen ani zmierzonych liczb: pomiary na PC z CS2 nie są jeszcze zrobione.",
-  "Read on {date} through GitHub, without running any of them:": "Stan na {date}, przeczytane na GitHubie bez uruchamiania żadnego z nich:",
   "Version read": "Przeczytana wersja",
   "Released": "Wydana",
   "Commit": "Commit",
@@ -862,7 +859,6 @@
   "Yes: we found no code that removes the rules on close": "Tak: nie znaleźliśmy kodu, który usuwa reguły przy zamknięciu",
   "Yes by default; <a1>Unblock on exit</a1> is an option, off by default": "Domyślnie tak; <a1>Unblock on exit</a1> to opcja, domyślnie wyłączona",
   "Checks the rule while open": "Sprawdza regułę, gdy jest otwarty",
-  "<a1>Every 30 seconds</a1>, and puts it back. In {version} the check <a2>lets extra IPs pass</a2>": "<a1>Co 30 sekund</a1> i przywraca ją. W {version} sprawdzanie <a2>przepuszcza dodatkowe IP</a2>",
   "We found no check that runs while it is open": "Nie znaleźliśmy sprawdzania, które działa, gdy jest otwarty",
   "No check while open; <a1>when it opens</a1> it reads the firewall and follows what is there": "Brak sprawdzania w trakcie; <a1>przy otwarciu</a1> czyta zaporę i stosuje się do tego, co tam jest",
   "<a1>Looks for the rules by name</a1>, not their addresses. When it runs: not checked": "<a1>Szuka reguł po nazwie</a1>, nie po adresach. Kiedy to robi: nie sprawdzono",
@@ -899,11 +895,9 @@
   "<a1>{size}</a1>, needs .NET 8": "<a1>{size}</a1>, wymaga .NET 8",
   "Latest release": "Najnowsze wydanie",
   "{date} ({version})": "{date} ({version})",
-  "Pickroute's own weak spot is in the table too: in {version} the 30-second check lets extra IPs in the rule pass. The code on <code1/> checks the rule exactly, and that comes with the next release.": "Słaby punkt Pickroute też jest w tabeli: w {version} sprawdzanie co 30 sekund przepuszcza dodatkowe IP w regule. Kod na <code1/> sprawdza regułę dokładnie i trafi do następnego wydania.",
   "<b1>Linux.</b1> Server Picker X has a Linux build. Pickroute, Steam Route Tool and CS2 Region Picker are for Windows only.": "<b1>Linux.</b1> Server Picker X ma wersję na Linuksa. Pickroute, Steam Route Tool i CS2 Region Picker są tylko na Windows.",
   "<b1>Open source.</b1> Server Picker X, Steam Route Tool and CS2 Region Picker are GPL-3.0: you can change the code and share your build. Pickroute's source is public to read, but its licence is All rights reserved.": "<b1>Open source.</b1> Server Picker X, Steam Route Tool i CS2 Region Picker są na licencji GPL-3.0: możesz zmieniać kod i udostępniać własny build. Kod Pickroute jest publiczny do czytania, ale licencja to All rights reserved.",
   "<b1>A smaller download.</b1> Steam Route Tool's small exe is {size} (it needs the .NET 10 Desktop Runtime) and CS2 Region Picker is {size2} (it needs .NET 8). Pickroute.exe is {size3} because .NET is inside, so it needs nothing else.": "<b1>Mniejszy plik do pobrania.</b1> Mały exe Steam Route Tool ma {size} (wymaga .NET 10 Desktop Runtime), a CS2 Region Picker {size2} (wymaga .NET 8). Pickroute.exe ma {size3}, bo ma .NET w środku, więc nie potrzebuje niczego więcej.",
-  "<b1>More years and more stars.</b1> Server Picker X has 209 stars on GitHub and Pickroute 15. The same author's older CS2 Server Picker, from June 2023, has 629, and CS2 MM Server Picker has been around since June 2019, from the CS:GO days, with 241.": "<b1>Więcej lat i więcej gwiazdek.</b1> Server Picker X ma 209 gwiazdek na GitHubie, a Pickroute 15. Starszy CS2 Server Picker tego samego autora, z czerwca 2023, ma ich 629, a CS2 MM Server Picker istnieje od czerwca 2019, jeszcze z czasów CS:GO, i ma 241.",
   "<b1>Only CS2 on your PC?</b1> If no other program you use talks to Valve's relays, a rule for every program blocks the same thing for CS2 as a rule for <code2/>.": "<b1>Na PC masz tylko CS2?</b1> Jeśli żaden inny program, którego używasz, nie łączy się z relayami Valve, reguła dla każdego programu blokuje dla CS2 to samo co reguła dla <code2/>.",
   "You can see what any picker wrote without a script: open <code1/> &gt; Outbound Rules, open the picker's rule and look at Programs and Services. \"All programs that meet the specified conditions\" means every program; \"This program\" with a path means one exe.": "Możesz zobaczyć, co utworzył dowolny picker, bez skryptu: otwórz <code1/> &gt; Reguły wychodzące, otwórz regułę pickera i zajrzyj na kartę Programy i usługi. \"Wszystkie programy spełniające określone warunki\" oznacza każdy program; \"Ten program\" ze ścieżką oznacza jeden exe.",
   "The scripts for the full test are in the repository, in <a1><code2/></a1>: <code3/> saves every outbound block rule with its program and addresses to a CSV and changes nothing, and <code4/> says, for each new rule, whether it blocks every program or only <code5/>. The steps are in <code6/>: a snapshot before, after Pickroute, after each other picker, and back. Our measurements on a PC with CS2 are not published yet. When they are, they go on this page with the CSV, and the cells that only quote the code today will say what was measured.": "Skrypty do pełnego testu są w repozytorium, w <a1><code2/></a1>: <code3/> zapisuje każdą wychodzącą regułę blokującą z jej programem i adresami do pliku CSV i niczego nie zmienia, a <code4/> mówi dla każdej nowej reguły, czy blokuje każdy program, czy tylko <code5/>. Kroki są w <code6/>: snapshot przed, po Pickroute, po każdym innym pickerze i na koniec po powrocie. Nasze pomiary na PC z CS2 nie są jeszcze opublikowane. Gdy będą, trafią na tę stronę razem z CSV, a komórki, które dziś tylko cytują kod, powiedzą, co zmierzono.",
@@ -919,7 +913,13 @@
   "Open wf.msc &gt; Outbound Rules, open the picker's rule and look at Programs and Services. &quot;All programs that meet the specified conditions&quot; means every program; &quot;This program&quot; with a path means one exe.": "Otwórz wf.msc &gt; Reguły wychodzące, otwórz regułę pickera i zajrzyj na kartę Programy i usługi. &quot;Wszystkie programy spełniające określone warunki&quot; oznacza każdy program; &quot;Ten program&quot; ze ścieżką oznacza jeden exe.",
   "Server Picker X": "Server Picker X",
   "Steam Route Tool": "Steam Route Tool",
-  "CS2 Region Picker": "CS2 Region Picker"
+  "CS2 Region Picker": "CS2 Region Picker",
+  "Best CS2 server picker? Server Picker X vs Steam Route Tool": "Server picker do CS2: Server Picker X vs Steam Route Tool",
+  "Best CS2 server picker or a Steam Route Tool alternative? Four pickers read in their code: what each rule blocks, how to undo it, updates, size, licence.": "Najlepszy server picker do CS2 czy alternatywa dla Steam Route Tool? Cztery narzędzia sprawdzone w kodzie: co blokują, jak cofnąć, aktualizacje, rozmiar.",
+  "Read on {date} through GitHub, without running any of them, and Pickroute again on {date2} at {version}:": "Stan na {date}, przeczytane na GitHubie bez uruchamiania żadnego z nich, a Pickroute ponownie {date2} w wersji {version}:",
+  "<a1>Every 30 seconds</a1>, and puts it back. The check <a2>also fails</a2> when the rule blocks a region you left on": "<a1>Co 30 sekund</a1> i przywraca ją. Sprawdzanie <a2>nie działa też</a2>, gdy reguła blokuje region, który zostawiłeś włączony",
+  "Pickroute's own weak spots are in the table too: no Linux build, no Authenticode signature yet, and a bigger download because .NET is inside.": "Słabe strony samego Pickroute też są w tabeli: brak wersji na Linuksa, jeszcze brak podpisu Authenticode i większy plik do pobrania, bo zawiera .NET.",
+  "<b1>More years and more stars.</b1> Server Picker X has 207 stars on GitHub and Pickroute 22. The same author's older CS2 Server Picker, from June 2023, has 628, and CS2 MM Server Picker has been around since June 2019, from the CS:GO days, with 241.": "<b1>Więcej lat i więcej gwiazdek.</b1> Server Picker X ma 207 gwiazdek na GitHubie, a Pickroute 22. Starszy CS2 Server Picker tego samego autora, z czerwca 2023, ma ich 628, a CS2 MM Server Picker istnieje od czerwca 2019, jeszcze z czasów CS:GO, i ma 241."
  },
  "cs2-server-picker-not-working": {
   "CS2 server picker not working? What to check, in order": "Server picker w CS2 nie działa? Co sprawdzić, po kolei",
@@ -1237,7 +1237,6 @@
   "Setup. <span1>One cable, four steps.</span1>": "Konfiguracja. <span1>Jeden kabel, cztery kroki.</span1>",
   "Windows 10 or 11 (64-bit), admin rights, Windows Firewall on, and a phone with mobile data.": "Windows 10 lub 11 (64-bit), uprawnienia administratora, włączona Zapora Windows i telefon z danymi mobilnymi.",
   "One USB cable from the PC to the phone, with USB tethering on (Personal Hotspot on an iPhone).": "Kabel USB łączący PC z telefonem i włączony tethering przez USB (na iPhonie Hotspot osobisty).",
-  "<b1>Download <code2/></b1> from the <a3>latest release</a3>. Started from Downloads, it offers to install itself in <code4/> in one click. The file and the folder keep their old name.": "<b1>Pobierz <code2/></b1> z <a3>najnowszego wydania</a3>. Uruchomiony z folderu Pobrane, sam zaproponuje instalację w <code4/> jednym kliknięciem. Plik i folder mają nadal starą nazwę.",
   "<b1>Plug the phone in by USB,</b1> turn on USB tethering (Personal Hotspot on an iPhone) and turn off the phone's Wi-Fi. Using a VPN on the PC? Turn it off first.": "<b1>Podłącz telefon przez USB,</b1> włącz tethering przez USB (na iPhonie Hotspot osobisty) i wyłącz Wi-Fi w telefonie. Masz VPN na PC? Najpierw go wyłącz.",
   "<b1>Run the app</b1> as admin. <b2>Phone setup</b2> shows each step in green or red and what's missing. Paste the servers you play on into Servers (the <code3/> from CS2's console, <code4/>), then press <b5>Turn on protection</b5>: it starts off each time the app opens.": "<b1>Uruchom aplikację</b1> jako administrator. <b2>Konfiguracja telefonu</b2> pokazuje każdy etap na zielono lub czerwono oraz informuje, czego jeszcze brakuje. Wklej adresy serwerów, na których grasz, na stronie Serwery (<code3/> z konsoli CS2, <code4/>), a potem kliknij <b5>Włącz ochronę</b5>: przy każdym uruchomieniu aplikacji ochrona jest domyślnie wyłączona.",
   "<b1>Open Connection.</b1> With CS2 and Steam running, every check should be green, including Phone IP is not your home IP.": "<b1>Otwórz Połączenie.</b1> Gdy CS2 i Steam są uruchomione, wszystkie kontrole powinny być oznaczone na zielono, w tym „IP telefonu to nie twoje domowe IP”.",
@@ -1313,7 +1312,8 @@
   "characters in a CS2 crosshair code": "znaki w kodzie celownika CS2",
   "crosshairs saved by name, example": "celowników zapisanych pod nazwami, przykład",
   "guides, in 7 languages": "poradniki w 7 językach",
-  "Every guide, by topic.": "Wszystkie poradniki, według tematów."
+  "Every guide, by topic.": "Wszystkie poradniki, według tematów.",
+  "<b1>Download <code2/></b1> from the <a3>latest release</a3>. Started from Downloads, it offers to install itself in <code4/> in one click.": "<b1>Pobierz <code2/></b1> z <a3>najnowszego wydania</a3>. Uruchomiony z folderu Pobrane, sam zaproponuje instalację w <code4/> jednym kliknięciem."
  },
  "is-it-safe": {
   "Is Pickroute safe? What it changes and how to check it": "Czy Pickroute jest bezpieczny? Co zmienia i jak to sprawdzić",
