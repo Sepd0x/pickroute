@@ -193,8 +193,12 @@ public static partial class Steam
         using var r = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
         r.EnsureSuccessStatusCode();
         if (r.Content.Headers.ContentLength > MaxAvatar) return null;
-        var bytes = await r.Content.ReadAsByteArrayAsync();
-        if (bytes.Length > MaxAvatar) return null;
+        // Refused past MaxAvatar while it is still coming, never read whole first (an answer with no Content-Length)
+        using var src = await r.Content.ReadAsStreamAsync();
+        using var ms = new MemoryStream();
+        try { await Updater.CopyWithIdle(src, ms, TimeSpan.FromSeconds(30), MaxAvatar, null, CancellationToken.None); }
+        catch (InvalidDataException) { return null; }
+        var bytes = ms.ToArray();
         await File.WriteAllBytesAsync(path, bytes);
         return path;
     }

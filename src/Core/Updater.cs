@@ -331,7 +331,12 @@ public static partial class Updater
             if (resp.StatusCode != System.Net.HttpStatusCode.OK) throw new HttpRequestException($"the server said {(int)resp.StatusCode}");
             if (resp.Content.Headers.ContentType?.MediaType != "application/json") throw new InvalidDataException("not JSON");
             if (resp.Content.Headers.ContentLength > 4096) throw new InvalidDataException("too big");
-            var body = await resp.Content.ReadAsStringAsync(limit.Token);
+            // Refused past 4096 bytes while it is still coming, never read whole first (an answer with no Content-Length)
+            // WaitAsync: a body that only starts after a while (buffered by its content) still ends with the limit
+            using var src = await resp.Content.ReadAsStreamAsync(limit.Token).WaitAsync(limit.Token);
+            using var ms = new MemoryStream();
+            await CopyWithIdle(src, ms, WorkerLimit, 4096, null, limit.Token);
+            var body = Encoding.UTF8.GetString(ms.ToArray());
             if (body.Length > 4096) throw new InvalidDataException("too big");
             return FromWorker(body, test, current);
         }

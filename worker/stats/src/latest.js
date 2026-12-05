@@ -8,7 +8,7 @@
 // releases with its token and writes them to release_tags; this file reads that row, kept in the isolate for a few minutes.
 
 // The same order as api.js compareVersions (SemVer: a release beats its pre-releases), here so the stats Worker doesn't load api.js
-function compareVersions(a, b) {
+export function compareVersions(a, b) {
   const parse = (v) => { const [main, pre] = String(v).split('+')[0].split(/-(.*)/); return { main: main.split('.').map(Number), pre: pre ? pre.split('.') : null }; };
   const x = parse(a), y = parse(b);
   for (let i = 0; i < 3; i++) if ((x.main[i] || 0) !== (y.main[i] || 0)) return (x.main[i] || 0) - (y.main[i] || 0);

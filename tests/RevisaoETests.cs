@@ -59,10 +59,18 @@ static class RevisaoETests
         check("O comportamento não mudou (os blocos da Valve só com Steam through the phone)", guard.Contains("if (s.SteamOnEgress && egress != null)"), "");
 
         // A regra do CS2 vai para o cs2.exe que corre, não para uma cópia antiga guardada
-        check("Com o CS2 a correr, a regra vai para o cs2.exe que corre", Steam.PickCs2(@"C:\old\cs2.exe", true, new[] { @"D:\SteamLibrary\cs2.exe" }) == @"D:\SteamLibrary\cs2.exe", "");
-        check("Com o CS2 fechado, o guardado vale enquanto existe", Steam.PickCs2(@"C:\old\cs2.exe", true, Array.Empty<string>()) == @"C:\old\cs2.exe"
-            && Steam.PickCs2(@"C:\old\cs2.exe", false, Array.Empty<string>()) == null && Steam.PickCs2(@"C:\old\cs2.exe", true, new string[] { null }) == @"C:\old\cs2.exe", "");
-        check("O FindCs2 usa essa ordem", Body(Src("Core", "Steam", "SteamAccounts.cs"), "public static string FindCs2(").Contains("PickCs2(saved, saved != null && File.Exists(saved), running)"), "");
+        var libs = new[] { @"C:\Program Files (x86)\Steam", @"D:\SteamLibrary" };
+        var inLib = Path.Combine(@"D:\SteamLibrary", Steam.Cs2InLibrary);
+        var saved = Path.Combine(@"C:\Program Files (x86)\Steam", Steam.Cs2InLibrary);
+        check("Com o CS2 a correr, a regra vai para o cs2.exe que corre (numa biblioteca)", Steam.PickCs2(saved, true, new[] { inLib }, libs) == inLib, "");
+        check("Com o CS2 fechado, o guardado vale enquanto existe", Steam.PickCs2(@"C:\old\cs2.exe", true, Array.Empty<string>(), libs) == @"C:\old\cs2.exe"
+            && Steam.PickCs2(@"C:\old\cs2.exe", false, Array.Empty<string>(), libs) == null && Steam.PickCs2(@"C:\old\cs2.exe", true, new string[] { null }, libs) == @"C:\old\cs2.exe", "");
+        // Ataque: um programa sem admin arranca um "cs2.exe" seu (em %TEMP%): a regra do CS2 iria para ele e o jogo a sério sairia por casa
+        var falso = Path.Combine(Path.GetTempPath(), "cs2.exe");
+        check("Um cs2 a correr fora das bibliotecas da Steam não leva a regra (fica o guardado)", Steam.PickCs2(saved, true, new[] { falso }, libs) == saved
+            && Steam.PickCs2(saved, true, new[] { falso, inLib }, libs) == inLib && Steam.PickCs2(null, false, new[] { falso }, libs) == null, "");
+        check("O guardado a correr vale mesmo fora das bibliotecas", Steam.PickCs2(@"E:\Jogos\cs2.exe", true, new[] { @"e:\jogos\CS2.EXE" }, libs) == @"e:\jogos\CS2.EXE", "");
+        check("O FindCs2 usa essa ordem, com as bibliotecas", Body(Src("Core", "Steam", "SteamAccounts.cs"), "public static string FindCs2(").Contains("PickCs2(saved, saved != null && File.Exists(saved), running, libs)"), "");
 
         // O IP de casa nunca se mede por uma VPN (o telemóvel a partilhar o Wi-Fi de casa passava)
         var vpn = new Adapter { Index = 40, IsVpn = true, Up = true, Gateway = "10.8.0.1" };

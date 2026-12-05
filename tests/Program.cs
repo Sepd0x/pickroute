@@ -959,6 +959,8 @@ ProtecaoModoTests.Run(Check);
 await ConfigRemotaTests.Run(Check);
 // O Game State Integration do CS2: o cfg, o servidor só em 127.0.0.1 com token, a partida, o Discord, o Idle, o Remove e um ataque (GameStateTests.cs)
 await GameStateTests.Run(Check);
+// Is Pickroute safe? no primeiro arranque, uma vez e só em instalações novas; a frase da faixa manda para o Change IP (PrimeiroArranqueTests.cs)
+PrimeiroArranqueTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

@@ -110,7 +110,11 @@ $env:SRT_UI_SMOKE = $Probe
 $env:SRT_UI_SMOKE_BREAK = $(if ($Proof) { '1' } else { '' })
 $tRun = Get-Date
 $job = [SmokeJob]::Make()
-$proc = Start-Process -FilePath (Join-Path $App 'Pickroute.exe') -WorkingDirectory $App -PassThru
+# Never through the shell (Start-Process): an exe that asks for admin would ask for UAC; this way it fails with 740 instead
+$psi = New-Object System.Diagnostics.ProcessStartInfo((Join-Path $App 'Pickroute.exe'))
+$psi.UseShellExecute = $false
+$psi.WorkingDirectory = $App
+$proc = [System.Diagnostics.Process]::Start($psi)
 if (-not [SmokeJob]::Add($job, $proc.Handle)) { $proc.Kill(); Quit 2 "COULDN'T RUN: the app couldn't be put in a job" }
 
 # ------------------------------------------------------------------ what one look at the screen finds
