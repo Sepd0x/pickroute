@@ -295,10 +295,41 @@ public static class Store
     {
         lock (SaveLock)
         {
+            var n = ++_saveSeq;
+            Write(path, new UTF8Encoding(false).GetBytes(JsonSerializer.Serialize(value, Opt)), n);
+        }
+    }
+
+    /// <summary>
+    /// The same save, with the writing (the flush to the disk, which took 4 s on a busy disk and held the window: "didn't respond ...
+    /// CheckForUpdates") off the caller's thread. What is saved is read now, on the caller's thread, so nothing changes under it; a
+    /// later save of the same file that reaches the disk first wins, so an older copy never overwrites a newer one. For saves that
+    /// can wait (when the update check last ran); the window's own settings switches keep Save.
+    /// </summary>
+    public static Task SaveInBackground<T>(string path, T value)
+    {
+        byte[] bytes;
+        long n;
+        lock (SaveLock)
+        {
+            n = ++_saveSeq;
+            bytes = new UTF8Encoding(false).GetBytes(JsonSerializer.Serialize(value, Opt));
+        }
+        return Task.Run(() => { lock (SaveLock) Write(path, bytes, n); });
+    }
+
+    static long _saveSeq;
+    static readonly Dictionary<string, long> Written = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Under SaveLock: the bytes of save number <paramref name="n"/>, unless a later save of the same file was written already.</summary>
+    static void Write(string path, byte[] bytes, long n)
+    {
+        {
+            if (Written.TryGetValue(path, out var done) && done > n) return;
+            Written[path] = n;
             lock (Unreadable) if (Unreadable.Contains(path)) { _held++; return; }
             var tmp = path + AppIds.Files.TmpSuffix;
             foreach (var f in new[] { path, tmp, path + ".prev" }) Paths.NoLink(f);
-            var bytes = new UTF8Encoding(false).GetBytes(JsonSerializer.Serialize(value, Opt));
             using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
             {
                 fs.Write(bytes, 0, bytes.Length);

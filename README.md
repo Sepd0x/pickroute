@@ -154,7 +154,7 @@ Each command asks what its button asks (with CS2 open, Change IP and Log in ask 
 Only your own Windows account in the same Windows session can send commands: other users, other sessions and the network are refused, and so is anything outside the list above. At most one command every 2 seconds and 20 a minute run.
 
 > [!NOTE]
-> Windows warns once: the exe isn't code-signed yet, so SmartScreen may stop it the first time. Click **More info > Run anyway**, or [check your download](#check-your-download) first. Updates are different: the app checks them with a signature ([Is it safe?](#is-it-safe)).
+> Windows may warn first: the exe isn't code-signed yet, so SmartScreen may stop it. Click **More info > Run anyway**, or [check your download](#check-your-download) first. Updates are different: the app checks them with a signature ([Is it safe?](#is-it-safe)).
 
 > [!WARNING]
 > If something breaks your connection, **Turn off protection** (on Connection, or in the icon's menu next to the clock) removes the routes and firewall rules. More in [If something goes wrong](#if-something-goes-wrong).
