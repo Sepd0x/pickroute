@@ -53,6 +53,8 @@ static class UiSmokeTests
             && !Regex.IsMatch(ps, @"PrintWindow|CopyFromScreen|\.Save\(", RegexOptions.IgnoreCase));
         check("ui-smoke.ps1: cada janela da app vai para baixo das outras sem tirar o foco, e a janela não é maximizada",
             ps.Contains("SetWindowPos(h, new IntPtr(1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10)") && ps.Contains("[SmokeJob]::Back([IntPtr]$h)") && !ps.Contains("Maximized"));
+        check("ui-smoke.ps1: um grupo de uma página escolhido por UI Automation tem de mudar o que a página mostra (as secções das Settings)",
+            ps.Contains("$before = Page-Texts $main") && ps.Contains("if (-not $was -and (Page-Texts $main) -eq $before) { Add-Finding \"a11y|$sub|picked from UI Automation, the page doesn't change\""));
         check("ui-smoke.ps1: nunca apaga nada (pasta nova em %TEMP% por corrida)",
             !Regex.IsMatch(ps, @"Remove-Item|\brm\b|\bdel\b|\.Delete\(", RegexOptions.IgnoreCase));
 
