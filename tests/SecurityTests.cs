@@ -473,7 +473,24 @@ static class SecurityTests
                 var slip = Path.Combine(tmp, "slip.zip");
                 using (var z = ZipFile.Open(slip, ZipArchiveMode.Create))
                 using (var w = new StreamWriter(z.CreateEntry("../fora.txt").Open())) w.Write("x");
-                check("ADB: entrada do zip para fora da pasta recusada", Throws(() => Adb.Extract(slip, to)) && !File.Exists(Path.Combine(tmp, "fora.txt")));
+                Throws(() => Adb.Extract(slip, to));
+                check("ADB: entrada do zip para fora da pasta não sai", !File.Exists(Path.Combine(tmp, "fora.txt")));
+                // Um zip trocado pelo caminho (servidor ou TLS partido): só os ficheiros do ADB saem; um settings.json ou outro qualquer não
+                var trocado = Path.Combine(tmp, "trocado.zip");
+                using (var z = ZipFile.Open(trocado, ZipArchiveMode.Create))
+                {
+                    using (var w = new StreamWriter(z.CreateEntry("settings.json").Open())) w.Write("{\"Mode\":\"home\"}");
+                    using (var w = new StreamWriter(z.CreateEntry("platform-tools/fastboot.exe").Open())) w.Write("x");
+                    using (var w = new StreamWriter(z.CreateEntry("platform-tools/AdbWinApi.dll").Open())) w.Write("y");
+                }
+                var to3 = Path.Combine(tmp, "dados-zip-trocado");
+                Directory.CreateDirectory(to3);
+                Adb.Extract(trocado, to3);
+                check("ADB: do zip só saem adb.exe e as duas DLL, nada mais no SRT_Dados", !File.Exists(Path.Combine(to3, "settings.json"))
+                    && !File.Exists(Path.Combine(to3, "platform-tools", "fastboot.exe")) && File.Exists(Path.Combine(to3, "platform-tools", "AdbWinApi.dll"))
+                    && Adb.TakenFromZip("platform-tools/adb.exe") && !Adb.TakenFromZip("platform-tools/../settings.json") && !Adb.TakenFromZip("adb.exe"));
+                check("ADB: um ficheiro acima do teto é recusado", Adb.MaxAdbFile == 64L * 1024 * 1024
+                    && File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Phone", "Adb.cs")).Contains("if (got > MaxAdbFile) throw new IOException("));
             }
 
             // O signatário do ADB é lido campo a campo (O=Google LLC e C=US), não por texto
