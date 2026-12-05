@@ -6792,6 +6792,12 @@
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
+                                    </StackPanel>
+                                </HeaderedContentControl>
+
+                                <!-- CS2: what the app asks of CS2 itself, under a heading of its own (it was at the end of Steam), same order -->
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="CS2">
+                                    <StackPanel>
                                         <CheckBox x:Name="LaunchOptsBox" Style="{StaticResource Switch}" Click="SettingChanged"
                                                   ToolTip="Adds -condebug -conclearlog to CS2's launch options (Steam > CS2 > Properties) of every account on this PC. What you already have there stays. Only while Steam is closed: Steam would overwrite it otherwise. A backup of each file goes to SRT_Dados\launch-options.">
                                             <StackPanel>
@@ -6804,6 +6810,14 @@
                                                     ToolTip="Closes Steam if it is open (it asks first), adds the two options to every account, and opens Steam again."/>
                                             <TextBlock x:Name="LaunchOptsText" FontSize="12" Foreground="{StaticResource Muted}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                         </StackPanel>
+                                        <!-- CS2's Game State Integration (MainWindow.GameState.cs): on from the start, off takes its cfg out at once -->
+                                        <CheckBox x:Name="GameStateBox" Style="{StaticResource Switch}" Click="GameStateBox_Click"
+                                                  ToolTip="Puts gamestate_integration_pickroute.cfg in CS2's cfg folder. CS2 then sends the match to the app on 127.0.0.1 with the app's own token. For Discord's {map} and {score}, and to stop Idle when a match starts.">
+                                            <StackPanel>
+                                                <TextBlock Text="Read live match data from CS2"/>
+                                                <TextBlock Text="Lets Pickroute read your map, mode, round and score, on this PC only, for Discord and Idle (CS2's Game State Integration). Off: no score on Discord, and Idle keeps running in a match." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
                                     </StackPanel>
                                 </HeaderedContentControl>
 
@@ -7070,7 +7084,7 @@
                                                         Tag="https://github.com/Sepd0x/pickroute/blob/main/docs/PRIVACY-AND-SECURITY.md" Content="Privacy and security"/>
                                                 <StackPanel>
                                                     <TextBlock Text="What it does as admin"/>
-                                                    <TextBlock Style="{StaticResource OptSub}" Text="Firewall rules, routes and the phone adapter's priority; install, update and remove. Reading needs no admin. Programs you add open as you, never as admin."/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="Firewall rules, routes and the phone adapter's priority; install, update and remove. Reading needs no admin. Programs you add open without admin unless you tick As admin."/>
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
@@ -7941,6 +7955,67 @@
                             </ItemsControl>
                         </ScrollViewer>
                     </DockPanel>
+                </HeaderedContentControl>
+            </Grid>
+            <!-- The first start's "How Pickroute works" (MainWindow.Safe.cs): once, before the doors, on a new install only. The About's
+                 facts in plain words for someone who just said Yes to admin: what admin is for, how it all goes, Check this file.
+                 Continue (or Esc) opens the doors under the same shade -->
+            <Grid x:Name="SafePane" Grid.Row="1" Margin="0,40,0,0" Background="#B0000000" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle" local:Look.Round="True">
+                <HeaderedContentControl Style="{StaticResource DialogGroup}" Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="18,12,18,16">
+                    <HeaderedContentControl.Header>
+                        <TextBlock Text="{x:Static local:Texts.SafeTitle}" Style="{StaticResource DialogTitle}"/>
+                    </HeaderedContentControl.Header>
+                    <StackPanel>
+                        <TextBlock Text="{x:Static local:Texts.SafeSub}" Style="{StaticResource Sub}" LineHeight="18" Margin="0,0,0,16"/>
+                        <!-- one row per fact: a 32 px tile with the icon in Accent, the title, the line in Sub -->
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Border Width="32" Height="32" VerticalAlignment="Top" Background="{StaticResource Surface2}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1">
+                                <TextBlock Text="&#xEA18;" FontFamily="{StaticResource Icons}" FontSize="15" Foreground="{StaticResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                <TextBlock Text="{x:Static local:Texts.SafeAdmin}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{x:Static local:Texts.SafeAdminText}" Style="{StaticResource Sub}" FontSize="12" LineHeight="17" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Border Width="32" Height="32" VerticalAlignment="Top" Background="{StaticResource Surface2}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1">
+                                <TextBlock Text="&#xE7A7;" FontFamily="{StaticResource Icons}" FontSize="15" Foreground="{StaticResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                <TextBlock Text="{x:Static local:Texts.SafeUndo}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{x:Static local:Texts.SafeUndoText}" Style="{StaticResource Sub}" FontSize="12" LineHeight="17" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                        <!-- the same check as About's Check this file (CheckThisFile), its answer under the line -->
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Border Width="32" Height="32" VerticalAlignment="Top" Background="{StaticResource Surface2}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1">
+                                <TextBlock Text="&#xE928;" FontFamily="{StaticResource Icons}" FontSize="15" Foreground="{StaticResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                <TextBlock Text="Check this file" FontWeight="SemiBold"/>
+                                <TextBlock Text="{x:Static local:Texts.SafeCheckText}" Style="{StaticResource Sub}" FontSize="12" LineHeight="17" Margin="0,2,0,0"/>
+                                <TextBlock x:Name="SafeFileResult" FontSize="12" LineHeight="16.8" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
+                                <!-- after a check with a release to compare: that release on GitHub, to see it there yourself (CheckThisFile) -->
+                                <Button x:Name="SafeReleaseLink" Style="{StaticResource LinkBtn}" HorizontalAlignment="Left" Margin="-8,2,0,0" Click="AboutLink_Click" Visibility="Collapsed"
+                                        Foreground="{StaticResource Accent}" AutomationProperties.Name="Compare on GitHub">
+                                    <TextBlock><Run Text="Compare on GitHub"/><Run Text="  &#xE8A7;" FontFamily="{StaticResource Icons}" FontSize="10"/></TextBlock>
+                                </Button>
+                            </StackPanel>
+                            <Button x:Name="SafeCheckFileBtn" Grid.Column="2" Margin="16,0,0,0" VerticalAlignment="Top" Click="SafeCheckFile_Click" Content="Check this file"
+                                    ToolTip="Downloads the release's .sha256 and its signature from GitHub (a few bytes) and compares them with this file."/>
+                        </Grid>
+                        <DockPanel Margin="0,20,0,0" LastChildFill="False">
+                            <Button x:Name="SafeContinueBtn" DockPanel.Dock="Right" Style="{StaticResource Primary}" Margin="0" Click="SafeContinue_Click" Content="{x:Static local:Texts.SafeContinue}"/>
+                            <!-- in Accent with the open-outside icon, so it reads as a link (it opens the page on GitHub) -->
+                            <Button DockPanel.Dock="Left" Style="{StaticResource LinkBtn}" Margin="-8,0,0,0" VerticalAlignment="Center" Click="AboutLink_Click"
+                                    Tag="https://github.com/Sepd0x/pickroute/blob/main/docs/PRIVACY-AND-SECURITY.md" Foreground="{StaticResource Accent}" AutomationProperties.Name="Privacy and security">
+                                <TextBlock><Run Text="Privacy and security"/><Run Text="  &#xE8A7;" FontFamily="{StaticResource Icons}" FontSize="10"/></TextBlock>
+                            </Button>
+                        </DockPanel>
+                    </StackPanel>
                 </HeaderedContentControl>
             </Grid>
             <!-- The first start's two doors (MainWindow.Start.cs). 46 of 57 never plugged a phone in and Regions is the most used
