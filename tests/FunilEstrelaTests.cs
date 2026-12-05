@@ -216,9 +216,25 @@ static class FunilEstrelaTests
     static void Codigo(Action<string, bool, string> check)
     {
         var star = Read("src", "Views", "MainWindow.Star.cs");
+        var went = star[star.IndexOf("void WentWell(", StringComparison.Ordinal)..];
         check("Estrela: a janela pede só pelo centro de avisos, com o CS2 fechado, nunca com toast, balão nem pergunta",
-            star.Contains("StarAsk.Ask(Notices, st, Steam.Cs2Running)") && !star.Contains("Toast(") && !star.Contains("Balloon(") && !star.Contains("await Ask(") && !star.Contains("NoticeWindow"), "");
+            went.Contains("StarAsk.Ask(Notices, st, Steam.Cs2Running)") && !went.Contains("Toast(") && !star.Contains("Balloon(") && !star.Contains("await Ask(") && !star.Contains("NoticeWindow"), "");
         check("Estrela: nunca no demo nem numa cópia só de leitura", star.Contains("_demo || Paths.ReadOnly ? null") && star.Contains("if (_demo) return;"), "");
+        var list = Read("src", "Views", "MainWindow.Notices.cs");
+        var show = list[list.IndexOf("void ShowNoticeList()", StringComparison.Ordinal)..list.IndexOf("void NoticePicked(", StringComparison.Ordinal)];
+        var ask = show.IndexOf("if (n.Ask != null)", StringComparison.Ordinal);
+        check("Estrela: na lista do sino, um aviso que pergunta leva os seus botões e a linha não abre nada (sem NoticePicked)",
+            ask > 0 && show.IndexOf("NoticeAskButtons(n)", ask, StringComparison.Ordinal) > ask && show.IndexOf("continue;", ask, StringComparison.Ordinal) > ask
+            && show.IndexOf("continue;", ask, StringComparison.Ordinal) < show.IndexOf("NoticePicked(n.Id, page)", StringComparison.Ordinal)
+            && show.Contains("NoticeList.Children.Add(new Border {"), "");
+        var btns = star[star.IndexOf("FrameworkElement NoticeAskButtons(Notice n)", StringComparison.Ordinal)..star.IndexOf("/// Something worked:", StringComparison.Ordinal)];
+        check("Estrela: Star on GitHub abre a página do projeto e tira a linha; Not now só tira; nada mais",
+            btns.Contains("if (n.Ask != NoticeAsk.Star) return null;")
+            && btns.Contains("Content = Loc.T(StarAsk.StarButton), Style = (Style)FindResource(\"RowPrimary\")")
+            && btns.Contains("if (OpenUrl(StarAsk.Url) is string why) { Toast(why, Tone.Warn); return; }\n            Notices.Remove(n.Id);")
+            && btns.Contains("Content = Loc.T(StarAsk.NotNow), Style = (Style)FindResource(\"RowBtn\")")
+            && btns.Contains("later.Click += (_, _) => Notices.Remove(n.Id);")
+            && !btns.Contains("Telemetry.") && !btns.Contains("x:Name") && !btns.Contains("Name ="), "");
         var tick = Read("src", "MainWindow.xaml.cs");
         check("Estrela: os dias de uso contam a cada tick", tick.Contains("WatchExtras();\n        WatchStar();"), "");
         var prot = Read("src", "Views", "MainWindow.Protection.cs");

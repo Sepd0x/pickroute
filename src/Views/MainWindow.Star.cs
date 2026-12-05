@@ -1,3 +1,5 @@
+using System.Windows;
+using System.Windows.Controls;
 using SRT.Core;
 
 namespace SRT;
@@ -22,6 +24,28 @@ public partial class MainWindow
     void WatchStar()
     {
         if (Star is StarAskState st && StarAsk.NoteDay(st, DateTime.Now)) SaveStar();
+    }
+
+    /// <summary>
+    /// The buttons of a notice that asks, under its text in the notice center (ShowNoticeList), or null for a kind this version
+    /// doesn't know. The star request: Star on GitHub opens the project's page, Not now only takes the line away; both for good.
+    /// Their handlers have no name the usage stats count.
+    /// </summary>
+    FrameworkElement NoticeAskButtons(Notice n)
+    {
+        if (n.Ask != NoticeAsk.Star) return null;
+        var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 2) };
+        var star = new Button { Content = Loc.T(StarAsk.StarButton), Style = (Style)FindResource("RowPrimary"), ToolTip = StarAsk.Url };
+        star.Click += (_, _) =>
+        {
+            if (OpenUrl(StarAsk.Url) is string why) { Toast(why, Tone.Warn); return; }
+            Notices.Remove(n.Id);
+        };
+        var later = new Button { Content = Loc.T(StarAsk.NotNow), Style = (Style)FindResource("RowBtn"), Margin = new Thickness(8, 0, 0, 0) };
+        later.Click += (_, _) => Notices.Remove(n.Id);
+        bar.Children.Add(star);
+        bar.Children.Add(later);
+        return bar;
     }
 
     /// <summary>
