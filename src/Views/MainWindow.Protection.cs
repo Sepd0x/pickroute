@@ -1283,6 +1283,13 @@ public partial class MainWindow
     /// <summary>The home IP as shown: whole after the eye; otherwise half hidden, all hidden with Hide usernames on (1.1.2).</summary>
     public static string HomeIpShown(string ip, bool streamer, bool reveal) => ip == null ? "—" : reveal ? ip : Fmt.MaskIp(ip, all: streamer);
 
+    /// <summary>
+    /// The sidebar's IP, always on screen: the phone's IP, or nothing. When the phone's IP is the home one (a phone on the home Wi-Fi
+    /// shares it) it is hidden like the home box, so the sidebar never shows the home IP whole.
+    /// </summary>
+    public static string SideIpShown(string egress, bool isHome, bool show, bool streamer, bool reveal) =>
+        !show || egress == null ? "" : isHome ? HomeIpShown(egress, streamer, reveal) : egress;
+
     void ShowIps()
     {
         var inUse = _last?.Egress != null;
@@ -1298,7 +1305,7 @@ public partial class MainWindow
         HomeIp.Text = HomeIpShown(_homePublic, streamer, _reveal);
         HomeIsp.Text = _homePublic == null ? Loc.T("No home network detected") : HomeIspShown(_homeInfo?.Short, _homeCached, streamer, _reveal);
         HomeLine.Text = HomeLineText(_homePublic != null, _reveal, HomeIsp.Text);
-        SideIp.Text = inUse && _changingTitle == null ? _egressPublic ?? "" : "";
+        SideIp.Text = SideIpShown(_egressPublic, isHome, inUse && _changingTitle == null, streamer, _reveal);
         if (_s.NoPhone && _last?.EffectiveMode == "home")
         {
             // No phone: servers see the home IP, so that is what the first box shows (hidden like the home box).

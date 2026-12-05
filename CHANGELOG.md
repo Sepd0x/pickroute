@@ -85,6 +85,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - A backup made with many player flags, servers or accounts (over 5 000 flags or servers, over 1 000 accounts, or a flags file over 4 MB) could be made but not restored. Backups now restore up to 50 000 flags or servers and 5 000 accounts.
 - The move to the new folder never runs anything from the old `C:\ProgramData\CS2IPChanger` folder. An old ADB still running from there is closed directly, and only when that folder can't be changed by programs without admin rights; otherwise the folder is left as it is.
 - Files the app changes in Steam's folders (CS2 configs, launch options) keep their owner and permissions. They were left owned by Administrators, so on a Steam install where your user can't write to them by default, CS2 could no longer save its config.
+- With the phone on your home Wi-Fi (so the phone's IP is your home IP), the sidebar showed that IP whole, even with Hide usernames on or OBS open. It is now hidden there like in the home box: half hidden, all hidden with Hide usernames.
 
 ### Security
 - The Download buttons on the website, the links in the README and the download in `llms.txt` now point at one version (for example `releases/download/v1.1.1/Pickroute.exe`) instead of "whatever GitHub marks Latest". A release that someone else marks Latest, or an exe swapped on one, no longer changes what you download, and the file you get is the one whose SHA-256 the website shows. The links move to a new version when it comes out.

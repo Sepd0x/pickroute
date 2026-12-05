@@ -40,6 +40,7 @@ static class PrivacidadeTests
             t.Join();
             check("Privacidade: os testes da janela correram até ao fim", error == null, error?.ToString() ?? "");
             S10(check);
+            BarraLateral(check);
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
     }
@@ -214,5 +215,24 @@ static class PrivacidadeTests
     {
         var remove = Body(Src("Views/MainWindow.Players.cs"), "void RemoveFlag(PlayerFlag f)");
         check("Remover uma bandeira seguida atualiza What the app contacts", remove.Contains("ShowContacts();"), remove.Length == 0 ? "sem RemoveFlag" : "");
+    }
+
+    /// <summary>
+    /// A barra lateral está sempre no ecrã: com o telemóvel no Wi-Fi de casa, o IP do telemóvel é o de casa e tem de ficar escondido como
+    /// na caixa de casa (meio escondido; todo com Hide usernames), nunca inteiro.
+    /// </summary>
+    static void BarraLateral(Action<string, bool, string> check)
+    {
+        var side = typeof(MainWindow).GetMethod("SideIpShown", Any);
+        string Side(string? egress, bool isHome, bool show, bool streamer, bool reveal) =>
+            side?.Invoke(null, new object?[] { egress, isHome, show, streamer, reveal }) as string ?? "<sem SideIpShown>";
+        var casa = Side("198.51.100.23", isHome: true, show: true, streamer: false, reveal: false);
+        check("Barra lateral: o IP de casa (telemóvel no Wi-Fi de casa) nunca aparece inteiro", side != null && !casa.Contains("198.51.100.23") && casa.Length > 0, casa);
+        var oculto = Side("198.51.100.23", isHome: true, show: true, streamer: true, reveal: false);
+        check("Barra lateral: com Hide usernames o IP de casa fica todo escondido", side != null && !oculto.Contains("198") && !oculto.Contains("23"), oculto);
+        check("Barra lateral: o olho mostra-o, como na caixa de casa", Side("198.51.100.23", true, true, false, true) == "198.51.100.23", "");
+        check("Barra lateral: o IP do telemóvel aparece como sempre", Side("203.0.113.5", false, true, true, false) == "203.0.113.5", "");
+        check("Barra lateral: nada a meio de uma troca ou sem telemóvel", Side("203.0.113.5", false, false, false, false) == "" && Side(null, false, true, false, false) == "", "");
+        check("Barra lateral: a janela usa SideIpShown", Body(Src("Views/MainWindow.Protection.cs"), "void ShowIps()").Contains("SideIp.Text = SideIpShown("), "");
     }
 }
