@@ -286,6 +286,12 @@ function Visit-Step([string]$page, [string]$label, $main, [switch]$Group) {
   Check-Inside $label
 }
 
+# The texts on screen in the main window, in order: what a person reads on the page now
+function Page-Texts($main) {
+  (@($main.FindAll($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Text))) |
+      Where-Object { -not $_.Current.IsOffscreen } | ForEach-Object { $_.Current.Name })) -join "`n"
+}
+
 function Visible-Of($main, $type) {
   $c = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $type)
   @($main.FindAll($TS::Descendants, $c) | Where-Object { -not $_.Current.IsOffscreen -and $_.Current.IsEnabled })
@@ -377,8 +383,14 @@ try {
     $subs = @(Visible-Of $main $CT::RadioButton | Where-Object { -not $_.Current.AutomationId -and $_.Current.Name })
     foreach ($s in $subs) {
       $sub = "$page > $(Short $s.Current.Name 30)"
+      # A group picked from UI Automation (Select, as Voice Access and screen readers do) shows its own settings: the page's texts
+      # change, unless it was the one open already. Settings' sections once only changed on a mouse click, and this test saw General
+      # eight times
+      $was = try { $s.GetCurrentPattern($Sel).Current.IsSelected } catch { $true }
+      $before = Page-Texts $main
       try { $s.GetCurrentPattern($Sel).Select() } catch { continue }
       if (-not (Visit-Step $page $sub $main -Group)) { throw 'the app closed' }
+      if (-not $was -and (Page-Texts $main) -eq $before) { Add-Finding "a11y|$sub|picked from UI Automation, the page doesn't change" "a group inside a page" }
     }
     Visit-Menus $main $page
     if ($opened) { $null = Toggle-Id $main $opened }

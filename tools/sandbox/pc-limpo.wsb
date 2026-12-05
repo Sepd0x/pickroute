@@ -1,0 +1,38 @@
+<!-- Pickroute on a clean Windows: Windows Sandbox with only the exe, this folder and an output folder.
+     Don't open this file directly: tools\sandbox\pc-limpo.ps1 fills in the {{...}} names with full paths (Windows Sandbox wants
+     them), writes the result next to the run's output and starts it. Nothing of the PC it runs on is written here.
+       {{ENTRADA}}  a folder with Pickroute.exe only, read-only inside
+       {{GUIAO}}    this folder (tools\sandbox), read-only inside
+       {{SAIDA}}    the run's output folder, the only one the Sandbox can write to
+       {{REDE}}     Enable or Disable: the Internet inside the Sandbox
+       {{MODO}}     com-rede or sem-rede, passed to the script inside -->
+<Configuration>
+  <Networking>{{REDE}}</Networking>
+  <vGPU>Disable</vGPU>
+  <AudioInput>Disable</AudioInput>
+  <VideoInput>Disable</VideoInput>
+  <ClipboardRedirection>Disable</ClipboardRedirection>
+  <PrinterRedirection>Disable</PrinterRedirection>
+  <ProtectedClient>Disable</ProtectedClient>
+  <MemoryInMB>4096</MemoryInMB>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>{{ENTRADA}}</HostFolder>
+      <SandboxFolder>C:\Pickroute-entrada</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+    <MappedFolder>
+      <HostFolder>{{GUIAO}}</HostFolder>
+      <SandboxFolder>C:\Pickroute-guiao</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+    <MappedFolder>
+      <HostFolder>{{SAIDA}}</HostFolder>
+      <SandboxFolder>C:\Pickroute-saida</SandboxFolder>
+      <ReadOnly>false</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <Command>powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Minimized -File C:\Pickroute-guiao\dentro.ps1 -Modo {{MODO}}</Command>
+  </LogonCommand>
+</Configuration>

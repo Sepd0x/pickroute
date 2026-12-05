@@ -897,6 +897,8 @@ SemLigacoesTests.Run(Check);
 ContatosVTests.Run(Check);
 // Atualizações e páginas (AtualizacaoPaginasTests.cs)
 AtualizacaoPaginasTests.Run(Check);
+// O teste num Windows limpo: as secções das Settings por UI Automation e a procura de atualizações fora da janela (PcLimpoTests.cs)
+PcLimpoTests.Run(Check);
 // Partes desligadas, Closest 3, contactos e lista da Valve (Auditoria2Tests.cs)
 Auditoria2Tests.Run(Check);
 // Accounts, textos, Connection, mostrador, presets, Servers e rodapé (QaManualTests.cs)

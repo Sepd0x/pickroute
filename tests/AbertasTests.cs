@@ -98,7 +98,7 @@ static class AbertasTests
         check("Apps abertas: o tick respeita os dois interruptores e a demo", tick.Contains("Updater.OpenSignalOn(_s.CheckUpdates, _s.CountUpdateCheck, _demo, worker)"), "");
         check("Apps abertas: a próxima é marcada antes de enviar (um pedido lento não manda dois)", tick.IndexOf("_nextOpenSignal = Updater.NextOpenSignal(", StringComparison.Ordinal) < tick.IndexOf("Updater.SignalOpen(", StringComparison.Ordinal)
             && tick.Contains("DateTime.UtcNow"), "");
-        check("Apps abertas: o canal é o das definições (Get test versions)", tick.Contains("Updater.SignalOpen(worker, _s.TestVersions)"), "");
+        check("Apps abertas: o canal é o das definições (Get test versions)", tick.Contains("var test = _s.TestVersions;") && tick.Contains("Updater.SignalOpen(worker, test)"), "");
         check("Apps abertas: o tick de 5 s chama-o, ao lado da procura diária", Read("src", "MainWindow.xaml.cs").Contains("OpenSignalTick();"), "");
         check("Apps abertas: a procura verdadeira continua uma vez por dia", mw.Contains("now - t >= TimeSpan.FromHours(24)"), "");
 
