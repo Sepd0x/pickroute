@@ -60,7 +60,13 @@ static class CanaisTests
         var app = xaml[xaml.IndexOf("Header=\"Updates\"")..xaml.IndexOf("Header=\"Maintenance\"")];
         check("Canais: o interruptor está em Settings > Updates, depois de Check for updates",
             app.Contains("x:Name=\"TestVersionsBox\" Style=\"{StaticResource Switch}\" Click=\"TestVersions_Click\"") && app.IndexOf("TestVersionsBox") > app.IndexOf("CheckUpdatesBox"), "");
-        check("Canais: o nome e a linha cinzenta", app.Contains("Text=\"Get test versions\"") && app.Contains("Text=\"New versions before they are fully tested. Off: only stable versions.\""), "");
+        check("Canais: o nome e a linha cinzenta", app.Contains("Text=\"Get test versions\"") && app.Contains("Text=\"Try new features before they come to everyone. Off: only stable versions.\""), "");
+        // 1.2.0: fixes and improvements go out stable at once; only new features may come first as a pre-release
+        var docs = File.ReadAllText(Path.Combine(repo, "docs", "FEATURES.md")) + File.ReadAllText(Path.Combine(repo, "README.md"));
+        check("Canais: a dica e os docs dizem que as correções saem logo estáveis, e não que cada versão sai primeiro como teste",
+            app.Contains("ToolTip=\"Fixes and improvements come out as stable versions right away. Only new features that need trying first can come out earlier as test versions")
+            && !app.Contains("Each new version comes out first as a test version") && !docs.Contains("every new version comes out first as a test version")
+            && docs.Contains("fixes and improvements come out as stable versions right away"), "");
         check("Canais: o grupo App tem no máximo 7 coisas", System.Text.RegularExpressions.Regex.Matches(app, "<(CheckBox|Button|TextBox|ComboBox|PasswordBox)\\b").Count <= 7, "");
         check("Canais: o Settings mostra o valor guardado", Src("Views", "MainWindow.Settings.cs").Contains("TestVersionsBox.IsChecked = _s.TestVersions;"), "");
         check("Canais: o DESIGN tem a opção no grupo Updates", File.ReadAllText(Path.Combine(repo, "docs", "DESIGN.md")).Contains("| Updates | `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox`, `CheckNowBtn`, `ProjectNewsBox` |"), "");
