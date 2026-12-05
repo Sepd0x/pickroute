@@ -1003,6 +1003,7 @@
  "Installed, but couldn't start it ({0}). Start {1} yourself.": "Kuruldu ama başlatılamadı ({0}). {1} uygulamasını kendin başlat.",
  "Installed::games": "Kurulu",
  "Installs the phone tool if it's missing, then checks the cable, the driver, USB debugging, tethering, the phone's Wi-Fi and where the rest of the PC goes, fixes what it can and tells you the one thing left to do": "Eksikse telefon aracını kurar, sonra kabloyu, sürücüyü, USB hata ayıklamayı, bağlantı paylaşımını, telefonun Wi-Fi'sini ve PC'nin geri kalanının nereden çıktığını kontrol eder, düzeltebildiğini düzeltir ve sana yapman gereken tek şeyi söyler",
+ "Integrations": "Entegrasyonlar",
  "Inventory": "Envanter",
  "Is it safe?": "Güvenli mi?",
  "Israel": "İsrail",

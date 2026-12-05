@@ -1003,6 +1003,7 @@
  "Installed, but couldn't start it ({0}). Start {1} yourself.": "Instalado, pero no se pudo iniciar ({0}). Inicia {1} tú mismo.",
  "Installed::games": "Instalados",
  "Installs the phone tool if it's missing, then checks the cable, the driver, USB debugging, tethering, the phone's Wi-Fi and where the rest of the PC goes, fixes what it can and tells you the one thing left to do": "Instala la herramienta del teléfono si falta, luego revisa el cable, el controlador, la depuración por USB, el anclaje, el Wi-Fi del teléfono y por dónde va el resto del PC, arregla lo que pueda y te dice lo único que queda por hacer",
+ "Integrations": "Integraciones",
  "Inventory": "Inventario",
  "Is it safe?": "¿Es seguro?",
  "Israel": "Israel",

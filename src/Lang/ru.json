@@ -1003,6 +1003,7 @@
  "Installed, but couldn't start it ({0}). Start {1} yourself.": "Установлено, но запустить не удалось ({0}). Запустите {1} сами.",
  "Installed::games": "Установлены",
  "Installs the phone tool if it's missing, then checks the cable, the driver, USB debugging, tethering, the phone's Wi-Fi and where the rest of the PC goes, fixes what it can and tells you the one thing left to do": "Устанавливает инструмент для телефона, если его нет, затем проверяет кабель, драйвер, отладку по USB, модем, Wi-Fi телефона и куда идёт остальной трафик ПК, исправляет что может и говорит, что осталось сделать",
+ "Integrations": "Интеграции",
  "Inventory": "Инвентарь",
  "Is it safe?": "Это безопасно?",
  "Israel": "Израиль",
