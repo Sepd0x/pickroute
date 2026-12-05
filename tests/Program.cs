@@ -88,7 +88,7 @@ if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails
 // "--config": só a configuração do projeto (ConfigRemotaTests.cs)
 if (args is ["--config"]) { await ConfigRemotaTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--atualizacao-111": só os de quem vem da 1.1.1 pela atualização automática (Atualizacao111Tests.cs, dados em tests/Dados111)
-if (args is ["--atualizacao-111"]) { Atualizacao111Tests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--atualizacao-111"]) { Atualizacao111Tests.Run(Check); await Desinstalar120Tests.Run(Check); return fails == 0 ? 0 : 1; }
 RegionPresetsTests.Run(Check);
 if (args is ["--region-presets"]) return fails == 0 ? 0 : 1;
 RegionGamesTests.Run(Check);
@@ -176,6 +176,7 @@ IdeasTests.Run(Check);
 if (args is ["--nome-dentro"]) { await NomeDentroTests.Run(Check); return fails == 0 ? 0 : 1; }
 await NomeDentroTests.Run(Check);
 Atualizacao111Tests.Run(Check);
+await Desinstalar120Tests.Run(Check);
 // "--pasta-antiga": só os da pasta de instalação antiga depois da mudança (PastaAntigaTests.cs)
 if (args is ["--pasta-antiga"]) { await PastaAntigaTests.Run(Check); return fails == 0 ? 0 : 1; }
 await PastaAntigaTests.Run(Check);

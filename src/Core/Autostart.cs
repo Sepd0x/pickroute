@@ -135,12 +135,12 @@ public static class Autostart
     }
 
     /// <summary>Deletes the task if it's there, and the one older copies made (<see cref="LegacyTaskName"/>). Null = gone (or never
-    /// was), else what went wrong.</summary>
+    /// was), else what went wrong. Both are tried: one Windows won't delete doesn't keep the other.</summary>
     public static async Task<string> TurnOff()
     {
         string why = null;
         foreach (var name in new[] { TaskName, LegacyTaskName })
-            why ??= await Delete(name);
+            if (await Delete(name) is string failed) why ??= failed;
         return why;
     }
 
