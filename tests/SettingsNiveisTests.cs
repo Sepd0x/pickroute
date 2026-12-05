@@ -54,9 +54,9 @@ static class SettingsNiveisTests
             Group(xaml, "Privacy").Contains("Text=\"Settings > Updates > Count my daily update check: a count per day, with no ID and no IP kept.\""), "");
 
         // the page level: the panel on the page
-        check("Page settings: a Connection tem o que passa pelo telemóvel, a proteção e o Change IP; Servers as Player flags; Accounts a vista",
+        check("Page settings: a Connection tem o que passa pelo telemóvel, a proteção e o Change IP; Servers as Player flags; Accounts a vista e os drops semanais",
             MainWindow.PageSettingsGroups["net"].SequenceEqual(new[] { "Protection", "Mobile data", "Change IP" })
-            && MainWindow.PageSettingsGroups["servers"].SequenceEqual(new[] { "Protection", "Player flags" }) && MainWindow.PageSettingsGroups["accounts"].SequenceEqual(new[] { "View" })
+            && MainWindow.PageSettingsGroups["servers"].SequenceEqual(new[] { "Protection", "Player flags" }) && MainWindow.PageSettingsGroups["accounts"].SequenceEqual(new[] { "View", "Weekly drops" })
             && MainWindow.PageOfGroup("Protection") == "net" && MainWindow.PageOfGroup("General") == null, "");
         check("Page settings: as definições da app que mexem na página ficam como links no painel (Configs e Profiles abrem o Settings)",
             MainWindow.PageSettingsAlso["accounts"].SequenceEqual(new[] { "Quick actions and keys", "Steam and CS2", "Privacy" })

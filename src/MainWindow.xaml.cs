@@ -126,6 +126,7 @@ public partial class MainWindow : Window
         // not for an older notice accepted again, that's no first start)
         if (stats.FirstStart && !_demo) { Telemetry.Count("first_start"); Telemetry.FirstRunNow(); }   // 1.1.0: the clock of tr_ starts here
         if (stats.FirstStart && !_demo && !Rec.On) Loaded += (_, _) => FirstStartCheck();   // Steam and CS2 found?
+        Loaded += (_, _) => ShowNoticeBell();   // the bell's number from the notices kept since last time
         LoadFlags();
         LoadOpenWith();
         LoadServers();
