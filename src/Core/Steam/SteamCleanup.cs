@@ -29,8 +29,8 @@ public sealed record CleanupResult(bool SteamOpen, int Moved, long MovedBytes, I
 /// </summary>
 public static class SteamCleanup
 {
-    /// <summary>The list in the order the page shows it.</summary>
-    public static readonly CleanupKind[] Kinds = [CleanupKind.Appcache, CleanupKind.Depotcache, CleanupKind.ShaderCache, CleanupKind.WebCache, CleanupKind.Logs, CleanupKind.Dumps];
+    /// <summary>The list in the order the page shows it: the ones ticked from the start first, then those with more to them.</summary>
+    public static readonly CleanupKind[] Kinds = [CleanupKind.Appcache, CleanupKind.Logs, CleanupKind.Dumps, CleanupKind.Depotcache, CleanupKind.ShaderCache, CleanupKind.WebCache];
 
     /// <summary>Ticked from the start: what Steam gets back with nothing to notice (no sign-in, no shader stutter).</summary>
     public static bool OnByDefault(CleanupKind k) => k is CleanupKind.Appcache or CleanupKind.Logs or CleanupKind.Dumps;
@@ -227,10 +227,32 @@ public static class SteamCleanup
         return Loc.F("{0} GB", (bytes / G).ToString("0.00", Loc.Culture));
     }
 
-    /// <summary>The folders for this PC's Steam: its folder, %LOCALAPPDATA%\Steam and the libraries in libraryfolders.vdf.</summary>
-    public static List<(CleanupKind Kind, string Root, string Path)> PlacesHere()
+    public const string PickedNotLocal = "pick a folder on a disk of this PC";
+    public const string PickedNotThere = "the folder isn't there";
+    public const string PickedLinked = "the folder's path goes through a link or junction";
+    public const string PickedNoSteam = "there is no steam.exe in it";
+
+    /// <summary>
+    /// Why a folder picked by hand (Steam not found) can't be Steam's folder, or null: a full local path, a real folder all the
+    /// way (no link or junction), with steam.exe in it as a real file. Only then does the closed list look there.
+    /// </summary>
+    public static string PickedProblem(string dir)
     {
-        var steam = Steam.InstallDir();
+        if (!LocalFull(dir)) return PickedNotLocal;
+        if (!Directory.Exists(dir)) return PickedNotThere;
+        if (LinkOnTheWay(dir)) return PickedLinked;
+        var exe = Path.Combine(dir, "steam.exe");
+        if (!File.Exists(exe) || Paths.IsLink(exe)) return PickedNoSteam;
+        return null;
+    }
+
+    /// <summary>
+    /// The folders for this PC's Steam: its folder (from Windows, or <paramref name="picked"/> when Steam wasn't found and a folder
+    /// was picked by hand), %LOCALAPPDATA%\Steam and the libraries in libraryfolders.vdf.
+    /// </summary>
+    public static List<(CleanupKind Kind, string Root, string Path)> PlacesHere(string picked = null)
+    {
+        var steam = Steam.InstallDir() ?? (picked != null && PickedProblem(picked) == null ? Path.GetFullPath(picked) : null);
         if (steam == null) return new();
         string vdf = null;
         try
