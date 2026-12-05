@@ -1,7 +1,10 @@
 namespace SRT.Core;
 
-/// <summary>The sidebar's groups, in the order they show. Bottom is the app's own (Modules, Log, Settings): a module never asks for it.</summary>
-public enum NavGroup { Network, Steam, CS2, Automation, Bottom }
+/// <summary>
+/// The sidebar's groups, in the order they show: from the app's core out. Integrations is the app talking to other apps (Discord,
+/// later Stream Deck), last, next to the foot. Bottom is the app's own (Modules, Log, Settings): a module never asks for it.
+/// </summary>
+public enum NavGroup { Network, Steam, CS2, Automation, Integrations, Bottom }
 
 /// <summary>How the sidebar draws its pages: Automatic (the list from <see cref="PageRegistry.ListFrom"/> wide, else the tiles), always the list, always the tiles.</summary>
 public enum SideMode { Automatic, Expanded, Compact }
@@ -38,9 +41,10 @@ public static class PageRegistry
         new("Profiles", Loc.Key("Profiles"), "", NavGroup.Steam, 1, Loc.Key("Change the name, picture and details of your Steam accounts, or make them all look the same"), "pickroute.profiles", "NavProfiles"),
         new("Idle", Loc.Key("Idle"), "", NavGroup.Steam, 2, Loc.Key("Count hours in your Steam games while you do something else"), "pickroute.steam-games", "NavIdle"),
         new("Achievements", Loc.Key("Achievements"), "", NavGroup.Steam, 3, Loc.Key("A game's achievements with their dates: unlock or lock them, and undo"), "pickroute.steam-games", "NavAchievements"),
+        new("Cleanup", Loc.Key("Steam cleanup"), "", NavGroup.Steam, 4, Loc.Key("Steam's caches, logs and crash dumps to the Recycle Bin"), "pickroute.accounts", "NavCleanup"),
         new("Configs", Loc.Key("Configs"), "", NavGroup.CS2, 0, Loc.Key("CS2 config copied between your accounts"), "pickroute.configs", "NavConfigs"),
         new("Crosshairs", Loc.Key("Crosshairs"), "", NavGroup.CS2, 1, Loc.Key("Saved crosshairs, put on any account in one go"), "pickroute.crosshairs", "NavCrosshairs"),
-        new("Discord", Loc.Key("Discord"), "", NavGroup.CS2, 2, Loc.Key("What your Discord profile shows while you play, written your way"), "pickroute.discord", "NavDiscord"),
+        new("Discord", Loc.Key("Discord"), "", NavGroup.Integrations, 0, Loc.Key("What your Discord profile shows while you play, written your way"), "pickroute.discord", "NavDiscord"),
         new("Log", Loc.Key("Log"), "", NavGroup.Bottom, 1, Loc.Key("Everything the app did, with timestamps"), null, "NavLog"),
         new("Settings", Loc.Key("Settings"), "", NavGroup.Bottom, 2, null, null, "NavSettings"),
     ];
@@ -119,6 +123,8 @@ public static class PageRegistry
         NavGroup.Steam => (Loc.Key("Steam"), ""),
         NavGroup.CS2 => (Loc.Key("CS2"), ""),
         NavGroup.Automation => (Loc.Key("Automation"), ""),
+        // a plug: the chain read as a web link
+        NavGroup.Integrations => (Loc.Key("Integrations"), ""),
         _ => ("", ""),
     };
 

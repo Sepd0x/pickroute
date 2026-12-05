@@ -34,6 +34,9 @@
                 <MenuItem Header="Change profile…" Tag="&#xE77B;" Click="AccChangeProfile_Click"/>
                 <MenuItem Header="Copy look to…" Tag="&#xE8B9;" Click="AccCopyLook_Click"/>
                 <Separator/>
+                <MenuItem Header="{Binding DropMenuText}" Tag="&#xE7B8;" Click="AccDrop_Click"/>
+                <MenuItem Header="{Binding DropRemindMenuText}" Tag="&#xEA8F;" Click="AccDropRemind_Click"/>
+                <Separator/>
                 <MenuItem Header="Cooldown: 21 hours" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="1260"/>
                 <MenuItem Header="Cooldown: 3 days (72 h)" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="4320"/>
                 <MenuItem Header="Cooldown: 7 days" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="10080"/>
@@ -65,6 +68,17 @@
                     <Setter Property="Foreground" Value="{StaticResource Text}"/>
                 </DataTrigger>
             </Style.Triggers>
+        </Style>
+        <!-- The weekly drop mark, left of the star: a box in RouteOff, Good once this week's drop is marked as claimed; a click marks
+             it. With the account's reminder on, a 7 px Accent dot on its top right -->
+        <Style x:Key="AccDrop" TargetType="Button" BasedOn="{StaticResource IconBtn}">
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Content" Value="&#xE7B8;"/>
+            <Setter Property="Foreground" Value="{Binding DropBrush}"/>
+            <Setter Property="ToolTip" Value="{Binding DropTip}"/>
         </Style>
         <!-- Log in: a 28 px pill; filled in the accent only on the card under the pointer; "In use", off, on the account in use -->
         <Style x:Key="AccLogin" TargetType="Button" BasedOn="{StaticResource RowBtn}">
@@ -182,7 +196,14 @@
                             <TextBlock Text="{Binding LoginShown}" Foreground="{StaticResource Faint}" FontFamily="{StaticResource Mono}" FontSize="11.5"
                                        TextTrimming="CharacterEllipsis" LineHeight="18.2" LineStackingStrategy="BlockLineHeight"/>
                         </StackPanel>
-                        <Button Grid.Column="2" Style="{StaticResource AccStar}" Content="{Binding StarGlyph}" Click="AccFav_Click" VerticalAlignment="Top" Margin="0,-6,-6,0"/>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,-6,-6,0">
+                            <Grid>
+                                <Button Style="{StaticResource AccDrop}" Click="AccDrop_Click"/>
+                                <Ellipse Width="5" Height="5" Fill="{StaticResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,3,0"
+                                         IsHitTestVisible="False" Visibility="{Binding DropRemind, Converter={StaticResource Vis}}"/>
+                            </Grid>
+                            <Button Style="{StaticResource AccStar}" Content="{Binding StarGlyph}" Click="AccFav_Click"/>
+                        </StackPanel>
                     </Grid>
 
                     <StackPanel Grid.Row="1" Margin="0,12,0,0">
@@ -208,6 +229,8 @@
                             <TextBlock Text=" · " Style="{StaticResource AccDot}"/>
                             <TextBlock Text="{Binding HoursText}" Visibility="{Binding HasHours, Converter={StaticResource Vis}}"/>
                         </StackPanel>
+                        <TextBlock Text="{Binding DropHours}" FontSize="12" Foreground="{StaticResource Faint}" TextTrimming="CharacterEllipsis"
+                                   Visibility="{Binding HasDropHours, Converter={StaticResource Vis}}"/>
                         <Border Style="{StaticResource AccChip}" HorizontalAlignment="Left" Margin="0,8,0,0"
                                 Visibility="{Binding HasTags, Converter={StaticResource Vis}}" ToolTip="Your tags (right-click > Note and tags)">
                             <TextBlock Text="{Binding Tags}" Foreground="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
@@ -284,7 +307,14 @@
                             <TextBlock Text="{Binding Tags}" Foreground="{StaticResource Info}" FontSize="11"/>
                         </Border>
                     </StackPanel>
-                    <Button Grid.Column="4" Style="{StaticResource AccStar}" Content="{Binding StarGlyph}" Click="AccFav_Click" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Grid>
+                            <Button Style="{StaticResource AccDrop}" Click="AccDrop_Click"/>
+                            <Ellipse Width="5" Height="5" Fill="{StaticResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,3,0"
+                                     IsHitTestVisible="False" Visibility="{Binding DropRemind, Converter={StaticResource Vis}}"/>
+                        </Grid>
+                        <Button Style="{StaticResource AccStar}" Content="{Binding StarGlyph}" Click="AccFav_Click"/>
+                    </StackPanel>
                     <CheckBox Grid.Column="5" Style="{StaticResource Check}" IsChecked="{Binding InRotation, Mode=OneWay}" Click="AccToggleQuick_Click" IsEnabled="{Binding RotationEditable}" ToolTipService.ShowOnDisabled="True" Margin="10,0,0,0"
                               VerticalAlignment="Center" ToolTip="{Binding QuickTip}"/>
                     <Button Grid.Column="6" Style="{StaticResource AccLogin}" Margin="10,0,0,0" Click="AccSwitch_Click"/>
@@ -673,8 +703,73 @@
                                     </StackPanel>
                                 </Border>
                             </Popup>
+                            <!-- The notice center's bell (MainWindow.Notices.cs): a 26 px round button 8 px after the search, the bell in Muted,
+                                 the unread count on its top right in an Accent pill. A click opens the list under it, 420 wide like the search -->
+                            <Grid DockPanel.Dock="Left" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <Button x:Name="NoticeBell" Width="26" Height="26" Click="NoticeBell_Click" Cursor="Hand"
+                                        WindowChrome.IsHitTestVisibleInChrome="True" FocusVisualStyle="{StaticResource FocusRing}" ToolTip="Notices: nothing new"
+                                        AutomationProperties.Name="Notices: nothing new">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="b" Background="Transparent" CornerRadius="13" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                                                <TextBlock x:Name="g" Text="&#xEA8F;" FontFamily="{StaticResource Icons}" FontSize="13" Foreground="{StaticResource Muted}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="b" Property="Background" Value="{StaticResource Surface}"/>
+                                                    <Setter TargetName="g" Property="Foreground" Value="{StaticResource Text}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Border x:Name="NoticeBadge" Visibility="Collapsed" MinWidth="14" Height="14" Padding="3,0" CornerRadius="7" Background="{StaticResource Accent}"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-6,0" IsHitTestVisible="False">
+                                    <TextBlock x:Name="NoticeBadgeText" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource AccentText}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                            </Grid>
+                            <Popup x:Name="NoticePop" DockPanel.Dock="Left" PlacementTarget="{Binding ElementName=NoticeBell}" Placement="Bottom" VerticalOffset="6" HorizontalOffset="-1"
+                                   StaysOpen="False" AllowsTransparency="True">
+                                <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="10" Padding="6" Width="420">
+                                    <Border.Resources>
+                                        <!-- a notice: Lift under the pointer, rounded 8, as the search's results -->
+                                        <Style x:Key="NoticeRow" TargetType="Button">
+                                            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                                            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="10,7">
+                                                            <ContentPresenter/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Lift}"/></Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </Border.Resources>
+                                    <StackPanel>
+                                        <!-- the title in 10.5 px Faint capitals, as the Quick actions menu; Mark all read and Clear on its right -->
+                                        <DockPanel Margin="10,4,4,4">
+                                            <Button x:Name="NoticeClear" DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Content="Clear" Click="NoticeClear_Click"
+                                                    ToolTip="Empties the list. The Log keeps everything."/>
+                                            <Button x:Name="NoticeReadAll" DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Content="Mark all read" Click="NoticeReadAll_Click"/>
+                                            <TextBlock Text="NOTICES" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                        <ScrollViewer x:Name="NoticeScroll" MaxHeight="440" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                            <StackPanel x:Name="NoticeList"/>
+                                        </ScrollViewer>
+                                        <TextBlock x:Name="NoticeNone" Text="Nothing new." Foreground="{StaticResource Faint}" FontSize="12" Margin="10,6,10,10" Visibility="Collapsed"/>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
                             <!-- the command running now (hotkeys and buttons), then how it ended -->
-                            <Border x:Name="ActivityPill" HorizontalAlignment="Left" Margin="16,0,0,0" MaxWidth="440" Padding="9,3,11,3" Background="{StaticResource Surface3}"
+                            <Border x:Name="ActivityPill" HorizontalAlignment="Left" Margin="12,0,0,0" MaxWidth="440" Padding="9,3,11,3" Background="{StaticResource Surface3}"
                                     Visibility="Collapsed" WindowChrome.IsHitTestVisibleInChrome="True" Cursor="Hand" MouseLeftButtonUp="Activity_Click"
                                     ToolTip="{Binding Text, ElementName=ActivityText}">
                                 <DockPanel>
@@ -2314,6 +2409,9 @@
                                     <!-- Accounts the app still keeps things for that Steam no longer has on this PC (GoneAccounts): counted
                                          here, cleaned up only by a click, after a question that names them -->
                                     <TextBlock x:Name="AccGone" Visibility="Collapsed"><Run x:Name="AccGoneText"/><Run Text=" "/><Hyperlink Click="AccGone_Click" Foreground="{StaticResource Info}"><Run Text="Clean up…"/></Hyperlink></TextBlock>
+                                    <!-- CS2's weekly drops (MainWindow.Drops.cs): "about", as Valve publishes no time -->
+                                    <TextBlock x:Name="AccDrops" ToolTipService.ShowDuration="30000"
+                                               ToolTip="Valve doesn't publish the reset time: the app counts to Wednesday 01:00 UTC, give or take an hour. CS2's XP bar shows the exact time. Mark each account's drop on its card; the reminder is in Page settings."/>
                                 </StackPanel>
                             </StackPanel>
                             <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16,0,0,0">
@@ -6367,7 +6465,7 @@
                                         <DockPanel><TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="6,3,0,0"/><StackPanel><TextBlock Text="Servers" FontSize="12.5"/><TextBlock Text="Player flags" FontSize="11.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel></DockPanel>
                                     </Button>
                                     <Button Style="{StaticResource SetFoundItem}" Tag="accounts" Click="SetPageNav_Click" ToolTip="Opens on the Accounts page, in its Page settings">
-                                        <DockPanel><TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="6,3,0,0"/><StackPanel><TextBlock Text="Accounts" FontSize="12.5"/><TextBlock Text="View" FontSize="11.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel></DockPanel>
+                                        <DockPanel><TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="6,3,0,0"/><StackPanel><TextBlock Text="Accounts" FontSize="12.5"/><TextBlock Text="View · Weekly drops" FontSize="11.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel></DockPanel>
                                     </Button>
                                     <Button Style="{StaticResource SetFoundItem}" Tag="modules" Click="SetPageNav_Click">
                                         <StackPanel><TextBlock Text="Modules" FontSize="12.5"/><TextBlock Text="Pages on and off" FontSize="11.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel>
@@ -6927,6 +7025,25 @@
                                     </StackPanel>
                                 </HeaderedContentControl>
 
+                                <!-- Backup and restore (Core/SettingsBackup.cs, MainWindow.Backup.cs): one .zip of the app's own settings, never the
+                                     Steam Web API key or Steam sign-ins. The restore asks first with what comes, then the app restarts -->
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="Backup">
+                                    <StackPanel>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button x:Name="RestoreBackupBtn" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Content="Restore from backup…" Click="RestoreBackup_Click"
+                                                        ToolTip="Asks first, with what the backup has. What you have now moves to a before-restore folder in SRT_Dados, then the app restarts."/>
+                                                <Button x:Name="BackupBtn" DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Content="Back up settings…" Click="Backup_Click"
+                                                        ToolTip="Saves a .zip where you choose. Nothing leaves this PC."/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Back up and restore"/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="Settings, servers, flags, presets, saved configs and crosshairs in one file. Never your Steam Web API key or Steam sign-ins."/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </HeaderedContentControl>
+
                                 <!-- in red: its name, the line above the row (Bad at 25 %) and the button's outline -->
                                 <HeaderedContentControl Style="{StaticResource Group}" Header="Remove Pickroute" Foreground="{StaticResource Bad}">
                                     <Border Style="{StaticResource SetRow}" BorderBrush="{StaticResource BadLine}">
@@ -7058,6 +7175,20 @@
                                         </Border>
                                     </StackPanel>
                                 </HeaderedContentControl>
+
+                                <!-- A page's own: CS2's weekly drops (Core/WeeklyDrops.cs), in the Accounts panel under View. Off by default; the
+                                     accounts it reminds about have the bell on (right-click an account) -->
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="Weekly drops">
+                                    <StackPanel>
+                                        <CheckBox x:Name="DropRemindersBox" Style="{StaticResource Switch}" Click="DropReminders_Click"
+                                                  ToolTip="Valve doesn't publish the reset time: the app counts to Wednesday 01:00 UTC, give or take an hour, and reminds you after 02:00 UTC, when it has surely reset. CS2's XP bar shows the exact time.">
+                                            <StackPanel>
+                                                <TextBlock Text="Remind me when weekly drops reset"/>
+                                                <TextBlock Text="Once a week, in the notices, for the accounts with the reminder on that aren't marked as claimed. Right-click an account to turn its reminder on." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </StackPanel>
+                                </HeaderedContentControl>
                             </StackPanel>
                         </Grid>
                         </ScrollViewer>
@@ -7089,6 +7220,169 @@
                             </DockPanel>
                         </DockPanel>
                     </Border>
+
+                    <!-- ======================================== Page: Steam cleanup -->
+                    <!-- Steam cleanup (MainWindow.Cleanup.cs, Core/Steam/SteamCleanup.cs): Steam's caches, logs and crash dumps to the Recycle
+                         Bin. Measured first, each folder of the closed list with its size; a tick picks what goes. Steam has to be closed:
+                         the page's one filled button closes it first (asked) and opens it again after. With Accounts (AppPart.Accounts) -->
+                    <Grid x:Name="PageCleanup" Grid.Row="1" Visibility="Collapsed" local:Look.Round="True" IsVisibleChanged="PageCleanup_VisibleChanged">
+                        <Grid.Resources>
+                            <Style x:Key="CleanColHead" TargetType="TextBlock">
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                            </Style>
+                            <!-- A row: as Idle's (8 px in, LineSoft under it; under the pointer Lift, rounded 8, no line) -->
+                            <Style x:Key="CleanRowBox" TargetType="Border">
+                                <Setter Property="Padding" Value="8,0"/>
+                                <Setter Property="Height" Value="52"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource LineSoft}"/>
+                                <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource Lift}"/>
+                                        <Setter Property="BorderBrush" Value="Transparent"/>
+                                        <Setter Property="CornerRadius" Value="8"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Grid.Resources>
+                        <ScrollViewer x:Name="CleanScroll" Padding="0" VerticalScrollBarVisibility="Auto">
+                            <StackPanel TextElement.FontSize="13" Margin="24,16,24,18">
+                                <!-- The title, Page settings, and the page's one filled button on the right (only with folders ticked) -->
+                                <Grid MinHeight="32">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Steam cleanup" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" LineHeight="26.4" LineStackingStrategy="BlockLineHeight"/>
+                                        <Button Style="{StaticResource PageSettingsLink}" Tag="cleanup" Content="Page settings" Click="PageSettingsLink_Click"
+                                                ToolTip="The Steam settings, and which pages show"/>
+                                    </StackPanel>
+                                    <Button x:Name="CleanGoBtn" Grid.Column="1" Style="{StaticResource PrimaryFill}" Content="Send to Recycle Bin" Margin="0" VerticalAlignment="Center"
+                                            Visibility="Collapsed" Click="CleanGo_Click" ToolTip="The ticked folders go to the Recycle Bin, where you can put them back"/>
+                                </Grid>
+                                <!-- "6 folders · 2.41 GB · Steam closed" (MainWindow.Cleanup.cs fills it) -->
+                                <TextBlock x:Name="CleanSummaryText" Margin="0,4,0,0" FontSize="12.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+
+                                <!-- What it never touches, always there: the grey line with an info icon -->
+                                <DockPanel Margin="0,12,0,0" HorizontalAlignment="Left">
+                                    <TextBlock DockPanel.Dock="Left" Text="&#xE946;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Top" Margin="0,2,8,0"/>
+                                    <TextBlock Text="Only folders Steam makes again by itself. Your games, saves, settings, screenshots and sign-ins are never touched, and everything goes to the Recycle Bin."
+                                               FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap" MaxWidth="980"/>
+                                </DockPanel>
+
+                                <!-- Steam open: the folders wait for it to close (Close Steam, asked first) -->
+                                <DockPanel x:Name="CleanSteamBox" Margin="0,14,0,0" Visibility="Collapsed">
+                                    <local:StatusMark DockPanel.Dock="Left" Brush="{StaticResource Warn}" VerticalAlignment="Top" Margin="0,6,10,0"/>
+                                    <StackPanel>
+                                        <TextBlock Text="Steam is open" FontFamily="{StaticResource DisplayFont}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Warn}"/>
+                                        <TextBlock Text="Steam writes to these folders while it runs. Close it first, or let the button close it and open it again after." Margin="0,3,0,6"
+                                                   FontSize="12.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+                                        <Button x:Name="CleanCloseBtn" Style="{StaticResource LinkBtn}" Content="Close Steam" Foreground="{StaticResource Text}" HorizontalAlignment="Left"
+                                                Margin="-6,0,0,0" Click="CleanCloseSteam_Click" ToolTip="Closes Steam the clean way, as switching account does"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <!-- After a run: what moved, and the Recycle Bin -->
+                                <DockPanel x:Name="CleanDoneBox" Margin="0,14,0,0" Visibility="Collapsed" HorizontalAlignment="Left">
+                                    <local:StatusMark DockPanel.Dock="Left" Brush="{StaticResource Good}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Content="Open Recycle Bin" Foreground="{StaticResource Text}" Margin="8,0,0,0"
+                                            Click="CleanOpenBin_Click" ToolTip="To put a folder back: Restore in the Recycle Bin"/>
+                                    <TextBlock x:Name="CleanDoneText" FontSize="12.5" Foreground="{StaticResource Text}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                </DockPanel>
+
+                                <!-- The folders: tick 28 | what (name over its line) | where 260 | size 110; 52 px rows -->
+                                <StackPanel x:Name="CleanListZone">
+                                    <Border Style="{StaticResource Zone}">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button x:Name="CleanAllBtn" Style="{StaticResource LinkBtn}" Content="Tick all" Foreground="{StaticResource Text}" Height="24" MinHeight="24"
+                                                        Click="CleanAll_Click"/>
+                                                <Button x:Name="CleanNoneBtn" Style="{StaticResource LinkBtn}" Content="Untick all" Foreground="{StaticResource Text}" Height="24" MinHeight="24"
+                                                        Margin="4,0,0,0" Click="CleanNone_Click"/>
+                                                <Button Style="{StaticResource LinkBtn}" Content="Refresh" Foreground="{StaticResource Muted}" Height="24" MinHeight="24" Margin="4,0,0,0"
+                                                        Click="CleanRefresh_Click" ToolTip="Measures the folders again"/>
+                                            </StackPanel>
+                                            <TextBlock Text="What can go" Style="{StaticResource ZoneTitle}"/>
+                                        </DockPanel>
+                                    </Border>
+                                    <Border Height="26" Margin="0,6,0,0" Padding="8,0" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="28"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="260"/>
+                                                <ColumnDefinition Width="110"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="1" Text="Folder" Style="{StaticResource CleanColHead}"/>
+                                            <TextBlock Grid.Column="2" Text="Where" Style="{StaticResource CleanColHead}"/>
+                                            <TextBlock Grid.Column="3" Text="Size" Style="{StaticResource CleanColHead}" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                    </Border>
+                                    <ItemsControl x:Name="CleanList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource CleanRowBox}" ToolTip="{Binding Path}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="28"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="260"/>
+                                                            <ColumnDefinition Width="110"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <!-- a folder that can't go: a red mark where the tick was -->
+                                                        <CheckBox Style="{StaticResource Check}" IsChecked="{Binding Picked}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                                  AutomationProperties.Name="{Binding Name}" ToolTip="Move it with the others ticked"
+                                                                  Visibility="{Binding CanGo, Converter={StaticResource Vis}}"/>
+                                                        <local:StatusMark Brush="{StaticResource Bad}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="3,0,0,0">
+                                                            <local:StatusMark.Style>
+                                                                <Style TargetType="local:StatusMark">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding CanGo}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </local:StatusMark.Style>
+                                                        </local:StatusMark>
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding Line}" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding Stays}" Value="True">
+                                                                                <Setter Property="Foreground" Value="{StaticResource Bad}"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="2" Text="{Binding Where}" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Faint}"
+                                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                                                        <TextBlock Grid.Column="3" Text="{Binding Size}" FontFamily="{StaticResource Mono}" FontSize="12.5" Foreground="{StaticResource Info}"
+                                                                   VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <!-- Empty: no Steam on this PC, or nothing in the folders -->
+                                <StackPanel x:Name="CleanEmpty" Style="{StaticResource EmptyCentre}" Width="520" Visibility="Collapsed">
+                                    <TextBlock x:Name="CleanEmptyTitle" Text="Nothing to clean." Style="{StaticResource EmptyTitle}"/>
+                                    <TextBlock x:Name="CleanEmptyText" Style="{StaticResource EmptyText}"/>
+                                    <Button Style="{StaticResource LinkBtn}" Content="Refresh" Foreground="{StaticResource Text}" HorizontalAlignment="Center" Click="CleanRefresh_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
 
                     <!-- Page settings: a page's own settings open on the page, in this panel on the right (the page stays behind it).
                          The groups come from Settings at start (MovePageGroups) and live here; it shows the page's (PageSettingsGroups),

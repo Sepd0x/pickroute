@@ -67,9 +67,10 @@ public sealed class NoticeCenter
 
     /// <summary>
     /// Adds a notice, or counts it on the same unread-or-read row from the last <see cref="Merge"/> (same area, level and text). Returns
-    /// the row. Empty text adds nothing.
+    /// the row. Empty text adds nothing. <paramref name="read"/>: it was seen as it came (a toast that said OK on the page you're on),
+    /// so it doesn't count on the bell.
     /// </summary>
-    public Notice Add(NoticeArea area, NoticeLevel level, string text, DateTime? at = null)
+    public Notice Add(NoticeArea area, NoticeLevel level, string text, DateTime? at = null, bool read = false)
     {
         text = Clean(text);
         if (text == null) return null;
@@ -82,13 +83,13 @@ public sealed class NoticeCenter
             {
                 n.Times++;
                 n.At = now;
-                n.Read = false;
+                n.Read = read;
                 _items.Remove(n);
                 _items.Insert(0, n);
             }
             else
             {
-                n = new Notice { Id = (_items.Count == 0 ? 0 : _items.Max(x => x.Id)) + 1, At = now, Area = area, Level = level, Text = text };
+                n = new Notice { Id = (_items.Count == 0 ? 0 : _items.Max(x => x.Id)) + 1, At = now, Area = area, Level = level, Text = text, Read = read };
                 _items.Insert(0, n);
             }
             Trim(now);
@@ -183,4 +184,33 @@ public sealed class NoticeCenter
 
     /// <summary>The area of a page, by the title the window gives it ("Connection", "Servers"…); App for anything else.</summary>
     public static NoticeArea AreaOf(string page) => Enum.TryParse<NoticeArea>(page, true, out var a) && a != NoticeArea.Drops && a != NoticeArea.Update ? a : NoticeArea.App;
+
+    /// <summary>The page a notice's row opens (the weekly drops live in Accounts, an update in Settings), or null for the app as a whole.</summary>
+    public static string PageOf(NoticeArea area) => area switch
+    {
+        NoticeArea.App => null,
+        NoticeArea.Drops => "Accounts",
+        NoticeArea.Update => "Settings",
+        _ => area.ToString(),
+    };
+
+    /// <summary>The areas a page's notices are in: opening the page marks them read (Accounts also has the weekly drops').</summary>
+    public static NoticeArea[] AreasOfPage(string page) =>
+        Enum.GetValues<NoticeArea>().Where(a => a != NoticeArea.App && PageOf(a) == page).ToArray();
+
+    /// <summary>
+    /// A toast seen as it came, so it goes in read: one that says it went well or tells something, while the window is open on a page.
+    /// A warning or an error stays unread (a toast fades in seconds), and so does what came while the window was in the notification
+    /// area, or a reminder (the weekly drops).
+    /// </summary>
+    public static bool SeenAsItCame(NoticeLevel level, bool windowShown, bool reminder) =>
+        windowShown && !reminder && level is NoticeLevel.Ok or NoticeLevel.Info;
+
+    /// <summary>The line under a notice: where and when ("Connection · 14:02", "Accounts · yesterday 09:30"), and "×3" when it repeated.</summary>
+    public static string WhereText(Notice n, DateTime now)
+    {
+        var where = n.Area switch { NoticeArea.Drops => Loc.T("Weekly drops"), NoticeArea.Update => Loc.T("Updates"), _ => Loc.T(n.Area.ToString()) };
+        var when = n.At.Date == now.Date ? n.At.ToString("HH:mm") : n.At.Date == now.Date.AddDays(-1) ? Loc.F("yesterday {0}", n.At.ToString("HH:mm")) : Fmt.When(n.At);
+        return where + " · " + when + (n.Times > 1 ? " · ×" + n.Times : "");
+    }
 }

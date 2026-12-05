@@ -14,6 +14,10 @@ const read = (f) => readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
 const SCRIPT = read('tools/teste-real.ps1');
 const XAML = read('src/MainWindow.xaml') + read('src/Views/NoticeWindow.xaml');
 const NAMES = new Set([...XAML.matchAll(/x:Name="([A-Za-z0-9_]+)"/g)].map((m) => m[1]));
+// The sidebar's pages are made in code from src/Core/PageRegistry.cs: the last field of each entry is the button's AutomationId
+// (NavNet...), and its group is the one whose title or tile opens it (NavGroup_<group>)
+const REGISTRY = read('src/Core/PageRegistry.cs'), NAV = read('src/Views/MainWindow.Nav.cs');
+const PAGES = [...REGISTRY.matchAll(/new\("\w+", Loc\.Key\("[^"]*"\), "[^"]*", NavGroup\.(\w+), \d+, [^\n]*?, "(Nav[A-Za-z0-9]+)"\),/g)].map((m) => ({ id: m[2], group: m[1] }));
 function sources(dir, out = []) {
   for (const e of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
     const p = join(dir, e.name);
@@ -24,7 +28,24 @@ function sources(dir, out = []) {
 }
 const CODE = sources('src').join('\n');
 
-test('every AutomationId the script looks for is an x:Name of the app', () => {
+test('the sidebar\'s pages get their AutomationId from the registry, and its groups NavGroup_<group>', () => {
+  assert.ok(PAGES.length >= 10, `${PAGES.length} pages read from src/Core/PageRegistry.cs`);
+  for (const id of ['NavNet', 'NavServers', 'NavRegions', 'NavAccounts', 'NavConfigs', 'NavProfiles', 'NavLog', 'NavSettings']) assert.ok(PAGES.some((p) => p.id === id), `the registry has ${id}`);
+  assert.match(NAV, /AutomationProperties\.SetAutomationId\(b, holdsName \? p\.AutomationId \?\? "Nav_" \+ p\.Id : "Grp_" \+ p\.Id\);/, 'the page\'s button carries the registry\'s AutomationId');
+  assert.equal([...NAV.matchAll(/AutomationProperties\.SetAutomationId\([ht], "NavGroup_" \+ (?:key|g)\);/g)].length, 2, 'the list\'s titles and the tiles are NavGroup_<group>');
+});
+
+test('the script opens a page\'s own group when the page is hidden in it', () => {
+  const map = SCRIPT.match(/\$NavGroups = @\{([^}]*)\}/);
+  assert.ok(map, 'the script keeps each page\'s group');
+  const groups = Object.fromEntries([...map[1].matchAll(/(Nav\w+) = '(\w+)'/g)].map((m) => [m[1], m[2]]));
+  for (const p of PAGES.filter((p) => p.group !== 'Bottom')) assert.equal(groups[p.id], p.group, `${p.id} is in the ${p.group} group`);
+  assert.ok(SCRIPT.includes("$id = 'NavGroup_' + $NavGroups[$nav]"), 'Page opens NavGroup_<group>');
+  // the window is known by a page that is always in view (the foot of the sidebar), not one a closed group hides
+  assert.doesNotMatch(SCRIPT, /if \(ById \$w 'Nav(?!Settings')/);
+});
+
+test('every AutomationId the script looks for is an x:Name of the app or a page of the sidebar', () => {
   const ids = new Set();
   // ById $script:Win 'X' and ById $w 'X', and the ids kept in lists ('NavNet', @('PartPhoneBox', 'NavNet', ...), the doors)
   for (const m of SCRIPT.matchAll(/ById\s+\$[\w:]+\s+'([A-Za-z0-9_]+)'/g)) ids.add(m[1]);
@@ -32,8 +53,8 @@ test('every AutomationId the script looks for is an x:Name of the app', () => {
   for (const id of ['NavNet', 'NavRegions', 'NavSettings', 'PartPhoneBox', 'PartAccountsBox', 'PartConfigsBox', 'PartProfilesBox', 'DoorRegionsBtn',
     'DoorLaterBtn', 'RegionsTestBtn', 'RegionsClosestBtn', 'RegionsDiagBtn', 'RegionsWarningFold', 'StatsSeeBtn', 'StatsPreviewText', 'ContactsText',
     'CloseToTrayBox', 'RegionPresetSave', 'DialogInput', 'DialogOk', 'UpdateBtn', 'RejoinBtn', 'MoreBtn', 'MoreText']) assert.ok(ids.has(id), `the script no longer uses ${id}`);
-  const missing = [...ids].filter((id) => !NAMES.has(id));
-  assert.deepEqual(missing, [], `not an x:Name in the app: ${missing.join(', ')}`);
+  const missing = [...ids].filter((id) => !NAMES.has(id) && !PAGES.some((p) => p.id === id));
+  assert.deepEqual(missing, [], `not an x:Name or a page of the sidebar in the app: ${missing.join(', ')}`);
 });
 
 test('the texts the script clicks or compares are the app\'s own', () => {
@@ -51,10 +72,10 @@ test('the Log lines the script waits for are written by the app', () => {
   const lines = ['Regions: Test the connection, ', '(stopped)', 'picked in the notification area menu',
     'Phone features (Connection, Servers) are off', 'is available on GitHub.', "the project's server didn't answer (", "), so GitHub is asked.",
     'Update check failed: ', 'You were ', 'marked as banned on ', 'banned the IP you have now', ', so the rejoin also switches account.',
-    'log in to ', 'CS2 is not writing console.log', 'Regions diagnostics'];
+    'log in to ', 'CS2 was started without -condebug', "the console.log the app reads isn't growing", 'Regions diagnostics'];
   for (const l of lines) assert.ok(CODE.includes(l), `the app no longer writes "${l}"`);
   for (const re of ['Regions: Test the connection,', 'picked in the notification area menu', 'Phone features \\(Connection, Servers\\) are off',
-    "the project's server didn't answer", 'so the rejoin also switches account', 'CS2 is not writing console.log']) assert.ok(SCRIPT.includes(re), `the script no longer waits for ${re}`);
+    "the project's server didn't answer", 'so the rejoin also switches account', 'CS2 was started without -condebug', "the console\\.log the app reads isn''t growing"]) assert.ok(SCRIPT.includes(re), `the script no longer waits for ${re}`);
 });
 
 test('the Firewall rule, the IP sites and the icon\'s message are the app\'s', () => {

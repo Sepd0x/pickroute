@@ -485,8 +485,16 @@ static class GameStateTests
 
         // Muitos pedidos por segundo: 429
         using var srv2 = GsiServer.Start(0, Token, _ => { });
+        // On a busy PC the 25 requests can take more than a second, and then the limit rightly lets them through: try again, up to 3 times
         var codes = new List<int>();
-        for (var i = 0; i < GsiServer.MaxPerSecond + 5; i++) codes.Add((await Send(srv2.Port, Post(Body(), srv2.Port))).Status);
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            if (attempt > 0) await Task.Delay(1100);
+            codes.Clear();
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            for (var i = 0; i < GsiServer.MaxPerSecond + 5; i++) codes.Add((await Send(srv2.Port, Post(Body(), srv2.Port))).Status);
+            if (codes.Contains(429) || sw.ElapsedMilliseconds < 900) break;
+        }
         check("GSI servidor: mais de " + GsiServer.MaxPerSecond + " pedidos num segundo dão 429", codes.Contains(429) && codes.Count(x => x == 200) <= GsiServer.MaxPerSecond, string.Join(",", codes.Distinct()));
 
         srv.Dispose();
@@ -595,7 +603,7 @@ static class GameStateTests
         var backup = Src("src/Core/SettingsBackup.cs");
         check("GSI Discord: restaurar uma cópia não liga o {score} de outra pessoa", backup.Contains("\"ShareMap\", \"ShareServer\", \"ShareScore\" }) RemoveKey(look, k)"), "");
         var extras = Src("src/Views/MainWindow.Extras.cs");
-        check("GSI Discord: o resultado e o mapa do GSI chegam ao Discord", extras.Contains("_cs2Map ?? srv?.Map, name, Cs2GameState.ScoreForDiscord(GameScore, HideLogins))") && Src("src/Views/MainWindow.GameState.cs").Contains("_cs2Map = DiscordText.MapAfterJoin(e.State.Map)"), "");
+        check("GSI Discord: o resultado e o mapa do GSI chegam ao Discord", extras.Contains("_cs2Map ?? srv?.Map, name, HideLogins, Cs2GameState.ScoreForDiscord(GameScore, HideLogins))") && Src("src/Views/MainWindow.GameState.cs").Contains("_cs2Map = DiscordText.MapAfterJoin(e.State.Map)"), "");
         check("GSI Discord: com Hide usernames (ou modo streamer) o resultado não vai", Cs2GameState.ScoreForDiscord("CT 8 : 5 T", true) == null && Cs2GameState.ScoreForDiscord("CT 8 : 5 T", false) == "CT 8 : 5 T", "");
         var xaml = Src("src/MainWindow.xaml");
         var page = Src("src/Views/MainWindow.Discord.cs");

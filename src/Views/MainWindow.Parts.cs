@@ -52,7 +52,7 @@ public partial class MainWindow
     public static AppPart? PartOfPage(string page) => page switch
     {
         "Connection" or "Servers" => AppPart.Phone,
-        "Accounts" => AppPart.Accounts,
+        "Accounts" or "Cleanup" => AppPart.Accounts,
         "Configs" => AppPart.Configs,
         "Profiles" => AppPart.Profiles,
         "Idle" or "Achievements" => AppPart.SteamGames,

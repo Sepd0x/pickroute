@@ -43,16 +43,18 @@ static class FuncoesNovasTests
     static void Interruptor(Action<string, bool, string> check)
     {
         var s = new Settings();
-        check("Extras: tudo desligado de origem (pré-visualização, Discord, estado da proteção no Discord, lembrete dos drops)",
-            !s.ExtrasPreview && !s.DiscordPresence && !s.DiscordShowProtection && !s.DropReminders, "");
+        check("Extras: tudo desligado de origem (Discord, estado da proteção no Discord, lembrete dos drops)",
+            !s.DiscordPresence && !s.DiscordShowProtection && !s.DropReminders, "");
         var json = JsonSerializer.Serialize(s);
-        check("Extras: ExtrasOn não vai para o settings.json (só o interruptor)", !json.Contains("ExtrasOn") && json.Contains("ExtrasPreview"), "");
+        check("Extras: o interruptor escondido ExtrasPreview saiu (as páginas existem) e um settings.json antigo com ele ainda se lê",
+            !json.Contains("ExtrasPreview") && !json.Contains("ExtrasOn") && typeof(Settings).GetProperty("ExtrasPreview") == null
+            && Store.TryParse<Settings>("{\"ExtrasPreview\":true,\"DropReminders\":true}", out var old) && old.DropReminders, "");
         var model = Read("src", "Models.Extras.cs");
-        check("Extras: na build publicada só o interruptor liga os extras; no Debug ligam sempre", Regex.IsMatch(model, @"#if DEBUG\s+true;\s+#else\s+ExtrasPreview;"), "");
+        check("Extras: nada de #if DEBUG a ligar os extras (correm na build publicada como no Debug)", !model.Contains("#if DEBUG") && !model.Contains("ExtrasOn"), "");
         var ext = Read("src", "Views", "MainWindow.Extras.cs");
-        check("Extras: a janela só corre os extras com ExtrasOn e fora da demo", ext.Contains("bool ExtrasRun => _s?.ExtrasOn == true && !_demo;")
-            && ext.Contains("NoticeCenter Notices => !ExtrasRun ? null") && ext.Contains("WeeklyDrops Drops => !ExtrasRun ? null")
-            && ext.Contains("if (!ExtrasRun) return;\n        WatchDrops(now);"), "");
+        check("Extras: avisos e drops correm sempre; a demo guarda-os só em memória e não corre os drops no tick",
+            !ext.Contains("ExtrasRun") && ext.Contains("new NoticeCenter(_demo || Paths.ReadOnly ? null : Paths.File(NoticeCenter.FileName))")
+            && ext.Contains("_demo ? new WeeklyDrops() : WeeklyDrops.Load(") && ext.Contains("if (_demo) return;\n        WatchDrops(now);"), "");
         check("Extras: o Discord tem a sua página e corre fora dos extras, nunca na demo", ext.Contains("if (_demo) StopDiscord(); else WatchDiscord(now);"), "");
         check("Extras: cada aviso (Toast) entra no centro de avisos", Read("src", "Views", "MainWindow.Feedback.cs").Contains("NoteNotice(text, tone.ToString());"), "");
         check("Extras: o tick corre os extras e o fecho fecha o Discord", Read("src", "MainWindow.xaml.cs").Contains("WatchExtras();")
@@ -414,9 +416,9 @@ static class FuncoesNovasTests
             var got = Task.Run(async () =>
             {
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-                await other.WaitForConnectionAsync(cts.Token);
                 var buf = new byte[1];
-                try { return await other.ReadAsync(buf, cts.Token); } catch (IOException) { return 0; }
+                // The app may let go before WaitForConnection returns ("the pipe is being closed"): that is still nothing sent
+                try { await other.WaitForConnectionAsync(cts.Token); return await other.ReadAsync(buf, cts.Token); } catch (IOException) { return 0; }
             });
             var refused = new DiscordPresence("1234567890123456789", otherPrefix, _ => false);
             await refused.Update(true, new PresenceState(true, null, true), U(2026, 12, 4, 20));

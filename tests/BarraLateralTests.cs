@@ -76,5 +76,26 @@ static class BarraLateralTests
             check($"Barra A {code}: Pinned, Sidebar e os modos traduzidos", Loc.Load(code) is var t && new[] { "Pinned", "Sidebar", "Automatic", "Expanded", "Compact", "Pin to the top", "Unpin" }.All(t.ContainsKey), "");
         check("Barra A: Fixadas em português, Закреплённые em russo", Loc.Load("pt-BR")["Pinned"] == "Fixadas" && Loc.Load("ru")["Pinned"] == "Закреплённые", "");
         check("Barra A: o DESIGN.md tem a lista e as fichas", File.ReadAllText(Path.Combine(SecurityTests.Repo(), "docs", "DESIGN.md")).Contains("From 1336 px of window (in DIP"), "");
+
+        // Integrations: o Discord não é do CS2, é a app a falar com o Discord; um grupo que cresce (Stream Deck depois)
+        check("Barra: o Discord no grupo Integrations, o primeiro dele", PageRegistry.Find("Discord") is { Group: NavGroup.Integrations, Order: 0 }
+            && !PageRegistry.All.Any(p => p.Group == NavGroup.CS2 && p.Id == "Discord"), "");
+        check("Barra: Integrations depois de Automation, antes do pé (do núcleo para fora)",
+            NavGroup.CS2 < NavGroup.Automation && NavGroup.Automation < NavGroup.Integrations && NavGroup.Integrations < NavGroup.Bottom, "");
+        check("Barra: Integrations com o ícone de ficha (a corrente lia-se como link)", PageRegistry.GroupLook(NavGroup.Integrations) == ("Integrations", ""), "");
+        foreach (var (code, word) in new[] { ("pt-BR", "Integrações"), ("es", "Integraciones"), ("ru", "Интеграции"), ("tr", "Entegrasyonlar") })
+            check($"Barra {code}: Integrations traduzido", Loc.Load(code).TryGetValue("Integrations", out var w) && w == word, w);
+        check("Barra: o CS2 fica com Configs e Crosshairs", PageRegistry.All.Where(p => p.Group == NavGroup.CS2).Select(p => p.Id).SequenceEqual(new[] { "Configs", "Crosshairs" }), "");
+
+        // A 200 % (1080p, 960x508) a ficha nova ficava cortada debaixo do Log: Log e Settings lado a lado só quando as páginas fazem scroll
+        check("Barra: Log e Settings lado a lado quando as fichas fazem scroll", MainWindow.NavFootSide(false, 420, 398, false, 44), "");
+        check("Barra: um em cima do outro quando cabem (hoje a 200 %)", !MainWindow.NavFootSide(false, 398, 398, false, 44) && !MainWindow.NavFootSide(false, 380, 398, false, 44), "");
+        check("Barra: lado a lado só voltam quando a fila do Log cabe", MainWindow.NavFootSide(false, 380, 398, true, 44) && !MainWindow.NavFootSide(false, 350, 398, true, 44), "");
+        check("Barra: nunca na lista", !MainWindow.NavFootSide(true, 900, 300, false, 30) && !MainWindow.NavFootSide(true, 900, 300, true, 30), "");
+        var window = Src("Views", "MainWindow.Window.cs");
+        check("Barra: lado a lado, 52 px cada, o nome no tooltip e para o leitor de ecrã, a marca só na da esquerda",
+            window.Contains("b.Width = on ? 52 : double.NaN;") && window.Contains("AutomationProperties.SetName(b, name);") && window.Contains("b.ToolTip = name;")
+            && window.Contains("if (b != foot[0] && b.Template?.FindName(\"bar\", b) is FrameworkElement bar)"), "");
+        check("Barra: medido depois de pôr as filas, não contado", window.Contains("var want = NavFootSide(_listNow, SideNavScroll.ExtentHeight, SideNavScroll.ViewportHeight, side, row);"), "");
     }
 }
