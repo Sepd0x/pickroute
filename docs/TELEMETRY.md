@@ -13,7 +13,7 @@ one the app no longer sends. The server's side is in [`worker/stats`](../worker/
 [`worker/stats/contract.json`](../worker/stats/contract.json).
 
 Never sent, in any of these requests (the update check included): IPs (yours, the phone's or a server's), server names or addresses, Steam accounts,
-logins, names or IDs, your carrier, city or region, players' names, file paths, the text of an error, or anything you typed.
+logins, names or IDs, your carrier or city, players' names, file paths, the text of an error, or anything you typed.
 
 ## The report
 
