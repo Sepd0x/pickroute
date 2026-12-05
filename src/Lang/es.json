@@ -2122,6 +2122,7 @@
  "The folder with steam.exe in it": "La carpeta que tiene steam.exe",
  "The last backup isn't where it was saved any more.": "La última copia de seguridad ya no está donde se guardó.",
  "The line under the title and a gift on each account to mark this week's drop.": "La línea bajo el título y un icono de regalo en cada cuenta para marcar el drop de esta semana.",
+ "The restore stopped and some of what you had before couldn't be put back: it is in SRT_Dados\\{0}.": "La restauración se detuvo y parte de lo que tenías antes no pudo volver a su sitio: está en SRT_Dados\\{0}.",
  "The ticked folders go to the Recycle Bin, where you can put them back": "Las carpetas marcadas van a la Papelera de reciclaje, desde donde puedes restaurarlas",
  "This week": "Esta semana",
  "To put a folder back: Restore in the Recycle Bin": "Para recuperar una carpeta: Restaurar, en la Papelera de reciclaje",

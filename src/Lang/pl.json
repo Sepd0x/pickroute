@@ -2125,6 +2125,7 @@
  "The folder with steam.exe in it": "Folder, w którym jest steam.exe",
  "The last backup isn't where it was saved any more.": "Ostatniej kopii nie ma już tam, gdzie ją zapisano.",
  "The line under the title and a gift on each account to mark this week's drop.": "Linia pod tytułem i prezent na każdym koncie do oznaczania dropu z tego tygodnia.",
+ "The restore stopped and some of what you had before couldn't be put back: it is in SRT_Dados\\{0}.": "Przywracanie się zatrzymało i części tego, co było wcześniej, nie udało się odłożyć na miejsce: jest w SRT_Dados\\{0}.",
  "The ticked folders go to the Recycle Bin, where you can put them back": "Zaznaczone foldery trafiają do Kosza, skąd możesz je przywrócić",
  "This week": "Ten tydzień",
  "To put a folder back: Restore in the Recycle Bin": "Aby przywrócić folder: Przywróć w Koszu",

@@ -2125,6 +2125,7 @@
  "The folder with steam.exe in it": "Папка, в которой лежит steam.exe",
  "The last backup isn't where it was saved any more.": "Последней копии больше нет там, куда она была сохранена.",
  "The line under the title and a gift on each account to mark this week's drop.": "Строка под заголовком и подарок у каждого аккаунта, чтобы отметить дроп этой недели.",
+ "The restore stopped and some of what you had before couldn't be put back: it is in SRT_Dados\\{0}.": "Восстановление остановилось, и часть того, что было раньше, не удалось вернуть на место: она в SRT_Dados\\{0}.",
  "The ticked folders go to the Recycle Bin, where you can put them back": "Отмеченные папки уходят в корзину, откуда их можно вернуть",
  "This week": "Эта неделя",
  "To put a folder back: Restore in the Recycle Bin": "Чтобы вернуть папку: «Восстановить» в корзине",

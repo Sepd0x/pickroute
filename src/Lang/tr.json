@@ -2125,6 +2125,7 @@
  "The folder with steam.exe in it": "İçinde steam.exe olan klasör",
  "The last backup isn't where it was saved any more.": "Son yedek artık kaydedildiği yerde değil.",
  "The line under the title and a gift on each account to mark this week's drop.": "Başlığın altındaki satır ve bu haftanın dropunu işaretlemek için her hesapta bir hediye.",
+ "The restore stopped and some of what you had before couldn't be put back: it is in SRT_Dados\\{0}.": "Geri yükleme durdu ve önceki verilerinin bir kısmı yerine geri konamadı: SRT_Dados\\{0} içinde.",
  "The ticked folders go to the Recycle Bin, where you can put them back": "İşaretli klasörler Geri Dönüşüm Kutusu'na gider, oradan geri alabilirsin",
  "This week": "Bu hafta",
  "To put a folder back: Restore in the Recycle Bin": "Bir klasörü geri almak için: Geri Dönüşüm Kutusu'nda Geri yükle",

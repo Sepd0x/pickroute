@@ -142,7 +142,9 @@ public partial class MainWindow
         try { aside = SettingsBackup.Restore(plan, Paths.Data, DateTime.Now); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
         {
-            Toast(Loc.F("Nothing restored: {0}", ex.Message), Tone.Error);
+            // Part of what was here stayed in the recovery folder: said as it is, and Undo last restore offers that folder
+            Toast(ex is RestoreNotUndoneException ? ex.Message : Loc.F("Nothing restored: {0}", ex.Message), Tone.Error);
+            if (ex is RestoreNotUndoneException) ShowBackupLast();
             return;
         }
         Log.Ok(what + (aside == null ? "." : $"; what was here before is in {Path.GetFileName(aside)}.") + " Restarting.");

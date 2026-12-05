@@ -163,6 +163,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Usage stats that couldn't be sent wait 30 minutes (or what the server asks) before trying again, instead of 5.
 - With an Android emulator open, the app no longer takes it for your phone.
 - ADB taking too long to answer no longer counts as "no phone", which let traffic through while the phone's Wi-Fi was on.
+- A restore that stops half way puts your config snapshots back as they were. Before, the app said nothing was restored, but your snapshots could be left only in the recovery folder in SRT_Dados. If something still can't go back, the app now says which folder has it.
 
 ### Security
 - Restoring a settings backup never turns protection down. If the backup has no phone, CS2 or Steam outside the protected connection, the phone part off or "use with protection off", those stay as they are on this PC and the restore question says so. A backup someone shared, or an old one of yours, can no longer put your home IP in the next match.

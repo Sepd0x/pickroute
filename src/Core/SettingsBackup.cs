@@ -31,6 +31,17 @@ public sealed class BackupPlan
 }
 
 /// <summary>
+/// A restore stopped and part of what it had moved aside couldn't go back: the message says the recovery folder that still has it
+/// (<see cref="Aside"/>). The app doesn't restart then.
+/// </summary>
+public sealed class RestoreNotUndoneException : IOException
+{
+    public string Aside { get; }
+    public RestoreNotUndoneException(string aside, Exception inner)
+        : base(Loc.F("The restore stopped and some of what you had before couldn't be put back: it is in SRT_Dados\\{0}.", Path.GetFileName(aside)), inner) => Aside = aside;
+}
+
+/// <summary>
 /// Backup and restore of Pickroute's own settings in one .zip: the settings (with the regions and their presets), the servers, the player
 /// flags, the accounts' notes, tags and server bans, the weekly drops, the saved crosshairs, the config snapshots and the profile
 /// templates with their pictures.
@@ -541,6 +552,16 @@ public static class SettingsBackup
         var moved = new List<(string From, string To)>();
         var written = new List<string>();
 
+        // A folder the restore makes, with each parent it makes on the way, goes too if the restore stops: left there, a snapshots
+        // folder made again kept the one moved aside from coming back
+        void MakeDir(string dir)
+        {
+            var made = new List<string>();
+            for (var d = dir; d != null && !Directory.Exists(d); d = Path.GetDirectoryName(d)) made.Add(d);
+            Directory.CreateDirectory(dir);
+            for (var i = made.Count - 1; i >= 0; i--) written.Add(made[i]);
+        }
+
         void MoveAside(string rel)
         {
             var from = Rel(dataDir, rel);
@@ -577,7 +598,7 @@ public static class SettingsBackup
             foreach (var (rel, value) in plan.Json)
             {
                 var path = Paths.NoLink(Rel(dataDir, rel), dataDir);
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                MakeDir(Path.GetDirectoryName(path)!);
                 written.Add(path);
                 Store.Save(path, value);
             }
@@ -586,15 +607,14 @@ public static class SettingsBackup
             {
                 var folder = FolderName(name, taken);
                 var dir = Paths.NoLink(Path.Combine(Rel(dataDir, SnapshotsDir), folder), dataDir);
-                Directory.CreateDirectory(dir);
-                written.Add(dir);
+                MakeDir(dir);
                 foreach (var (part, text) in files) SafeFile.Write(Path.Combine(dir, Cs2Config.SnapshotFile(part)), new UTF8Encoding(false).GetBytes(Cs2Config.Crlf(text)));
                 Store.Save(Path.Combine(dir, "snapshot.json"), new CfgSnapshot { Name = name, Created = now, From = "backup", Parts = files.Keys.Select(p => p.ToString()).ToList() });
             }
             if (plan.Avatars.Count > 0)
             {
                 var avatars = Paths.NoLink(Rel(dataDir, AvatarsDir), dataDir);
-                Directory.CreateDirectory(avatars);
+                MakeDir(avatars);
                 foreach (var (name, jpg) in plan.Avatars)
                 {
                     var path = Path.Combine(avatars, name);
@@ -607,14 +627,46 @@ public static class SettingsBackup
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            // Put it back as it was: the files written go, the ones moved come back
+            // Put it back as it was: the files and folders written go, the ones moved come back, each one checked
             foreach (var w in Enumerable.Reverse(written))
-                try { if (Directory.Exists(w)) Directory.Delete(w, true); else if (File.Exists(w)) File.Delete(w); } catch { }
-            foreach (var (from, to) in Enumerable.Reverse(moved))
-                try { if (Directory.Exists(to)) Directory.Move(to, from); else File.Move(to, from, true); } catch { }
+                try { if (Directory.Exists(w)) Directory.Delete(w, true); else if (File.Exists(w)) File.Delete(w); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            var notBack = PutBack(moved);
+            if (notBack.Count > 0)
+            {
+                Log.Error($"Restore stopped ({ex.Message}) and {string.Join(", ", notBack.Select(Path.GetFileName))} couldn't be put back: they are in {Path.GetFileName(aside)}.");
+                throw new RestoreNotUndoneException(aside, ex);
+            }
+            // Only empty folders are left there: an empty recovery copy would be offered as Undo last restore
+            try { if (Directory.Exists(aside) && !Directory.EnumerateFiles(aside, "*", SearchOption.AllDirectories).Any()) Directory.Delete(aside, true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             Log.Warn("Restore stopped and nothing changed: " + ex.Message);
             throw;
         }
+    }
+
+    /// <summary>
+    /// What a restore moved aside goes back where it was, newest first. An empty folder in the way (made after the move) goes first.
+    /// Each one is checked after: back in its place and no longer aside. Returns the places that didn't get theirs back.
+    /// </summary>
+    public static List<string> PutBack(IEnumerable<(string From, string To)> moved)
+    {
+        var notBack = new List<string>();
+        foreach (var (from, to) in moved.Reverse())
+        {
+            try
+            {
+                if (Directory.Exists(to))
+                {
+                    if (Directory.Exists(from) && !Directory.EnumerateFileSystemEntries(from).Any()) Directory.Delete(from);
+                    Directory.Move(to, from);
+                }
+                else File.Move(to, from, true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            if (!(File.Exists(from) || Directory.Exists(from)) || File.Exists(to) || Directory.Exists(to)) notBack.Add(from);
+        }
+        return notBack;
     }
 
     /// <summary>A snapshot's folder: its name with only letters, digits, space, - _ . (as the Configs page makes them), not taken yet.</summary>
