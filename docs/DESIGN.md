@@ -736,7 +736,7 @@ Maintenance (with Backup and restore: Settings backup with Back up settings… a
 under them with Show in folder, Back up automatically (off; once a week into SRT_Dados\backups, the last 5 kept, its line says the last one), and Undo last restore while a recovery copy is there; then Remove Pickroute, red, last) and About (with What's new under it); it opens at the section last open, also after a restart
 (`Settings.SettingsSection`). Under them, PAGE AND MODULE SETTINGS lists Connection, Servers, Accounts and Modules (the Pages
 group); the three that open on their page carry an 11 px `Faint` open-elsewhere mark (E8A7) on the right, and their line of what
-is there stays one line, cut with an ellipsis. A page's own groups (`PageSettingsGroups`: Connection has Protection, Mobile data and Change IP;
+is there wraps onto a second line when it doesn't fit (it was cut with an ellipsis, and in English already lost "Change IP"; Polish and Russian are longer). A page's own groups (`PageSettingsGroups`: Connection has Protection, Mobile data and Change IP;
 Servers has Player flags; Accounts has View and Weekly drops) are written in Settings' XAML but move at start to `PagePanel`, a 420 px panel
 on the right of the page (`Surface`, 1 px `LineStrong` on its left), opened by the page's Page settings: title "{page} settings"
 in Display 18, one line in `Muted`, the groups, then ALSO FOR THIS PAGE, IN SETTINGS with `LinkBtn` links to the app sections
