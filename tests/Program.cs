@@ -267,7 +267,7 @@ using (var z = System.IO.Compression.ZipFile.OpenRead(zipPath))
 var sample2 = args.FirstOrDefault(a => a.EndsWith("connection_log.txt"));
 if (sample2 != null)
 {
-    var copy = Path.Combine(Path.GetTempPath(), "srt-conn-teste.txt");
+    var copy = Path.Combine(Path.GetTempPath(), "srt-conn-teste-" + Environment.ProcessId + ".txt");   // one per run: two suites at once share the temp folder
     File.Copy(sample2, copy, true);
     var w = new SteamLogWatcher();
     var first = w.Poll(copy);
@@ -335,7 +335,7 @@ Check("Regra inexistente não conta como verificada", !Firewall.Verify("CS2IPCha
 var adbFound = Adb.Find();
 Check("ADB encontrado é da Google", adbFound == null || Adb.IsGoogleSigned(adbFound), adbFound ?? "sem ADB");
 Check("Ficheiro da Microsoft não passa por ADB", !Adb.IsGoogleSigned(Path.Combine(Environment.SystemDirectory, "notepad.exe")));
-var fake = Path.Combine(Path.GetTempPath(), "srt-adb-falso.exe");
+var fake = Path.Combine(Path.GetTempPath(), "srt-adb-falso-" + Environment.ProcessId + ".exe");   // one per run: two suites at once share the temp folder
 File.WriteAllBytes(fake, new byte[] { 0x4D, 0x5A, 0, 0 });
 Check("Ficheiro sem assinatura não passa por ADB", !Adb.IsGoogleSigned(fake));
 
