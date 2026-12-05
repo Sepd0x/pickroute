@@ -1617,7 +1617,8 @@ public static class Telemetry
     static async Task<bool> PostNow(string body, TimeSpan timeout, string url)
     {
         if (TestSend != null) return await TestSend(url, body).ConfigureAwait(false);
-        using var http = new HttpClient { Timeout = timeout };
+        // No redirects: a 307 or 308 would send the report, with the stats ID, again to wherever it points
+        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }, true) { Timeout = timeout };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.Name);
         using var resp = await http.PostAsync(url, new StringContent(body, Encoding.UTF8, "application/json")).ConfigureAwait(false);
         if (resp.IsSuccessStatusCode) { SentOk(url); return true; }

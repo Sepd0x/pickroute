@@ -119,10 +119,15 @@ public static class Ideas
     public static string ForgetBody(string id, string app) => JsonSerializer.Serialize(new { v = 1, id, app });
     static string App => Updater.Clean(AppInfo.Version.Split('+')[0]);
 
+    /// <summary>The most the server's answer may be (500 ideas fit many times over).</summary>
+    public const int MaxListBytes = 2 * 1024 * 1024;
+
     static async Task<(int Status, string Body)> Http(string method, string url, string body)
     {
         if (TestHttp != null) return await TestHttp(method, url, body).ConfigureAwait(false);
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        // No redirects (a 307 or 308 would send the idea and the ID again to wherever it points) and at most 2 MB read back
+        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }, true)
+            { Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = MaxListBytes };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.Name);
         using var resp = method == "GET" ? await http.GetAsync(url).ConfigureAwait(false)
             : await http.PostAsync(url, new StringContent(body, Encoding.UTF8, "application/json")).ConfigureAwait(false);
@@ -162,10 +167,11 @@ public static class Ideas
         foreach (var e in arr.EnumerateArray())
         {
             if (Int(e, "n") is not int num || num < 1) continue;
-            var t = Str(e, "t");
+            // Other people's words: without the marks that turn text around or hide it, on one line, never half a character
+            var t = PlainText.Cut(PlainText.Strip(Str(e, "t")), Max);
             var s = Str(e, "s");
             if (string.IsNullOrWhiteSpace(t) || !States.Contains(s)) continue;
-            list.Add(new Idea(num, t.Length > Max ? t[..Max] : t, s, Math.Max(0, Int(e, "k") ?? 0)));
+            list.Add(new Idea(num, t, s, Math.Max(0, Int(e, "k") ?? 0)));
             if (list.Count >= 500) break;
         }
         return list;

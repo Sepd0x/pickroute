@@ -145,9 +145,12 @@ public static class ShareCode
     static string Str(JsonObject o, string key) =>
         o[key] is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null;
 
-    /// <summary>A name to keep: not empty, on one line, at most <paramref name="max"/> characters.</summary>
+    /// <summary>
+    /// A name to keep: not empty, on one line, at most <paramref name="max"/> characters, and nothing in it that turns text around or
+    /// hides it (a code comes from someone else: a bidi mark could show one name and be another).
+    /// </summary>
     static string GoodName(string s, int max) =>
-        s != null && SettingsBackup.Text(s, max, allowEmpty: false) && !s.Any(char.IsControl) && s.Trim() == s ? s : null;
+        s != null && SettingsBackup.Text(s, max, allowEmpty: false) && !s.Any(char.IsControl) && s.Trim() == s && PlainText.Strip(s) == s ? s : null;
 
     static ShareRead ReadPreset(JsonObject o)
     {

@@ -20,13 +20,22 @@ public static partial class Steam
         {
             using var k = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
             var p = k?.GetValue("SteamPath") as string;
-            if (!string.IsNullOrEmpty(p) && Directory.Exists(p)) return Path.GetFullPath(p);
+            if (OnThisPc(p) && Directory.Exists(p)) return Path.GetFullPath(p);
         }
         catch { }
         foreach (var d in new[] { @"C:\Program Files (x86)\Steam", @"C:\Program Files\Steam" })
             if (Directory.Exists(d)) return d;
         return null;
     }
+
+    /// <summary>
+    /// A path with a drive letter (C:\…). SteamPath and libraryfolders.vdf can be changed without admin rights: a \\server\share there
+    /// would have the app, as admin, reach out to that server before any check (and Windows offers it the user's sign-in), and a
+    /// \\?\ or \\.\ path names a device. Neither is ever looked at.
+    /// </summary>
+    public static bool OnThisPc(string p) =>
+        p is { Length: >= 3 } && char.IsAsciiLetter(p[0]) && p[1] == ':' && p[2] is '\\' or '/' && Path.IsPathFullyQualified(p)
+        && p.IndexOfAny(Path.GetInvalidPathChars()) < 0;
 
     public static string Exe => InstallDir() is string d ? Path.Combine(d, "steam.exe") : null;
     public static string LoginUsersPath => InstallDir() is string d ? Path.Combine(d, "config", "loginusers.vdf") : null;
@@ -345,7 +354,7 @@ public static partial class Steam
             {
                 if (File.Exists(lf))
                     foreach (var (_, v) in VdfNode.Parse(File.ReadAllText(lf)).Child("libraryfolders")?.Items ?? new())
-                        if (v is VdfNode n && n.Get("path") is string path) libs.Add(path);
+                        if (v is VdfNode n && n.Get("path") is string path && OnThisPc(path)) libs.Add(path);
             }
             catch { }
         }
