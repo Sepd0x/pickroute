@@ -2784,18 +2784,14 @@
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                                 <Setter Property="Foreground" Value="{StaticResource Info}"/>
                             </Style>
-                            <!-- An account's row: 54 px, 8 px in, the hairline above, Surface under the pointer -->
+                            <!-- An account's row: 54 px, 8 px in, the hairline above. No Surface under the pointer: the row itself
+                                 does nothing on a click (its switch, the Sync status as the switch's label and More do), and the light said it did -->
                             <Style x:Key="CfgRowBox" TargetType="Border">
                                 <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
                                 <Setter Property="BorderThickness" Value="0,1,0,0"/>
                                 <Setter Property="Padding" Value="8,0"/>
                                 <Setter Property="MinHeight" Value="54"/>
                                 <Setter Property="Background" Value="Transparent"/>
-                                <Style.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Background" Value="{StaticResource Surface}"/>
-                                    </Trigger>
-                                </Style.Triggers>
                             </Style>
                             <!-- Auto-sync: the switch of Settings (32 x 18; on in the accent with a dark 12 px knob, off a RouteOff ring with a
                                  Muted 10 px knob), on its own without the option's line -->
@@ -3146,8 +3142,17 @@
                                                     </StackPanel>
                                                     <TextBlock Grid.Column="6" Text="{Binding ChangedText}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" MaxHeight="34"
                                                                TextTrimming="CharacterEllipsis" LineHeight="16.8" LineStackingStrategy="BlockLineHeight" VerticalAlignment="Center" ToolTip="{Binding ChangedText}"/>
-                                                    <!-- Sync status: its mark and a short line (MainWindow.CfgStatus); the main account's line has no mark -->
-                                                    <DockPanel Grid.Column="8" VerticalAlignment="Center">
+                                                    <!-- Sync status: its mark and a short line (MainWindow.CfgStatus); the main account's line has no mark.
+                                                         It is the Auto-sync switch's label: a click on it flips the switch, as a CheckBox's own text would -->
+                                                    <DockPanel Grid.Column="8" VerticalAlignment="Center" Background="Transparent" MouseLeftButtonUp="CfgStatus_Click">
+                                                        <DockPanel.Style>
+                                                            <Style TargetType="DockPanel">
+                                                                <Setter Property="Cursor" Value="Hand"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsMain}" Value="True"><Setter Property="Cursor" Value="{x:Null}"/></DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </DockPanel.Style>
                                                         <local:StatusMark DockPanel.Dock="Left" Brush="{Binding StatusBrush}" Margin="0,0,8,0" Visibility="{Binding HasStatusMark, Converter={StaticResource Vis}}"/>
                                                         <TextBlock Text="{Binding StatusText}" FontSize="12.5" TextWrapping="Wrap" MaxHeight="36" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding StatusText}">
                                                             <TextBlock.Style>
