@@ -3629,5 +3629,20 @@
  "This preset leaves no region on with today's list, so it wasn't imported.": "Bu ön ayar bugünkü listeyle hiçbir bölgeyi açık bırakmıyor, bu yüzden içe aktarılmadı.",
  "This share code is damaged. Ask for it again.": "Bu paylaşım kodu bozuk. Tekrar iste.",
  "You already have this preset as “{0}”.": "Bu ön ayar sende zaten “{0}” olarak var.",
- "{0} and {1} more": "{0} ve {1} tane daha"
+ "{0} and {1} more": "{0} ve {1} tane daha",
+ "An Android phone": "Bir Android telefon",
+ "A {0} phone": "Bir {0} telefon",
+ "Hotspot over Wi-Fi": "Wi-Fi üzerinden erişim noktası",
+ "iPhone over USB": "USB ile iPhone",
+ "No": "Hayır",
+ "If the line is \"RNDIS\" or \"Remote NDIS\": Update driver > Browse my computer > Let me pick > Network adapters > Microsoft > \"Remote NDIS Compatible Device\".": "Satır \"RNDIS\" ya da \"Remote NDIS\" ise: Sürücüyü güncelleştir > Bilgisayarımda ara > Listeden seçmeme izin ver > Ağ bağdaştırıcıları > Microsoft > \"Remote NDIS Compatible Device\".",
+ "Couldn't send it now. It asks again later.": "Şu an gönderilemedi. Daha sonra yeniden sorulacak.",
+ "Did Pickroute work on this phone?": "Pickroute bu telefonda çalıştı mı?",
+ "Help us improve phone compatibility.": "Telefon uyumluluğunu geliştirmemize yardım edin.",
+ "Thanks, sent.": "Teşekkürler, gönderildi.",
+ "Optional report: {0}, {1}, {2}, {3} and your answer. No ID or IP.": "İsteğe bağlı rapor: {0}, {1}, {2}, {3} ve cevabınız. Kimlik ve IP yok.",
+ "Optional report: {0}, {1}, {2}, {3}, your answer, and that setup stopped at {4}. No ID or IP.": "İsteğe bağlı rapor: {0}, {1}, {2}, {3}, cevabınız ve kurulumun {4} adımında durduğu. Kimlik ve IP yok.",
+ "USB tethering greyed out? Use a data cable, not a charge-only one, and turn on mobile data. Some plans block it: use the hotspot.": "USB bağlantı paylaşımı gri mi? Yalnızca şarj değil veri kablosu kullanın ve mobil veriyi açın. Bazı tarifeler engeller: erişim noktasını kullanın.",
+ "On in the phone, but Windows doesn't see it? Device Manager > the \"RNDIS\" line with a yellow mark > Update driver > Browse my computer > Let me pick > Network adapters > Microsoft > Remote NDIS Compatible Device.": "Telefonda açık ama Windows görmüyor mu? Aygıt Yöneticisi > sarı işaretli \"RNDIS\" satırı > Sürücüyü güncelleştir > Bilgisayarımda ara > Listeden seçmeme izin ver > Ağ bağdaştırıcıları > Microsoft > Remote NDIS Compatible Device.",
+ "Tapped Don't Trust, or no question? On the iPhone, open Settings, then General > Transfer or Reset iPhone > Reset > Reset Location & Privacy, then plug it in again. This also resets location and privacy permissions for other apps.": "Güvenme'ye mi dokundunuz, ya da soru gelmedi mi? iPhone'da: Ayarlar > Genel > Aktar veya iPhone'u Sıfırla > Sıfırla > Konum ve Gizliliği Sıfırla, sonra yeniden takın. Bu, diğer uygulamaların konum ve gizlilik izinlerini de sıfırlar."
 }

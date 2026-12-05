@@ -77,7 +77,7 @@ static class OnboardingTests
         check("Onboarding Allow: ao fim de 15 s diz o que fazer se o telemóvel não pergunta",
             PhoneSetup.LiveDetail(allow, 5) == allow.Detail && PhoneSetup.LiveDetail(allow, 15).Contains("Revoke USB debugging authorizations"), "");
         check("Onboarding: uma linha feita nunca leva texto ao vivo", PhoneSetup.LiveDetail(PhoneSetup.Steps(new PhoneSetupState { AdbTool = true, AdbState = "device", Tethered = true })[1], 99) == "Phone plugged in", "");
-        check("Onboarding cabo: o painel conta o tempo do passo atual", Src("Views", "MainWindow.Phone.cs").Contains("PhoneSetup.LiveDetail(i, seconds)"), "");
+        check("Onboarding cabo: o painel conta o tempo do passo atual", Src("Views", "MainWindow.Phone.cs").Contains("PhoneSetup.LiveDetail(i, seconds, st.Iphone)"), "");
     }
 
     static void Depuracao(Action<string, bool, string> check)

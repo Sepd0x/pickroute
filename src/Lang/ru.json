@@ -3629,5 +3629,20 @@
  "This preset leaves no region on with today's list, so it wasn't imported.": "С сегодняшним списком этот набор не оставляет ни одного региона, поэтому он не импортирован.",
  "This share code is damaged. Ask for it again.": "Этот код повреждён. Попросите его ещё раз.",
  "You already have this preset as “{0}”.": "Этот набор у вас уже есть: «{0}».",
- "{0} and {1} more": "{0} и ещё {1}"
+ "{0} and {1} more": "{0} и ещё {1}",
+ "An Android phone": "Телефон на Android",
+ "A {0} phone": "Телефон {0}",
+ "Hotspot over Wi-Fi": "Точка доступа по Wi-Fi",
+ "iPhone over USB": "iPhone по USB",
+ "No": "Нет",
+ "If the line is \"RNDIS\" or \"Remote NDIS\": Update driver > Browse my computer > Let me pick > Network adapters > Microsoft > \"Remote NDIS Compatible Device\".": "Если строка называется «RNDIS» или «Remote NDIS»: Обновить драйвер > Найти драйверы на этом компьютере > Выбрать из списка > Сетевые адаптеры > Microsoft > «Remote NDIS Compatible Device».",
+ "Couldn't send it now. It asks again later.": "Сейчас не удалось отправить. Спросим позже ещё раз.",
+ "Did Pickroute work on this phone?": "Pickroute заработал на этом телефоне?",
+ "Help us improve phone compatibility.": "Помогите улучшить совместимость с телефонами.",
+ "Thanks, sent.": "Спасибо, отправлено.",
+ "Optional report: {0}, {1}, {2}, {3} and your answer. No ID or IP.": "Необязательный отчёт: {0}, {1}, {2}, {3} и ваш ответ. Без ID и IP.",
+ "Optional report: {0}, {1}, {2}, {3}, your answer, and that setup stopped at {4}. No ID or IP.": "Необязательный отчёт: {0}, {1}, {2}, {3}, ваш ответ и то, что настройка остановилась на шаге {4}. Без ID и IP.",
+ "USB tethering greyed out? Use a data cable, not a charge-only one, and turn on mobile data. Some plans block it: use the hotspot.": "USB-модем серый? Возьмите кабель для данных, а не только для зарядки, и включите мобильные данные. Некоторые тарифы это блокируют: используйте точку доступа.",
+ "On in the phone, but Windows doesn't see it? Device Manager > the \"RNDIS\" line with a yellow mark > Update driver > Browse my computer > Let me pick > Network adapters > Microsoft > Remote NDIS Compatible Device.": "Включено на телефоне, но Windows его не видит? Диспетчер устройств > строка «RNDIS» с жёлтым значком > Обновить драйвер > Найти драйверы на этом компьютере > Выбрать из списка > Сетевые адаптеры > Microsoft > Remote NDIS Compatible Device.",
+ "Tapped Don't Trust, or no question? On the iPhone, open Settings, then General > Transfer or Reset iPhone > Reset > Reset Location & Privacy, then plug it in again. This also resets location and privacy permissions for other apps.": "Нажали «Не доверять» или вопроса нет? На iPhone: Настройки > Основные > Перенос или сброс iPhone > Сбросить > Сбросить геонастройки и конфиденциальность, затем подключите снова. Это также сбросит разрешения геолокации и конфиденциальности для других приложений."
 }

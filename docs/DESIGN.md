@@ -742,6 +742,10 @@ Ctrl+K find both levels and open the setting where it lives. A section keeps 7 t
 - **How Phone setup ends** (`SetupEnd`): one `Primary` button at most, on the right. A step still to do: Close
   alone, grey (`Btn`). Nothing left to do with protection off: Close grey and Turn on protection `Primary` (`SetupTurnOnBtn`),
   the step that comes next. Nothing left to do with protection on, or in No phone mode: Done alone, `Primary`.
+- **Did Pickroute work on this phone?** (`SetupAsk` above Phone setup's foot, `NetAsk` under Connection > Phone): a line, never a
+  dialog. A hairline (`Line`) on top, 10 px under it the question in SemiBold with Yes and No as grey `Btn`s (26 px high) and
+  Not now as a quieter `LinkBtn` (12 px, `Faint`: it defers, it is not a third answer) on the right, then what goes in 12 px `Faint`. No `Primary`: it must not compete with the panel's one
+  filled button. After an answer the line says "Thanks, sent." in `Muted` for 2.5 s, then goes.
 - **A row of Phone setup never says done for something the PC can't see**: a hotspot that is picked with the PC
   off it is the red step (Connection, with Wi-Fi list), so the summary can't say "ready" and Turn on protection isn't offered.
 - **A note on a page**: a warning or a tip is one line with its sign and a chevron that opens the rest under

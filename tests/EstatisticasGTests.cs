@@ -211,6 +211,7 @@ static class EstatisticasGTests
             ("The 5-minute signal", Fields(Telemetry.LiveBody(new string('a', 32), "game", "usb", "regions", true, true, false, false))),
             ("The setup report", Fields(Telemetry.EnvBody("pt", 1240, 1.25, 26100, null, false))),
             ("Delete my stats", Fields(Telemetry.ForgetBody(new string('a', 32)))),
+            ("Did Pickroute work on this phone?", Fields(PhoneAsk.Body(new PhoneFacts("samsung", "SM-S918B", "android", "14", "usb"), false, "tetheroff", false))),
         };
         foreach (var (section, sent) in bodies)
         {

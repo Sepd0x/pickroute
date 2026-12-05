@@ -227,7 +227,7 @@ test('per-IP limit: 300 requests from 300 /64 of one /48 in a minute are stopped
 
 test('per-IP limit: every route that writes asks the network limit too; the update check and the open-app signal don\'t', async () => {
   const src = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
-  for (const route of ['/v1/site', 'IDEAS_PATHS', '/v1/crash', "'/v1', '/v1/live', '/v1/env'", "url.pathname === '/v1/forget' && !await appAllowed("]) assert.ok(src.includes(route), route);
+  for (const route of ['/v1/site', 'IDEAS_PATHS', '/v1/crash', "'/v1', '/v1/live', '/v1/env', '/v1/phone'", "url.pathname === '/v1/forget' && !await appAllowed("]) assert.ok(src.includes(route), route);
   assert.equal((src.match(/await ipAllowed\(request, env\.RL_APP\)/g) || []).length, 0, 'RL_APP only through appAllowed');
   assert.match(src, /appAllowed\(request, env, env\.RL_SITE\)/);
   const wr = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
