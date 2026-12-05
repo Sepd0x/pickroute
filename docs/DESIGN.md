@@ -202,6 +202,11 @@ there.
   in the tiles (22 px icons), 12 px in the list (16 px icons, centred in their column so the name stays 52 px in), 11 px in
   search (15 px icons, in the same 28 px column). Measured at 2x in the tiles: Regions 604 and Accounts 544 px² of ink, the
   symbol 545 at 16 px (1441 at 26). A bubble read as chat. A module from outside brings a character, never a shape.
+  The same for a group: the Steam group's tile draws Steam's symbol (a trademark of Valve; the symbol of the STEAM logo in
+  steam_brandAssets.eps on partner.steamgames.com/doc/marketing/branding, `PageRegistry.SteamSymbol`, `GroupMark`) in the
+  icon's colour (`Muted`, `Text` under the pointer or open, `Accent` when it is lit for a page inside) at 17 px next to the
+  21 px group icons: 654 px² of ink at 2x, Network 712, CS2 634. Only the tiles: the list's group titles and search stay
+  text. CS2 keeps its target, as Valve has no CS2 symbol apart from the game's name.
 - From 1336 px of window (in DIP, at the window's zoom: the page is never narrower than at 1240 with the tiles) the sidebar
   is a 200 px list, and stays one down to 1312 so dragging the edge doesn't make it jump (`PageRegistry.ShowList`). A page:
   a 30 px row 8 px in from each side, rounded 8, its 16 px icon 24 px in and its 13 px name 52 px in, `Muted`; under the pointer

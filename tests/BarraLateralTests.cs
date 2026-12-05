@@ -109,6 +109,21 @@ static class BarraLateralTests
             && Src("Views", "MainWindow.Search.cs").Contains("Mark: MarkOf(p)")
             && Src("Views", "MainWindow.Search.cs").Contains("Fill = Ui.Muted, Stretch = System.Windows.Media.Stretch.Uniform, Width = 11, Height = 11,")
             && Src("Views", "MainWindow.Search.cs").Contains("Margin = new Thickness(2, 0, 15, 0)") && !Src("Views", "MainWindow.Search.cs").Contains("Brushes.White"), "");
+        // O grupo Steam com o símbolo da Steam (marca da Valve): o do logo STEAM do steam_brandAssets.eps oficial, só nas fichas
+        check("Barra: o grupo Steam tem o símbolo oficial da Steam (os 4 contornos do EPS da Valve, preenchimento nonzero), os outros grupos não",
+            PageRegistry.GroupMark(NavGroup.Steam) == PageRegistry.SteamSymbol && PageRegistry.SteamSymbol.StartsWith("F1 M38.316,0 C28.655,0.002 19.348,3.641")
+            && PageRegistry.SteamSymbol.EndsWith("25.571,58.953 24.098,58.34 Z") && PageRegistry.SteamSymbol.Length == 2610 && PageRegistry.SteamSymbol.Split('M').Length == 5
+            && new[] { NavGroup.Network, NavGroup.CS2, NavGroup.Automation, NavGroup.Integrations, NavGroup.Bottom }.All(x => PageRegistry.GroupMark(x) == null)
+            && PageRegistry.GroupLook(NavGroup.CS2).Glyph == "", PageRegistry.SteamSymbol.Length.ToString());
+        var sg = MainWindow.GroupMarkOf(NavGroup.Steam);
+        check("Barra: o símbolo da Steam lê-se como desenho redondo (76,8 x 76,9), congelado, sem esticar",
+            sg != null && sg.IsFrozen && Math.Abs(sg.Bounds.Width - 76.8) < 0.2 && Math.Abs(sg.Bounds.Height - 76.94) < 0.2 && MainWindow.GroupMarkOf(NavGroup.CS2) == null, $"{sg?.Bounds}");
+        // na cor dos ícones dos grupos e com a tinta deles: medido a 2x, Network 712 e CS2 634 px²; a Steam a 17 px dá 654
+        check("Barra: a ficha do grupo Steam desenha o símbolo a 17 px, na cor do ícone (Muted, Text, Accent aceso), sem o carácter",
+            Style("NavGroupTile").Contains("<Path x:Name=\"mark\" Data=\"{TemplateBinding local:Look.Mark}\" Fill=\"{Binding Foreground, ElementName=icon}\" Stretch=\"Uniform\" Width=\"17\" Height=\"17\"")
+            && Style("NavGroupTile").Contains("<Trigger Property=\"local:Look.Mark\" Value=\"{x:Null}\">")
+            && navCode.Contains("Tag = mark != null ? \"\" : glyph") && navCode.Contains("if (mark != null) SRT.Look.SetMark(t, mark);")
+            && navCode.Contains("if (lit) icon.Foreground = Ui.Accent; else icon.ClearValue(TextBlock.ForegroundProperty);"), "");
         check("Barra: um módulo de fora não traz desenho, só o carácter",
             PageRegistry.Invalid(new PageEntry("example.x", "X", "", NavGroup.Integrations, 1, null, "example.x", null, "M0,0 L1,1Z")) != null
             && PageRegistry.Invalid(new PageEntry("example.x", "X", "", NavGroup.Integrations, 1, null, "example.x")) == null, "");
