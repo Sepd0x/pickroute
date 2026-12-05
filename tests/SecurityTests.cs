@@ -67,9 +67,16 @@ static class SecurityTests
         var ideias = Src("Core", "Ideas.cs");
         var tele = Src("Core", "Telemetry.cs");
         var envio = tele[tele.IndexOf("static async Task<bool> PostNow", StringComparison.Ordinal)..];
-        envio = envio[..envio.IndexOf("PostAsync", StringComparison.Ordinal)];
+        envio = envio[..envio.IndexOf("SendAsync", StringComparison.Ordinal)];
         check("Rede: ideias e relatórios não seguem redirecionamentos", ideias.Contains("AllowAutoRedirect = false") && envio.Contains("AllowAutoRedirect = false")
             && Ideas.MaxListBytes <= 4 * 1024 * 1024, "");
+        // O envio das estatísticas só lê o estado e os cabeçalhos da resposta: o corpo nunca é lido inteiro, e tem teto se for
+        var postNow = tele[tele.IndexOf("static async Task<bool> PostNow", StringComparison.Ordinal)..];
+        postNow = postNow[..postNow.IndexOf("return false;   // kept for the next try", StringComparison.Ordinal)];
+        check("Rede: o envio das estatísticas não lê a resposta inteira",
+            envio.Contains("MaxResponseContentBufferSize = MaxAnswerBytes") && Telemetry.MaxAnswerBytes <= 64 * 1024
+            && postNow.Contains("SendAsync(req, HttpCompletionOption.ResponseHeadersRead)") && !postNow.Contains("PostAsync")
+            && !postNow.Contains("ReadAsStringAsync") && !postNow.Contains("ReadAsByteArrayAsync") && !postNow.Contains("ReadAsStreamAsync"), "");
     }
 
     /// <summary>
