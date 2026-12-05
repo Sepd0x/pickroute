@@ -84,6 +84,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - After a Change IP that lands in the same range as before, the message now points to Keep changing until the IP is in a new range under Change IP, where the box is, instead of Settings.
 
 ### Fixed
+- The window could stop answering for a few seconds right after the app opened, on a PC whose disk was busy: the daily update check, the check of your public IPs and the save after them now run in the background.
+- Screen readers and voice control: switches and buttons made of a title and a line under it now say their title, and Settings' sections open when picked with them, not only with a click. Settings' page links show their whole line on two lines instead of cutting it.
 - Servers > Refresh all with no servers in the list now says how to add one, instead of seeming to do nothing or blaming the phone. While a refresh runs, the button says Refreshing… and waits until it ends.
 - A new Steam account gets your CS2 config again when it shows up while CS2 is open. The copy waited for CS2 to close, then saw the config CS2 writes on an account's first start and took it for a change you made in game, so the new account kept CS2's defaults. An account that already had its own config and was changed in game is still left as it is.
 - The Log no longer says "CS2 closed with error 0x00000103" every 5 seconds while CS2 is still open. Windows sometimes reports a CS2 as exited while it still runs; the app took that for a crash, over and over. Now each CS2 that really closes gets one line, and a code that only means "still running" is never shown as an error.
