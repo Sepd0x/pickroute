@@ -35,6 +35,7 @@ static class LimpezaSteamTests
             Ligacoes(check, Path.Combine(tmp, "d"));
             Regras(check);
             Pagina(check);
+            Raiz(check, Path.Combine(tmp, "e"));
         }
         finally { try { SRT.Program.DeleteTree(tmp); } catch { } }
     }
@@ -249,6 +250,35 @@ static class LimpezaSteamTests
         check("Limpeza: os nomes da lista fechada", SteamCleanup.InClosedList(new(CleanupKind.WebCache, Path.Combine(local, "htmlcache"), 0, 0, null))
             && SteamCleanup.InClosedList(new(CleanupKind.ShaderCache, Path.Combine(lib, "steamapps", "shadercache"), 0, 0, null))
             && !SteamCleanup.InClosedList(new(CleanupKind.ShaderCache, Path.Combine(lib, "shadercache"), 0, 0, null)), "");
+    }
+
+    /// <summary>
+    /// Ataque: a pasta da Steam vem do HKCU (SteamPath), que qualquer programa teu sem admin muda. Com SteamPath = C:\Windows, a lista
+    /// dava C:\Windows\Logs marcada de origem, para a Reciclagem como admin. Agora só uma instalação da Steam a sério serve de raiz.
+    /// </summary>
+    static void Raiz(Action<string, bool, string> check, string root)
+    {
+        var steam = Path.Combine(root, "Steam");
+        Put(Path.Combine(steam, "steam.exe"), 10);
+        Directory.CreateDirectory(Path.Combine(steam, "steamapps"));
+        var semExe = Path.Combine(root, "SemExe");
+        Directory.CreateDirectory(Path.Combine(semExe, "steamapps"));
+        Directory.CreateDirectory(Path.Combine(semExe, "logs"));
+        var lib = Path.Combine(root, "Lib");
+        Directory.CreateDirectory(Path.Combine(lib, "steamapps"));
+        var win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        check("Limpeza: uma Steam a sério (steam.exe e steamapps) serve de raiz", SteamCleanup.RealSteam(steam), steam);
+        check("Limpeza: uma pasta sem steam.exe não serve de raiz", !SteamCleanup.RealSteam(semExe), "");
+        check("Limpeza: C:\\Windows, a raiz do disco, Program Files e o perfil nunca servem de raiz",
+            !SteamCleanup.RealSteam(win) && !SteamCleanup.RealSteam(Path.GetPathRoot(win)) && !SteamCleanup.RealSteam(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles))
+            && !SteamCleanup.RealSteam(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)), "");
+        check("Limpeza: uma Steam dentro da pasta do Windows também não (steam.exe posto lá não chega)", !SteamCleanup.RealSteam(steam, windowsDir: root), "");
+        check("Limpeza: uma biblioteca precisa de steamapps e nunca é uma pasta do Windows ou do sistema",
+            SteamCleanup.RealLibrary(lib) && !SteamCleanup.RealLibrary(root) && !SteamCleanup.RealLibrary(win)
+            && !SteamCleanup.RealLibrary(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)) && !SteamCleanup.RealLibrary(lib, windowsDir: root), "");
+        var code = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Steam", "SteamCleanup.cs"));
+        check("Limpeza: a lista deste PC só sai de uma raiz e de bibliotecas a sério",
+            code.Contains("if (steam == null || !RealSteam(steam)) return new();") && code.Contains(".Where(l => RealLibrary(l))"), "");
     }
 
     static void Regras(Action<string, bool, string> check)

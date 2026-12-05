@@ -274,7 +274,9 @@ public static class SteamCleanup
     public static List<(CleanupKind Kind, string Root, string Path)> PlacesHere()
     {
         var steam = Steam.InstallDir();
-        if (steam == null) return new();
+        // Where Steam is comes from HKCU, which any program of yours can change: a root that isn't a Steam install (C:\Windows, a
+        // profile, Program Files itself) lists nothing, so its logs or dumps are never offered, let alone moved as admin
+        if (steam == null || !RealSteam(steam)) return new();
         string vdf = null;
         try
         {
@@ -283,7 +285,54 @@ public static class SteamCleanup
         }
         catch { }
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return Places(steam, string.IsNullOrEmpty(local) ? null : Path.Combine(local, "Steam"), OwnedGames.Libraries(steam, vdf));
+        return Places(steam, string.IsNullOrEmpty(local) ? null : Path.Combine(local, "Steam"), OwnedGames.Libraries(steam, vdf).Where(l => RealLibrary(l)));
+    }
+
+    /// <summary>
+    /// Folders that are never a Steam folder nor a library: Windows and what is under it, and the roots of the disk, Program Files,
+    /// ProgramData, Users and your profile (a library is a folder of its own inside them, never one of them).
+    /// </summary>
+    static bool Forbidden(string full, string windowsDir)
+    {
+        string N(string p) => string.IsNullOrEmpty(p) ? null : Path.TrimEndingDirectorySeparator(Path.GetFullPath(p));
+        var f = N(full);
+        var win = N(windowsDir);
+        if (f == null || win != null && (f.Equals(win, StringComparison.OrdinalIgnoreCase) || f.StartsWith(win + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))) return true;
+        var profile = N(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+        var roots = new[]
+        {
+            N(Path.GetPathRoot(f)), N(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)), N(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)),
+            N(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)), profile, profile == null ? null : N(Path.GetDirectoryName(profile)),
+        };
+        return roots.Any(r => r != null && f.Equals(r, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// A real Steam install: a full local path, not one of the <see cref="Forbidden"/> folders, with steam.exe and steamapps in it (both
+    /// real, not links). <paramref name="windowsDir"/>: Windows' folder (null = this PC's).
+    /// </summary>
+    public static bool RealSteam(string dir, string windowsDir = null)
+    {
+        try
+        {
+            if (!LocalFull(dir) || Forbidden(dir, windowsDir ?? Environment.GetFolderPath(Environment.SpecialFolder.Windows))) return false;
+            var exe = Path.Combine(dir, "steam.exe");
+            var apps = Path.Combine(dir, "steamapps");
+            return File.Exists(exe) && Directory.Exists(apps) && !Paths.IsLink(exe) && !Paths.IsLink(apps);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>A Steam library: a full local path, not a <see cref="Forbidden"/> folder, with a real steamapps folder in it.</summary>
+    public static bool RealLibrary(string dir, string windowsDir = null)
+    {
+        try
+        {
+            if (!LocalFull(dir) || Forbidden(dir, windowsDir ?? Environment.GetFolderPath(Environment.SpecialFolder.Windows))) return false;
+            var apps = Path.Combine(dir, "steamapps");
+            return Directory.Exists(apps) && !Paths.IsLink(apps);
+        }
+        catch { return false; }
     }
 
     /// <summary>
