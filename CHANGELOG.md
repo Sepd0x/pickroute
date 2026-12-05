@@ -62,6 +62,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - After a Change IP that lands in the same range as before, the message now points to Keep changing until the IP is in a new range under Change IP, where the box is, instead of Settings.
 
 ### Fixed
+- Remove everything, Uninstall in Windows Settings and `--restore` take away the Start with Windows task of an older copy (named CS2 IP Changer) even when Windows won't delete the Pickroute one. Before, the older task stayed behind.
 - Settings > Delete my stats works again on a copy that has sent stats for a while. Our server refused it once more than a few hours of reports were kept, so nothing was deleted; now it deletes everything at once, however much there is.
 - Our stats server can't be pushed over its daily database limit by a flood of made-up crash reports, so the app's reports, Feature ideas and the open-app count keep working all day. Only the app's own open-app signal is counted, so a web page can't add its visitors.
 - Another player can no longer make the app think you were banned. A chat message, a plugin's message or a player's name with CS2's ban code in it (like NETWORK_DISCONNECT_KICKBANADDED) counted as your own ban: the app marked the account, blocked the server in the firewall and you dropped out of the match. Now only CS2's own disconnect lines count, and only CS2's ban code blocks a server for your IP. A ban said in a plugin's message is still marked on the account, without the block.
