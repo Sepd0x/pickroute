@@ -49,10 +49,29 @@ static class SecurityTests
         return 0;
     }
 
+    /// <summary>
+    /// O SteamPath do HKCU e o libraryfolders.vdf mudam-se sem admin: um \\servidor\pasta ali fazia a app (como admin) ir à rede antes
+    /// de qualquer verificação. Só caminhos com letra de disco contam.
+    /// </summary>
+    static void CaminhosDaSteam(CoreTests.CheckFn check)
+    {
+        check("Steam: caminho com letra de disco conta", Steam.OnThisPc(@"C:\Program Files (x86)\Steam") && Steam.OnThisPc("D:/SteamLibrary"), "");
+        var maus = new[] { @"\\192.0.2.1\steam", "//192.0.2.1/steam", @"\\?\C:\Steam", @"\\.\PhysicalDrive0", @"C:Steam", "Steam", "", null, "C:\\a\0b" };
+        var aceites = maus.Where(Steam.OnThisPc).ToList();
+        check("Steam: partilha de rede, dispositivo ou caminho relativo não contam", aceites.Count == 0, string.Join(" | ", aceites));
+        var vdf = "\"libraryfolders\" { \"0\" { \"path\" \"E:\\\\Jogos\" } \"1\" { \"path\" \"\\\\\\\\192.0.2.1\\\\x\" } }";
+        var libs = OwnedGames.Libraries(@"C:\Steam", vdf);
+        check("Steam: a biblioteca numa partilha de rede fica de fora", libs.Count == 2 && libs[1] == @"E:\Jogos", string.Join(" | ", libs));
+        var src = File.ReadAllText(Path.Combine(Repo(), "src", "Core", "Steam", "SteamAccounts.cs"));
+        check("Steam: o SteamPath e as bibliotecas do FindCs2 passam pelo OnThisPc", src.Contains("if (OnThisPc(p) && Directory.Exists(p))")
+            && src.Contains("n.Get(\"path\") is string path && OnThisPc(path)"), "");
+    }
+
     public static void Run(CoreTests.CheckFn check)
     {
         var tmp = Path.Combine(Path.GetTempPath(), "srt-seg-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tmp);
+        CaminhosDaSteam(check);
         try
         {
             // Uma DLL posta ao lado do exe (ou na pasta atual) deixa de ser carregada pelo nome; as do System32 continuam
