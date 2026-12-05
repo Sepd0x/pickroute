@@ -939,8 +939,8 @@ Rules, checked by `node --test tools/site-touch.test.mjs` with taps and flicks:
 
 ## The site in other languages
 
-English is the site (x-default). `site/pt-br/`, `site/es/`, `site/ru/` and `site/tr/` (Brazilian Portuguese, Spanish for Latin
-America, Russian, Turkish; chosen from where the real users came from) are made by `node tools/site-i18n.mjs` from the
+English is the site (x-default). `site/pt-br/`, `site/es/`, `site/ru/`, `site/tr/`, `site/de/` and `site/pl/` (Brazilian Portuguese,
+Spanish for Latin America, Russian, Turkish, German, Polish; chosen from where the real users came from) are made by `node tools/site-i18n.mjs` from the
 English pages and `tools/i18n/<lang>.json`; never edit them by hand. `node tools/site-pages.mjs` runs it after the guides.
 Same design, same `assets/`, same 3D script; only the words change.
 
@@ -955,8 +955,11 @@ Same design, same `assets/`, same 3D script; only the words change.
   Brazilian Portuguese, Spanish, Russian and Turkish (see Languages below), but the site quotes its English names in every language;
   code and commands; the 3D scene's own words; the addresses (the same slugs in every language). Windows, Android and
   iPhone menus keep their English name, with the phone's own name in that language in brackets the first time.
+  German and Polish came after the app spoke them, so they name the app's pages, buttons and switches as the app shows them
+  in that language (`src/Lang/de.json`, `src/Lang/pl.json`), and Windows, Android and iPhone menus by their own German or
+  Polish names; CS2's and Steam's menus and commands stay English there too.
 - The picker: a globe and the language's code in the header, before the GitHub button, as quiet as the nav links; on a
-  phone (the same breakpoint as the phone layout) it moves into the menu; the four names, each in its own language, sit
+  phone (the same breakpoint as the phone layout) it moves into the menu; the names, each in its own language, sit
   in the footer's last line. No redirect by IP or by browser: an English page offers the browser's language once, in a
   pill at the bottom that can be closed, and a picked or closed choice is remembered (`cs2-lang`).
 - The 404: GitHub Pages serves the English one everywhere, so under a language folder it opens that language's 404 and

@@ -14,7 +14,7 @@ import { TOOL_PAGES } from './site-i18n.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = join(ROOT, 'site');
 const BASE = 'https://sepd0x.github.io/pickroute/';
-const LANGS = ['pt-br/', 'es/', 'ru/', 'tr/'];
+const LANGS = ['pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/'];
 const read = (f) => readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
 const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const guides = readdirSync(SITE, { withFileTypes: true })
