@@ -85,6 +85,8 @@ void Check(string name, bool ok, string detail = "")
 // "--cartao": só os testes do cartão para partilhar e do CS2 max ping (CartaoPartilharTests.cs); "--cartao <pasta>": as versões em PNG
 if (args is ["--cartao"]) { CartaoPartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 if (args is ["--cartao", var cartaoDir]) return CartaoPartilharTests.Shots(cartaoDir);
+// "--funcionamento": só os das funções das páginas que tinham de fazer o que dizem (FuncionamentoPaginasTests.cs)
+if (args is ["--funcionamento"]) { FuncionamentoPaginasTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--partilhar": só os dos códigos para partilhar presets de regiões e miras (PartilharTests.cs)
 if (args is ["--partilhar"]) { PartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--marcadores": só a procura de marcadores de conflito deixados por um merge (MarcadoresConflitoTests.cs)
@@ -208,6 +210,7 @@ CartaoPartilharTests.Run(Check);
 // "--protecao-112": só as correções de segurança da 1.1.2 (Protecao112Tests.cs)
 if (args is ["--protecao-112"]) { Protecao112Tests.Run(Check); return fails == 0 ? 0 : 1; }
 Protecao112Tests.Run(Check);
+FuncionamentoPaginasTests.Run(Check);
 
 // Durações dos cooldowns
 Check("21h", Fmt.ParseDuration("21h") == TimeSpan.FromHours(21));
