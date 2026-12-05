@@ -84,12 +84,14 @@ public partial class MainWindow
             var ips = _servers.Select(x => x.Ip).Distinct().ToList();
             var cs2Running = Steam.Cs2Running;
             if (cs2Running) WatchCs2Exit();
+            CheckCs2Gone();
             WatchOtherRegionGames();
             if (cs2Running != _cs2WasRunning)
             {
                 _cs2WasRunning = cs2Running;
                 if (_s.GameMode && !_s.NoPhone && _protOn) Log.Info(cs2Running ? "CS2 open: the whole PC goes through the phone." : "CS2 closed: the rest of the PC is back on the home network.");
                 if (!cs2Running) QualityOnCs2Closed();
+                else AutoRaise(new AutoEvent(AutoTrigger.Cs2Opened, DateTime.Now));
                 force = true;
             }
             var rep = await _guard.Sync(_s, new SyncRequest(ips)
@@ -260,7 +262,7 @@ public partial class MainWindow
                 finally { HideProgress(); }
             }
             // Protection is on and blocks servers until the phone is there: say it, and show the steps instead of leaving it silent.
-            Toast(Loc.F("Protection is on, but the phone isn't connected yet: {0} stay blocked. Phone setup shows what's missing.", Blocked(_last, lower: true)), false);
+            ToastKind(NoticeKind.Protection, Loc.F("Protection is on, but the phone isn't connected yet: {0} stay blocked. Phone setup shows what's missing.", Blocked(_last, lower: true)), Tone.Warn);
             if (openSetup && SetupPane.Visibility != Visibility.Visible) await RunPhoneSetup();
         }
         catch (Exception ex) { Log.Warn("Connecting the phone after Turn on protection: " + ex.Message); }
@@ -347,10 +349,10 @@ public partial class MainWindow
             {
                 case DropNotice.Full:
                     if (Steam.Cs2Running) System.Media.SystemSounds.Hand.Play();
-                    Toast(DropToast(rep.EgressProblem, safe, Cs2Locked(rep)), safe ? Tone.Warn : Tone.Error);
+                    ToastKind(NoticeKind.Protection, DropToast(rep.EgressProblem, safe, Cs2Locked(rep)), safe ? Tone.Warn : Tone.Error);
                     break;
                 case DropNotice.Counter:
-                    Toast(DropCounterText(n, Cs2Locked(rep)), Tone.Warn);
+                    ToastKind(NoticeKind.Protection, DropCounterText(n, Cs2Locked(rep)), Tone.Warn);
                     _dropCounterShown = ToastText.Text;
                     break;
                 default:
@@ -362,6 +364,9 @@ public partial class MainWindow
         else if (!_wasProtected && protectedNow && _lastEgressKey != null && _everProtected && DropSeries.TellBack(_dropSeries.InSeries(DateTime.Now)))
             Toast(Loc.T("Protection is back."), true);
         if (protectedNow) _everProtected = true;
+        // Protection is back (with or without its toast): the notice center marks the drops before it resolved; they stay, read
+        if (ResolvesProtection(_wasProtected, protectedNow, quiet, home))
+            try { Notices.Resolve(NoticeKind.Protection); } catch (Exception ex) { Log.WarnOnce("notices-resolve", "The notice center missed a resolve (" + ex.Message + ")."); }
         if (!quiet) _wasProtected = protectedNow;
 
         FillEgressCombo(rep.Adapters);
@@ -733,6 +738,12 @@ public partial class MainWindow
     /// <summary>The CS2 lock row of Checks before a phone was ever checked (amber: nothing is wrong, it just isn't armed yet).</summary>
     public const string Cs2NotLockedYet = "Not locked until a phone is checked once";
 
+    /// <summary>
+    /// 1.2.0. The protection notices (the phone dropped, protection on without a phone) are over: protected now and not before, not in
+    /// the middle of an IP change (it drops on purpose), and not in No phone mode (no protection to come back).
+    /// </summary>
+    public static bool ResolvesProtection(bool wasProtected, bool protectedNow, bool quiet, bool home) => protectedNow && !wasProtected && !quiet && !home;
+
     /// <summary>The phone dropped with the block confirmed. "Your IP can't leak" only when CS2 is locked too: without it CS2 goes out from home.</summary>
     public static string DropToast(string problem, bool safe, bool cs2Locked) =>
         (problem ?? Loc.T("The phone connection dropped.")) + " "
@@ -881,7 +892,7 @@ public partial class MainWindow
                 UndoEgressPick(_last.Adapters);
                 return;
             }
-            if (!await Ask(Loc.T("Phone hotspot"), HotspotAskText(a.Ssid), Loc.T("It's the phone")))
+            if (!await Ask(Loc.T("Phone hotspot"), HotspotAskText(NetShown(a.Ssid)), Loc.T("It's the phone")))
             {
                 UndoEgressPick(_last.Adapters);
                 return;
@@ -1013,6 +1024,26 @@ public partial class MainWindow
 
     public static bool NoAnswerTooLong(DateTime? since, DateTime now) => since != null && now - since.Value >= TimeSpan.FromSeconds(30);
 
+    /// <summary>How long the phone's connection stays trusted while its IP doesn't answer, with CS2 closed (2 checks of 90 s).</summary>
+    public static readonly TimeSpan TrustLapse = TimeSpan.FromMinutes(2);
+
+    /// <summary>With CS2 open: failed checks in a row that end the trust (checks every 15 s, so about 30 s: a match can't start on it).</summary>
+    public const int TrustLapseChecks = 2;
+
+    /// <summary>
+    /// The trusted connection's IP stopped answering: with CS2 open after <see cref="TrustLapseChecks"/> failed checks in a row, with it
+    /// closed after <see cref="TrustLapse"/>. Its trust goes until it answers again.
+    /// </summary>
+    public static bool TrustLapsed(string verifiedKey, string key, DateTime? noAnswerSince, int failsInRow, bool cs2Running, DateTime now) =>
+        verifiedKey != null && verifiedKey == key && noAnswerSince is DateTime since
+        && (cs2Running ? failsInRow >= TrustLapseChecks : now - since >= TrustLapse);
+
+    /// <summary>Failed checks in a row on the phone's connection (0 when it answered, or with no phone connection).</summary>
+    int _noAnswerChecks;
+
+    public static string TrustLapsedText(bool unprotected) => "The phone's IP stopped answering, so the app can't tell it isn't your home IP"
+        + (unprotected ? "." : ". Servers and CS2 blocked until it answers.");
+
     /// <summary>The Status while the phone's IP isn't checked yet: after 30 s with no answer it says why it may be.</summary>
     public static (string Title, string Sub) UncheckedHero(bool noAnswer, string blocked) => noAnswer
         ? (Loc.T("The phone has no internet"), Loc.F("{0} stay blocked. The phone's IP doesn't answer: check that mobile data is on on the phone. The app keeps checking.", blocked))
@@ -1087,8 +1118,10 @@ public partial class MainWindow
 
         var key = Guard.KeyOf(candidate);
         _measuredKey = key;
-        var tE = Net.EgressPublicIp(candidate);
-        var tH = Net.HomePublicIp(homeIf);
+        // Off the window's thread: each lookup's setup (the adapter's route, the request, Windows' proxy lookup) ran on it before the
+        // first await and held the window ("didn't respond for 6 s ... RefreshPublicIpsCore"); what comes back is read here, as before
+        var tE = Task.Run(() => Net.EgressPublicIp(candidate));
+        var tH = Task.Run(() => Net.HomePublicIp(homeIf));
         string e = null, h = null;
         try { e = await tE; } catch { }
         try { h = await tH; } catch { }
@@ -1099,6 +1132,7 @@ public partial class MainWindow
         // The check can't wait forever with no word (with mobile data off it stayed on "Checking the phone's IP…"): after 30 s with no
         // answer the Status says so, and the phone's mobile data is turned on if it is off.
         _noAnswerSince = NoAnswerSince(e, key, _noAnswerSince, DateTime.Now);
+        _noAnswerChecks = _noAnswerSince == null ? 0 : _noAnswerChecks + 1;
         if (_noAnswerSince == null) _noAnswerHandled = false;
         else if (!_noAnswerHandled && !_changingIp && NoAnswerTooLong(_noAnswerSince, DateTime.Now))
         {
@@ -1116,6 +1150,16 @@ public partial class MainWindow
         var same = SameAsHome(e, homeRef, rep?.HasHome, h != null || _s.LastHomeIpFromHome);
         // Protection off (or No phone): the phone is still checked for when protection is on, but nothing is blocked now
         var unprotected = rep?.Unprotected == true;
+        // The trust in the phone's connection lapses when its IP stops answering (TrustLapsed): the connection's key (adapter and
+        // local IP) stays the same when an Android phone moves from mobile data to the home Wi-Fi over USB, so a trust kept with no
+        // answer would let CS2 out with the home IP. Blocked as a connection not checked yet; trusted again at the next answer.
+        // (The phone's Wi-Fi seen on adb ends the trust at once: MainWindow.Phone.cs.)
+        if (TrustLapsed(_verifiedKey, key, _noAnswerSince, _noAnswerChecks, Steam.Cs2Running, DateTime.Now))
+        {
+            _verifiedKey = null;
+            Log.Warn(TrustLapsedText(unprotected));
+            _ = SyncNow(force: true);
+        }
         if (e != null)
         {
             var changed = false;
@@ -1284,6 +1328,13 @@ public partial class MainWindow
     /// <summary>The home IP as shown: whole after the eye; otherwise half hidden, all hidden with Hide usernames on (1.1.2).</summary>
     public static string HomeIpShown(string ip, bool streamer, bool reveal) => ip == null ? "—" : reveal ? ip : Fmt.MaskIp(ip, all: streamer);
 
+    /// <summary>
+    /// The sidebar's IP, always on screen: the phone's IP, or nothing. When the phone's IP is the home one (a phone on the home Wi-Fi
+    /// shares it) it is hidden like the home box, so the sidebar never shows the home IP whole.
+    /// </summary>
+    public static string SideIpShown(string egress, bool isHome, bool show, bool streamer, bool reveal) =>
+        !show || egress == null ? "" : isHome ? HomeIpShown(egress, streamer, reveal) : egress;
+
     void ShowIps()
     {
         var inUse = _last?.Egress != null;
@@ -1299,7 +1350,7 @@ public partial class MainWindow
         HomeIp.Text = HomeIpShown(_homePublic, streamer, _reveal);
         HomeIsp.Text = _homePublic == null ? Loc.T("No home network detected") : HomeIspShown(_homeInfo?.Short, _homeCached, streamer, _reveal);
         HomeLine.Text = HomeLineText(_homePublic != null, _reveal, HomeIsp.Text);
-        SideIp.Text = inUse && _changingTitle == null ? _egressPublic ?? "" : "";
+        SideIp.Text = SideIpShown(_egressPublic, isHome, inUse && _changingTitle == null, streamer, _reveal);
         if (_s.NoPhone && _last?.EffectiveMode == "home")
         {
             // No phone: servers see the home IP, so that is what the first box shows (hidden like the home box).

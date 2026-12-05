@@ -53,7 +53,7 @@ static class FuncoesNovasTests
         check("Extras: nada de #if DEBUG a ligar os extras (correm na build publicada como no Debug)", !model.Contains("#if DEBUG") && !model.Contains("ExtrasOn"), "");
         var ext = Read("src", "Views", "MainWindow.Extras.cs");
         check("Extras: avisos e drops correm sempre; a demo guarda-os só em memória e não corre os drops no tick",
-            !ext.Contains("ExtrasRun") && ext.Contains("new NoticeCenter(_demo || Paths.ReadOnly ? null : Paths.File(NoticeCenter.FileName))")
+            !ext.Contains("ExtrasRun") && ext.Contains("new NoticeCenter(_demo || Paths.ReadOnly ? null : Paths.File(NoticeCenter.FileName), ")
             && ext.Contains("_demo ? new WeeklyDrops() : WeeklyDrops.Load(") && ext.Contains("if (_demo) return;\n        WatchDrops(now);"), "");
         check("Extras: o Discord tem a sua página e corre fora dos extras, nunca na demo", ext.Contains("if (_demo) StopDiscord(); else WatchDiscord(now);"), "");
         check("Extras: cada aviso (Toast) entra no centro de avisos", Read("src", "Views", "MainWindow.Feedback.cs").Contains("NoteNotice(text, tone.ToString());"), "");
@@ -297,7 +297,7 @@ static class FuncoesNovasTests
         // Escrever a cópia para um ficheiro e lê-la por handle
         var file = Path.Combine(tmp, SettingsBackup.SuggestedName(U(2026, 12, 4, 12)));
         SettingsBackup.Export(src, file, U(2026, 12, 4, 12));
-        check("Cópia: o nome sugerido e ler do ficheiro", Path.GetFileName(file) == "Pickroute backup 2026-12-04.zip" && SettingsBackup.Inspect(file).Ok, "");
+        check("Cópia: o nome sugerido e ler do ficheiro", Path.GetFileName(file) == "Pickroute-backup-2026-12-04_1200.zip" && SettingsBackup.Inspect(file).Ok, "");
 
         // Todas as definições que falam de chave, token, segredo, password, sessão ou IP ficam de fora (as que não são sim/não)
         var risky = new Regex("(Key|Token|Secret|Password|Session|Ip)(?![a-z])");
@@ -306,6 +306,25 @@ static class FuncoesNovasTests
             .Select(p => p.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? p.Name)
             .Where(n => risky.IsMatch(n) && !SettingsBackup.SettingsLeftOut.Contains(n)).ToList();
         check("Cópia: cada definição com chave, token, segredo, password, sessão ou IP no nome fica de fora", missing.Count == 0, string.Join(", ", missing));
+
+        // O nome do hotspot é o par do adaptador (que já ficava de fora) e traz muitas vezes o nome de quem é o telemóvel. Antes ia na
+        // cópia, e restaurado noutro PC fazia o Wi-Fi deste recusar o hotspot dele ("não é o hotspot X")
+        var hs = Data(tmp, "hs", "SEALED-SECRET-5", "198.51.100.10");
+        var hsSet = File.ReadAllText(Path.Combine(hs, "settings.json"));
+        Write(hs, "settings.json", hsSet.Insert(hsSet.LastIndexOf('}'), ",\"EgressSsid\":\"Phone of Someone\",\"EgressAdapterId\":\"{ADAPTER-A}\""));
+        string hsZip;
+        using (var zh = new ZipArchive(new MemoryStream(SettingsBackup.Build(hs, U(2026, 12, 6, 3), out _))))
+            hsZip = string.Join("\n", zh.Entries.Select(e => { using var r = new StreamReader(e.Open()); return r.ReadToEnd(); }));
+        var hsPlan = SettingsBackup.Inspect(new MemoryStream(Zip(("pickroute-backup.json", Manifest()),
+            ("settings.json", "{\"EgressSsid\":\"Phone of Someone\",\"Language\":\"es\"}"))));
+        var hsAqui = Data(tmp, "hs2", "SEALED-SECRET-6", "198.51.100.11");
+        var hsAquiSet = File.ReadAllText(Path.Combine(hsAqui, "settings.json"));
+        Write(hsAqui, "settings.json", hsAquiSet.Insert(hsAquiSet.LastIndexOf('}'), ",\"EgressSsid\":\"Home PC hotspot\""));
+        SettingsBackup.Restore(hsPlan, hsAqui, U(2026, 12, 6, 4));
+        Store.TryParse<Settings>(File.ReadAllText(Path.Combine(hsAqui, "settings.json")), out var shs);
+        check("Cópia: sem o nome do hotspot, e o restauro deixa o deste PC",
+            !hsZip.Contains("Phone of Someone") && !hsZip.Contains("ADAPTER-A") && hsPlan.Ok && shs.EgressSsid == "Home PC hotspot" && shs.Language == "es",
+            shs.EgressSsid);
 
         // Ataque: uma cópia partilhada (ou uma antiga tua) com a proteção em baixo. Antes vinha tudo: sem telemóvel, o CS2 fora da ligação
         // protegida, e o IP de casa à vista no jogo seguinte. Agora esses valores ficam como estão neste PC; o resto vem

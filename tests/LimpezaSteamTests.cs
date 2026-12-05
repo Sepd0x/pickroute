@@ -321,8 +321,10 @@ static class LimpezaSteamTests
         var e = PageRegistry.Find("Cleanup");
         check("Limpeza: a página no grupo Steam, depois de Achievements, com Accounts", e != null && e.Group == NavGroup.Steam && e.Order == 4 && e.Name == "Steam cleanup"
             && e.Module == "pickroute.accounts" && e.AutomationId == "NavCleanup" && e.Glyph == ((char)0xEA99).ToString() && e.Translated, "");
-        check("Limpeza: aparece com Accounts e some sem ela", MainWindow.PartOfPage("Cleanup") == AppPart.Accounts && MainWindow.NavShown(Parts.All, "Cleanup")
-            && !MainWindow.NavShown(Parts.All.With(AppPart.Accounts, false), "Cleanup"), "");
+        // 1.2: parte sua (estava em Accounts); umas definições antigas seguem Accounts (InstaladorTests.cs)
+        check("Limpeza: parte sua, ligada como Accounts de origem, e some sem ela", MainWindow.PartOfPage("Cleanup") == AppPart.Cleanup && MainWindow.NavShown(Parts.All, "Cleanup")
+            && !MainWindow.NavShown(Parts.All.With(AppPart.Cleanup, false), "Cleanup") && MainWindow.NavShown(Parts.All.With(AppPart.Accounts, false), "Cleanup")
+            && !MainWindow.NavShown(new Parts(true, false, true, true), "Cleanup"), "");
         var repo = SecurityTests.Repo();
         string Read(params string[] p) => File.ReadAllText(Path.Combine(new[] { repo }.Concat(p).ToArray())).Replace("\r\n", "\n");
         var nav = Read("src", "Views", "MainWindow.Nav.cs");
@@ -364,7 +366,7 @@ static class LimpezaSteamTests
                 .Select(MainWindow.CleanWhy).Distinct().Count() == 6 && MainWindow.CleanWhy(null) == null, "");
             check("Limpeza: só a recusada não fica marcada à partida", MainWindow.CleanTickFirst(items[0]) && !MainWindow.CleanTickFirst(items[1])
                 && !MainWindow.CleanTickFirst(new(CleanupKind.WebCache, "x", 0, 0, null)), "");
-            foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
+            foreach (var lang in LocTests.Translated)
             {
                 var t = Loc.Load(lang);
                 var keys = SteamCleanup.Kinds.SelectMany(k => new[] { MainWindow.CleanName(k), MainWindow.CleanWhat(k) }).Append("Steam cleanup").ToList();

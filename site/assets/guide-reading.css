@@ -80,3 +80,17 @@
     .gstage .gw{top:anchor(--groom top);height:anchor-size(--groom height);position-visibility:always}
   }
 }
+
+/* Phones that work: the numbers and names from the stats are <samp> (kept out of the translations) in the page's own face;
+   the count above the list, a ruled box when the list is still empty; what each column means as hairline rows */
+.gtext .ph-count{margin:0 0 1.25rem}
+.gtext .ph-count p{margin:0 0 .4rem}
+.gtext .ph-none{padding:1rem 0 1.1rem;border-top:2px solid var(--t-accent);border-bottom:1px solid var(--line)}
+.gtext .ph-none p:first-child{color:var(--ink);font-weight:500}
+.gtext .phones samp,.gtext .ph-count samp{font:inherit;font-variant-numeric:tabular-nums;color:var(--ink)}
+.gtext .ph-key{display:grid;grid-template-columns:minmax(7rem,max-content) minmax(0,1fr);margin:1.5rem 0 0;border-top:1px solid var(--line)}
+.gtext .ph-key dt,.gtext .ph-key dd{margin:0;padding:.7rem 0;border-bottom:1px solid var(--line)}
+.gtext .ph-key dt{color:var(--ink);font-weight:500;padding-right:1.25rem}
+@media (max-width:520px){.gtext .ph-key{grid-template-columns:minmax(0,1fr)}.gtext .ph-key dt{padding-bottom:0;border-bottom:0}.gtext .ph-key dd{padding-top:.2rem}}
+.gtext .ph-none+.ph-key{border-top:0;margin-top:.25rem}
+.gtext .phones tbody th samp{white-space:nowrap}

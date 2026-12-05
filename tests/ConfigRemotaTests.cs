@@ -298,7 +298,7 @@ static class ConfigRemotaTests
         check("Config: as notícias com a cor Info, as de segurança com Warn", win.Contains("FindResource(security ? \"Warn\" : \"Info\")"), "");
         check("Config: a configuração lê-se antes da pergunta do relatório de crash", Read("src", "MainWindow.xaml.cs").IndexOf("StartProjectConfig();") is int i1 && i1 > 0
             && i1 < Read("src", "MainWindow.xaml.cs").IndexOf("CrashReportHook();"), "");
-        foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var lang in LocTests.Translated)
             check($"Config: o texto da função desligada em {lang}", Loc.Load(lang).TryGetValue("Turned off by the project: {0}. It comes back with an update.", out var t) && t.Contains("{0}"), lang);
     }
 }

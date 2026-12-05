@@ -84,7 +84,7 @@ public partial class MainWindow
             SetPhone(Ui.Good, Loc.T("Ready to change IP"), info.Summary + " · " + Loc.T("Wi-Fi on, not connected (still mobile data)"));
         else if (info.WifiOn)
             SetPhone(Ui.Warn, Loc.T("Phone Wi-Fi is on"),
-                (info.WifiSsid != null ? Loc.F("Connected to {0}.", info.WifiSsid) + " " : "") + Loc.T("With Wi-Fi on, the PC may get your home network instead of mobile data."));
+                (info.WifiSsid != null ? Loc.F("Connected to {0}.", NetShown(info.WifiSsid)) + " " : "") + Loc.T("With Wi-Fi on, the PC may get your home network instead of mobile data."));
         else if (_last != null && _last.Egress == null && _last.Candidate == null)
             SetPhone(Ui.Warn, Loc.T("Phone found, no connection yet"), info.Summary + ". " + Loc.T("Turn on USB tethering."));
         else SetPhone(Ui.Good, Loc.T("Ready to change IP"), info.Summary);
@@ -168,6 +168,7 @@ public partial class MainWindow
             : Loc.T("Turns the phone's mobile data off and on until the carrier gives a new IP. Needs the phone set up over ADB.") + drop;
         UpdateRejoinBtn();
         UpdateDataCheck();
+        UpdateNetAsk();
     }
 
     /// <summary>
@@ -515,6 +516,7 @@ public partial class MainWindow
         var wasOpen = SetupPane.Visibility == Visibility.Visible;
         PartWanted(AppPart.Phone, "Phone setup opened");   // before the setup reads the phone
         SetupSteps.ItemsSource = _setupRows;
+        if (!wasOpen) ResetSetupAsk();
         SetupPane.Visibility = Visibility.Visible;
         if (_demo) { DemoPhoneSetup(); return; }
         if (wasOpen) return;
@@ -578,7 +580,8 @@ public partial class MainWindow
         _setupRows.Clear();
         foreach (var i in steps)
             _setupRows.Add(new SetupStepRow(i, now, _setupBusy == i.Step ? _setupBusyText : null, _setupBusy == null,
-                i == now ? PhoneSetup.LiveDetail(i, seconds) : null, _setupBusy == i.Step ? _setupPercent : null));
+                i == now ? PhoneSetup.LiveDetail(i, seconds, st.Iphone) : null, _setupBusy == i.Step ? _setupPercent : null));
+        ShowSetupAsk(st, steps, now, seconds);
         ShowGuide(now?.Step == PhoneStep.NoUsbDebugging && _setupBusy == null && !st.SeenBefore ? st : null);
         SetupSummary.Text = SetupSummaryText(steps, now, st.Hotspot && !st.Iphone, _protOn);
         SetupFoot.Text = _s.NoPhone ? Loc.T("You picked No phone under What goes through the phone, so the app isn't using the phone right now.")
@@ -706,7 +709,7 @@ public partial class MainWindow
                     var wifi = HotspotJoined(await Task.Run(Net.Scan), _hotspotFrom, _hotspotFromGateway);
                     if (wifi?.Ssid != ssid) { why = Loc.T(Texts.HotspotMoved); break; }
                     // The same question as Connection > Phone > How the PC connects to the phone (the app can't tell a phone from a router)
-                    if (!await Ask(Loc.T("Phone hotspot"), HotspotAskText(ssid), Loc.T("It's the phone"))) break;
+                    if (!await Ask(Loc.T("Phone hotspot"), HotspotAskText(NetShown(ssid)), Loc.T("It's the phone"))) break;
                     Busy(Loc.T("Using the phone's hotspot…"));
                     Telemetry.Count("phone_hotspot_ok");
                     await UseOffer(new ConnectionOffer(wifi.Id, ssid, null, true));

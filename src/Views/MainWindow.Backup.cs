@@ -31,7 +31,12 @@ public partial class MainWindow
             SaveSettings();   // what the window holds goes to the disk first: the backup reads the files
             var parts = SettingsBackup.Export(Paths.Data, dlg.FileName, DateTime.Now);
             Log.Ok("Backup saved: " + string.Join(", ", parts.Select(p => $"{p.Id} {p.Count}")) + ".");
-            Toast(BackupSavedText(Path.GetFileName(dlg.FileName)), true);
+            _s.LastBackupAt = DateTime.Now;
+            _s.LastBackupFile = dlg.FileName;
+            SaveSettings();
+            ShowBackupLast();
+            var file = dlg.FileName;
+            Toast(BackupSavedText(Path.GetFileName(file)), Tone.Ok, "Show in folder", () => { ShowInFolder(file); return Task.CompletedTask; });
         }
         catch (Exception ex)
         {
@@ -39,6 +44,57 @@ public partial class MainWindow
             Toast(Loc.F("Couldn't save the backup: {0}", ex.Message), Tone.Error);
         }
         finally { _backingUp = false; }
+    }
+
+    /// <summary>Settings > Maintenance > Backup and restore > Back up automatically. Turned on, the first one is made at the next tick.</summary>
+    void AutoBackup_Click(object sender, RoutedEventArgs e)
+    {
+        _s.AutoBackup = AutoBackupBox.IsChecked == true;
+        _autoBackupRetry = null;
+        SaveSettings();
+        ShowAutoBackupText();
+    }
+
+    /// <summary>The switch's line: what it does, and when the last automatic backup was made.</summary>
+    void ShowAutoBackupText()
+    {
+        if (AutoBackupText == null) return;
+        AutoBackupText.Text = AutoBackupLine(_s.AutoBackup, _s.LastAutoBackupAt, DateTime.Now);
+    }
+
+    /// <summary>"Once a week, in SRT_Dados\backups. The last 5 are kept." and, once one was made, "Last backup: today 14:32".</summary>
+    public static string AutoBackupLine(bool on, DateTime? last, DateTime now) =>
+        Loc.F("Once a week, in SRT_Dados\\{0}. The last {1} are kept.", SettingsBackup.AutoFolder, SettingsBackup.AutoKeep)
+        + (on && last is DateTime l ? " " + LastBackupText(l, now) : "");
+
+    DateTime? _autoBackupRetry;
+    bool _autoBackupRunning;
+
+    /// <summary>
+    /// Every tick: an automatic backup when one is due (SettingsBackup.AutoDue), off the window's thread. Never in the demo, in a copy
+    /// that writes nothing or while a backup or a restore runs. A failure waits an hour before the next try, and says so once in the Log.
+    /// </summary>
+    void WatchAutoBackup(DateTime now)
+    {
+        if (_demo || Paths.ReadOnly || _backingUp || _autoBackupRunning || !SettingsBackup.AutoDue(_s.AutoBackup, _s.LastAutoBackupAt, now)) return;
+        if (_autoBackupRetry is DateTime r && now < r) return;
+        _autoBackupRunning = true;
+        SaveSettings();   // the backup reads the files
+        var data = Paths.Data;
+        Task.Run(() => SettingsBackup.AutoBackup(data, now)).ContinueWith(t => Dispatcher.BeginInvoke(() =>
+        {
+            _autoBackupRunning = false;
+            if (t.IsFaulted)
+            {
+                _autoBackupRetry = now.AddHours(1);
+                Log.WarnOnce("auto-backup", "Automatic backup failed (" + t.Exception?.GetBaseException().Message + "). Trying again in an hour.");
+                return;
+            }
+            _s.LastAutoBackupAt = now;
+            SaveSettings();
+            ShowAutoBackupText();
+            Log.Ok("Automatic backup saved: " + Path.GetFileName(t.Result) + ".");
+        }));
     }
 
     /// <summary>What a saved backup says: the file, and that the key isn't in it.</summary>
@@ -68,30 +124,106 @@ public partial class MainWindow
                 Toast(Loc.F("Nothing restored: {0}", why), Tone.Warn);
                 return;
             }
-            if (!await Ask(Loc.T("Replace with this backup?"), RestoreQuestion(plan), Loc.T("Restore and restart"))) return;
-            SaveSettings();
-            string aside;
-            try { aside = SettingsBackup.Restore(plan, Paths.Data, DateTime.Now); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
+            var ask = RestoreQuestion(plan, Path.GetFileName(dlg.FileName)) + RestartCs2Note(Steam.Cs2Running, _protOn);
+            if (!await Ask(Loc.T("Restore settings"), ask, Loc.T("Restore and restart"))) return;
+            RestoreAndRestart(plan, "Backup restored");
+        }
+        finally { _backingUp = false; }
+    }
+
+    /// <summary>Writes a checked plan (a backup, or the recovery copy for Undo last restore) and restarts. Nothing changes if a write fails.</summary>
+    void RestoreAndRestart(BackupPlan plan, string what)
+    {
+        SaveSettings();
+        string aside;
+        try { aside = SettingsBackup.Restore(plan, Paths.Data, DateTime.Now); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
+        {
+            Toast(Loc.F("Nothing restored: {0}", ex.Message), Tone.Error);
+            return;
+        }
+        Log.Ok(what + (aside == null ? "." : $"; what was here before is in {Path.GetFileName(aside)}.") + " Restarting.");
+        RestartAfterRestore();
+    }
+
+    /// <summary>With CS2 open and protection on, a restart is a few seconds without the app watching: said in the question first.</summary>
+    public static string RestartCs2Note(bool cs2Open, bool protOn) => cs2Open && protOn
+        ? "\n\n" + Loc.T("CS2 is open: protection stays on while the app restarts, and the app is back in a few seconds.")
+        : "";
+
+    /// <summary>
+    /// Settings > Maintenance > Backup and restore > Undo last restore: the recovery copy of the last restore (the newest before-restore
+    /// folder) is read and checked as a backup, asked about, and put back the same way, so it gets a recovery copy of its own.
+    /// </summary>
+    async void UndoRestore_Click(object sender, RoutedEventArgs e)
+    {
+        if (_demo) { Toast("Demo: nothing restored.", true); return; }
+        if (_backingUp || LatestAside(Paths.Data) is not string name) return;
+        _backingUp = true;
+        try
+        {
+            BackupPlan plan;
+            try
+            {
+                var bytes = SettingsBackup.Build(Path.Combine(Paths.Data, name), DateTime.Now, out _);
+                plan = SettingsBackup.Inspect(new MemoryStream(bytes));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
             {
                 Toast(Loc.F("Nothing restored: {0}", ex.Message), Tone.Error);
                 return;
             }
-            Log.Ok("Backup restored" + (aside == null ? "." : $"; what was here before is in {Path.GetFileName(aside)}.") + " Restarting.");
-            RestartAfterRestore();
+            if (!plan.Ok) { Toast(Loc.F("Nothing restored: {0}", plan.Problems.FirstOrDefault() ?? Loc.T("The backup is empty.")), Tone.Warn); return; }
+            var ask = Loc.F("Put back what you had before the last restore (SRT_Dados\\{0})?", name) + "\n\n" + RestoreQuestion(plan, null) + RestartCs2Note(Steam.Cs2Running, _protOn);
+            if (!await Ask(Loc.T("Undo last restore"), ask, Loc.T("Undo and restart"))) return;
+            RestoreAndRestart(plan, "Last restore undone");
         }
         finally { _backingUp = false; }
+    }
+
+    /// <summary>Under Back up settings: when the last backup was made on this PC (with Show in folder), and Undo last restore while it can.</summary>
+    void ShowBackupLast()
+    {
+        if (BackupLast == null) return;
+        var at = _demo ? AppClock.Now.AddDays(-2) : _s.LastBackupAt;
+        BackupLast.Visibility = at != null ? Visibility.Visible : Visibility.Collapsed;
+        if (at is DateTime t) BackupLastText.Text = LastBackupText(t, AppClock.Now);
+        var aside = _demo ? null : LatestAside(Paths.Data);
+        UndoRestoreRow.Visibility = aside != null ? Visibility.Visible : Visibility.Collapsed;
+        if (aside != null) UndoRestoreText.Text = Loc.F("What you had before the last restore is in SRT_Dados\\{0}.", aside);
+        ShowAutoBackupText();
+    }
+
+    /// <summary>"Last backup: today 14:32", "yesterday 09:10", or the date.</summary>
+    public static string LastBackupText(DateTime at, DateTime now) =>
+        Loc.F("Last backup: {0}", at.Date == now.Date ? Loc.F("today {0}", at.ToString("HH:mm")) : at.Date == now.Date.AddDays(-1) ? Loc.F("yesterday {0}", at.ToString("HH:mm")) : Fmt.When(at));
+
+    void BackupShowFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (_s.LastBackupFile is string f && File.Exists(f)) ShowInFolder(f);
+        else Toast(Loc.T("The last backup isn't where it was saved any more."), false);
+    }
+
+    /// <summary>Explorer with the file picked, as you (never as admin).</summary>
+    void ShowInFolder(string file)
+    {
+        if (ShellLaunch.OpenAsUser(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"/select,\"{file}\"", null) is string why)
+            Toast(Loc.F("Couldn't open the folder: {0}", why), Tone.Error);
     }
 
     /// <summary>
     /// The restore's question: when the backup was made, what comes (each part with how many), what comes back off for you to turn on
     /// again, and that what you have now moves aside and the app restarts.
     /// </summary>
-    public static string RestoreQuestion(BackupPlan plan)
+    public static string RestoreQuestion(BackupPlan plan, string file)
     {
         var lines = new List<string>();
-        if (plan.Created is DateTime at) lines.Add(Loc.F("Made {0}.", Fmt.When(at.ToLocalTime())));
+        if (file != null) lines.Add(file);
+        var made = new[] { plan.Created is DateTime at ? Fmt.When(at.ToLocalTime()) : null, plan.App }.Where(s => s != null).ToList();
+        if (made.Count > 0) lines.Add(string.Join(" · ", made));
+        if (lines.Count > 0) lines.Add("");
         lines.AddRange(plan.Parts.Select(p => p.Count > 1 ? $"• {p.Title}: {p.Count}" : $"• {p.Title}"));
+        lines.Add("• " + Loc.T("Steam credentials and API keys: not included"));
         if (plan.ComesBackOff.Count > 0)
         {
             lines.Add("");
@@ -99,7 +231,7 @@ public partial class MainWindow
             lines.AddRange(plan.ComesBackOff.Select(c => "• " + c));
         }
         lines.Add("");
-        lines.Add(Loc.T("What you have now moves to SRT_Dados\\before-restore-… The app restarts. Your Steam Web API key and this PC's own settings stay as they are."));
+        lines.Add(Loc.T("Your current settings are replaced. A recovery copy is saved in SRT_Dados first, then Pickroute restarts. Your Steam Web API key and this PC's own settings stay as they are."));
         return string.Join("\n", lines);
     }
 
@@ -136,7 +268,7 @@ public partial class MainWindow
     {
         var aside = LatestAside(Paths.Data);
         Log.Ok("Started again after restoring a backup.");
-        Toast(aside == null ? Loc.T("Backup restored.") : Loc.F("Backup restored. What you had before is in SRT_Dados\\{0}.", aside), true);
+        Toast(aside == null ? Loc.T("Backup restored.") : Loc.F("Backup restored. What you had before is in SRT_Dados\\{0}. To put it back: Settings > Backup and restore > Undo last restore.", aside), true);
     }
 
     /// <summary>The newest before-restore folder in the data folder (its name), or null.</summary>

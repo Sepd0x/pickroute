@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { readTheme } from './design-tokens.mjs';
 import { stamp, pagesOf, LANGS, same, write as writeLanguages } from './site-i18n.mjs';
 import { shotFile, shotAlt } from './shot-names.mjs';
+import { readPhones, phonesHtml } from './site-phones.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -1024,7 +1025,7 @@ export const pages = [
       ['Check your download', `<ul><li><b>The SHA-256 of the exe the Download buttons give:</b> <code>${rel.sha256}</code>. In PowerShell, in the folder with the exe: <code>${HASH_CHECK}</code>. It prints True only for that exact file.</li><li>A <code>.sha256</code> file that comes with the exe proves nothing: whoever makes a fake exe makes its <code>.sha256</code> too. Compare with the hash above, and download only from the release on GitHub, this site or GameBanana.</li><li>Every release is built by GitHub Actions from the public source and comes with a <b>build attestation</b>. With the GitHub CLI: <code>${ATTEST}</code>.</li><li><b>Updates checked with a signature.</b> The app only installs an update whose SHA-256 matches the release and is signed with the project's offline key, with the version inside so an old release can't come back under a new tag. The key isn't on GitHub, so access to the repo alone can't push an exe to installed copies.</li><li><b>VirusTotal</b> for each release: ${short} is flagged by <a href="${VT}">${vtText}</a> (the same SHA-256 as above).</li><li>The exe isn't code-signed, so Windows SmartScreen may warn the first time. More info &gt; Run anyway.</li></ul>`],
       ['Your data', `<ul><li>No account, and no passwords kept. The account switcher uses the logins Steam already saved.</li><li>Usage stats, only if you accept them: the first start asks, with Send stats and Don't send, before anything is sent (closing the question counts as Don't send), and Settings > Send usage stats turns them off any time (no usage stats are sent then, and the app works the same). It sends them when the app has been open for 20 seconds, every 30 minutes while it stays open and when it closes, with a short signal every 5 minutes of what is on (protection, CS2 open, the screen): a random ID made for this install, with no name (Settings > Delete my stats deletes everything kept under it), versions, your country, the mode, how the phone is connected, minutes open, button counts, where on each screen people click (a coarse grid, added up with everyone, with no ID), a few counters, list sizes and errors, and in rough bands how long ago the app was set up, each CS2 match's ping, jitter and lag (never the server), session length and crashes. Once a day a separate report with no ID and no country says the Windows language, window and screen scale, the Windows build, the phone's brand (never the model), Android version and 4G or 5G, and is only added into counts. Never IPs, servers, accounts or names. The server code is public (<a href="${REPO}/tree/main/worker/stats">worker/stats</a>).</li><li>More of what the stats hold, by name or in bands, never a free text or a path: how far down each screen you scroll (in quarters), which on and off settings you changed from how they come, the regions you turned off (Valve's public codes, like <code>fra</code>), which rows of the Checks panel are red, whether you saw, accepted or declined an update notice, on how many of the last 7 days the app was open, and, as yes or no, whether the report came from a hosting network.</li><li>The update check asks our server for the latest version once a day, at most. We count those requests per day and channel, keep no IP and no ID, and you can turn the count off (Settings > Count my daily update check) or the whole check off. It isn't part of the usage stats, so Don't send doesn't stop it: a new install starts with the count on, and an install that had said Don't send before the count existed keeps it off. The download still comes from GitHub and is checked with its signature. The legal basis is legitimate interest (GDPR art. 6(1)(f)): an added-up count of a request the app already makes, with no identifier and its own switch.</li><li>From 1.2.0, while the app is open it also tells our server every 30 minutes, so we can count how many apps are open. We count those signals per half hour and channel, keep no IP and no ID, delete them after 90 days, and the same switches turn it off.</li><li>Every field and counter the app can send, one line each and checked against the code by a test: <a href="${REPO}/blob/main/docs/TELEMETRY.md">What the usage stats send</a>. In the app, Settings > Privacy > See what is sent shows the next report exactly as it would go out.</li><li>Who keeps them: the author of this project (Sepd0x on GitHub), only to find and fix bugs and make the app better, never sold or shared. The legal basis is your consent (GDPR art. 6(1)(a)): the app asks before it sends anything, you can change your answer any time in Settings > Send usage stats, and Delete my stats removes what was kept. They are stored on Cloudflare, which processes them for the project. Rows with an ID are deleted after 90 days; counts with no ID stay. Delete my stats deletes yours at once; for anything else, open an <a href="${REPO}/issues">issue on GitHub</a>, or complain to your data protection authority.</li><li>This website counts visits and clicks on Download with no cookies and no ID: the page, the name of the site you came from (never the page there), or the short name in the link when there is none (like <code>?ref=tiktok</code>), and the country, only as counts per day. With Do Not Track or Global Privacy Control on, it sends nothing. GitHub Pages, which hosts it, keeps its own logs.</li><li>To show the carrier and city, the app asks ipwho.is about your home IP and the phone's IP, so ipwho.is receives both, each one only through its own connection. Your public IP is measured with ipify, icanhazip, Amazon and Cloudflare. The full list, and what the app does with admin rights: <a href="${REPO}/blob/main/docs/PRIVACY-AND-SECURITY.md">Privacy and security</a>.</li><li>Save bug report saves a .zip on your Desktop and sends nothing. It leaves out your current and last home IP, API key, logins, names, SteamIDs, e-mails, Wi-Fi names and your Windows user; look through it before you post it.</li><li>When Pickroute closed by itself, the next start shows the whole crash report it wrote, with Send and Don't send. It goes only if you press Send, with the usage stats on or off: what happened (the error and where, the DLL that failed, or the page that stopped responding), the app and Windows versions, the page that was open, how long the app had been open, and whether CS2 was open and protection was on. Your Windows user, accounts, Steam names, IPs, IDs and e-mails are taken out before you see it. The server keeps it 90 days, with no install ID, no IP and no country. A copy stays in crash.txt for Save bug report.</li></ul>`],
       // the project config (src/Core/RemoteConfig.cs, README > Is it safe?): what it can do, said where people look
-      ['What the project can turn off', `<p>From 1.2.0 the answer to the daily update check can carry a small config, signed on the maintainer's own PC with a key of its own. It can only <b>turn off</b> a few parts (Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs), for example when a Steam change makes one of them risky, and show a notice.</p><ul><li>It never turns anything on, never touches protection, the kill switch, routes, firewall rules or <code>--restore</code>, never runs code and never stops the app from opening.</li><li>Where a part is off, the app says so and why, and every change is in the Log. A security notice shows as a band in the window; other notices come once a week at most, never while CS2 is open.</li><li>With the update check's count off, the app reads the same signed block once a day from a file in the repository on GitHub; with the update check off, it asks for nothing. <a href="${REPO}/blob/main/docs/PRIVACY-AND-SECURITY.md#project-config">How it is checked</a>.</li></ul>`],
+      ['What the project can turn off', `<p>From 1.2.0 the answer to the daily update check can carry a small config, signed on the maintainer's own PC with a key of its own. It can only <b>turn off</b> a few parts (Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs, CS2 match info), for example when a Steam change makes one of them risky, and show a notice.</p><ul><li>It never turns anything on, never touches protection, the kill switch, routes, firewall rules or <code>--restore</code>, never runs code and never stops the app from opening.</li><li>Where a part is off, the app says so and why, and every change is in the Log. A security notice shows as a band in the window; other notices come once a week at most, never while CS2 is open.</li><li>With the update check's count off, the app reads the same signed block once a day from a file in the repository on GitHub; with the update check off, it asks for nothing. <a href="${REPO}/blob/main/docs/PRIVACY-AND-SECURITY.md#project-config">How it is checked</a>.</li></ul>`],
       ['Undo everything', `<p>Turn off protection (on the Connection page, or in the icon&#39;s menu next to the clock) removes the routes and the kill switch, and Allow all on the Regions page lifts the region block. To remove everything at once, run <code>Pickroute.exe --restore</code> (or <code>tools/restore.cmd</code> from the repo): every route and firewall rule the app made is removed. To uninstall, use Uninstall in Windows Settings &gt; Installed apps, or Remove Pickroute at the bottom of Settings: it removes the rules, routes, the Start with Windows task, <code>C:\\ProgramData\\Pickroute</code> and the app, and you pick whether <code>SRT_Dados</code> (settings and accounts) stays.</p>`],
     ],
     faq: [
@@ -1121,6 +1122,30 @@ export const pages = [
       ['Is Pickroute free?', 'Yes. It is free for Windows 10 and 11, with no account, and the app is in English, Portuguese, Spanish, Russian and Turkish.'],
     ],
   },
+  {
+    // The answers to "Did it work with your phone?": only the totals the stats server publishes (site/phones.json, refreshed
+    // by node tools/site-phones.mjs --fetch), only models with 3 or more answers. The help for a phone that didn't work
+    // says only what docs/FAQ.md, docs/SETUP.md and the other guides say.
+    slug: 'phones-that-work',
+    title: 'Phones that work with Pickroute',
+    desc: 'Phone models players say work with Pickroute for CS2 over mobile data, Android and iPhone, by USB or hotspot, from 3 or more answers each.',
+    nav: 'Phones that work',
+    blurb: 'Phone models players say work, by connection.',
+    h1: 'Phones that work with Pickroute',
+    lead: "After Phone setup, the app asks once: did it work with your phone? It asks only with usage stats on, and sends Yes or No with the phone's maker and model, Android or iOS, and how the PC was connected. No IP, carrier, IMEI, serial number or phone name is sent. A model is listed once it has 3 or more answers.",
+    crop: ['connection', 104, 40, 672, 240, 'The Connection page: the IP servers see, and your home IP hidden under This PC'],
+    related: ['change-ip-with-phone', 'cs2-iphone-hotspot', 'cs2-mobile-data'],
+    sections: [
+      ['The list', phonesHtml(readPhones(site))],
+      ['Add your phone', '<ol><li><b>Open Phone setup</b> in the app and connect your phone, by USB cable or its Wi-Fi hotspot.</li><li><b>Keep usage stats on.</b> Without them the app doesn\'t ask (Settings &gt; Send usage stats).</li><li><b>Answer the question.</b> When Phone setup is done, the app asks once: did it work with your phone? Yes or No.</li><li><b>Wait for 3 answers.</b> A model shows up here once it has 3 or more, yours and other players\'.</li></ol>'],
+      ["If it didn't work", `<ul><li><b>Windows sees nothing.</b> Most often the cable only charges: use a data cable, ideally the one that came with the phone. Unlock the phone and try another USB port, one on the back of the PC. Phone setup checks every 2 seconds and turns the step green as soon as Windows sees the phone.</li><li><b>USB tethering is off, or the phone's Wi-Fi is on.</b> Turn on USB tethering (Personal Hotspot on an iPhone) and turn off the phone's Wi-Fi, so it shares mobile data and not your home Wi-Fi. While the phone's Wi-Fi is on, the app keeps your servers and CS2 blocked.</li><li><b>The driver.</b> Phone setup has a step for the driver and turns it green when Windows has it. An iPhone needs Apple's driver, which comes with Apple's Devices app. Then the iPhone asks whether to trust this computer: tap Trust.</li><li><b>No data cable?</b> In Phone setup, Use the hotspot opens the Wi-Fi list. When the PC joins a new network, the app asks whether it is the phone's hotspot.</li></ul><p>Step by step: <a href="../change-ip-with-phone/#set-it-up">set up an Android phone</a>, <a href="../cs2-iphone-hotspot/#set-it-up">set up an iPhone</a>, and <a href="../cs2-mobile-data/">what to expect on mobile data</a>. More answers in the <a href="${REPO}/blob/main/docs/FAQ.md#phone-and-connection">FAQ on GitHub</a>.</p>`],
+    ],
+    faq: [
+      ["Why isn't my phone on the list?", 'A model is listed once it has 3 or more answers. Answer the question after Phone setup, with usage stats on, and your answer counts for your model.'],
+      ['What does the app send with my answer?', "Yes or No, the phone's maker and model, Android or iOS, and how the PC was connected to it. No IP, carrier, IMEI, serial number or phone name. It asks only with usage stats on."],
+      ['Does my phone have to be on the list?', 'No. The list only shows what players have answered so far. Pickroute works with Android phones and iPhones, by USB cable or Wi-Fi hotspot.'],
+    ],
+  },
 ];
 
 const bySlug = Object.fromEntries(pages.map((p) => [p.slug, p]));
@@ -1130,7 +1155,7 @@ const bySlug = Object.fromEntries(pages.map((p) => [p.slug, p]));
 // related guides (sorted by it). No address changes. tools/site-seo.test.mjs checks that all five follow it.
 export const GROUPS = [
   ['Server picker', ['cs2-region-picker', 'cs2-server-picker-comparison', 'cs2-server-picker-not-working', 'cs2-ping-test', 'cs2-packet-loss-test', 'dota-2-deadlock-region-picker']],
-  ['Community servers over mobile data', ['change-ip-with-phone', 'cs2-iphone-hotspot', 'cs2-mobile-data', 'hide-ip-cs2', 'cs2-ip-ban']],
+  ['Community servers over mobile data', ['change-ip-with-phone', 'cs2-iphone-hotspot', 'cs2-mobile-data', 'hide-ip-cs2', 'cs2-ip-ban', 'phones-that-work']],
   ['Accounts and configs', ['steam-account-switcher', 'steam-profile-editor', 'copy-cs2-config', 'cs2-config-file-location']],
   ['The app', ['is-it-safe', 'screenshots']],
 ];
@@ -1188,6 +1213,8 @@ const SIG = {
   'cs2-server-picker-not-working': ['8/30', 'Regions CS2 can play in', 'Example', 'From the Regions page of the app, with the block on.'],
   'dota-2-deadlock-region-picker': ['3', 'Games on the Regions page', 'CS2, Dota 2, Deadlock', 'Each game with its own regions and its own rule.'],
   'screenshots': ['6', 'Pages of the app on this page', 'Real screenshots', 'Taken from the app, with example IPs and names.'],
+  // a number that doesn't change with the list, so its words keep their translations
+  'phones-that-work': ['3', 'Answers a model needs to be listed', 'Yes or No', 'Asked once after Phone setup, only with usage stats on.'],
 };
 
 // Each guide's piece of the 3D world (site/assets/guides/src/world.js): the scene, what it shows in words (on screen
@@ -1210,6 +1237,7 @@ const WORLD = {
   'cs2-server-picker-not-working': ['regions', "Example: the regions you turn off go dark, blocked for cs2.exe only; CS2 matches in the ones left on.", 'Play it again'],
   'dota-2-deadlock-region-picker': ['regions', "Example: the regions you turn off go dark, blocked for the game's exe only; it matches in the ones left on.", 'Play it again'],
   'screenshots': ['phone', "Only CS2, Steam and your servers take the phone; the browser, Discord and downloads stay home. Example IP.", 'Play it again'],
+  'phones-that-work': ['phone', "Only CS2, Steam and your servers take the phone; the browser, Discord and downloads stay home. Example IP.", 'Play it again'],
 };
 
 // The caption under the app's own screen in the text: which page of the app it is, and that it is the real one.
@@ -1512,6 +1540,349 @@ for (const p of pages) {
   put(file, html);
 }
 
+// ------------------------------------------------------------ the share page
+// site/share/: what a Pickroute share link holds. The app copies links like .../share/#r1.<code> (a regions preset) and
+// .../share/#x1.<code> (a crosshair); the code is after "#", which browsers never send, and the page reads it with
+// assets/js/share-code.js (the app's own checks, the crosshair drawn). Not a guide: no 3D world and no loading screen (it is
+// opened from Discord on phones and must show at once), not in the guides' lists; without a code it is a short page on how
+// to share and import, indexed in every language. No visit counter on it, and no script on it sends anything.
+const SHARE = {
+  slug: 'share',
+  title: 'Share a CS2 region preset or crosshair · Pickroute',
+  desc: 'Open a Pickroute share link: see the CS2 regions preset or crosshair it holds before you import it. Read in your browser, never sent anywhere.',
+  nav: 'Share',
+  // the link card: Discord, Reddit and the rest never see the part after "#", so it is the site's card with a title of its own
+  card: 'Shared from Pickroute: a CS2 region preset or crosshair',
+  cardDesc: 'Open the link to see the regions or the crosshair it holds, then import it in Pickroute, free for Windows.',
+};
+// the loading screen of every page (the home's own): here there is no world to wait for, so the page's script ends it at once
+const LOADING = home.match(/<script>\n\/\* the loading screen:[\s\S]*?<\/script>/)[0];
+const SHARE_CSS = `<style>
+/* the share page: what a link holds first, then how to share and import, the download on the right (under it on a phone) */
+.smain{position:relative;z-index:1;padding-block:clamp(1.5rem,1rem + 2vw,3rem) clamp(3rem,2rem + 4vw,6rem)}
+.sh{display:grid;grid-template-columns:minmax(0,1fr) 19rem;column-gap:clamp(2.5rem,1rem + 4vw,7rem);align-items:start}
+.sh>*{grid-column:1;min-width:0}
+.sh>.sh-get{grid-column:2;grid-row:1/span 5;position:sticky;top:5.5rem}
+.sh .crumbs{font:400 .86rem/1.4 var(--sans);color:var(--ink3);margin:0 0 1.5rem;display:flex;flex-wrap:wrap;gap:.2rem .6rem}
+.sh .crumbs a{color:var(--ink2);text-decoration:none;display:inline-flex;align-items:center;min-height:24px}
+@media (hover:hover){.sh .crumbs a:hover{color:var(--ink)}}
+@media (pointer:coarse){.sh .crumbs a{min-height:44px;margin-block:-.7rem}}
+.sh .crumbs i{font-style:normal;color:var(--line2)}
+.sh h1{font:500 clamp(2.2rem,1rem + 3vw,4.2rem)/1 var(--disp);letter-spacing:-.045em;margin:0 0 1.2rem;max-width:18ch;overflow-wrap:anywhere}
+.sh h2{font:500 clamp(1.35rem,1.1rem + .8vw,1.8rem)/1.15 var(--disp);letter-spacing:-.025em;margin:0 0 1rem}
+.sh .lead{max-width:56ch}
+/* what the link holds: a card with the accent's flat line on top, as the guides' download card */
+.sh-got{position:relative;margin:0 0 clamp(2.75rem,2rem + 2.5vw,4.5rem);padding:clamp(1.25rem,.9rem + 1.4vw,2.25rem);border:1px solid var(--line);border-top:2px solid var(--t-accent);border-radius:0 0 16px 16px;background:var(--t-surface)}
+.sh-kind{display:flex;flex-wrap:wrap;gap:.25rem .9rem;margin:0 0 .9rem;font:400 .8125rem/1.4 var(--mono);color:var(--ink3)}
+.sh-kind span+span::before{content:"";display:inline-block;width:.4rem;height:.4rem;margin:0 .9rem .1rem 0;border-radius:50%;background:var(--accent);vertical-align:middle}
+.sh-got h1{font-size:clamp(2rem,1rem + 3vw,3.6rem);max-width:none}
+/* how many of the game's regions it allows: the number in the display face, the rest under it, and a bar of the two */
+.sh-count{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem 1rem;margin:0 0 .75rem}
+.sh-count b{font:500 clamp(1.35rem,1.1rem + .9vw,1.9rem)/1.15 var(--disp);letter-spacing:-.02em}
+.sh-count span{color:var(--ink3)}
+.sh-bar{height:6px;margin:0 0 1.5rem;border-radius:3px;background:linear-gradient(90deg,var(--t-good) calc(var(--on,1)*100%),var(--line2) 0)}
+.sh-rule{margin:0 0 1rem;color:var(--ink2)}
+.sh-list .gone b{color:var(--ink2)}
+.sh-label{margin:0 0 .5rem;font:400 .8125rem/1.4 var(--mono);color:var(--ink3)}
+.sh-view .btn{margin-top:.9rem}
+/* the regions: a mark and a word each, as the comparison's drawing (the green square of the app's StatusMark for on, the red cross for off) */
+.sh-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr));border-top:1px solid var(--line)}
+.sh-list li{display:grid;grid-template-columns:.625rem minmax(0,1fr);column-gap:.75rem;align-items:baseline;padding:.75rem .75rem .75rem 0;border-bottom:1px solid var(--line)}
+.sh-list i{position:relative;width:.625rem;height:.625rem;align-self:center}
+.sh-list .on i{background:var(--t-good);border-radius:2px}
+.sh-list .off i::before,.sh-list .off i::after{content:"";position:absolute;left:50%;top:-.1rem;bottom:-.1rem;width:2px;margin-left:-1px;background:var(--t-bad);transform:rotate(45deg)}
+.sh-list .off i::after{transform:rotate(-45deg)}
+.sh-list b{font-weight:500;color:var(--ink);overflow-wrap:anywhere}
+.sh-list span{grid-column:2;font-size:.875rem;line-height:1.45;color:var(--ink3);overflow-wrap:anywhere}
+.sh-list code{font:400 .8125rem/1.4 var(--mono);color:var(--ink3)}
+/* the crosshair, drawn as CS2 draws it at 1080p on the app's dark plate, and what it is set to */
+.sh-xh{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.25rem clamp(1.25rem,1rem + 2vw,2.5rem);align-items:start}
+.sh-view{margin:0}
+.sh-plate{display:grid;place-items:center;width:12rem;height:12rem;border-radius:12px;background:var(--t-side);box-shadow:inset 0 0 0 1px var(--line)}
+.sh-plate canvas{display:block;width:11rem;height:11rem}
+.sh-view figcaption{max-width:12rem;margin-top:.6rem;font-size:.8125rem;line-height:1.45;color:var(--ink3)}
+.sh-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 1.25rem;margin:1.5rem 0 0;border-top:1px solid var(--line)}
+.sh-facts dt,.sh-facts dd{margin:0;padding:.5rem 0;border-bottom:1px solid var(--line);font-size:.9375rem;line-height:1.4}
+.sh-facts dt{color:var(--ink3)}
+.sh-facts dd{font-family:var(--mono);font-size:.875rem;color:var(--ink);display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.sh-sw{width:1rem;height:1rem;border-radius:3px;box-shadow:inset 0 0 0 1px var(--line2)}
+.sh-code{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin:0}
+.sh-code code{flex:1 1 16rem;min-width:0;padding:.8rem .95rem;font-size:.875rem!important;border:1px solid var(--line2);border-radius:8px;background:var(--bg);font:400 .8125rem/1.4 var(--mono);color:var(--ink);overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.sh-note{margin:.6rem 0 0;font-size:.875rem;line-height:1.5;color:var(--ink3)}
+/* how to open it in the app */
+.sh-open{margin-top:clamp(1.75rem,1.4rem + 1.2vw,2.5rem);padding-top:clamp(1.25rem,1rem + 1vw,1.75rem);border-top:1px solid var(--line)}
+.sh-acts{display:flex;flex-wrap:wrap;gap:.75rem;margin:0 0 1.25rem}
+.sh ol{list-style:none;margin:0;padding:0;counter-reset:s}
+.sh ol li{counter-increment:s;position:relative;padding:0 0 .9rem 2.4rem;color:var(--ink2);max-width:62ch}
+.sh ol li::before{content:counter(s,decimal-leading-zero);content:counter(s,decimal-leading-zero) / "";position:absolute;left:0;top:.2rem;font:400 .8rem/1.4 var(--mono);color:var(--accent)}
+.sh b{font-weight:500;color:var(--ink)}
+.sh-bad{display:flex;align-items:center;gap:.75rem;margin:0 0 2.5rem;padding:1rem 1.1rem;border:1px solid color-mix(in srgb,var(--t-bad) 45%,transparent);border-radius:12px;background:color-mix(in srgb,var(--t-bad) 8%,transparent);color:var(--ink)}
+.sh-bad::before{content:"";flex:none;width:.625rem;height:.625rem;border-radius:2px;background:var(--t-bad)}
+.sh-bad[hidden]{display:none}
+/* how to share and import, two lists side by side on a PC */
+.sh-how2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem clamp(1.5rem,1rem + 2vw,3rem);margin-top:clamp(2rem,1.6rem + 1.4vw,3rem)}
+.sh-how2>div{padding-top:1.1rem;border-top:1px solid var(--line)}
+.sh ul{list-style:none;margin:0;padding:0}
+.sh-how2 li{padding:0 0 .9rem;color:var(--ink2)}
+.sh-priv{margin:clamp(2rem,1.6rem + 1.4vw,3rem) 0 0;padding-top:1.1rem;border-top:1px solid var(--line);max-width:62ch;font-size:.9375rem;color:var(--ink3)}
+.sh-get .rel,.sh-get .safe{margin:.8rem 0 0}
+.sh-get .get-desk .btn{width:100%}
+.sh-no{margin:0 0 1rem;color:var(--ink2)}
+@media (max-width:900px){
+  .sh{grid-template-columns:minmax(0,1fr)}
+  .sh>.sh-get{grid-column:1;grid-row:auto;position:static;margin-top:2.75rem}
+}
+@media (max-width:760px){
+  .sh h1{font-size:clamp(2rem,1.2rem + 4.2vw,2.5rem);line-height:1.04}
+  .sh-got{margin-inline:calc(-.5*var(--gutter));border-radius:0 0 16px 16px}
+  .sh-xh{grid-template-columns:minmax(0,1fr)}
+  .sh-view{justify-self:center}
+  .sh-how2{grid-template-columns:minmax(0,1fr)}
+  .sh-acts .btn{flex:1 1 100%}
+}
+</style>`;
+// The page's own words in its script are marked /*t*/ (tools/site-i18n.mjs translates them); every value from the link is put
+// on the page as text (textContent), never as HTML.
+const SHARE_JS = `(function(d){
+  var S=window.ShareCode,got=d.getElementById('got'),bad=d.getElementById('bad'),how=d.getElementById('how-h');
+  /* no 3D world here: the loading line at the top ends at once */
+  if(window.__ldEnd)__ldEnd();
+  if(!S||!got||!bad||!how)return;
+  var W={preset:/*t*/'Regions preset',crosshair:/*t*/'Crosshair',keep:/*t*/'Keeps only these regions on:',block:/*t*/'Turns these regions off:',all:/*t*/'Keeps every region on: it turns nothing off.',
+    allows:/*t*/'Allows {n} of {m} regions',blocks:/*t*/'Blocks the remaining {k}',unknown:/*t*/"Not in Valve's list for this game",
+    continent:/*t*/'Every region on this continent, new ones too',damaged:/*t*/'This link is damaged. Ask for it again.',newer:/*t*/'This code was made by a newer version of Pickroute: update the app.',
+    game:/*t*/"This preset is for a game Pickroute doesn't pick regions for.",
+    length:/*t*/'Length',gap:/*t*/'Gap',thickness:/*t*/'Thickness',outline:/*t*/'Outline',dot:/*t*/'Center dot',t:/*t*/'T style',color:/*t*/'Color',on:/*t*/'On',off:/*t*/'Off',half:/*t*/'Top and left only'},
+    C={'Europe':/*t*/'Europe','North America':/*t*/'North America','South America':/*t*/'South America','Asia':/*t*/'Asia','Middle East':/*t*/'Middle East','Africa':/*t*/'Africa','Oceania':/*t*/'Oceania'},
+    title=d.title,cur=null,$=function(id){return d.getElementById(id)};
+  var el=function(t,c,x){var e=d.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+  var level=function(t){if(how.tagName===t)return;var h=d.createElement(t);h.id=how.id;h.className=how.className;h.textContent=how.textContent;how.parentNode.replaceChild(h,how);how=h};
+  /* the copy buttons copy their data-copy (the site's own copy code above); here it becomes the link or the CS2 code */
+  var put=function(b,v){b.setAttribute('data-copy',v)};
+  var show=function(){
+    var r=S.read(location.hash.slice(1)),name=$('got-name');
+    cur=null;
+    bad.hidden=r.kind!=='error';bad.textContent=r.kind==='error'?W[r.why]:'';
+    if(r.kind!=='preset'&&r.kind!=='crosshair'){got.hidden=true;level('H1');d.title=title;return}
+    var link=S.link(r.code);
+    put($('got-copy'),link);
+    d.querySelectorAll('[data-share]').forEach(function(b){put(b,link)});
+    var h=el('h1',null,r.name);h.id='got-name';name.parentNode.replaceChild(h,name);
+    d.title=r.name+' · Pickroute';
+    var pre=r.kind==='preset';
+    $('got-kind').textContent=pre?W.preset:W.crosshair;$('got-game').textContent=pre?r.gameName:'CS2';
+    $('got-preset').hidden=!pre;$('got-xh').hidden=pre;$('open-preset').hidden=!pre;$('open-xh').hidden=pre;
+    if(pre){
+      var n=S.counts(r);
+      $('cnt-on').textContent=W.allows.replace('{n}',n.allowed).replace('{m}',n.total);
+      $('cnt-off').textContent=W.blocks.replace('{k}',n.blocked);
+      $('cnt-bar').style.setProperty('--on',n.total?(n.allowed/n.total).toFixed(3):'1');
+      $('got-rule').textContent=r.mode==='keep'?W.keep:r.ids.length?W.block:W.all;
+      var ul=$('got-list');ul.textContent='';ul.hidden=!r.ids.length;
+      r.ids.forEach(function(id){var g=S.region(id,r.game),li=el('li',r.mode==='keep'?'on':'off');li.appendChild(el('i'));
+        if(g.continent){li.appendChild(el('b',null,C[g.continent]||g.continent));li.appendChild(el('span',null,W.continent))}
+        else{li.appendChild(el('b',null,g.city||g.id));var s=el('span');if(g.city)s.appendChild(el('code',null,g.id));
+          if(g.unknown){li.className+=' gone';s.appendChild(d.createTextNode((g.city?' · ':'')+W.unknown))}
+          li.appendChild(s)}
+        ul.appendChild(li)});
+    }else{
+      var c=r.xh;cur=r;$('xh-code').textContent=r.cs2;put($('xh-copy'),r.cs2);
+      S.draw($('xh-big'),c,176,6,window.devicePixelRatio||1);
+      var dl=$('xh-facts'),row=function(k,v,sw){dl.appendChild(el('dt',null,k));var dd=el('dd',null,sw?null:v);if(sw){var i=el('i','sh-sw');i.style.background='rgb('+c.r+','+c.g+','+c.b+')';dd.appendChild(i);dd.appendChild(d.createTextNode(v))}dl.appendChild(dd)};
+      dl.textContent='';
+      row(W.length,c.length+' px');row(W.gap,c.gap+' px');row(W.thickness,c.thickness+' px');
+      row(W.outline,c.outlineMode===2?W.half:c.outlineMode?W.on:W.off);row(W.dot,c.dot?W.on:W.off);row(W.t,c.t?W.on:W.off);
+      row(W.color,c.r+' '+c.g+' '+c.b+' · '+Math.round(c.a/2.55)+'%',1);
+    }
+    level('H2');got.hidden=false;
+  };
+  /* Save image: the crosshair as a PNG card, drawn here and saved from memory (a blob), nothing fetched */
+  $('xh-save').addEventListener('click',function(){
+    if(!cur)return;
+    var r=cur,cv=d.createElement('canvas'),cs=getComputedStyle(d.documentElement),v=function(k){return cs.getPropertyValue(k).trim()};
+    var go=function(){
+      if(!S.drawCard(cv,r.xh,r.name,r.cs2,{bg:v('--t-bg'),side:v('--t-side'),line:v('--t-line-strong'),ink:v('--t-text'),ink3:v('--t-faint'),accent:v('--t-accent'),
+        disp:'"Funnel Display","Segoe UI",sans-serif',mono:'"Fragment Mono",Consolas,monospace',label:W.crosshair+' · CS2'}))return;
+      if(!cv.toBlob)return;
+      cv.toBlob(function(b){if(!b)return;var a=d.createElement('a');a.download=S.fileName(r.name);a.href=URL.createObjectURL(b);d.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)},'image/png');
+    };
+    if(d.fonts&&d.fonts.load)Promise.all([d.fonts.load('500 64px "Funnel Display"'),d.fonts.load('400 22px "Fragment Mono"')]).then(go,go);else go();
+  });
+  show();addEventListener('hashchange',show);
+})(document);`;
+
+function renderShare(modified) {
+  const url = `${BASE}${SHARE.slug}/`;
+  const ld = { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'WebPage', '@id': `${url}#page`, url, name: SHARE.title, description: SHARE.desc, inLanguage: 'en',
+      isPartOf: { '@id': `${BASE}#website` }, about: { '@id': `${BASE}#app` }, datePublished: firstAdded(`site/${SHARE.slug}/index.html`), dateModified: modified,
+      breadcrumb: { '@id': `${url}#crumbs` } },
+    { '@type': 'BreadcrumbList', '@id': `${url}#crumbs`, itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Pickroute', item: BASE },
+      { '@type': 'ListItem', position: 2, name: SHARE.nav, item: url }] },
+  ] };
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(SHARE.title)}</title>
+<meta name="description" content="${esc(SHARE.desc)}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="canonical" href="${url}">
+<link rel="icon" href="../img/favicon.ico" sizes="32x32"><link rel="icon" href="../img/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<meta name="theme-color" content="${themeColor}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pickroute">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="${esc(SHARE.card)}">
+<meta property="og:description" content="${esc(SHARE.cardDesc)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${CARD}">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="${esc(CARD_ALT)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(SHARE.card)}">
+<meta name="twitter:description" content="${esc(SHARE.cardDesc)}">
+<meta name="twitter:image" content="${CARD}">
+<meta name="twitter:image:alt" content="${esc(CARD_ALT)}">
+<link rel="preload" href="../fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/fragment-mono.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add('js')</script>
+${LOADING}
+<script type="application/ld+json">
+${JSON.stringify(ld, null, 1)}
+</script>
+${style}
+${SHARE_CSS}
+<link rel="stylesheet" href="../assets/site-menu.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../img/icon.png" alt="" width="28" height="28"><span>Pickroute</span></a>
+    <nav aria-label="Main">
+      <details class="site-menu">
+        <summary aria-label="Page navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
+        <div class="menu-links" role="navigation" aria-label="Pickroute">
+          <p>Pickroute</p>
+          <a href="../">Overview</a><a href="../#how">How it works</a>
+          <a href="../#features">The app</a><a href="../is-it-safe/">Is it safe?</a>
+          <a href="../#vpn">Phone or VPN</a><a href="../#setup">Setup</a>
+          <a href="../#guides">Guides</a><a href="../#faq">FAQ</a>
+        </div>
+      </details>
+      <a class="hide-s" href="../#features">Features</a>
+      <a class="hide-s" href="../#how">How it works</a>
+      <a class="hide-s" href="../is-it-safe/">Is it safe?</a>
+      <a class="hide-s" href="../#guides">Guides</a>
+      <a class="btn btn-s btn-ghost" href="${REPO}" title="Star Pickroute on GitHub">${star}<span>Star<span class="hide-s"> on GitHub</span></span></a>
+      <a class="btn btn-s get-desk" href="${EXE}">Download</a>
+    </nav>
+  </div>
+</header>
+<main id="main" class="smain">
+  <div class="wrap sh">
+    <p class="crumbs"><a href="../">Pickroute</a><i aria-hidden="true">/</i><span>${esc(SHARE.nav)}</span></p>
+    <!-- what the link holds: filled in by the script at the end from the part of the address after "#" -->
+    <div class="sh-got" id="got" hidden>
+      <p class="sh-kind"><span id="got-kind"></span><span id="got-game"></span></p>
+      <div id="got-name"></div>
+      <div id="got-preset" hidden>
+        <p class="sh-count"><b id="cnt-on"></b><span id="cnt-off"></span></p>
+        <div class="sh-bar" id="cnt-bar" aria-hidden="true"></div>
+        <p class="sh-rule" id="got-rule"></p>
+        <ul class="sh-list" id="got-list"></ul>
+      </div>
+      <div id="got-xh" class="sh-xh" hidden>
+        <figure class="sh-view"><div class="sh-plate"><canvas id="xh-big" width="176" height="176" role="img" aria-label="The crosshair, as CS2 draws it"></canvas></div><figcaption>As CS2 draws it on a 1080p screen, enlarged.</figcaption><button class="btn btn-s btn-ghost" type="button" id="xh-save">Save image</button></figure>
+        <div>
+          <p class="sh-label">CS2 code</p>
+          <div class="sh-code"><code id="xh-code"></code><button class="btn" type="button" id="xh-copy" data-copy="">Copy code</button></div>
+          <p class="sh-note">This is the code CS2 imports: in CS2, open Settings &gt; Game &gt; Crosshair, press Share or Import and paste it.</p>
+          <dl class="sh-facts" id="xh-facts"></dl>
+        </div>
+      </div>
+      <div class="sh-open">
+        <h2>Open it in Pickroute</h2>
+        <div class="sh-acts"><button class="btn" type="button" id="got-copy" data-copy="">Copy link</button></div>
+        <ol id="open-preset">
+          <li>In Pickroute, open <b>Regions</b>, then <b>Preset</b>, and press <b>Import preset…</b>. The link you copied is already in the box.</li>
+          <li>Press <b>Next</b>: you see what it allows and blocks with today's regions, and what it changes from yours now. You can rename it; <b>Save preset</b> keeps it.</li>
+          <li>Nothing changes until you pick it and press <b>Apply preset</b>.</li>
+        </ol>
+        <ol id="open-xh" hidden>
+          <li>In Pickroute, open <b>Crosshairs</b> and press <b>Add crosshair</b>.</li>
+          <li>Paste the link in the box: the crosshair is drawn at once. Press <b>Save</b>.</li>
+          <li>To use it, open its <b>…</b> menu and pick <b>Apply to accounts…</b>.</li>
+        </ol>
+      </div>
+    </div>
+    <p class="sh-bad" id="bad" role="alert" hidden></p>
+    <div class="sh-how">
+      <h1 id="how-h">Share a CS2 region preset or crosshair</h1>
+      <p class="lead">A Pickroute share link carries one regions preset or one crosshair, and nothing else: no account, no IP, nothing of your PC. Open one and this page shows what it holds before you import it.</p>
+      <div class="sh-how2">
+        <div>
+          <h2>Share yours</h2>
+          <ul>
+            <li><b>A regions preset:</b> on <b>Regions</b>, open <b>Preset</b>, pick the preset and press <b>Copy share link</b>.</li>
+            <li><b>A crosshair:</b> on <b>Crosshairs</b>, open the crosshair's <b>…</b> menu and pick <b>Copy share link</b>.</li>
+            <li>Paste it in Discord or anywhere else: the message has the name and the link.</li>
+          </ul>
+        </div>
+        <div>
+          <h2>Import one</h2>
+          <ul>
+            <li><b>A regions preset:</b> copy the link or the whole message, then on <b>Regions</b> open <b>Preset</b> and press <b>Import preset…</b>. You see what it does before it is saved.</li>
+            <li><b>A crosshair:</b> on <b>Crosshairs</b>, press <b>Add crosshair</b> and paste the link.</li>
+            <li>Nothing is applied by itself: a preset waits for <b>Apply preset</b>, a crosshair for <b>Apply to accounts…</b>.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="sh-priv">The code is the part of the link after the #. Your browser reads it on this page and never sends it to a server, this site's included. The site's visit counter only learns that this page was opened, never what it showed.</p>
+    </div>
+    <aside class="sh-get gcard" aria-label="Download">
+      <p class="sh-no">No Pickroute yet? It's free, for Windows 10 and 11.</p>
+      ${download(url)}
+      ${checks}
+      <p class="req">${req}</p>
+    </aside>
+  </div>
+</main>
+${footer}
+<script src="../assets/js/footer-fold.js" defer></script>
+<script src="../assets/js/site-navigation.js" defer></script>
+<script src="../assets/js/share-code.js"></script>
+<script>
+(function(){
+  var d=document;${shared}/* /shared */
+})();
+</script>
+<script>
+${SHARE_JS}
+</script>
+</body>
+</html>
+`;
+}
+// the share page keeps its date until its content changes, as the guides
+{
+  const file = join(site, SHARE.slug, 'index.html');
+  mkdirSync(dirname(file), { recursive: true });
+  const old = existsSync(file) ? readText(file) : '';
+  const was = (old.match(/"dateModified": "(\d{4}-\d\d-\d\d)"/) || [])[1];
+  const en = (h) => stamp(h, LANGS[0], { file: `${SHARE.slug}/index.html`, dir: `${SHARE.slug}/`, group: SHARE.slug, url: `${SHARE.slug}/` }, pagesOf(site));
+  let html = was ? en(renderShare(was)) : null;
+  SHARE.modified = html === old ? was : today;
+  if (html !== old) html = en(renderShare(today));
+  put(file, html);
+}
+
 // Sitemap: the home page with its screenshots, then every guide page with the screenshot it shows. The home page's date is
 // its last change in git (today while it has changes that aren't committed yet). The images go by the names that say what
 // they show (tools/shot-names.mjs): image search had none of ours.
@@ -1529,6 +1900,10 @@ ${pages.map((p) => `  <url>
     <lastmod>${p.modified}</lastmod>
 ${p.gallery ? p.gallery.map(([s]) => imageTag(s)).join('\n') : imageTag(p.crop[0])}
   </url>`).join('\n')}
+  <url>
+    <loc>${BASE}${SHARE.slug}/</loc>
+    <lastmod>${SHARE.modified}</lastmod>
+  </url>
 </urlset>
 `;
 put(join(site, 'sitemap.xml'), sitemap);

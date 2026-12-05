@@ -193,6 +193,18 @@ static class ComandosTests
         check("Comandos: com uma conta só, sem Next account", Commands.JumpEntries(false, false, true, 1, [], false).Count == 0, "");
         var weird = Commands.JumpEntries(false, false, true, 2, [new("76561198000000001", "a\nb" + new string('x', 200), now, false)], false);
         check("Comandos: um nome com fim de linha ou enorme fica limpo e curto", weird.Count == 2 && !weird[1].Title.Contains('\n') && weird[1].Title.Length <= Commands.MaxName, weird.LastOrDefault()?.Title ?? "");
+
+        // O Windows guarda a Jump List depois de a app fechar, quando a app já não vê o OBS abrir: com "Hide usernames while OBS or
+        // Streamlabs is open" ligado, a lista escrita ao fechar não tem contas
+        var hides = typeof(SRT.MainWindow).GetMethod("JumpHidesNames", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+        bool H(bool hide, bool auto, bool closing) => hides?.Invoke(null, new object[] { hide, auto, closing }) is true;
+        check("Comandos: ao fechar, com Hide usernames com o OBS ligado, a Jump List fica sem contas", hides != null && H(false, true, true), "");
+        check("Comandos: com a app aberta e o OBS fechado, as contas continuam na Jump List", hides != null && !H(false, true, false) && !H(false, false, true), "");
+        check("Comandos: Hide usernames ligado esconde sempre", hides != null && H(true, false, false) && H(true, true, true), "");
+        var closed = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Window.cs")).Replace("\r\n", "\n");
+        var onClosed = closed.IndexOf("protected override void OnClosed(", StringComparison.Ordinal);
+        var body = onClosed < 0 ? "" : closed[onClosed..closed.IndexOf("\n    }\n", onClosed, StringComparison.Ordinal)];
+        check("Comandos: o fecho da janela reescreve a Jump List com Hide usernames com o OBS", body.Contains("_closing = true;") && body.Contains("if (_s?.AutoStreamer == true) UpdateJumpList();"), "");
     }
 
     sealed record Acc(string Id, string Login, string Name);

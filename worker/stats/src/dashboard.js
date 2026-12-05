@@ -10,7 +10,7 @@
 // pages also keep their added-up answers in the memo table (memo.js), to stay inside D1's free reads.
 
 import { verifyAccess } from './access.js';
-import { RETAIN_DAYS } from './retain.js';
+import { RETAIN_DAYS, PHONE_DAYS } from './retain.js';
 import { params, summary, live, livePeaks, who, compareVersions } from './api.js';
 import { liveKeys, oldLive, liveOff } from './livekey.js';
 import { memo, fnv, pruneMemo, forgetMemo } from './memo.js';
@@ -20,7 +20,7 @@ import { buildBrief, renderMd } from './brief.js';
 import { annotations } from './annotations.js';
 import { refreshTags, readChecks, readOpen, pruneOpen, windowOf, OPEN_WINDOW_MS } from './latest.js';
 import { ideasApi } from './ideas-admin.js';
-import { listCrashes, listCrashSeen, crashesPage } from './crash.js';
+import { listCrashes, listCrashSeen, crashesPage, pruneCrashes } from './crash.js';
 import { impact } from './impact.js';
 import { watchRelease, readReleaseWatch } from './release-watch.js';
 
@@ -37,6 +37,8 @@ const FIRST = 'first_start';
 // Rows with an install ID (pings, clicks, counts, errors, live, iday) are kept this long, then the daily cron deletes them.
 // 90 days (was 365), in retain.js so the summary's reads (api.js) stop at the same day
 export { RETAIN_DAYS };
+// The live table's lines: a day after their last signal (the Agora reads the last 6 minutes; live_hourly keeps the counts)
+export const LIVE_KEEP_MS = 864e5;
 export const DAILY_CRON = '7 3 * * *';
 const GH_TABLE = 'CREATE TABLE IF NOT EXISTS gh_daily (day TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, kind, name))';
 const LIVE_HOURLY_TABLE = 'CREATE TABLE IF NOT EXISTS live_hourly (hour INTEGER NOT NULL, dev INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL, game INTEGER NOT NULL, prot INTEGER NOT NULL, PRIMARY KEY (hour, dev))';
@@ -67,6 +69,8 @@ export default {
       await pruneMemo(env.DB, now).catch(() => 0);
       // 1.2.0 (latest.js): the open-app windows, no ID in them, kept 90 days
       await pruneOpen(env.DB, now).catch(() => 0);
+      // Crash reports, kept 90 days even when no new one comes to delete them
+      await pruneCrashes(env.DB, now).catch(() => 0);
       // roll.js: the days that have ended, written once for the summary to read (a few a run while the first ones are made)
       await rollMissing(env.DB, now, 2);
       await snapshotGithub(env.DB, env, fetch, now).catch(() => false);
@@ -427,7 +431,7 @@ export async function sampleLive(db, { now, exclude = [] }) {
 /**
  * Once a day: rows with an install ID older than RETAIN_DAYS go (pings, clicks, counts, errors on the day index, live by its
  * time), in slices so one run never holds the database long. The added-up tables with no ID (heat, env, site, live_hourly,
- * gh_daily) stay; budget rows older than 30 days go too (they only guard their own day).
+ * gh_daily) stay; budget rows older than 30 days go too (they only guard their own day), and the phones answers after PHONE_DAYS.
  * Pings go last, so a run cut short (an error, a limit) never leaves clicks, counts or errors
  * whose day Delete my stats can't find any more (it looks the days up in pings). And at most maxWrites a run: deletes are writes
  * too, each row with its indexes (PRUNE_WRITES: pings and counts 3, clicks and errors 2; D1 free: 100,000 a day), and the free plan
@@ -452,8 +456,12 @@ export async function prune(db, now, { slice = 5000, maxWrites = 15000 } = {}) {
   // The written days (roll.js) go with the rows they were made from
   for (const t of ['iday', 'iday_done']) { try { await db.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(cut).run(); } catch (e) { if (!noTable(e)) throw e; } }
   out.live = 0;
-  try { out.live = Number((await db.prepare('DELETE FROM live WHERE ts < ?').bind(now - RETAIN_DAYS * 864e5).run())?.meta?.changes ?? 0); } catch (e) { if (!noTable(e)) throw e; }
+  // The live line (one per install, its last signal to the millisecond, under a key the dashboard can make from the ID) only serves the
+  // Agora of the last minutes: it goes a day after its last signal, not 90, so the database never holds when each install was last open
+  try { out.live = Number((await db.prepare('DELETE FROM live WHERE ts < ?').bind(now - LIVE_KEEP_MS).run())?.meta?.changes ?? 0); } catch (e) { if (!noTable(e)) throw e; }
   await db.prepare('DELETE FROM budget WHERE substr(day, 1, 10) < ?').bind(ymd(now - 30 * 864e5)).run();
+  // 1.2.0: the answers to "Did it work with your phone?" (no ID) after PHONE_DAYS, a few rows a day
+  try { await db.prepare('DELETE FROM phones WHERE day < ?').bind(ymd(now - PHONE_DAYS * 864e5)).run(); } catch (e) { if (!noTable(e)) throw e; }
   return out;
 }
 

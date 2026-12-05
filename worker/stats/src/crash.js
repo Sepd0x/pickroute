@@ -145,7 +145,9 @@ export async function crashReport(request, env, { allowed = true, now = Date.now
   if (texts.get(env.DB) === day) return later(3600);
   const stmts = () => [
     env.DB.prepare('INSERT INTO crash_day (day, n) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET n = n + 1').bind(day),
-    env.DB.prepare('INSERT INTO crash_reports (day, ts, app, kind, summary, text) VALUES (?, ?, ?, ?, ?, ?)').bind(day, now, app, b.kind, b.summary || '', b.text),
+    // Its hour, never the exact time (as the reports): Cloudflare sees each request's IP and time, and a time to the millisecond would
+    // put that IP on the report
+    env.DB.prepare('INSERT INTO crash_reports (day, ts, app, kind, summary, text) VALUES (?, ?, ?, ?, ?, ?)').bind(day, Math.floor(now / 3600_000) * 3600_000, app, b.kind, b.summary || '', b.text),
     // Kept 90 days: the older ones go with each new report (indexed by day); old day counts too
     env.DB.prepare('DELETE FROM crash_reports WHERE day < ?').bind(ymd(now - CRASH_KEEP_DAYS * 864e5)),
     env.DB.prepare('DELETE FROM crash_day WHERE day < ?').bind(ymd(now - 7 * 864e5)),
@@ -165,6 +167,20 @@ export async function listCrashSeen(db, { now = Date.now(), days = 30, limit = 2
     return (await db.prepare('SELECT app, kind, summary, SUM(n) AS n, MAX(day) AS last FROM crash_seen WHERE day >= ? GROUP BY app, kind, summary ORDER BY app = ?, last DESC, n DESC LIMIT ?')
       .bind(ymd(now - days * 864e5), OTHER_VERSION, limit).all()).results ?? [];
   } catch (e) { if (noTable(e)) return []; throw e; }
+}
+
+/**
+ * Once a day (the dashboard's daily cron): reports and their counts older than CRASH_KEEP_DAYS go, also when no new report comes to
+ * delete them (each report deletes the old ones too, but with none for months they would stay). Nothing before the first one made
+ * the tables.
+ */
+export async function pruneCrashes(db, now = Date.now()) {
+  const cut = ymd(now - CRASH_KEEP_DAYS * 864e5);
+  let n = 0;
+  for (const t of ['crash_reports', 'crash_seen']) {
+    try { n += Number((await db.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(cut).run())?.meta?.changes ?? 0); } catch (e) { if (!noTable(e)) throw e; }
+  }
+  return n;
 }
 
 /** The newest reports (at most <limit>), newest first. [] before the first one made the table. */

@@ -85,10 +85,14 @@ void Check(string name, bool ok, string detail = "")
 // "--cartao": só os testes do cartão para partilhar e do CS2 max ping (CartaoPartilharTests.cs); "--cartao <pasta>": as versões em PNG
 if (args is ["--cartao"]) { CartaoPartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 if (args is ["--cartao", var cartaoDir]) return CartaoPartilharTests.Shots(cartaoDir);
+// "--partilhar": só os dos códigos para partilhar presets de regiões e miras (PartilharTests.cs)
+if (args is ["--partilhar"]) { PartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--marcadores": só a procura de marcadores de conflito deixados por um merge (MarcadoresConflitoTests.cs)
 if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--config": só a configuração do projeto (ConfigRemotaTests.cs)
 if (args is ["--config"]) { await ConfigRemotaTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--atualizacao-111": só os de quem vem da 1.1.1 pela atualização automática (Atualizacao111Tests.cs, dados em tests/Dados111)
+if (args is ["--atualizacao-111"]) { Atualizacao111Tests.Run(Check); await Desinstalar120Tests.Run(Check); return fails == 0 ? 0 : 1; }
 RegionPresetsTests.Run(Check);
 if (args is ["--region-presets"]) return fails == 0 ? 0 : 1;
 RegionGamesTests.Run(Check);
@@ -156,17 +160,23 @@ if (args is ["--miras"]) { CrosshairsTests.Run(Check); return fails == 0 ? 0 : 1
 // "--modulos": só os das páginas dos módulos e das peças comuns (PaginasModulosTests.cs)
 if (args is ["--modulos"]) { PaginasModulosTests.Run(Check); return fails == 0 ? 0 : 1; }
 CrosshairsTests.Run(Check);
+PartilharTests.Run(Check);
 // "--extras": só os dos drops semanais, cópia e restauro, Discord e centro de avisos (FuncoesNovasTests.cs)
-if (args is ["--extras"]) { FuncoesNovasTests.Run(Check); SinoCopiaDropsTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--extras"]) { FuncoesNovasTests.Run(Check); SinoCopiaDropsTests.Run(Check); Sino3Tests.Run(Check); return fails == 0 ? 0 : 1; }
 FuncoesNovasTests.Run(Check);
 // Os ecrãs dos extras: o sino, o Backup no Settings e os drops nas Accounts (SinoCopiaDropsTests.cs)
 SinoCopiaDropsTests.Run(Check);
+// A terceira volta: Notifications no Settings, avisos resolvidos, cópias automáticas, somas, filtro, lote e histórico dos drops (Sino3Tests.cs)
+Sino3Tests.Run(Check);
 // "--discord": só os do Discord à medida de cada um: marcadores, limites, links, imagens e o ID próprio (DiscordPersonalizadoTests.cs)
 if (args is ["--discord"]) { DiscordPersonalizadoTests.Run(Check); return fails == 0 ? 0 : 1; }
 DiscordPersonalizadoTests.Run(Check);
 // "--limpeza": só os da limpeza da Steam numa pasta Steam falsa (LimpezaSteamTests.cs)
 if (args is ["--limpeza"]) { LimpezaSteamTests.Run(Check); return fails == 0 ? 0 : 1; }
 LimpezaSteamTests.Run(Check);
+// "--automacoes": só os das automações (motor com um mundo falso, limites, proteção, Testar sem fazer, as da app) (AutomacoesTests.cs)
+if (args is ["--automacoes"]) { AutomacoesTests.Run(Check); return fails == 0 ? 0 : 1; }
+AutomacoesTests.Run(Check);
 // "--adb-partida": só os do adb durante o jogo, sem telemóvel e com ele (AdbPartidaTests.cs, 1.1.1)
 if (args is ["--adb-partida"]) { AdbPartidaTests.Run(Check); return fails == 0 ? 0 : 1; }
 AdbPartidaTests.Run(Check);
@@ -176,6 +186,8 @@ IdeasTests.Run(Check);
 // "--nome-dentro": só os do nome Pickroute por dentro e da mudança de uma cópia da pasta antiga (NomeDentroTests.cs)
 if (args is ["--nome-dentro"]) { await NomeDentroTests.Run(Check); return fails == 0 ? 0 : 1; }
 await NomeDentroTests.Run(Check);
+Atualizacao111Tests.Run(Check);
+await Desinstalar120Tests.Run(Check);
 // "--pasta-antiga": só os da pasta de instalação antiga depois da mudança (PastaAntigaTests.cs)
 if (args is ["--pasta-antiga"]) { await PastaAntigaTests.Run(Check); return fails == 0 ? 0 : 1; }
 await PastaAntigaTests.Run(Check);
@@ -247,7 +259,7 @@ Env("Tabela TCP lida", other.l != null, other.l == null ? "nenhum programa com l
 #if PRIVADO
 // Diagnóstico: gravar e exportar para uma pasta de teste (nunca o Ambiente de trabalho). Só na build de desenvolvimento.
 Diag.Write("teste", new { a = 1, texto = "ação" });
-var zipDir = Path.Combine(Path.GetTempPath(), "srt-teste-zip");
+var zipDir = Path.Combine(Path.GetTempPath(), "srt-teste-zip-" + Guid.NewGuid().ToString("N")[..8]);   // its own: two suites at once made the same zip name
 Directory.CreateDirectory(zipDir);
 var zipPath = Diag.Export("agora de teste", "{}", Steam.InstallDir(), null, zipDir);
 using (var z = System.IO.Compression.ZipFile.OpenRead(zipPath))
@@ -264,6 +276,7 @@ using (var z = System.IO.Compression.ZipFile.OpenRead(zipPath))
     var d = new StreamReader(z.GetEntry(names.First(n => n.StartsWith("diag/"))).Open()).ReadToEnd();
     Check("Linha do diagnóstico em JSON", d.Contains("\"k\":\"teste\"") && d.Contains("ação"), d.Trim().Split('\n').Last());
 }
+try { Directory.Delete(zipDir, true); } catch { }
 #endif
 
 // Registo de ligação do Steam (cópia do ficheiro trazido do outro PC, se existir)
@@ -760,6 +773,8 @@ Check("No Steam logon no chat não conta", !Cs2Console.IsNoSteamLogon("[ALL] Bob
 RegionTests.Run(Check, Env);
 // Configs do CS2 entre contas (pastas temporárias, nunca o Steam deste PC)
 ConfigTests.Run((n, ok, d) => Check(n, ok, d), (n, ok, d) => Env(n, ok, d));
+// Saídas do CS2: 0x103 (ainda a correr) não é saída, uma linha por saída (SaidasCs2Tests.cs)
+SaidasCs2Tests.Run(Check);
 // Página Profiles (ProfileTests.cs): sem rede, Steam falso
 await ProfileTests.Run(Check, Env);
 // O núcleo (CoreTests.cs)
@@ -887,6 +902,8 @@ await SoOQueUsasTests.Run(Check);
 EstatisticasGTests.Run(Check);
 // Os primeiros passos contados uma vez por instalação e o pedido de estrela no centro de avisos (FunilEstrelaTests.cs)
 FunilEstrelaTests.Run(Check);
+// Did it work with your phone? e a ajuda do Phone setup onde mais falha (TelemoveisTests.cs)
+TelemoveisTests.Run(Check);
 // A procura de atualizações pelo Worker, contada por dia e canal, sem ID nem IP (ContagemUTests.cs)
 ContagemUTests.Run(Check);
 // Quantas apps estão abertas: um sinal a cada 30 minutos, sem ID nem IP, com a procura e a contagem ligadas (AbertasTests.cs)
@@ -897,6 +914,8 @@ SemLigacoesTests.Run(Check);
 ContatosVTests.Run(Check);
 // Atualizações e páginas (AtualizacaoPaginasTests.cs)
 AtualizacaoPaginasTests.Run(Check);
+// O teste num Windows limpo: as secções das Settings por UI Automation e a procura de atualizações fora da janela (PcLimpoTests.cs)
+PcLimpoTests.Run(Check);
 // Partes desligadas, Closest 3, contactos e lista da Valve (Auditoria2Tests.cs)
 Auditoria2Tests.Run(Check);
 // Accounts, textos, Connection, mostrador, presets, Servers e rodapé (QaManualTests.cs)
@@ -959,6 +978,8 @@ await ConfigRemotaTests.Run(Check);
 await GameStateTests.Run(Check);
 // Is Pickroute safe? no primeiro arranque, uma vez e só em instalações novas; a frase da faixa manda para o Change IP (PrimeiroArranqueTests.cs)
 PrimeiroArranqueTests.Run(Check);
+// A instalação em passos (língua, o que entra, opções, onde), as portas sem repetir a escolha e o What's new (InstaladorTests.cs)
+InstaladorTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

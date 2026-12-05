@@ -189,7 +189,7 @@ static class FunilEstrelaTests
         check("Estrela: a linha guarda-se no notices.json com o Ask", n3 != null && lido.Items.Count == 1 && lido.Items[0].Ask == NoticeAsk.Star && lido.Items[0].Text == StarAsk.Text, "");
 
         // as 4 línguas
-        foreach (var lang in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var lang in LocTests.Translated)
         {
             var t = JsonSerializer.Deserialize<Dictionary<string, string>>(Read("src", "Lang", lang + ".json"))!;
             check($"Estrela: {lang} tem a linha e os dois botões", t.TryGetValue(StarAsk.Text, out var a) && a.Contains("GitHub") && a.Contains("Pickroute")
@@ -225,7 +225,7 @@ static class FunilEstrelaTests
         var ask = show.IndexOf("if (n.Ask != null)", StringComparison.Ordinal);
         check("Estrela: na lista do sino, um aviso que pergunta leva os seus botões e a linha não abre nada (sem NoticePicked)",
             ask > 0 && show.IndexOf("NoticeAskButtons(n)", ask, StringComparison.Ordinal) > ask && show.IndexOf("continue;", ask, StringComparison.Ordinal) > ask
-            && show.IndexOf("continue;", ask, StringComparison.Ordinal) < show.IndexOf("NoticePicked(n.Id, page)", StringComparison.Ordinal)
+            && show.IndexOf("continue;", ask, StringComparison.Ordinal) < show.IndexOf("NoticePicked(n.Id, page", StringComparison.Ordinal)
             && show.Contains("NoticeList.Children.Add(new Border {"), "");
         var btns = star[star.IndexOf("FrameworkElement NoticeAskButtons(Notice n)", StringComparison.Ordinal)..star.IndexOf("/// Something worked:", StringComparison.Ordinal)];
         check("Estrela: Star on GitHub abre a página do projeto e tira a linha; Not now só tira; nada mais",

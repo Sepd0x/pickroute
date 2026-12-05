@@ -7,6 +7,30 @@ About 20 minutes. Write down the result; anything that fails gets fixed with a t
 
 `tools/teste-real.ps1` does the code, the exe and the steps below that a script can do on its own (1 to 5, 8, 9, 14, 17; Join with `-Jogo`), with one UAC prompt, and leaves `publish/testes-auto/<date>/relatorio.md` with pictures. The rest stays by hand.
 
+## A clean Windows (every release)
+
+`tools/sandbox/pc-limpo.ps1` runs the release candidate in Windows Sandbox, a throwaway Windows with nothing installed (no .NET, no
+Steam, no earlier copy): what someone who downloads the app sees. No UAC prompt on the PC. It needs the Windows feature "Windows
+Sandbox" (Windows 10/11 Pro or above), turned on once with admin rights and a restart.
+
+```
+powershell -ExecutionPolicy Bypass -File tools\sandbox\pc-limpo.ps1
+powershell -ExecutionPolicy Bypass -File tools\sandbox\pc-limpo.ps1 -Exe <the release's Pickroute.exe>
+```
+
+It makes the Release build (or takes `-Exe`), then runs twice: without the Internet, then with it (`-Rede com|sem` for one). Inside,
+`tools/sandbox/dentro.ps1` copies the exe to Downloads marked as downloaded from the Internet, opens it as a double-click does
+(SmartScreen and Windows' warnings pictured, then Run anyway), presses Install, answers the first start (Don't send, the doors, every
+step of Show me around), opens every page and group with a picture, keeps the Log, then Settings > Remove Pickroute with Delete everything picked.
+It then compares what Windows had before the app with what it has after: Firewall rules, routes, tasks, services, shortcuts, Program
+Files, ProgramData, the user's folders and the registry. The Sandbox shuts itself down at the end (`-Fica` leaves it open). The Sandbox
+window goes to a second screen when there is one and never takes the focus.
+
+Output: `publish/pc-limpo/<date>/<sem-rede|com-rede>/relatorio.md` with the failures first (high: stops someone or leaves something
+behind; medium: works but wrong or confusing; low), `capturas/`, `logs/` (the app's Log before Remove, the script's own log).
+`dentro.ps1 -Ensaio <Debug Pickroute.exe>` walks the same steps on this PC without admin, Install and Remove, to check the script.
+`node --test tools/sandbox-pc-limpo.test.mjs` checks the script against the app's names.
+
 ## The UI smoke test (every change to a page)
 
 `tools/ui-smoke.ps1` opens every page the way a new user sees it and fails on a page broken by a XAML change. No UAC prompt, nothing
@@ -89,7 +113,7 @@ and the app's `SRT_Dados` to look at.
 11. **First start** on a PC with no SRT_Dados next to the exe (copy the exe alone to a new folder in Program Files): the Usage stats notice shows before the app opens, with Send stats and Don't send, both grey and Enter on neither (Don't send opens the app and sends nothing; Settings > Send usage stats shows it off); After Send stats, the short tour (5 stops) opens once and points at the real buttons; Skip and Esc end it; Settings > General > Show the tour again brings it back.
 12. **Phone setup, Android.** Phone tool (ADB) removed (delete the platform-tools folder inside SRT_Dados): open Phone setup, the row downloads ADB by itself with the MB and a bar, then the steps follow (data cable, USB debugging with the screens for your brand, Allow, USB tethering). On the phone's mobile data it waits for Install instead. With USB debugging revoked, Wi-Fi of the phone on the home network and no other network on the PC, Status says Mobile data not confirmed, never Protected.
 13. **Phone setup, iPhone.** With an iPhone on the cable and no ADB: no download starts, the steps are Apple Devices, Trust, Personal Hotspot; Change IP walks through Airplane Mode with the iPhone's own words.
-14. **Languages.** Settings > General > Language: pick Portuguese, Spanish, Russian and Turkish in turn. The toast says to close and open the app (with Close to the notification area on: to Quit from the icon's menu). After the restart the window, the toasts, Checks, the server states (Blocked, Unprotected, No kill switch, Route failed) and Configs > Compare are all in that language, with no English left over; the Log stays in English. Look for cut text on Settings, Servers, Profiles and Configs (SRT_LANG=ru and SRT_PSEUDO=1 show it on any PC).
+14. **Languages.** Settings > General > Language: pick Portuguese, Spanish, Russian, Turkish, German and Polish in turn. The toast says to close and open the app (with Close to the notification area on: to Quit from the icon's menu). After the restart the window, the toasts, Checks, the server states (Blocked, Unprotected, No kill switch, Route failed) and Configs > Compare are all in that language, with no English left over; the Log stays in English. Look for cut text on Settings, Servers, Profiles and Configs (SRT_LANG=ru and SRT_PSEUDO=1 show it on any PC).
 15. **A banned IP.** After a ban seen in the console.log (the app keeps the IP the server saw), Join to that server and to its community stops with the IP, the date and what to do. Change IP lifts it; the Firewall rule named Pickroute - ... (banned IP) is gone from wf.msc after the IP changes, on Turn off protection, on close and on --restore.
 16. **Install and SmartScreen.** The exe from the release page, on a PC where it never ran: SmartScreen says it is not recognised (More info > Run anyway is expected, the exe has no signature; README says so). From Downloads the app shows Install, copies itself to Program Files with its SRT_Dados and starts from there. Uninstall in Windows Settings > Installed apps lists Pickroute.
 17. **--restore.** With protection on and a region off, close with Keep. In an admin terminal: Pickroute.exe --restore. wf.msc has no rule of the app left (new names, and ServerRouteTool v9 ones from before 1.0.0), routes and DNS are back, CS2 connects from home. tools/restore.cmd does the same with the exe deleted.

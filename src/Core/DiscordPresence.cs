@@ -52,6 +52,7 @@ public sealed class DiscordPresence : IDisposable
     readonly SemaphoreSlim _gate = new(1, 1);
     NamedPipeClientStream _pipe;
     string _sentKey;
+    bool _sentHidden;
     DateTime _sentAt = DateTime.MinValue, _failedAt = DateTime.MinValue;
 
     public static bool Available => IsId(ApplicationId);
@@ -141,7 +142,8 @@ public sealed class DiscordPresence : IDisposable
             var activity = Activity(state, look, t);
             var key = activity?.ToJsonString() ?? "";
             if (key == _sentKey && Connected) return;
-            if (t - _sentAt < MinGap && t >= _sentAt) return;
+            // Hide usernames just came on (OBS opened): the map, the server and the time leave Discord now, not 15 seconds later
+            if (t - _sentAt < MinGap && t >= _sentAt && !(state.Hidden && !_sentHidden)) return;
             if (!Connected)
             {
                 if (activity == null) { _sentKey = key; return; }   // nothing to show: no reason to open the pipe
@@ -150,6 +152,7 @@ public sealed class DiscordPresence : IDisposable
             }
             await Send(SetActivity(activity, Environment.ProcessId, Guid.NewGuid().ToString("N")));
             _sentKey = key;
+            _sentHidden = state.Hidden;
             _sentAt = t;
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or ObjectDisposedException or OperationCanceledException or TimeoutException or UnauthorizedAccessException)

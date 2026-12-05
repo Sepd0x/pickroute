@@ -1,0 +1,26 @@
+[
+  {
+    "Name": "jogador_suspeito",
+    "SteamId": "76561190000000201",
+    "Label": "Suspeito",
+    "Color": "#F05A4F",
+    "Follow": false,
+    "Added": "2026-11-15T18:30:00Z"
+  },
+  {
+    "Name": "amigo_do_clube",
+    "SteamId": "76561190000000202",
+    "Label": "Amigo",
+    "Color": "#7CC95A",
+    "Follow": true,
+    "Persona": "Amigo",
+    "Added": "2026-11-18T18:30:00Z"
+  },
+  {
+    "Name": "so_pelo_nome",
+    "Label": "Por nome",
+    "Color": "#B98AF0",
+    "Follow": false,
+    "Added": "2026-11-19T18:30:00Z"
+  }
+]

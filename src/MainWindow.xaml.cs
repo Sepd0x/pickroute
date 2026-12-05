@@ -125,7 +125,10 @@ public partial class MainWindow : Window
         // The day the notice was accepted: the dashboard's "new users" (also once for someone coming from beta.7, who sees it once;
         // not for an older notice accepted again, that's no first start)
         if (stats.FirstStart && !_demo) { Telemetry.Count("first_start"); Telemetry.FirstRunNow(); }   // 1.1.0: the clock of tr_ starts here
+        // The install's What goes in step (Core/Setup.cs): which mix was picked, counted once with the first start
+        if (stats.FirstStart && !_demo && _s.PartsChosen) Telemetry.Count(SetupCount(_s.Parts));
         if (stats.FirstStart && !_demo && !Rec.On) Loaded += (_, _) => FirstStartCheck();   // Steam and CS2 found?
+        WhatsNewAtStart(stats.FirstStart);   // once after each update, never with CS2 open (MainWindow.WhatsNew.cs)
         Loaded += (_, _) => ShowNoticeBell();   // the bell's number from the notices kept since last time
         LoadFlags();
         LoadOpenWith();
@@ -288,6 +291,7 @@ public partial class MainWindow : Window
         Task sync;
         using (SessionProcesses.Reuse())
         {
+            WatchStreaming();   // first: OBS just opened hides the names before anything below shows or sends them (Discord included)
             WatchSteamLog();
             if (_s.Parts.SteamAccounts) WatchSteamAccounts();   // off with Accounts, Configs and Profiles off
             sync = SyncNow();   // up to its first wait
@@ -304,7 +308,6 @@ public partial class MainWindow : Window
         WatchStar();
         WatchProject();
         CountData();
-        WatchStreaming();
         // With every part on, the same conditions as before (MainWindow.Parts.cs); with the phone off, none of the three
         // A2 (1.1.2): with protection on and no phone watched on adb, every tick with CS2 open
         var jobs = JobsAt(_s.Parts, _changingIp, _ipRunning, (DateTime.Now - _lastIpCheck).TotalSeconds, Steam.Cs2Running, DateTime.Now.Second,

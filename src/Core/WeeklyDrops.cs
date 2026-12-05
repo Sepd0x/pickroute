@@ -69,7 +69,15 @@ public sealed class DropAccount
     /// <summary>CS2 hours on the public profile when this week (its <see cref="HoursWeek"/>, a likely reset) was first seen.</summary>
     public double? HoursAtWeekStart { get; set; }
     public DateTime? HoursWeek { get; set; }
+    /// <summary>
+    /// 1.2.0. The weeks (their likely reset, UTC) this account's drop was marked as claimed, newest first, at most
+    /// <see cref="WeeklyDrops.HistoryWeeks"/>: the drop history. Only on this PC.
+    /// </summary>
+    public List<DateTime> Weeks { get; set; } = new();
 }
+
+/// <summary>1.2.0. Which accounts Accounts shows by their weekly drop (the link after the weekly drops line).</summary>
+public enum DropFilter { All, Marked, NotMarked, Reminder }
 
 /// <summary>
 /// The weekly drops of every account: claimed or not this week, the reminder, the hours since the reset. What the app can't know:
@@ -92,7 +100,19 @@ public sealed class WeeklyDrops
         var d = Store.Load(path, () => new WeeklyDrops()) ?? new WeeklyDrops();
         d.Accounts ??= new();
         foreach (var k in d.Accounts.Where(kv => kv.Value == null || !SteamIds.IsId64(kv.Key)).Select(kv => kv.Key).ToList()) d.Accounts.Remove(k);
+        foreach (var a in d.Accounts.Values) a.Weeks = WeeksOf(a);
         return d;
+    }
+
+    /// <summary>
+    /// An account's history as it should be: at most <see cref="HistoryWeeks"/> weeks, newest first, no week twice. A drops.json from
+    /// before 1.2.0 has none: the week of its last mark starts it (a mark in the hour before the reset counts for the new week).
+    /// </summary>
+    static List<DateTime> WeeksOf(DropAccount a)
+    {
+        var weeks = (a.Weeks ?? new()).Select(DropReset.Utc).ToList();
+        if (weeks.Count == 0 && a.ClaimedAt is DateTime c) weeks.Add(DropReset.Last(DropReset.Utc(c) + DropReset.Spread));
+        return weeks.Distinct().OrderByDescending(w => w).Take(HistoryWeeks).ToList();
     }
 
     public void Save(string path) => Store.Save(path, this);
@@ -109,12 +129,75 @@ public sealed class WeeklyDrops
     public bool Claimed(string steamId, DateTime utc) => Get(steamId, false)?.ClaimedAt is DateTime at && DropReset.StillCounts(at, utc);
 
     /// <summary>Marks (or unmarks) this week's drop as claimed. False for an id that isn't an account.</summary>
-    public bool MarkClaimed(string steamId, DateTime utc, bool claimed = true)
+    public bool MarkClaimed(string steamId, DateTime utc, bool claimed = true) => SetClaimedAt(steamId, claimed ? DropReset.Utc(utc) : null, utc);
+
+    /// <summary>How many weeks the drop history keeps per account (half a year).</summary>
+    public const int HistoryWeeks = 26;
+
+    /// <summary>
+    /// Sets when this account's drop was marked (null: not marked), and the history of this week with it (Undo puts back what was).
+    /// False for an id that isn't an account.
+    /// </summary>
+    public bool SetClaimedAt(string steamId, DateTime? at, DateTime utc)
     {
-        var a = Get(steamId, claimed);
-        if (a == null) return !claimed;
-        a.ClaimedAt = claimed ? DropReset.Utc(utc) : null;
+        var a = Get(steamId, at != null);
+        if (a == null) return at == null;
+        a.ClaimedAt = at is DateTime t ? DropReset.Utc(t) : null;
+        var week = DropReset.Last(utc);
+        a.Weeks ??= new();
+        a.Weeks.RemoveAll(w => DropReset.Utc(w) == week);
+        if (Claimed(steamId, utc)) a.Weeks.Insert(0, week);
+        a.Weeks = a.Weeks.Select(DropReset.Utc).Distinct().OrderByDescending(w => w).Take(HistoryWeeks).ToList();
         return true;
+    }
+
+    /// <summary>The weeks this account's drop was marked (newest first), this week's included while it still counts.</summary>
+    public IReadOnlyList<DateTime> WeeksMarked(string steamId) => Get(steamId, false)?.Weeks?.Select(DropReset.Utc).OrderByDescending(w => w).ToList() ?? new List<DateTime>();
+
+    /// <summary>
+    /// 1.2.0. Marks (or unmarks) this week's drop on many accounts at once (the shown ones). Returns what each had before, for Undo
+    /// (<see cref="SetClaimedAt"/>); accounts already as asked are left out.
+    /// </summary>
+    public Dictionary<string, DateTime?> MarkAll(IEnumerable<string> steamIds, DateTime utc, bool claimed)
+    {
+        var before = new Dictionary<string, DateTime?>();
+        foreach (var id in steamIds.Distinct())
+        {
+            if (Claimed(id, utc) == claimed) continue;
+            var was = Get(id, false)?.ClaimedAt;
+            if (MarkClaimed(id, utc, claimed)) before[id] = was;
+        }
+        return before;
+    }
+
+    /// <summary>An account passes the drop filter: all, marked this week, not marked, or with its reminder on.</summary>
+    public static bool Passes(DropFilter f, bool marked, bool remind) => f switch
+    {
+        DropFilter.Marked => marked,
+        DropFilter.NotMarked => !marked,
+        DropFilter.Reminder => remind,
+        _ => true,
+    };
+
+    /// <summary>
+    /// 1.2.0. The drop history of these accounts: for each of the last <paramref name="weeks"/> weeks (this one first), its likely
+    /// reset and the accounts marked that week.
+    /// </summary>
+    public List<(DateTime Week, List<string> Marked)> History(IEnumerable<string> steamIds, DateTime utc, int weeks = 8)
+    {
+        var ids = steamIds.Distinct().ToList();
+        var now = DropReset.Last(utc);
+        return Enumerable.Range(0, Math.Clamp(weeks, 1, HistoryWeeks))
+            .Select(i => now - TimeSpan.FromDays(7 * i))
+            .Select(w => (w, ids.Where(id => WeeksMarked(id).Contains(w)).ToList())).ToList();
+    }
+
+    /// <summary>One line of the drop history: "Week of 2 Dec: 3 of 8 marked (Ana, Rui, Zé)", "this week" for the current one.</summary>
+    public static string HistoryLine(DateTime week, IReadOnlyList<string> names, int accounts, bool thisWeek)
+    {
+        var when = thisWeek ? Loc.T("This week") : Loc.F("Week of {0}", week.ToLocalTime().ToString("d MMM", Loc.Culture));
+        return when + ": " + Loc.F("{0} of {1} marked", names.Count, accounts)
+            + (names.Count > 0 ? " (" + string.Join(", ", names.Take(6)) + (names.Count > 6 ? "…" : "") + ")" : "");
     }
 
     public bool Reminds(string steamId) => Get(steamId, false)?.Remind == true;
@@ -153,7 +236,7 @@ public sealed class WeeklyDrops
     }
 
     /// <summary>The card's line for <see cref="HoursSince"/>: "2.5 h played since the reset".</summary>
-    public static string HoursText(double? played) => played is double p ? Loc.F("{0} h played since the reset", p.ToString("0.#", Loc.Culture)) : null;
+    public static string HoursText(double? played) => played is double p ? Loc.F("{0} h played this week", p.ToString("0.#", Loc.Culture)) : null;
 
     /// <summary>
     /// The accounts to remind now: reminders on, past the reset for sure, not reminded this week, marked for it and not claimed. Empty
@@ -170,6 +253,13 @@ public sealed class WeeklyDrops
 
     /// <summary>The reminder's text, with the accounts' names (as the Accounts page shows them).</summary>
     public static string ReminderText(IReadOnlyList<string> names) => names.Count == 1
-        ? Loc.F("CS2's weekly drops have reset. Not claimed yet: {0}.", names[0])
-        : Loc.F("CS2's weekly drops have reset. Not claimed yet on {0} accounts: {1}.", names.Count, string.Join(", ", names.Take(5)) + (names.Count > 5 ? "…" : ""));
+        ? Loc.F("CS2's weekly drops have probably reset. Not marked as claimed yet: {0}.", names[0])
+        : Loc.F("CS2's weekly drops have probably reset. Not marked as claimed yet on {0} accounts: {1}.", names.Count, string.Join(", ", names.Take(5)) + (names.Count > 5 ? "…" : ""));
+
+    /// <summary>
+    /// The line under Accounts' title: "Weekly drops · 2 of 8 marked · reset in about 4 d 8 h" ("resetting about now" within an hour
+    /// of it). Marked, not claimed: the app can't check Steam.
+    /// </summary>
+    public static string SummaryText(int marked, int accounts, DateTime utc) =>
+        Loc.F("Weekly drops · {0} of {1} marked · {2}", marked, accounts, DropReset.Near(utc) ? Loc.T("resetting about now") : Loc.F("reset in about {0}", Fmt.Left(DropReset.Left(utc))));
 }

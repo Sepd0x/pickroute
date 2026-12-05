@@ -361,6 +361,38 @@ static class ConfigTests
         var qf2 = store.FlushPending("j17");
         check("Configs: Copy em fila entra na mesma", qf2.Count == 1 && qf2[0].Outcome == CfgOutcome.Copied && Cs2Config.SameText(Get(ud, E, kL), Keys("+lookatweapon")), string.Join(",", qf2.Select(x => x.Outcome)));
 
+        // Conta nova em fila com o CS2 aberto: a primeira config que o CS2 lhe grava não trava a cópia (antes ficava sem config)
+        const string G = "76561198000000007", H = "76561198000000008";
+        cs2 = true;
+        var gq = store.Push(new CfgJob { SourceId = D, Target = G, Categories = new() { "binds" }, Reason = "new", At = DateTime.Now.AddMinutes(-5) }, "n1");
+        Put(ud, G, kL, Keys("cs2-first-run"));
+        cs2 = false;
+        var gf = store.FlushPending("n2");
+        check("Configs: conta nova sem config recebe a cópia depois do CS2", gq.Outcome == CfgOutcome.Queued && gf.Count == 1 && gf[0].Outcome == CfgOutcome.Copied
+            && Cs2Config.SameText(Get(ud, G, kL), Keys("+lookatweapon")), string.Join(",", gf.Select(x => $"{x.Outcome} {x.Detail}")));
+
+        // Conta nova com a config que o CS2 aberto já lhe tinha gravado ao pôr na fila: também recebe a cópia
+        store.Cs2StartedAt = () => DateTime.Now.AddMinutes(-10);
+        Put(ud, H, kL, Keys("cs2-first-run"));
+        cs2 = true;
+        var hq = store.Push(new CfgJob { SourceId = D, Target = H, Categories = new() { "binds" }, Reason = "new", At = DateTime.Now.AddMinutes(-5) }, "n3");
+        Put(ud, H, kL, Keys("cs2-first-run-2"));
+        cs2 = false;
+        var hf = store.FlushPending("n4");
+        check("Configs: conta nova com a config de origem do CS2 recebe a cópia", hq.Outcome == CfgOutcome.Queued && hf.Count == 1 && hf[0].Outcome == CfgOutcome.Copied
+            && Cs2Config.SameText(Get(ud, H, kL), Keys("+lookatweapon")), string.Join(",", hf.Select(x => $"{x.Outcome} {x.Detail}")));
+
+        // Conta nova que já trazia config sua (de antes deste CS2) e mudou no jogo: continua a não ser pisada
+        File.SetLastWriteTime(Path.Combine(e730, kL), DateTime.Now.AddMinutes(-20));
+        cs2 = true;
+        var eq = store.Push(new CfgJob { SourceId = D, Target = E, Categories = new() { "binds" }, Reason = "new", At = DateTime.Now.AddMinutes(-5) }, "n5");
+        Put(ud, E, kL, Keys("+mine-in-game"));
+        cs2 = false;
+        var ef = store.FlushPending("n6");
+        check("Configs: conta com config sua mudada no jogo não é pisada", eq.Outcome == CfgOutcome.Queued && ef.Count == 1 && ef[0].Outcome == CfgOutcome.Skipped
+            && Cs2Config.SameText(Get(ud, E, kL), Keys("+mine-in-game")), string.Join(",", ef.Select(x => $"{x.Outcome} {x.Detail}")));
+        store.Cs2StartedAt = () => null;
+
         // Um Sync now que ficou na fila de uma execução anterior: a conta jogada depois sem a app ganha
         var qRoot = Path.Combine(root, "storeQ");
         var sq = new Cs2ConfigStore(ud, qRoot) { Cs2Running = () => true };

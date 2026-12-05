@@ -104,7 +104,7 @@ static class Rede15NovTests
         check("A tooltip do Open Windows Firewall e o fim do Remove dizem o nome novo",
             xaml.Contains("named 'Pickroute'.") && !xaml.Contains("named 'ServerRouteTool'")
             && !Src("Core", "Uninstall.cs").Contains("names start with ServerRouteTool") && Src("Core", "Uninstall.cs").Contains("(names start with {0}).\", AppIds.RulePrefix)"), "");
-        foreach (var code in new[] { "es", "pt-BR", "ru", "tr" })
+        foreach (var code in LocTests.Translated)
         {
             var json = Src("Lang", code + ".json");
             check($"{code} sem as chaves com ServerRouteTool, com a tooltip nova traduzida",

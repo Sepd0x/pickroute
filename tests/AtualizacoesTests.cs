@@ -201,7 +201,7 @@ static class AtualizacoesTests
     static void R4(Action<string, bool, string> check)
     {
         string[] keys = ["Hide usernames is on (Settings > Privacy): the key stays hidden.", "OBS or Streamlabs is open (Settings > Privacy): the key stays hidden.", "Hides the key"];
-        foreach (var (code, bad) in new[] { ("pt-BR", "tecla"), ("es", "tecla"), ("ru", "клавиш") })
+        foreach (var (code, bad) in new[] { ("pt-BR", "tecla"), ("es", "tecla"), ("ru", "клавиш"), ("pl", "klawisz"), ("de", "Taste") }.Where(x => LocTests.Translated.Contains(x.Item1)))
         {
             var t = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Lang", code + ".json")))!;
             var wrong = keys.Where(k => t.TryGetValue(k, out var v) && v.Contains(bad, StringComparison.OrdinalIgnoreCase)).ToList();

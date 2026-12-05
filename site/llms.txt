@@ -89,6 +89,7 @@ Status: stable. Latest release 1.1.1 (2026-11-29). Free, no account. Not affilia
 - [CS2 on mobile data](https://sepd0x.github.io/pickroute/cs2-mobile-data/): playing CS2 on a phone hotspot or USB tethering, the ping to expect, how much data a match uses and how to keep it steady.
 - [Hide your IP without a VPN](https://sepd0x.github.io/pickroute/hide-ip-cs2/): who sees your IP, what they can do with it, and every method compared.
 - [CS2 IP ban](https://sepd0x.github.io/pickroute/cs2-ip-ban/): does CS2 IP ban, is a VAC ban an IP ban, which ban you have (IP, range, SteamID or Valve) and how to get back in.
+- [Phones that work](https://sepd0x.github.io/pickroute/phones-that-work/): the phone models players say work with Pickroute, from the answers to "Did it work with your phone?" (asked once after Phone setup, only with usage stats on; no IP, carrier, IMEI, serial number or phone name), per connection (USB tethering, Wi-Fi hotspot, iPhone USB); only models with 3 or more answers.
 
 ### Accounts and configs
 

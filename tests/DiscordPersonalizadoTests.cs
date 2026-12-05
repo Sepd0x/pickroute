@@ -1,5 +1,6 @@
 using System.IO;
 using System.IO.Compression;
+using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -28,6 +29,7 @@ static class DiscordPersonalizadoTests
         NuncaUmIp(check);
         Copia(check);
         Ligacoes(check);
+        EscondeLogo(check);
     }
 
     /// <summary>O mesmo texto em dígitos e pontos de largura total (feito aqui: no código, o teste do repositório público lê-os como um IP).</summary>
@@ -239,5 +241,46 @@ static class DiscordPersonalizadoTests
         check("Discord à medida: na página, What it shares vem antes das imagens, Advanced recolhido e a pré-visualização diz quando é só pré-visualização",
             At("Text=\"What it shares\"") > At("x:Name=\"PageDiscord\"") && At("Text=\"What it shares\"") < At("Text=\"Images\" Style")
             && Regex.IsMatch(xaml, @"x:Name=""DcAdvancedBody""[^>]*Visibility=""Collapsed""") && xaml.Contains("Text=\"Preview only · not on Discord\""), "");
+    }
+
+    /// <summary>
+    /// O OBS abre (Hide usernames liga-se): o mapa, o servidor e a hora saem do Discord logo, sem esperar os 15 s entre envios, e o tick
+    /// vê o OBS antes de atualizar o Discord. Um Discord falso num pipe do próprio teste.
+    /// </summary>
+    static void EscondeLogo(Action<string, bool, string> check)
+    {
+        var prefix = "pickroute-test-ipc-" + Guid.NewGuid().ToString("N")[..8] + "-";
+        var seen = new List<string>();
+        using var server = new NamedPipeServerStream(prefix + "0", PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+        var serverTask = Task.Run(async () =>
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            await server.WaitForConnectionAsync(cts.Token);
+            await DiscordPresence.ReadFrame(server, cts.Token);
+            await server.WriteAsync(DiscordPresence.Frame(DiscordPresence.Op.Frame, "{\"cmd\":\"DISPATCH\",\"evt\":\"READY\"}"), cts.Token);
+            for (var i = 0; i < 2; i++)
+            {
+                var (_, body) = await DiscordPresence.ReadFrame(server, cts.Token);
+                lock (seen) seen.Add(body);
+                await server.WriteAsync(DiscordPresence.Frame(DiscordPresence.Op.Frame, "{\"cmd\":\"SET_ACTIVITY\",\"evt\":null}"), cts.Token);
+            }
+        });
+        using var dp = new DiscordPresence("1234567890123456789", prefix, _ => true);
+        var look = new DiscordLook { Details = "{mode} {map}", State = "{server}", ShareMap = true, ShareServer = true, ShowTime = true };
+        var t = U(20, 30);
+        dp.Update(true, Comunidade, t, look).GetAwaiter().GetResult();
+        dp.Update(true, Comunidade with { Hidden = true }, t.AddSeconds(5), look).GetAwaiter().GetResult();
+        var done = serverTask.Wait(TimeSpan.FromSeconds(20));
+        string[] got;
+        lock (seen) got = seen.ToArray();
+        check("Discord: com o OBS a abrir, o estado escondido vai logo, sem esperar 15 s", done && got.Length == 2, $"envios={got.Length}");
+        check("Discord: o primeiro envio tinha o mapa e o servidor", got.Length > 0 && got[0].Contains("Dust") && got[0].Contains("Retakes EU"), got.FirstOrDefault() ?? "");
+        check("Discord: o envio escondido não tem mapa, servidor, hora nem Community server",
+            got.Length == 2 && !got[1].Contains("Dust") && !got[1].Contains("Retakes") && !got[1].Contains("timestamps") && !got[1].Contains("Community"), got.ElementAtOrDefault(1) ?? "");
+        var src = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml.cs")).Replace("\r\n", "\n");
+        var tick = src.IndexOf("async Task OnTick()", StringComparison.Ordinal);
+        var body = tick < 0 ? "" : src[tick..src.IndexOf("\n    }\n", tick, StringComparison.Ordinal)];
+        check("O tick vê o OBS (WatchStreaming) antes de atualizar o Discord (WatchExtras)",
+            body.IndexOf("WatchStreaming();", StringComparison.Ordinal) is var w and >= 0 && w < body.IndexOf("WatchExtras();", StringComparison.Ordinal), "");
     }
 }

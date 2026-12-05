@@ -1,0 +1,139 @@
+#nullable enable
+using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using SRT;
+using SRT.Core;
+
+// O que o teste num Windows limpo (tools/sandbox) encontrou, um teste por correção:
+// - as secções das Settings mudam também quando o botão é escolhido por UI Automation (Select), não só com o clique;
+// - a procura de atualizações não corre nada na thread da janela: o pedido, a resposta e o JSON vão para fora dela.
+static class PcLimpoTests
+{
+    static string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { SecurityTests.Repo(), "src" }.Concat(p).ToArray())).Replace("\r\n", "\n");
+
+    public static void Run(Action<string, bool, string> check)
+    {
+        Exception? error = null;
+        var t = new Thread(() =>
+        {
+            try { Sections(check); OffTheWindow(check); }
+            catch (Exception ex) { error = ex.GetBaseException(); }
+        });
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+        t.Join();
+        check("PC limpo: os cenários com a thread da janela correram até ao fim", error == null, error?.ToString() ?? "");
+
+        var settings = Src("Views", "MainWindow.Settings.cs");
+        check("PC limpo: a página Settings liga as secções ao Checked, uma vez", settings.Contains("if (!_sectionFollows) { _sectionFollows = true; FollowChecked(SetNav, () => _section, ShowSection); }"), "");
+        // ShowSection põe a secção nova antes de marcar os botões: o Checked que isso levanta vê-a já aberta e não volta a chamar
+        var show = settings[settings.IndexOf("void ShowSection(string name)", StringComparison.Ordinal)..];
+        check("PC limpo: ShowSection guarda a secção antes de marcar os botões",
+            show.IndexOf("_section = name;", StringComparison.Ordinal) is var a && a > 0 && a < show.IndexOf("r.IsChecked = r.Tag as string == name;", StringComparison.Ordinal), "");
+        var upd = Src("Views", "MainWindow.Update.cs");
+        var tick = upd[upd.IndexOf("void OpenSignalTick()", StringComparison.Ordinal)..];
+        check("PC limpo: o sinal de app aberta também sai da thread da janela", tick.Contains("_ = Task.Run(() => Updater.SignalOpen(worker, test));"), "");
+        // O ui-smoke viu o mesmo aviso de 6 s na procura dos IPs públicos depois de a procura de atualizações sair da janela
+        var prot = Src("Views", "MainWindow.Protection.cs");
+        var ips = prot[prot.IndexOf("async Task RefreshPublicIpsCore()", StringComparison.Ordinal)..];
+        ips = ips[..ips.IndexOf("try { e = await tE; }", StringComparison.Ordinal)];
+        check("PC limpo: os IPs públicos procuram-se fora da thread da janela",
+            ips.Contains("var tE = Task.Run(() => Net.EgressPublicIp(candidate));") && ips.Contains("var tH = Task.Run(() => Net.HomePublicIp(homeIf));"), "");
+    }
+
+    // ---------------- As secções das Settings por UI Automation
+    static void Sections(Action<string, bool, string> check)
+    {
+        var nav = new StackPanel();
+        foreach (var n in new[] { "General", "Updates", "Maintenance" }) nav.Children.Add(new RadioButton { Tag = n, GroupName = "sec", IsChecked = n == "General" });
+        var current = "General";
+        var shown = new List<string>();
+        // Como o ShowSection da janela: guarda a secção, depois marca os botões
+        void Show(string name)
+        {
+            shown.Add(name);
+            current = name;
+            foreach (var r in nav.Children.OfType<RadioButton>()) r.IsChecked = r.Tag as string == name;
+        }
+        MainWindow.FollowChecked(nav, () => current, Show);
+        var maintenance = (RadioButton)nav.Children[2];
+        // O que o Voice Access, um leitor de ecrã ou o ui-smoke fazem: Select no botão, sem Click
+        ((ISelectionItemProvider)new RadioButtonAutomationPeer(maintenance)).Select();
+        check("PC limpo: Select por UI Automation abre a secção (antes ficava marcada sobre a General)", current == "Maintenance" && shown.SequenceEqual(new[] { "Maintenance" }), string.Join(",", shown));
+        // A própria janela a mudar de secção (Find a setting, um link): marca o botão e o Checked não a chama outra vez
+        shown.Clear();
+        Show("Updates");
+        check("PC limpo: a secção aberta pela janela não se abre duas vezes", shown.SequenceEqual(new[] { "Updates" }) && ((RadioButton)nav.Children[1]).IsChecked == true, string.Join(",", shown));
+        // Um botão marcado por código para a secção que já está aberta não chama nada
+        shown.Clear();
+        current = "General";
+        ((RadioButton)nav.Children[0]).IsChecked = true;
+        check("PC limpo: marcar o botão da secção já aberta não a abre outra vez", shown.Count == 0, string.Join(",", shown));
+    }
+
+    // ---------------- A procura de atualizações fora da thread da janela
+    sealed class SlowHandler(Action seen) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            seen();
+            Thread.Sleep(1200);   // o que demorava no Windows: a procura do proxy, feita antes do primeiro await
+            throw new HttpRequestException("sem servidor");
+        }
+    }
+
+    static void OffTheWindow(Action<string, bool, string> check)
+    {
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
+        var ui = Environment.CurrentManagedThreadId;
+        var now = DateTime.Now;
+
+        // À mão: pergunta ao GitHub. A parte síncrona dele (ler e analisar 50 versões) demora 1,2 s
+        int githubThread = 0, workerThread = 0;
+        Task<Updater.Release> Github(bool test, CancellationToken ct)
+        {
+            githubThread = Environment.CurrentManagedThreadId;
+            Thread.Sleep(1200);
+            return Task.FromResult(Updater.FromTag("v98.0.0"));
+        }
+        var s = new Settings { CheckUpdates = true };
+        var sw = Stopwatch.StartNew();
+        var task = MainWindow.RunCheck(s, manual: true, now, "https://worker.invalid", github: Github);
+        var started = sw.ElapsedMilliseconds;
+        long answered = -1;
+        dispatcher.BeginInvoke(() => answered = sw.ElapsedMilliseconds);
+        Wait(dispatcher, task);
+        check("PC limpo: a procura pelo GitHub não corre na thread da janela", githubThread != 0 && githubThread != ui, $"{githubThread} (janela {ui})");
+        check("PC limpo: a janela responde enquanto a procura corre", started < 400 && answered >= 0 && answered < 600, $"chamada {started} ms, janela {answered} ms");
+        check("PC limpo: a resposta e a data do GitHub chegam como antes", task.Result?.Release?.Version == "98.0.0" && s.LastGithubCheck == now, "");
+
+        // Automática, com a contagem ligada e o GitHub perguntado há pouco: pergunta ao Worker, que não responde e cai no GitHub
+        s = new Settings { CheckUpdates = true, CountUpdateCheck = true, LastGithubCheck = now.AddDays(-1) };
+        using var handler = new SlowHandler(() => workerThread = Environment.CurrentManagedThreadId);
+        githubThread = 0;
+        sw.Restart();
+        task = MainWindow.RunCheck(s, manual: false, now, "https://worker.invalid", handler, Github);
+        started = sw.ElapsedMilliseconds;
+        answered = -1;
+        dispatcher.BeginInvoke(() => answered = sw.ElapsedMilliseconds);
+        Wait(dispatcher, task);
+        check("PC limpo: o pedido ao Worker não corre na thread da janela", workerThread != 0 && workerThread != ui && githubThread != ui, $"{workerThread}, {githubThread} (janela {ui})");
+        check("PC limpo: a janela responde enquanto o Worker demora", started < 400 && answered >= 0 && answered < 600, $"chamada {started} ms, janela {answered} ms");
+    }
+
+    // Corre a fila da janela até a tarefa acabar (no máximo 20 s)
+    static void Wait(Dispatcher dispatcher, Task task)
+    {
+        var frame = new DispatcherFrame();
+        task.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+        using var limit = new System.Threading.Timer(_ => frame.Continue = false, null, 20000, Timeout.Infinite);
+        Dispatcher.PushFrame(frame);
+    }
+}

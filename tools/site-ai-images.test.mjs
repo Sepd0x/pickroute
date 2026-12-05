@@ -10,6 +10,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SHOT_NAMES, SHOT_TOPIC, shotFile, shotSource, shotAlt } from './shot-names.mjs';
+import { TOOL_PAGES } from './site-i18n.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = join(ROOT, 'site');
@@ -17,7 +18,7 @@ const BASE = 'https://sepd0x.github.io/pickroute/';
 const LANGS = ['', 'pt-br/', 'es/', 'ru/', 'tr/'];
 const read = (f) => readFileSync(join(SITE, f), 'utf8');
 const guides = readdirSync(SITE, { withFileTypes: true })
-  .filter((d) => d.isDirectory() && !LANGS.includes(d.name + '/') && existsSync(join(SITE, d.name, 'index.html'))).map((d) => d.name);
+  .filter((d) => d.isDirectory() && !LANGS.includes(d.name + '/') && existsSync(join(SITE, d.name, 'index.html')) && !TOOL_PAGES.includes(d.name)).map((d) => d.name);
 const pages = LANGS.flatMap((l) => ['', ...guides.map((g) => g + '/')].map((g) => `${l}${g}index.html`));
 const PAGES = Object.keys(SHOT_NAMES);
 
@@ -83,7 +84,9 @@ test('AI images: the structured data names the screenshots with a caption, on th
 
 test('AI images: every page in the sitemap, in every language, lists the screenshot it shows', () => {
   const map = read('sitemap.xml');
-  const urls = [...map.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]);
+  // the pages that are not guides (TOOL_PAGES) show no screenshot of the app, so their entries have no image
+  const urls = [...map.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1])
+    .filter((u) => !TOOL_PAGES.some((t) => new RegExp(`<loc>[^<]*/${t}/</loc>`).test(u)));
   assert.equal(urls.length, pages.length, 'one entry per page');
   const bad = urls.filter((u) => !/<image:loc>https:\/\/sepd0x\.github\.io\/pickroute\/img\/pickroute-[a-z0-9-]+\.png<\/image:loc>/.test(u))
     .map((u) => /<loc>([^<]+)/.exec(u)[1]);

@@ -300,7 +300,8 @@ function Rules { @(Get-NetFirewallRule -DisplayName $Prefixes -ErrorAction Silen
 # closed (and in the list a group can be folded): a page there that isn't pinned is found after its group's title or tile opens
 # it. The toggle means open on a tile and folded on a title, so it is clicked once and clicked back when the page still hides.
 $NavGroups = @{ NavNet = 'Network'; NavServers = 'Network'; NavRegions = 'Network'; NavNetworkTest = 'Network'; NavAccounts = 'Steam'; NavProfiles = 'Steam'
-  NavIdle = 'Steam'; NavAchievements = 'Steam'; NavCleanup = 'Steam'; NavConfigs = 'CS2'; NavCrosshairs = 'CS2'; NavDiscord = 'Integrations' }
+  NavIdle = 'Steam'; NavAchievements = 'Steam'; NavCleanup = 'Steam'; NavConfigs = 'CS2'; NavCrosshairs = 'CS2'; NavAutomations = 'Automation'
+  NavDiscord = 'Integrations' }
 function Page([string]$nav) {
   $b = ById $script:Win $nav
   if (-not (Shown $b) -and $NavGroups[$nav]) {
@@ -845,7 +846,7 @@ function Phase-App([string]$exe) {
     if ((Ours).Count -gt 0) { [void](Close-App 'Turn off and close') }
 
     # SMOKE 14: every page in each language, for cut text
-    foreach ($lang in 'en', 'pt-BR', 'es', 'ru', 'tr') {
+    foreach ($lang in 'en', 'pt-BR', 'es', 'ru', 'tr', 'de', 'pl') {
       if (-not (Start-App @{ SRT_LANG = $lang })) { Note '3 App' "SMOKE 14: $lang" 'FALHA' 'a janela nao abriu'; continue }
       $caps = foreach ($nav in 'NavNet', 'NavServers', 'NavRegions', 'NavAccounts', 'NavConfigs', 'NavProfiles', 'NavLog', 'NavSettings') { Page $nav; Shot $script:Win "$lang-$($nav.Substring(3).ToLower())" }
       [void](Close-App 'Turn off and close')

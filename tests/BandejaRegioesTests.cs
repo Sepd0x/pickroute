@@ -17,7 +17,7 @@ static class BandejaRegioesTests
         return end < 0 ? src[at..] : src[at..end];
     }
 
-    static readonly string[] Langs = { "es", "pt-BR", "ru", "tr" };
+    static string[] Langs => LocTests.Translated;
 
     public static void Run(Action<string, bool, string> check)
     {

@@ -98,7 +98,7 @@ static class AbertasTests
         check("Apps abertas: o tick respeita os dois interruptores e a demo", tick.Contains("Updater.OpenSignalOn(_s.CheckUpdates, _s.CountUpdateCheck, _demo, worker)"), "");
         check("Apps abertas: a próxima é marcada antes de enviar (um pedido lento não manda dois)", tick.IndexOf("_nextOpenSignal = Updater.NextOpenSignal(", StringComparison.Ordinal) < tick.IndexOf("Updater.SignalOpen(", StringComparison.Ordinal)
             && tick.Contains("DateTime.UtcNow"), "");
-        check("Apps abertas: o canal é o das definições (Get test versions)", tick.Contains("Updater.SignalOpen(worker, _s.TestVersions)"), "");
+        check("Apps abertas: o canal é o das definições (Get test versions)", tick.Contains("var test = _s.TestVersions;") && tick.Contains("Updater.SignalOpen(worker, test)"), "");
         check("Apps abertas: o tick de 5 s chama-o, ao lado da procura diária", Read("src", "MainWindow.xaml.cs").Contains("OpenSignalTick();"), "");
         check("Apps abertas: a procura verdadeira continua uma vez por dia", mw.Contains("now - t >= TimeSpan.FromHours(24)"), "");
 
@@ -106,7 +106,7 @@ static class AbertasTests
         var line = Contacts.All.SingleOrDefault(c => c.What.StartsWith("While the app is open, a signal every 30 minutes"));
         check("Apps abertas: What the app contacts tem a linha, ligada só com os dois interruptores", line != null && line.Hosts.SequenceEqual(new[] { "stats.cs2ipchanger.workers.dev" })
             && line.On(new Contacts.State(true, true, false, false, false, false)) && !line.On(new Contacts.State(true, false, true, true, true, true)) && !line.On(new Contacts.State(false, true, true, true, true, true)), "");
-        foreach (var l in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var l in LocTests.Translated)
             check($"Apps abertas: a linha está traduzida em {l}", line != null && Read("src", "Lang", l + ".json").Contains("\"" + line.What + "\": \""), l);
         foreach (var (f, must) in new[] { ("README.md", "**Open apps (1.2.0):** `GET /v1/open?ch=stable`"), ("docs/TELEMETRY.md", "\n## Open apps\n"),("docs/PRIVACY-AND-SECURITY.md", "`GET /v1/open?ch=stable` or `ch=test`") })
         {

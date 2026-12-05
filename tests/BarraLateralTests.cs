@@ -73,7 +73,7 @@ static class BarraLateralTests
         check("Barra A: Settings > Pages > Sidebar com Automatic, Expanded e Compact", xaml.Contains("x:Name=\"SideModeBox\"") && xaml.Contains("<ComboBoxItem Content=\"Automatic\"/>")
             && xaml.Contains("<ComboBoxItem Content=\"Expanded\"/>") && xaml.Contains("<ComboBoxItem Content=\"Compact\"/>") && Src("Views", "MainWindow.Settings.cs").Contains("SideModeBox.SelectedIndex = (int)_s.SideMode;"), "");
         check("Barra A: as páginas que não cabem fazem scroll", xaml.Contains("<ScrollViewer x:Name=\"SideNavScroll\""), "");
-        foreach (var code in new[] { "pt-BR", "es", "ru", "tr" })
+        foreach (var code in LocTests.Translated)
             check($"Barra A {code}: Pinned, Sidebar e os modos traduzidos", Loc.Load(code) is var t && new[] { "Pinned", "Sidebar", "Automatic", "Expanded", "Compact", "Pin to the top", "Unpin" }.All(t.ContainsKey), "");
         check("Barra A: Fixadas em português, Закреплённые em russo", Loc.Load("pt-BR")["Pinned"] == "Fixadas" && Loc.Load("ru")["Pinned"] == "Закреплённые", "");
         check("Barra A: o DESIGN.md tem a lista e as fichas", File.ReadAllText(Path.Combine(SecurityTests.Repo(), "docs", "DESIGN.md")).Contains("From 1336 px of window (in DIP"), "");

@@ -97,7 +97,7 @@ Click a picture for the details of that page.
 
 **Configs.** Copy binds, crosshair, game settings and video between your accounts, with backups.
 
-The app is in English, Brazilian Portuguese, Spanish, Russian and Turkish, and follows the language of Windows the first time.
+The app is in English, Brazilian Portuguese, Spanish, Russian, Turkish, German and Polish, and follows the language of Windows the first time.
 
 <p align="center">
   <a href="docs/FEATURES.md#accounts"><picture><source media="(max-width: 600px)" srcset="docs/assets/shots/crop-accounts-mobile.webp" type="image/webp"><source srcset="docs/assets/shots/crop-accounts.webp" type="image/webp"><img src="docs/assets/shots/crop-accounts.png" alt="Pickroute, the Steam account switcher. Accounts: Steam accounts with the one in use, a ban on one server, a cooldown and a VAC ban" width="838"></picture></a>
@@ -113,11 +113,11 @@ The app is in English, Brazilian Portuguese, Spanish, Russian and Turkish, and f
 
 Two ways to use it, and you can do both. Either way you need Windows 10 or 11 (64-bit), admin rights and Windows Firewall on.
 
-**Download** [`Pickroute.exe`](https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe) (<!--rel:size-->64.0 MB<!--/rel-->, from the [latest release](https://github.com/Sepd0x/pickroute/releases/tag/v1.1.1)). Put it in a folder only admins can change, like `C:\Program Files\Pickroute`. Started from Downloads or the Desktop, it offers to install itself there in one click.
+**Download** [`Pickroute.exe`](https://github.com/Sepd0x/pickroute/releases/download/v1.1.1/Pickroute.exe) (<!--rel:size-->64.0 MB<!--/rel-->, from the [latest release](https://github.com/Sepd0x/pickroute/releases/tag/v1.1.1)). Put it in a folder only admins can change, like `C:\Program Files\Pickroute`. Started from Downloads or the Desktop, it installs itself there in four short steps, in one window: the language; your features (Network essentials, CS2 player or Everything, or one by one); setup options (a desktop shortcut, Start with Windows, usage stats with none picked for you, and the daily update count); and the install location (Program Files: on another disk only its own Program Files folder, and only when only admins can change it), with a summary before Install. Nothing is copied until you click Install, then Open Pickroute starts it. Installing over a copy you already have skips the steps and only asks to confirm. After each update, What's new lists the new things once, each with a button to where it is, never with CS2 open, and Settings > About shows it again.
 
 ### Pick your CS2 regions (no phone)
 
-1. **Open the app.** It asks for admin. The first start asks about usage stats (Send stats or Don't send) and what you want to do first: pick **Pick my regions**.
+1. **Open the app.** It asks for admin. The first start (or the install's steps) asks about usage stats (Send stats or Don't send), then what you want to do first: pick **Pick my regions**.
 2. **Turn off the regions you don't want** on Regions, one by one or with a shortcut: Only this region, Closest 3, your continent only or Ping under X ms. Keep at least one on.
 3. **Close the app, start CS2 and queue.** The block stays with the app closed, for `cs2.exe` only, until you click **Allow all**.
 
@@ -309,17 +309,23 @@ There's no account. Besides the usage stats ([Telemetry](#telemetry)), the app o
 | Checking for updates (can be turned off) | the project's Cloudflare Worker, which gives the newest version and counts the request per day and channel ([Update check](#update-check)), and from 1.2.0 one signal every 30 minutes while the app is open, counted per half hour; api.github.com and github.com when the count is off, once a week, when you check by hand or when the Worker doesn't answer; the download always from github.com |
 | Usage stats, only if you accept them at the first start, and off with one switch any time ([Telemetry](#telemetry)) | the project's Cloudflare Worker (source in [`worker/stats`](worker/stats)) |
 | Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button ([Feature ideas](#feature-ideas)) | the same Cloudflare Worker |
+| A crash report, only when you press Send on the question after the app closed by itself ([Crash reports](docs/PRIVACY-AND-SECURITY.md#crash-reports)) | the same Cloudflare Worker |
+| The Network test: Steam's state and CS2 matchmaking's when you run it; Test under load (up to 16 MB of zeros, through the phone then through home) only when you press it | api.steampowered.com; the same Cloudflare Worker |
+| The project config, once a day, only with Check for updates on and its count off ([Update check](#update-check)) | raw.githubusercontent.com |
+| Settings > About > Check this file, only when you press it: the `.sha256` and `.sig` of your version | github.com |
+| A game's achievement pictures, when you open it on Achievements | cdn.steamstatic.com |
+| The name of your own Discord application, once, only with your own Application ID typed under Discord > Advanced | discord.com |
 
 The app measures the phone's IP by asking 1.0.0.1 (Cloudflare's `/cdn-cgi/trace`). A firewall rule keeps the app's own requests to it on the phone connection, and leaves other programs alone. Windows routes can't be set per program, though: while the phone is connected, anything on your PC that talks to 1.0.0.1 (for example, if you use it as your DNS server) goes through the phone too.
 </details>
 
 ## Telemetry
 
-Pickroute sends usage stats so bugs can be found and the parts people use get better, only if you say yes. The first start asks, with Send stats and Don't send, before anything is sent. Closing the question counts as Don't send, and Settings changes your answer any time.
+Pickroute sends usage stats so bugs can be found and the parts people use get better, only if you say yes. The first start asks, with Send stats and Don't send, before anything is sent (a new install asks in its Setup options step instead, with nothing picked for you). The question opens with "If you choose to send usage stats, Pickroute sends them...". Closing the question counts as Don't send, and Settings changes your answer any time.
 
 - **You decide first.** At the first start, before the app opens, a notice lists what is sent, with Send stats and Don't send, two buttons of the same weight: neither is highlighted and Enter picks neither. Until you answer, nothing is sent and no ID is made. Don't send (or <kbd>Esc</kbd>) opens the app the same, and no usage stats are sent. The daily update check is apart: [Update check](#update-check).
 - **A switch, any time.** Settings > Send usage stats. Off: no report, no 5-minute signal, no setup report, no errors, and nothing new is counted. The ID and what was already counted and waiting to go stay on your PC, so turning it on again carries on with the same ID. The choice is saved with the other settings. Anyone who accepted in a beta sees the notice once more after updating, with Send stats and Don't send, and keeps what they choose.
-- **Never sent:** IPs (yours, the phone's or servers'), server names or addresses, Steam accounts, logins, names or IDs, your carrier, city or region, players' names, file paths or anything you typed.
+- **Never sent:** IPs (yours, the phone's or servers'), server names or addresses, Steam accounts, logins, names or IDs, your carrier or city, players' names, file paths or anything you typed.
 - **A random ID**, made once for this install, never from your PC, Windows, Steam or you. It isn't made from your name, PC, Steam or anything else, though what goes with it (country, Windows build, the settings you changed, the regions you turned off) can be rare enough to tell your install apart from the others in the database.
 - **Delete it any time.** Settings > Delete my stats deletes everything the server keeps under your ID and gives the app a new one.
 - **See it, field by field.** Settings > Privacy > See what is sent shows the next report exactly as it would go out, and when the last one went. [docs/TELEMETRY.md](docs/TELEMETRY.md) lists every field and counter the app can send, one line each; a test checks it against the code.
@@ -345,7 +351,7 @@ From 1.2.0, while the app is open it also tells our server every 30 minutes, so 
 
 Your answer is saved and the notice doesn't show again, except once when what is sent or your choice changes: after beta.9, because the ID changed (below), after beta.11, because the notice got shorter and now says who keeps the stats and for how long, and after 1.0.0, because the stats are no longer required: the notice asks again, and Settings > Send usage stats changes the answer any time. If you already turned them off, the notice doesn't come back. In 1.1.0 the notice's buttons became Send stats and Don't send (replacing Accept / Turn off) and the time until the first region rule joined the counters, in bands like the time until Protected: neither changes the kind of thing that is sent, so the notice doesn't show again for them.
 
-The ID says nothing about who you are. Because it is kept, the usage report is pseudonymous rather than anonymous (that is the word the GDPR uses): one install's reports link up. Nothing in them names you, but someone holding both the database and Cloudflare's view of the requests (each with its IP and time) could try to match them, so the server keeps each report with its hour, never the exact time, and in no order that follows the requests. Only the click map and the separate setup report below, which carry no ID, are anonymous, and on a day with very few installs even a count can be one person's. Since beta.9 it is kept (before, it was new every day), so the stats can tell a returning install from a new one and count how many use the app. The first report of each day also says how long ago the app was set up, only in rough bands (the same day, 1 day, 2 to 3, 4 to 6, 7 to 13, 14 to 29, 30 or more), never the date. List sizes go in rough bands, not exact numbers, for the same reason.
+The ID says nothing about who you are. Because it is kept, the usage report is pseudonymous rather than anonymous (that is the word the GDPR uses): one install's reports link up. Nothing in them names you, but someone holding both the database and Cloudflare's view of the requests (each with its IP and time) could try to match them, so the server keeps each report with its hour, never the exact time, and in no order that follows the requests. Only the click map (sent with the report, but kept by the server with no ID) and the separate setup report below, which has no ID, are anonymous, and on a day with very few installs even a count can be one person's. Since beta.9 it is kept (before, it was new every day), so the stats can tell a returning install from a new one and count how many use the app. The first report of each day also says how long ago the app was set up, only in rough bands (the same day, 1 day, 2 to 3, 4 to 6, 7 to 13, 14 to 29, 30 or more), never the date. List sizes go in rough bands, not exact numbers, for the same reason.
 </details>
 
 <details>
@@ -391,7 +397,7 @@ The list sizes, the regions turned off, the settings changed, how long ago the a
 
 Once a day it also sends a separate report about your setup, with **no ID and no country**, that the server only adds into counts for the day (it has no ID; on a day with very few installs a count can still be one person's): the Windows language (two letters), the window size and the screen scale in bands (small, medium, large; 100, 125, 150, 175%+), the Windows build number, the phone's brand from a short list (Samsung, Google, Xiaomi…, any other is "other"; never the model) and its Android version, and 4G or 5G.
 
-While the app is open, every 5 minutes it also sends a short signal: this install's ID, the app version, the mode, how the phone is connected, the screen open (or that it's in the tray), whether CS2 is open and whether protection is on. The server keeps one line per install, written over each time, and the stats page only counts them ("3 using it now"). From 1.2.0 that line doesn't hold the ID: it is filed under a key made from the ID with a secret only the server has, so a copy of the database can't tie it to the reports.
+While the app is open, every 5 minutes it also sends a short signal: this install's ID, the app version, the mode, how the phone is connected, the screen open (or that it's in the tray), whether CS2 is open and whether protection is on. The server keeps one line per install, written over each time and deleted a day after the last signal, and the stats page only counts them ("3 using it now"). From 1.2.0 that line doesn't hold the ID: it is filed under a key made from the ID with a secret only the server has, so a copy of the database can't tie it to the reports.
 
 The server is a Cloudflare Worker whose code is in this repo ([`worker/stats`](worker/stats)). Cloudflare has to see your IP to deliver the request, like with any website, and gives the Worker only the country. The Worker reads the IP for one thing, a rate limit that slows down floods of requests: it turns the IP (for IPv6, its first half, the part one connection gets) into a SHA-256 hash for Cloudflare's rate limiter and never writes or logs it, and the Worker's request logs are off. The stats are stored per day in a database with no IP column ([`schema.sql`](worker/stats/schema.sql)). The recording build sends nothing.
 </details>
@@ -426,6 +432,7 @@ Step by step, on the website:
 - [CS2 on mobile data](https://sepd0x.github.io/pickroute/cs2-mobile-data/): Ping, lag and how much data a match uses.
 - [Hide your IP without a VPN](https://sepd0x.github.io/pickroute/hide-ip-cs2/): Who sees your IP, and every method compared.
 - [CS2 IP ban](https://sepd0x.github.io/pickroute/cs2-ip-ban/): Which ban you have and how to get back in.
+- [Phones that work](https://sepd0x.github.io/pickroute/phones-that-work/): Phone models players say work, by connection.
 
 **Accounts and configs**
 
@@ -439,7 +446,7 @@ Step by step, on the website:
 - [Is it safe?](https://sepd0x.github.io/pickroute/is-it-safe/): What it changes and how to check the download.
 - [Screenshots](https://sepd0x.github.io/pickroute/screenshots/): Every page of the app, as it really looks.
 
-The app is in English, Português (Brasil), Español, Русский and Türkçe: Settings > General > Language. The website is also in [Português](https://sepd0x.github.io/pickroute/pt-br/), [Español](https://sepd0x.github.io/pickroute/es/), [Русский](https://sepd0x.github.io/pickroute/ru/) and [Türkçe](https://sepd0x.github.io/pickroute/tr/).
+The app is in English, Português (Brasil), Español, Русский, Türkçe, Deutsch and Polski: Settings > General > Language. The website is also in [Português](https://sepd0x.github.io/pickroute/pt-br/), [Español](https://sepd0x.github.io/pickroute/es/), [Русский](https://sepd0x.github.io/pickroute/ru/) and [Türkçe](https://sepd0x.github.io/pickroute/tr/).
 
 ## Support
 
