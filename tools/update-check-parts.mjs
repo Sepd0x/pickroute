@@ -4,6 +4,7 @@
 export const withoutUpdateCheck = (s) => s
   .replace(/### Update check\n[\s\S]*?(?=<details>)/, '')
   .replace(/## The update check\n[\s\S]*?(?=## What stays on your PC)/, '')
-  .replace(/<li>(?:(?!<\/li>)[\s\S])*?Count my daily update check(?:(?!<\/li>)[\s\S])*?<\/li>/g, '')
+  // the switch's name as the page says it: English, or the app's own German and Polish label
+  .replace(/<li>(?:(?!<\/li>)[\s\S])*?(?:Count my daily update check|Meine tägliche Update-Prüfung mitzählen|Licz moje codzienne sprawdzanie aktualizacji)(?:(?!<\/li>)[\s\S])*?<\/li>/g, '')
   .replace(/^- Update check \(since 1\.1\.0\):.*$/m, '')
   .replace(/^\s*"The update check asks our server.*$/gm, '');

@@ -196,10 +196,12 @@ there.
   when it exists, with Suggestions as its tab). Pinned on top: Connection, Regions and Accounts to start with; each one pins
   its own. A pinned page shows in Pinned and in its group, lit in both. A page's icon is a Segoe Fluent character, except
   another company's symbol: Discord's page draws Discord's own symbol (the path of the Symbol SVG on discord.com/branding,
-  `PageRegistry.DiscordSymbol`, `Look.Mark`), 26 px in the tiles, 18 px in the list (1 px out on each side, so the name stays
-  52 px in), 15 px in search, `Stretch="Uniform"`, always white, also picked and under the pointer: Discord's brand allows
-  "color, black or white" and no recolouring, so it never takes `Muted` or `Accent` like the other icons (the picked page
-  shows by its tile and its `NavMark`). A bubble read as chat. A module from outside brings a character, never a shape.
+  `PageRegistry.DiscordSymbol`, `Look.Mark`), its shape untouched (`Stretch="Uniform"`) but drawn like every other icon: in
+  the icon's colour (`Muted`, `Text` under the pointer, `Accent` when picked; the Path's Fill follows the icon character's
+  Foreground) and at the same ink. A filled shape weighs more than a line icon of the same box, so it is drawn smaller: 16 px
+  in the tiles (22 px icons), 12 px in the list (16 px icons, centred in their column so the name stays 52 px in), 11 px in
+  search (15 px icons, in the same 28 px column). Measured at 2x in the tiles: Regions 604 and Accounts 544 px² of ink, the
+  symbol 545 at 16 px (1441 at 26). A bubble read as chat. A module from outside brings a character, never a shape.
 - From 1336 px of window (in DIP, at the window's zoom: the page is never narrower than at 1240 with the tiles) the sidebar
   is a 200 px list, and stays one down to 1312 so dragging the edge doesn't make it jump (`PageRegistry.ShowList`). A page:
   a 30 px row 8 px in from each side, rounded 8, its 16 px icon 24 px in and its 13 px name 52 px in, `Muted`; under the pointer
@@ -969,8 +971,8 @@ Rules, checked by `node --test tools/site-touch.test.mjs` with taps and flicks:
 
 ## The site in other languages
 
-English is the site (x-default). `site/pt-br/`, `site/es/`, `site/ru/` and `site/tr/` (Brazilian Portuguese, Spanish for Latin
-America, Russian, Turkish; chosen from where the real users came from) are made by `node tools/site-i18n.mjs` from the
+English is the site (x-default). `site/pt-br/`, `site/es/`, `site/ru/`, `site/tr/`, `site/de/` and `site/pl/` (Brazilian Portuguese,
+Spanish for Latin America, Russian, Turkish, German, Polish; chosen from where the real users came from) are made by `node tools/site-i18n.mjs` from the
 English pages and `tools/i18n/<lang>.json`; never edit them by hand. `node tools/site-pages.mjs` runs it after the guides.
 Same design, same `assets/`, same 3D script; only the words change.
 
@@ -985,8 +987,11 @@ Same design, same `assets/`, same 3D script; only the words change.
   Brazilian Portuguese, Spanish, Russian and Turkish (see Languages below), but the site quotes its English names in every language;
   code and commands; the 3D scene's own words; the addresses (the same slugs in every language). Windows, Android and
   iPhone menus keep their English name, with the phone's own name in that language in brackets the first time.
+  German and Polish came after the app spoke them, so they name the app's pages, buttons and switches as the app shows them
+  in that language (`src/Lang/de.json`, `src/Lang/pl.json`), and Windows, Android and iPhone menus by their own German or
+  Polish names; CS2's and Steam's menus and commands stay English there too.
 - The picker: a globe and the language's code in the header, before the GitHub button, as quiet as the nav links; on a
-  phone (the same breakpoint as the phone layout) it moves into the menu; the four names, each in its own language, sit
+  phone (the same breakpoint as the phone layout) it moves into the menu; the names, each in its own language, sit
   in the footer's last line. No redirect by IP or by browser: an English page offers the browser's language once, in a
   pill at the bottom that can be closed, and a picked or closed choice is remembered (`cs2-lang`).
 - The 404: GitHub Pages serves the English one everywhere, so under a language folder it opens that language's 404 and

@@ -113,7 +113,7 @@ static class AbertasTests
             var text = Read(f.Split('/'));
             check($"Apps abertas: {f} diz o que vai e o que fica", text.Contains(must) && text.Contains("every 30 minutes") && text.Contains("no IP and no ID"), f);
         }
-        foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/" })
+        foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/", "de/", "pl/" })
             check($"Apps abertas: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} fala do sinal de 30 em 30 minutos", Read(("site/" + l + "is-it-safe/index.html").Split('/')).Contains("30"), l);
         check("Apps abertas: o CHANGELOG diz em [Unreleased]", Read("CHANGELOG.md").Split("\n## ")[1].Contains("tells our server every 30 minutes"), "");
     }

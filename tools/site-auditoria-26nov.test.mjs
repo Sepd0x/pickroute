@@ -34,7 +34,7 @@ test('VirusTotal: os quadrados do VirusTotal leem o número em todas as línguas
   const src = readFileSync(join(SITE, 'assets/js/readout.js'), 'utf8');
   assert.match(src, /vn\.textContent\.match\(\/\\d\+\/g\)/, 'readout.js lê os dois números do texto, em qualquer ordem');
   const { virustotal: vt } = JSON.parse(readFileSync(join(SITE, 'release.json'), 'utf8'));
-  for (const lang of ['', 'pt-br/', 'es/', 'ru/', 'tr/']) {
+  for (const lang of ['', 'pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/']) {
     const html = readFileSync(join(SITE, lang + 'index.html'), 'utf8');
     const text = /id="vt-rd"><!--rel:vt-->([^<]*)<!--\/rel-->/.exec(html)[1];
     // o que o readout.js faz: os dois números, e os motores são o maior

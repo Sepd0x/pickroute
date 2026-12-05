@@ -77,7 +77,7 @@ export const DEFINITIONS = {
   top_site_refs_d7: 'Website visits by referrer host in the last 7 days; direct means no referrer was sent.',
   top_site_pages_d7: 'Website pages by visits in the 7 complete days (to yesterday), with the Download clicks made on each page. A visit is a page opened, so one person on two pages counts on both.',
   top_site_countries_d7: 'Website visits by country (from Cloudflare, never stored with anything else) in the 7 complete days, the 10 biggest. A share is of kpis.site_visits.d7 (every visit of the same days), not of these 10.',
-  site_langs_d7: 'Website visits by the language of the page (en, pt-br, es, ru, tr: the folder the page is in) in the 7 complete days, from every visit, not only the top pages.',
+  site_langs_d7: 'Website visits by the language of the page (en, pt-br, es, ru, tr, de, pl: the folder the page is in) in the 7 complete days, from every visit, not only the top pages.',
   top_github_refs_14d: 'GitHub repository visits by referrer over GitHub\'s own 14 days (live with the token, or the newest stored snapshot).',
   github_views_d7: 'GitHub repository views in the last 7 days, from the daily traffic snapshots the cron keeps (needs the token).',
   top_setup_step: 'The Phone setup step (PhoneSetup key, like nousbdebugging = USB debugging off) the pane was on when opened, most common among the installs that never saw the phone.',

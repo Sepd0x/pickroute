@@ -84,7 +84,7 @@ test('3D level: the home, every guide and every 404 bring the poster back when t
   const nf = "cv.addEventListener('worldtier',function(e){if(e.detail!=='off')return;gw.classList.remove('ready');if(wide())d.documentElement.classList.add('no-gl');if(pz)pz.hidden=true});";
   assert.ok(read('tools/site-pages.mjs').includes(guide), 'the guide builder');
   let n = 0;
-  for (const dir of ['', 'pt-br/', 'es/', 'ru/', 'tr/']) {
+  for (const dir of ['', 'pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/']) {
     for (const g of readdirSync(join(SITE, dir))) {
       const f = join(SITE, dir, g, 'index.html');
       if (!existsSync(f) || !readFileSync(f, 'utf8').includes('GuideWorld.mount')) continue;

@@ -19,7 +19,7 @@ const SITE = join(ROOT, 'site');
 const require = createRequire(import.meta.url);
 const S = require('../site/assets/js/share-code.js');
 const read = (f) => readFileSync(join(SITE, f), 'utf8').replace(/\r\n/g, '\n');
-const LANGS = ['', 'pt-br/', 'es/', 'ru/', 'tr/'];
+const LANGS = ['', 'pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/'];
 const b64 = (s) => Buffer.from(s, 'utf8').toString('base64url');
 const preset = (o, v = 1) => `r${v}.${b64(JSON.stringify(o))}`;
 const xh = (o, v = 1) => `x${v}.${b64(JSON.stringify(o))}`;

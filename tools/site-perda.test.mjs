@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = 'https://sepd0x.github.io/pickroute/';
 const SLUG = 'cs2-packet-loss-test';
-const LANGS = ['pt-br/', 'es/', 'ru/', 'tr/'];
+const LANGS = ['pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/'];
 const read = (f) => readFileSync(join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
 const plain = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ');
 const articleOf = (h) => h.slice(h.indexOf('<article'), h.indexOf('</article>'));

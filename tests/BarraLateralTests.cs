@@ -86,7 +86,7 @@ static class BarraLateralTests
         check("Barra: Integrations com o ícone de ficha (a corrente lia-se como link)", PageRegistry.GroupLook(NavGroup.Integrations) == ("Integrations", ""), "");
         foreach (var (code, word) in new[] { ("pt-BR", "Integrações"), ("es", "Integraciones"), ("ru", "Интеграции"), ("tr", "Entegrasyonlar") })
             check($"Barra {code}: Integrations traduzido", Loc.Load(code).TryGetValue("Integrations", out var w) && w == word, w);
-        // O símbolo do Discord no lugar da bolha: o desenho oficial (discord.com/branding), branco sempre, sem o deformar
+        // O símbolo do Discord no lugar da bolha: o desenho oficial (discord.com/branding), sem o deformar
         var dc = PageRegistry.Find("Discord");
         check("Barra: o Discord tem o símbolo oficial (o caminho do SVG do Discord, viewBox 126.644 x 96)",
             dc.Mark == PageRegistry.DiscordSymbol && PageRegistry.DiscordSymbol.StartsWith("M81.15,0c-1.2376,2.1973") && PageRegistry.DiscordSymbol.EndsWith("-5.026,12.6535-11.3906,12.6535Z")
@@ -94,15 +94,21 @@ static class BarraLateralTests
         var g = MainWindow.MarkOf(dc);
         check("Barra: o símbolo lê-se como desenho, na proporção do original (sem esticar)",
             g != null && g.IsFrozen && Math.Abs(g.Bounds.Width / g.Bounds.Height - 126.644 / 96) < 0.02 && MainWindow.MarkOf(PageRegistry.Find("Log")) == null, $"{g?.Bounds}");
-        string Tpl(string key) => theme.Substring(theme.IndexOf($"<Style x:Key=\"{key}\""), 3200);
-        check("Barra: as fichas desenham o símbolo a 26 px e a lista a 18 px, brancos e Uniform (a marca só deixa cor, preto ou branco)",
-            Tpl("Nav").Contains("<Path x:Name=\"mark\" Data=\"{TemplateBinding local:Look.Mark}\" Fill=\"White\" Stretch=\"Uniform\" Width=\"26\" Height=\"26\"")
-            && Tpl("NavRow").Contains("<Path x:Name=\"mark\" Data=\"{TemplateBinding local:Look.Mark}\" Fill=\"White\" Stretch=\"Uniform\" Width=\"18\" Height=\"18\" Margin=\"-1,0\"")
+        string Tpl(string key) => Style(key);
+        // na cor dos outros ícones (segue o Foreground do carácter: Muted, Text com o rato, Accent na escolhida) e com a tinta deles:
+        // medido a 2x, Regions 604 e Accounts 544 px² nas fichas de 22 px; o símbolo cheio a 16 px dá ~545 (a 26 dava 1441)
+        check("Barra: as fichas desenham o símbolo a 16 px e a lista a 12 px, na cor dos ícones e Uniform (a forma do Discord intacta)",
+            Tpl("Nav").Contains("<Path x:Name=\"mark\" Data=\"{TemplateBinding local:Look.Mark}\" Fill=\"{Binding Foreground, ElementName=icon}\" Stretch=\"Uniform\" Width=\"16\" Height=\"16\"")
+            && Tpl("NavRow").Contains("<Path x:Name=\"mark\" Data=\"{TemplateBinding local:Look.Mark}\" Fill=\"{Binding Foreground, ElementName=icon}\" Stretch=\"Uniform\" Width=\"12\" Height=\"12\"")
+            && Tpl("Nav").Contains("<Setter TargetName=\"icon\" Property=\"Foreground\" Value=\"{StaticResource Accent}\"/>") && Tpl("NavRow").Contains("<Setter TargetName=\"icon\" Property=\"Foreground\" Value=\"{StaticResource Accent}\"/>")
+            && !theme.Contains("Fill=\"White\" Stretch=\"Uniform\"")
             && Tpl("Nav").Contains("<Trigger Property=\"local:Look.Mark\" Value=\"{x:Null}\">") && Tpl("NavRow").Contains("<Trigger Property=\"local:Look.Mark\" Value=\"{x:Null}\">")
             && !Tpl("Nav").Contains("TargetName=\"mark\" Property=\"Fill\"") && !Tpl("NavRow").Contains("TargetName=\"mark\" Property=\"Fill\""), "");
-        check("Barra: com o símbolo a ficha não mostra o carácter, e a pesquisa mostra o símbolo branco",
+        check("Barra: com o símbolo a ficha não mostra o carácter, e a pesquisa mostra o símbolo em Muted a 11 px na coluna de 28",
             navCode.Contains("Tag = p.Mark != null ? \"\" : p.Glyph") && navCode.Contains("if (MarkOf(p) is { } mark) SRT.Look.SetMark(b, mark);")
-            && Src("Views", "MainWindow.Search.cs").Contains("Mark: MarkOf(p)") && Src("Views", "MainWindow.Search.cs").Contains("Fill = System.Windows.Media.Brushes.White"), "");
+            && Src("Views", "MainWindow.Search.cs").Contains("Mark: MarkOf(p)")
+            && Src("Views", "MainWindow.Search.cs").Contains("Fill = Ui.Muted, Stretch = System.Windows.Media.Stretch.Uniform, Width = 11, Height = 11,")
+            && Src("Views", "MainWindow.Search.cs").Contains("Margin = new Thickness(2, 0, 15, 0)") && !Src("Views", "MainWindow.Search.cs").Contains("Brushes.White"), "");
         check("Barra: um módulo de fora não traz desenho, só o carácter",
             PageRegistry.Invalid(new PageEntry("example.x", "X", "", NavGroup.Integrations, 1, null, "example.x", null, "M0,0 L1,1Z")) != null
             && PageRegistry.Invalid(new PageEntry("example.x", "X", "", NavGroup.Integrations, 1, null, "example.x")) == null, "");
