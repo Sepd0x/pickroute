@@ -425,7 +425,7 @@ const download = (url) => `<div class="get-desk"><a class="btn" href="${EXE}">${
           <div class="get-phone"><p class="get-note">It's a Windows app. Open this page on your PC:</p><div class="copyrow"><code class="url">${url.replace(/^https:\/\//, '').replace(/\/$/, '').split('/').map((p) => `<span class="nw">${p}</span>`).join('/<wbr>')}</code><button class="btn" type="button" data-share data-copy="${url}">Send to PC</button></div><a class="link" href="${EXE}">Download the .exe anyway</a></div>`;
 // The app's languages are said here, in each page's own language, because AI answers could not tell (one answering in
 // Turkish: "I could not confirm the app itself is in Turkish").
-const req = 'Windows 10/11 · Android or iPhone, by USB cable or hotspot · uses mobile data · admin · app in English, Português, Español, Русский, Türkçe';
+const req = 'Windows 10/11 · Android or iPhone, by USB cable or hotspot · uses mobile data · admin · app in English, Português, Español, Русский, Türkçe, Deutsch, Polski';
 // The copy button and the screenshot viewer: the same code as the home page (between its /* shared */ marks).
 const shared = home.match(/\/\* shared \*\/([\s\S]*?)\/\* \/shared \*\//)[1];
 // The footer is the home page's, with its links pointing one folder up.
@@ -1126,7 +1126,7 @@ export const pages = [
     faq: [
       ['Are these real screenshots of Pickroute?', 'Yes. They are taken from the app itself on Windows, with example IPs and account names, and they are taken again when the app changes.'],
       ['What are the two main pages of Pickroute?', "Connection, which plays CS2 community servers over your phone's mobile data with your home IP hidden, and Regions, the server picker for CS2, Dota 2 and Deadlock. You can use either one on its own."],
-      ['Is Pickroute free?', 'Yes. It is free for Windows 10 and 11, with no account, and the app is in English, Portuguese, Spanish, Russian and Turkish.'],
+      ['Is Pickroute free?', 'Yes. It is free for Windows 10 and 11, with no account, and the app is in English, Portuguese, Spanish, Russian, Turkish, German and Polish.'],
     ],
   },
   {
@@ -1323,7 +1323,7 @@ export const pages = [
     sections: [],
     faq: [
       ['Which guide should I read first?', 'For the CS2 server picker, start with CS2 region picker. To play on your phone\'s mobile data, start with Change IP with your phone. Each guide links to the ones next to it.'],
-      ['Are the guides in other languages?', 'Yes. Every guide is also in Brazilian Portuguese, Spanish, Russian and Turkish: pick the language at the top of the page.'],
+      ['Are the guides in other languages?', 'Yes. Every guide is also in Brazilian Portuguese, Spanish, Russian, Turkish, German and Polish: pick the language at the top of the page.'],
     ],
   },
 ];
@@ -1458,7 +1458,7 @@ const SIG = {
   'cs2-network-test': ['3 s', 'One run of the Network test', 'About', 'Phone, route, DNS, Steam and Valve\'s relays, from the Network test page.'],
   'cs2-failed-to-reach-official-servers': ['5', 'Things to check, in order', 'Quickest first', 'The Network test page of the app checks them all in one run.'],
   'steam-idle-hours': ['32', 'Games Steam counts at once', 'Steam\'s own limit', 'From the Idle page of the app.'],
-  'guides': [String(pages.filter((x) => !x.list).length), 'Guides on this site', 'In 5 languages', 'Each one answers one question, with real screenshots of the app.'],
+  'guides': [String(pages.filter((x) => !x.list).length), 'Guides on this site', 'In 7 languages', 'Each one answers one question, with real screenshots of the app.'],
   'cs2-discord': ['0', 'IPs and accounts sent to Discord', 'None', 'There is no field for them on the Discord page of the app.'],
   'install-with-winget': ['1', 'Command to install', 'No admin to install', 'The same Pickroute.exe as the GitHub release.'],
   // a number that doesn't change with the list, so its words keep their translations
@@ -1609,7 +1609,7 @@ if(!(w.fetch&&w.ReadableStream&&w.Blob&&w.URL&&URL.createObjectURL))return go(sr
 fetch(src).then(function(r){if(!r.ok||!r.body)throw r.status;var rd=r.body.getReader(),bits=[],n=0,pump=function(){return rd.read().then(function(x){if(x.done)return;bits.push(x.value);n+=x.value.length;w.__ldStep&&__ldStep(.15+.32*Math.min(1,n/size));return pump()})};
 return pump().then(function(){go(URL.createObjectURL(new Blob(bits,{type:'text/javascript'})),1)})}).catch(function(){go(src)})};
 if(w.__bot)return;try{var c=d.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))return}catch(x){return}
-var q=location.pathname.replace(/index[.]html$/,'').split('/').filter(Boolean),lt=matchMedia('(pointer:coarse)').matches||!(q.length===1||q.length===2&&/^(pt-br|es|ru|tr)$/.test(q[1]));h.classList.add(lt?'ldp':'ld','ldu');var rm=matchMedia('(prefers-reduced-motion: reduce)').matches&&(function(){try{return localStorage.getItem('cs2-fx')!=='on'}catch(x){return true}})(),t0=performance.now(),seen=t0,p=0,done=false,K={32:1,33:1,34:1,35:1,36:1,37:1,38:1,39:1,40:1},O={capture:true,passive:false},EV=rm||lt?[]:['wheel','touchmove','keydown'],
+var q=location.pathname.replace(/index[.]html$/,'').split('/').filter(Boolean),lt=matchMedia('(pointer:coarse)').matches||!(q.length===1||q.length===2&&/^(pt-br|es|ru|tr|de|pl)$/.test(q[1]));h.classList.add(lt?'ldp':'ld','ldu');var rm=matchMedia('(prefers-reduced-motion: reduce)').matches&&(function(){try{return localStorage.getItem('cs2-fx')!=='on'}catch(x){return true}})(),t0=performance.now(),seen=t0,p=0,done=false,K={32:1,33:1,34:1,35:1,36:1,37:1,38:1,39:1,40:1},O={capture:true,passive:false},EV=rm||lt?[]:['wheel','touchmove','keydown'],
 hold=function(e){if(e.type!=='keydown'||K[e.keyCode]){e.preventDefault();e.stopImmediatePropagation()}},
 set=function(v){if(v>p){p=v;seen=performance.now();var e=d.querySelector('.ld-bar b');if(e)e.style.transform='scaleX('+v+')'}},
 dog=setInterval(function(){var n=performance.now();if(d.hidden){seen=n;return}if(n-seen>12e3||n-t0>45e3)end()},500),

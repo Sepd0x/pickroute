@@ -67,10 +67,10 @@ const PAGE = { '/': 'Página inicial', '/cs2-region-picker/': 'Guia: escolher a 
   '/steam-account-switcher/': 'Guia: trocar de conta Steam', '/steam-profile-editor/': 'Guia: editar o perfil Steam', '/screenshots/': 'Capturas',
   '/cs2-network-test/': 'Guia: Network test', '/cs2-failed-to-reach-official-servers/': 'Guia: failed to reach official servers', '/steam-idle-hours/': 'Guia: horas na Steam (Idle)',
   '/cs2-crosshair-code-not-working/': 'Guia: código de mira não funciona', '/cs2-crosshair-codes/': 'Guia: códigos de mira', '/guides/': 'Todas as guias' };
-const LANG = { 'pt-br': 'Português', es: 'Espanhol', ru: 'Russo', tr: 'Turco' };
+const LANG = { 'pt-br': 'Português', es: 'Espanhol', ru: 'Russo', tr: 'Turco', de: 'Alemão', pl: 'Polaco' };
 /** "/tr/cs2-region-picker/" -> { name: "Guia: escolher a região no CS2", lang: "Turco" }; a page not in the list keeps its path. */
 export function pageName(p) {
-  const m = /^\/(pt-br|es|ru|tr)(\/.*)$/.exec(String(p || ''));
+  const m = /^\/(pt-br|es|ru|tr|de|pl)(\/.*)$/.exec(String(p || ''));
   const path = m ? m[2] : String(p || '');
   return { name: PAGE[path] || path, lang: m ? LANG[m[1]] : 'Inglês' };
 }
@@ -264,7 +264,7 @@ export function buildHome({ B, G = null, L = null }) {
   const LG = (B.acquisition && B.acquisition.site_langs_d7) || null;
   let langs = null;
   if (LG && LG.length) {
-    const LN = { en: 'Inglês', 'pt-br': 'Português', es: 'Espanhol', ru: 'Russo', tr: 'Turco' };
+    const LN = { en: 'Inglês', 'pt-br': 'Português', es: 'Espanhol', ru: 'Russo', tr: 'Turco', de: 'Alemão', pl: 'Polaco' };
     const tot = sum(LG.map((x) => x.n));
     langs = LG.filter((x) => x.n > 0).map((x) => ({ name: LN[x.lang] || x.lang, n: x.n, share: tot ? x.n / tot : 0 })).sort((a, b) => b.n - a.n);
   }

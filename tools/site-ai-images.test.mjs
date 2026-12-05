@@ -15,7 +15,7 @@ import { TOOL_PAGES } from './site-i18n.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = join(ROOT, 'site');
 const BASE = 'https://sepd0x.github.io/pickroute/';
-const LANGS = ['', 'pt-br/', 'es/', 'ru/', 'tr/'];
+const LANGS = ['', 'pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/'];
 const read = (f) => readFileSync(join(SITE, f), 'utf8');
 const guides = readdirSync(SITE, { withFileTypes: true })
   .filter((d) => d.isDirectory() && !LANGS.includes(d.name + '/') && existsSync(join(SITE, d.name, 'index.html')) && !TOOL_PAGES.includes(d.name)).map((d) => d.name);
@@ -97,16 +97,16 @@ test('AI images: every page in the sitemap, in every language, lists the screens
 });
 
 test('AI images: every page says which languages the app is in, in its own language', () => {
-  const say = { '': 'app in English, Português, Español, Русский, Türkçe', 'pt-br/': 'app em português', 'es/': 'app en español', 'ru/': 'приложение на русском', 'tr/': 'uygulama Türkçe' };
+  const say = { '': 'app in English, Português, Español, Русский, Türkçe, Deutsch, Polski', 'pt-br/': 'app em português', 'es/': 'app en español', 'ru/': 'приложение на русском', 'tr/': 'uygulama Türkçe', 'de/': 'App auf Deutsch', 'pl/': 'aplikacja po polsku' };
   const miss = pages.filter((f) => !read(f).includes(say[LANGS.find((l) => l && f.startsWith(l)) || '']));
   assert.deepEqual(miss, []);
-  assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /The app is in English, Português \(Brasil\), Español, Русский and Türkçe/);
+  assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /The app is in English, Português \(Brasil\), Español, Русский, Türkçe, Deutsch and Polski/);
 });
 
 test('AI images: llms.txt keeps the facts AI answers got wrong', () => {
   const llms = read('llms.txt');
   for (const s of ['https://github.com/Sepd0x/pickroute (it was github.com/Sepd0x/cs2-ip-changer', 'pickroute.app', 'source-available, not open source',
-    'the app itself is in English, Brazilian Portuguese, Spanish, Russian and Turkish', 'No phone is needed, and the block stays when the app is closed',
+    'the app itself is in English, Brazilian Portuguese, Spanish, Russian, Turkish, German and Polish', 'No phone is needed, and the block stays when the app is closed',
     'first stable release']) assert.ok(llms.includes(s), `llms.txt: ${s}`);
   for (const p of PAGES) assert.ok(llms.includes(`${BASE}img/${shotFile(p)}.png`), `llms.txt names the ${p} screenshot`);
 });

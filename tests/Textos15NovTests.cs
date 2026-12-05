@@ -175,7 +175,7 @@ static class Textos15NovTests
     {
         var a = Repo(".gitattributes");
         var rules = string.Join("\n", a.Split('\n').Where(l => !l.TrimStart().StartsWith("#")));
-        foreach (var rule in new[] { "site/*/index.html linguist-generated", "site/pt-br/** linguist-generated", "site/es/** linguist-generated", "site/ru/** linguist-generated", "site/tr/** linguist-generated",
+        foreach (var rule in new[] { "site/*/index.html linguist-generated", "site/pt-br/** linguist-generated", "site/es/** linguist-generated", "site/ru/** linguist-generated", "site/tr/** linguist-generated", "site/de/** linguist-generated", "site/pl/** linguist-generated",
             "site/assets/js/scenes.min.js linguist-generated", "site/assets/guides/world.min.js linguist-generated", "worker/stats/src/assets.js linguist-generated",
             "site/assets/js/gsap.min.js linguist-vendored", "site/assets/js/ScrollTrigger.min.js linguist-vendored", "site/assets/js/lenis.min.js linguist-vendored" })
             check(".gitattributes: " + rule, a.Contains(rule), "");

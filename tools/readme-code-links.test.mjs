@@ -63,7 +63,7 @@ test('code links: the README section names the files the plan asked for, each fi
 
 test('code links: the region guide in every language and llms.txt link the same files and functions as the README', () => {
   assert.ok(README.length >= 12, `the README section has its links (${README.length})`);
-  for (const lang of ['', 'pt-br/', 'es/', 'ru/', 'tr/']) assert.deepEqual(key(GUIDE(lang)), key(README), `site/${lang}cs2-region-picker`);
+  for (const lang of ['', 'pt-br/', 'es/', 'ru/', 'tr/', 'de/', 'pl/']) assert.deepEqual(key(GUIDE(lang)), key(README), `site/${lang}cs2-region-picker`);
   assert.deepEqual(key(LLMS), key(README), 'site/llms.txt');
   // the guide's page links to the README's code on main, never to a line number (lines move)
   for (const l of [...README, ...LLMS]) assert.doesNotMatch(l.path, /#L\d+/);

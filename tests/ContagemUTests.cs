@@ -189,10 +189,14 @@ static class ContagemUTests
                 && text.Contains("The update check asks our server for the latest version once a day, at most."), f);
         }
         check("Update check: a página de privacidade já não diz que a procura só fala com o GitHub", !Read("docs", "PRIVACY-AND-SECURITY.md").Contains("| api.github.com, github.com | Update check, once a day (can be turned off) |"), "");
-        foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/" })
+        foreach (var l in new[] { "", "pt-br/", "es/", "ru/", "tr/", "de/", "pl/" })
         {
             var page = Read(("site/" + l + "is-it-safe/index.html").Split('/'));
-            check($"Update check: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} fala da contagem e não diz que desligar não manda nada", page.Contains("Count my daily update check")
+            // German and Polish name the app's switches as the app shows them in that language (src/Lang/<code>.json)
+            var named = l is "de/" or "pl/"
+                ? !Loc.Load(l.TrimEnd('/')).TryGetValue("Count my daily update check", out var own) || page.Contains(own)
+                : page.Contains("Count my daily update check");
+            check($"Update check: a guia is-it-safe {(l == "" ? "en" : l.TrimEnd('/'))} fala da contagem e não diz que desligar não manda nada", named
                 && !page.Contains("nothing is sent then"), "");
         }
         check("Update check: llms.txt fala da contagem", Read("site", "llms.txt").Contains("Count my daily update check"), "");
