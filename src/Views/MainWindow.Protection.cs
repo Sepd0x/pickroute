@@ -261,7 +261,7 @@ public partial class MainWindow
                 finally { HideProgress(); }
             }
             // Protection is on and blocks servers until the phone is there: say it, and show the steps instead of leaving it silent.
-            Toast(Loc.F("Protection is on, but the phone isn't connected yet: {0} stay blocked. Phone setup shows what's missing.", Blocked(_last, lower: true)), false);
+            ToastKind(NoticeKind.Protection, Loc.F("Protection is on, but the phone isn't connected yet: {0} stay blocked. Phone setup shows what's missing.", Blocked(_last, lower: true)), Tone.Warn);
             if (openSetup && SetupPane.Visibility != Visibility.Visible) await RunPhoneSetup();
         }
         catch (Exception ex) { Log.Warn("Connecting the phone after Turn on protection: " + ex.Message); }
@@ -348,10 +348,10 @@ public partial class MainWindow
             {
                 case DropNotice.Full:
                     if (Steam.Cs2Running) System.Media.SystemSounds.Hand.Play();
-                    Toast(DropToast(rep.EgressProblem, safe, Cs2Locked(rep)), safe ? Tone.Warn : Tone.Error);
+                    ToastKind(NoticeKind.Protection, DropToast(rep.EgressProblem, safe, Cs2Locked(rep)), safe ? Tone.Warn : Tone.Error);
                     break;
                 case DropNotice.Counter:
-                    Toast(DropCounterText(n, Cs2Locked(rep)), Tone.Warn);
+                    ToastKind(NoticeKind.Protection, DropCounterText(n, Cs2Locked(rep)), Tone.Warn);
                     _dropCounterShown = ToastText.Text;
                     break;
                 default:
@@ -363,6 +363,9 @@ public partial class MainWindow
         else if (!_wasProtected && protectedNow && _lastEgressKey != null && _everProtected && DropSeries.TellBack(_dropSeries.InSeries(DateTime.Now)))
             Toast(Loc.T("Protection is back."), true);
         if (protectedNow) _everProtected = true;
+        // Protection is back (with or without its toast): the notice center marks the drops before it resolved; they stay, read
+        if (ResolvesProtection(_wasProtected, protectedNow, quiet, home))
+            try { Notices.Resolve(NoticeKind.Protection); } catch (Exception ex) { Log.WarnOnce("notices-resolve", "The notice center missed a resolve (" + ex.Message + ")."); }
         if (!quiet) _wasProtected = protectedNow;
 
         FillEgressCombo(rep.Adapters);
@@ -733,6 +736,12 @@ public partial class MainWindow
 
     /// <summary>The CS2 lock row of Checks before a phone was ever checked (amber: nothing is wrong, it just isn't armed yet).</summary>
     public const string Cs2NotLockedYet = "Not locked until a phone is checked once";
+
+    /// <summary>
+    /// 1.2.0. The protection notices (the phone dropped, protection on without a phone) are over: protected now and not before, not in
+    /// the middle of an IP change (it drops on purpose), and not in No phone mode (no protection to come back).
+    /// </summary>
+    public static bool ResolvesProtection(bool wasProtected, bool protectedNow, bool quiet, bool home) => protectedNow && !wasProtected && !quiet && !home;
 
     /// <summary>The phone dropped with the block confirmed. "Your IP can't leak" only when CS2 is locked too: without it CS2 goes out from home.</summary>
     public static string DropToast(string problem, bool safe, bool cs2Locked) =>

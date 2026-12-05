@@ -2447,8 +2447,14 @@
                                 </StackPanel>
                                 <!-- CS2's weekly drops on a line of their own (MainWindow.Drops.cs): how many are marked, and the reset, "about"
                                      as Valve publishes no time; gone with Show weekly drops off -->
-                                <TextBlock x:Name="AccDrops" Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource Faint}" ToolTipService.ShowDuration="30000"
-                                           ToolTip="Valve doesn't publish the reset time: the app counts to Wednesday 01:00 UTC, give or take an hour. CS2's XP bar shows the exact time. Click the gift on an account when you got its drop; right-click it for a weekly reminder."/>
+                                <!-- 1.2.0: after it, a link with which accounts show by their drop; its menu also marks the shown ones at once
+                                     and opens the drop history (MainWindow.Drops.cs, AccDropsMenu_Click) -->
+                                <WrapPanel Margin="0,2,0,0">
+                                    <TextBlock x:Name="AccDrops" FontSize="12" Foreground="{StaticResource Faint}" ToolTipService.ShowDuration="30000"
+                                               ToolTip="Valve doesn't publish the reset time: the app counts to Wednesday 01:00 UTC, give or take an hour. CS2's XP bar shows the exact time. Click the gift on an account when you got its drop; right-click it for a weekly reminder."/>
+                                    <TextBlock x:Name="AccDropsMore" FontSize="12" Margin="10,0,0,0" Visibility="{Binding Visibility, ElementName=AccDrops}"
+                                               ToolTip="Show only the marked or not marked accounts, mark the shown ones at once, or see the drop history."><Hyperlink x:Name="AccDropsLink" Click="AccDropsMenu_Click" Foreground="{StaticResource Info}"><Run x:Name="AccDropsLinkText" Text="Show: all accounts"/><Run Text=" ▾"/></Hyperlink></TextBlock>
+                                </WrapPanel>
                             </StackPanel>
                             <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16,0,0,0">
                                 <TextBlock Text="On login" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,14,0"/>
@@ -7031,6 +7037,33 @@
                                     </StackPanel>
                                 </HeaderedContentControl>
 
+                                <!-- Notifications (Core/Notices.cs, the bell in the top bar): the Windows notifications and how long the bell keeps
+                                     them. Problems and protection always come: nothing here turns them off -->
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="Notifications">
+                                    <StackPanel>
+                                        <CheckBox x:Name="WindowsNoticesBox" Style="{StaticResource Switch}" Click="WindowsNotices_Click"
+                                                  ToolTip="While the app is in the notification area, its warnings and the weekly drops reminder also come as Windows notifications, a few an hour at most. Off: only problems and protection. The bell keeps everything either way.">
+                                            <StackPanel>
+                                                <TextBlock Text="Windows notifications"/>
+                                                <TextBlock Text="Warnings and reminders while the app is in the notification area. Problems and protection always show." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <ComboBox x:Name="NoticeKeepBox" DockPanel.Dock="Right" Style="{StaticResource FieldCombo}" Width="200" Margin="24,1,0,0" VerticalAlignment="Top" SelectionChanged="NoticeKeep_Changed">
+                                                    <ComboBoxItem Content="7 days" Tag="7"/>
+                                                    <ComboBoxItem Content="14 days" Tag="14"/>
+                                                    <ComboBoxItem Content="30 days" Tag="30"/>
+                                                </ComboBox>
+                                                <StackPanel>
+                                                    <TextBlock Text="Keep notifications for"/>
+                                                    <TextBlock Text="The bell's history stays on this PC only, 200 at most." Style="{StaticResource OptSub}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </HeaderedContentControl>
+
                                 <!-- Updates: the daily check, its count, the channel and a check by hand (it was split between App and Maintenance) -->
                                 <HeaderedContentControl Style="{StaticResource Group}" Header="Updates">
                                     <StackPanel>
@@ -7109,6 +7142,14 @@
                                             </DockPanel>
                                         </Border>
                                         <!-- only while a recovery copy of the last restore is there: it comes back the same way, and the app restarts -->
+                                        <!-- 1.2.0: once a week into SRT_Dados\backups, the last 5 kept (MainWindow.Backup.cs, WatchAutoBackup) -->
+                                        <CheckBox x:Name="AutoBackupBox" Style="{StaticResource Switch}" Click="AutoBackup_Click"
+                                                  ToolTip="Once a week, the same backup as Back up settings is saved in SRT_Dados\backups on this PC. The oldest go when there are more than 5. Restore from backup opens them like any other.">
+                                            <StackPanel>
+                                                <TextBlock Text="Back up automatically"/>
+                                                <TextBlock x:Name="AutoBackupText" Text="Once a week, in SRT_Dados\backups. The last 5 are kept." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
                                         <Border x:Name="UndoRestoreRow" Style="{StaticResource SetRow}" Visibility="Collapsed">
                                             <DockPanel>
                                                 <Button DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Content="Undo last restore…" Click="UndoRestore_Click"
