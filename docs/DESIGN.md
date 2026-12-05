@@ -463,9 +463,9 @@ there.
   "Showing on Discord · Changes go to Discord within 15 seconds." (Off `Faint`, On with CS2 closed `Accent`, Showing `Good`,
   no application or no answer `Warn`). Two columns, 360 px on the right, 44 between. Left, in `Zone`s: What it says (two
   `FieldBox` lines with their counts in 11.5 px mono `Faint` only from 100 characters, the markers as 12 px pills on `Field`
-  that go in at the cursor, each tip saying what it writes now, {map} and {server} at 45 % while their switch is off; then
-  Shown as and Show time played as Settings rows), What it shares right under it (Share the map, Share the server's name:
-  switch rows, each asks first), Images (two `FieldCombo`s), Buttons (text 180 px and link, a `Bad` line under a wrong one),
+  that go in at the cursor, each tip saying what it writes now, {map}, {server} and {score} at 45 % while their switch is off; then
+  Shown as and Show time played as Settings rows), What it shares right under it (Share the map, Share the score, Share the server's name:
+  switch rows; the map and the server ask first, the score is empty while Hide usernames is on), Images (two `FieldCombo`s), Buttons (text 180 px and link, a `Bad` line under a wrong one),
   Advanced (folded, Show and Hide on its title's line, open when an own Application ID is set: the ID in mono, Open the
   Developer Portal a `Pill`), then Reset to default (a `Pill`, asks first). Right: Preview (with the switch off, "Preview
   only · not on Discord" in 12 px `Faint` on its title's line), drawn as Discord draws an activity, in Discord's

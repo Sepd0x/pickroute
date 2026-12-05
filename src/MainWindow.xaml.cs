@@ -283,6 +283,7 @@ public partial class MainWindow : Window
         await SyncNow();
         DiagTick();
         WatchCs2Console();
+        WatchGameState();
         if (!_demo) UpdateKicksCheck();
         WatchSteamForLaunchOptions();
         WatchSteamGames();

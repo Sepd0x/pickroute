@@ -279,6 +279,7 @@ public partial class MainWindow
         UnregisterHotkeys();
         StopSteamGames();
         StopDiscord();
+        StopGameState(removeCfg: false);   // the cfg stays for the next start; only the port closes
         Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;   // a static event: it would hold the window
         _tray?.Dispose();
         _tray = null;

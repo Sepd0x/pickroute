@@ -37,12 +37,14 @@ public sealed class DiscordLook
     public bool ShareMap { get; set; }
     /// <summary>{server} shows the server's name: yours from Servers, else the one it answers with, links taken out (never its IP). Off: always empty.</summary>
     public bool ShareServer { get; set; }
+    /// <summary>{score} shows the match's score ("CT 8 : 5 T", from CS2's Game State Integration). Off: it is always empty.</summary>
+    public bool ShareScore { get; set; }
     /// <summary>Someone's own Discord application, for another name than Pickroute on top. Empty: Pickroute's.</summary>
     public string OwnAppId { get; set; }
 
     /// <summary>As the app comes: Pickroute's lines, the logo, Playing, the time, no buttons, nothing shared.</summary>
     public bool IsDefault => Details == null && State == null && LargeImage == "logo" && SmallImage == "none" && !Competing && ShowTime
-        && (Buttons == null || Buttons.Count == 0) && !ShareMap && !ShareServer && string.IsNullOrEmpty(OwnAppId);
+        && (Buttons == null || Buttons.Count == 0) && !ShareMap && !ShareServer && !ShareScore && string.IsNullOrEmpty(OwnAppId);
 }
 
 /// <summary>
@@ -70,7 +72,7 @@ public static class DiscordText
 
     public const string SiteImages = "https://sepd0x.github.io/pickroute/img/discord/";
 
-    public static readonly string[] Markers = ["{game}", "{mode}", "{time}", "{protected}", "{map}", "{server}"];
+    public static readonly string[] Markers = ["{game}", "{mode}", "{time}", "{protected}", "{map}", "{server}", "{score}"];
 
     public static string DefaultDetails => "{game}";
     public static string DefaultState => "{mode}";
@@ -112,6 +114,7 @@ public static class DiscordText
             "{protected}" => s.Protected ? Loc.T("Protected") : "",   // never "not protected": that would say when the home IP is out
             "{map}" => look?.ShareMap == true ? MapName(s.Map) ?? "" : "",
             "{server}" => look?.ShareServer == true ? ServerName(s.Server) ?? "" : "",
+            "{score}" => look?.ShareScore == true ? ScoreOf(s.Score) ?? "" : "",
             _ => m.Value,
         });
         return Clean(t);
@@ -140,6 +143,10 @@ public static class DiscordText
     /// forgets the old server's map, so Discord never shows the previous one; a map line keeps the new one.
     /// </summary>
     public static string MapAfterJoin(string map) => string.IsNullOrWhiteSpace(map) ? null : map.Trim();
+
+    /// <summary>A score as <see cref="Cs2GameState.ScoreText"/> writes it ("CT 8 : 5 T"); anything else is null.</summary>
+    public static string ScoreOf(string score) =>
+        score != null && Regex.IsMatch(score, @"^CT \d{1,3} : \d{1,3} T$", RegexOptions.CultureInvariant) ? score : null;
 
     /// <summary>"de_dust2" is "Dust2", "workshop/123/de_ancient_night" is "Ancient Night". Anything else than a map's name: null.</summary>
     public static string MapName(string map)

@@ -100,8 +100,8 @@ static class ConfigRemotaTests
             RemoteConfig.Read(Block(key, Json(12, now, now.AddDays(5), notices: "[{\"id\":\"a\",\"kind\":\"news\",\"text\":\"t\"},{\"id\":\"a\",\"kind\":\"news\",\"text\":\"u\"}]")), pub, now, out _) == null, "");
 
         // ---------------------------------------------------------------- Só desliga, e só a lista fechada
-        check("Config: a lista fechada é Idle, Achievements, Discord, Ideas, Crash reports e Crosshairs",
-            string.Join(",", Enum.GetNames<ProjectSwitch>()) == "Idle,Achievements,Discord,Ideas,CrashReports,Crosshairs"
+        check("Config: a lista fechada é Idle, Achievements, Discord, Ideas, Crash reports, Crosshairs e Game State Integration",
+            string.Join(",", Enum.GetNames<ProjectSwitch>()) == "Idle,Achievements,Discord,Ideas,CrashReports,Crosshairs,GameState"
             && RemoteConfig.Names.Count == Enum.GetValues<ProjectSwitch>().Length, string.Join(",", Enum.GetNames<ProjectSwitch>()));
         // o código, sem os comentários (que dizem o que nunca faz) e sem o RoutedEventArgs dos cliques
         var core = string.Join("\n", (Read("src", "Core", "RemoteConfig.cs") + "\n" + Read("src", "Views", "MainWindow.ProjectConfig.cs")).Split('\n')
@@ -115,13 +115,14 @@ static class ConfigRemotaTests
             .SelectMany(f => File.ReadAllLines(f).Select(l => (F: Path.GetFileName(f), L: l.Trim())))
             .Where(x => x.L.Contains("ProjectSwitch") && !x.L.StartsWith("//")).ToList();
         var sitios = usos.Select(u => u.F).Distinct().OrderBy(x => x).ToList();
-        check("Config: só as partes da lista perguntam (Idle, Achievements, Crosshairs, Ideas, Crash report, Discord)",
-            sitios.SequenceEqual(new[] { "MainWindow.Achievements.cs", "MainWindow.CrashReport.cs", "MainWindow.Crosshairs.cs", "MainWindow.Extras.cs", "MainWindow.Ideas.cs", "MainWindow.Idle.cs" }), string.Join(", ", sitios));
+        check("Config: só as partes da lista perguntam (Idle, Achievements, Crosshairs, Ideas, Crash report, Discord, Game State Integration)",
+            sitios.SequenceEqual(new[] { "MainWindow.Achievements.cs", "MainWindow.CrashReport.cs", "MainWindow.Crosshairs.cs", "MainWindow.Extras.cs", "MainWindow.GameState.cs", "MainWindow.Ideas.cs", "MainWindow.Idle.cs" }), string.Join(", ", sitios));
         check("Config: cada pergunta para a ação (return ou StopDiscord), nunca liga nada",
             usos.All(u => u.L.Contains("return") || u.L.Contains("StopDiscord")), string.Join(" | ", usos.Where(u => !u.L.Contains("return") && !u.L.Contains("StopDiscord")).Select(u => u.L)));
         check("Config: os sete sítios estão ligados (Idle, Achievements x2, Crosshairs, Ideas x2, Discord, Crash x2)",
             usos.Count(u => u.F == "MainWindow.Idle.cs") == 1 && usos.Count(u => u.F == "MainWindow.Achievements.cs") == 2 && usos.Count(u => u.F == "MainWindow.Crosshairs.cs") == 1
-            && usos.Count(u => u.F == "MainWindow.Ideas.cs") == 2 && usos.Count(u => u.F == "MainWindow.Extras.cs") == 1 && usos.Count(u => u.F == "MainWindow.CrashReport.cs") == 2, usos.Count.ToString());
+            && usos.Count(u => u.F == "MainWindow.Ideas.cs") == 2 && usos.Count(u => u.F == "MainWindow.Extras.cs") == 1 && usos.Count(u => u.F == "MainWindow.CrashReport.cs") == 2
+            && usos.Count(u => u.F == "MainWindow.GameState.cs") == 1, usos.Count.ToString());
         var program = Read("src", "Program.cs") + Read("src", "App.xaml.cs");
         check("Config: o arranque (--restore, a instância única) nunca a lê: nunca impede a app de abrir", !program.Contains("RemoteConfig") && !program.Contains("ProjectSwitch"), "");
 

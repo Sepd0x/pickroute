@@ -184,6 +184,9 @@ public partial class App : Application
         catch (Exception ex) { left = ex.Message; }
         // The Network test's runs go too: the way out leaves no record of which connection was used when
         NetworkHistory.Forget(Paths.File(NetworkHistory.FileName));
+        // CS2's Game State Integration cfg goes too (it stops CS2 posting to a port the app no longer listens on); only the Log says it
+        if (Uninstall.RemoveGameState(Store.Peek<Settings>(Paths.File(AppIds.Files.Settings))?.Cs2Path) is string gsi)
+            Log.Warn("--restore: CS2's " + Cs2GameState.CfgName + " stayed: " + gsi);
         // Start with Windows goes too: --restore is the way out, the task would start the app (and its rules) again at sign-in.
         // Off the UI thread: Proc.Run's awaits would come back to this thread, which is blocked waiting here.
         // Said on its own: "restart the PC to clear routes" is no help for a task.
@@ -218,7 +221,8 @@ public partial class App : Application
                 try
                 {
                     var servers = Store.Load<List<ServerItem>>(Paths.File(AppIds.Files.Servers), () => new());
-                    o = await Uninstall.Run(w.Choice == 1, () => new Guard().RestoreAll(servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: false));
+                    o = await Uninstall.Run(w.Choice == 1, () => new Guard().RestoreAll(servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: false),
+                        Store.Peek<Settings>(Paths.File(AppIds.Files.Settings))?.Cs2Path);
                 }
                 catch (Exception ex)
                 {

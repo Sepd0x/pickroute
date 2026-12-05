@@ -1,7 +1,7 @@
 {
  "note": "Made by tools/shots.mjs. Do not edit: tests/DesignSyncTests.cs checks it against the app and the files.",
  "app": "1.1.2",
- "ui": "81269a8128bfea624cb6382885f53fd878d83e5eaeb0be0395f53198244bf7b8",
+ "ui": "f23594cde466ad230f622f9294c7e1bc7a250435045db96ca460ce16215406ce",
  "uiFiles": [
   "src/App.xaml",
   "src/MainWindow.xaml",
@@ -9,7 +9,7 @@
   "src/Views/NoticeWindow.xaml",
   "src/Views/SteamLoginWindow.xaml"
  ],
- "made": "2026-12-04",
+ "made": "2026-12-05",
  "scale": 2,
  "base": [
   1240,
@@ -290,10 +290,10 @@
   },
   {
    "file": "worker/stats/dashboard/ui/discord.png",
-   "sha256": "dab94098606f5846c8a7e61e4b47caac93aaa94a831795470b64a0e667f2d323",
+   "sha256": "7ae390f2c22c6bd4b7cf7311d59fbde68273d4f8e47ee0c152068ae8b9be0b24",
    "size": [
     1240,
-    1066
+    1140
    ]
   },
   {
@@ -330,7 +330,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/settings.png",
-   "sha256": "863e41ad4125db914f817a9eba89585dbecbc3489265b1d13362d8f2d9223b10",
+   "sha256": "7c8f480242538864d3e980576621dfb5c90835d208e976b7f01f82cad9c87365",
    "size": [
     1240,
     3851

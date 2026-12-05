@@ -38,6 +38,7 @@ public partial class MainWindow
             DcB2Url.Text = b.ElementAtOrDefault(1)?.Url ?? "";
             DcMapBox.IsChecked = l.ShareMap;
             DcServerBox.IsChecked = l.ShareServer;
+            DcScoreBox.IsChecked = l.ShareScore;
             DcAppIdBox.Text = l.OwnAppId ?? "";
             DcShowAdvanced(!string.IsNullOrWhiteSpace(l.OwnAppId));
             if (DcSampleBox.SelectedIndex < 0) DcSampleBox.SelectedIndex = 0;
@@ -49,9 +50,9 @@ public partial class MainWindow
     /// <summary>The preview's example: CS2 open 1 h 05 min, on a community server (Retakes EU, Mirage), in matchmaking or in the menu.</summary>
     PresenceState DcSample(DateTime now) => (DcSampleBox?.SelectedIndex ?? 0) switch
     {
-        1 => new PresenceState(true, now.AddMinutes(-65), false, PlayWhere.Matchmaking),
+        1 => new PresenceState(true, now.AddMinutes(-65), false, PlayWhere.Matchmaking, Score: "CT 8 : 5 T"),
         2 => new PresenceState(true, now.AddMinutes(-65), true, PlayWhere.Menu),
-        _ => new PresenceState(true, now.AddMinutes(-65), true, PlayWhere.Community, "de_mirage", "Retakes EU"),
+        _ => new PresenceState(true, now.AddMinutes(-65), true, PlayWhere.Community, "de_mirage", "Retakes EU", "CT 8 : 5 T"),
     };
 
     /// <summary>Reads the page into the settings, saves, and draws the preview, the counts, the problems and Discord's state.</summary>
@@ -73,6 +74,7 @@ public partial class MainWindow
             .Select(x => new DiscordButton { Label = x.Item1, Url = x.Item2 }).ToList();
         l.ShareMap = DcMapBox.IsChecked == true;
         l.ShareServer = DcServerBox.IsChecked == true;
+        l.ShareScore = DcScoreBox.IsChecked == true;
         l.OwnAppId = string.IsNullOrWhiteSpace(DcAppIdBox.Text) ? null : DcAppIdBox.Text.Trim();
         SaveSettings();
         DcRefresh();
@@ -122,10 +124,11 @@ public partial class MainWindow
             var why = value != null ? "→ " + value
                 : m == "{map}" && !l.ShareMap ? Loc.T("Empty: Share the map is off")
                 : m == "{server}" && !l.ShareServer ? Loc.T("Empty: Share the server's name is off")
+                : m == "{score}" && !l.ShareScore ? Loc.T("Empty: Share the score is off")
                 : Loc.T("Empty in this example");
             b.ToolTip = Loc.T(_dcTips[b]) + "\n" + why;
-            // {map} and {server} faded while their switch is off: they write nothing then
-            b.Opacity = m == "{map}" && !l.ShareMap || m == "{server}" && !l.ShareServer ? 0.45 : 1;
+            // {map}, {server} and {score} faded while their switch is off: they write nothing then
+            b.Opacity = m == "{map}" && !l.ShareMap || m == "{server}" && !l.ShareServer || m == "{score}" && !l.ShareScore ? 0.45 : 1;
         }
     }
 

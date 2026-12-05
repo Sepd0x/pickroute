@@ -433,7 +433,8 @@ public partial class MainWindow
         ShowProgress(Loc.T("Removing the rules, routes, task and the app's files…"));
         var got = await _regionGate.WaitAsync(TimeSpan.FromSeconds(10));
         Uninstall.Outcome o;
-        try { o = await Uninstall.Run(everything, () => _guard.RestoreAll(_servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: false)); }
+        StopGameState(removeCfg: false);   // the port closes now; Uninstall.Run deletes the cfg
+        try { o = await Uninstall.Run(everything, () => _guard.RestoreAll(_servers.Select(s => s.Ip).Distinct().ToList(), keepRegions: false), _s.Cs2Path); }
         catch (Exception ex)
         {
             // Never left half-way with the window stuck: say it, and the app closes (opening it again puts its protection back)

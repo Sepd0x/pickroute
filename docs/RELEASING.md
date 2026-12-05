@@ -84,7 +84,7 @@ A release only becomes Latest after `release-key.mjs sign` (step 3, then step 6)
 
 ## Turning a part off without a release (project config, from 1.2.0)
 
-When a part on the fixed list breaks (Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs), it can be turned off on the copies that check for updates through our server, until the fix release is out. It only turns off and shows notices; it can't turn anything on. The rules are in [Privacy and security](PRIVACY-AND-SECURITY.md#project-config) and `src/Core/RemoteConfig.cs`.
+When a part on the fixed list breaks (Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs, CS2 match info), it can be turned off on the copies that check for updates through our server, until the fix release is out. It only turns off and shows notices; it can't turn anything on. The rules are in [Privacy and security](PRIVACY-AND-SECURITY.md#project-config) and `src/Core/RemoteConfig.cs`.
 
 1. Once: `node tools/config-key.mjs new` (its own key, not the release key; keep the `.pem` outside the repo and a copy offline), then commit `src/Core/ConfigKey.cs`. Only the releases that carry that public key take a config.
 2. `node tools/config-key.mjs example 1 > publish/config.json`, change it (each new one needs a higher `serial` than the last), then `node tools/config-key.mjs sign publish/config.json`. It checks the config with the app's rules and signs it on this PC (30 days, or `--days`, 60 at most).
