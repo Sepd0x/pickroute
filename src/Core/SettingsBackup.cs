@@ -66,7 +66,7 @@ public static class SettingsBackup
         "SteamApiKey", "SteamApiKeySealed",
         "LastHomeIp", "LastHomeIpFromHome", "IpHistory", "LastServer", "LastServerAt",
         "EgressAdapterId", "EgressSsid", "Cs2Path", "WholePcBeforeWeak",
-        "DataMonth", "DataMonthBytes", "DataWarnedMonth",
+        "DataMonth", "DataMonthBytes", "DataWarnedMonth", "DataNearMonth",
         "LastUpdateCheck", "LastGithubCheck", "UpdateLatest", "UpdateLatestTest", "CountUpdateCheck",
         "StatsAccepted", "StatsNotice", "StatsOff",
         "LegacyCleaned", "RulesRenamed", "SystemUndone",

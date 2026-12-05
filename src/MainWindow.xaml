@@ -6589,10 +6589,21 @@
                                             <DockPanel>
                                                 <TextBox x:Name="DataWarnBox" DockPanel.Dock="Right" Style="{StaticResource FieldBox}" Width="64" Margin="24,1,0,0" VerticalAlignment="Top"
                                                          FontFamily="{StaticResource Mono}" FontSize="12" LostFocus="DataWarn_Changed"
-                                                         ToolTip="The app counts what goes through the phone's adapter (shown under Phone on the Connection page) and warns once a month when it passes this."/>
+                                                         ToolTip="Counts data transferred through the phone's network adapter on this PC, not your total carrier usage. Warns once at 80% and again at 100% each month of your plan. Warnings are deferred until CS2 closes."/>
                                                 <StackPanel>
-                                                    <TextBlock Text="Warn me after"/>
-                                                    <TextBlock Text="GB a month, 0 = off" Style="{StaticResource OptSub}"/>
+                                                    <TextBlock Text="Monthly data plan"/>
+                                                    <TextBlock Text="GB per month · 0 = no warnings" Style="{StaticResource OptSub}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <TextBox x:Name="DataResetBox" DockPanel.Dock="Right" Style="{StaticResource FieldBox}" Width="64" Margin="24,1,0,0" VerticalAlignment="Top"
+                                                         FontFamily="{StaticResource Mono}" FontSize="12" LostFocus="DataReset_Changed"
+                                                         ToolTip="The usage counter resets on this day each month, or on the last day of shorter months. Changing this day does not reset current usage or previously triggered warnings."/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Plan renews on day"/>
+                                                    <TextBlock Text="1 to 31 · the day your carrier's month starts" Style="{StaticResource OptSub}"/>
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>

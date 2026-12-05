@@ -3945,5 +3945,16 @@
  "{0} of your automations enabled": "Включено ваших автоматизаций: {0}",
  "1 total run today": "1 запуск сегодня всего",
  "{0} total runs today": "Всего запусков сегодня: {0}",
- "CS2 closes on its own: after {0} min, if it's still closed, Idle starts. Choose games in Idle first.": "CS2 закрывается сам: через {0} мин, если он всё ещё закрыт, запускается Idle. Сначала выберите игры в Idle."
+ "CS2 closes on its own: after {0} min, if it's still closed, Idle starts. Choose games in Idle first.": "CS2 закрывается сам: через {0} мин, если он всё ещё закрыт, запускается Idle. Сначала выберите игры в Idle.",
+ "1 to 31 · the day your carrier's month starts": "от 1 до 31 · день, когда начинается месяц у оператора",
+ "Counts data transferred through the phone's network adapter on this PC, not your total carrier usage. Warns once at 80% and again at 100% each month of your plan. Warnings are deferred until CS2 closes.": "Считает трафик через сетевой адаптер телефона на этом ПК, а не весь трафик у оператора. Предупреждает один раз на 80% и ещё раз на 100% в каждом месяце вашего пакета. Пока CS2 открыт, предупреждения ждут его закрытия.",
+ "GB per month · 0 = no warnings": "ГБ в месяц · 0 = без предупреждений",
+ "Mobile data settings": "Настройки мобильного интернета",
+ "Mobile data: {0} of {1} GB used this billing cycle on this PC. You've reached 80% of your configured plan.": "Мобильный интернет: {0} из {1} ГБ использовано в этом расчётном периоде на этом ПК. Вы достигли 80% заданного пакета.",
+ "Mobile data: {0} of {1} GB used this billing cycle on this PC. You've reached your configured data limit.": "Мобильный интернет: {0} из {1} ГБ использовано в этом расчётном периоде на этом ПК. Вы достигли заданного лимита трафика.",
+ "Mobile data: {0} since the app opened, {1} since {2}.": "Мобильный интернет: {0} с открытия приложения, {1} с {2}.",
+ "Monthly data plan": "Месячный пакет трафика",
+ "Plan renews on day": "Пакет обновляется в день",
+ "The usage counter resets on this day each month, or on the last day of shorter months. Changing this day does not reset current usage or previously triggered warnings.": "Счётчик трафика обнуляется в этот день каждого месяца, а в более коротких месяцах в последний день. Смена дня не обнуляет текущий трафик и уже показанные предупреждения.",
+ "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "В режиме Весь ПК обновления Windows и загрузки тоже тратят мобильный трафик. Переключитесь на Только игра, чтобы экономить трафик."
 }

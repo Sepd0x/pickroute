@@ -3945,5 +3945,16 @@
  "{0} of your automations enabled": "Otomasyonlarınızdan {0} tanesi açık",
  "1 total run today": "Bugün toplam 1 çalışma",
  "{0} total runs today": "Bugün toplam {0} çalışma",
- "CS2 closes on its own: after {0} min, if it's still closed, Idle starts. Choose games in Idle first.": "CS2 kendiliğinden kapanır: {0} dk sonra hâlâ kapalıysa Idle başlar. Önce oyunları Idle'da seçin."
+ "CS2 closes on its own: after {0} min, if it's still closed, Idle starts. Choose games in Idle first.": "CS2 kendiliğinden kapanır: {0} dk sonra hâlâ kapalıysa Idle başlar. Önce oyunları Idle'da seçin.",
+ "1 to 31 · the day your carrier's month starts": "1 ile 31 arası · operatörünün ayının başladığı gün",
+ "Counts data transferred through the phone's network adapter on this PC, not your total carrier usage. Warns once at 80% and again at 100% each month of your plan. Warnings are deferred until CS2 closes.": "Bu PC'de telefonun ağ adaptöründen geçen veriyi sayar, operatördeki toplam kullanımı değil. Paketinin her ayında bir kez %80'de, bir kez de %100'de uyarır. CS2 açıkken uyarılar oyun kapanana kadar bekler.",
+ "GB per month · 0 = no warnings": "Aylık GB · 0 = uyarı yok",
+ "Mobile data settings": "Mobil veri ayarları",
+ "Mobile data: {0} of {1} GB used this billing cycle on this PC. You've reached 80% of your configured plan.": "Mobil veri: bu fatura döneminde bu PC'de {1} GB'ın {0} GB'ı kullanıldı. Ayarladığın paketin %80'ine ulaştın.",
+ "Mobile data: {0} of {1} GB used this billing cycle on this PC. You've reached your configured data limit.": "Mobil veri: bu fatura döneminde bu PC'de {1} GB'ın {0} GB'ı kullanıldı. Ayarladığın veri sınırına ulaştın.",
+ "Mobile data: {0} since the app opened, {1} since {2}.": "Mobil veri: uygulama açıldığından beri {0}, {2} tarihinden beri {1}.",
+ "Monthly data plan": "Aylık veri paketi",
+ "Plan renews on day": "Paketin yenilendiği gün",
+ "The usage counter resets on this day each month, or on the last day of shorter months. Changing this day does not reset current usage or previously triggered warnings.": "Kullanım sayacı her ay bu gün, daha kısa aylarda ise ayın son günü sıfırlanır. Bu günü değiştirmek mevcut kullanımı ve gösterilmiş uyarıları sıfırlamaz.",
+ "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "Tüm PC modunda Windows güncellemeleri ve indirmeler de mobil veri harcar. Veri tasarrufu için Yalnızca oyun moduna geç."
 }

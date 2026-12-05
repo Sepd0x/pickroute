@@ -3948,5 +3948,16 @@
  "{0} of your automations enabled": "{0} de tus automatizaciones activadas",
  "1 total run today": "1 ejecución en total hoy",
  "{0} total runs today": "{0} ejecuciones en total hoy",
- "CS2 closes on its own: after {0} min, if it's still closed, Idle starts. Choose games in Idle first.": "CS2 se cierra solo: tras {0} min, si sigue cerrado, se inicia Idle. Elige antes los juegos en Idle."
+ "CS2 closes on its own: after {0} min, if it's still closed, Idle starts. Choose games in Idle first.": "CS2 se cierra solo: tras {0} min, si sigue cerrado, se inicia Idle. Elige antes los juegos en Idle.",
+ "1 to 31 · the day your carrier's month starts": "1 a 31 · el día en que empieza el mes de tu operador",
+ "Counts data transferred through the phone's network adapter on this PC, not your total carrier usage. Warns once at 80% and again at 100% each month of your plan. Warnings are deferred until CS2 closes.": "Cuenta los datos que pasan por el adaptador de red del teléfono en este PC, no el total que cuenta tu operador. Avisa una vez al 80% y otra al 100% en cada mes de tu plan. Con CS2 abierto, los avisos esperan hasta que se cierre.",
+ "GB per month · 0 = no warnings": "GB al mes · 0 = sin avisos",
+ "Mobile data settings": "Configuración de datos móviles",
+ "Mobile data: {0} of {1} GB used this billing cycle on this PC. You've reached 80% of your configured plan.": "Datos móviles: {0} de {1} GB usados en este ciclo de facturación en este PC. Has llegado al 80% del plan que configuraste.",
+ "Mobile data: {0} of {1} GB used this billing cycle on this PC. You've reached your configured data limit.": "Datos móviles: {0} de {1} GB usados en este ciclo de facturación en este PC. Has llegado al límite de datos que configuraste.",
+ "Mobile data: {0} since the app opened, {1} since {2}.": "Datos móviles: {0} desde que se abrió la app, {1} desde el {2}.",
+ "Monthly data plan": "Plan de datos mensual",
+ "Plan renews on day": "El plan se renueva el día",
+ "The usage counter resets on this day each month, or on the last day of shorter months. Changing this day does not reset current usage or previously triggered warnings.": "El contador de uso se reinicia este día cada mes, o el último día de los meses más cortos. Cambiar este día no reinicia el uso actual ni los avisos ya mostrados.",
+ "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "Todo el PC también gasta datos móviles en actualizaciones de Windows y descargas. Cambia a Solo el juego para ahorrar datos."
 }
