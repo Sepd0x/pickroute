@@ -48,6 +48,7 @@ static class NomesFixosTests
             ["ru"] = new[] { "Быстрые действия", "Следующий аккаунт", "Сменить IP и перезайти", "Сменить IP" },
             ["tr"] = new[] { "Hızlı işlemler", "Sonraki hesap", "IP değiştir ve yeniden katıl", "IP değiştir" },
             ["pl"] = new[] { "Szybkie akcje", "Następne konto", "Zmień IP i wróć", "Zmień IP" },
+            ["de"] = new[] { "Schnellaktionen", "Nächstes Konto", "IP wechseln & neu beitreten", "IP wechseln" },
         };
         string[] commands = { "Quick actions", "Next account", "Change IP & rejoin", "Change IP" };
         foreach (var code in Langs)
