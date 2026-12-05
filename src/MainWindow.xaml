@@ -34,8 +34,8 @@
                 <MenuItem Header="Change profile…" Tag="&#xE77B;" Click="AccChangeProfile_Click"/>
                 <MenuItem Header="Copy look to…" Tag="&#xE8B9;" Click="AccCopyLook_Click"/>
                 <Separator/>
-                <MenuItem Header="{Binding DropMenuText}" Tag="&#xE7B8;" Click="AccDrop_Click"/>
-                <MenuItem Header="{Binding DropRemindMenuText}" Tag="&#xEA8F;" Click="AccDropRemind_Click"/>
+                <MenuItem Header="{Binding DropMenuText}" Tag="&#xE73E;" Click="AccDrop_Click" Visibility="{Binding DropsShown, Converter={StaticResource Vis}}"/>
+                <MenuItem Header="{Binding DropRemindMenuText}" Tag="&#xEA8F;" Click="AccDropRemind_Click" Visibility="{Binding DropsShown, Converter={StaticResource Vis}}"/>
                 <Separator/>
                 <MenuItem Header="Cooldown: 21 hours" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="1260"/>
                 <MenuItem Header="Cooldown: 3 days (72 h)" Tag="&#xE916;" Click="AccCooldown_Click" CommandParameter="4320"/>
@@ -69,16 +69,28 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <!-- The weekly drop mark, left of the star: a box in RouteOff, Good once this week's drop is marked as claimed; a click marks
-             it. With the account's reminder on, a 7 px Accent dot on its top right -->
+        <!-- The weekly drop mark, left of the star: a 14 px gift (Segoe has none) drawn in RouteOff, Good once this week's drop is
+             marked as claimed, with a check in a Good circle on its corner then (not the colour alone); a click marks it. With the
+             account's reminder on, a 5 px Accent dot on its top right -->
+        <DataTemplate x:Key="DropMark">
+            <Grid Width="16" Height="16">
+                <Path Stroke="{Binding DropBrush}" StrokeThickness="1.2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                      Data="M1.5,5.5 H14.5 V8.5 H1.5 Z M2.5,8.5 V14.5 H13.5 V8.5 M8,5.5 V14.5 M8,5.5 C6.6,2.2 3.6,2.4 4.4,4.4 C4.8,5.2 6.3,5.5 8,5.5 C9.7,5.5 11.2,5.2 11.6,4.4 C12.4,2.4 9.4,2.2 8,5.5"/>
+                <Grid Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-3,-2"
+                      Visibility="{Binding DropClaimed, Converter={StaticResource Vis}}">
+                    <Ellipse Fill="{StaticResource Good}" Stroke="{StaticResource Surface}" StrokeThickness="1"/>
+                    <Path Data="M2.2,4.1 L3.5,5.4 L5.9,2.8" Stroke="{StaticResource AccentText}" StrokeThickness="1.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                </Grid>
+            </Grid>
+        </DataTemplate>
         <Style x:Key="AccDrop" TargetType="Button" BasedOn="{StaticResource IconBtn}">
             <Setter Property="Width" Value="24"/>
             <Setter Property="Height" Value="24"/>
             <Setter Property="Margin" Value="0"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Content" Value="&#xE7B8;"/>
-            <Setter Property="Foreground" Value="{Binding DropBrush}"/>
+            <Setter Property="Content" Value="{Binding}"/>
+            <Setter Property="ContentTemplate" Value="{StaticResource DropMark}"/>
             <Setter Property="ToolTip" Value="{Binding DropTip}"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding DropMenuText}"/>
         </Style>
         <!-- Log in: a 28 px pill; filled in the accent only on the card under the pointer; "In use", off, on the account in use -->
         <Style x:Key="AccLogin" TargetType="Button" BasedOn="{StaticResource RowBtn}">
@@ -198,7 +210,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,-6,-6,0">
                             <Grid>
-                                <Button Style="{StaticResource AccDrop}" Click="AccDrop_Click"/>
+                                <Button Style="{StaticResource AccDrop}" Click="AccDrop_Click" Visibility="{Binding DropsShown, Converter={StaticResource Vis}}"/>
                                 <Ellipse Width="5" Height="5" Fill="{StaticResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,3,0"
                                          IsHitTestVisible="False" Visibility="{Binding DropRemind, Converter={StaticResource Vis}}"/>
                             </Grid>
@@ -309,7 +321,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                         <Grid>
-                            <Button Style="{StaticResource AccDrop}" Click="AccDrop_Click"/>
+                            <Button Style="{StaticResource AccDrop}" Click="AccDrop_Click" Visibility="{Binding DropsShown, Converter={StaticResource Vis}}"/>
                             <Ellipse Width="5" Height="5" Fill="{StaticResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,3,0"
                                      IsHitTestVisible="False" Visibility="{Binding DropRemind, Converter={StaticResource Vis}}"/>
                         </Grid>
@@ -707,8 +719,8 @@
                                  the unread count on its top right in an Accent pill. A click opens the list under it, 420 wide like the search -->
                             <Grid DockPanel.Dock="Left" Margin="8,0,0,0" VerticalAlignment="Center">
                                 <Button x:Name="NoticeBell" Width="26" Height="26" Click="NoticeBell_Click" Cursor="Hand"
-                                        WindowChrome.IsHitTestVisibleInChrome="True" FocusVisualStyle="{StaticResource FocusRing}" ToolTip="Notices: nothing new"
-                                        AutomationProperties.Name="Notices: nothing new">
+                                        WindowChrome.IsHitTestVisibleInChrome="True" FocusVisualStyle="{StaticResource FocusRing}" ToolTip="Notifications: nothing new"
+                                        AutomationProperties.Name="Notifications: nothing new">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border x:Name="b" Background="Transparent" CornerRadius="13" BorderBrush="{StaticResource Line}" BorderThickness="1">
@@ -731,10 +743,10 @@
                                 </Border>
                             </Grid>
                             <Popup x:Name="NoticePop" DockPanel.Dock="Left" PlacementTarget="{Binding ElementName=NoticeBell}" Placement="Bottom" VerticalOffset="6" HorizontalOffset="-1"
-                                   StaysOpen="False" AllowsTransparency="True">
-                                <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="10" Padding="6" Width="420">
+                                   StaysOpen="False" AllowsTransparency="True" PreviewKeyDown="NoticePop_Key">
+                                <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="10" Padding="8" Width="432">
                                     <Border.Resources>
-                                        <!-- a notice: Lift under the pointer, rounded 8, as the search's results -->
+                                        <!-- a notification: Lift under the pointer, rounded 8, as the search's results; 12 px in, 9 over and under -->
                                         <Style x:Key="NoticeRow" TargetType="Button">
                                             <Setter Property="Foreground" Value="{StaticResource Text}"/>
                                             <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
@@ -742,7 +754,7 @@
                                             <Setter Property="Template">
                                                 <Setter.Value>
                                                     <ControlTemplate TargetType="Button">
-                                                        <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="10,7">
+                                                        <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="12,9">
                                                             <ContentPresenter/>
                                                         </Border>
                                                         <ControlTemplate.Triggers>
@@ -754,17 +766,18 @@
                                         </Style>
                                     </Border.Resources>
                                     <StackPanel>
-                                        <!-- the title in 10.5 px Faint capitals, as the Quick actions menu; Mark all read and Clear on its right -->
-                                        <DockPanel Margin="10,4,4,4">
-                                            <Button x:Name="NoticeClear" DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Content="Clear" Click="NoticeClear_Click"
-                                                    ToolTip="Empties the list. The Log keeps everything."/>
-                                            <Button x:Name="NoticeReadAll" DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Content="Mark all read" Click="NoticeReadAll_Click"/>
-                                            <TextBlock Text="NOTICES" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
+                                        <!-- the title in 10.5 px Faint capitals, as the Quick actions menu; Mark all as read and Clear all on its right.
+                                             A row: right-click for Mark as unread, Dismiss and Copy message; the arrows move, Enter opens, Esc closes -->
+                                        <DockPanel Margin="12,4,4,6">
+                                            <Button x:Name="NoticeClear" DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Content="Clear all" Click="NoticeClear_Click"
+                                                    ToolTip="Empties the list. The Log keeps everything, and Connection still shows what needs you now."/>
+                                            <Button x:Name="NoticeReadAll" DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Content="Mark all as read" Click="NoticeReadAll_Click"/>
+                                            <TextBlock Text="NOTIFICATIONS" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
                                         </DockPanel>
-                                        <ScrollViewer x:Name="NoticeScroll" MaxHeight="440" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <ScrollViewer x:Name="NoticeScroll" MaxHeight="480" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                             <StackPanel x:Name="NoticeList"/>
                                         </ScrollViewer>
-                                        <TextBlock x:Name="NoticeNone" Text="Nothing new." Foreground="{StaticResource Faint}" FontSize="12" Margin="10,6,10,10" Visibility="Collapsed"/>
+                                        <TextBlock x:Name="NoticeNone" Text="No notifications." Foreground="{StaticResource Faint}" FontSize="12" Margin="12,6,12,10" Visibility="Collapsed"/>
                                     </StackPanel>
                                 </Border>
                             </Popup>
@@ -2409,10 +2422,11 @@
                                     <!-- Accounts the app still keeps things for that Steam no longer has on this PC (GoneAccounts): counted
                                          here, cleaned up only by a click, after a question that names them -->
                                     <TextBlock x:Name="AccGone" Visibility="Collapsed"><Run x:Name="AccGoneText"/><Run Text=" "/><Hyperlink Click="AccGone_Click" Foreground="{StaticResource Info}"><Run Text="Clean up…"/></Hyperlink></TextBlock>
-                                    <!-- CS2's weekly drops (MainWindow.Drops.cs): "about", as Valve publishes no time -->
-                                    <TextBlock x:Name="AccDrops" ToolTipService.ShowDuration="30000"
-                                               ToolTip="Valve doesn't publish the reset time: the app counts to Wednesday 01:00 UTC, give or take an hour. CS2's XP bar shows the exact time. Mark each account's drop on its card; the reminder is in Page settings."/>
                                 </StackPanel>
+                                <!-- CS2's weekly drops on a line of their own (MainWindow.Drops.cs): how many are marked, and the reset, "about"
+                                     as Valve publishes no time; gone with Show weekly drops off -->
+                                <TextBlock x:Name="AccDrops" Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource Faint}" ToolTipService.ShowDuration="30000"
+                                           ToolTip="Valve doesn't publish the reset time: the app counts to Wednesday 01:00 UTC, give or take an hour. CS2's XP bar shows the exact time. Click the gift on an account when you got its drop; right-click it for a weekly reminder."/>
                             </StackPanel>
                             <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16,0,0,0">
                                 <TextBlock Text="On login" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="0,0,14,0"/>
@@ -7027,17 +7041,30 @@
 
                                 <!-- Backup and restore (Core/SettingsBackup.cs, MainWindow.Backup.cs): one .zip of the app's own settings, never the
                                      Steam Web API key or Steam sign-ins. The restore asks first with what comes, then the app restarts -->
-                                <HeaderedContentControl Style="{StaticResource Group}" Header="Backup">
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="Backup and restore">
                                     <StackPanel>
                                         <Border Style="{StaticResource SetRow}">
                                             <DockPanel>
                                                 <Button x:Name="RestoreBackupBtn" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Content="Restore from backup…" Click="RestoreBackup_Click"
-                                                        ToolTip="Asks first, with what the backup has. What you have now moves to a before-restore folder in SRT_Dados, then the app restarts."/>
+                                                        ToolTip="Asks first, with what the backup has. What you have now is kept as a recovery copy in SRT_Dados, then the app restarts."/>
                                                 <Button x:Name="BackupBtn" DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Content="Back up settings…" Click="Backup_Click"
-                                                        ToolTip="Saves a .zip where you choose. Nothing leaves this PC."/>
+                                                        ToolTip="Saves a ZIP file where you choose. Nothing leaves this PC."/>
                                                 <StackPanel>
-                                                    <TextBlock Text="Back up and restore"/>
-                                                    <TextBlock Style="{StaticResource OptSub}" Text="Settings, servers, flags, presets, saved configs and crosshairs in one file. Never your Steam Web API key or Steam sign-ins."/>
+                                                    <TextBlock Text="Settings backup"/>
+                                                    <TextBlock Style="{StaticResource OptSub}" Text="Save your settings, servers, flags, presets, configs and crosshairs to a ZIP file. Steam credentials and API keys are excluded."/>
+                                                    <!-- the last backup made on this PC, and its folder (MainWindow.Backup.cs, ShowBackupLast) -->
+                                                    <TextBlock x:Name="BackupLast" Style="{StaticResource OptSub}" Visibility="Collapsed"><Run x:Name="BackupLastText"/><Run Text="  "/><Hyperlink Click="BackupShowFolder_Click" Foreground="{StaticResource Info}"><Run Text="Show in folder"/></Hyperlink></TextBlock>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <!-- only while a recovery copy of the last restore is there: it comes back the same way, and the app restarts -->
+                                        <Border x:Name="UndoRestoreRow" Style="{StaticResource SetRow}" Visibility="Collapsed">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Margin="24,0,0,0" VerticalAlignment="Center" Content="Undo last restore…" Click="UndoRestore_Click"
+                                                        ToolTip="Asks first. Puts back what you had before the last restore; the app restarts."/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Undo last restore"/>
+                                                    <TextBlock x:Name="UndoRestoreText" Style="{StaticResource OptSub}" Text="What you had before the last restore is kept in SRT_Dados."/>
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
@@ -7180,6 +7207,13 @@
                                      accounts it reminds about have the bell on (right-click an account) -->
                                 <HeaderedContentControl Style="{StaticResource Group}" Header="Weekly drops">
                                     <StackPanel>
+                                        <CheckBox x:Name="DropsShownBox" Style="{StaticResource Switch}" Click="DropsShown_Click"
+                                                  ToolTip="Off: the line under the title and the gift on each account go, and no reminder comes. What you marked stays.">
+                                            <StackPanel>
+                                                <TextBlock Text="Show weekly drops"/>
+                                                <TextBlock Text="The line under the title and a gift on each account to mark this week's drop." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
                                         <CheckBox x:Name="DropRemindersBox" Style="{StaticResource Switch}" Click="DropReminders_Click"
                                                   ToolTip="Valve doesn't publish the reset time: the app counts to Wednesday 01:00 UTC, give or take an hour, and reminds you after 02:00 UTC, when it has surely reset. CS2's XP bar shows the exact time.">
                                             <StackPanel>

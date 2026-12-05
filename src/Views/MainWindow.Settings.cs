@@ -47,6 +47,8 @@ public partial class MainWindow
             TestVersionsBox.IsChecked = _s.TestVersions;
             ProjectNewsBox.IsChecked = _s.ProjectNews;
             DropRemindersBox.IsChecked = _s.DropReminders;
+            DropsShownBox.IsChecked = _s.DropsShown;
+            DropRemindersBox.IsEnabled = _s.DropsShown;
             KeepOffBox.IsChecked = _s.KeepPcOffPhone;
             LockCs2Box.IsChecked = _s.LockCs2;
             SteamEgressBox.IsChecked = SteamEgressConn.IsChecked = _s.SteamOnEgress;
@@ -282,7 +284,7 @@ public partial class MainWindow
         ("Steam and CS2", ["Steam", "Open with CS2"]),
         ("Privacy", ["Privacy"]),
         ("Updates", ["Updates"]),
-        ("Maintenance", ["Maintenance", "Backup", "Remove Pickroute"]),
+        ("Maintenance", ["Maintenance", "Backup and restore", "Remove Pickroute"]),
         ("About", ["About"]),
     ];
 

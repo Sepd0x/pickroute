@@ -755,11 +755,16 @@ public sealed class AccountItem : Observable
     public string DropHours { get => _dropHours; set { if (Set(ref _dropHours, value)) { Raise(nameof(HasDropHours)); Raise(nameof(DropTip)); } } }
     public bool HasDropHours => _dropHours != null;
     public Brush DropBrush => DropClaimed ? Ui.Good : Ui.RouteOff;
-    public string DropTip => (DropClaimed ? Loc.T("Drop claimed this week. Click to unmark it.") : Loc.T("Weekly drop not marked yet. Click when you got it."))
+    public string DropTip => (DropClaimed ? Loc.T("Weekly drop marked as claimed. Click to undo.") : Loc.T("Mark this week's drop as claimed. The app can't check Steam: you mark it."))
         + (DropHours != null ? "\n" + DropHours : "")
-        + (DropRemind ? "\n" + Loc.T("Reminder on: the app tells you when the drops reset.") : "");
-    public string DropMenuText => DropClaimed ? Loc.T("Unmark this week's drop") : Loc.T("Drop claimed this week");
-    public string DropRemindMenuText => DropRemind ? Loc.T("Stop the drop reminder") : Loc.T("Remind me when drops reset");
+        + (DropRemind ? "\n" + Loc.T("Weekly reminder on.") : "")
+        + "\n" + Loc.T("Right-click the account for the reminder.");
+    public string DropMenuText => DropClaimed ? Loc.T("Unmark weekly drop") : Loc.T("Mark weekly drop as claimed");
+    public string DropRemindMenuText => DropRemind ? Loc.T("Turn off weekly drop reminder") : Loc.T("Remind me each week");
+
+    bool _dropsShown = true;
+    /// <summary>Settings.DropsShown: off hides the mark on every card and row.</summary>
+    public bool DropsShown { get => _dropsShown; set => Set(ref _dropsShown, value); }
 
     public void TickCooldown()
     {

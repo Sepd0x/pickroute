@@ -49,7 +49,7 @@ public sealed class NoticeCenter
     }
 
     /// <summary>Newest first.</summary>
-    public IReadOnlyList<Notice> Items { get { lock (_lock) return _items.ToList(); } }
+    public IReadOnlyList<Notice> Items { get { lock (_lock) return _items.OrderByDescending(n => n.At).ToList(); } }
 
     public int Unread { get { lock (_lock) return _items.Count(n => !n.Read); } }
 
@@ -92,6 +92,23 @@ public sealed class NoticeCenter
         lock (_lock) { if (_items.FirstOrDefault(n => n.Id == id) is not { Read: false } n) return; n.Read = true; }
         Save();
         Changed?.Invoke();
+    }
+
+    /// <summary>The bell's right-click Mark as unread: the row counts on the bell again.</summary>
+    public void MarkUnread(long id)
+    {
+        lock (_lock) { if (_items.FirstOrDefault(n => n.Id == id) is not { Read: true } n) return; n.Read = false; }
+        Save();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Takes one row away (the bell's Dismiss). False when it isn't there.</summary>
+    public bool Remove(long id)
+    {
+        lock (_lock) { if (_items.RemoveAll(n => n.Id == id) == 0) return false; }
+        Save();
+        Changed?.Invoke();
+        return true;
     }
 
     /// <summary>Marks every notice read, or only one area's (the page you opened).</summary>
@@ -167,7 +184,8 @@ public sealed class NoticeCenter
     /// <summary>The line under a notice: where and when ("Connection · 14:02", "Accounts · yesterday 09:30"), and "×3" when it repeated.</summary>
     public static string WhereText(Notice n, DateTime now)
     {
-        var where = n.Area switch { NoticeArea.Drops => Loc.T("Weekly drops"), NoticeArea.Update => Loc.T("Updates"), _ => Loc.T(n.Area.ToString()) };
+        // App: what came while the window was in the notification area, from the app as a whole
+        var where = n.Area switch { NoticeArea.Drops => Loc.T("Weekly drops"), NoticeArea.Update => Loc.T("Updates"), NoticeArea.App => "Pickroute", _ => Loc.T(n.Area.ToString()) };
         var when = n.At.Date == now.Date ? n.At.ToString("HH:mm") : n.At.Date == now.Date.AddDays(-1) ? Loc.F("yesterday {0}", n.At.ToString("HH:mm")) : Fmt.When(n.At);
         return where + " · " + when + (n.Times > 1 ? " · ×" + n.Times : "");
     }
