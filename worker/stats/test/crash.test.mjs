@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fakeD1 } from './d1.mjs';
 import worker from '../src/index.js';
-import { CRASH_CAP, CRASH_SEEN_ROWS, CRASH_TEXT, CRASH_DDL, check, crashReport, listCrashes, listCrashSeen, crashesPage } from '../src/crash.js';
+import { CRASH_CAP, CRASH_SEEN_ROWS, CRASH_TEXT, CRASH_DDL, check, crashReport, listCrashes, listCrashSeen, crashesPage, pruneCrashes } from '../src/crash.js';
 
 const report = (over = {}) => ({ v: 1, app: '1.1.2', kind: 'dotnet', summary: 'Fatal_DllNotFoundException@unknown|wpfgfx_cor3.dll',
   text: 'Pickroute crash report\nWhen: 2026-12-04 10:00 (local time)\nWhat happened: Pickroute closed because of an error.\n\nApp: 1.1.2\n', ...over });
@@ -114,6 +114,26 @@ test('crash: kept 90 days, the older ones go with the next report', async () => 
   DB.raw.prepare('INSERT INTO crash_reports (day, ts, app, kind, summary, text) VALUES (?, ?, ?, ?, ?, ?)').run('2026-10-01', now - 64 * 864e5, '1.1.2', 'hang', '', 'kept');
   assert.equal((await crashReport(post(report()), { DB }, { now })).status, 204);
   assert.deepEqual(rows(DB).map((r) => r.text).sort(), ['kept', report().text].sort());
+});
+
+test('crash: kept with its hour, never the exact time (Cloudflare sees each request\'s IP and time)', async () => {
+  const DB = fakeD1();
+  const now = Date.UTC(2026, 11, 4, 12, 34, 56, 789);
+  assert.equal((await crashReport(post(report()), { DB }, { now })).status, 204);
+  assert.equal(rows(DB)[0].ts, Date.UTC(2026, 11, 4, 12));
+});
+
+test('crash: the daily cron deletes reports and their counts past 90 days, also when no new report comes', async () => {
+  const DB = fakeD1();
+  const now = Date.UTC(2026, 11, 4, 12);
+  await crashReport(post(report()), { DB }, { now: now - 125 * 864e5 });
+  await crashReport(post(report({ text: 'What happened: kept\n' })), { DB }, { now: now - 64 * 864e5 });
+  assert.equal(rows(DB).length, 2);
+  assert.equal(await pruneCrashes(DB, now), 2, 'the old report and its count');
+  assert.deepEqual(rows(DB).map((r) => r.text), ['What happened: kept\n']);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM crash_seen WHERE day < ?').get('2026-09-05').n, 0);
+  assert.equal(await pruneCrashes(fakeD1(), now), 0, 'nothing to do before the first report');
+  assert.match(readFileSync(new URL('../src/dashboard.js', import.meta.url), 'utf8'), /await pruneCrashes\(env\.DB, now\)/, 'the daily cron calls it');
 });
 
 test('crash: the maintainer\'s list, newest first, every character escaped, no scripts', async () => {

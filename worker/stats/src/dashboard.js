@@ -20,7 +20,7 @@ import { buildBrief, renderMd } from './brief.js';
 import { annotations } from './annotations.js';
 import { refreshTags, readChecks, readOpen, pruneOpen, windowOf, OPEN_WINDOW_MS } from './latest.js';
 import { ideasApi } from './ideas-admin.js';
-import { listCrashes, listCrashSeen, crashesPage } from './crash.js';
+import { listCrashes, listCrashSeen, crashesPage, pruneCrashes } from './crash.js';
 import { impact } from './impact.js';
 import { watchRelease, readReleaseWatch } from './release-watch.js';
 
@@ -67,6 +67,8 @@ export default {
       await pruneMemo(env.DB, now).catch(() => 0);
       // 1.2.0 (latest.js): the open-app windows, no ID in them, kept 90 days
       await pruneOpen(env.DB, now).catch(() => 0);
+      // Crash reports, kept 90 days even when no new one comes to delete them
+      await pruneCrashes(env.DB, now).catch(() => 0);
       // roll.js: the days that have ended, written once for the summary to read (a few a run while the first ones are made)
       await rollMissing(env.DB, now, 2);
       await snapshotGithub(env.DB, env, fetch, now).catch(() => false);
