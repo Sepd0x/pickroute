@@ -27,6 +27,24 @@ public sealed partial class Settings
     /// <summary>Accounts shows the weekly drops (the line under the title, each account's mark). On by default; off hides all of it.</summary>
     public bool DropsShown { get; set; } = true;
 
+    /// <summary>
+    /// Settings > General > Notifications > Windows notifications: with the window in the notification area, warnings also come as a
+    /// Windows notification. On by default. Problems and the protection notices come either way (NoticeCenter.WindowsNotice).
+    /// </summary>
+    public bool WindowsNotices { get; set; } = true;
+
+    /// <summary>Settings > General > Notifications > Keep notifications for: 7, 14 or 30 days (NoticeCenter.KeepDaysOf). 14 by default.</summary>
+    public int NoticeKeepDays { get; set; } = SRT.Core.NoticeCenter.KeepDaysDefault;
+
+    /// <summary>
+    /// Settings > Maintenance > Backup and restore > Back up automatically: once a week, into SRT_Dados\backups, the last
+    /// SettingsBackup.AutoKeep kept. Off by default.
+    /// </summary>
+    public bool AutoBackup { get; set; }
+
+    /// <summary>When the last automatic backup was made (never in a backup).</summary>
+    public DateTime? LastAutoBackupAt { get; set; }
+
     /// <summary>When the last backup was saved on this PC (Settings > Maintenance > Backup and restore says it). Never in a backup.</summary>
     public DateTime? LastBackupAt { get; set; }
 

@@ -190,7 +190,7 @@ there.
 - The pages come from `src/Core/PageRegistry.cs` (id, name, icon, group, order, the module that brings it), never from the
   XAML; a page that isn't on (its part or module off, or not made yet) isn't drawn. They show in groups: Network (Connection,
   Servers, Regions, Network test), Steam (Accounts, Profiles, Idle and Achievements with Idle and Achievements on, Steam cleanup with Accounts), CS2
-  (Configs, Crosshairs), Automation, Integrations (Discord; the app talking to another app, so not in CS2, and the place
+  (Configs, Crosshairs), Automation (Automations), Integrations (Discord; the app talking to another app, so not in CS2, and the place
   for the next ones, like Stream Deck; its icon a plug, U+E95F, as a chain read as a web link); from the app's core out,
   the outside last, next to the foot; Log and Settings at the foot (Modules joins them
   when it exists, with Suggestions as its tab). Pinned on top: Connection, Regions and Accounts to start with; each one pins
@@ -244,7 +244,9 @@ there.
   one, Esc closes the list. At most 480 tall, then it scrolls. Empty: "No notifications." No coloured backgrounds, no
   animation on the bell. A toast that says OK or tells something while the window is open comes in read; a warning, an
   error, what came while the window was in the notification area and the weekly drops' reminder count on the bell. Opening a
-  page reads its notices. Then the activity pill
+  page reads its notices. A notice the app sees the end of (the phone dropped, protection on without a phone) gets a line of
+  its own under where and when once protection is back, "✓ Resolved · 14:05" in 11.5 px `Good`, and is read; it stays in the
+  list. A notice about one account (the weekly drops reminder for one) opens Accounts searched to it. Then the activity pill
   while something runs, then on the right the state chip (24 px, rounded, a 10 % wash of the state's colour, its
   `StatusMark`, the state SemiBold and the IP in mono; a click goes to Connection), Quick actions (26 px, one pill in two
   halves on a 1 px `LineStrong`: a lightning mark in `Muted`, the main command SemiBold in `Text` (Next account, then the
@@ -497,7 +499,10 @@ there.
   dot on the gift's top right; the right-click menu has Mark weekly drop as claimed and Remind me each week; a card adds
   "2.5 h played this week" under the level and hours when the public profile has them (the table has it in the gift's tip).
   The page's panel (Weekly drops) has Show weekly drops (on; off hides the line, the gifts and the menu lines and stops the
-  reminders) and the reminders' switch.
+  reminders) and the reminders' switch. After the weekly drops line, 10 px on, a 12 px `Info` link with what shows ("Show: all
+  accounts ▾", gone with the line): its menu picks All accounts, Marked as claimed, Not marked or Reminder on (a check on the
+  one in use; not kept after a restart), then Mark shown as claimed and Unmark shown (the toast has Undo) and Drop history…, a
+  window with the last 8 weeks ("This week: 2 of 8 marked (Ana, Rui)") and that a mark is not proof.
 - **Configs:** the Sync line ("Sync: from main account nightfall · last run …") opens its menu (the four modes, When,
   What it copies, Sync now, Undo last sync); the bar with the search (from 8 accounts), the count, Compare and Copy
   config…; the table Account (up to 600, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Auto-sync (54 px rows, the crosshair in a 36 px box, … for more;
@@ -589,6 +594,27 @@ there.
   place and its line in `Bad` (a link or junction on its path or inside, no Recycle Bin on its disk); the full path in the
   row's tooltip. Empty: Steam wasn't found on this PC. with Pick the Steam folder… (the filled button; only a real folder
   with steam.exe, for this run of the app) and Refresh, or Nothing to clean. with Refresh.
+- **Automations:** the only page of the Automation group, always shown (no part). The title, then "2 of your automations
+  enabled · 5 total runs today" (12.5 px `Muted`) and the grey line with an info icon (Preview, automations never turn off
+  protection or change the IP during a match). No filled button: nothing on the page starts a command, Preview actions
+  changes nothing. Four zones, in this order, each a 16 px title (`AutoZoneTitle`, over the rows' 13) 28 px under the zone
+  before, with a 12 px `Muted` note on the right: Your automations ("Disabled by default": three templates, a `Switch`
+  before the name), Built-in automations ("Managed in other settings": the app's own, which run as before; only Weak
+  connection has a switch, the same setting as
+  Connection > Page settings > Mobile data; each says where it is changed: Change in Regions, Settings, Connection, Configs),
+  Quick actions (the top bar menu's three commands with the same icon, name, key chip and line of steps as `QaNext`,
+  `QaRejoin`, `QaChange`; "Also in the top bar") and Run history. A row: the 13 px SemiBold name, its state next to it
+  (11.5 px SemiBold: On `Good`, Off `Muted`, Stopped `Warn`, Always on `Good`), its sentence 22 px in (12.5 px `Muted`, at
+  most 760 wide, one line where it can), when it last ran (12 px: `Good` completed, `Bad` failed, `Warn` waiting or stopped,
+  `Muted` skipped or never run), and on the right Preview actions (`LinkBtn`, `Text`) and the place it is changed
+  (`LinkBtn`, `Muted`; Start Idle when CS2 closes has Choose games in Idle: Idle opens, and back on the page the games
+  ticked there are taken). Preview actions opens a box under the row (`AutoTestFrame`: `Surface2`, 1 px `Line`, radius 8,
+  12 px in; 12.5 px, normal font) and becomes Hide preview: "Simulated · no changes made" in `Info` SemiBold first, then the
+  simulated trigger, a ✓ or ✗ per thing checked and a · per step it would take, and last, SemiBold, "Result: Would run
+  now." in `Good` or "Result: Would not run (why)." in `Muted`; a preview never goes in the Run history. Turning on one
+  that changes the IP asks first (`Ask`: what it does, then "Can't be undone: the new IP, the account switch.", Turn on
+  and Keep off). Run history: a 7 px dot in the run's colour, "name · 14:02 · Completed." (12.5 px) and a Built-in tag,
+  then why on one line in 12 px `Muted`; Copy on the zone's right. Empty: "No runs yet.".
 - **Profiles:** 1 The look (the template and its fields, the picture, Privacy; Copy the look of an account…), 2 Accounts
   (Pick All, Signed in, None and the count on the step's line; two columns of accounts with Sign in), 3 Review and apply
   (Fields to change, Now, After and Status for the accounts picked, Use this template on new accounts, Apply; Restore
@@ -660,9 +686,10 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Achievements | `PageAchievements` | list | `24,16,24,18` | `AchList` | | |
 | Idle | `PageIdle` | list | `24,16,24,18` | `IdleList` | | |
 | Steam cleanup | `PageCleanup` | list | `24,16,24,18` | `CleanList` | | |
+| Automations | `PageAutomations` | list | `24,16,24,18` | `AutoHistory` | | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |
 | Log | `PageLog` | list | `24,16,24,18` | `LogList` | | |
-| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, CS2, Privacy, Pages, Appearance, General, Updates, Maintenance, Backup and restore, Remove Pickroute, About, What's new, View, Weekly drops | |
+| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, CS2, Privacy, Pages, Appearance, General, Notifications, Updates, Maintenance, Backup and restore, Remove Pickroute, About, What's new, View, Weekly drops | |
 
 ### Settings, option by option
 
@@ -687,9 +714,10 @@ its ends (`Look.WheelOut`), like Profiles.
 | Pages | `PartPhoneBox`, `PartAccountsBox`, `PartCleanupBox`, `PartConfigsBox`, `PartProfilesBox`, `PartSteamGamesBox`, `PartAchievementsBox` |
 | Appearance | `SideModeBox` |
 | General | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox` |
+| Notifications | `WindowsNoticesBox`, `NoticeKeepBox` |
 | Updates | `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox`, `CheckNowBtn`, `ProjectNewsBox` |
 | Maintenance | |
-| Backup and restore | |
+| Backup and restore | `AutoBackupBox` |
 | Remove Pickroute | |
 | About | |
 | What's new | |
@@ -698,10 +726,10 @@ its ends (`Look.WheelOut`), like Profiles.
 
 To move or add an option: change it here and in `MainWindow.xaml` in the same step, and the texts that point to it
 (the test lists them).
-**Three levels.** Settings shows the app's own settings, one section at a time (`SettingsSections`): General, Appearance,
+**Three levels.** Settings shows the app's own settings, one section at a time (`SettingsSections`): General (with Notifications: Windows notifications, on, and Keep notifications for, 7, 14 or 30 days; problems and protection always come as a Windows notification), Appearance,
 Quick actions and keys (Next account and Hotkeys and sounds), Steam and CS2 (Steam, CS2 and Open with CS2), Privacy, Updates,
 Maintenance (with Backup and restore: Settings backup with Back up settings… and Restore from backup…, the last backup
-under them with Show in folder, and Undo last restore while a recovery copy is there; then Remove Pickroute, red, last) and About (with What's new under it); it opens at the section last open, also after a restart
+under them with Show in folder, Back up automatically (off; once a week into SRT_Dados\backups, the last 5 kept, its line says the last one), and Undo last restore while a recovery copy is there; then Remove Pickroute, red, last) and About (with What's new under it); it opens at the section last open, also after a restart
 (`Settings.SettingsSection`). Under them, PAGE AND MODULE SETTINGS lists Connection, Servers, Accounts and Modules (the Pages
 group); the three that open on their page carry an 11 px `Faint` open-elsewhere mark (E8A7) on the right, and their line of what
 is there stays one line, cut with an ellipsis. A page's own groups (`PageSettingsGroups`: Connection has Protection, Mobile data and Change IP;

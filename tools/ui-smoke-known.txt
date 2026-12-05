@@ -3,48 +3,35 @@
 # template for every item of a list). Take a line off when the problem is fixed; -Update writes the list from a run (read the diff).
 # docs/SMOKE.md says more.
 # cut|MainWindow/items/b|no answer: Regions, only when a region doesn't answer the ping (its column is too narrow for the words).
-cut|MainWindow/items/b|no answer	1
+binding|Cannot find governing FrameworkElement or FrameworkContentElement for target element. Bind	1
+cut|MainWindow/SetPageNav/b|Protection · Mobile data · Change IP	1
 name|Log|ListItem|in a list	1
-name|Profiles|CheckBox|in a list	1
-name|Regions > RegionsWarningFold|Button|-	1
-name|Regions|Button|-	1
-name|Regions|CheckBox|in a list	1
-name|Regions|ListItem|in a list	1
-name|first-run question|CheckBox|-	4
 name|main|Button|SideQuick	1
-name|main|CheckBox|AutoJoinBox	1
-name|main|CheckBox|AutoModeBox	1
 name|main|CheckBox|AutoStreamerBox	1
 name|main|CheckBox|CheckUpdatesBox	1
-name|main|CheckBox|CleanupBox	1
 name|main|CheckBox|CloseToTrayBox	1
 name|main|CheckBox|CountUpdatesBox	1
-name|main|CheckBox|GoodLinkBox	1
-name|main|CheckBox|KeepOffBox	1
+name|main|CheckBox|DcMapBox	1
+name|main|CheckBox|DcScoreBox	1
+name|main|CheckBox|DcServerBox	1
+name|main|CheckBox|DcTimeBox	1
+name|main|CheckBox|GameStateBox	1
 name|main|CheckBox|LaunchOptsBox	1
-name|main|CheckBox|LockCs2Box	1
-name|main|CheckBox|New16Box	1
+name|main|CheckBox|LockCs2Conn	1
 name|main|CheckBox|OptStreamer	1
-name|main|CheckBox|PartAccountsBox	1
-name|main|CheckBox|PartConfigsBox	1
-name|main|CheckBox|PartPhoneBox	1
-name|main|CheckBox|PartProfilesBox	1
-name|main|CheckBox|ProtectOnStartBox	1
+name|main|CheckBox|ProjectNewsBox	1
 name|main|CheckBox|SoundsBox	1
 name|main|CheckBox|StartWithWindowsBox	1
 name|main|CheckBox|StatsBox	1
-name|main|CheckBox|SteamEgressBox	1
 name|main|CheckBox|SwAccountBox	1
 name|main|CheckBox|SwIpBox	1
 name|main|CheckBox|SwOpenWithBox	1
 name|main|CheckBox|SwRejoinBox	1
 name|main|CheckBox|TestVersionsBox	1
-name|main|CheckBox|UseOffBox	1
 name|main|ComboBox|AccSort	1
 name|main|ComboBox|EgressCombo	1
 name|main|ComboBox|IdentSource	1
 name|main|ComboBox|LanguageBox	1
-name|main|ComboBox|MethodCombo	1
 name|main|ComboBox|PrivComments	1
 name|main|ComboBox|PrivFriends	1
 name|main|ComboBox|PrivGames	1
@@ -57,3 +44,9 @@ name|main|RadioButton|ModeAll	1
 name|main|RadioButton|ModeGame	1
 name|main|RadioButton|ModeHome	1
 name|main|RadioButton|ModeServers	1
+name|Profiles|CheckBox|in a list	1
+name|Regions > RegionsWarningFold|Button|-	1
+name|Regions|Button|-	1
+name|Regions|CheckBox|in a list	1
+name|Regions|ListItem|in a list	1
+name|Settings|Button|-	4

@@ -18,9 +18,15 @@ public partial class MainWindow
     /// <summary>The notice center, made the first time it's needed (in memory only in the demo or a copy that writes nothing).</summary>
     NoticeCenter Notices => _notices ??= MakeNotices();
 
+    /// <summary>The kind of the next toast (NoticeKind), when the code that shows it knows the app will see the end of it.</summary>
+    string _noticeKind;
+
+    /// <summary>The one account the next toast is about (a SteamID64): its row in the notice center opens Accounts on it.</summary>
+    string _noticeAccount;
+
     NoticeCenter MakeNotices()
     {
-        var n = new NoticeCenter(_demo || Paths.ReadOnly ? null : Paths.File(NoticeCenter.FileName));
+        var n = new NoticeCenter(_demo || Paths.ReadOnly ? null : Paths.File(NoticeCenter.FileName), _s?.NoticeKeepDays ?? NoticeCenter.KeepDaysDefault);
         n.Changed += () => Dispatcher.BeginInvoke(ShowNoticeBell);
         return n;
     }
@@ -33,9 +39,18 @@ public partial class MainWindow
         try
         {
             var level = NoticeCenter.LevelOf(tone);
-            Notices.Add(_noticeArea ?? NoticeCenter.AreaOf(PageNow()), level, Loc.En(text), read: NoticeCenter.SeenAsItCame(level, IsVisible, _noticeArea != null));
+            Notices.Add(_noticeArea ?? NoticeCenter.AreaOf(PageNow()), level, Loc.En(text), read: NoticeCenter.SeenAsItCame(level, IsVisible, _noticeArea != null),
+                kind: _noticeKind, account: _noticeAccount);
         }
         catch (Exception ex) { Log.WarnOnce("notices", "The notice center missed a notice (" + ex.Message + ")."); }
+    }
+
+    /// <summary>A toast about a problem the app will see the end of (NoticeKind): it is resolved in the notice center then.</summary>
+    void ToastKind(string kind, string text, Tone tone)
+    {
+        _noticeKind = kind;
+        try { Toast(text, tone); }
+        finally { _noticeKind = null; }
     }
 
     /// <summary>The page that is open ("Connection", "Servers"…), or "App" while the window is in the notification area.</summary>
@@ -62,6 +77,7 @@ public partial class MainWindow
         if (PageDiscord?.IsVisible == true) DcShowState();
         if (_demo) return;
         WatchDrops(now);
+        WatchAutoBackup(DateTime.Now);   // Settings > Maintenance > Backup and restore > Back up automatically (MainWindow.Backup.cs)
         if (PageAccounts?.IsVisible == true) ShowDrops(now);
     }
 
@@ -84,9 +100,11 @@ public partial class MainWindow
             if (names.Count > 0)
             {
                 _noticeArea = NoticeArea.Drops;
+                _noticeAccount = due.Count == 1 ? due[0] : null;   // one account: its row opens Accounts on it
                 try { Toast(WeeklyDrops.ReminderText(names), Tone.Info); }
-                finally { _noticeArea = null; }
-                if (!IsVisible) _tray?.Balloon("Pickroute", WeeklyDrops.ReminderText(names));   // an Info toast has no Windows notification of its own
+                finally { _noticeArea = null; _noticeAccount = null; }
+                // an Info toast has no Windows notification of its own; Settings > General > Notifications can turn this one off
+                if (!IsVisible && _s.WindowsNotices) _tray?.Balloon("Pickroute", WeeklyDrops.ReminderText(names));
             }
         }
         if (changed && !Paths.ReadOnly)

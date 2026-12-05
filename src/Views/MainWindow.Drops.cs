@@ -24,6 +24,98 @@ public partial class MainWindow
         }
         AccDrops.Visibility = shown && _accounts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         AccDrops.Text = WeeklyDrops.SummaryText(_accounts.Count(a => d.Claimed(a.SteamId, utc)), _accounts.Count, utc);
+        AccDropsLinkText.Text = DropFilterText(_dropFilter);
+    }
+
+    /// <summary>1.2.0. Which accounts show by their weekly drop (only while Show weekly drops is on). Not saved: All at each start.</summary>
+    DropFilter _dropFilter = DropFilter.All;
+
+    /// <summary>The link's text: "Show: all accounts", "Show: marked", "Show: not marked", "Show: reminder on".</summary>
+    public static string DropFilterText(DropFilter f) => f switch
+    {
+        DropFilter.Marked => Loc.T("Show: marked"),
+        DropFilter.NotMarked => Loc.T("Show: not marked"),
+        DropFilter.Reminder => Loc.T("Show: reminder on"),
+        _ => Loc.T("Show: all accounts"),
+    };
+
+    /// <summary>Accounts' list with the drop filter (ApplyAccountFilter): nothing filtered while the drops are hidden.</summary>
+    IEnumerable<AccountItem> DropFiltered(IEnumerable<AccountItem> list)
+    {
+        if (_dropFilter == DropFilter.All || _s?.DropsShown == false || Drops is not WeeklyDrops d) return list;
+        var utc = AppClock.UtcNow;
+        return list.Where(a => WeeklyDrops.Passes(_dropFilter, d.Claimed(a.SteamId, utc), d.Reminds(a.SteamId)));
+    }
+
+    /// <summary>
+    /// The link after the weekly drops line: which accounts show (all, marked, not marked, reminder on), mark or unmark the shown ones
+    /// at once (with Undo), and the drop history.
+    /// </summary>
+    void AccDropsMenu_Click(object sender, RoutedEventArgs e)
+    {
+        var m = new System.Windows.Controls.ContextMenu { LayoutTransform = ZoomTransform(_zoom), PlacementTarget = AccDropsMore, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        System.Windows.Controls.MenuItem Item(string text, string glyph, Action run, bool enabled = true)
+        {
+            var i = new System.Windows.Controls.MenuItem { Header = Loc.T(text), Tag = glyph, IsEnabled = enabled };
+            i.Click += (_, _) => run();
+            return i;
+        }
+        foreach (var f in Enum.GetValues<DropFilter>())
+        {
+            var label = f switch { DropFilter.Marked => "Marked as claimed", DropFilter.NotMarked => "Not marked", DropFilter.Reminder => "Reminder on", _ => "All accounts" };
+            m.Items.Add(Item(label, f == _dropFilter ? "" : null, () => SetDropFilter(f)));
+        }
+        m.Items.Add(new System.Windows.Controls.Separator());
+        var shown = _accShown.Where(a => !a.Meta.Hidden).Select(a => a.SteamId).ToList();
+        m.Items.Add(Item("Mark shown as claimed", "", () => MarkShownDrops(shown, true), shown.Count > 0));
+        m.Items.Add(Item("Unmark shown", "", () => MarkShownDrops(shown, false), shown.Count > 0));
+        m.Items.Add(new System.Windows.Controls.Separator());
+        m.Items.Add(Item("Drop history…", "", ShowDropHistory));
+        m.IsOpen = true;
+    }
+
+    void SetDropFilter(DropFilter f)
+    {
+        _dropFilter = f;
+        AccDropsLinkText.Text = DropFilterText(f);
+        _accResort = true;
+        ApplyAccountFilter();
+    }
+
+    /// <summary>Marks or unmarks this week's drop on the accounts shown, with Undo in the toast.</summary>
+    void MarkShownDrops(IReadOnlyList<string> ids, bool claimed)
+    {
+        var utc = AppClock.UtcNow;
+        var before = Drops.MarkAll(ids, utc, claimed);
+        if (before.Count == 0) { Toast(claimed ? Loc.T("Every account shown is already marked.") : Loc.T("No account shown is marked."), Tone.Info); return; }
+        SaveDrops();
+        ShowDrops(utc);
+        if (_dropFilter != DropFilter.All) ApplyAccountFilter();
+        Toast(MarkedShownText(before.Count, claimed), Tone.Info, "Undo", () =>
+        {
+            var now = AppClock.UtcNow;
+            foreach (var (id, was) in before) Drops.SetClaimedAt(id, was, now);
+            SaveDrops();
+            ShowDrops(now);
+            if (_dropFilter != DropFilter.All) ApplyAccountFilter();
+            return Task.CompletedTask;
+        });
+    }
+
+    /// <summary>What marking the shown accounts says: "Weekly drop marked as claimed on 3 accounts."</summary>
+    public static string MarkedShownText(int count, bool claimed) =>
+        claimed ? Loc.F("Weekly drop marked as claimed on {0} accounts.", count) : Loc.F("Weekly drop unmarked on {0} accounts.", count);
+
+    /// <summary>The drop history: the last 8 weeks, how many accounts were marked each week and which. Only what you marked here.</summary>
+    void ShowDropHistory()
+    {
+        var utc = AppClock.UtcNow;
+        var names = _accounts.GroupBy(a => a.SteamId).ToDictionary(g => g.Key, g => g.First().Name);
+        var weeks = Drops.History(names.Keys, utc);
+        var now = DropReset.Last(utc);
+        var text = string.Join("\n", weeks.Select(w => WeeklyDrops.HistoryLine(w.Week, w.Marked.Select(id => names[id]).ToList(), names.Count, w.Week == now)))
+            + "\n\n" + Loc.T("What you marked on this PC. Pickroute can't check Steam, so a mark is not proof the drop was received.");
+        new NoticeWindow(Loc.T("Weekly drop history"), text, Loc.T("Close")) { Owner = this }.ShowAndWait();
     }
 
     void SaveDrops()
@@ -45,7 +137,7 @@ public partial class MainWindow
         ShowDrops(utc);
         Toast(DropMarkedText(a.Name, claimed), Tone.Info, "Undo", () =>
         {
-            if (Drops.Accounts.TryGetValue(a.SteamId, out var now)) now.ClaimedAt = was;
+            Drops.SetClaimedAt(a.SteamId, was, AppClock.UtcNow);   // the history of this week follows
             SaveDrops();
             ShowDrops(AppClock.UtcNow);
             return Task.CompletedTask;

@@ -91,6 +91,7 @@ public partial class MainWindow
                 _cs2WasRunning = cs2Running;
                 if (_s.GameMode && !_s.NoPhone && _protOn) Log.Info(cs2Running ? "CS2 open: the whole PC goes through the phone." : "CS2 closed: the rest of the PC is back on the home network.");
                 if (!cs2Running) QualityOnCs2Closed();
+                else AutoRaise(new AutoEvent(AutoTrigger.Cs2Opened, DateTime.Now));
                 force = true;
             }
             var rep = await _guard.Sync(_s, new SyncRequest(ips)
@@ -261,7 +262,7 @@ public partial class MainWindow
                 finally { HideProgress(); }
             }
             // Protection is on and blocks servers until the phone is there: say it, and show the steps instead of leaving it silent.
-            Toast(Loc.F("Protection is on, but the phone isn't connected yet: {0} stay blocked. Phone setup shows what's missing.", Blocked(_last, lower: true)), false);
+            ToastKind(NoticeKind.Protection, Loc.F("Protection is on, but the phone isn't connected yet: {0} stay blocked. Phone setup shows what's missing.", Blocked(_last, lower: true)), Tone.Warn);
             if (openSetup && SetupPane.Visibility != Visibility.Visible) await RunPhoneSetup();
         }
         catch (Exception ex) { Log.Warn("Connecting the phone after Turn on protection: " + ex.Message); }
@@ -348,10 +349,10 @@ public partial class MainWindow
             {
                 case DropNotice.Full:
                     if (Steam.Cs2Running) System.Media.SystemSounds.Hand.Play();
-                    Toast(DropToast(rep.EgressProblem, safe, Cs2Locked(rep)), safe ? Tone.Warn : Tone.Error);
+                    ToastKind(NoticeKind.Protection, DropToast(rep.EgressProblem, safe, Cs2Locked(rep)), safe ? Tone.Warn : Tone.Error);
                     break;
                 case DropNotice.Counter:
-                    Toast(DropCounterText(n, Cs2Locked(rep)), Tone.Warn);
+                    ToastKind(NoticeKind.Protection, DropCounterText(n, Cs2Locked(rep)), Tone.Warn);
                     _dropCounterShown = ToastText.Text;
                     break;
                 default:
@@ -363,6 +364,9 @@ public partial class MainWindow
         else if (!_wasProtected && protectedNow && _lastEgressKey != null && _everProtected && DropSeries.TellBack(_dropSeries.InSeries(DateTime.Now)))
             Toast(Loc.T("Protection is back."), true);
         if (protectedNow) _everProtected = true;
+        // Protection is back (with or without its toast): the notice center marks the drops before it resolved; they stay, read
+        if (ResolvesProtection(_wasProtected, protectedNow, quiet, home))
+            try { Notices.Resolve(NoticeKind.Protection); } catch (Exception ex) { Log.WarnOnce("notices-resolve", "The notice center missed a resolve (" + ex.Message + ")."); }
         if (!quiet) _wasProtected = protectedNow;
 
         FillEgressCombo(rep.Adapters);
@@ -733,6 +737,12 @@ public partial class MainWindow
 
     /// <summary>The CS2 lock row of Checks before a phone was ever checked (amber: nothing is wrong, it just isn't armed yet).</summary>
     public const string Cs2NotLockedYet = "Not locked until a phone is checked once";
+
+    /// <summary>
+    /// 1.2.0. The protection notices (the phone dropped, protection on without a phone) are over: protected now and not before, not in
+    /// the middle of an IP change (it drops on purpose), and not in No phone mode (no protection to come back).
+    /// </summary>
+    public static bool ResolvesProtection(bool wasProtected, bool protectedNow, bool quiet, bool home) => protectedNow && !wasProtected && !quiet && !home;
 
     /// <summary>The phone dropped with the block confirmed. "Your IP can't leak" only when CS2 is locked too: without it CS2 goes out from home.</summary>
     public static string DropToast(string problem, bool safe, bool cs2Locked) =>
@@ -1108,8 +1118,10 @@ public partial class MainWindow
 
         var key = Guard.KeyOf(candidate);
         _measuredKey = key;
-        var tE = Net.EgressPublicIp(candidate);
-        var tH = Net.HomePublicIp(homeIf);
+        // Off the window's thread: each lookup's setup (the adapter's route, the request, Windows' proxy lookup) ran on it before the
+        // first await and held the window ("didn't respond for 6 s ... RefreshPublicIpsCore"); what comes back is read here, as before
+        var tE = Task.Run(() => Net.EgressPublicIp(candidate));
+        var tH = Task.Run(() => Net.HomePublicIp(homeIf));
         string e = null, h = null;
         try { e = await tE; } catch { }
         try { h = await tH; } catch { }
@@ -1357,6 +1369,7 @@ public partial class MainWindow
             EgressIsp.Text = onPhone ? Loc.T("Protection off · the whole PC is using the phone") : OffEgressLine(_egressPublic, PhoneReadyOff(_last));
         }
         CopyIpBtn.Visibility = _egressPublic == null || !inUse ? Visibility.Collapsed : Visibility.Visible;
+        EgressIp.Cursor = IpClickCopies(CopyIpBtn.Visibility) ? Cursors.Hand : null;
         RevealBtn.Visibility = _homePublic == null ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -1441,6 +1454,17 @@ public partial class MainWindow
         if (_egressPublic == null) return;
         Clipboard.SetText(_egressPublic);
         Toast(Loc.T("IP copied."), true);
+    }
+
+    /// <summary>
+    /// A click on the big IP copies it, as the Copy button beside it, only when that button is there (1.2.0: the IP was the most
+    /// clicked thing on Connection that did nothing).
+    /// </summary>
+    public static bool IpClickCopies(Visibility copyBtn) => copyBtn == Visibility.Visible;
+
+    void EgressIp_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (IpClickCopies(CopyIpBtn.Visibility)) CopyEgressIp_Click(sender, e);
     }
 
     async void LeakTest_Click(object sender, RoutedEventArgs e) => await RunCommand(Loc.T("Leak test"), Loc.T("testing…"), LeakTest);

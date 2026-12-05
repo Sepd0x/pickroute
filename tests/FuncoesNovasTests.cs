@@ -53,7 +53,7 @@ static class FuncoesNovasTests
         check("Extras: nada de #if DEBUG a ligar os extras (correm na build publicada como no Debug)", !model.Contains("#if DEBUG") && !model.Contains("ExtrasOn"), "");
         var ext = Read("src", "Views", "MainWindow.Extras.cs");
         check("Extras: avisos e drops correm sempre; a demo guarda-os só em memória e não corre os drops no tick",
-            !ext.Contains("ExtrasRun") && ext.Contains("new NoticeCenter(_demo || Paths.ReadOnly ? null : Paths.File(NoticeCenter.FileName))")
+            !ext.Contains("ExtrasRun") && ext.Contains("new NoticeCenter(_demo || Paths.ReadOnly ? null : Paths.File(NoticeCenter.FileName), ")
             && ext.Contains("_demo ? new WeeklyDrops() : WeeklyDrops.Load(") && ext.Contains("if (_demo) return;\n        WatchDrops(now);"), "");
         check("Extras: o Discord tem a sua página e corre fora dos extras, nunca na demo", ext.Contains("if (_demo) StopDiscord(); else WatchDiscord(now);"), "");
         check("Extras: cada aviso (Toast) entra no centro de avisos", Read("src", "Views", "MainWindow.Feedback.cs").Contains("NoteNotice(text, tone.ToString());"), "");

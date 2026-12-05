@@ -87,8 +87,8 @@ function Click($el) {
   } catch {}
   $false
 }
-# A click as the mouse does it, for the controls that act on Click and not on UI Automation's Select (Settings' sections). Only
-# inside the Sandbox: on a PC in use (-Ensaio) it would move the mouse and take the focus
+# A click as the mouse does it (Settings' sections, as a person picks them). Only inside the Sandbox: on a PC in use (-Ensaio) it
+# would move the mouse and take the focus, so there it is UI Automation's Select
 function Click-Real($el, $win) {
   if ($Ensaio) { return $false }
   try {
@@ -498,10 +498,9 @@ if ($main) {
     }
     # The groups inside a page (Settings): RadioButtons without an ID of their own
     $subs = @($main.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::RadioButton)) | Where-Object { -not $_.Current.AutomationId -and $_.Current.Name -and (Shown $_) })
-    if ($subs -and $Ensaio) { Note '4 Paginas' "$name > as seccoes" 'SALTADO' 'no ensaio nao ha cliques a serio (as seccoes so mudam com o clique do rato)'; $subs = @() }
     foreach ($s in $subs) {
       $sn = Text $s
-      if (-not (Click-Real $s $main)) { continue }
+      if (-not (Click-Real $s $main) -and -not (Click $s)) { continue }   # -Ensaio: UI Automation's Select
       Start-Sleep -Milliseconds 900
       [void](Answer-Notices "$name > $sn")
       Note '4 Paginas' "$name > $sn" (Ok ((Ours).Count -gt 0)) '' (Shot $main "pagina-$name-$sn")
