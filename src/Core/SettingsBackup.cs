@@ -343,10 +343,11 @@ public static class SettingsBackup
         }
     }
 
-    /// <summary>Null, or a string under <paramref name="max"/> characters (and not empty when <paramref name="allowEmpty"/> is false).</summary>
-    static bool Text(string s, int max, bool allowEmpty = true) => s == null ? allowEmpty : s.Length <= max && (allowEmpty || s.Trim().Length > 0);
+    /// <summary>Null, or a string under <paramref name="max"/> characters (and not empty when <paramref name="allowEmpty"/> is false). Share codes check with it too.</summary>
+    internal static bool Text(string s, int max, bool allowEmpty = true) => s == null ? allowEmpty : s.Length <= max && (allowEmpty || s.Trim().Length > 0);
 
-    static bool TryJson<T>(byte[] b, out T node) where T : JsonNode
+    /// <summary>JSON from bytes, at most 32 deep, or false. Share codes (<see cref="ShareCode"/>) read with it too.</summary>
+    internal static bool TryJson<T>(byte[] b, out T node) where T : JsonNode
     {
         node = null;
         try

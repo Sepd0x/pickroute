@@ -40,6 +40,9 @@ export const LANGS = [
     match: '^tr\\b', hint: 'Bu site Türkçe de var.', go: 'Türkçe görüntüle', close: 'Kapat' },
 ];
 const OTHER = LANGS.slice(1);
+/** Pages that are not guides (tools/site-pages.mjs writes them too): translated and in the sitemap like a guide, but with no 3D
+ *  world and no loading screen, and not in the guides' lists. share/ shows what a Pickroute share link holds. */
+export const TOOL_PAGES = ['share'];
 const CODES = new Set(OTHER.map((l) => l.code));
 
 // ------------------------------------------------------------ the pages

@@ -428,7 +428,9 @@ there.
 - **Searches:** 200 px on every page (Servers, Accounts, Configs, Crosshairs, Idle, Achievements, Log).
 - **Regions:** the title's line counts (8 allowed · best 24 ms · region blocking on), the list's source and Refresh on its right;
   the bar with the game tabs, Preset (a pill that opens the presets; the preset's name in a 96 px slot, so the pills after
-  it never move) and the pills Closest 3, Europe only and Allow all
+  it never move; in it two rows of buttons, the picker with Apply preset and Save current selection, then Copy share link,
+  Import preset… and Manage (a menu: Rename preset, then Remove preset under a line), then Apply when CS2 starts) and the
+  pills Closest 3, Europe only and Allow all
   (block off); Ping under with Block slower; the regions by continent (a continent folds to one line), each with a round
   tick, its ping and a short bar; Only this region on the row under the mouse; the warning and the tip as one line each
   that opens; the dial on the right (as tall as the room; in a wider window than 1240 x 800 it sits in the middle of what is
@@ -484,7 +486,9 @@ there.
   search (200 px, a 12 px magnifier in it), From an account… (the accounts with a crosshair, a click saves it under the
   account's Steam name, or "Crosshair" without one, never its login) and … (Import a list…, Export the list…). The table: the crosshair drawn in a 36 px box (`#0E0E10`,
   `LineStrong`, rounded 6), the name over its line in 12.5 px mono `Muted` (as Configs says a crosshair), the code in 12 px mono
-  cut with "...", Copy and … (Apply to accounts…, Rename…, Copy code, Copy console commands, then Remove under a line); 54 px
+  cut with "...", Copy and … (Apply to accounts…, Rename…, Copy code, Copy share link, Copy console commands, then Remove under
+  a line); the paste box also takes a share link, and says "From a share link · “name”" in `Text` right after the crosshair
+  drawn, before its line in mono (an old CSGO code's note stays on the right in `Faint`); 54 px
   rows with `LineSoft` under them, the row under the pointer or picked in `Lift`, rounded 8. A click on a row opens Apply to
   accounts as a 440 px panel from the right over the page dimmed at 50 %, like Configs' Copy config…: the crosshair, then the
   accounts in three groups, Can change (ticked; All and None), Already has it and Needs one CS2 launch (no CS2 settings file

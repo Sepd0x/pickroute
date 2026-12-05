@@ -12,10 +12,13 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MIT = `Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`;
 const THREE = `/*! three.js r186, https://github.com/mrdoob/three.js. MIT License. Copyright © 2010-2026 three.js authors. ${MIT} */\n`;
 const LENIS = `/*! Lenis 1.3.26, https://github.com/darkroomengineering/lenis. MIT License. Copyright (c) 2024 darkroom.engineering. ${MIT} */\n`;
+// the share page's reader: the crosshair codes are read as csgo-sharecode reads them, ported to JavaScript
+const SHARECODE = `/*! The CS2 crosshair code layouts and how they are read, ported from csgo-sharecode 7.0.0, https://github.com/akiver/csgo-sharecode. MIT License. Copyright (c) 2017-present AkiVer. ${MIT} */\n`;
 export const FILES = [
   ['site/assets/js/scenes.min.js', THREE],
   ['site/assets/guides/world.min.js', THREE],
   ['site/assets/js/lenis.min.js', LENIS],
+  ['site/assets/js/share-code.js', SHARECODE],
 ];
 
 const check = process.argv.includes('--check');

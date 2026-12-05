@@ -2059,8 +2059,28 @@
                                                   SelectionChanged="RegionPresetPicker_Changed"/>
                                         <Button x:Name="RegionPresetApply" Content="{x:Static local:Texts.RegionPresetApply}" Click="RegionPresetApply_Click"/>
                                         <Button x:Name="RegionPresetSave" Content="{x:Static local:Texts.RegionPresetSave}" Click="RegionPresetSave_Click"/>
-                                        <Button x:Name="RegionPresetRename" Content="{x:Static local:Texts.RegionPresetRename}" Click="RegionPresetRename_Click"/>
-                                        <Button x:Name="RegionPresetRemove" Content="{x:Static local:Texts.RegionPresetRemove}" Click="RegionPresetRemove_Click"/>
+                                    </WrapPanel>
+                                    <!-- Share and manage: the picked preset's link (name, game and regions only), a code or link from someone else
+                                         (shown before it is saved), and Manage with Rename and Remove (Remove under a line, last) -->
+                                    <WrapPanel Margin="0,0,0,6">
+                                        <Button x:Name="RegionPresetShare" Content="Copy share link" Click="RegionPresetShare_Click" IsEnabled="False"
+                                                ToolTip="Copies a link with the preset's name and regions, nothing else. Whoever opens it sees the regions and can import it."/>
+                                        <Button x:Name="RegionPresetImport" Content="Import preset…" Click="RegionPresetImport_Click"
+                                                ToolTip="Paste a preset's code or link. You see what it does before it is saved."/>
+                                        <Button x:Name="RegionPresetManage" Click="RegionPresetManage_Click" IsEnabled="False" ToolTip="Rename or remove the picked preset"
+                                                AutomationProperties.Name="Manage">
+                                            <Button.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem x:Name="RegionPresetRename" Header="{x:Static local:Texts.RegionPresetRename}" Tag="&#xE8AC;" Click="RegionPresetRename_Click"/>
+                                                    <Separator/>
+                                                    <MenuItem x:Name="RegionPresetRemove" Header="{x:Static local:Texts.RegionPresetRemove}" Tag="&#xE74D;" Click="RegionPresetRemove_Click"/>
+                                                </ContextMenu>
+                                            </Button.ContextMenu>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="Manage"/>
+                                                <TextBlock Text="&#xE70D;" FontFamily="{StaticResource Icons}" FontSize="9" Margin="6,1,0,0" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
                                     </WrapPanel>
                                     <WrapPanel Margin="0,4,0,0">
                                         <Label x:Name="RegionPresetStartupLabel" Content="{x:Static local:Texts.RegionPresetStart}" Foreground="{StaticResource Muted}" Padding="0" Margin="0,0,10,6"
@@ -4545,7 +4565,7 @@
                                         <StackPanel Orientation="Horizontal">
                                             <Grid Width="420">
                                                 <TextBox x:Name="XhPasteText" Style="{StaticResource FieldBox}" Background="{StaticResource Bg}" FontSize="13"
-                                                         Tag="Paste a crosshair code, or the whole message with it" TextChanged="XhPaste_Changed" KeyDown="XhPaste_KeyDown"/>
+                                                         Tag="Paste a crosshair code, a share link, or the whole message with it" TextChanged="XhPaste_Changed" KeyDown="XhPaste_KeyDown"/>
                                                 <Border x:Name="XhPasteEdge" BorderBrush="{StaticResource BadDim}" BorderThickness="1" CornerRadius="6" IsHitTestVisible="False" Visibility="Collapsed"/>
                                             </Grid>
                                             <Button x:Name="XhPasteSave" Style="{StaticResource Pill}" Content="Save" Margin="8,0,0,0" IsEnabled="False" Click="XhPasteSave_Click"
@@ -4638,6 +4658,7 @@
                                                                 <MenuItem Header="Apply to accounts…" Tag="&#xE77B;" Click="XhRowApply_Click"/>
                                                                 <MenuItem Header="Rename…" Tag="&#xE8AC;" Click="XhRowRename_Click"/>
                                                                 <MenuItem Header="Copy code" Tag="&#xE8C8;" Click="XhRowCopy_Click"/>
+                                                                <MenuItem Header="Copy share link" Tag="&#xE72D;" Click="XhRowShare_Click"/>
                                                                 <MenuItem Header="Copy console commands" Tag="&#xE756;" Click="XhRowConsole_Click"/>
                                                                 <Separator/>
                                                                 <MenuItem Header="Remove" Tag="&#xE74D;" Click="XhRowRemove_Click"/>
