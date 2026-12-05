@@ -248,7 +248,7 @@ there.
   struck through, and why follows in `Warn` ("new IP off: iPhone"); a command that can't run has its name in `Faint` and
   the line says what it needs in `Warn` ("Needs Phone setup · a click opens it"). Under a hairline: Steps of Next
   account… and Keys: Settings > Hotkeys and sounds (`LinkBtn`).
-  A dialog covers the page, not this bar (`Dialog`, Phone setup's `SetupPane` and the doors' `StartPane`, all 40 px from
+  A dialog covers the page, not this bar (`Dialog`, Phone setup's `SetupPane`, the safety page's `SafePane` and the doors' `StartPane`, all 40 px from
   the top, so the bar keeps its colours and the window buttons stay clickable). A dialog box (`DialogGroup`: a question, Phone
   setup, the two doors, the tour) is square, `Surface` with the `Edge` rim and a `LineStrong` line inside it, its title inside
   the box (`DialogTitle`: 16 px Display SemiBold on a 20 px line, 8 px over the text), the X 8 px from its right edge; its
@@ -629,7 +629,7 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Steam cleanup | `PageCleanup` | list | `24,16,24,18` | `CleanList` | | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |
 | Log | `PageLog` | list | `24,16,24,18` | `LogList` | | |
-| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, Privacy, Pages, Appearance, General, Updates, Maintenance, Backup, Remove Pickroute, About, View, Weekly drops | |
+| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, CS2, Privacy, Pages, Appearance, General, Updates, Maintenance, Backup, Remove Pickroute, About, View, Weekly drops | |
 
 ### Settings, option by option
 
@@ -648,7 +648,8 @@ its ends (`Look.WheelOut`), like Profiles.
 | Hotkeys and sounds | `HotkeySwitchBox`, `HotkeyRejoinBox`, `SoundsBox` |
 | Open with CS2 | |
 | Player flags | `FlagSearch`, `AutoJoinBox` |
-| Steam | `ApiKeyPwd`, `ApiKeyBox`, `LaunchOptsBox` |
+| Steam | `ApiKeyPwd`, `ApiKeyBox` |
+| CS2 | `LaunchOptsBox`, `GameStateBox` |
 | Privacy | `OptStreamer`, `AutoStreamerBox`, `StatsBox`, `StatsPreviewText`, `ContactsText` |
 | Pages | `PartPhoneBox`, `PartAccountsBox`, `PartConfigsBox`, `PartProfilesBox`, `PartSteamGamesBox` |
 | Appearance | `SideModeBox` |
@@ -664,7 +665,7 @@ its ends (`Look.WheelOut`), like Profiles.
 To move or add an option: change it here and in `MainWindow.xaml` in the same step, and the texts that point to it
 (the test lists them).
 **Three levels.** Settings shows the app's own settings, one section at a time (`SettingsSections`): General, Appearance,
-Quick actions and keys (Next account and Hotkeys and sounds), Steam and CS2 (Steam and Open with CS2), Privacy, Updates,
+Quick actions and keys (Next account and Hotkeys and sounds), Steam and CS2 (Steam, CS2 and Open with CS2), Privacy, Updates,
 Maintenance (with Backup, then Remove Pickroute, red, last) and About; it opens at the section last open, also after a restart
 (`Settings.SettingsSection`). Under them, PAGE AND MODULE SETTINGS lists Connection, Servers, Accounts and Modules (the Pages
 group); the three that open on their page carry an 11 px `Faint` open-elsewhere mark (E8A7) on the right, and their line of what
@@ -685,6 +686,12 @@ Ctrl+K find both levels and open the setting where it lives. A section keeps 7 t
   4 to 6 stops; the buttons are Skip tour, Back and Next, the last stop's are Later and Open Phone setup. Nothing in it
   is clickable but its box. The box stays 360 px in every language: "2 of 5" sits in its title (`Faint`, Cascadia Mono), and
   the buttons go to a second line when a language doesn't fit them (ru, es and pt-BR cut them otherwise).
+- **How Pickroute works** (`SafePane`, the first start's answer to "is it safe?"; About keeps the question, `src/Views/MainWindow.Safe.cs`): on a new install only, once, just before the doors and
+  under the same `#B0000000` shade (Continue or Esc closes it and the doors open in its place). A `DialogGroup` box 560 px wide:
+  the title, one line in `Sub`, then three rows 14 px apart, each a 32 px square tile (`Surface2`, 1 px `LineStrong`) with a
+  15 px icon in `Accent` (shield, undo, fingerprint), 12 px to its right the title SemiBold and its line in 12 px `Sub`.
+  The third row is About's Check this file (the same check and tip, one plain line instead of About's technical one), a grey `Btn` on the right and the answer under the line (the SHA-256 in its tip), then, when there was a release to compare with, Compare on GitHub in `LinkBtn` in `Accent` with the open-outside icon.
+  At the bottom, Privacy and security in `LinkBtn` in `Accent` with the 10 px open-outside icon on the left and Continue, the box's one `Primary`, on the right.
 - **The first start's two doors** (`StartPane`, `src/Views/MainWindow.Start.cs`): where the tour opened by itself,
   a `DialogGroup` box 640 px wide over the same `#B0000000` shade, titled with the question. Two equal tiles in the `Door` style
   (`Surface2`, 1 px `LineStrong`, `Accent` border under the mouse or the keyboard, square), 12 px apart: a 112 px drawing of
