@@ -4318,6 +4318,7 @@
  "Not attached.": "No adjuntos.",
  "Report sent. Thanks for helping improve Pickroute.": "Informe enviado. Gracias por ayudar a mejorar Pickroute.",
  "The diagnostic files are too big to send. Untick Attach diagnostic files, or use Save bug report and GitHub instead.": "Los archivos de diagnóstico son demasiado grandes para enviarlos. Desmarca Adjuntar archivos de diagnóstico, o usa Guardar informe de error y GitHub.",
+ "Couldn't collect the diagnostic files. Untick Attach diagnostic files, or use Save bug report and GitHub instead.": "No se pudieron reunir los archivos de diagnóstico. Desmarca Adjuntar archivos de diagnóstico, o usa Guardar informe de error y GitHub.",
  "More pages": "Más páginas",
  "Save crosshairs and put one on any of your accounts.": "Guarda miras y pon una en cualquiera de tus cuentas.",
  "Show on your Discord profile that you play CS2 through Pickroute. Off: nothing goes to Discord.": "Muestra en tu perfil de Discord que juegas a CS2 con Pickroute. Desactivado: no se envía nada a Discord.",

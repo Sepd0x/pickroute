@@ -88,8 +88,12 @@ public partial class MainWindow
         if (_s != null) { yield return _s.EgressSsid; yield return _s.SteamApiKey; }
         foreach (var w in ProfileWords()) yield return w;
         yield return Environment.UserName;
+        // The user's folder keeps its first name when the account is renamed, and the Log has paths in it (Bug report saved: ...)
+        yield return ProfileFolder;
         yield return Environment.MachineName;
     }
+
+    static readonly string ProfileFolder = Report.ProfileFolderName();
 
     // A note that is one plain label, like a tag: the app's own text uses these words too.
     static readonly HashSet<string> NoteLabels = new(StringComparer.OrdinalIgnoreCase)

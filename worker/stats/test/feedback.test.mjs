@@ -8,8 +8,9 @@ import { readFileSync } from 'node:fs';
 import { fakeD1 } from './d1.mjs';
 import worker from '../src/index.js';
 import {
-  FEEDBACK_CAP, FEEDBACK_ZIPS, FEEDBACK_PER_ID, FEEDBACK_ZIP, FEEDBACK_TEXT, FEEDBACK_STORE, FEEDBACK_KEEP_DAYS, FEEDBACK_DDL,
-  check, zipBytes, idHash, feedbackRoute, listFeedback, feedbackZip, feedbackStore, feedbackPage, pruneFeedback,
+  FEEDBACK_CAP, FEEDBACK_ZIPS, FEEDBACK_PER_ID, FEEDBACK_ZIP, FEEDBACK_BODY, FEEDBACK_TEXT, FEEDBACK_STORE, FEEDBACK_KEEP_DAYS, FEEDBACK_DDL,
+  FEEDBACK_DAY_KB, FEEDBACK_IP_BITS, FEEDBACK_WRITES,
+  check, zipBytes, idHash, ipMark, feedbackRoute, listFeedback, feedbackZip, feedbackStore, feedbackPage, pruneFeedback,
 } from '../src/feedback.js';
 
 const ID = (n) => n.toString(16).padStart(32, '0');
@@ -36,7 +37,8 @@ test('feedback: a problem without a .zip is kept with its version, kind, Windows
   // the ID only as a hash with the day, never as it is; no IP anywhere
   const all = JSON.stringify([rows(E.DB), E.DB.raw.prepare('SELECT * FROM feedback_ids').all()]);
   assert.ok(!all.includes(ID(1)) && !all.includes('203.0.113.9'));
-  assert.equal(E.DB.raw.prepare('SELECT h FROM feedback_ids').get().h, await idHash(today(), ID(1)));
+  assert.deepEqual(E.DB.raw.prepare('SELECT h FROM feedback_ids ORDER BY length(h) DESC').all().map((x) => x.h),
+    [await idHash(today(), ID(1)), await ipMark(today(), '203.0.113.9')], 'the install\'s mark and the sender address\'s, nothing else');
   assert.notEqual(await idHash('2026-12-07', ID(1)), await idHash(today(), ID(1)), 'another day, another mark');
 });
 
@@ -116,6 +118,117 @@ test('feedback: FEEDBACK_CAP a day from everyone and FEEDBACK_ZIPS of them with 
   assert.equal(await err(r), 'full');
   assert.equal(rows(DB).length, FEEDBACK_CAP);
   assert.equal(DB.raw.prepare("SELECT COUNT(*) n FROM feedback WHERE zip_size > 0").get().n, FEEDBACK_ZIPS);
+});
+
+test('feedback: the largest .zip is decoded once, kept byte for byte, and the whole reading fits the CPU of a request', async (t) => {
+  const raw = Buffer.alloc(FEEDBACK_ZIP);
+  for (let i = 0; i < raw.length; i++) raw[i] = (i * 31 + (i >> 8)) & 255;
+  raw.set([0x50, 0x4b, 3, 4]);
+  const b = body({ text: 'ã'.repeat(FEEDBACK_TEXT), zip: raw.toString('base64') });
+  const text = JSON.stringify(b);
+  assert.ok(Buffer.byteLength(text) <= FEEDBACK_BODY, 'the largest report fits the body');
+  const E = env();
+  assert.equal((await worker.fetch(post(text), E)).status, 204);
+  const [row] = await listFeedback(E.DB);
+  assert.equal(row.zip_size, FEEDBACK_ZIP);
+  assert.ok(Buffer.from(await feedbackZip(E.DB, row.id)).equals(raw), 'the same bytes');
+  // check gives the bytes it decoded, and the route uses those: zipBytes is called in one place
+  const got = {};
+  assert.equal(check(b, got), null);
+  assert.ok(Buffer.from(got.zip).equals(raw));
+  const src = readFileSync(new URL('../src/feedback.js', import.meta.url), 'utf8');
+  assert.equal(src.split('zipBytes(').length - 1, 2, 'its definition and the one call in check');
+  assert.ok(!/B64\.test|\.test\(b64\)/.test(src), 'no regular expression over the base64');
+  // What the Worker does with the body before the database: bytes to text, JSON, the checks and the .zip's bytes
+  const bytes = new TextEncoder().encode(text);
+  const once = () => { const o = {}; const why = check(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)), o); return why || o.zip.length; };
+  for (let i = 0; i < 10; i++) once();
+  const times = [];
+  for (let i = 0; i < 31; i++) { const a = performance.now(); assert.equal(once(), FEEDBACK_ZIP); times.push(performance.now() - a); }
+  times.sort((x, y) => x - y);
+  t.diagnostic(`a ${FEEDBACK_ZIP} byte .zip: median ${times[15].toFixed(2)} ms, slowest ${times[30].toFixed(2)} ms (${typeof Uint8Array.fromBase64 === 'function' ? 'fromBase64' : 'atob'})`);
+  // A loose bound (other tests run beside this one): the decoding checked twice with a regular expression took 14 ms alone
+  assert.ok(times[0] < 10, `fastest ${times[0].toFixed(2)} ms`);
+  // a byte over is refused before anything is kept
+  const over = Buffer.alloc(FEEDBACK_ZIP + 1, 7); over.set([0x50, 0x4b, 3, 4]);
+  assert.equal(check(body({ zip: over.toString('base64') }), got), 'big');
+  assert.equal(got.zip, null);
+});
+
+test('feedback: base64 with spaces, without its padding or with other characters is not a .zip, with either decoder', () => {
+  const good = Buffer.from([0x50, 0x4b, 5, 6, ...Array(19).fill(1)]);   // 23 bytes: one '=' of padding
+  const b64 = good.toString('base64');
+  const fast = Uint8Array.fromBase64;
+  for (const mode of fast ? ['fromBase64', 'atob'] : ['atob']) {
+    if (mode === 'atob' && fast) delete Uint8Array.fromBase64;
+    try {
+      assert.deepEqual(Buffer.from(zipBytes(b64)), good, mode);
+      assert.ok(zipBytes(Buffer.from([...good, 2]).toString('base64')), mode + ': no padding needed at 24 bytes');
+      for (const [what, bad] of [['a space', b64.slice(0, 8) + ' ' + b64.slice(8) + 'AAA'], ['spaces for a group', b64.slice(0, 8) + '    ' + b64.slice(8)],
+        ['a line break', b64.slice(0, 8) + '\n' + b64.slice(8, -1)], ['no padding', b64.slice(0, -1)], ['padding in the middle', b64.slice(0, 8) + 'AA==' + b64.slice(8)],
+        ['another alphabet', b64.slice(0, 8) + '-_-_' + b64.slice(8)], ['a letter outside it', b64.slice(0, 8) + 'ãAA' + b64.slice(8)], ['only padding', '===='], ['empty', ''],
+        ['not a string', 7], ['too short', 'UEs='], ['another file', Buffer.from('MZ' + 'x'.repeat(40)).toString('base64')]]) {
+        assert.equal(zipBytes(bad), null, `${mode}: ${what}`);
+      }
+    } finally { if (fast) Uint8Array.fromBase64 = fast; }
+  }
+});
+
+test('feedback: FEEDBACK_PER_ID a day from one sender address whatever ID it sends, kept only as a short hash with the day', async () => {
+  const DB = fakeD1();
+  const now = Date.parse('2026-12-06T12:00:00Z');
+  const E = { DB, RL_APP: limiter(true) };
+  const at = async (t, f) => { const real = Date.now; Date.now = () => t; try { return await f(); } finally { Date.now = real; } };
+  const send = (n, ip, t = now) => at(t, () => worker.fetch(post(body({ id: ID(n) }), { 'cf-connecting-ip': ip }), E));
+  let n = 500;
+  for (let i = 0; i < FEEDBACK_PER_ID; i++) assert.equal((await send(n++, '198.51.100.20')).status, 204);
+  const r = await send(n++, '198.51.100.20');
+  assert.equal(r.status, 429, 'a new ID each time doesn\'t get past it');
+  assert.equal(await err(r), 'limit');
+  assert.equal(rows(DB).length, FEEDBACK_PER_ID, 'and nothing of the refused one is kept');
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM feedback_ids').get().n, FEEDBACK_PER_ID + 1, 'nor its ID\'s mark');
+  assert.equal((await send(n++, '198.51.100.21')).status, 204, 'another address still gets in');
+  // an IPv6 sender holds a whole /64: every address in it is one sender
+  for (let i = 0; i < FEEDBACK_PER_ID; i++) assert.equal((await send(n++, `2001:db8:1:2::${i + 1}`)).status, 204);
+  assert.equal(await err(await send(n++, '2001:db8:1:2:aaaa:bbbb:cccc:dddd')), 'limit');
+  assert.equal((await send(n++, '2001:db8:1:3::1')).status, 204);
+  assert.equal((await send(n++, '198.51.100.20', now + 864e5)).status, 204, 'the next day');
+  // what is kept of the address: 'ip' and FEEDBACK_IP_BITS bits of a hash, another one each day; never the address
+  const mark = await ipMark('2026-12-06', '198.51.100.20');
+  assert.match(mark, /^ip[0-9a-f]{4}$/);
+  assert.equal(FEEDBACK_IP_BITS, 16);
+  assert.notEqual(await ipMark('2026-12-07', '198.51.100.20'), mark);
+  const kept = JSON.stringify([DB.raw.prepare('SELECT * FROM feedback').all(), DB.raw.prepare('SELECT * FROM feedback_ids').all(), DB.raw.prepare('SELECT * FROM budget').all()]);
+  assert.ok(!/198\.51\.100|2001:db8/.test(kept));
+  assert.equal(DB.raw.prepare("SELECT COUNT(*) n FROM feedback_ids WHERE day < '2026-12-07'").get().n, 0, 'yesterday\'s marks are gone');
+  // without an address (never from Cloudflare) only the install's count is kept
+  assert.equal((await feedbackRoute(post(body({ id: ID(n++) })), { DB: fakeD1() }, { now })).status, 204);
+});
+
+test('feedback: FEEDBACK_DAY_KB of .zip files a day from everyone, so a day at its cap every day never fills FEEDBACK_STORE', async () => {
+  assert.ok(FEEDBACK_DAY_KB * 1024 * (FEEDBACK_KEEP_DAYS + 1) <= FEEDBACK_STORE, 'every day kept at its cap fits');
+  assert.ok(FEEDBACK_DAY_KB * 1024 >= 3 * FEEDBACK_ZIP, 'a few of the largest still fit a day');
+  assert.ok(FEEDBACK_DAY_KB <= 40000, 'under the cap every budget row has');
+  const DB = fakeD1();
+  const now = Date.parse('2026-12-06T12:00:00Z');
+  let n = 900;
+  const send = (size, t = now) => feedbackRoute(post(body({ id: ID(n++), ...(size ? { zip: zip(size) } : {}) })), { DB }, { now: t });
+  const full = Math.floor(FEEDBACK_DAY_KB * 1024 / FEEDBACK_ZIP);
+  for (let i = 0; i < full; i++) assert.equal((await send(FEEDBACK_ZIP)).status, 204);
+  assert.ok(full < FEEDBACK_ZIPS, 'the bytes close before the count of .zip files does');
+  const r = await send(FEEDBACK_ZIP);
+  assert.equal(r.status, 429);
+  assert.equal(await err(r), 'full');
+  assert.ok(Number(r.headers.get('retry-after')) <= 12 * 3600, 'until midnight UTC');
+  const used = () => DB.raw.prepare('SELECT rows FROM budget WHERE day = ?').get('2026-12-06:fbkb').rows;
+  assert.equal(used(), full * Math.ceil(FEEDBACK_ZIP / 1024), 'the refused one counted nothing');
+  assert.equal((await send(0)).status, 204, 'a report without a .zip still gets in');
+  const left = (FEEDBACK_DAY_KB - used()) * 1024;
+  assert.equal((await send(left)).status, 204, 'and a .zip that fits what is left');
+  assert.equal(await err(await send(22)), 'full', 'then not one more byte');
+  assert.equal((await send(FEEDBACK_ZIP, now + 864e5)).status, 204, 'the next day');
+  assert.equal((await feedbackStore(DB)).bytes, full * FEEDBACK_ZIP + left + FEEDBACK_ZIP);
+  assert.equal(FEEDBACK_WRITES, 10);
 });
 
 test('feedback: the .zip files kept never pass FEEDBACK_STORE; deleting the old ones gives the room back', async () => {

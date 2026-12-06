@@ -11,7 +11,7 @@
     "heat": 300,
     "bodyBytes": 16384
   },
-  "notCounted": { "_": "1.2.0: buttons never kept with the install ID, so the feature ideas and the Report a problem form can't be tied to the usage stats (README, Feature ideas). The app doesn't count them and the Worker drops them from older apps", "clicks": ["IdeaSend_Click", "IdeaVote_Click", "IdeasForget_Click", "FeedbackNext_Click", "FeedbackSend_Click"] },
+  "notCounted": { "_": "1.2.0: buttons never kept with the install ID, so the feature ideas and the Report a problem form can't be tied to the usage stats (README, Feature ideas). The app doesn't count them and the Worker drops them from older apps", "clicks": ["IdeaSend_Click", "IdeaVote_Click", "IdeasForget_Click", "FeedbackNext_Click", "FeedbackSend_Click", "FeedbackDetails_Click", "FeedbackOpenZip_Click", "FeedbackBack_Click"] },
   "grid": { "cols": 24, "rows": 16 },
   "page": { "_": "beta.13: the heat map in the page's content (scroll included), cells sent as s<col>,<row>; grid is the old window grid of beta.9 to beta.12", "cols": 24, "rowPx": 40, "rows": 150 },
   "anchor": { "_": "1.1.1: a click on a button counts on the button, so a longer page (more accounts, a longer list in Settings, a narrower window) doesn't move its dot: b<Click handler without _Click>.<which of the buttons with that handler, in --mapa's order>, and beside a list row's first button b<handler>.<index>@<dx>,<dy> in steps of stepPx. The rest stays a page cell", "maxIndex": 47, "stepPx": 8, "maxStep": 63 },

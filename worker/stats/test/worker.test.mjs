@@ -723,10 +723,10 @@ test('exit report: one more report marked exit above the hour\'s 6; unmarked or 
 
 test('V4: the feature ideas\' send, vote and delete buttons are never kept with the install ID, also from older apps', async () => {
   const DB = fakeD1();
-  const clicks = { Ideas_Click: 1, IdeaSend_Click: 1, IdeaVote_Click: 3, IdeasForget_Click: 1, ChangeIp_Click: 2, ReportProblem_Click: 1, FeedbackNext_Click: 1, FeedbackSend_Click: 1 };
+  const clicks = { Ideas_Click: 1, IdeaSend_Click: 1, IdeaVote_Click: 3, IdeasForget_Click: 1, ChangeIp_Click: 2, ReportProblem_Click: 1, FeedbackNext_Click: 1, FeedbackSend_Click: 1, FeedbackDetails_Click: 2, FeedbackOpenZip_Click: 1, FeedbackBack_Click: 1 };
   assert.equal((await ingest.fetch(post(report({ clicks })), { DB })).status, 204);
   assert.deepEqual(DB.raw.prepare('SELECT name FROM clicks ORDER BY name').all().map((r) => r.name), ['ChangeIp_Click', 'Ideas_Click', 'ReportProblem_Click']);
-  assert.deepEqual(contract.notCounted.clicks, ['IdeaSend_Click', 'IdeaVote_Click', 'IdeasForget_Click', 'FeedbackNext_Click', 'FeedbackSend_Click']);
+  assert.deepEqual(contract.notCounted.clicks, ['IdeaSend_Click', 'IdeaVote_Click', 'IdeasForget_Click', 'FeedbackNext_Click', 'FeedbackSend_Click', 'FeedbackDetails_Click', 'FeedbackOpenZip_Click', 'FeedbackBack_Click']);
 });
 
 test('install-day: the link of the day is the best one, and the version the newest report, not the highest text', async () => {

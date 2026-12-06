@@ -38,6 +38,8 @@ public partial class MainWindow
     {
         "short" => "Write a little more: at least 10 letters.",
         "big" => "The diagnostic files are too big to send. Untick Attach diagnostic files, or use Save bug report and GitHub instead.",
+        // The .zip couldn't be built at all (a log that can't be read, no memory): not a matter of size
+        "files" => "Couldn't collect the diagnostic files. Untick Attach diagnostic files, or use Save bug report and GitHub instead.",
         "limit" => "That's 3 reports from this PC today. Try again tomorrow, or use GitHub instead.",
         "full" => "Pickroute's server takes no more reports today. Try again tomorrow, or use GitHub instead.",
         "busy" => "Pickroute's server is busy. Try again in a minute.",
@@ -116,6 +118,7 @@ public partial class MainWindow
         {
             FeedbackBusy(true);
             FeedbackNote(Loc.T("Collecting the diagnostics…"));
+            var failed = false;
             try
             {
                 if (FeedbackOffline) _fbZip = Feedback.Fit(_ => SampleFeedbackZip());
@@ -125,9 +128,10 @@ public partial class MainWindow
                     _fbZip = await Task.Run(() => Feedback.Fit(tail => Report.Build(now, json, steamDir, console, h, p, tail)));
                 }
             }
-            catch (Exception ex) { Log.Warn("Report a problem: couldn't build the .zip: " + ex.Message); }
+            catch (Exception ex) { failed = true; _fbZip = null; Log.Warn("Report a problem: couldn't build the .zip: " + ex.Message); }
             finally { FeedbackBusy(false); }
-            if (_fbZip == null) { FeedbackNote(FeedbackError("big"), true); return; }
+            // Built and still over the limit with the least of each log is "too big"; not built at all says so
+            if (_fbZip == null) { FeedbackNote(FeedbackError(failed ? "files" : "big"), true); return; }
         }
         _fbText = c.Text;
         // The summary in the app's own words, and under Show technical details every field and file as it goes (in English)
@@ -171,23 +175,28 @@ public partial class MainWindow
         FeedbackBusy(true);
         FeedbackNote(Loc.T("Sending…"));
         var kind = FeedbackKind;
-        var err = await Feedback.Send(kind, _fbText, Feedback.Windows, _fbZip?.Bytes);
-        FeedbackBusy(false);
+        string err;
+        // Whatever goes wrong, the form comes back: its buttons are off only while this waits
+        try { err = await Feedback.Send(kind, _fbText, Feedback.Windows, _fbZip?.Bytes); }
+        catch (Exception ex) { err = "server"; Log.Warn("Report a problem: couldn't send: " + ex.Message); }
+        finally { FeedbackBusy(false); }
         if (err != null) { FeedbackNote(FeedbackError(err), true); return; }
         Log.Ok(kind == "idea" ? "Idea sent to the developer from Report a problem." : "Problem sent to the developer from Report a problem.");
         CloseFeedback(clear: true);
         Toast(Loc.T("Report sent. Thanks for helping improve Pickroute."), true);
     }
 
-    /// <summary>Open the .zip: these exact bytes in the app's data folder, shown in File Explorer.</summary>
+    /// <summary>
+    /// View diagnostic files: these exact bytes in the app's data folder, shown in File Explorer. The copy of the time before goes
+    /// (Feedback.SaveCopy), so looking again doesn't leave one more .zip each time.
+    /// </summary>
     void FeedbackOpenZip_Click(object sender, RoutedEventArgs e)
     {
         if (_fbZip == null) return;
         if (FeedbackOffline) { Toast(Loc.T("Demo: the .zip would open in File Explorer."), true); return; }
         try
         {
-            var path = Path.Combine(Paths.Data, $"{AppIds.Name}-report-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
-            SafeFile.WriteExport(path, _fbZip.Bytes);
+            var path = Feedback.SaveCopy(Paths.Data, _fbZip.Bytes, DateTime.Now);
             ShellLaunch.OpenAsUser(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"/select,\"{path}\"", null);
         }
         catch (Exception ex) { FeedbackNote(Loc.F("Couldn't save the .zip: {0}", ex.Message), true); }

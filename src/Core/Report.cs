@@ -58,6 +58,37 @@ public static class Report
     }
 
     /// <summary>
+    /// The settings as the zip has them: a copy without the Steam Web API key, the home IP, what you wrote for Discord (the look and
+    /// the saved presets: your lines, button links, picture links and your own Application ID) and the folder of the last backup.
+    /// The switches stay, Show CS2 on Discord too. <paramref name="s"/> itself is not touched.
+    /// </summary>
+    public static string SettingsJson(Settings s)
+    {
+        var copy = System.Text.Json.JsonSerializer.Deserialize<Settings>(System.Text.Json.JsonSerializer.Serialize(s));
+        copy.ForgetApiKey();
+        copy.LastHomeIp = null;
+        copy.DiscordLook = new DiscordLook();
+        copy.DiscordProfiles = new List<DiscordProfile>();
+        copy.LastBackupFile = null;
+        return System.Text.Json.JsonSerializer.Serialize(copy, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+    }
+
+    /// <summary>
+    /// The name of the Windows user's folder (C:\Users\name), which stays the old name after the account is renamed: paths in the
+    /// Log have it, and the user's name of today doesn't cover it. Null when there is none.
+    /// </summary>
+    public static string ProfileFolderName(string profile = null)
+    {
+        try
+        {
+            var p = (profile ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))?.TrimEnd('\\', '/');
+            if (string.IsNullOrEmpty(p) || p.EndsWith(':')) return null;
+            return Path.GetFileName(p) is { Length: > 0 } name ? name : null;
+        }
+        catch (ArgumentException) { return null; }
+    }
+
+    /// <summary>
     /// A text as the zip has it: every IP in <paramref name="hide"/> as home-ip, the Wi-Fi names and the home IP lines hidden, and
     /// logins, Steam names, players, SSIDs, SteamIDs, e-mails and the Windows user as (hidden). The form (Core/Feedback.cs) cleans
     /// what you type the same way.

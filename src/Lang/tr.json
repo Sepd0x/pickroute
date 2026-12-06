@@ -4318,6 +4318,7 @@
  "Not attached.": "Eklenmedi.",
  "Report sent. Thanks for helping improve Pickroute.": "Rapor gönderildi. Pickroute'u geliştirmeye yardım ettiğin için teşekkürler.",
  "The diagnostic files are too big to send. Untick Attach diagnostic files, or use Save bug report and GitHub instead.": "Tanılama dosyaları göndermek için çok büyük. Tanılama dosyalarını ekle işaretini kaldır ya da Hata raporunu kaydet ile GitHub'ı kullan.",
+ "Couldn't collect the diagnostic files. Untick Attach diagnostic files, or use Save bug report and GitHub instead.": "Tanılama dosyaları toplanamadı. Tanılama dosyalarını ekle işaretini kaldır ya da Hata raporunu kaydet ile GitHub'ı kullan.",
  "More pages": "Diğer sayfalar",
  "Save crosshairs and put one on any of your accounts.": "Nişangahları kaydet ve birini istediğin hesabına uygula.",
  "Show on your Discord profile that you play CS2 through Pickroute. Off: nothing goes to Discord.": "Discord profilinde CS2'yi Pickroute üzerinden oynadığını gösterir. Kapalı: Discord'a hiçbir şey gitmez.",
