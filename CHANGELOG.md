@@ -247,6 +247,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - The mobile data counter no longer loses what went through the phone when Windows fails to read the phone's counter once. It counts on the next reading.
 
 ### Security
+- Discord: when your own image's link redirects, the preview checks where it goes before it asks, so it never contacts an IP address, this PC or a plain http site on the way (up to 3 redirects, as before).
 - Restoring a settings backup never turns protection down. If the backup has no phone, CS2 or Steam outside the protected connection, the phone part off or "use with protection off", those stay as they are on this PC and the restore question says so. A backup someone shared, or an old one of yours, can no longer put your home IP in the next match.
 - A restore also keeps this PC's own phone, hotspot and closing choices (protection off when the app closes, the close question), and a protection setting the backup doesn't have stays as it is here instead of going back to its default.
 - A profile template from a backup needs a plain name (letters, digits, `-` and `_`), and its picture is always saved inside the app's avatars folder.

@@ -585,11 +585,13 @@ public static class DiscordText
 public static class DiscordOwnImages
 {
     public const int MaxBytes = 4 * 1024 * 1024;
+    public const int MaxRedirects = 3;
     static readonly HttpClient Http = MakeHttp();
 
+    // Redirects are followed by hand (Get): each next address is checked before it is asked, never after
     static HttpClient MakeHttp()
     {
-        var h = new HttpClient(new HttpClientHandler { AllowAutoRedirect = true, MaxAutomaticRedirections = 3 }) { Timeout = TimeSpan.FromSeconds(8) };
+        var h = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(8) };
         h.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
         return h;
     }
@@ -607,14 +609,29 @@ public static class DiscordOwnImages
         && !u.Host.EndsWith(".local", StringComparison.OrdinalIgnoreCase) && !u.Host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The picture's bytes, or null (a bad link, no answer, too big, a redirect off https, or not a picture).</summary>
-    public static async Task<byte[]> Get(string url)
+    public static Task<byte[]> Get(string url) => Get(url, Http);
+
+    /// <summary><see cref="Get(string)"/> through a given client, which must not follow redirects itself.</summary>
+    public static async Task<byte[]> Get(string url, HttpClient http)
     {
         if (DiscordText.ImageUrlProblem(url) != null) return null;
         try
         {
-            using var r = await Http.GetAsync(url.Trim(), HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
-            // A redirect may only land on another https site that would pass too
-            if (!r.IsSuccessStatusCode || !GoodEnd(r.RequestMessage?.RequestUri) || r.Content.Headers.ContentLength > MaxBytes) return null;
+            var at = new Uri(url.Trim());
+            HttpResponseMessage r = null;
+            for (var hop = 0; ; hop++)
+            {
+                // A redirect may only go to another https site that would pass too, checked before it is asked
+                if (!GoodEnd(at)) return null;
+                r = await http.GetAsync(at, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+                if ((int)r.StatusCode is not (301 or 302 or 303 or 307 or 308)) break;
+                var next = r.Headers.Location;
+                r.Dispose();
+                if (next == null || hop == MaxRedirects) return null;
+                at = next.IsAbsoluteUri ? next : new Uri(at, next);
+            }
+            using var _ = r;
+            if (!r.IsSuccessStatusCode || r.Content.Headers.ContentLength > MaxBytes) return null;
             using var src = await r.Content.ReadAsStreamAsync().ConfigureAwait(false);
             using var ms = new MemoryStream();
             await Updater.CopyWithIdle(src, ms, TimeSpan.FromSeconds(8), MaxBytes, null, CancellationToken.None).ConfigureAwait(false);

@@ -1,5 +1,6 @@
 using System.IO;
 using System.IO.Compression;
+using System.Net.Http;
 using System.Text.Json.Nodes;
 using SRT;
 using SRT.Core;
@@ -27,6 +28,65 @@ static class DiscordLivreTests
         Pagina(check);
         Afinacoes(check);
         DesligarAntesDoReady(check).GetAwaiter().GetResult();
+        RedirecionamentosVistosAntes(check).GetAwaiter().GetResult();
+    }
+
+    /// <summary>Answers each request with what the test says, and keeps the addresses asked (no network).</summary>
+    sealed class Respostas(Func<Uri, HttpResponseMessage> answer) : HttpMessageHandler
+    {
+        public readonly List<Uri> Asked = new();
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Asked.Add(request.RequestUri);
+            return Task.FromResult(answer(request.RequestUri));
+        }
+    }
+
+    static HttpResponseMessage Para(string to)
+    {
+        var r = new HttpResponseMessage(System.Net.HttpStatusCode.Found);
+        r.Headers.Location = new Uri(to, UriKind.RelativeOrAbsolute);
+        return r;
+    }
+
+    /// <summary>
+    /// A redirect of the preview's own image is checked before the next address is asked: the client doesn't follow redirects
+    /// itself, a redirect to an IP, this PC or plain http is never asked, and no more than three are followed.
+    /// </summary>
+    static async Task RedirecionamentosVistosAntes(Action<string, bool, string> check)
+    {
+        var src = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "DiscordLook.cs"));
+        var own = src[src.IndexOf("public static class DiscordOwnImages", StringComparison.Ordinal)..src.IndexOf("public static class DiscordSiteImages", StringComparison.Ordinal)];
+        check("Discord livre: o cliente da imagem própria não segue redirecionamentos sozinho (cada destino é visto antes do pedido)",
+            own.Contains("new HttpClientHandler { AllowAutoRedirect = false }") && !own.Contains("AllowAutoRedirect = true"), "");
+
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
+        foreach (var to in new[] { "https://192.0.2.7/x.png", "https://localhost/x.png", "http://i.example.com/x.png", "https://printer.local/x.png" })
+        {
+            var h = new Respostas(u => u.Host == "i.example.com" && u.Scheme == "https" ? Para(to) : new HttpResponseMessage { Content = new ByteArrayContent(png) });
+            using var http = new HttpClient(h);
+            var bytes = await DiscordOwnImages.Get("https://i.example.com/a.png", http);
+            check("Discord livre: um redirecionamento da imagem para " + to + " nunca é pedido", bytes == null && h.Asked.Count == 1, string.Join(" ", h.Asked));
+        }
+
+        var boa = new Respostas(u => u.AbsolutePath == "/a.png" ? Para("/b.png") : u.Host == "i.example.com" ? Para("https://cdn.example.org/c.png")
+            : new HttpResponseMessage { Content = new ByteArrayContent(png) });
+        using (var http = new HttpClient(boa))
+        {
+            var bytes = await DiscordOwnImages.Get("https://i.example.com/a.png", http);
+            check("Discord livre: redirecionamentos para sites https por nome (também relativos) chegam à imagem",
+                bytes != null && bytes.SequenceEqual(png) && string.Join(" ", boa.Asked) == "https://i.example.com/a.png https://i.example.com/b.png https://cdn.example.org/c.png",
+                string.Join(" ", boa.Asked));
+        }
+
+        var n = 0;
+        var roda = new Respostas(_ => Para("https://i.example.com/" + ++n + ".png"));
+        using (var http = new HttpClient(roda))
+        {
+            var bytes = await DiscordOwnImages.Get("https://i.example.com/a.png", http);
+            check("Discord livre: no máximo três redirecionamentos da imagem são seguidos", bytes == null && roda.Asked.Count == 1 + DiscordOwnImages.MaxRedirects,
+                roda.Asked.Count.ToString());
+        }
     }
 
     /// <summary>Depois da avaliação: presets, Count from só com o tempo, a nota do Hide usernames, a pré-visualização que segue a página.</summary>
