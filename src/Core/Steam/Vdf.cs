@@ -85,6 +85,16 @@ public sealed class KeyValues
             if (ch == '"')
             {
                 var start = ++p;
+                // Most texts have no backslash: taken as they are, without copying them a character at a time (a localconfig.vdf
+                // of a large library is tens of MB)
+                var end = t.IndexOf('"', start);
+                if (end >= 0 && (!_escapes || t.IndexOf('\\', start, end - start) < 0))
+                {
+                    var plain = t[start..end];
+                    list.Add(new(plain, true, plain));
+                    p = end + 1;
+                    continue;
+                }
                 var sb = new StringBuilder();
                 while (p < t.Length && t[p] != '"')
                 {

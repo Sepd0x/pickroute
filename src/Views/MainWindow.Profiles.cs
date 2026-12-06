@@ -253,19 +253,24 @@ public partial class MainWindow
     void TplCopyFrom_Click(object sender, RoutedEventArgs e)
     {
         // a menu made here belongs to no element, so the window's zoom is given to it (ZoomFor)
-        var menu = new ContextMenu { PlacementTarget = TplCopyBtn, LayoutTransform = ZoomTransform(_zoom) };
+        // hundreds of accounts: the lines are made as the menu scrolls
+        var lines = new List<object>();
         foreach (var r in _profRows)
         {
-            var mi = new MenuItem { Header = r.Name + (r.SignedIn ? "" : "  " + Loc.T("(public profile)")), Tag = "" };
-            mi.Click += async (_, _) => { if (CurTemplate is ProfileTemplate t && await CopyLookInto(t, r)) { ShowAfterCopy(t); SaveTemplates(); Toast(Loc.F("Copied {0}'s look into \"{1}\".", r.Name, t.Title), true); } };
-            menu.Items.Add(mi);
+            lines.Add(new MenuLine
+            {
+                Text = r.Name + (r.SignedIn ? "" : "  " + Loc.T("(public profile)")), Glyph = "",
+                Pick = async () => { if (CurTemplate is ProfileTemplate t && await CopyLookInto(t, r)) { ShowAfterCopy(t); SaveTemplates(); Toast(Loc.F("Copied {0}'s look into \"{1}\".", r.Name, t.Title), true); } },
+            });
         }
         // Any profile, also one that isn't saved on this PC.
-        if (menu.Items.Count > 0) menu.Items.Add(new Separator());
-        var link = new MenuItem { Header = Loc.T("From a Steam profile link…"), Tag = "" };
-        link.Click += async (_, _) => { if (CurTemplate is ProfileTemplate t && await CopyLookFromLink(t)) { ShowAfterCopy(t); SaveTemplates(); Toast(Loc.F("Copied the profile's look into \"{0}\".", t.Title), true); } };
-        menu.Items.Add(link);
-        menu.IsOpen = true;
+        if (lines.Count > 0) lines.Add(new Separator());
+        lines.Add(new MenuLine
+        {
+            Text = Loc.T("From a Steam profile link…"), Glyph = "",
+            Pick = async () => { if (CurTemplate is ProfileTemplate t && await CopyLookFromLink(t)) { ShowAfterCopy(t); SaveTemplates(); Toast(Loc.F("Copied the profile's look into \"{0}\".", t.Title), true); } },
+        });
+        ListMenu(TplCopyBtn, lines, System.Windows.Controls.Primitives.PlacementMode.MousePoint).IsOpen = true;
     }
 
     // ------------------------------------------------------------ Template picture

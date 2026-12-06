@@ -73,7 +73,9 @@ public partial class MainWindow
         {
             if (!Steam.IsRunning) throw new InvalidOperationException("Steam isn't running.");
             var (id, apps) = await games.ReadLibrary();
-            var list = await Task.Run(() => OwnedGames.ForAccount(apps, dir, id));
+            // read again every 30 s with a page open: the same games keep the same list, so a big library isn't sorted and drawn again
+            var old = _library;
+            var list = await Task.Run(() => OwnedGames.ForAccount(apps, dir, id) is var l && OwnedGames.Same(old, l) ? old : l);
             if (id != _libraryFor) Log.Info($"Idle and Achievements: {list.Count} games of the Steam account signed in.");
             (_library, _libraryFor, _libraryWhy) = (list, id, null);
         }

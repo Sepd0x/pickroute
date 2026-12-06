@@ -224,8 +224,9 @@ static class FunilEstrelaTests
         var show = list[list.IndexOf("void ShowNoticeList()", StringComparison.Ordinal)..list.IndexOf("void NoticePicked(", StringComparison.Ordinal)];
         var ask = show.IndexOf("if (n.Ask != null)", StringComparison.Ordinal);
         check("Estrela: na lista do sino, um aviso que pergunta leva os seus botões e a linha não abre nada (sem NoticePicked)",
-            ask > 0 && show.IndexOf("NoticeAskButtons(n)", ask, StringComparison.Ordinal) > ask && show.IndexOf("continue;", ask, StringComparison.Ordinal) > ask
-            && show.IndexOf("continue;", ask, StringComparison.Ordinal) < show.IndexOf("NoticePicked(n.Id, page", StringComparison.Ordinal)
+            // each row is made by Add(n) (the list comes a block at a time): the row that asks ends with return, before NoticePicked
+            ask > 0 && show.IndexOf("NoticeAskButtons(n)", ask, StringComparison.Ordinal) > ask && show.IndexOf("return;", ask, StringComparison.Ordinal) > ask
+            && show.IndexOf("return;", ask, StringComparison.Ordinal) < show.IndexOf("NoticePicked(n.Id, page", StringComparison.Ordinal)
             && show.Contains("NoticeList.Children.Add(new Border {"), "");
         var btns = star[star.IndexOf("FrameworkElement NoticeAskButtons(Notice n)", StringComparison.Ordinal)..star.IndexOf("/// Something worked:", StringComparison.Ordinal)];
         check("Estrela: Star on GitHub abre a página do projeto e tira a linha; Not now só tira; nada mais",

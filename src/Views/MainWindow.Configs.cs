@@ -464,8 +464,7 @@ public partial class MainWindow
                     Linked = linked,
                     CrosshairText = xhText,
                     ChangedText = changedText,
-                    CrosshairImage = CrosshairImage(xh, 36),   // the list's box is 36 px
-                    CrosshairSmall = CrosshairImage(xh, 20),   // and 20 px in Copy config… > To
+                    MakeCrosshair = size => CrosshairImage(xh, size),   // 36 px in the list's box, 20 px in Copy config… > To; drawn when shown
                     GroupKey = set.Empty ? CfgAccountRow.NoConfig : Cs2Config.CrosshairSummary(set) ?? "default",
                     StatusText = status,
                     StatusBrush = level switch { "good" => Ui.Good, "warn" => Ui.Warn, "off" => Ui.Faint, _ => null },
@@ -473,9 +472,10 @@ public partial class MainWindow
             }
             foreach (var r in _cfgRows) r.PropertyChanged += (_, ev) => { if (ev.PropertyName == nameof(CfgAccountRow.Selected) && !_cfgBulk) ShowCfgToCount(); };
             ShowCfgAccounts();
-            _cfgToView = new System.Windows.Data.CollectionViewSource { Source = _cfgRows }.View;
+            // a view of its own (a CollectionViewSource's view, once no list showed it, failed on Refresh)
+            _cfgToView = new System.Windows.Data.ListCollectionView(_cfgRows);
             _cfgToView.Filter = o => o is CfgAccountRow r && r.SteamId != (CfgFromBox.SelectedItem as CfgSourceItem)?.SteamId && CfgAccountRow.Matches(r, CfgToSearch.Text);
-            CfgToList.ItemsSource = _cfgToView;
+            ShowCfgTo(refresh: false);
             ShowCfgToCount();
             ShowCfgFrom();
             CfgAccountsEmpty.Visibility = _cfgRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -715,7 +715,23 @@ public partial class MainWindow
 
     void CfgAccSearch_Changed(object sender, TextChangedEventArgs e) { if (!_cfgLoading) ShowCfgAccounts(); }
 
-    void CfgToSearch_Changed(object sender, TextChangedEventArgs e) => _cfgToView?.Refresh();
+    void CfgToSearch_Changed(object sender, TextChangedEventArgs e) => ShowCfgTo();
+
+    /// <summary>A row of Copy config… > To (its template's Height).</summary>
+    public const double CfgToRowHeight = 32;
+    RowWindow<CfgAccountRow> _cfgToRows;
+
+    /// <summary>
+    /// To: the accounts the filter and From leave (_cfgToView), with only the rows in sight made. With 1,000 accounts the panel took
+    /// over 5 s to open and clearing the filter 2 s, every row made each time.
+    /// </summary>
+    void ShowCfgTo(bool refresh = true)
+    {
+        if (_cfgToView == null) return;
+        if (refresh) _cfgToView.Refresh();
+        _cfgToRows ??= new RowWindow<CfgAccountRow>(CfgCopyScroll, CfgToList, CfgToRowHeight);
+        _cfgToRows.Show(_cfgToView.OfType<CfgAccountRow>());
+    }
 
     void ShowCfgToCount()
     {
@@ -748,7 +764,7 @@ public partial class MainWindow
     {
         var from = (CfgFromBox.SelectedItem as CfgSourceItem)?.SteamId;
         if (from != null) foreach (var r in _cfgRows) if (r.SteamId == from) r.Selected = false;   // a hidden tick must not stay on
-        _cfgToView?.Refresh();
+        ShowCfgTo();
         if (CfgToCount != null) ShowCfgToCount();
         ShowCfgFrom();
     }
@@ -1007,9 +1023,12 @@ public sealed class CfgAccountRow : Observable
     public bool Linked { get; init; }
     public string CrosshairText { get; init; }
     public string ChangedText { get; init; }
-    public ImageSource CrosshairImage { get; init; }
+    ImageSource _xhImage, _xhSmall;
+    public ImageSource CrosshairImage { get => _xhImage ??= MakeCrosshair?.Invoke(36); init => _xhImage = value; }
     /// <summary>The same crosshair drawn for the 20 px boxes of Copy config… > To.</summary>
-    public ImageSource CrosshairSmall { get; init; }
+    public ImageSource CrosshairSmall { get => _xhSmall ??= MakeCrosshair?.Invoke(20); init => _xhSmall = value; }
+    /// <summary>Draws the crosshair at a size when it is first shown (hundreds of accounts: 2 pictures each were made on opening the page).</summary>
+    public Func<int, ImageSource> MakeCrosshair { get; init; }
     public bool HasCrosshair => CrosshairImage != null;
     /// <summary>The Sync status column (<see cref="MainWindow.CfgStatus"/>): the line and its mark's colour (null: no mark).</summary>
     public string StatusText { get; init; }

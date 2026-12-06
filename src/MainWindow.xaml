@@ -19,6 +19,31 @@
 
         <!-- Tag, Key and OptSub live in Theme.xaml (shared with the Steam sign-in window) -->
 
+        <!-- A menu of very many lines (a game library, hundreds of accounts; Views/MainWindow.ListMenu.cs): the look of Theme.xaml's
+             ContextMenu, but only the lines in sight are made. Every game as a menu item stopped the window for minutes. -->
+        <ControlTemplate x:Key="ListMenuTemplate" TargetType="ContextMenu">
+            <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Edge}" BorderThickness="1">
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="2">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="480" CanContentScroll="True">
+                        <VirtualizingStackPanel IsItemsHost="True"/>
+                    </ScrollViewer>
+                </Border>
+            </Border>
+        </ControlTemplate>
+        <Style x:Key="ListMenuItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+            <Setter Property="Header" Value="{Binding Text}"/>
+            <Setter Property="Tag" Value="{Binding Glyph}"/>
+            <Setter Property="ToolTip" Value="{Binding Tip}"/>
+            <Setter Property="HeaderTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" MaxWidth="400" TextTrimming="CharacterEllipsis"/>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+            <EventSetter Event="Click" Handler="ListMenuItem_Click"/>
+        </Style>
+
         <!-- Account card -->
         <!-- Accounts: the right-click menu of a card and of a row -->
         <ContextMenu x:Key="AccMenu" x:Shared="False">
@@ -1727,6 +1752,7 @@
                                          ItemTemplate="{StaticResource ServerRow}" MouseDoubleClick="ServerList_DoubleClick" SelectionChanged="ServerList_SelectionChanged"
                                          PreviewMouseLeftButtonDown="ServerList_PreviewMouseDown" KeyDown="ServerList_KeyDown"
                                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"/>
+
                                 <StackPanel x:Name="ServersEmpty" Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
                                     <TextBlock Text="No servers yet" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                                     <TextBlock Text="Paste the IP:port of the servers you play on, or import a .txt, .csv, .cfg or .log file." Foreground="{StaticResource Muted}" Margin="0,4,0,0" HorizontalAlignment="Center"/>
@@ -3299,7 +3325,7 @@
                                 </DockPanel>
                                 <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Text="A one-time copy. Automatic sync is set on the Sync line."/>
                             </StackPanel>
-                            <ScrollViewer Grid.Row="1" Margin="0,18,0,0" Padding="20,0" VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer x:Name="CfgCopyScroll" Grid.Row="1" Margin="0,18,0,0" Padding="20,0" VerticalScrollBarVisibility="Auto">
                                 <StackPanel x:Name="CfgCopyGroup">
                                     <TextBlock Text="From" Style="{StaticResource CfgPanelHead}"/>
                                     <DockPanel Margin="0,6,0,0">
@@ -4799,7 +4825,7 @@
                                     </StackPanel>
                                 </DockPanel>
                             </StackPanel>
-                            <ScrollViewer Grid.Row="1" Padding="22,0" VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer x:Name="XhApplyScroll" Grid.Row="1" Padding="22,0" VerticalScrollBarVisibility="Auto">
                                 <StackPanel>
                                     <StackPanel x:Name="XhCanGroup">
                                         <DockPanel Margin="0,16,0,4" MinHeight="17">

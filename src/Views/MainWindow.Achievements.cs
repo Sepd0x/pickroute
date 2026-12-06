@@ -181,7 +181,8 @@ public partial class MainWindow
             r.Ticked = AchTicked;
             _achRows.Add(r);
         }
-        LoadAchIcons(_achApp, _achRows.ToList());
+        // the pictures come as the rows come into sight (AchRowsFit): a game with 10,000 achievements asked Steam for 20,000 at once
+        if (_achIcons.Count > 2000) _achIcons.Clear();
     }
 
     string AchFilter => AchFUnlocked.IsChecked == true ? "unlocked" : AchFLocked.IsChecked == true ? "locked" : "all";
@@ -247,11 +248,73 @@ public partial class MainWindow
     void ShowAchList(bool loaded)
     {
         var shown = loaded ? _achRows.Where(r => AchMatches(r, AchFilter, AchSearch.Text)).ToList() : new List<AchRow>();
-        AchList.ItemsSource = shown;
+        _achShown = shown;
+        AchRowsFit(reset: true);
         AchNoMatch.Visibility = loaded && _achRows.Count > 0 && shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    void AchSearch_Changed(object sender, TextChangedEventArgs e) { if (AchList != null) ShowAchList(_achItems != null && !_achLoading && _achApp != 0); }
+    // The list scrolls with the page, as Library does in Idle (MainWindow.Idle.cs): the page keeps every row in _achShown, the list
+    // holds the ones around the view, and the rows above and below are empty room of the same height (the list's padding). A game
+    // with 10,000 achievements made all 10,000 rows (about 20 s and over 1 GB on opening the page); now about 40.
+
+    /// <summary>A row's height (the AchRowBox style's Height).</summary>
+    public const double AchRowHeight = 52;
+    /// <summary>Every row the list shows now (search and filter applied); the list holds rows [_achFirst, _achLast) of it.</summary>
+    List<AchRow> _achShown = new();
+    readonly System.Collections.ObjectModel.ObservableCollection<AchRow> _achListShown = new();
+    int _achFirst, _achLast;
+    bool _achRowsHooked;
+
+    /// <summary>The list holds the rows around the view now (<see cref="IdleRowWindow"/>). <paramref name="reset"/>: _achShown is new.</summary>
+    void AchRowsFit(bool reset = false)
+    {
+        if (!_achRowsHooked)
+        {
+            _achRowsHooked = true;
+            AchList.ItemsSource = _achListShown;
+            // the page's own scroll only: the search box scrolls inside itself too, and its event comes up here
+            AchScroll.ScrollChanged += (_, e) => { if (e.OriginalSource == AchScroll) AchRowsFit(); };
+        }
+        double top = 0, bottom = SystemParameters.VirtualScreenHeight;
+        if (AchList.IsVisible && AchScroll.ViewportHeight > 0)
+        {
+            try
+            {
+                if (AchScroll.TransformToDescendant(AchList) is GeneralTransform to)
+                {
+                    var view = to.TransformBounds(new Rect(0, 0, AchScroll.ViewportWidth, AchScroll.ViewportHeight));
+                    (top, bottom) = (view.Top, view.Bottom);
+                }
+            }
+            catch (InvalidOperationException) { }   // not laid out together yet
+        }
+        var n = _achShown.Count;
+        var (first, last) = IdleRowWindow(top, bottom, n, AchRowHeight);
+        if (!reset && first == _achFirst && last == _achLast) return;
+        if (reset || last <= _achFirst || first >= _achLast || _achListShown.Count != _achLast - _achFirst)
+        {
+            _achListShown.Clear();
+            for (var i = first; i < last; i++) _achListShown.Add(_achShown[i]);
+        }
+        else
+        {
+            // the rows that stay keep what was made for them; only the ones coming into the block are made
+            for (; _achFirst < first; _achFirst++) _achListShown.RemoveAt(0);
+            for (; _achFirst > first; ) _achListShown.Insert(0, _achShown[--_achFirst]);
+            for (; _achLast > last; _achLast--) _achListShown.RemoveAt(_achListShown.Count - 1);
+            for (; _achLast < last; _achLast++) _achListShown.Add(_achShown[_achLast]);
+        }
+        (_achFirst, _achLast) = (first, last);
+        AchList.Padding = new Thickness(0, first * AchRowHeight, 0, (n - last) * AchRowHeight);
+        LoadAchIcons(_achApp, _achShown.Skip(first).Take(last - first));
+    }
+
+    readonly SearchPause _achSearchPause = new();
+
+    void AchSearch_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (AchList != null) _achSearchPause.Run(_achRows.Count, () => ShowAchList(_achItems != null && !_achLoading && _achApp != 0));
+    }
 
     void AchFilter_Changed(object sender, RoutedEventArgs e) { if (AchList != null) ShowAchList(_achItems != null && !_achLoading && _achApp != 0); }
 
@@ -321,18 +384,15 @@ public partial class MainWindow
             Toast(IdleNoGamesText(_achGames != null, _libraryRead != null, _libraryWhy), false);
             return;
         }
-        var menu = new ContextMenu { PlacementTarget = sender as UIElement, Placement = PlacementMode.Bottom, LayoutTransform = ZoomTransform(_zoom) };
         var recent = AchRecent(games, 5);
-        void Add(OwnedGame g)
-        {
-            var mi = new MenuItem { Header = OwnedGames.Shown(g), Tag = g.AppId == _achApp ? "" : "" };
-            mi.Click += (_, _) => AchPick(g);
-            menu.Items.Add(mi);
-        }
-        foreach (var g in recent) Add(g);
-        if (recent.Count > 0) menu.Items.Add(new Separator());
-        foreach (var g in games.Where(g => !recent.Contains(g))) Add(g);
-        menu.IsOpen = true;
+        var lines = new List<object>(games.Count + 1);
+        // the games played last first, then every game (the lines are made as the menu scrolls: a library can be huge)
+        MenuLine Line(OwnedGame g) => new() { Text = OwnedGames.Shown(g), Tip = ListMenuTip(OwnedGames.Shown(g)), Pick = () => AchPick(g), Glyph = g.AppId == _achApp ? "" : "" };
+        lines.AddRange(recent.Select(Line));
+        if (recent.Count > 0) lines.Add(new Separator());
+        var first = recent.Select(g => g.AppId).ToHashSet();
+        lines.AddRange(games.Where(g => !first.Contains(g.AppId)).Select(Line));
+        ListMenu(sender as UIElement, lines).IsOpen = true;
     }
 
     void AchRecent_Click(object sender, RoutedEventArgs e) => AchPick((sender as FrameworkElement)?.DataContext as OwnedGame);
@@ -565,12 +625,14 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ Steam's pictures (none in the demo or the recording build)
 
-    void LoadAchIcons(uint app, List<AchRow> rows)
+    /// <summary>Asks for the pictures of the rows in sight, each row once.</summary>
+    void LoadAchIcons(uint app, IEnumerable<AchRow> rows)
     {
         if (_demo || Rec.On) return;
-        if (_achIcons.Count > 2000) _achIcons.Clear();
         foreach (var r in rows)
         {
+            if (r.IconsAsked) continue;
+            r.IconsAsked = true;
             _ = LoadAchIcon(app, r, true);
             _ = LoadAchIcon(app, r, false);
         }
@@ -627,6 +689,8 @@ public sealed class AchRow : Observable
     public string Date { get; init; }
     public string IconFile { get; init; }
     public string IconGrayFile { get; init; }
+    /// <summary>Its pictures were asked for (when it first came into sight).</summary>
+    public bool IconsAsked { get; set; }
 
     /// <summary>The tick: unlocked after Apply. A change, however it comes (a click, the keyboard, a screen reader's Toggle), calls <see cref="Ticked"/>.</summary>
     public bool Target
