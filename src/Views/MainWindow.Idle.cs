@@ -12,12 +12,12 @@ namespace SRT;
 
 // Idle: Steam counts hours in the games you pick while you do something else, through the games engine (MainWindow.SteamGames.cs,
 // Core/Steam/Local/SteamGames.cs). Three zones, each game in one of them: Running now (with its time and Stop; CS2 open is there as
-// "Counted by CS2 itself"), Needs your OK (a game still in Steam's refund window waits for Idle anyway) and Library (the account's
-// games on this PC, ticked to start). Nothing starts by itself and nothing is tried again by itself. Shown only with Idle and
+// "Counted by CS2 itself"), Needs your OK (a game still in Steam's refund window waits for Idle anyway) and Library (the games of
+// the account signed in to Steam, installed or not, ticked to start). Nothing starts by itself and nothing is tried again by itself. Shown only with Idle and
 // Achievements on (Settings > Pages, AppPart.SteamGames).
 public partial class MainWindow
 {
-    /// <summary>The account's games on this PC (null = not read yet).</summary>
+    /// <summary>The games of the account signed in to Steam (null = not read yet for it).</summary>
     List<OwnedGame> _idleGames;
     /// <summary>The games ticked in Library, to start.</summary>
     readonly HashSet<uint> _idlePicked = new();
@@ -138,6 +138,20 @@ public partial class MainWindow
 
     public static bool IdleNeverPlayed(OwnedGame g) => (g.Minutes ?? 0) == 0 && g.LastPlayed <= 0;
 
+    /// <summary>Library's line with no games: being read, why it couldn't be (in English, translated here), or none found.</summary>
+    public static string IdleNoGamesText(bool hasList, bool reading, string why) =>
+        !hasList && reading ? Loc.T("Reading this Steam account's games…")
+        : why != null ? Loc.T(why)
+        : Loc.T("No games of this Steam account were found.");
+
+    /// <summary>The ticks kept when the library changes: only games of the new list (a tick of the old account's game never starts).</summary>
+    public static void IdleKeepOwned(ISet<uint> picked, IEnumerable<OwnedGame> games)
+    {
+        if (games == null) return;
+        var own = games.Select(g => g.AppId).ToHashSet();
+        foreach (var id in picked.Where(id => !own.Contains(id)).ToList()) picked.Remove(id);
+    }
+
     /// <summary>Library's filter (all, installed, never played) and the search (its name).</summary>
     public static bool IdleMatches(OwnedGame g, string filter, string q) =>
         (filter switch { "installed" => g.Installed, "never" => IdleNeverPlayed(g), _ => true })
@@ -163,10 +177,14 @@ public partial class MainWindow
 
     // ------------------------------------------------------------ The page
 
-    /// <summary>The page opens: the games are read from this PC's Steam files again (nothing is asked to Steam itself).</summary>
-    void ShowIdlePage()
+    /// <summary>The page opens (or Refresh): the library of the account signed in to Steam, read again when it's due (MainWindow.SteamGames.cs).</summary>
+    void ShowIdlePage(bool force = false)
     {
-        if (!_demo) _idleGames = AchReadGames();
+        if (!_demo)
+        {
+            _idleGames = LibraryNow();
+            RefreshLibrary(force);
+        }
         // the filter's words are of games (masculine in es and pt-BR, where the same English word elsewhere is of accounts)
         IdleFAllText.Text = Loc.In("All::games");
         IdleFInstalledText.Text = Loc.In("Installed::games");
@@ -311,6 +329,7 @@ public partial class MainWindow
         }
         IdleNoMatch.Visibility = lib.Count > 0 && shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         IdleNoGames.Visibility = lib.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (lib.Count == 0) IdleNoGames.Text = IdleNoGamesText(_idleGames != null, _libraryRead != null, _libraryWhy);
     }
 
     /// <summary>The library would show the same rows: the same games in the same order, with the same texts, tick and state.</summary>
@@ -568,7 +587,7 @@ public partial class MainWindow
         m.IsOpen = true;
     }
 
-    void IdleRefresh_Click(object sender, RoutedEventArgs e) => ShowIdlePage();
+    void IdleRefresh_Click(object sender, RoutedEventArgs e) => ShowIdlePage(force: true);
 
     void IdleUntick_Click(object sender, RoutedEventArgs e)
     {

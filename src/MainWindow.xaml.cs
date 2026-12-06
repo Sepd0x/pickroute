@@ -306,6 +306,7 @@ public partial class MainWindow : Window
         if (!_demo) UpdateKicksCheck();
         WatchSteamForLaunchOptions();
         WatchSteamGames();
+        WatchLibrary();
         WatchExtras();
         WatchStar();
         WatchProject();
