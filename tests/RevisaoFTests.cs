@@ -106,7 +106,7 @@ static class RevisaoFTests
         // Restart e Add account param quando o Steam não fechou
         var restart = acc[acc.IndexOf("public static async Task Restart(")..acc.IndexOf("public static bool WantsOffline(")];
         var addNew = acc[acc.IndexOf("public static async Task AddNew(")..];
-        check("Restart para se o Steam não fechou", restart.Contains("if (!SteamClosedNow()) throw") && restart.IndexOf("SteamClosedNow()") < restart.IndexOf("Launch(args)"), "");
+        check("Restart para se o Steam não fechou", restart.Contains("if (!SteamClosedNow()) throw") && restart.IndexOf("SteamClosedNow()") < restart.IndexOf("Launch(args())"), "");
         check("Add account para se o Steam não fechou, antes de mexer no AutoLoginUser",
             addNew.Contains("if (!SteamClosedNow()) throw") && addNew.IndexOf("SteamClosedNow()") < addNew.IndexOf("AutoLoginUser"), "");
 

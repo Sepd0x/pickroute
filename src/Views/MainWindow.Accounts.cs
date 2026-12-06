@@ -581,6 +581,7 @@ public partial class MainWindow
                 // Steam is closed from here until SwitchTo opens it again: closing the app waits for that (FinishSwitchThenClose)
                 var steamStep = Steam.SwitchTo(a.Login, a.SteamId, _s.SteamOffline, _s.SteamSilent ? "-silent" : "", WhileSteamClosed);
                 _steamSwitch = steamStep;
+                _steamStepWhat = null;
                 long stamp;
                 try { stamp = await steamStep; }
                 finally { if (_steamSwitch == steamStep) _steamSwitch = null; }
@@ -657,8 +658,11 @@ public partial class MainWindow
     {
         if (_demo) return;
         if (!await Ask(Loc.T("Add account"), Loc.T("Steam will close and open on the login screen. Log in with the new account and check \"Remember me\". Then come back here and it shows up in the list."), Loc.T("Open login"))) return;
+        // Steam is closed from here until it opens on the login screen: closing the app waits for that (FinishSwitchThenClose)
+        if (SteamStepBegins("Add account") is not { } held) return;
         try { await Steam.AddNew(WhileSteamClosed); WaitForNewAccount(); }
         catch (Exception ex) { Toast(ex.Message, false); }
+        finally { SteamStepEnds(held); }
     }
 
     async void WaitForNewAccount()

@@ -535,8 +535,42 @@ public partial class MainWindow
 
     bool _closeBusy;
 
-    /// <summary>An account switch's Steam step (Steam.SwitchTo) under way: Steam is closed or closing until it ends and opens Steam again.</summary>
+    /// <summary>
+    /// A step that closes Steam and opens it again, under way: an account switch (Steam.SwitchTo), or one of the others marked with
+    /// <see cref="SteamStepBegins"/>. Steam is closed or closing until it ends and opens Steam again.
+    /// </summary>
     Task _steamSwitch;
+
+    /// <summary>The step in <see cref="_steamSwitch"/> when it isn't an account switch (English, for the Log): Restart Steam, Add account...</summary>
+    string _steamStepWhat;
+
+    /// <summary>
+    /// Restart Steam, Add account, a Steam cleanup and the launch options change close Steam and open it again: from here until
+    /// <see cref="SteamStepEnds"/> closing waits for them as for an account switch (FinishSwitchThenClose). Null when the app is
+    /// closing or Windows is signing out: Steam isn't closed then, as nobody would be there to open it again.
+    /// </summary>
+    TaskCompletionSource SteamStepBegins(string what)
+    {
+        if (AppClosing) { Log.Info($"{what} stopped: the app is closing."); return null; }
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _steamSwitch = held.Task;
+        _steamStepWhat = what;
+        return held;
+    }
+
+    /// <summary>The step opened Steam again (or gave up): closing no longer waits for it.</summary>
+    void SteamStepEnds(TaskCompletionSource held)
+    {
+        if (held == null) return;
+        held.TrySetResult();
+        if (_steamSwitch == held.Task) { _steamSwitch = null; _steamStepWhat = null; }
+    }
+
+    /// <summary>
+    /// The app is closing, or waiting for a Steam step before it closes (_closeBusy): Steam isn't closed for a new step, and a step that
+    /// opens Steam again doesn't open CS2 with it.
+    /// </summary>
+    bool AppClosing => ClosingStopsSwitch(_closingDone || _closeBusy, _sessionEnding);
 
     /// <summary>How long closing waits for an account switch to open Steam again before it opens Steam itself.</summary>
     public static readonly TimeSpan SwitchCloseLimit = TimeSpan.FromSeconds(30);
@@ -560,20 +594,25 @@ public partial class MainWindow
     /// <summary>
     /// Closing (X, Quit in the icon's menu) while an account switch has Steam closed: the switch puts the account in and opens Steam
     /// first, for <see cref="SwitchCloseLimit"/> at most, then the close goes on. Past the limit with Steam still closed, Steam opens
-    /// on the account it has, so the app never exits with Steam left closed.
+    /// on the account it has, so the app never exits with Steam left closed. The same for Restart Steam, Add account, a Steam cleanup
+    /// and the launch options change (<paramref name="what"/>: which one; null for a switch).
     /// </summary>
-    async Task FinishSwitchThenClose(Task steamStep)
+    async Task FinishSwitchThenClose(Task steamStep, string what)
     {
         _closeBusy = true;   // a second X waits for this (CloseWaits)
-        Log.Info("Closing: an account switch has Steam closed; letting it open Steam first.");
-        ShowProgress(Loc.T("Finishing the account switch before closing…"));
-        Toast(Loc.T("Finishing the account switch before closing…"), true);
+        var step = what ?? "the account switch";
+        Log.Info($"Closing: {step} has Steam closed; letting it open Steam first.");
+        var text = what == null ? Loc.T("Finishing the account switch before closing…") : Loc.T("Opening Steam again before closing…");
+        ShowProgress(text);
+        Toast(text, true);
         var finished = await SwitchFinished(steamStep, SwitchCloseLimit);
         if (OpensSteamAfterCut(finished, Steam.Closed))
         {
-            Log.Warn($"Closing: the account switch didn't finish within {SwitchCloseLimit.TotalSeconds:0} s; opening Steam again before the app closes.");
+            Log.Warn($"Closing: {step} didn't finish within {SwitchCloseLimit.TotalSeconds:0} s; opening Steam again before the app closes.");
             try { Steam.Launch(""); } catch (Exception ex) { Log.Warn(ex.Message); }
         }
+        // Waited once: a step still running past the limit doesn't hold the next Close() for another round
+        if (_steamSwitch == steamStep) { _steamSwitch = null; _steamStepWhat = null; }
         HideProgress();
         _closeBusy = false;
         Close();
@@ -589,7 +628,9 @@ public partial class MainWindow
     {
         _sessionEnding = true;
         // Nothing may hold Windows up (and Windows closes Steam too): a switch cut here is only said in the Log
-        if (_steamSwitch is { IsCompleted: false }) Log.Warn("Windows is signing out during an account switch; it didn't finish. Log in again from Accounts.");
+        if (_steamSwitch is { IsCompleted: false })
+            Log.Warn(_steamStepWhat == null ? "Windows is signing out during an account switch; it didn't finish. Log in again from Accounts."
+                : $"Windows is signing out during {_steamStepWhat}; it didn't finish.");
         if (_demo || !_protOn || _restored || _closingDone) return;
         _tick.Stop();
         var all = CleanAtSessionEnd(_s.CleanupOnExit, _protOn, Steam.Cs2Running);
@@ -608,11 +649,12 @@ public partial class MainWindow
             HideToTray();
             return;
         }
-        // An account switch with Steam closed finishes first (Steam opens again), then the close goes on from the start
+        // An account switch (or Restart Steam, Add account...) with Steam closed finishes first (Steam opens again), then the close
+        // goes on from the start
         if (WaitsForSwitch(_steamSwitch, _sessionEnding) is Task steamStep)
         {
             e.Cancel = true;
-            await FinishSwitchThenClose(steamStep);
+            await FinishSwitchThenClose(steamStep, _steamStepWhat);
             return;
         }
         // Closing mid-run would cut an account off halfway through its changes.

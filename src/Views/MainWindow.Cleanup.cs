@@ -181,7 +181,7 @@ public partial class MainWindow
         {
             now = _cleanDemo ?? await Task.Run(() =>
             {
-                var dir = Steam.InstallDir() ?? (picked != null && SteamCleanup.PickedProblem(picked) == null ? Path.GetFullPath(picked) : null);
+                var dir = SteamCleanup.SteamFolder(Steam.InstallDir(), picked);
                 return new CleanNow(dir, !Steam.Closed, SteamCleanup.Scan(SteamCleanup.PlacesHere(picked)));
             });
         }
@@ -292,16 +292,23 @@ public partial class MainWindow
             if (!await Ask(Loc.T("Close Steam?"), CleanAskText(closeOnly, Steam.Cs2Running), closeOnly ? Loc.T("Close Steam") : Loc.T("Close Steam and clean"), Loc.T("Not now"))) return;
             closed = true;
         }
+        // The Steam the page measured, picked by hand when Windows doesn't name it: closed and opened again from there
+        var pickedDir = _cleanPickedDir;
+        var steamDir = await Task.Run(() => SteamCleanup.SteamFolder(Steam.InstallDir(), pickedDir));
         _cleanBusy = true;
         CleanFit();
         ShowProgress(closed ? Loc.T("Closing Steam…") : Loc.T("Moving to the Recycle Bin…"));
         CleanupResult r = null;
+        TaskCompletionSource held = null;
         try
         {
             if (closed)
             {
+                // Clean: Steam is closed from here until it opens again below, and closing the app waits for that (FinishSwitchThenClose).
+                // Close Steam alone leaves it closed on purpose.
+                if (!closeOnly && (held = SteamStepBegins("Steam cleanup")) == null) { closed = false; return; }
                 _cs2.Closing("Steam cleanup");   // Steam takes CS2 along: not a crash
-                if (!await Steam.Close()) { Toast(Loc.T("Steam didn't close, so nothing moved."), false); closed = false; return; }
+                if (!await Steam.Close(dir: steamDir)) { Toast(Loc.T("Steam didn't close, so nothing moved."), false); closed = false; return; }
             }
             if (closeOnly) return;
             ShowProgress(Loc.T("Moving to the Recycle Bin…"));
@@ -316,7 +323,8 @@ public partial class MainWindow
             HideProgress();
             _cleanBusy = false;
             // only after a clean: Close Steam alone leaves it closed, which is what was asked
-            if (closed && !closeOnly) try { Steam.Launch(_s.SteamSilent ? "-silent" : ""); } catch (Exception ex) { Toast(ex.Message, Tone.Error); }
+            if (closed && !closeOnly) try { Steam.Launch(_s.SteamSilent ? "-silent" : "", steamDir); } catch (Exception ex) { Toast(ex.Message, Tone.Error); }
+            SteamStepEnds(held);
             await MeasureCleanup();
             if (r != null)
             {

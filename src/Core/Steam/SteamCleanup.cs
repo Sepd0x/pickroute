@@ -193,6 +193,8 @@ public static class SteamCleanup
                 using var held = HoldAbove(item.Path);
                 if (held == null) { left.Add((item, LinkOnPath)); continue; }
                 if (LinkOnTheWay(item.Path)) { left.Add((item, LinkOnPath)); continue; }
+                // Measuring a big folder takes a moment: Steam opened meanwhile keeps it where it is
+                if (!steamClosed()) { left.Add((item, SteamIsOpen)); continue; }
                 gone = recycle(item.Path);
             }
             catch { gone = false; }
@@ -368,12 +370,23 @@ public static class SteamCleanup
     }
 
     /// <summary>
+    /// Steam's folder for the cleanup: the one Windows names (<paramref name="found"/>) when it is a real Steam install, else the one
+    /// picked by hand when it passes <see cref="PickedProblem"/>, else null (Steam not found: the page offers the picker). An old
+    /// SteamPath left behind without steam.exe doesn't hide the folder picked by hand.
+    /// </summary>
+    public static string SteamFolder(string found, string picked)
+    {
+        if (found != null && RealSteam(found)) return Path.GetFullPath(found);
+        return picked != null && PickedProblem(picked) == null ? Path.GetFullPath(picked) : null;
+    }
+
+    /// <summary>
     /// The folders for this PC's Steam: its folder (from Windows, or <paramref name="picked"/> when Steam wasn't found and a folder
     /// was picked by hand), %LOCALAPPDATA%\Steam and the libraries in libraryfolders.vdf.
     /// </summary>
     public static List<(CleanupKind Kind, string Root, string Path)> PlacesHere(string picked = null)
     {
-        var steam = Steam.InstallDir() ?? (picked != null && PickedProblem(picked) == null ? Path.GetFullPath(picked) : null);
+        var steam = SteamFolder(Steam.InstallDir(), picked);
         // Where Steam is comes from HKCU, which any program of yours can change: a root that isn't a Steam install (C:\Windows, a
         // profile, Program Files itself) lists nothing, so its logs or dumps are never offered, let alone moved as admin
         if (steam == null || !RealSteam(steam)) return new();
