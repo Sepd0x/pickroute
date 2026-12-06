@@ -3164,6 +3164,7 @@
  "none allowed · {0} ms": "nenhuma liberada · {0} ms",
  "none allowed · {0} to {1} ms": "nenhuma liberada · {0} a {1} ms",
  "not a full path": "não é um caminho completo",
+ "a network path": "um caminho de rede",
  "not an .exe file": "não é um arquivo .exe",
  "not back yet: open Personal Hotspot on the iPhone, or plug the cable in again…": "ainda não voltou: abra o Hotspot Pessoal no iPhone ou conecte o cabo de novo…",
  "not changed (see Log)": "não mudou (veja o Log)|não mudaram (veja o Log)",
@@ -4433,5 +4434,7 @@
  "Apply {0} to accounts": "Aplicar {0} às contas",
  "Drop": "Drop",
  "Rotation": "Rotação",
- "The new IP is checked through the phone before your servers use it.": "O IP novo é verificado pelo celular antes de os seus servidores o usarem."
+ "The new IP is checked through the phone before your servers use it.": "O IP novo é verificado pelo celular antes de os seus servidores o usarem.",
+ "Close Pickroute first": "Feche o Pickroute primeiro",
+ "Pickroute is already open, maybe only as an icon in the notification area. Right-click that icon, pick Quit, then click Continue.": "O Pickroute já está aberto, talvez só como ícone na área de notificação. Clique com o botão direito nesse ícone, escolha Sair e depois clique em Continuar."
 }
