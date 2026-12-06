@@ -13,6 +13,6 @@ public static class InstanceLock
         var m = new Mutex(true, name, out var created);
         if (created) return (m, true);
         try { return (m, m.WaitOne(0)); }
-        catch (AbandonedMutexException) { return (m, true); }   // the owner ended without letting go: it's free
+        catch (AbandonedMutexException) { return (m, true); }   // the copy that held it ended without letting go: it's free
     }
 }
