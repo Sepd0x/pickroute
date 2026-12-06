@@ -416,7 +416,8 @@ public static class CrashReport
                 + (hung != null ? $"\nWindows' Application Hang record (event 1002) at {hung.Time:HH:mm:ss}.\n" : ""), version, when);
         }
         // Nothing from the app: what Windows says happened to the PC since that session started
-        var sys = ours.Where(e => e.Log == "System").ToList();
+        // Only after that session started: a session that opens with Windows starts seconds after the boot's own records
+        var sys = ours.Where(e => e.Log == "System" && (lastStart == null || e.Time > lastStart)).ToList();
         string reason, said;
         if (sys.Any(e => e.Id == 1001 && e.Provider == "Microsoft-Windows-WER-SystemErrorReporting")) { reason = "Bugcheck"; said = "Windows stopped with an error (a blue screen) and restarted."; }
         else if (sys.Any(e => (e.Id == 41 && e.Provider == "Microsoft-Windows-Kernel-Power") || (e.Id == 6008 && e.Provider == "EventLog")))

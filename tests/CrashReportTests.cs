@@ -171,6 +171,9 @@ static class CrashReportTests
         check("Sem sinal: ecrã azul (1001)", Explica(Sys("Microsoft-Windows-WER-SystemErrorReporting", 1001, Inicio.AddHours(1))).Summary == "Unclean_Bugcheck@windows");
         check("Sem sinal: o PC arrancou de novo (6005)", Explica(Sys("EventLog", 6005, Inicio.AddHours(1))).Summary == "Unclean_Restart@windows");
         check("Sem sinal: eventos de antes do arranque não contam", Explica(Sys("Microsoft-Windows-Kernel-Power", 41, Inicio.AddHours(-2))).Summary == "Unclean_Ended@windows");
+        // Aberta com o Windows: o arranque (6005, e um 41 de um desligar anterior) fica segundos antes do início e não é a causa
+        check("Sem sinal: o arranque segundos antes de uma sessão aberta com o Windows não conta",
+            Explica(Sys("EventLog", 6005, Inicio.AddSeconds(-43)), Sys("Microsoft-Windows-Kernel-Power", 41, Inicio.AddSeconds(-50))).Summary == "Unclean_Ended@windows");
         check("Sem sinal: não pede para enviar (não há erro)", !CrashReport.Ask(nada));
         check("Sem sinal: o texto tem o estado da janela", nada.Text.Contains("Screen: connection") && nada.Text.Contains("Session started: 2026-12-04 09:00"), nada.Text);
     }
