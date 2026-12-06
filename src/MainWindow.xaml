@@ -7981,6 +7981,9 @@
                                                 <TextBlock Text="A step cuts the connection: when you save or turn it on, the app says what it will do and asks you once."
                                                            FontSize="12" Foreground="{StaticResource Warn}" TextWrapping="Wrap" MaxWidth="760"/>
                                             </DockPanel>
+                                            <!-- off: the yes when it is turned on is enough; on: every run asks first -->
+                                            <CheckBox x:Name="AutoEdAskEach" Style="{StaticResource Check}" Content="Ask me each time" Margin="20,6,0,0" HorizontalAlignment="Left"
+                                                      Click="AutoEdAskEach_Click" ToolTip="Each run asks you on screen before it changes your IP or the account. With the app hidden it doesn't run, and What happened says why."/>
                                             <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,12,0,0">
                                                 <DockPanel>
                                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">

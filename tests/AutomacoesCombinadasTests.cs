@@ -76,6 +76,80 @@ static class AutomacoesCombinadasTests
         TestarSemEfeitos(check).GetAwaiter().GetResult();
         Ciclos(check).GetAwaiter().GetResult();
         Partida(check).GetAwaiter().GetResult();
+        PerguntarCadaVez(check).GetAwaiter().GetResult();
+    }
+
+    // "Ask me each time": uma que troca o IP ou a conta pergunta no ecrã em cada corrida e só segue com o clique (desligada por defeito)
+    static async Task PerguntarCadaVez(Action<string, bool, string> check)
+    {
+        var r = new Relogio();
+        var antiga = System.Text.Json.JsonSerializer.Deserialize<AutoSetup>("{\"Template\":\"ban\",\"On\":true,\"Agreed\":true}");
+        var ida = System.Text.Json.JsonSerializer.Deserialize<AutoSetup>(System.Text.Json.JsonSerializer.Serialize(new AutoSetup { Template = "ban", AskEachTime = true }));
+        check("Cada vez: desligada por defeito (nova e num settings.json de antes), e vai e volta do settings.json", !new AutoSetup().AskEachTime && !antiga.AskEachTime && ida.AskEachTime, "");
+
+        // Desligada: como hoje, o sim ao ligar chega
+        var w = new Mundo(); var e = new AutoEngine(w, r.Now);
+        await e.Raise(Banido(r.Agora), [Ban()]);
+        check("Cada vez: desligada, o ban corre sem perguntar (como antes)", w.Conta(AutoCatalog.ChangeIpRejoin) == 1 && w.Perguntas == 0, string.Join(",", w.Feitos));
+
+        // Ligada: pergunta, e com o clique corre
+        AutoSetup Pergunta() { var s = Ban(); s.AskEachTime = true; return s; }
+        var ban = Pergunta();
+        w = new Mundo(); e = new AutoEngine(w, r.Now);
+        var runs = await e.Raise(Banido(r.Agora), [ban]);
+        check("Cada vez: ligada, pergunta no ecrã e com o sim corre", w.Perguntas == 1 && w.Conta(AutoCatalog.ChangeIpRejoin) == 1 && runs.Single().End == RunEnd.Done, runs.Single().Plain);
+
+        // Sem o clique não corre, fica no histórico, e não gasta o intervalo
+        w = new Mundo { Sim = false }; e = new AutoEngine(w, r.Now);
+        runs = await e.Raise(Banido(r.Agora), [ban]);
+        check("Cada vez: sem o clique não corre e fica em What happened com o porquê", w.Conta(AutoCatalog.ChangeIpRejoin) == 0 && runs.Single().End == RunEnd.NotRun
+            && runs[0].Result.Contains("you said no") && e.Trace.Last("ban") == runs[0], runs.Single().Plain);
+        w.Sim = true;
+        runs = await e.Raise(Banido(r.Agora.AddSeconds(20)), [ban]);
+        check("Cada vez: um não não gasta o intervalo (o ban a seguir ainda pode correr)", w.Conta(AutoCatalog.ChangeIpRejoin) == 1 && runs.Single().End == RunEnd.Done, runs.Single().Plain);
+
+        // Com a app escondida não corre (não há onde clicar), e diz porquê
+        w = new Mundo { Janela = false }; e = new AutoEngine(w, r.Now);
+        runs = await e.Raise(Banido(r.Agora), [ban]);
+        check("Cada vez: com a app escondida não corre nem pergunta, e o registo diz porquê", w.Feitos.Count == 0 && w.Perguntas == 0 && runs.Single().End == RunEnd.NotRun
+            && runs[0].Lines.Any(l => l.Ok == false && l.Text.Contains("asks you each time")), runs.Single().Plain);
+        check("Cada vez: com a app escondida não fica com o ban (a pergunta da app volta); à vista fica",
+            !e.WouldTake(Banido(r.Agora), [ban]) && new AutoEngine(new Mundo(), r.Now).WouldTake(Banido(r.Agora), [ban]), "");
+
+        // Uma pergunta só por corrida, mesmo num ban lido do console.log (que já pedia o sim)
+        w = new Mundo(); e = new AutoEngine(w, r.Now);
+        await e.Raise(Banido(r.Agora) with { NeedsYes = true }, [ban]);
+        var proxima = Minha("q1", AutoTrigger.Cs2Opened, AutoCatalog.ChangeIp, AutoCatalog.NextAccount);
+        proxima.AskEachTime = true;
+        await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, r.Agora), [proxima]);
+        check("Cada vez: uma pergunta por corrida (também com o ban lido do console.log e com dois passos que cortam)", w.Perguntas == 2
+            && w.Conta(AutoCatalog.ChangeIpRejoin) == 1 && w.Conta(AutoCatalog.ChangeIp) == 1 && w.Conta(AutoCatalog.NextAccount) == 1, $"{w.Perguntas} {string.Join(",", w.Feitos)}");
+
+        // Os passos que não cortam a ligação não perguntam
+        w = new Mundo(); e = new AutoEngine(w, r.Now);
+        var aviso = Minha("q2", AutoTrigger.Cs2Opened, AutoCatalog.Notify, AutoCatalog.Preset);
+        aviso.AskEachTime = true;
+        await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, r.Agora), [aviso]);
+        check("Cada vez: um aviso ou um preset não perguntam", w.Perguntas == 0 && w.Feitos.Count == 2, string.Join(",", w.Feitos));
+
+        // Testar diz que perguntaria, sem perguntar
+        w = new Mundo(); e = new AutoEngine(w, r.Now);
+        var teste = e.Test(ban, Banido(r.Agora));
+        check("Cada vez: Testar diz que perguntaria primeiro, sem perguntar nem correr", w.Perguntas == 0 && w.Feitos.Count == 0
+            && teste.Lines.Any(l => l.Ok == null && l.Text == "Would ask you on screen first (Ask me each time).") && teste.End == RunEnd.Done, teste.Plain);
+
+        // O que diz antes de ligar, e o editor
+        var t = AutoCatalog.Of(ban);
+        check("Cada vez: antes de ligar, diz que pergunta cada vez (ou que não pergunta, desligada)",
+            MainWindow.AutoWhatItDoes(t, ban).Contains("It asks you on screen each time") && MainWindow.AutoWhatItDoes(t, Ban()).Contains("without asking you each time"), "");
+        var xaml = Src("MainWindow.xaml");
+        var ed = Src("Views", "MainWindow.AutomationEdit.cs");
+        check("Cada vez: no editor, uma caixa Ask me each time ao lado do aviso de que um passo corta a ligação, só quando corta",
+            xaml.Contains("x:Name=\"AutoEdAskEach\"") && xaml.Contains("Content=\"Ask me each time\"") && ed.Contains("AutoEdAskEach.Visibility = AutoEdAsks.Visibility;")
+            && ed.Contains("d.AskEachTime = AutoEdAskEach.IsChecked == true;"), "");
+        var faltam = new[] { "de", "es", "pl", "pt-BR", "ru", "tr" }.Where(l => !new[] { "Ask me each time", "{0}. Do this now: {1}?", "Not done: it asks you each time, and the app was hidden.",
+            "Would ask you on screen first (Ask me each time)." }.All(k => Src("Lang", l + ".json").Contains(System.Text.Json.JsonSerializer.Serialize(k) + ":"))).ToList();
+        check("Cada vez: os textos novos estão nas seis línguas", faltam.Count == 0, string.Join(",", faltam));
     }
 
     // Várias ao mesmo tempo, algumas a dizer o contrário umas das outras

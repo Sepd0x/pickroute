@@ -201,7 +201,8 @@ public sealed class AutoEngine
             var plan = _w.Plan(step, x.Item1, e);
             var level = Max(step.Level, plan.Level);
             var needsWindow = level == AutoLevel.LowersProtection
-                || e.NeedsYes && (AutoCatalog.TouchesNetwork(step.Action) || level >= AutoLevel.CutsConnection);
+                || e.NeedsYes && (AutoCatalog.TouchesNetwork(step.Action) || level >= AutoLevel.CutsConnection)
+                || x.Item1.AskEachTime && level >= AutoLevel.CutsConnection;
             return plan.Can && (!needsWindow || _w.WindowShown);
         }));
     }
@@ -259,6 +260,7 @@ public sealed class AutoEngine
             if (!plan.Can) { run.Lines.Add(new(false, Loc.F("Wouldn't: {0}", plan.Text))); ok = false; continue; }
             if (level >= AutoLevel.CutsConnection && _w.InMatch && !AfterKickOrCrash(e)) { run.Lines.Add(new(false, Loc.F("Wouldn't now: {0} (you're in a match)", plan.Text))); ok = false; continue; }
             if (step.AfterMatch && _w.InMatch) run.Lines.Add(new(null, Loc.T("Would wait for the match to end first.")));
+            if (s.AskEachTime && level >= AutoLevel.CutsConnection) run.Lines.Add(new(null, Loc.T("Would ask you on screen first (Ask me each time).")));
             if (level == AutoLevel.LowersProtection) run.Lines.Add(new(null, Loc.T("Would ask you on screen first: this preset lets every region through, so nothing would be blocked.")));
             // a ✓ is only for what was checked; a step is what it would do, so a dot, never a tick that reads as done
             run.Lines.Add(new(null, Loc.F("Would: {0}", plan.Text)));
@@ -446,6 +448,25 @@ public sealed class AutoEngine
                     return run;
                 }
                 // A kick read from console.log, or a match end only CS2's match info said: any program could have written it
+                // Ask me each time: a step that changes the IP or the account runs only after your click, at every run (one question per run)
+                if (s.AskEachTime && level >= AutoLevel.CutsConnection && !e.Pretend && !askedYes)
+                {
+                    if (!_w.WindowShown)
+                    {
+                        run.Lines.Add(new(false, Loc.T("Not done: it asks you each time, and the app was hidden.")));
+                        stopped = Loc.T("needs your yes on screen");
+                        if (i == 0) Unstamp(t, e.At);
+                        break;
+                    }
+                    if (!await _w.AskOnScreen(Loc.T(t.Name), Loc.F("{0}. Do this now: {1}?", When(e, s), plan.Text)))
+                    {
+                        run.Lines.Add(new(false, Loc.T("Not done: you said no on screen.")));
+                        stopped = Loc.T("you said no");
+                        if (i == 0) Unstamp(t, e.At);
+                        break;
+                    }
+                    askedYes = true;
+                }
                 if ((e.NeedsYes || confirmed == null) && !e.Pretend && !askedYes && network)
                 {
                     if (!_w.WindowShown)

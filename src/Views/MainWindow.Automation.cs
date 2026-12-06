@@ -453,8 +453,11 @@ public partial class MainWindow
     /// <summary>What one that changes the IP or the account will do, said before it is on: its sentence, its limits, what can't be undone.</summary>
     public static string AutoWhatItDoes(AutoTemplate t, AutoSetup s, Func<Guid?, string> preset = null) =>
         string.Concat(AutoCatalog.Describe(t, s, preset ?? (_ => null)).Select(x => x.Text)) + "\n\n"
-        + Loc.F("It can change your IP and log in to another account without asking you each time. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.",
-            t.MaxPerHour, Fmt.Left(t.MinGap))
+        + (s?.AskEachTime == true
+            ? Loc.F("It asks you on screen each time before it changes your IP or logs in to another account. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.",
+                t.MaxPerHour, Fmt.Left(t.MinGap))
+            : Loc.F("It can change your IP and log in to another account without asking you each time. It never does it in the middle of a match, never turns protection off, and runs at most {0} times an hour, {1} apart.",
+                t.MaxPerHour, Fmt.Left(t.MinGap)))
         + "\n\n" + Loc.T("Can't be undone: the new IP, the account switch.");
 
     void TakeIdleGames(AutoSetup s)
