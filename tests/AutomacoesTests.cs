@@ -24,10 +24,19 @@ static class AutomacoesTests
         public bool InMatch => Partida;
         public bool WindowShown => Janela;
         public string Busy => Ocupado;
-        public Task Pause(TimeSpan t) { Ocupado = null; return Task.CompletedTask; }
+        /// <summary>O que acontece enquanto o motor espera pela vez (uma partida que começa, por exemplo).</summary>
+        public Action AoPausar;
+        public Task Pause(TimeSpan t) { Ocupado = null; AoPausar?.Invoke(); return Task.CompletedTask; }
         public Task<bool> AskOnScreen(string title, string text) { Perguntas++; return Task.FromResult(Sim); }
         public bool Consola;
-        public bool Confirms(AutoEvent e) => Consola;
+        /// <summary>A consola não diz nem que sim nem que não (servidor da Valve, sem console.log).</summary>
+        public bool ConsolaCala;
+        public bool? Confirms(AutoEvent e) => ConsolaCala ? null : Consola;
+        /// <summary>Quando o CS2 entrou num servidor ou começou uma partida (null: não entrou).</summary>
+        public DateTime? Entrou;
+        public bool JoinedSince(DateTime at) => Entrou > at;
+        /// <summary>Corre antes de cada passo (apagar a automação a meio da espera, por exemplo).</summary>
+        public Action<AutoStep> AoCorrer;
 
         public (bool Ok, string Text) Check(string c, AutoSetup s, AutoEvent e) => c switch
         {
@@ -48,6 +57,7 @@ static class AutomacoesTests
         public Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e)
         {
             Feitos.Add(step.Action);
+            AoCorrer?.Invoke(step);
             return Task.FromResult(new AutoDone(!Falha, step.Action));
         }
     }
@@ -72,6 +82,97 @@ static class AutomacoesTests
         Escondidas(check);
         Pagina(check);
         Livres(check).GetAwaiter().GetResult();
+        EsperaEPartida(check).GetAwaiter().GetResult();
+    }
+
+    // Uma corrida que espera não sobrevive à automação apagada; a partida lê-se outra vez antes de cortar; o orçamento de IP conta
+    // passos; o fim de partida que nada confirma pede o sim; "Next account" falhado conta; Testar lê o sim verdadeiro
+    static async Task EsperaEPartida(Action<string, bool, string> check)
+    {
+        var r = new Relogio();
+
+        // Apagar (ou guardar, ou repor) durante a espera: a corrida antiga não faz o passo seguinte
+        var lista = new List<AutoSetup>();
+        var apagar = new AutoSetup { Id = "d1", On = true, Trigger = AutoTrigger.Cs2Opened, Steps = [new() { Action = AutoCatalog.Wait, Minutes = 2 }, new() { Action = AutoCatalog.Notify }] };
+        lista.Add(apagar);
+        var w = new Mundo(); var e = new AutoEngine(w, r.Now);
+        w.AoCorrer = step => { if (step.Action == AutoCatalog.Wait) { lista.Remove(apagar); e.Reset(apagar.Key); } };
+        var runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, r.Agora), lista.ToList());
+        check("Espera: apagada durante a espera, o passo seguinte não corre e o registo diz porquê", w.Feitos.SequenceEqual(new[] { AutoCatalog.Wait })
+            && runs.Single().End == RunEnd.NotRun && runs[0].Result.Contains("changed or deleted"), runs.FirstOrDefault()?.Plain);
+        w = new Mundo(); e = new AutoEngine(w, r.Now);
+        runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, r.Agora), [new AutoSetup { Id = "d2", On = true, Trigger = AutoTrigger.Cs2Opened, Steps = [new() { Action = AutoCatalog.Wait, Minutes = 2 }, new() { Action = AutoCatalog.Notify }] }]);
+        check("Espera: sem mexer nela, corre até ao fim", w.Feitos.SequenceEqual(new[] { AutoCatalog.Wait, AutoCatalog.Notify }) && runs.Single().End == RunEnd.Done, runs.FirstOrDefault()?.Plain);
+        var ed = Src("Views", "MainWindow.AutomationEdit.cs");
+        check("Espera: apagar, repor e guardar chamam o Reset do motor (que para a corrida antiga)",
+            ed.Contains("AutoSetups.Remove(s);\n        Auto.Reset(s.Key);") && ed.Contains("if (i >= 0) AutoSetups[i] = fresh; else AutoSetups.Add(fresh);\n        Auto.Reset(s.Key);")
+            && ed.Contains("if (i >= 0) AutoSetups[i] = d; else AutoSetups.Add(d);\n        Auto.Reset(d.Key);"), "");
+
+        // A partida começa enquanto a mudança de IP espera pela vez de outro comando: não corre
+        AutoSetup Ip(string id, AutoTrigger t, params string[] passos) => new() { Id = id, On = true, Agreed = true, Trigger = t, Steps = passos.Select(a => new AutoStepSetup { Action = a, Minutes = a == AutoCatalog.Wait ? 1 : null }).ToList() };
+        w = new Mundo { Ocupado = "Join" }; e = new AutoEngine(w, r.Now);
+        w.AoPausar = () => w.Partida = true;
+        runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, r.Agora), [Ip("p1", AutoTrigger.Cs2Opened, AutoCatalog.ChangeIp)]);
+        check("Partida: começou enquanto esperava pela vez, a mudança de IP não corre", w.Feitos.Count == 0 && runs.Single().Result.Contains("you're in a match"), runs.FirstOrDefault()?.Plain);
+
+        // Expulso, espera, e entretanto entrou noutro servidor: a exceção do kick já não vale
+        w = new Mundo { Partida = true }; e = new AutoEngine(w, r.Now);
+        w.AoCorrer = step => { if (step.Action == AutoCatalog.Wait) w.Entrou = r.Agora.AddSeconds(40); };
+        runs = await e.Raise(Banido(r.Agora), [Ip("k1", AutoTrigger.Kicked, AutoCatalog.Wait, AutoCatalog.ChangeIp)]);
+        check("Partida: depois do kick e da espera, já noutro servidor, a mudança de IP não corre", w.Feitos.SequenceEqual(new[] { AutoCatalog.Wait })
+            && runs.Single().Result.Contains("you're in a match"), runs.FirstOrDefault()?.Plain);
+        w = new Mundo { Partida = true }; e = new AutoEngine(w, r.Now);
+        runs = await e.Raise(Banido(r.Agora), [Ip("k2", AutoTrigger.Kicked, AutoCatalog.Wait, AutoCatalog.ChangeIp)]);
+        check("Partida: depois do kick e da espera, sem entrar noutro, corre como antes", w.Feitos.SequenceEqual(new[] { AutoCatalog.Wait, AutoCatalog.ChangeIp }), runs.FirstOrDefault()?.Plain);
+        check("Partida: a janela marca a entrada num servidor e o início de uma partida", Src("Views", "MainWindow.Kick.cs").Contains("if (Cs2Console.IsJoin(line)) _joinedAt = DateTime.Now;")
+            && Src("Views", "MainWindow.GameState.cs").Contains("_matchSince = DateTime.UtcNow;\n                _joinedAt = DateTime.Now;")
+            && Src("Views", "MainWindow.Automation.cs").Contains("public bool JoinedSince(DateTime at) => w._joinedAt > at;"), "");
+
+        // Orçamento de IP: conta cada passo que muda o IP quando começa, não a automação
+        w = new Mundo(); e = new AutoEngine(w, r.Now);
+        runs = await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, r.Agora), [Ip("b1", AutoTrigger.Cs2Opened, AutoCatalog.ChangeIp, AutoCatalog.ChangeIp, AutoCatalog.ChangeIp, AutoCatalog.ChangeIp)]);
+        check("Orçamento: quatro passos de IP numa automação, só três correm em 10 min", w.Feitos.Count(x => x == AutoCatalog.ChangeIp) == 3
+            && runs.Single().Result.Contains("changed the IP 3 times"), runs.FirstOrDefault()?.Plain);
+        w = new Mundo { NaoPode = AutoCatalog.ChangeIp }; e = new AutoEngine(w, r.Now);
+        await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, r.Agora), [Ip("b2", AutoTrigger.Cs2Opened, AutoCatalog.Notify, AutoCatalog.ChangeIp)]);
+        w.NaoPode = null;
+        await e.Raise(new AutoEvent(AutoTrigger.Cs2Opened, r.Agora.AddSeconds(5)), [Ip("b3", AutoTrigger.Cs2Opened, AutoCatalog.ChangeIp), Ip("b4", AutoTrigger.Cs2Opened, AutoCatalog.ChangeIp), Ip("b5", AutoTrigger.Cs2Opened, AutoCatalog.ChangeIp)]);
+        check("Orçamento: um passo de IP que nunca começou não gasta", w.Feitos.Count(x => x == AutoCatalog.ChangeIp) == 3, string.Join(",", w.Feitos));
+
+        // Fim de partida que só o GSI disse, com o CS2 aberto e a consola sem servidor: pede o sim no ecrã
+        var fim = new AutoEvent(AutoTrigger.MatchEnded, r.Agora) { Unverified = true };
+        w = new Mundo { ConsolaCala = true, Sim = false }; e = new AutoEngine(w, r.Now);
+        runs = await e.Raise(fim, [Ip("f1", AutoTrigger.MatchEnded, AutoCatalog.ChangeIp)]);
+        check("Fim de partida por confirmar: pergunta no ecrã e, com um não, não muda o IP", w.Feitos.Count == 0 && w.Perguntas == 1 && runs.Single().Result.Contains("you said no"), runs.FirstOrDefault()?.Plain);
+        w.Sim = true;
+        await e.Raise(fim with { At = r.Agora.AddMinutes(1) }, [Ip("f1", AutoTrigger.MatchEnded, AutoCatalog.ChangeIp)]);
+        check("Fim de partida por confirmar: com o sim, corre", w.Feitos.SequenceEqual(new[] { AutoCatalog.ChangeIp }) && w.Perguntas == 2, string.Join(",", w.Feitos));
+        w = new Mundo { ConsolaCala = true, Janela = false }; e = new AutoEngine(w, r.Now);
+        runs = await e.Raise(fim, [Ip("f2", AutoTrigger.MatchEnded, AutoCatalog.ChangeIp)]);
+        check("Fim de partida por confirmar: com a app escondida não corre", w.Feitos.Count == 0 && w.Perguntas == 0 && runs.Single().Result.Contains("yes on screen"), runs.FirstOrDefault()?.Plain);
+        w = new Mundo { Consola = true }; e = new AutoEngine(w, r.Now);
+        await e.Raise(fim, [Ip("f3", AutoTrigger.MatchEnded, AutoCatalog.ChangeIp)]);
+        check("Fim de partida provado (o CS2 fechou): corre sem perguntar", w.Feitos.SequenceEqual(new[] { AutoCatalog.ChangeIp }) && w.Perguntas == 0, string.Join(",", w.Feitos));
+
+        // "Next account" que falha conta como falha (3 seguidas param a automação)
+        var auto = Src("Views", "MainWindow.Automation.cs");
+        check("Next account: o resultado da troca chega ao motor", Src("Views", "MainWindow.Accounts.cs").Contains("Task<bool> QuickSwitch(string from)")
+            && auto.Contains("return await w.QuickSwitch(\"Automation\") ? new(true, Loc.T(\"Ran Next account (the Log has each step)\"))")
+            && auto.Contains(": new(false, Loc.T(\"Next account didn't get there (the Log says why)\"));"), "");
+
+        // Testar lê o sim que uma corrida a sério leria
+        w = new Mundo(); e = new AutoEngine(w, r.Now);
+        var semSim = new AutoSetup { Id = "t1", Trigger = AutoTrigger.Cs2Opened, Steps = [new() { Action = AutoCatalog.ChangeIp }] };
+        var tr = e.Test(semSim, new AutoEvent(AutoTrigger.Cs2Opened, r.Agora));
+        check("Testar: uma que muda o IP sem o teu sim não diz Would run now, e mostra os passos", tr.End != RunEnd.Done && MainWindow.PreviewResult(tr).Contains("needs your yes")
+            && tr.Lines.Any(l => l.Ok == null && l.Text.StartsWith("Would:")), tr.Plain);
+        e = new AutoEngine(w, r.Now, fileTrusted: () => false);
+        var deFicheiro = new AutoSetup { Id = "t2", On = true, Agreed = true, Trigger = AutoTrigger.Cs2Opened, Steps = [new() { Action = AutoCatalog.ChangeIp }] };
+        var naoConta = e.Test(deFicheiro, new AutoEvent(AutoTrigger.Cs2Opened, r.Agora)).End;
+        e.AgreedHere("t2");
+        check("Testar: um sim de um ficheiro que qualquer programa escreve não conta; o dado nesta execução conta", naoConta != RunEnd.Done
+            && e.Test(deFicheiro, new AutoEvent(AutoTrigger.Cs2Opened, r.Agora)).End == RunEnd.Done, naoConta.ToString());
+        check("Testar: a janela já não dá um sim emprestado à cópia", !ed.Contains("CloneAuto(s, agreed: true)") && ed.Contains("var run = Auto.Test(s, AutoPretend(t, s));"), "");
     }
 
     // As tuas, livres: gatilho, condições (horas, dias, conta), passos e nome de cada uma; as de antes leem-se iguais
@@ -366,7 +467,8 @@ static class AutomacoesTests
         public string Busy => m.Busy;
         public Task Pause(TimeSpan t) => m.Pause(t);
         public Task<bool> AskOnScreen(string title, string text) => m.AskOnScreen(title, text);
-        public bool Confirms(AutoEvent e) => m.Confirms(e);
+        public bool? Confirms(AutoEvent e) => m.Confirms(e);
+        public bool JoinedSince(DateTime at) => m.JoinedSince(at);
         public (bool Ok, string Text) Check(string c, AutoSetup s, AutoEvent e) => m.Check(c, s, e);
         public AutoPlan Plan(AutoStep step, AutoSetup s, AutoEvent e) => m.Plan(step, s, e);
         public async Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e)
@@ -385,7 +487,8 @@ static class AutomacoesTests
         public string Busy => m.Busy;
         public Task Pause(TimeSpan t) => m.Pause(t);
         public Task<bool> AskOnScreen(string title, string text) => m.AskOnScreen(title, text);
-        public bool Confirms(AutoEvent e) => m.Confirms(e);
+        public bool? Confirms(AutoEvent e) => m.Confirms(e);
+        public bool JoinedSince(DateTime at) => m.JoinedSince(at);
         public (bool Ok, string Text) Check(string c, AutoSetup s, AutoEvent e) => m.Check(c, s, e);
         public AutoPlan Plan(AutoStep step, AutoSetup s, AutoEvent e) => m.Plan(step, s, e);
         public async Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e)
@@ -467,7 +570,8 @@ static class AutomacoesTests
         public string Busy => "Join";
         public Task Pause(TimeSpan t) => Task.CompletedTask;
         public Task<bool> AskOnScreen(string title, string text) => Task.FromResult(true);
-        public bool Confirms(AutoEvent e) => false;
+        public bool? Confirms(AutoEvent e) => false;
+        public bool JoinedSince(DateTime at) => false;
         public (bool Ok, string Text) Check(string c, AutoSetup s, AutoEvent e) => m.Check(c, s, e);
         public AutoPlan Plan(AutoStep step, AutoSetup s, AutoEvent e) => m.Plan(step, s, e);
         public Task<AutoDone> Run(AutoStep step, AutoSetup s, AutoEvent e) => m.Run(step, s, e);
@@ -667,9 +771,10 @@ static class AutomacoesTests
         check("GSI: confirmado pela consola, corre (o falso de 1 min antes não gastou o intervalo nem o orçamento de IP)", w.Feitos.SequenceEqual(new[] { AutoCatalog.ChangeIpRejoin }), string.Join(",", w.Feitos));
         check("GSI: só a mudança de IP, conta ou firewall pede confirmação (o aviso e o Idle não)", AutoCatalog.TouchesNetwork(AutoCatalog.Preset) && AutoCatalog.TouchesNetwork(AutoCatalog.ChangeIpRejoin)
             && !AutoCatalog.TouchesNetwork(AutoCatalog.Notify) && !AutoCatalog.TouchesNetwork(AutoCatalog.Idle), "");
-        check("GSI: a confirmação vem do processo e da consola do CS2", MainWindow.MatchConfirmed(AutoTrigger.MatchEnded, false, true) && MainWindow.MatchConfirmed(AutoTrigger.MatchEnded, true, false)
-            && !MainWindow.MatchConfirmed(AutoTrigger.MatchEnded, true, true) && MainWindow.MatchConfirmed(AutoTrigger.MatchStarted, true, true)
-            && !MainWindow.MatchConfirmed(AutoTrigger.MatchStarted, true, false) && !MainWindow.MatchConfirmed(AutoTrigger.Kicked, true, true), "");
+        check("GSI: a confirmação vem do processo e da consola do CS2; com o CS2 aberto e a consola sem servidor nada diz que sim nem que não",
+            MainWindow.MatchConfirmed(AutoTrigger.MatchEnded, false, true) == true && MainWindow.MatchConfirmed(AutoTrigger.MatchEnded, true, false) == null
+            && MainWindow.MatchConfirmed(AutoTrigger.MatchEnded, true, true) == false && MainWindow.MatchConfirmed(AutoTrigger.MatchStarted, true, true) == true
+            && MainWindow.MatchConfirmed(AutoTrigger.MatchStarted, true, false) == false && MainWindow.MatchConfirmed(AutoTrigger.Kicked, true, true) == false, "");
         check("GSI: os eventos da partida chegam marcados como não confirmados", Src("Views", "MainWindow.GameState.cs").Contains("AutoTrigger.MatchEnded, DateTime.Now) { Unverified = true }"), "");
         // Desligar o GSI enquanto a escrita do .cfg corria: a remoção podia ir primeiro e o ficheiro ficava no CS2
         var gsi = Src("Views", "MainWindow.GameState.cs");

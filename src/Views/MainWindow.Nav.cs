@@ -400,10 +400,10 @@ public partial class MainWindow
             menu.Items.Add(i);
             return i;
         }
-        if (at < 0) Item(Loc.T("Pin to the top"), "", true, () => TogglePin(p.Id));
+        if (at < 0) Item(Loc.T("Pin to the top"), "\uE734", true, () => TogglePin(p.Id));
         else
         {
-            Item(Loc.T("Unpin"), "", true, () => TogglePin(p.Id));
+            Item(Loc.T("Unpin"), "\uE735", true, () => TogglePin(p.Id));
             Item(Loc.T("Move up"), "", at > 0, () => MovePin(p.Id, -1));
             Item(Loc.T("Move down"), "", at < pinned.Count - 1, () => MovePin(p.Id, 1));
         }

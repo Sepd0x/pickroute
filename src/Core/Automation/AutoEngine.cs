@@ -90,10 +90,13 @@ public interface IAutoWorld
     string Busy { get; }
     Task Pause(TimeSpan t);
     /// <summary>
-    /// An event only CS2's match info said (<see cref="AutoEvent.Unverified"/>) is true by another source: CS2's process or its
-    /// console (a match that ended: CS2 closed, or the console no longer on a server).
+    /// An event only CS2's match info said (<see cref="AutoEvent.Unverified"/>), as CS2's process and its console see it: true when
+    /// they prove it (a match that ended: CS2 closed), false when they say otherwise, null when nothing says either way (a match that
+    /// ended with CS2 open and its console on no server: a Valve server, or no console.log). Null needs your yes on screen.
     /// </summary>
-    bool Confirms(AutoEvent e);
+    bool? Confirms(AutoEvent e);
+    /// <summary>CS2 joined a server or a match started after <paramref name="at"/> (a kick or a crash before it is no longer where you are).</summary>
+    bool JoinedSince(DateTime at);
 }
 
 /// <summary>"For 1 min": the ping has to stay at or over the limit that long, and after firing it fires again only once it went under (no repeats while it stays bad).</summary>
@@ -137,6 +140,8 @@ public sealed class AutoEngine
     readonly HashSet<string> _running = new();
     readonly Dictionary<string, SampleGate> _gates = new();
     readonly List<Pending> _afterMatch = new();
+    /// <summary>Each automation's version: <see cref="Reset"/> moves it on, so a run started before stops at its next step.</summary>
+    readonly Dictionary<string, int> _gen = new();
     (string Id, int Depth, DateTime Until)? _cause;
 
     sealed record Pending(AutoSetup Setup, AutoTemplate T, AutoEvent E, int Step, DateTime Until, AutoRun Run);
@@ -246,9 +251,13 @@ public sealed class AutoEngine
         return run;
     }
 
-    /// <summary>Turned on again by you: the failures are forgotten.</summary>
+    /// <summary>
+    /// Turned on again, changed, put back or deleted by you: the failures are forgotten, and a run of the old one that is still on
+    /// (in a wait) does no more steps.
+    /// </summary>
     public void Reset(string template)
     {
+        if (template != null) _gen[template] = _gen.GetValueOrDefault(template) + 1;
         _fails.Remove(template);
         _gates.Remove(template);
         _afterMatch.RemoveAll(p => p.T.Id == template);
@@ -294,7 +303,7 @@ public sealed class AutoEngine
             {
                 if (!_ran.TryGetValue(t.Id, out var times)) _ran[t.Id] = times = new();
                 times.Add(e.At);
-                if (t.ChangesIp) _ipRuns.Add(e.At);
+                // the IP budget counts each step that changes the IP, when it starts (Execute), not the run
                 _running.Add(t.Id);
             }
             go.Add((s, t, run));
@@ -308,7 +317,8 @@ public sealed class AutoEngine
         var now = e.At;
         if (s.Paused) return Loc.F("it stopped after {0} failures in a row. Turn it on again.", BreakAfter);
         // A yes that came in a file someone else could write (a settings.json any program can change) isn't yours
-        if (t.Level >= AutoLevel.CutsConnection && !(test ? s.Agreed : YesCounts(s))) return Loc.T("it changes your IP and needs your yes on screen first. Turn it on again.");
+        // Test reads the same yes as a real run, so "Would run now" is never said of one that would be held for it
+        if (t.Level >= AutoLevel.CutsConnection && !YesCounts(s)) return Loc.T("it changes your IP and needs your yes on screen first. Turn it on again.");
         if (t.Level >= AutoLevel.LowersProtection) return Loc.T("a template never lowers protection by itself.");
         if (!test && e.CausedBy == t.Id) return Loc.T("its own run made this happen.");
         if (!test && e.Depth >= MaxDepth) return Loc.F("{0} automations in a row already led here.", MaxDepth);
@@ -329,11 +339,13 @@ public sealed class AutoEngine
     void Unstamp(AutoTemplate t, DateTime at)
     {
         if (_ran.TryGetValue(t.Id, out var times)) times.Remove(at);
-        if (t.ChangesIp) _ipRuns.Remove(at);
     }
 
-    /// <summary>A kick, a ban or a crash already took you out of the server: a step that cuts the connection doesn't wait for the match.</summary>
-    static bool AfterKickOrCrash(AutoEvent e) => e.Trigger == AutoTrigger.Kicked || (e.Trigger == AutoTrigger.Cs2Closed && e.Exit == Cs2Exit.Crash);
+    /// <summary>
+    /// A kick, a ban or a crash already took you out of the server: a step that cuts the connection doesn't wait for the match. Only
+    /// while CS2 hasn't joined a server or started a match since (after a wait you may be playing again).
+    /// </summary>
+    bool AfterKickOrCrash(AutoEvent e) => (e.Trigger == AutoTrigger.Kicked || (e.Trigger == AutoTrigger.Cs2Closed && e.Exit == Cs2Exit.Crash)) && !_w.JoinedSince(e.At);
 
     static AutoLevel Max(AutoLevel a, AutoLevel? b) => b is { } x && x > a ? x : a;
 
@@ -344,6 +356,7 @@ public sealed class AutoEngine
         var failed = false;
         var stopped = (string)null;
         var askedYes = false;
+        var gen = _gen.GetValueOrDefault(t.Id);
         try
         {
             for (var i = from; i < t.Steps.Length && stopped == null && !failed; i++)
@@ -356,6 +369,13 @@ public sealed class AutoEngine
                     stopped = Loc.T("you turned it off");
                     break;
                 }
+                // Deleted, changed or put back while an earlier step ran: the old one's steps don't run
+                if (i > from && _gen.GetValueOrDefault(t.Id) != gen)
+                {
+                    run.Lines.Add(new(false, Loc.T("Not done: you changed or deleted it meanwhile.")));
+                    stopped = Loc.T("you changed or deleted it");
+                    break;
+                }
                 if (step.Recheck != null)
                 {
                     var (good, text) = Cond(step.Recheck, s, e, t);
@@ -365,7 +385,10 @@ public sealed class AutoEngine
                 var plan = _w.Plan(step, s, e);
                 var level = Max(step.Level, plan.Level);
                 if (!plan.Can) { run.Lines.Add(new(false, Loc.F("Not done: {0}", plan.Text))); stopped = plan.Text; break; }
-                if (e.Unverified && (AutoCatalog.TouchesNetwork(step.Action) || level >= AutoLevel.CutsConnection) && !_w.Confirms(e))
+                var network = AutoCatalog.TouchesNetwork(step.Action) || level >= AutoLevel.CutsConnection;
+                // only CS2's match info said it and nothing else says either way: it needs your yes on screen, as a kick read from a file
+                var confirmed = e.Unverified && network ? _w.Confirms(e) : true;
+                if (confirmed == false)
                 {
                     run.Lines.Add(new(false, Loc.F("Not done: {0} (only CS2's match info said so; CS2's console didn't confirm it)", plan.Text)));
                     stopped = Loc.T("CS2's console didn't confirm it");
@@ -390,7 +413,7 @@ public sealed class AutoEngine
                     return run;
                 }
                 // A kick read from console.log, or a match end only CS2's match info said: any program could have written it
-                if (e.NeedsYes && !e.Pretend && !askedYes && (AutoCatalog.TouchesNetwork(step.Action) || level >= AutoLevel.CutsConnection))
+                if ((e.NeedsYes || confirmed == null) && !e.Pretend && !askedYes && network)
                 {
                     if (!_w.WindowShown)
                     {
@@ -420,6 +443,27 @@ public sealed class AutoEngine
                     var waited = TimeSpan.Zero;
                     while (_w.Busy != null && waited < BusyWait) { await _w.Pause(TimeSpan.FromSeconds(1)); waited += TimeSpan.FromSeconds(1); }
                     if (_w.Busy is string busy) { run.Lines.Add(new(false, Loc.F("Not done: {0} was running.", busy))); stopped = Loc.F("{0} was running", busy); break; }
+                    // read again after the questions and the wait for your command: a match may have started meanwhile
+                    if (_w.InMatch && !AfterKickOrCrash(e))
+                    {
+                        run.Lines.Add(new(false, Loc.F("Not done: {0} (you're in a match)", plan.Text)));
+                        stopped = Loc.T("you're in a match");
+                        break;
+                    }
+                }
+                if (AutoCatalog.ChangesIp(step.Action))
+                {
+                    // the budget counts each step that starts an IP change, read when it starts
+                    var at = _now();
+                    _ipRuns.RemoveAll(x => at - x > BudgetWindow);
+                    if (_ipRuns.Count >= IpBudget)
+                    {
+                        var full = Loc.F("automations already changed the IP {0} times in 10 min.", IpBudget);
+                        run.Lines.Add(new(false, Loc.F("Not done: {0}", full)));
+                        stopped = full;
+                        break;
+                    }
+                    _ipRuns.Add(at);
                 }
                 AutoDone done;
                 try { done = await _w.Run(step, s, e); }
@@ -456,7 +500,7 @@ public sealed class AutoEngine
     {
         // "the match ended" from CS2's match info alone could be made up by another program: the steps wait on until CS2's
         // console or its process agrees (or CS2 closes, which the app sees by itself)
-        if (end.Unverified && !_w.Confirms(end)) return;
+        if (end.Unverified && _w.Confirms(end) == false) return;
         var due = _afterMatch.ToList();
         _afterMatch.Clear();
         foreach (var p in due)

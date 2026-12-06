@@ -88,7 +88,8 @@ public partial class MainWindow
         public bool WindowShown => w.IsVisible && w.WindowState != WindowState.Minimized;
         public string Busy => w._command ?? (w._changingIp ? Loc.T("Change IP") : w._switching || w._rejoining ? Loc.T("the account switch") : null);
         public Task Pause(TimeSpan t) => Task.Delay(t);
-        public bool Confirms(AutoEvent e) => MatchConfirmed(e.Trigger, Steam.Cs2Running, w._consoleServer != null);
+        public bool? Confirms(AutoEvent e) => MatchConfirmed(e.Trigger, Steam.Cs2Running, w._consoleServer != null);
+        public bool JoinedSince(DateTime at) => w._joinedAt > at;
         public Task<bool> AskOnScreen(string title, string text) => w.Ask(title, text, Loc.T("Do it"), Loc.T("Not now"), danger: true);
 
         public (bool Ok, string Text) Check(string condition, AutoSetup s, AutoEvent e) => condition switch
@@ -176,8 +177,9 @@ public partial class MainWindow
                 case AutoCatalog.ChangeIp:
                     return await w.ChangeIp(confirm: false) ? new(true, Loc.T("Changed the IP")) : new(false, Loc.T("The IP didn't change (the Log says why)"));
                 case AutoCatalog.NextAccount:
-                    await w.QuickSwitch("Automation");
-                    return new(true, Loc.T("Ran Next account (the Log has each step)"));
+                    // Its result counts, as Change IP & rejoin's: a switch that failed is a failure, and 3 in a row stop the automation
+                    return await w.QuickSwitch("Automation") ? new(true, Loc.T("Ran Next account (the Log has each step)"))
+                        : new(false, Loc.T("Next account didn't get there (the Log says why)"));
                 case AutoCatalog.Preset:
                 {
                     var state = w._cs2Regions ?? w._regionGame;
@@ -207,15 +209,19 @@ public partial class MainWindow
 
     /// <summary>
     /// What CS2's match info (Game State Integration, which any program on the PC can imitate) said, as the app sees it by itself:
-    /// a match that ended means CS2 closed or its console is no longer on a server; one that started, CS2 open and on a server.
-    /// Anything else is never confirmed.
+    /// a match that ended is proven by CS2 closing and contradicted by its console still on a server; with CS2 open and the console on
+    /// no server (a Valve server, or no console.log) nothing says either way (null: your yes on screen first). One that started, CS2
+    /// open and on a server. Anything else is never confirmed.
     /// </summary>
-    public static bool MatchConfirmed(AutoTrigger t, bool cs2Running, bool consoleOnServer) => t switch
+    public static bool? MatchConfirmed(AutoTrigger t, bool cs2Running, bool consoleOnServer) => t switch
     {
-        AutoTrigger.MatchEnded => !cs2Running || !consoleOnServer,
+        AutoTrigger.MatchEnded => !cs2Running ? true : consoleOnServer ? false : null,
         AutoTrigger.MatchStarted => cs2Running && consoleOnServer,
         _ => false,
     };
+
+    /// <summary>When CS2 last joined a server (its console) or started a match (its match info): a kick before it is over.</summary>
+    DateTime _joinedAt;
 
     /// <summary>A preset that leaves every region on lowers what Regions keeps out: it asks on screen every time.</summary>
     /// <para>Also one whose blocked regions all left Valve's list (<paramref name="regions"/>, today's): resolved, it blocks nothing.</para>

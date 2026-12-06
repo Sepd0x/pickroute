@@ -168,7 +168,8 @@ public partial class MainWindow
     {
         s = s.Clamp();
         if (AutoCatalog.Of(s) is not { } t) return ([Loc.T("It has no steps yet."), Loc.T("Only a test: nothing changed.")], false);
-        var run = Auto.Test(s.Agreed || t.Level < AutoLevel.CutsConnection ? s : CloneAuto(s, agreed: true), AutoPretend(t, s));
+        // the yes it really has: one that changes the IP without it says so in the verdict, and still lists its steps
+        var run = Auto.Test(s, AutoPretend(t, s));
         // the verdict first, then why: what it checked and what it would do, as if it happened now
         var lines = new List<string> { PreviewResult(run), Loc.F("If {0} now:", AutoCatalog.TriggerText(t, s)) };
         lines.AddRange(TestSteps(run));
@@ -241,7 +242,7 @@ public partial class MainWindow
         var s = AutoSetupByKey(key) ?? MineInOrder(AutoSetups).FirstOrDefault(x => x.Key == key);
         if (s == null) return;
         var lines = new List<object> { new MenuLine { Text = Loc.T("Duplicate"), Glyph = "\uE8C8", Pick = () => DuplicateAuto(s) } };
-        if (s.Id == null) lines.Add(new MenuLine { Text = Loc.T("Back to how it came"), Glyph = "\uE777", Pick = () => _ = ResetAuto(s) });
+        if (s.Id == null) lines.Add(new MenuLine { Text = Loc.T("Back to how it came"), Glyph = "\uE7A7", Pick = () => _ = ResetAuto(s) });
         else lines.Add(new MenuLine { Text = Loc.T("Delete"), Glyph = "\uE74D", Pick = () => _ = DeleteAuto(s) });
         ListMenu(sender as UIElement, lines).IsOpen = true;
     }

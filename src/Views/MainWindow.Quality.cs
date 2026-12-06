@@ -112,18 +112,40 @@ public partial class MainWindow
         return true;
     }
 
+    public enum WeakKeep { Drop, Outside, Unknown }
+
+    /// <summary>
+    /// Whether a weak link may drop Whole PC to Game only now. Game only keeps only your servers (and Valve's, with Steam on the phone)
+    /// on the phone, so with CS2 open it stays on Whole PC when CS2 is on a server outside your list (<see cref="WeakKeep.Outside"/>), or
+    /// when the app can't tell where CS2 is (<see cref="WeakKeep.Unknown"/>): no server in its console and its match info doesn't say
+    /// it is in the menu (<paramref name="gsiMenu"/>), or a Valve server with Steam not on the phone.
+    /// </summary>
+    public static WeakKeep KeepWholePcWhenWeak(bool cs2Running, string consoleServer, bool serverInList, bool onValve, bool steamOnPhone, bool gsiMenu)
+    {
+        if (!cs2Running) return WeakKeep.Drop;
+        if (consoleServer != null) return serverInList ? WeakKeep.Drop : WeakKeep.Outside;
+        if (onValve) return steamOnPhone ? WeakKeep.Drop : WeakKeep.Outside;
+        return gsiMenu ? WeakKeep.Drop : WeakKeep.Unknown;
+    }
+
     /// <summary>
     /// Bad connection with Whole PC on: the browser, Discord and downloads were sharing the weak link with CS2.
-    /// Switches to Game only and remembers the mode to come back to. Not while CS2 is on a server outside your list:
-    /// Game only would block that server.
+    /// Switches to Game only and remembers the mode to come back to. Not while CS2 is on a server outside your list, or on one the
+    /// app can't see (<see cref="KeepWholePcWhenWeak"/>): Game only would block that server, or send it from home.
     /// </summary>
     bool TryDropWholePc(LinkQuality q)
     {
-        if (Steam.Cs2Running && _consoleServer != null && !_servers.Any(x => x.Key == _consoleServer))
+        switch (KeepWholePcWhenWeak(Steam.Cs2Running, _consoleServer, _servers.Any(x => x.Key == _consoleServer), _kicks.OnValve, _s.SteamOnEgress,
+                    _match.Last is { Map: null }))
         {
-            Toast(Loc.F("Weak mobile connection: {0}. CS2 is on a server outside your list, so Whole PC stays on.", q.Text), Tone.Error);
-            AutoBuiltin("weak", Loc.F("The phone's connection turned weak: {0}", q.Text), Loc.T("Whole PC stayed on: CS2 is on a server outside your list"), false);
-            return true;
+            case WeakKeep.Outside:
+                Toast(Loc.F("Weak mobile connection: {0}. CS2 is on a server outside your list, so Whole PC stays on.", q.Text), Tone.Error);
+                AutoBuiltin("weak", Loc.F("The phone's connection turned weak: {0}", q.Text), Loc.T("Whole PC stayed on: CS2 is on a server outside your list"), false);
+                return true;
+            case WeakKeep.Unknown:
+                Toast(Loc.F("Weak mobile connection: {0}. The app can't see which server CS2 is on, so Whole PC stays on.", q.Text), Tone.Error);
+                AutoBuiltin("weak", Loc.F("The phone's connection turned weak: {0}", q.Text), Loc.T("Whole PC stayed on: the app can't see which server CS2 is on"), false);
+                return true;
         }
         _s.WholePcBeforeWeak = _s.Mode == "all" ? "all" : "game";
         _droppedHere = true;
