@@ -292,6 +292,9 @@ public static class Program
         Styles();
         // CS2 in full screen stays on top of the Install window and of Windows' own messages: asked first to close it
         if (!Cs2OpenGoOn(Cs2Launch.Running, (title, text, ok, other) => NoticeWindow.Ask(title, text, ok, other))) return 1;
+        // A copy of the app still open (often only in the notification area, an older version started with Windows): the installed
+        // copy would only bring that one's window back, so it is closed first
+        if (!AppOpenGoOn(() => InstanceLock.Held(AppIds.InstanceLock), (title, text, ok, other) => NoticeWindow.Ask(title, text, ok, other))) return 1;
         // An install that lives on another disk is updated where it is (its Installed apps entry says where)
         var existing = Setup.Existing();
         var target = existing ?? Installer.Target;
@@ -316,6 +319,22 @@ public static class Program
     /// </summary>
     public static bool Cs2OpenGoOn(bool cs2Open, Func<string, string, string, string, bool> ask) =>
         !cs2Open || ask(Loc.T("Close CS2 first"), Cs2OpenInstallText(), Loc.T("Continue"), Loc.T("Cancel"));
+
+    /// <summary>The question before the Install window while a copy of the app is open.</summary>
+    public static string AppOpenInstallText() =>
+        Loc.T("Pickroute is already open, maybe only as an icon in the notification area. Right-click that icon, pick Quit, then click Continue.");
+
+    /// <summary>
+    /// The install goes on once no copy of the app is open (<paramref name="open"/>, asked again after each Continue): one still open
+    /// keeps the lock, and the installed copy would only show that one's window (an older version, from its own folder, for good while
+    /// it starts with Windows). Cancel ends the install with nothing copied.
+    /// </summary>
+    public static bool AppOpenGoOn(Func<bool> open, Func<string, string, string, string, bool> ask)
+    {
+        while (open())
+            if (!ask(Loc.T("Close Pickroute first"), AppOpenInstallText(), Loc.T("Continue"), Loc.T("Cancel"))) return false;
+        return true;
+    }
 
     /// <summary>The install's steps (Views/SetupWindow.cs), with what Install does once the Where step is done.</summary>
     internal static SetupWindow SetupSteps(string from, IReadOnlyList<string> places) => new(from, places, SetupInstall);

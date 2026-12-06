@@ -18,7 +18,74 @@ static class Desinstalar120Tests
         await TarefasMesmoComFalha(check);
         await TudoSai(check, everything: true);
         await TudoSai(check, everything: false);
+        RestosEPastaAntiga(check, everything: true);
+        RestosEPastaAntiga(check, everything: false);
+        PastaAntigaComOutrosFicheiros(check);
         OQueORemoveChama(check);
+    }
+
+    /// <summary>
+    /// Uma 1.2.0 instalada com o que uma atualização deixa ao lado do exe (.old, o download e o .part, uma cópia .tmp) e a pasta antiga
+    /// que a mudança não chegou a apagar (a app fechou antes dos 30 s, ou o admin veio de outra conta), com o exe dela, o .old da
+    /// atualização da 1.1.1 e, às vezes, um SRT_Dados.
+    /// </summary>
+    static void RestosEPastaAntiga(Chk check, bool everything)
+    {
+        var what = everything ? "Delete everything" : "Keep my settings";
+        var root = Path.Combine(Path.GetTempPath(), "srt-rm-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            var install = Path.Combine(root, "Program Files", AppIds.InstallFolder);
+            var data = Path.Combine(install, AppIds.DataFolder);
+            var old = Path.Combine(root, "Program Files", AppIds.LegacyDisplayName);
+            var oldData = Path.Combine(old, AppIds.DataFolder);
+            var pd = Path.Combine(root, "ProgramData", AppIds.Name);
+            foreach (var d in new[] { data, oldData, pd }) Directory.CreateDirectory(d);
+            var exe = Path.Combine(install, AppIds.ExeName);
+            File.WriteAllText(exe, "1.2.0");
+            foreach (var f in Uninstall.UpdateLeftovers(exe)) File.WriteAllText(f, "x");
+            File.WriteAllText(Path.Combine(data, "settings.json"), "{}");
+            foreach (var n in new[] { AppIds.LegacyExeName, AppIds.LegacyExeName + AppIds.OldSuffix }) File.WriteAllText(Path.Combine(old, n), "x");
+            File.WriteAllText(Path.Combine(oldData, "settings.json"), "{}");
+
+            var files = Uninstall.RemoveFiles(everything, exe, data, pd, install, old);
+
+            check($"Remove ({what}): o .old, o download, o .part e o .tmp de uma atualização saem com o exe",
+                Uninstall.UpdateLeftovers(exe).All(f => !File.Exists(f)) && !File.Exists(exe) && files.Left.Count == 0,
+                string.Join(", ", files.Left.Files.Concat(files.Left.Dirs)));
+            check($"Remove ({what}): o .old sai antes do exe (o Windows ia pô-lo no lugar do exe no reinício)",
+                Uninstall.UpdateLeftovers(exe)[0] == exe + AppIds.OldSuffix);
+            check($"Remove ({what}): o exe e o .old da pasta antiga saem (o exe de lá instalava a app outra vez)",
+                !File.Exists(Path.Combine(old, AppIds.LegacyExeName)) && !File.Exists(Path.Combine(old, AppIds.LegacyExeName + AppIds.OldSuffix)) && !files.AppRefused);
+            if (everything)
+                check("Remove (Delete everything): a pasta de instalação e a pasta antiga saem inteiras, com o SRT_Dados de cada uma",
+                    !Directory.Exists(install) && !Directory.Exists(old));
+            else
+                check("Remove (Keep my settings): as duas pastas ficam só com o SRT_Dados delas",
+                    Directory.GetFileSystemEntries(install).Select(Path.GetFileName).SequenceEqual([AppIds.DataFolder])
+                    && Directory.GetFileSystemEntries(old).Select(Path.GetFileName).SequenceEqual([AppIds.DataFolder]));
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
+    }
+
+    // Um ficheiro que não é da app na pasta antiga fica, e a pasta com ele; sem pasta antiga nada muda
+    static void PastaAntigaComOutrosFicheiros(Chk check)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "srt-rm-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            var old = Path.Combine(root, AppIds.LegacyDisplayName);
+            Directory.CreateDirectory(old);
+            File.WriteAllText(Path.Combine(old, AppIds.LegacyExeName), "x");
+            File.WriteAllText(Path.Combine(old, "notas.txt"), "da pessoa");
+            var left = new Uninstall.Leftovers();
+            var ok = Uninstall.RemoveOldInstall(old, everything: true, left);
+            check("Remove: na pasta antiga só saem os ficheiros da app; um ficheiro da pessoa fica, e a pasta com ele",
+                ok && !File.Exists(Path.Combine(old, AppIds.LegacyExeName)) && File.Exists(Path.Combine(old, "notas.txt")) && left.Count == 0,
+                string.Join(", ", left.Files.Concat(left.Dirs)));
+            check("Remove: sem pasta antiga não há nada a fazer", Uninstall.RemoveOldInstall(Path.Combine(root, "nao-existe"), true, new Uninstall.Leftovers()));
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
     }
 
     /// <summary>O Agendador em memória: /Query e /Delete por nome; um nome em <see cref="Stuck"/> não sai.</summary>
@@ -157,7 +224,7 @@ static class Desinstalar120Tests
         run = run[run.IndexOf("public static async Task<Outcome> Run(", StringComparison.Ordinal)..];
         run = run[..run.IndexOf("public static bool KeepsApp(", StringComparison.Ordinal)];
         foreach (var step in new[] { "restoreNetwork()", "Autostart.TurnOff()", "Adb.StopServer()", "NetworkHistory.Forget(", "RemoveGameState(cs2Saved)",
-            "Installer.Unregister()", "Installer.Unregister(key: Installer.LegacyUninstallKey)", "Shortcuts.RemoveAll(exe)", "Shortcuts.RemoveAll(Relocate.LegacyExe(", "RemoveFiles(everything, exe, Paths.Data)" })
+            "Installer.Unregister()", "Installer.Unregister(key: Installer.LegacyUninstallKey)", "Shortcuts.RemoveAll(exe)", "Shortcuts.RemoveAll(Relocate.LegacyExe(", "RemoveFiles(everything, exe, Paths.Data, oldDir: installed ? Relocate.Real.OldDir : null)" })
             check("Remove: Uninstall.Run tem o passo " + step, run.Contains(step));
         var files = Src("Core", "Uninstall.cs");
         check("Remove: a ProgramData antiga sai com a de agora", files.Contains("if (root == null) pdOk &= RemoveTree(AppIds.LegacyProgramDataDir, left);"));

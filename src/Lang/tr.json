@@ -4434,5 +4434,7 @@
  "Apply {0} to accounts": "{0} nişangâhını hesaplara uygula",
  "Drop": "Drop",
  "Rotation": "Rotasyon",
- "The new IP is checked through the phone before your servers use it.": "Yeni IP, sunucuların onu kullanmasından önce telefon üzerinden denetlenir."
+ "The new IP is checked through the phone before your servers use it.": "Yeni IP, sunucuların onu kullanmasından önce telefon üzerinden denetlenir.",
+ "Close Pickroute first": "Önce Pickroute'u kapat",
+ "Pickroute is already open, maybe only as an icon in the notification area. Right-click that icon, pick Quit, then click Continue.": "Pickroute zaten açık, belki yalnızca bildirim alanında bir simge olarak. O simgeye sağ tıkla, Çık'ı seç, sonra Devam'a tıkla."
 }

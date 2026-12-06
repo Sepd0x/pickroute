@@ -4434,5 +4434,7 @@
  "Apply {0} to accounts": "Zastosuj {0} do kont",
  "Drop": "Drop",
  "Rotation": "Rotacja",
- "The new IP is checked through the phone before your servers use it.": "Nowe IP jest sprawdzane przez telefon, zanim użyją go twoje serwery."
+ "The new IP is checked through the phone before your servers use it.": "Nowe IP jest sprawdzane przez telefon, zanim użyją go twoje serwery.",
+ "Close Pickroute first": "Najpierw zamknij Pickroute",
+ "Pickroute is already open, maybe only as an icon in the notification area. Right-click that icon, pick Quit, then click Continue.": "Pickroute jest już otwarty, może tylko jako ikona w obszarze powiadomień. Kliknij tę ikonę prawym przyciskiem, wybierz Zakończ, a potem kliknij Dalej."
 }
