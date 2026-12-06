@@ -445,11 +445,13 @@ public partial class MainWindow
         var c = QuickChoice;
         var ipOff = NextIpOffWhy(c);
         if (ipOff != null) c = c with { Ip = false };
-        // The same pick as the click: with the rejoin step, an account banned on the last server is skipped there too
-        var next = c.Account ? NextQuick(c.Rejoin ? _servers.FirstOrDefault(x => x.Key == _s.LastServer) : null) : null;
+        // The same pick as the click: with the rejoin step, an account banned on the last server is skipped there too. Only a server
+        // you were just on is rejoined (LastServerRecent): one from an earlier game is "no server to rejoin" on the line.
+        var recent = c.Rejoin && LastServerRecent;
+        var next = c.Account ? NextQuick(recent ? _servers.FirstOrDefault(x => x.Key == _s.LastServer) : null) : null;
         var pool = _accounts.Count(a => a.Usable);
         var who = c.Account ? next?.Name : null;
-        var rejoin = c.Rejoin && _s.LastServer != null && _servers.Any(x => x.Key == _s.LastServer);
+        var rejoin = recent && _s.LastServer != null && _servers.Any(x => x.Key == _s.LastServer);
         // The main one: Next account with the account it logs in to (the target, in the accent; never "Log in to", which read as
         // signing in to Steam). With fewer than two accounts or no account step, Change IP & rejoin
         var main = QuickMain(_accounts.Count, c.Account, _s.Parts);
@@ -499,7 +501,7 @@ public partial class MainWindow
     {
         UpdateQuickInfo();
         var steps = QuickChoice;
-        return RunCommand(_quickName, Loc.T("starting…"), () => RunSwitch(steps, from, ipLeftOut: SwitchChoice.Ip && !steps.Ip ? IpLeftOutWhy : null));
+        return RunCommand(_quickName, Loc.T("starting…"), () => RunSwitch(steps, from, ipLeftOut: SwitchChoice.Ip && !steps.Ip ? IpLeftOutWhy : null, recentOnly: true));
     }
 
     /// <summary>The account quick switch would use now (also for Switch), or null with the reason shown.</summary>
@@ -612,7 +614,7 @@ public partial class MainWindow
             if (!cs2 && ask) _ = BackToFront();
             a.Meta.LastUsed = DateTime.Now;
             SaveAccounts();
-            Log.Ok($"Switched to {a.Name}" + (cs2 ? " (CS2 opening)." : "."));
+            Log.Ok($"Switched to {a.Name}" + SwitchedTail(cs2, noCs2 == null ? null : Loc.En(noCs2)));
             foreach (var x in _accounts) x.Active = x == a;
             UpdateQuickInfo();
             WentWell("firstacc");   // 1.2.0: the first switch for the stats; the star request waits while CS2 opens
@@ -628,6 +630,12 @@ public partial class MainWindow
         catch (Exception ex) { Log.Error("Account switch: " + Loc.En(ex.Message)); Toast(ex.Message, Tone.Error); return false; }
         finally { a.Busy = false; _switching = false; UpdateQuickInfo(); }
     }
+
+    /// <summary>
+    /// The end of the Log's "Switched to" line: CS2 opening, or why CS2 that was asked for wasn't opened (the toast said it, the Log
+    /// didn't, so a Next account with CS2 left closed read as a failure with no reason). <paramref name="noCs2En"/> in English.
+    /// </summary>
+    public static string SwitchedTail(bool cs2, string noCs2En) => cs2 ? " (CS2 opening)." : noCs2En != null ? $". CS2 wasn't opened: {noCs2En}." : ".";
 
     /// <summary>
     /// Log in opens CS2: on the home connection on purpose (No phone, or protection off with the option), or with protection on and CS2

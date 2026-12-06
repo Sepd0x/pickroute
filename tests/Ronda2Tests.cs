@@ -25,7 +25,7 @@ static class Ronda2Tests
         check("Linha dos passos: o IP riscado com a proteção desligada e a opção", home.Steps[0].Struck && home.Warn == "new IP off: protection is off", home.Plain);
         check("Linha dos passos: sem rejoin na lista, só os outros", MainWindow.NextLine(true, null, true, "atlas", 4, false, false).Plain == "new IP › log in to atlas", "");
         var acc = Src("Views", "MainWindow.Accounts.cs");
-        check("Linha dos passos: o rejoin só entra com um último servidor na lista", acc.Contains("var rejoin = c.Rejoin && _s.LastServer != null && _servers.Any(x => x.Key == _s.LastServer);"), "");
+        check("Linha dos passos: o rejoin só entra com um último servidor na lista", acc.Contains("var rejoin = recent && _s.LastServer != null && _servers.Any(x => x.Key == _s.LastServer);"), "");
         var servers = Src("Views", "MainWindow.Servers.cs");
         check("Nome do botão: o nome atualiza quando o último servidor muda ou sai da lista",
             servers.Contains("UpdateRejoinBtn();\n        UpdateQuickInfo();") && servers.Contains("UpdateQuickInfo();   // the last server may be gone"), "");

@@ -22,7 +22,7 @@ static class RevisaoBTests
         check("Com o telemóvel, o IP fica", MainWindow.QuickSteps(ipRejoin, false, false).Ip && MainWindow.QuickSteps(new(true, true, true, true), false, false).Ip, "");
         check("Os outros passos ficam como estão", MainWindow.QuickSteps(new(true, true, true, false), true, false) == new MainWindow.SwitchSteps(false, true, true, false), "");
         check("O nome e o clique usam os mesmos passos", acc.Contains("var c = QuickChoice;") && acc.Contains("var steps = QuickChoice;")
-            && acc.Contains("RunSwitch(steps, from, ipLeftOut: SwitchChoice.Ip && !steps.Ip ? IpLeftOutWhy : null)") && !acc.Contains("RunSwitch(SwitchChoice, from)"), "");
+            && acc.Contains("RunSwitch(steps, from, ipLeftOut: SwitchChoice.Ip && !steps.Ip ? IpLeftOutWhy : null, recentOnly: true)") && !acc.Contains("RunSwitch(SwitchChoice, from)"), "");
         // O Android fora do ADB sem o passo da conta também salta o IP (como diz Settings) e o Log diz porquê
         check("Android fora do ADB, sem conta, o switch salta o IP", !MainWindow.QuickSteps(ipRejoin, noPhone: false, iphoneByHand: false, adbReady: false).Ip, "");
         check("Android fora do ADB, com conta, também", !MainWindow.QuickSteps(new(true, true, true, true), false, false, adbReady: false).Ip, "");

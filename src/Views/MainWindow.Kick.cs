@@ -772,6 +772,35 @@ public partial class MainWindow
     /// <summary>Why there is no rejoin: no last server yet, or it left your list.</summary>
     public static string NoRejoinWhy(string last) => last == null ? Loc.T("No last server yet. Join one from Servers first.") : Loc.F("The last server ({0}) is no longer in your list.", last);
 
+    /// <summary>
+    /// How long after its join the last server still counts for Next account when CS2 isn't on it now: CS2 closed or crashed a
+    /// moment ago. One hour covers a community match; a server from an earlier day never counts.
+    /// </summary>
+    public static readonly TimeSpan RejoinRecentFor = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// Next account's rejoin step goes back only to a server you were just on: the one CS2's console says it is on now, one joined
+    /// through the app since this CS2 started, or one joined in the last <see cref="RejoinRecentFor"/> (CS2 closed since). Never when
+    /// the console shows CS2 on another server, nor a server from weeks ago (no time saved, or a clock that went back, is not recent).
+    /// </summary>
+    public static bool RejoinRecent(string last, DateTime? lastAt, string consoleServer, DateTime? cs2StartedAt, DateTime now)
+    {
+        if (last == null) return false;
+        if (consoleServer != null) return consoleServer == last;
+        if (lastAt is not DateTime at) return false;
+        if (cs2StartedAt != null && at >= cs2StartedAt) return true;
+        var age = now - at;
+        return age >= TimeSpan.Zero && age <= RejoinRecentFor;
+    }
+
+    /// <summary>The last server is one Next account goes back to now (<see cref="RejoinRecent"/>); the demo always.</summary>
+    bool LastServerRecent => _demo || RejoinRecent(_s.LastServer, _s.LastServerAt, _consoleServer, _cs2StartedAt, DateTime.Now);
+
+    /// <summary>Why Next account doesn't rejoin the last server: it is from an earlier game.</summary>
+    public static string OldServerWhy(string last, DateTime? lastAt) =>
+        Loc.F("No recent server to rejoin: {0} is from {1}. Next account only rejoins a server from the game open now or the last hour.",
+            last, lastAt == null ? Loc.T("an earlier game") : Fmt.When(lastAt));
+
 
     /// <summary>What a switch does. Switch (button and hotkey) takes the steps from Settings; the rejoin hotkey is new IP, same account, rejoin.</summary>
     /// <summary><paramref name="Ban"/>: the rejoin after a ban or a VPN block, where the home IP is the one the server refused.</summary>
@@ -798,17 +827,28 @@ public partial class MainWindow
     /// <summary>
     /// The normal Change IP, the next account by the quick switch rules, then the normal join to the last server: each step only if asked.
     /// <paramref name="ipLeftOut"/>: why Settings has the IP step but <see cref="QuickSteps"/> took it out (No phone mode, an iPhone, a
-    /// phone not ready on ADB), or null.
+    /// phone not ready on ADB), or null. <paramref name="recentOnly"/>: Next account, whose rejoin step goes back only to a server
+    /// you were just on (<see cref="LastServerRecent"/>); the rejoins after a kick or a ban, and Change IP &amp; rejoin, name theirs.
     /// </summary>
-    async Task<bool> RunSwitch(SwitchSteps steps, string from, string ipLeftOut = null)
+    async Task<bool> RunSwitch(SwitchSteps steps, string from, string ipLeftOut = null, bool recentOnly = false)
     {
         if (ipLeftOut != null) Log.Info($"{from}: {ipLeftOut}, so the IP stays the same.");
         ServerItem s = null;
+        var serverOld = false;
         if (steps.Rejoin && (s = _servers.FirstOrDefault(x => x.Key == _s.LastServer)) == null)
         {
             var why = NoRejoinWhy(_s.LastServer);
             if (!steps.Ip && !steps.Account) { Toast(why, false); return false; }
             Log.Info($"{from}: not rejoining. {Loc.En(why)}");
+        }
+        else if (s != null && recentOnly && !LastServerRecent)
+        {
+            s = null;
+            serverOld = true;
+            var why = OldServerWhy(_s.LastServer, _s.LastServerAt);
+            if (!steps.Ip && !steps.Account) { Toast(why, false); return false; }
+            Log.Info($"{from}: not rejoining {_s.LastServer}: last joined {(_s.LastServerAt is DateTime at ? at.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) : "at an unknown time")}, "
+                + "and Next account only rejoins the server of the CS2 open now or one from the last hour.");
         }
         var ip = steps.Ip;
         if (ip && steps.Account && !SwitchChangesIp)
@@ -842,7 +882,7 @@ public partial class MainWindow
                 if (!await TurnProtectionOn(ask: false) || CommandCancelled) return false;
             }
         }
-        if (!ip && next == null && s == null) { Toast(NothingText(steps.Ip || ipLeftOut != null, steps.Rejoin, ipLeftOut), false); return false; }
+        if (!ip && next == null && s == null) { Toast(NothingText(steps.Ip || ipLeftOut != null, steps.Rejoin, ipLeftOut, serverOld), false); return false; }
         Log.Info($"{from}: " + string.Join(", ", new[] { ip ? "new IP" : null, next != null ? $"log in to {next.Name}" : null, s != null ? $"rejoin {s.Key}" : null }.Where(x => x != null)) + ".");
         _rejoining = true;
         UpdateRejoinBtn();
@@ -869,11 +909,12 @@ public partial class MainWindow
     /// A switch left with nothing to run. <paramref name="ipSkipped"/>: the IP step was on but the IP can't change now (said just before);
     /// <paramref name="serverMissing"/>: the rejoin step was on but there is no last server in your list. Only with every step off, Settings.
     /// <paramref name="ipWhy"/>: why the IP stays, when nothing said it before (no phone mode, the phone not ready on ADB).
+    /// <paramref name="serverOld"/>: the last server is in your list but from an earlier game (<see cref="RejoinRecent"/>).
     /// </summary>
-    public static string NothingText(bool ipSkipped, bool serverMissing, string ipWhy = null) => !ipSkipped && !serverMissing
+    public static string NothingText(bool ipSkipped, bool serverMissing, string ipWhy = null, bool serverOld = false) => !ipSkipped && !serverMissing
         ? Loc.T("Next account has nothing to do: turn on at least one step in Settings > Next account.")
         : Loc.F("Nothing to do now: {0}.", string.Join(Loc.T(" and "), new[] { ipSkipped ? Loc.T("the IP stays the same") + (ipWhy != null ? Loc.F(" ({0})", Loc.T(ipWhy)) : "") : null,
-            serverMissing ? Loc.T("the last server isn't in your list") : null }.Where(x => x != null)));
+            serverMissing ? (serverOld ? Loc.T("there is no recent server to rejoin") : Loc.T("the last server isn't in your list")) : null }.Where(x => x != null)));
 
     public enum IpWhenOff { Change, Skip, AskTurnOn }
 

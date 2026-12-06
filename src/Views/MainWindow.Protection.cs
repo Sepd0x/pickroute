@@ -1248,7 +1248,7 @@ public partial class MainWindow
             if (!_egressFailLogged && DateTime.Now - _egressFailSince.Value > TimeSpan.FromSeconds(45))
             {
                 _egressFailLogged = true;
-                Log.Warn($"The phone's IP couldn't be checked since {_egressFailSince:HH:mm:ss} ({_egressFails} tries: {Net.LastEgressError ?? "no answer"}). "
+                Log.Warn($"The phone's IP couldn't be checked since {_egressFailSince:HH:mm:ss} ({Fmt.CountEn(_egressFails, "try", "tries")}: {Net.LastEgressError ?? "no answer"}). "
                     + "The phone connection may be weak. Showing the last IP that answered.");
             }
         }

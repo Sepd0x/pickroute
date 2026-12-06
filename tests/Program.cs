@@ -1016,6 +1016,10 @@ PainelCliquesTests.Run(Check);
 PolimentoUiTests.Run(Check);
 // Fechar a app a meio de um Log in noutra conta: a troca abre a Steam antes de a app sair (FecharDuranteTrocaTests.cs)
 await FecharDuranteTrocaTests.Run(Check);
+// Next account só volta a um servidor recente; quando o CS2 não abre, o Log diz porquê (RejoinRecenteTests.cs)
+RejoinRecenteTests.Run(Check);
+// Contagens com singular e plural certos no Log e nos textos (PluraisTests.cs)
+PluraisTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;
