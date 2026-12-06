@@ -548,8 +548,8 @@ there.
   all N opens every line, with its mark, name and what it found), Earlier runs (time 118 in 12 px mono `Faint` | mark |
   the answer and why in `Muted`; the last 20, kept in `network-tests.json` without IPs or network names, gone with Remove
   everything and `--restore`; Open Log). Right: Phone against home (Phone | Home, 90 px each: Ping at rest, Downloading,
-  Uploading, Grade, 31 px rows; the numbers 12 px mono `Info`, the grade 13 px mono SemiBold, A `Good`, B and C `Warn`, D
-  and F `Bad`; a 12 px `Faint` note under it; Test under load runs only when pressed, up to 16 MB on each connection;
+  Uploading, Speed (Mbit/s, "41↓ 12↑"), Grade, 31 px rows; the numbers 12 px mono `Info`, the grade 13 px mono SemiBold, A `Good`, B and C `Warn`, D
+  and F `Bad`; the conclusion under it in 12.5 px `Muted` (what the grades mean for CS2), then a 12 px `Faint` note 6 px lower (when tested, what it uses); Test under load runs only when pressed, up to 16 MB on the phone and 48 MB at home, and while it runs the conclusion line says what it measures in `Text` and the button which connection ("Testing home…");
   with nothing answering the table goes for "Not tested: no connection." in `Bad` and the phone's last grade) and Steam
   (150 | what it says, with its mark: Steam, CS2 matchmaking with a Steam Web API key, Steam on this PC; the note says when
   a new IP won't help and when it was checked). Empty: "Not run yet." with Run diagnosis and What it checks, and Under load

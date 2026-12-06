@@ -52,8 +52,13 @@ public sealed class NetLoad
     /// <summary>What the test used, in whole MB.</summary>
     public int Mb { get; set; }
     public bool Protected { get; set; }
-    /// <summary>null, or Bufferbloat's own word: no-answer, limited, no-load.</summary>
+    /// <summary>null, or Bufferbloat's own word: no-answer, limited, fast, no-load.</summary>
     public string Error { get; set; }
+    /// <summary>The speed the download and the upload reached, whole Mbit/s (null when not measured, or in a file from before).</summary>
+    public int? DownMbps { get; set; }
+    public int? UpMbps { get; set; }
+    /// <summary>The grade came from a load shorter than 2 s (<see cref="BloatResult.Short"/>).</summary>
+    public bool Short { get; set; }
 
     public static NetLoad From(BloatResult r, DateTime utc, bool protectedOn, string region = null) => r == null ? null : new NetLoad
     {
@@ -61,7 +66,8 @@ public sealed class NetLoad
         IdleJitterMs = r.Idle?.NoAnswer == false ? r.Idle.JitterMs : null, IdleLossPct = r.Idle?.NoAnswer == false ? r.Idle.LossPct : null,
         Region = RegionId(region) ? region : null,
         DownMs = r.DownIncreaseMs, UpMs = r.UpIncreaseMs, Mb = (int)Math.Ceiling(r.BytesUsed / 1_000_000.0), Protected = protectedOn,
-        Error = r.Error is "no-answer" or "limited" or "no-load" ? r.Error : null,
+        Error = r.Error is "no-answer" or "limited" or "fast" or "no-load" ? r.Error : null,
+        DownMbps = r.DownMbps, UpMbps = r.UpMbps, Short = r.Short,
     };
 
     /// <summary>
@@ -133,8 +139,9 @@ public sealed class NetworkHistory
 /// </summary>
 public static class NetworkTest
 {
-    /// <summary>What a test under load may use, in MB (each connection).</summary>
+    /// <summary>What a test under load may use, in MB: through the phone, and at home.</summary>
     public static int LoadMb => BloatBudget.Default.MaxMegabytes;
+    public static int HomeLoadMb => BloatBudget.Home.MaxMegabytes;
 
     /// <summary>
     /// Nothing on the internet answers: no name resolved, no Valve relay answered and Steam's Web API didn't answer.
@@ -419,21 +426,57 @@ public static class NetworkTest
 
     public static string Grade(NetLoad l) => l == null || l.Grade == BloatGrade.Unknown ? "—" : Bufferbloat.GradeText(l.Grade);
 
-    /// <summary>The note under the table: which holds the ping better, when each was tested, and what a test uses.</summary>
-    public static string LoadNote(NetLoad phone, NetLoad home, DateTime nowLocal)
+    /// <summary>The Speed cell: "41↓ 12↑" (Mbit/s down and up), "—" when neither was measured.</summary>
+    public static string Speed(NetLoad l) => l?.DownMbps == null && l?.UpMbps == null ? "—"
+        : (l.DownMbps?.ToString(Loc.Culture) ?? "?") + "↓ " + (l.UpMbps?.ToString(Loc.Culture) ?? "?") + "↑";
+
+    /// <summary>Why a test under load gave no grade, after "Home: no grade, ".</summary>
+    public static string NoGradeWhy(string error) => error switch
+    {
+        "no-answer" => Loc.T("the Valve relay didn't answer the ping"),
+        "limited" => Loc.T("the speed test server asked to wait a minute"),
+        "fast" => Loc.T("the line moved the test's data before the first ping"),
+        _ => Loc.T("the download and upload didn't run"),
+    };
+
+    /// <summary>
+    /// The conclusion under the table, first: which holds the ping better, what the grade means for CS2 (the worse one's), a test with
+    /// no grade and why, and a grade from a short test. Empty when nothing was tested.
+    /// </summary>
+    public static string LoadAdvice(NetLoad phone, NetLoad home)
     {
         var parts = new List<string>();
         var better = Better(phone, home);
         if (better == "phone") parts.Add(Loc.T("The phone holds the ping better under load."));
         else if (better == "home") parts.Add(Loc.T("Home holds the ping better under load."));
+        static string Who(NetLoad l) => l.Via == "phone" ? Loc.T("Phone") : Loc.T("Home");
+        var graded = new[] { phone, home }.Where(l => l != null && l.Grade != BloatGrade.Unknown).ToList();
+        if (graded.Count > 0)
+        {
+            var worst = graded.OrderByDescending(l => (int)l.Grade).First();
+            var advice = Bufferbloat.Advice(worst.Grade, worst.Via == "phone");
+            parts.Add(graded.Count == 2 && Bufferbloat.Advice(graded[0].Grade, graded[0].Via == "phone") == Bufferbloat.Advice(graded[1].Grade, graded[1].Via == "phone")
+                ? Loc.F("Phone and home: {0}", advice) : Who(worst) + ": " + advice);
+        }
+        foreach (var l in new[] { phone, home }.Where(l => l != null && l.Grade == BloatGrade.Unknown))
+            parts.Add(Loc.F("{0}: no grade, {1}.", Who(l), NoGradeWhy(l.Error)));
+        foreach (var l in graded.Where(l => l.Short))
+            parts.Add(Loc.F("{0}: the grade is approximate, the test lasted under 2 s.", Who(l)));
+        return string.Join(" ", parts);
+    }
+
+    /// <summary>The details under the conclusion: when each was tested, and what a test uses.</summary>
+    public static string LoadNote(NetLoad phone, NetLoad home, DateTime nowLocal)
+    {
+        var parts = new List<string>();
         string Tested(NetLoad l) => When(l.Utc.ToLocalTime(), nowLocal) + (l.Mb > 0 ? " (" + Loc.F("{0} MB", l.Mb) + ")" : "")
             + (l.Protected ? "" : ", " + Loc.T("with protection off"));
         if (phone != null && home != null)
             parts.Add(Loc.F("Phone tested {0}; home {1}.", Tested(phone), Lower(Tested(home))));
         else if (phone != null) parts.Add(Loc.F("Phone tested {0}.", Tested(phone)));
-        else if (home != null) parts.Add(Loc.F("Home tested {0}.", Tested(home)));
+        else if (home != null) parts.Add(Loc.F("Home tested {0}; the phone is tested when it's connected.", Tested(home)));
         else parts.Add(Loc.T("Not tested yet: the ping at rest and while the line downloads and uploads."));
-        parts.Add(Loc.F("A test uses up to {0} MB on each connection.", LoadMb));
+        parts.Add(Loc.F("A test uses up to {0} MB on the phone and {1} MB at home, about 15 s each.", LoadMb, HomeLoadMb));
         return string.Join(" ", parts);
     }
 

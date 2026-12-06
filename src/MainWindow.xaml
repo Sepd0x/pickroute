@@ -6113,11 +6113,12 @@
 
                                         <StackPanel Grid.Column="2">
                                             <!-- Phone against home: Phone | Home (90 each), the ping at rest, downloading, uploading and the grade; the
-                                                 test under load only when asked (up to 16 MB) -->
+                                                 test under load only when asked (up to 16 MB on the phone, 48 MB at home), with what it measures
+                                                 on the line under the table while it runs -->
                                             <Border Style="{StaticResource Zone}" Margin="0">
                                                 <DockPanel>
                                                     <Button x:Name="NtLoadBtn" DockPanel.Dock="Right" Style="{StaticResource Pill}" Content="Test under load" Margin="0,-3,0,-3" Click="NtLoad_Click"
-                                                            ToolTip="The ping while the line downloads and uploads, through the phone and at home. Uses up to 16 MB each."/>
+                                                            ToolTip="The ping while the line downloads and uploads, through the phone and at home. Uses up to 16 MB on the phone and 48 MB at home, about 15 s each."/>
                                                     <TextBlock Text="Phone against home" Style="{StaticResource ZoneTitle}" TextTrimming="CharacterEllipsis"/>
                                                 </DockPanel>
                                             </Border>
@@ -6128,6 +6129,7 @@
                                                     <ColumnDefinition Width="90"/>
                                                 </Grid.ColumnDefinitions>
                                                 <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
                                                     <RowDefinition Height="Auto"/>
                                                     <RowDefinition Height="Auto"/>
                                                     <RowDefinition Height="Auto"/>
@@ -6149,16 +6151,23 @@
                                                 <TextBlock Grid.Row="3" Text="Uploading" Style="{StaticResource NtKey}"/>
                                                 <TextBlock x:Name="NtPhoneUp" Grid.Row="3" Grid.Column="1" Style="{StaticResource NtNum}"/>
                                                 <TextBlock x:Name="NtHomeUp" Grid.Row="3" Grid.Column="2" Style="{StaticResource NtNum}"/>
+                                                <!-- the speed each load reached: how fast the line is, and why a very fast one can grade without a full test -->
                                                 <Border Grid.Row="4" Grid.ColumnSpan="3" Style="{StaticResource NtRow}" Height="31"/>
-                                                <TextBlock Grid.Row="4" Text="Grade" Style="{StaticResource NtKey}"/>
-                                                <TextBlock x:Name="NtPhoneGrade" Grid.Row="4" Grid.Column="1" FontFamily="{StaticResource Mono}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                                <TextBlock x:Name="NtHomeGrade" Grid.Row="4" Grid.Column="2" FontFamily="{StaticResource Mono}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Row="4" Text="Speed (Mbit/s)" Style="{StaticResource NtKey}" ToolTip="Mbit/s the download and the upload reached during the test"/>
+                                                <TextBlock x:Name="NtPhoneSpeed" Grid.Row="4" Grid.Column="1" Style="{StaticResource NtNum}"/>
+                                                <TextBlock x:Name="NtHomeSpeed" Grid.Row="4" Grid.Column="2" Style="{StaticResource NtNum}"/>
+                                                <Border Grid.Row="5" Grid.ColumnSpan="3" Style="{StaticResource NtRow}" Height="31"/>
+                                                <TextBlock Grid.Row="5" Text="Grade" Style="{StaticResource NtKey}"/>
+                                                <TextBlock x:Name="NtPhoneGrade" Grid.Row="5" Grid.Column="1" FontFamily="{StaticResource Mono}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="NtHomeGrade" Grid.Row="5" Grid.Column="2" FontFamily="{StaticResource Mono}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                             </Grid>
                                             <!-- Nothing answered: not tested, in red, and the phone's last grade under it -->
                                             <DockPanel x:Name="NtLoadNo" Margin="0,10,0,0" Visibility="Collapsed">
                                                 <local:StatusMark DockPanel.Dock="Left" Brush="{StaticResource Bad}" VerticalAlignment="Top" Margin="0,5,8,0"/>
                                                 <TextBlock Text="Not tested: no connection." FontSize="12.5" Foreground="{StaticResource Bad}" TextWrapping="Wrap"/>
                                             </DockPanel>
+                                            <!-- the conclusion first (what the grades mean for CS2; while it runs, what it measures), then the details 6 px under it -->
+                                            <TextBlock x:Name="NtLoadAdvice" Style="{StaticResource NtNote}" FontSize="12.5" Foreground="{StaticResource Muted}" Visibility="Collapsed"/>
                                             <TextBlock x:Name="NtLoadNote" Style="{StaticResource NtNote}"/>
 
                                             <!-- Steam: Steam, CS2 matchmaking (with a Steam Web API key), Steam on this PC; 150 | what it says -->
@@ -6205,7 +6214,7 @@
                                                     <ColumnDefinition Width="*"/>
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Text="Under load" Foreground="{StaticResource Text}" VerticalAlignment="Center"/>
-                                                <TextBlock Grid.Column="2" Text="Phone against home while the line is busy. Uses up to 16 MB on each connection, so it runs only when you ask." VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                <TextBlock Grid.Column="2" Text="Phone against home while the line is busy. Uses up to 16 MB on the phone and 48 MB at home, so it runs only when you ask." VerticalAlignment="Center" TextWrapping="Wrap"/>
                                             </Grid>
                                         </Border>
                                     </Border>

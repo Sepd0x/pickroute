@@ -19,6 +19,15 @@ public sealed record BloatBudget(long DownBytes, long UpBytes, TimeSpan Phase, i
     /// </summary>
     public static readonly BloatBudget Default = new(12_000_000, 4_000_000, TimeSpan.FromSeconds(6), 4);
 
+    /// <summary>
+    /// At home, where data is rarely counted: 32 MB down and 16 MB up, 6 s each. A home line moves 16 MB in a fraction of a second, too
+    /// short for an echo to see the load. 12 requests of at most 4 MB (<see cref="SpeedLoad.Shares"/>), under the server's 16 a minute.
+    /// </summary>
+    public static readonly BloatBudget Home = new(32_000_000, 16_000_000, TimeSpan.FromSeconds(6), 4);
+
+    /// <summary>The budget of a connection: <see cref="Default"/> through the phone, <see cref="Home"/> at home.</summary>
+    public static BloatBudget For(bool phone) => phone ? Default : Home;
+
     /// <summary>The most the test can use, in MB (rounded up), for the line before it starts.</summary>
     public int MaxMegabytes => (int)Math.Ceiling((DownBytes + UpBytes) / 1_000_000.0);
 }
@@ -39,13 +48,18 @@ public sealed record BloatPhase(IReadOnlyList<int> Replies, long Bytes, TimeSpan
     /// <summary>Under a megabyte moved: the load didn't run, so the phase says nothing.</summary>
     public bool Ran => Bytes >= Bufferbloat.MinBytes && Replies.Count > 0;
     public double Mbps => Took.TotalSeconds <= 0 ? 0 : Bytes * 8 / Took.TotalSeconds / 1_000_000;
+    /// <summary>The load moved its data but was done before the first echo went: the line is faster than the test.</summary>
+    public bool Fast => Bytes >= Bufferbloat.MinBytes && Replies.Count == 0;
+    /// <summary>Measured, but the load lasted under <see cref="Bufferbloat.ShortPhase"/>: the line's buffers may not have filled.</summary>
+    public bool Short => Ran && Took < Bufferbloat.ShortPhase;
 }
 
 /// <summary>
 /// A test's result on one connection (<see cref="Via"/>: "phone" or "home"). The increases are the busy phase's average ping minus
 /// the idle one's (an echo lost under load counts as <see cref="Bufferbloat.EchoTimeoutMs"/>: it waited at least that long or was
 /// dropped). <see cref="Grade"/> is the worse of the two. <see cref="Error"/>: "no-answer" (the relay didn't answer at rest),
-/// "limited" (the server asked to wait), "no-load" (neither load ran long enough to measure: under <see cref="Bufferbloat.MinBytes"/> or no echo while it ran), or null.
+/// "limited" (the server asked to wait), "fast" (the loads moved their data before an echo could go: the line is faster than the
+/// test), "no-load" (neither load ran long enough to measure: under <see cref="Bufferbloat.MinBytes"/>), or null.
 /// </summary>
 public sealed record BloatResult(string Via, RegionQuality Idle, BloatPhase Down, BloatPhase Up, string Error)
 {
@@ -53,6 +67,15 @@ public sealed record BloatResult(string Via, RegionQuality Idle, BloatPhase Down
     public int? UpIncreaseMs => Up?.Ran == true && Idle?.NoAnswer == false ? Bufferbloat.Increase(Idle, Up.Replies) : null;
     public BloatGrade Grade => Error != null ? BloatGrade.Unknown : Bufferbloat.Worse(Bufferbloat.Rate(DownIncreaseMs), Bufferbloat.Rate(UpIncreaseMs));
     public long BytesUsed => (Down?.Bytes ?? 0) + (Up?.Bytes ?? 0);
+    /// <summary>A grade from a load that lasted under <see cref="Bufferbloat.ShortPhase"/> (the line may be better or worse than it says).</summary>
+    public bool Short => Error == null && (Down?.Short == true || Up?.Short == true);
+    /// <summary>The speed each load reached, whole Mbit/s (null when it moved under <see cref="Bufferbloat.MinBytes"/>).</summary>
+    public int? DownMbps => Down is { Bytes: >= Bufferbloat.MinBytes } d ? (int)Math.Round(d.Mbps) : null;
+    public int? UpMbps => Up is { Bytes: >= Bufferbloat.MinBytes } u ? (int)Math.Round(u.Mbps) : null;
+
+    /// <summary>The error after the loads: none when one was measured, "fast" when they moved their data before any echo, else "no-load".</summary>
+    public static string LoadError(BloatPhase down, BloatPhase up) =>
+        down.Ran || up.Ran ? null : down.Fast || up.Fast ? "fast" : "no-load";
 }
 
 /// <summary>
@@ -65,6 +88,13 @@ public sealed record BloatResult(string Via, RegionQuality Idle, BloatPhase Down
 public static class Bufferbloat
 {
     public const int IdleEchoes = 10, GapMs = 250, EchoTimeoutMs = 1000;
+    /// <summary>
+    /// Under load the echoes go faster than at rest (every 100 ms at most), and the first goes 50 ms after the load starts: a home line
+    /// moved 12 MB before the old first echo at 250 ms, and its test ended with no grade after using 16 MB.
+    /// </summary>
+    public const int LoadGapMs = 100, LeadMs = 50;
+    /// <summary>A load shorter than this may not have filled the line's buffers: the grade says so.</summary>
+    public static readonly TimeSpan ShortPhase = TimeSpan.FromSeconds(2);
     /// <summary>Less than this moved and the load phase doesn't count.</summary>
     public const long MinBytes = 1_000_000;
 
@@ -114,6 +144,8 @@ public static class Bufferbloat
     {
         "no-answer" => Loc.T("The Valve relay didn't answer the ping, so there's nothing to compare. Try again after the Regions page's Refresh."),
         "limited" => Loc.T("The speed test server asked to wait. Try again later."),
+        "fast" => Loc.F("This connection moved the test's {0} MB before the first ping could go ({1} Mbit/s), too fast for the test to fill it, so there's no grade.",
+            Math.Max(1, (int)Math.Round(r.BytesUsed / 1_000_000.0)), Math.Max(r.DownMbps ?? 0, r.UpMbps ?? 0)),
         // "Didn't start" only when nothing moved: under a megabyte, or a load done before the first echo, still used data
         "no-load" when r.BytesUsed > 0 => Loc.F("The download and upload moved too little to measure the ping under load ({0} MB used). Try again.",
             Math.Max(0.01, r.BytesUsed / 1_000_000.0).ToString("0.##", Loc.Culture)),
@@ -121,6 +153,31 @@ public static class Bufferbloat
         _ => Loc.F("Grade {0}: ping {1} ms at rest, +{2} ms while downloading, +{3} ms while uploading.", GradeText(r.Grade), r.Idle.AvgMs,
             r.DownIncreaseMs?.ToString() ?? "?", r.UpIncreaseMs?.ToString() ?? "?"),
     };
+
+    /// <summary>What a grade means for CS2 on that connection, and what to do about it ("" when not measured).</summary>
+    public static string Advice(BloatGrade g, bool phone) => g switch
+    {
+        BloatGrade.APlus or BloatGrade.A => Loc.T("Fine for CS2: a download on it barely moves the ping."),
+        BloatGrade.B => Loc.T("Playable: a big download on it adds a little ping."),
+        BloatGrade.Unknown => "",
+        _ => phone ? Loc.T("A download on the phone lags CS2: stop its app updates and other devices on its hotspot while you play.")
+            : Loc.T("A download at home lags CS2: pause downloads and streams while you play, or turn on SQM in the router."),
+    };
+
+    /// <summary>The note on a grade from a short load (<see cref="BloatResult.Short"/>).</summary>
+    public static string ShortNote => Loc.T("The grade is approximate: the test lasted under 2 s.");
+
+    /// <summary>
+    /// The end of a test, for the message after it: "Home: grade A. Fine for CS2: …", with the short note when it applies; an error says
+    /// what happened (<see cref="Text"/>).
+    /// </summary>
+    public static string Summary(BloatResult r)
+    {
+        var who = r.Via == "phone" ? Loc.T("Phone") : Loc.T("Home");
+        if (r.Error != null) return who + ": " + Text(r);
+        var s = Loc.F("{0}: grade {1}.", who, GradeText(r.Grade)) + " " + Advice(r.Grade, r.Via == "phone");
+        return r.Short ? s + " " + ShortNote : s;
+    }
 
     /// <summary>
     /// Phone against home: which keeps the ping lower under load ("phone", "home", or null when either wasn't measured or they are
@@ -157,12 +214,15 @@ public static class Bufferbloat
             var down = await Phase(echo, download, budget.DownBytes, budget.Phase, stop, gapMs);
             step?.Report("up");
             var up = await Phase(echo, upload, budget.UpBytes, budget.Phase, stop, gapMs);
-            return new BloatResult(via, idle, down, up, !down.Ran && !up.Ran ? "no-load" : null);
+            return new BloatResult(via, idle, down, up, BloatResult.LoadError(down, up));
         }
         catch (BloatLimitedException) { return new BloatResult(via, idle, null, null, "limited"); }
     }
 
-    /// <summary>One busy phase: the load runs for <paramref name="max"/> at most while echoes go every <paramref name="gapMs"/>.</summary>
+    /// <summary>
+    /// One busy phase: the load runs for <paramref name="max"/> at most while echoes go every <see cref="LoadGapMs"/> (or
+    /// <paramref name="gapMs"/> when shorter). An echo sent while the load ran counts even when the load ends before it answers.
+    /// </summary>
     static async Task<BloatPhase> Phase(Func<int> echo, BloatLoad load, long budget, TimeSpan max, CancellationToken stop, int gapMs)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(stop);
@@ -170,13 +230,14 @@ public static class Bufferbloat
         var t0 = Environment.TickCount64;
         var task = load(budget, limit.Token);
         var replies = new List<int>();
-        // the first echo goes a moment after the load starts, so it measures the load and not the connection opening
-        if (gapMs > 0) await Task.WhenAny(task, Task.Delay(gapMs, stop));
+        var gap = Math.Min(gapMs, LoadGapMs);
+        // the first echo goes a moment after the load starts (past the request going out), not a whole gap later: a fast line is done by then
+        if (gapMs > 0) await Task.WhenAny(task, Task.Delay(Math.Min(gapMs, LeadMs), stop));
         while (!task.IsCompleted)
         {
             stop.ThrowIfCancellationRequested();
             replies.Add(await Task.Run(echo, stop));
-            if (gapMs > 0 && !task.IsCompleted) await Task.WhenAny(task, Task.Delay(gapMs, stop));
+            if (gap > 0 && !task.IsCompleted) await Task.WhenAny(task, Task.Delay(gap, stop));
         }
         stop.ThrowIfCancellationRequested();
         long bytes;
@@ -233,8 +294,11 @@ public static class SpeedLoad
         throw new BloatLimitedException(after);
     }
 
-    /// <summary>Download load through <paramref name="http"/> (a client bound to the connection tested).</summary>
-    public static BloatLoad Download(HttpClient http, int streams) => async (budget, stop) =>
+    /// <summary>
+    /// Download load through <paramref name="http"/> (a client bound to the connection tested). <paramref name="counted"/>: each block as
+    /// it arrives, for the page to show what moved while the test runs.
+    /// </summary>
+    public static BloatLoad Download(HttpClient http, int streams, Action<int> counted = null) => async (budget, stop) =>
     {
         long moved = 0;
         await Task.WhenAll(Shares(budget, streams).Select(async share =>
@@ -248,7 +312,7 @@ public static class SpeedLoad
                 await using var s = await r.Content.ReadAsStreamAsync(stop);
                 var buf = new byte[64 * 1024];
                 int n;
-                while ((n = await s.ReadAsync(buf, stop)) > 0) Interlocked.Add(ref moved, n);
+                while ((n = await s.ReadAsync(buf, stop)) > 0) { Interlocked.Add(ref moved, n); counted?.Invoke(n); }
             }
             catch (BloatLimitedException) { throw; }
             catch { }   // stopped, timed out or cut: what moved counts
@@ -256,15 +320,15 @@ public static class SpeedLoad
         return Interlocked.Read(ref moved);
     };
 
-    /// <summary>Upload load: zeros sent in 64 KB blocks, counted as they are written.</summary>
-    public static BloatLoad Upload(HttpClient http, int streams) => async (budget, stop) =>
+    /// <summary>Upload load: zeros sent in 64 KB blocks, counted as they are written (and given to <paramref name="counted"/>).</summary>
+    public static BloatLoad Upload(HttpClient http, int streams, Action<int> counted = null) => async (budget, stop) =>
     {
         long moved = 0;
         await Task.WhenAll(Shares(budget, streams).Select(async share =>
         {
             try
             {
-                using var ask = Request(HttpMethod.Post, UpUrl, new ZerosContent(share, n => Interlocked.Add(ref moved, n)));
+                using var ask = Request(HttpMethod.Post, UpUrl, new ZerosContent(share, n => { Interlocked.Add(ref moved, n); counted?.Invoke(n); }));
                 using var r = await http.SendAsync(ask, stop);
                 ThrowIfLimited(r);
             }
