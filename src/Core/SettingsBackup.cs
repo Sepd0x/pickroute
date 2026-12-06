@@ -19,7 +19,11 @@ public sealed class BackupPlan
     public List<string> Problems { get; } = new();
     /// <summary>What the backup had on and comes back off, for you to turn on again (Open with CS2 programs, the automatic template).</summary>
     public List<string> ComesBackOff { get; } = new();
-    public bool Ok => Problems.Count == 0 && Parts.Count > 0;
+    /// <summary>Undo last restore: what the restore added where there was nothing, by name. It moves aside and isn't replaced.</summary>
+    public List<string> TakenAway { get; } = new();
+    public bool Ok => Problems.Count == 0 && (Parts.Count > 0 || Absent.Count > 0);
+    /// <summary>The files and folders behind <see cref="TakenAway"/>, by their place in the data folder.</summary>
+    internal List<string> Absent { get; } = new();
     /// <summary>Protection settings the backup has weaker than they can be: they stay as they are on this PC (<see cref="SettingsBackup.Weaker"/>).</summary>
     public List<string> KeptHere { get; } = new();
 
@@ -28,6 +32,17 @@ public sealed class BackupPlan
     internal Dictionary<string, object> Json { get; } = new();
     internal List<(string Name, Dictionary<CfgPart, string> Files)> Snapshots { get; } = new();
     internal Dictionary<string, byte[]> Avatars { get; } = new();
+}
+
+/// <summary>
+/// A restore stopped and part of what it had moved aside couldn't go back: the message says the recovery folder that still has it
+/// (<see cref="Aside"/>). The app doesn't restart then.
+/// </summary>
+public sealed class RestoreNotUndoneException : IOException
+{
+    public string Aside { get; }
+    public RestoreNotUndoneException(string aside, Exception inner)
+        : base(Loc.F("The restore stopped and some of what you had before couldn't be put back: it is in SRT_Dados\\{0}.", Path.GetFileName(aside)), inner) => Aside = aside;
 }
 
 /// <summary>
@@ -139,51 +154,62 @@ public static class SettingsBackup
         return parts;
     }
 
-    /// <summary>The .zip in memory. Parts with nothing in them are left out.</summary>
-    public static byte[] Build(string dataDir, DateTime now, out List<BackupPart> parts)
+    /// <summary>
+    /// The .zip in memory. Parts with nothing in them are left out. A backup the restore would refuse as too big (a file over 16 MiB,
+    /// over 48 MiB in all, over 1000 files) isn't made: an IOException says so. <paramref name="avatarsFrom"/>: another folder with the
+    /// templates' pictures, for a recovery folder (a restore never moves the pictures aside, so they are only in the data folder).
+    /// </summary>
+    public static byte[] Build(string dataDir, DateTime now, out List<BackupPart> parts, string avatarsFrom = null)
     {
         parts = new();
         using var ms = new MemoryStream();
         // 1.2.0: each file's SHA-256 goes in the manifest (Sums), so the restore can tell a file that changed after the backup was made
         var sums = new JsonObject();
+        long total = 0;
+        var count = 0;
+        static IOException TooBig() => new(Loc.T("This backup would be too big to restore. Remove some config snapshots or profile templates and try again."));
         using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
         {
             void Add(string entry, byte[] data)
             {
+                // The restore's own limits (ReadEntries, Inspect), so a backup made is one that restores
+                if (data.Length > MaxEntry) throw new IOException(Loc.F("This backup would be too big to restore: {0} is over the limit.", entry));
+                total += data.Length;
+                if (total > MaxTotal || ++count > MaxEntries) throw TooBig();
                 using var s = zip.CreateEntry(entry, CompressionLevel.Optimal).Open();
                 s.Write(data);
                 sums[entry] = Sha256(data);
             }
             void AddJson(string entry, object value) => Add(entry, new UTF8Encoding(false).GetBytes(value is JsonNode n ? n.ToJsonString(Opt) : JsonSerializer.Serialize(value, value.GetType(), Opt)));
 
-            if (Store.Peek<JsonObject>(Rel(dataDir, SettingsFile)) is JsonObject s)
+            if (Store.PeekOrFail<JsonObject>(Rel(dataDir, SettingsFile)) is JsonObject s)
             {
                 foreach (var k in SettingsLeftOut) RemoveKey(s, k);
                 AddJson(SettingsFile, s);
                 parts.Add(new("settings", Loc.T("Settings"), 1));
             }
-            if (Store.Peek<List<ServerItem>>(Rel(dataDir, ServersFile)) is { Count: > 0 } servers)
+            if (Store.PeekOrFail<List<ServerItem>>(Rel(dataDir, ServersFile)) is { Count: > 0 } servers)
             {
                 AddJson(ServersFile, servers);
                 parts.Add(new("servers", Loc.T("Servers"), servers.Count));
             }
-            if (Store.Peek<List<PlayerFlag>>(Rel(dataDir, FlagsFile)) is { Count: > 0 } flags)
+            if (Store.PeekOrFail<List<PlayerFlag>>(Rel(dataDir, FlagsFile)) is { Count: > 0 } flags)
             {
                 AddJson(FlagsFile, flags);
                 parts.Add(new("flags", Loc.T("Player flags"), flags.Count));
             }
-            if (Store.Peek<Dictionary<string, AccountMeta>>(Rel(dataDir, AccountsFile)) is { Count: > 0 } accounts)
+            if (Store.PeekOrFail<Dictionary<string, AccountMeta>>(Rel(dataDir, AccountsFile)) is { Count: > 0 } accounts)
             {
                 foreach (var m in accounts.Values.Where(m => m != null)) ThisPcOnly(m);   // this PC's picture file and IPs; the public profile comes again
                 AddJson(AccountsFile, accounts);
                 parts.Add(new("accounts", Loc.T("Account notes and tags"), accounts.Count));
             }
-            if (Store.Peek<WeeklyDrops>(Rel(dataDir, DropsFile)) is { Accounts.Count: > 0 } drops)
+            if (Store.PeekOrFail<WeeklyDrops>(Rel(dataDir, DropsFile)) is { Accounts.Count: > 0 } drops)
             {
                 AddJson(DropsFile, drops);
                 parts.Add(new("drops", Loc.T("Weekly drops"), drops.Accounts.Count));
             }
-            if (Store.Peek<List<SavedCrosshair>>(Rel(dataDir, CrosshairsFile)) is { Count: > 0 } xh)
+            if (Store.PeekOrFail<List<SavedCrosshair>>(Rel(dataDir, CrosshairsFile)) is { Count: > 0 } xh)
             {
                 foreach (var x in xh.Where(x => x != null)) x.From = null;   // the account it was taken from stays on this PC
                 AddJson(CrosshairsFile, xh);
@@ -196,7 +222,7 @@ public static class SettingsBackup
                 foreach (var d in Directory.GetDirectories(snapRoot).OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
                 {
                     if (Paths.IsLink(d) || n >= MaxSnapshots) continue;
-                    var meta = Store.Peek<CfgSnapshot>(Path.Combine(d, "snapshot.json"));
+                    var meta = Store.PeekOrFail<CfgSnapshot>(Path.Combine(d, "snapshot.json"));
                     if (meta?.Name == null) continue;
                     var files = new Dictionary<string, byte[]>();
                     foreach (var p in Enum.GetValues<CfgPart>())
@@ -208,12 +234,14 @@ public static class SettingsBackup
                 }
                 if (n > 0) parts.Add(new("snapshots", Loc.T("Config snapshots"), n));
             }
-            if (Store.Peek<List<ProfileTemplate>>(Rel(dataDir, TemplatesFile)) is { Count: > 0 } templates)
+            if (Store.PeekOrFail<List<ProfileTemplate>>(Rel(dataDir, TemplatesFile)) is { Count: > 0 } templates)
             {
                 foreach (var t in templates.Where(t => t?.Avatar != null))
                 {
-                    var file = Rel(dataDir, AvatarsDir + "/" + t.Avatar);
-                    if (AvatarEntry.IsMatch(AvatarsDir + "/" + t.Avatar) && ReadSmall(file, MaxAvatar) is byte[] jpg && IsJpeg(jpg)) Add(AvatarsDir + "/" + t.Avatar, jpg);
+                    var good = AvatarEntry.IsMatch(AvatarsDir + "/" + t.Avatar);
+                    var jpg = good ? ReadSmall(Rel(dataDir, AvatarsDir + "/" + t.Avatar), MaxAvatar) : null;
+                    if (good && jpg == null && avatarsFrom != null) jpg = ReadSmall(Path.Combine(avatarsFrom, t.Avatar), MaxAvatar);
+                    if (jpg != null && IsJpeg(jpg)) Add(AvatarsDir + "/" + t.Avatar, jpg);
                     else t.Avatar = null;
                 }
                 AddJson(TemplatesFile, templates);
@@ -226,6 +254,7 @@ public static class SettingsBackup
                 ["Sums"] = sums,
             });
         }
+        if (ms.Length > MaxTotal) throw TooBig();
         return ms.ToArray();
     }
 
@@ -319,17 +348,26 @@ public static class SettingsBackup
         foreach (var k in o.Select(kv => kv.Key).Where(k => k.Equals(key, StringComparison.OrdinalIgnoreCase)).ToList()) o.Remove(k);
     }
 
-    /// <summary>A file of the data folder, not a link and not over <paramref name="max"/> bytes; null otherwise.</summary>
+    /// <summary>
+    /// A file of the data folder, not a link and not over <paramref name="max"/> bytes; null otherwise. One that is there and can't be
+    /// read (locked for more than about 2 s, no access) stops the backup: left out, the backup would still look whole.
+    /// </summary>
     static byte[] ReadSmall(string path, long max)
     {
-        try
+        for (var i = 0; ; i++)
         {
-            if (!File.Exists(path) || Paths.IsLink(path)) return null;
-            var fi = new FileInfo(path);
-            return fi.Length > max ? null : File.ReadAllBytes(path);
+            try
+            {
+                if (!File.Exists(path) || Paths.IsLink(path)) return null;
+                var fi = new FileInfo(path);
+                return fi.Length > max ? null : File.ReadAllBytes(path);
+            }
+            catch (IOException) when (i < 20) { Thread.Sleep(100); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                throw new IOException(Loc.F("Couldn't read {0}. Close any program that has it open and try again.", Path.GetFileName(path)), ex);
+            }
         }
-        catch (IOException) { return null; }
-        catch (UnauthorizedAccessException) { return null; }
     }
 
     static bool IsJpeg(byte[] b) => b.Length > 4 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF;
@@ -583,10 +621,23 @@ public static class SettingsBackup
         var moved = new List<(string From, string To)>();
         var written = new List<string>();
 
-        void MoveAside(string rel)
+        // A folder the restore makes, with each parent it makes on the way, goes too if the restore stops: left there, a snapshots
+        // folder made again kept the one moved aside from coming back
+        void MakeDir(string dir)
+        {
+            var made = new List<string>();
+            for (var d = dir; d != null && !Directory.Exists(d); d = Path.GetDirectoryName(d)) made.Add(d);
+            Directory.CreateDirectory(dir);
+            for (var i = made.Count - 1; i >= 0; i--) written.Add(made[i]);
+        }
+
+        // What the restore writes where there was nothing: listed in the recovery folder, so Undo last restore takes it away again
+        var added = new List<string>();
+
+        void MoveAside(string rel, bool writes = true)
         {
             var from = Rel(dataDir, rel);
-            if (!File.Exists(from) && !Directory.Exists(from)) return;
+            if (!File.Exists(from) && !Directory.Exists(from)) { if (writes) added.Add(rel); return; }
             if (Paths.IsLink(from)) throw new IOException(rel + " is a link, so nothing is written through it.");
             var to = Rel(aside, rel);
             Directory.CreateDirectory(Path.GetDirectoryName(to)!);
@@ -597,10 +648,11 @@ public static class SettingsBackup
         try
         {
             // 1. What each part replaces goes aside (and the settings this PC keeps are read before)
-            JsonObject current = plan.Settings != null ? Store.Peek<JsonObject>(Rel(dataDir, SettingsFile)) : null;
+            JsonObject current = plan.Settings != null ? Store.PeekOrFail<JsonObject>(Rel(dataDir, SettingsFile)) : null;
             if (plan.Settings != null) MoveAside(SettingsFile);
             foreach (var rel in plan.Json.Keys) MoveAside(rel);
             if (plan.Snapshots.Count > 0) MoveAside(SnapshotsDir);
+            foreach (var rel in plan.Absent) MoveAside(rel, writes: false);
 
             // 2. The settings: the backup's, with what this PC keeps (the key, the home IP, …) from the ones before
             if (plan.Settings != null)
@@ -622,7 +674,7 @@ public static class SettingsBackup
             foreach (var (rel, value) in plan.Json)
             {
                 var path = Paths.NoLink(Rel(dataDir, rel), dataDir);
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                MakeDir(Path.GetDirectoryName(path)!);
                 written.Add(path);
                 Store.Save(path, value);
             }
@@ -631,15 +683,14 @@ public static class SettingsBackup
             {
                 var folder = FolderName(name, taken);
                 var dir = Paths.NoLink(Path.Combine(Rel(dataDir, SnapshotsDir), folder), dataDir);
-                Directory.CreateDirectory(dir);
-                written.Add(dir);
+                MakeDir(dir);
                 foreach (var (part, text) in files) SafeFile.Write(Path.Combine(dir, Cs2Config.SnapshotFile(part)), new UTF8Encoding(false).GetBytes(Cs2Config.Crlf(text)));
                 Store.Save(Path.Combine(dir, "snapshot.json"), new CfgSnapshot { Name = name, Created = now, From = "backup", Parts = files.Keys.Select(p => p.ToString()).ToList() });
             }
             if (plan.Avatars.Count > 0)
             {
                 var avatars = Paths.NoLink(Rel(dataDir, AvatarsDir), dataDir);
-                Directory.CreateDirectory(avatars);
+                MakeDir(avatars);
                 foreach (var (name, jpg) in plan.Avatars)
                 {
                     var path = Path.Combine(avatars, name);
@@ -648,19 +699,97 @@ public static class SettingsBackup
                     SafeFile.Write(path, jpg);
                 }
             }
+            if (added.Count > 0)
+            {
+                MakeDir(aside);
+                var list = Path.Combine(aside, AddedFile);
+                written.Add(list);
+                Store.Save(list, added);
+            }
             return Directory.Exists(aside) ? aside : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            // Put it back as it was: the files written go, the ones moved come back
+            // Put it back as it was: the files and folders written go, the ones moved come back, each one checked
             foreach (var w in Enumerable.Reverse(written))
-                try { if (Directory.Exists(w)) Directory.Delete(w, true); else if (File.Exists(w)) File.Delete(w); } catch { }
-            foreach (var (from, to) in Enumerable.Reverse(moved))
-                try { if (Directory.Exists(to)) Directory.Move(to, from); else File.Move(to, from, true); } catch { }
+                try { if (Directory.Exists(w)) Directory.Delete(w, true); else if (File.Exists(w)) File.Delete(w); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            var notBack = PutBack(moved);
+            if (notBack.Count > 0)
+            {
+                Log.Error($"Restore stopped ({ex.Message}) and {string.Join(", ", notBack.Select(Path.GetFileName))} couldn't be put back: they are in {Path.GetFileName(aside)}.");
+                throw new RestoreNotUndoneException(aside, ex);
+            }
+            // Only empty folders are left there: an empty recovery copy would be offered as Undo last restore
+            try { if (Directory.Exists(aside) && !Directory.EnumerateFiles(aside, "*", SearchOption.AllDirectories).Any()) Directory.Delete(aside, true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             Log.Warn("Restore stopped and nothing changed: " + ex.Message);
             throw;
         }
     }
+
+    /// <summary>
+    /// What a restore moved aside goes back where it was, newest first. An empty folder in the way (made after the move) goes first.
+    /// Each one is checked after: back in its place and no longer aside. Returns the places that didn't get theirs back.
+    /// </summary>
+    public static List<string> PutBack(IEnumerable<(string From, string To)> moved)
+    {
+        var notBack = new List<string>();
+        foreach (var (from, to) in moved.Reverse())
+        {
+            try
+            {
+                if (Directory.Exists(to))
+                {
+                    if (Directory.Exists(from) && !Directory.EnumerateFileSystemEntries(from).Any()) Directory.Delete(from);
+                    Directory.Move(to, from);
+                }
+                else File.Move(to, from, true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            if (!(File.Exists(from) || Directory.Exists(from)) || File.Exists(to) || Directory.Exists(to)) notBack.Add(from);
+        }
+        return notBack;
+    }
+
+    /// <summary>The list, in a recovery folder, of what that restore added where there was nothing (places in the data folder).</summary>
+    public const string AddedFile = "restore-added.json";
+
+    /// <summary>
+    /// Undo last restore: the recovery folder <paramref name="asideName"/> of <paramref name="dataDir"/> read and checked as a backup,
+    /// plus what that restore added where there was nothing (<see cref="AddedFile"/>), which moves aside again so it is as before. The
+    /// profile templates keep their pictures.
+    /// </summary>
+    public static BackupPlan UndoPlan(string dataDir, string asideName, DateTime now)
+    {
+        var aside = Path.Combine(dataDir, asideName);
+        // The templates' pictures stay in the data folder through a restore: read from there, the templates come back with them
+        var bytes = Build(aside, now, out var parts, avatarsFrom: Rel(dataDir, AvatarsDir));
+        var plan = parts.Count > 0 ? Inspect(new MemoryStream(bytes)) : new BackupPlan();
+        foreach (var rel in (Store.PeekOrFail<List<string>>(Path.Combine(aside, AddedFile)) ?? new()).Distinct())
+        {
+            if (PartTitle(rel) is not string title || plan.Json.ContainsKey(rel) || rel == SettingsFile && plan.Settings != null
+                || rel == SnapshotsDir && plan.Snapshots.Count > 0 || !File.Exists(Rel(dataDir, rel)) && !Directory.Exists(Rel(dataDir, rel))) continue;
+            plan.Absent.Add(rel);
+            plan.TakenAway.Add(title);
+        }
+        if (parts.Count == 0 && plan.Absent.Count == 0) plan.Problems.Add(Loc.T("The backup is empty."));
+        return plan;
+    }
+
+    /// <summary>A part's name by its place in the data folder; null for any other place.</summary>
+    static string PartTitle(string rel) => rel switch
+    {
+        SettingsFile => Loc.T("Settings"),
+        ServersFile => Loc.T("Servers"),
+        FlagsFile => Loc.T("Player flags"),
+        AccountsFile => Loc.T("Account notes and tags"),
+        CrosshairsFile => Loc.T("Saved crosshairs"),
+        TemplatesFile => Loc.T("Profile templates"),
+        SnapshotsDir => Loc.T("Config snapshots"),
+        _ when rel == DropsFile => Loc.T("Weekly drops"),
+        _ => null,
+    };
 
     /// <summary>A snapshot's folder: its name with only letters, digits, space, - _ . (as the Configs page makes them), not taken yet.</summary>
     static string FolderName(string name, HashSet<string> taken)

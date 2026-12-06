@@ -142,7 +142,9 @@ public partial class MainWindow
         try { aside = SettingsBackup.Restore(plan, Paths.Data, DateTime.Now); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
         {
-            Toast(Loc.F("Nothing restored: {0}", ex.Message), Tone.Error);
+            // Part of what was here stayed in the recovery folder: said as it is, and Undo last restore offers that folder
+            Toast(ex is RestoreNotUndoneException ? ex.Message : Loc.F("Nothing restored: {0}", ex.Message), Tone.Error);
+            if (ex is RestoreNotUndoneException) ShowBackupLast();
             return;
         }
         Log.Ok(what + (aside == null ? "." : $"; what was here before is in {Path.GetFileName(aside)}.") + " Restarting.");
@@ -166,11 +168,8 @@ public partial class MainWindow
         try
         {
             BackupPlan plan;
-            try
-            {
-                var bytes = SettingsBackup.Build(Path.Combine(Paths.Data, name), DateTime.Now, out _);
-                plan = SettingsBackup.Inspect(new MemoryStream(bytes));
-            }
+            // The recovery copy as a backup, and what the restore added where there was nothing goes again
+            try { plan = SettingsBackup.UndoPlan(Paths.Data, name, DateTime.Now); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
             {
                 Toast(Loc.F("Nothing restored: {0}", ex.Message), Tone.Error);
@@ -227,6 +226,12 @@ public partial class MainWindow
         if (lines.Count > 0) lines.Add("");
         lines.AddRange(plan.Parts.Select(p => p.Count > 1 ? $"• {p.Title}: {p.Count}" : $"• {p.Title}"));
         lines.Add("• " + Loc.T("Steam credentials and API keys: not included"));
+        if (plan.TakenAway.Count > 0)
+        {
+            lines.Add("");
+            lines.Add(Loc.T("Taken away, as you had none before:"));
+            lines.AddRange(plan.TakenAway.Select(t => "• " + t));
+        }
         if (plan.ComesBackOff.Count > 0)
         {
             lines.Add("");

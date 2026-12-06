@@ -161,6 +161,20 @@ public static class Store
     }
 
     /// <summary>
+    /// <see cref="Peek"/>, but a file that is there and can't be read (locked for more than about 2 s, no access) throws an
+    /// IOException instead of reading as the default. For a backup: one made then would leave that part out and still look whole.
+    /// </summary>
+    public static T PeekOrFail<T>(string path)
+    {
+        if (!System.IO.File.Exists(path)) return Peek<T>(path);
+        if (ReadText(path, out var error) is not string raw)
+            throw new IOException(Loc.F("Couldn't read {0}. Close any program that has it open and try again.", Path.GetFileName(path)), error);
+        if (TryParse(raw, out T value)) return value;
+        try { return System.IO.File.Exists(path + ".prev") && TryParse(System.IO.File.ReadAllText(path + ".prev", Encoding.UTF8), out value) ? value : default; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return default; }
+    }
+
+    /// <summary>
     /// Which copy to read when the file itself is missing: a power loss or a crash in the middle of <see cref="Save"/> can leave only
     /// the .tmp (the newest: written and flushed before the swap, and a cut one never parses) and the .prev. "main" when the file is there.
     /// </summary>
