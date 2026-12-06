@@ -28,6 +28,7 @@ static class InstalacaoAtualizacaoTests
         try
         {
             FicheiroEmUso(check, tmp);
+            CopiaCortada(check, tmp);
             Atalhos(check, tmp);
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
@@ -82,6 +83,31 @@ static class InstalacaoAtualizacaoTests
 
         check("Instalar: o aviso do que ficou de fora já não fala de ficheiros em uso",
             Read("src", "Program.cs").Contains("\"Left out {0} from the settings folder (links, or files kept online by OneDrive).\"") && !Read("src", "Program.cs").Contains("or in use)."), "");
+    }
+
+    /// <summary>Lê o primeiro bloco e depois falha com um erro de leitura do disco (CRC, 23), que não é "em uso".</summary>
+    sealed class LeituraQueFalha(int bytes) : MemoryStream(new byte[bytes])
+    {
+        int _lidas;
+        public override int Read(byte[] buffer, int offset, int count) =>
+            ++_lidas > 1 ? throw new IOException("Data error (cyclic redundancy check).", unchecked((int)0x80070017)) : base.Read(buffer, offset, count);
+        public override int Read(Span<byte> buffer) => ++_lidas > 1 ? throw new IOException("Data error (cyclic redundancy check).", unchecked((int)0x80070017)) : base.Read(buffer);
+    }
+
+    static void CopiaCortada(Action<string, bool, string> check, string tmp)
+    {
+        // Um erro de leitura a meio da cópia: o ficheiro fica de fora sem deixar no destino os bytes já escritos (a pasta é promovida)
+        var dir = Path.Combine(tmp, "cortada");
+        Directory.CreateDirectory(dir);
+        var dest = Path.Combine(dir, "accounts.json");
+        bool? r;
+        using (var src = new LeituraQueFalha(300_000)) r = Installer.CopyTo(src, dest);
+        check("Instalar: uma leitura que falha a meio deixa o ficheiro de fora sem um pedaço dele no destino",
+            r == false && !File.Exists(dest) && Directory.GetFiles(dir).Length == 0, $"{r} {string.Join(",", Directory.GetFiles(dir).Select(Path.GetFileName))}");
+        var whole = Path.Combine(dir, "servers.json");
+        using (var src = new MemoryStream(new byte[300_000])) r = Installer.CopyTo(src, whole);
+        check("Instalar: uma cópia inteira fica com o nome certo e o tamanho todo", r == true && new FileInfo(whole).Length == 300_000 && Directory.GetFiles(dir).Length == 1,
+            string.Join(",", Directory.GetFiles(dir).Select(Path.GetFileName)));
     }
 
     static void Atalhos(Action<string, bool, string> check, string tmp)

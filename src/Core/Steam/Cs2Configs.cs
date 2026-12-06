@@ -555,6 +555,7 @@ public sealed class Cs2ConfigStore
         State = Store.Load(StatePath, () => new CfgState());
         State.Written ??= new();
         State.Pending ??= new();
+        FinishSnapshotSwaps();
     }
 
     public void SaveState() => Store.Save(StatePath, State);
@@ -1234,17 +1235,78 @@ public sealed class Cs2ConfigStore
         if (SafeName(name) == null) throw new ArgumentException(Loc.T("Give the snapshot a name."));
         if (set == null || set.Empty) throw new InvalidOperationException(Loc.T("That account has no CS2 config yet: open CS2 on it once."));
         var dir = SnapshotDir(name);
-        Directory.CreateDirectory(dir);
+        var leaf = Path.GetFileName(dir);
+        // The new version is written whole in a folder of its own and only then takes the snapshot's place: written over the old one
+        // file by file, a write that failed half-way (a full disk) left a snapshot with parts of both. The old one stays until the swap.
+        var stage = Path.Combine(SnapshotStage, leaf);
+        var keep = Path.Combine(SnapshotKeep, leaf);
         var s = new CfgSnapshot { Name = name.Trim(), Created = AppClock.Now, From = from, Dir = dir };
-        foreach (var (p, text) in set.Files)
+        try
         {
-            WriteAtomic(Path.Combine(dir, Cs2Config.SnapshotFile(p)), Cs2Config.Crlf(text));
-            s.Parts.Add(p.ToString());
+            if (Directory.Exists(stage)) Directory.Delete(stage, true);
+            Directory.CreateDirectory(stage);
+            foreach (var (p, text) in set.Files)
+            {
+                WriteAtomic(Path.Combine(stage, Cs2Config.SnapshotFile(p)), Cs2Config.Crlf(text));
+                s.Parts.Add(p.ToString());
+            }
+            Store.Save(Path.Combine(stage, "snapshot.json"), s);
+            Directory.CreateDirectory(SnapshotRoot);
+            if (Directory.Exists(dir))
+            {
+                if (Directory.Exists(keep)) Directory.Delete(keep, true);   // left by a swap that finished: the snapshot itself is in dir
+                Directory.CreateDirectory(SnapshotKeep);
+                MoveDir(dir, keep);
+            }
+            try { MoveDir(stage, dir); }
+            catch
+            {
+                if (Directory.Exists(keep) && !Directory.Exists(dir)) MoveDir(keep, dir);
+                throw;
+            }
         }
-        foreach (var p in Enum.GetValues<CfgPart>().Where(p => !set.Files.ContainsKey(p)))
-            try { File.Delete(Path.Combine(dir, Cs2Config.SnapshotFile(p))); } catch { }
-        Store.Save(Path.Combine(dir, "snapshot.json"), s);
+        catch
+        {
+            try { if (Directory.Exists(stage)) Directory.Delete(stage, true); } catch { }
+            throw;
+        }
+        try { if (Directory.Exists(keep)) Directory.Delete(keep, true); } catch { }
         return s;
+    }
+
+    /// <summary>Where a snapshot's new version is written before the swap, and where the old one waits during it (beside "snapshots").</summary>
+    string SnapshotStage => Path.Combine(Root, "snapshots-new");
+    string SnapshotKeep => Path.Combine(Root, "snapshots-old");
+
+    /// <summary>A folder renamed, tried again for about half a second: an antivirus can hold a file just written for a moment.</summary>
+    static void MoveDir(string from, string to)
+    {
+        for (var i = 0; ; i++)
+        {
+            try { Directory.Move(from, to); return; }
+            catch (Exception ex) when (i < 5 && ex is IOException or UnauthorizedAccessException) { Thread.Sleep(100); }
+        }
+    }
+
+    /// <summary>
+    /// A swap cut off (the app closed between the two renames): an old version with no snapshot in its place goes back, a new version
+    /// never swapped in goes. Not in a copy that writes nothing (the other copy may be in the middle of a swap).
+    /// </summary>
+    void FinishSnapshotSwaps()
+    {
+        if (Paths.ReadOnly) return;
+        try
+        {
+            if (Directory.Exists(SnapshotKeep))
+                foreach (var d in Directory.GetDirectories(SnapshotKeep))
+                {
+                    var dir = Path.Combine(SnapshotRoot, Path.GetFileName(d));
+                    if (Directory.Exists(dir)) Directory.Delete(d, true);
+                    else { Directory.CreateDirectory(SnapshotRoot); MoveDir(d, dir); }
+                }
+            if (Directory.Exists(SnapshotStage)) Directory.Delete(SnapshotStage, true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warn("Config snapshots: an interrupted save couldn't be tidied (" + ex.Message + ")."); }
     }
 
     public CfgSet ReadSnapshot(string name)

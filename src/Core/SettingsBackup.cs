@@ -153,21 +153,42 @@ public static class SettingsBackup
     // ------------------------------------------------------------ Backup
 
     /// <summary>Makes the backup of <paramref name="dataDir"/> (SRT_Dados) and writes it to <paramref name="zipPath"/> by handle.</summary>
-    public static List<BackupPart> Export(string dataDir, string zipPath, DateTime now)
+    public static List<BackupPart> Export(string dataDir, string zipPath, DateTime now) => Export(dataDir, zipPath, now, out _);
+
+    /// <summary>As <see cref="Export(string, string, DateTime)"/>; <paramref name="snapshotsLeftOut"/>: the config snapshots past the limit a restore takes (their names).</summary>
+    public static List<BackupPart> Export(string dataDir, string zipPath, DateTime now, out List<string> snapshotsLeftOut)
     {
-        var bytes = Build(dataDir, now, out var parts);
+        var bytes = Build(dataDir, now, out var parts, out snapshotsLeftOut);
         SafeFile.WriteExport(zipPath, bytes);
         return parts;
     }
+
+    /// <summary>The most config snapshots one backup holds (a restore refuses more).</summary>
+    public static int SnapshotLimit => MaxSnapshots;
+
+    /// <summary>What a backup says when it left config snapshots out: how many, and the limit.</summary>
+    public static string SnapshotsLeftOutText(int n) => Loc.F("Config snapshots left out, as a backup holds {0} at most: {1}.", MaxSnapshots, n);
+
+    /// <summary>The Log's line for the same: how many, and the first names.</summary>
+    public static string LeftOutLog(List<string> names) =>
+        $"{Fmt.CountEn(names.Count, "config snapshot")} left out, as a backup holds {MaxSnapshots} at most ("
+        + string.Join(", ", names.Take(5).Select(n => "\"" + n + "\"")) + (names.Count > 5 ? ", …" : "") + ").";
 
     /// <summary>
     /// The .zip in memory. Parts with nothing in them are left out. A backup the restore would refuse as too big (a file over 16 MiB,
     /// over 48 MiB in all, over 1000 files) isn't made: an IOException says so. <paramref name="avatarsFrom"/>: another folder with the
     /// templates' pictures, for a recovery folder (a restore never moves the pictures aside, so they are only in the data folder).
     /// </summary>
-    public static byte[] Build(string dataDir, DateTime now, out List<BackupPart> parts, string avatarsFrom = null)
+    public static byte[] Build(string dataDir, DateTime now, out List<BackupPart> parts, string avatarsFrom = null) => Build(dataDir, now, out parts, out _, avatarsFrom);
+
+    /// <summary>
+    /// As <see cref="Build(string, DateTime, out List{BackupPart}, string)"/>. <paramref name="snapshotsLeftOut"/>: the names of the config
+    /// snapshots past <see cref="SnapshotLimit"/> (by folder name), which aren't in it: the caller says so, the backup isn't whole.
+    /// </summary>
+    public static byte[] Build(string dataDir, DateTime now, out List<BackupPart> parts, out List<string> snapshotsLeftOut, string avatarsFrom = null)
     {
         parts = new();
+        var leftOut = snapshotsLeftOut = new();
         using var ms = new MemoryStream();
         // 1.2.0: each file's SHA-256 goes in the manifest (Sums), so the restore can tell a file that changed after the backup was made
         var sums = new JsonObject();
@@ -227,13 +248,15 @@ public static class SettingsBackup
                 var n = 0;
                 foreach (var d in Directory.GetDirectories(snapRoot).OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
                 {
-                    if (Paths.IsLink(d) || n >= MaxSnapshots) continue;
+                    if (Paths.IsLink(d)) continue;
                     var meta = Store.PeekOrFail<CfgSnapshot>(Path.Combine(d, "snapshot.json"));
                     if (meta?.Name == null) continue;
                     var files = new Dictionary<string, byte[]>();
                     foreach (var p in Enum.GetValues<CfgPart>())
                         if (ReadSmall(Path.Combine(d, Cs2Config.SnapshotFile(p)), MaxCfg) is byte[] b) files[Cs2Config.SnapshotFile(p)] = b;
                     if (files.Count == 0) continue;
+                    // Past the limit a restore takes: left out, and named, never skipped without a word
+                    if (n >= MaxSnapshots) { leftOut.Add(meta.Name); continue; }
                     n++;
                     AddJson($"{SnapshotsDir}/{n}/snapshot.json", new CfgSnapshot { Name = meta.Name, Created = meta.Created, Parts = meta.Parts ?? new() });
                     foreach (var (name, b) in files) Add($"{SnapshotsDir}/{n}/{name}", b);
@@ -465,6 +488,15 @@ public static class SettingsBackup
             else Damaged(SettingsFile);
         }
         Typed<List<ServerItem>>(ServersFile, "servers", Loc.T("Servers"), l => l.Count <= MaxRows && l.All(x => x != null && Text(x.Ip, 255, false) && x.Port is >= 0 and <= 65535 && Text(x.Label, 200)), l => l.Count);
+        // Only the servers the list keeps when the app opens (ServerAddress.Kept): the question counted ones the new copy then dropped
+        // (port 0, a local address, twice), and a list with none left replaced yours with an empty one
+        if (plan.Json.TryGetValue(ServersFile, out var sv) && sv is List<ServerItem> all)
+        {
+            var kept = ServerAddress.Kept(all);
+            var at = plan.Parts.FindIndex(p => p.Id == "servers");
+            if (kept.Count > 0) { plan.Json[ServersFile] = kept; plan.Parts[at] = new("servers", Loc.T("Servers"), kept.Count); }
+            else { plan.Json.Remove(ServersFile); plan.Parts.RemoveAt(at); }
+        }
         Typed<List<PlayerFlag>>(FlagsFile, "flags", Loc.T("Player flags"), l => l.Count <= MaxRows && l.All(x => x != null && Text(x.Name, 200, false) && Text(x.Label, 200) && (x.SteamId == null || SteamIds.IsId64(x.SteamId))), l => l.Count);
         Typed<Dictionary<string, AccountMeta>>(AccountsFile, "accounts", Loc.T("Account notes and tags"), d => d.Count <= MaxAccounts && d.All(kv => SteamIds.IsId64(kv.Key) && kv.Value != null && Text(kv.Value.Note, 4000) && Text(kv.Value.Tags, 500)), d =>
         {
@@ -778,14 +810,33 @@ public static class SettingsBackup
         // The templates' pictures stay in the data folder through a restore: read from there, the templates come back with them
         var bytes = Build(aside, now, out var parts, avatarsFrom: Rel(dataDir, AvatarsDir));
         var plan = parts.Count > 0 ? Inspect(new MemoryStream(bytes)) : new BackupPlan();
+        // A list that was there and empty (servers.json with "[]") isn't in a backup, so the restored one stayed: it comes back empty.
+        // A snapshots folder with none in it the same way: the restored snapshots move aside.
+        void WasEmpty<T>(string rel, string id, Func<T, int> count) where T : class
+        {
+            if (plan.Json.ContainsKey(rel) || !File.Exists(Rel(aside, rel)) || Store.PeekOrFail<T>(Rel(aside, rel)) is not T v || count(v) != 0) return;
+            plan.Json[rel] = v;
+            plan.Parts.Add(new(id, PartTitle(rel), 0));
+        }
+        WasEmpty<List<ServerItem>>(ServersFile, "servers", l => l.Count);
+        WasEmpty<List<PlayerFlag>>(FlagsFile, "flags", l => l.Count);
+        WasEmpty<Dictionary<string, AccountMeta>>(AccountsFile, "accounts", d => d.Count);
+        WasEmpty<WeeklyDrops>(DropsFile, "drops", w => w.Accounts?.Count ?? 0);
+        WasEmpty<List<SavedCrosshair>>(CrosshairsFile, "crosshairs", l => l.Count);
+        WasEmpty<List<ProfileTemplate>>(TemplatesFile, "templates", l => l.Count);
+        if (plan.Snapshots.Count == 0 && Directory.Exists(Rel(aside, SnapshotsDir)) && Directory.Exists(Rel(dataDir, SnapshotsDir)))
+        {
+            plan.Absent.Add(SnapshotsDir);
+            plan.TakenAway.Add(PartTitle(SnapshotsDir));
+        }
         foreach (var rel in (Store.PeekOrFail<List<string>>(Path.Combine(aside, AddedFile)) ?? new()).Distinct())
         {
             if (PartTitle(rel) is not string title || plan.Json.ContainsKey(rel) || rel == SettingsFile && plan.Settings != null
-                || rel == SnapshotsDir && plan.Snapshots.Count > 0 || !File.Exists(Rel(dataDir, rel)) && !Directory.Exists(Rel(dataDir, rel))) continue;
+                || rel == SnapshotsDir && plan.Snapshots.Count > 0 || plan.Absent.Contains(rel) || !File.Exists(Rel(dataDir, rel)) && !Directory.Exists(Rel(dataDir, rel))) continue;
             plan.Absent.Add(rel);
             plan.TakenAway.Add(title);
         }
-        if (parts.Count == 0 && plan.Absent.Count == 0) plan.Problems.Add(Loc.T("The backup is empty."));
+        if (plan.Parts.Count == 0 && plan.Absent.Count == 0 && plan.Problems.Count == 0) plan.Problems.Add(Loc.T("The backup is empty."));
         return plan;
     }
 
@@ -845,7 +896,8 @@ public static class SettingsBackup
         if (Paths.IsLink(dir)) throw new IOException("The backups folder is a link.");
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, AutoName(now));
-        Export(dataDir, path, now);
+        Export(dataDir, path, now, out var leftOut);
+        if (leftOut.Count > 0) Log.WarnOnce("auto-backup-snapshots", "Automatic backup: " + LeftOutLog(leftOut));
         AutoPrune(dir, AutoKeep);
         return path;
     }

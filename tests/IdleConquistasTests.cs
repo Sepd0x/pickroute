@@ -934,7 +934,25 @@ static class IdleConquistasTests
             using var games = new SteamGames(launcher, fake: "notowned");
             var r = await games.StartIdle(440, false);
             check("Processos: um jogo que a conta não tem não faz idle", r.Result == StartResult.Failed && r.Why!.Contains("doesn't own"), $"{r.Result} {r.Why}");
+            // A sessão recusada fica na lista com o motivo (a página Idle mostra-o), mas o passo Idle de uma automação não a conta como a correr
+            var outro = await games.StartIdle(440, false);
+            check("Processos: o passo Idle de uma automação falha quando a Steam recusa o jogo",
+                games.Sessions.Count == 1 && games.Get(440)!.State == GameRunState.Failed && SteamGames.Running(games.Sessions) == 0
+                && !SteamGames.IdleStepRan(new uint[] { 440 }, 0, games.Sessions), $"{outro.Result} {games.Sessions.Count}");
         }
+        using (var launcher = new HelperLauncher(exe, () => false))
+        {
+            using var games = new SteamGames(launcher, fake: "ok");
+            var antes = SteamGames.Running(games.Sessions);
+            await games.StartIdle(440, false);
+            check("Processos: o passo Idle de uma automação conta o jogo que começou, e um que já corria",
+                SteamGames.IdleStepRan(new uint[] { 440 }, antes, games.Sessions) && SteamGames.IdleStepRan(new uint[] { 440 }, 1, games.Sessions)
+                && SteamGames.Running(games.Sessions) == 1, "");
+            await games.StopAll("fim");
+        }
+        var auto = Src("Views", "MainWindow.Automation.cs");
+        check("Processos: o passo Idle de uma automação decide pelos jogos que correm, não pelas sessões todas",
+            auto.Contains("SteamGames.IdleStepRan(games, before, w.Games?.Sessions)") && !auto.Contains("w.Games?.Sessions?.Count"), "");
         // A Steam ligada recusa um jogo que a conta não tem: falha logo, uma vez, a dizer isso (e não que a Steam não está ligada)
         using (var launcher = new HelperLauncher(exe, () => false))
         {

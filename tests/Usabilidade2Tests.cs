@@ -152,8 +152,24 @@ static class Usabilidade2Tests
             && Repo("src", "Views", "SetupWindow.cs").Contains("more.SetResourceReference(StyleProperty, \"LinkBtn\");"), "");
     }
 
+    // G1: Servers fixo por defeito, só numa instalação nova; quem já tem a app fica com o Pinned que tinha
+    static void Fixadas(Action<string, bool, string> check)
+    {
+        var fresh = Settings.NewInstall();
+        check("G1: uma instalação nova fixa Connection, Servers, Regions e Accounts",
+            fresh.PinnedPages != null && fresh.PinnedPages.SequenceEqual(new[] { "Connection", "Servers", "Regions", "Accounts" })
+            && PageRegistry.NewInstallPinned.All(id => PageRegistry.Find(id) != null), string.Join(",", fresh.PinnedPages ?? new()));
+        var old = JsonSerializer.Deserialize<Settings>("{ \"AutoBackup\": false }")!;
+        check("G1: um ficheiro de antes, sem lista, continua com as de origem (Connection, Regions, Accounts)",
+            old.PinnedPages == null && PageRegistry.DefaultPinned.SequenceEqual(new[] { "Connection", "Regions", "Accounts" })
+            && PageRegistry.PinnedShown(old.PinnedPages, _ => true).Select(p => p.Id).SequenceEqual(PageRegistry.DefaultPinned), "");
+        check("G1: a lista nova é outra instância (mexer nela não muda a de origem)",
+            !ReferenceEquals(Settings.NewInstall().PinnedPages, Settings.NewInstall().PinnedPages), "");
+    }
+
     public static void Run(Action<string, bool, string> check)
     {
+        Fixadas(check);
         Toasts(check);
         TrocaIp(check);
         Grandes(check);

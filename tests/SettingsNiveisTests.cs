@@ -46,7 +46,7 @@ static class SettingsNiveisTests
         check("Settings em níveis: cada grupo cai na sua secção (Remove Pickroute com a Maintenance, Open with CS2 com o Steam)",
             MainWindow.SectionOf("Remove Pickroute") == "Maintenance" && MainWindow.SectionOf("Open with CS2") == "Steam and CS2"
             && MainWindow.SectionOf("Hotkeys and sounds") == "Quick actions and keys" && MainWindow.SectionOf("Pages") == "Modules"
-            && MainWindow.SectionOf("Protection") == null && MainWindow.SectionGroups("Modules").SequenceEqual(new[] { "Pages" }), "");
+            && MainWindow.SectionOf("Protection") == null && MainWindow.SectionGroups("Modules").SequenceEqual(new[] { "Pages", "More pages" }), "");
         check("Settings em níveis: as atualizações saíram do General e o Check now veio para Updates",
             Group(xaml, "Updates").Contains("x:Name=\"CheckUpdatesBox\"") && Group(xaml, "Updates").Contains("x:Name=\"CheckNowBtn\"")
             && !Group(xaml, "General").Contains("CheckUpdatesBox") && Group(xaml, "Appearance").Contains("x:Name=\"SideModeBox\""), "");

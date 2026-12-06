@@ -41,9 +41,16 @@ public sealed partial class Settings
 
     /// <summary>
     /// Settings > Maintenance > Backup and restore > Back up automatically: once a week, into SRT_Dados\backups, the last
-    /// SettingsBackup.AutoKeep kept. Off by default.
+    /// SettingsBackup.AutoKeep kept. On for a new install (<see cref="NewInstall"/>); off in a settings file from before, so an
+    /// update writes no backups nobody asked for.
     /// </summary>
     public bool AutoBackup { get; set; }
+
+    /// <summary>
+    /// The settings of a new install (no settings file yet): the defaults, plus what only a new install starts with. Only local
+    /// things here: the weekly backup stays in SRT_Dados and nothing leaves the PC.
+    /// </summary>
+    public static Settings NewInstall() => new() { AutoBackup = true, PinnedPages = SRT.Core.PageRegistry.NewInstallPinned.ToList() };
 
     /// <summary>When the last automatic backup was made (never in a backup).</summary>
     public DateTime? LastAutoBackupAt { get; set; }

@@ -71,6 +71,13 @@ public static class PageRegistry
     /// </summary>
     public static readonly string[] DefaultPinned = ["Connection", "Regions", "Accounts"];
 
+    /// <summary>
+    /// Pinned on a new install (Settings.NewInstall writes it out): Servers too, after Connection, since Game only (the first mode)
+    /// sends only the servers on that list and at 1240 px it was folded inside Network. A settings file from before keeps its
+    /// Pinned as it was (no list there still means <see cref="DefaultPinned"/>), so nobody's sidebar changes on an update.
+    /// </summary>
+    public static readonly string[] NewInstallPinned = ["Connection", "Servers", "Regions", "Accounts"];
+
     /// <summary>The longest name a module's page can have (the list's 200 px row and the 88 px tile).</summary>
     public const int MaxName = 24;
 
