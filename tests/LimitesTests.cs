@@ -454,6 +454,27 @@ static class LimitesTests
         var meio = SteamGames.SetInParts(changes, part => Task.FromResult(++n == 2 ? new HelperReply { Error = "Steam refused" } : new HelperReply { Ok = true, Items = new() { new() { Id = "lote" + n } } }), items).GetAwaiter().GetResult();
         check("Conquistas: um lote recusado pára o resto e diz porquê, com a lista do último lote que respondeu",
             n == 2 && meio.Why == "Steam refused" && meio.After is [{ Id: "lote1" }], $"{n} {meio.Why}");
+        // O helper que pára ou não responde no 2.º lote: o 1.º já mudou na Steam, por isso volta com a lista dele e porquê (e o histórico
+        // ganha a entrada que o desfaz), em vez de uma exceção que deixava essas mudanças sem Undo
+        var k = 0;
+        (List<AchievementState> After, List<string> Failed, string Why) caiu = default;
+        string? lancou = null;
+        try
+        {
+            caiu = SteamGames.SetInParts(changes, part => ++k == 2 ? throw new TimeoutException("The Steam helper didn't answer in 30 s, so it was stopped.")
+                : Task.FromResult(new HelperReply { Ok = true, Items = new() { new() { Id = "ACH_0", Achieved = true } } }), items.Take(1).Select(a => new AchievementState { Id = a.Id }).ToList()).GetAwaiter().GetResult();
+        }
+        catch (Exception ex) { lancou = ex.Message; }
+        var hCaiu = new AchievementHistory();
+        var eCaiu = caiu.After == null ? null : hCaiu.Add(1, FakeGame.FakeSteamId, "g", "set", [new AchievementState { Id = "ACH_0" }], caiu.After, DateTime.UtcNow, changes.Select(c => c.Id));
+        check("Conquistas: um helper que pára a meio dos lotes deixa no histórico o que os lotes anteriores mudaram",
+            lancou == null && k == 2 && caiu.Why == "The Steam helper didn't answer in 30 s, so it was stopped." && eCaiu?.Changes is [{ Id: "ACH_0", On: true }],
+            $"{k} {lancou ?? caiu.Why}");
+        var primeiro = 0;
+        string? noPrimeiro = null;
+        try { SteamGames.SetInParts(changes, part => { primeiro++; throw new InvalidOperationException("The Steam helper stopped."); }, items).GetAwaiter().GetResult(); }
+        catch (InvalidOperationException ex) { noPrimeiro = ex.Message; }
+        check("Conquistas: um helper que pára no 1.º lote continua a dar o erro (nada mudou)", primeiro == 1 && noPrimeiro == "The Steam helper stopped.", noPrimeiro ?? "");
         var games = Src("Core", "Steam", "Local", "SteamGames.cs");
         var ach = Src("Views", "MainWindow.Achievements.cs");
         check("Conquistas: Apply e Undo aceitam até 100 000 mudanças (o teto de um pedido continua 10 000), e Lock all não pára nas primeiras 10 000",
