@@ -19,6 +19,8 @@ static class AutomacoesTests
         public AutoLevel? NivelPreset;
         public readonly List<string> Feitos = new();
         public int Perguntas, Planos;
+        /// <summary>Uma ação que não se pode planear agora (sem outra conta, por exemplo).</summary>
+        public string NaoPode;
         public bool InMatch => Partida;
         public bool WindowShown => Janela;
         public string Busy => Ocupado;
@@ -39,6 +41,7 @@ static class AutomacoesTests
         public AutoPlan Plan(AutoStep step, AutoSetup s, AutoEvent e)
         {
             Planos++;
+            if (step.Action == NaoPode) return new(false, "no other account to rejoin with");
             return step.Action == AutoCatalog.Preset ? new(s.Preset != null, "preset", NivelPreset) : new(true, step.Action);
         }
 
@@ -117,6 +120,12 @@ static class AutomacoesTests
         check("Pergunta depois do ban: sem automação ligada a app pergunta como antes", !e.WouldTake(Banido(r.Agora), []) && !e.WouldTake(Banido(r.Agora), [Desligada(Ban())]), "");
         check("Pergunta depois do ban: com a automação pronta, ela fica com o ban (sem registo nem contagem)", e.WouldTake(Banido(r.Agora), [Ban()]) && e.Trace.Runs.Count == 0, "");
         check("Pergunta depois do kick: a automação do ban não fica com ele", !e.WouldTake(Banido(r.Agora) with { Kick = KickKind.Kick }, [Ban()]), "");
+        // Um ban sem outra conta para entrar: a automação não o pode fazer, por isso a pergunta da app fica
+        var semConta = new AutoEngine(new Mundo { NaoPode = AutoCatalog.ChangeIpRejoin }, r.Now);
+        check("Pergunta depois do ban: sem outra conta a automação não fica com ele (a pergunta volta)", !semConta.WouldTake(Banido(r.Agora), [Ban()]), "");
+        var escondida = new AutoEngine(new Mundo { Janela = false }, r.Now);
+        check("Pergunta depois do ban: lido do console.log com a app escondida, a automação não fica com ele",
+            !escondida.WouldTake(Banido(r.Agora) with { NeedsYes = true }, [Ban()]) && escondida.WouldTake(Banido(r.Agora), [Ban()]), "");
         w.InList = false;
         check("Pergunta depois do ban: fora da lista a automação não fica com ele (a pergunta volta)", !e.WouldTake(Banido(r.Agora), [Ban()]), "");
         w.InList = true;

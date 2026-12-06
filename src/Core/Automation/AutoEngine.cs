@@ -172,7 +172,20 @@ public sealed class AutoEngine
     }
 
     /// <summary>Whether an automation that is on would take this event now (checked before the app's own question after a ban).</summary>
-    public bool WouldTake(AutoEvent e, IReadOnlyList<AutoSetup> setups) => Decide(Stamp(e), setups, commit: false, null).Count > 0;
+    /// <para>Only when it can really do it: every step can be planned now (a ban with no other account to rejoin with can't), and a
+    /// step that needs your yes on screen has the window to ask in. Otherwise the app's own question stays.</para>
+    public bool WouldTake(AutoEvent e, IReadOnlyList<AutoSetup> setups)
+    {
+        e = Stamp(e);
+        return Decide(e, setups, commit: false, null).Any(x => x.Item2.Steps.All(step =>
+        {
+            var plan = _w.Plan(step, x.Item1, e);
+            var level = Max(step.Level, plan.Level);
+            var needsWindow = level == AutoLevel.LowersProtection
+                || e.NeedsYes && (AutoCatalog.TouchesNetwork(step.Action) || level >= AutoLevel.CutsConnection);
+            return plan.Can && (!needsWindow || _w.WindowShown);
+        }));
+    }
 
     /// <summary>The event happened: each automation that is on and matches it runs, in the list's order. Returns the records.</summary>
     public async Task<List<AutoRun>> Raise(AutoEvent e, IReadOnlyList<AutoSetup> setups)
