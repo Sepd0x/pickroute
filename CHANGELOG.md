@@ -93,6 +93,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - With protection on, CS2 open and a phone the app can't watch over USB debugging (an iPhone, or an Android without it), the phone's IP is checked every 5 seconds instead of every 15, so a phone that joins your home Wi-Fi by itself is caught sooner.
 
 ### Fixed
+- After installing over an older version, the old `CS2IPChanger.exe` in `C:\Program Files\CS2 IP Changer` is replaced at once by one that only opens the new copy. Before, if the new copy was closed within 30 seconds and something then opened the old exe, the older version started there without your settings (they were safe in the new folder, but it didn't see them).
 - When Pickroute started with Windows and was later closed from outside, the next start no longer says the PC restarted since then: the boot that came just before that session doesn't count.
 - The "Change IP & rejoin" automation now notices when the rejoin didn't get there: it counts as a failure, and 3 in a row stop it, as for the other automations.
 - Turning off an automation while it waits (the 2 minutes before Idle) stops it: Idle no longer starts afterwards.

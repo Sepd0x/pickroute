@@ -47,6 +47,9 @@ static class PastaAntigaTests
 
         await CopiaAnteriorAFechar(check);
         await OutraConta(check);
+        await VersaoAntigaAbertaDepois(check);
+        TrocaDoExeAntigo(check);
+        await TrocaNoFinish(check);
 
         // O teste --admin procura o adb na pasta da ProgramData com o nome de agora
         var admin = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "tests", "AdminTests.cs"));
@@ -127,6 +130,131 @@ static class PastaAntigaTests
         else check("Outra conta no UAC: quem corre os testes é o utilizador da sessão", Relocate.SignedInUserIsMe(), "");
     }
 
+    const string Verdadeiro = "{\"Language\":\"pt\",\"DataMonthBytes\":123}";
+    const string Vazio = "{}";
+
+    // Uma versão sem o passo 1 (a 1.1.1) aberta da pasta antiga depois da mudança, sem outra cópia aberta: passa o aviso das
+    // estatísticas e cria lá um SRT_Dados novo e vazio, mais recente que o verdadeiro. Nada passa por cima dos dados verdadeiros
+    static async Task VersaoAntigaAbertaDepois(Action<string, bool, string> check)
+    {
+        using var t = new Pasta();
+        t.Dados(t.P.NewDir, Verdadeiro);
+        File.WriteAllText(Path.Combine(t.P.NewDir, AppIds.DataFolder, "accounts.json"), "[1]");
+        var novo = t.Dados(t.P.OldDir, Vazio);
+        File.SetLastWriteTimeUtc(Path.Combine(novo, "settings.json"), DateTime.UtcNow.AddHours(1));
+        string NovoSettings() => File.ReadAllText(Path.Combine(t.P.NewDir, AppIds.DataFolder, "settings.json"));
+        string VelhoSettings() => File.ReadAllText(Path.Combine(novo, "settings.json"));
+
+        var adopt = Relocate.ShouldAdopt(t.P.NewDir, t.P);
+        var moved = Relocate.Adopt(t.P, LinkOnly, TimeSpan.Zero);
+        check("Versão antiga aberta depois: o passo 2 não corre e os dados verdadeiros ficam iguais",
+            !adopt && !moved && NovoSettings() == Verdadeiro && File.Exists(Path.Combine(t.P.NewDir, AppIds.DataFolder, "accounts.json")), NovoSettings());
+        check("Versão antiga aberta depois: o SRT_Dados vazio e mais recente não se junta nem se apaga", VelhoSettings() == Vazio, "");
+
+        var lines = new List<string>();
+        var data = Relocate.MoveData(t.P, LinkOnly, TimeSpan.Zero, lines);
+        check("Versão antiga aberta depois: o passo 1 deixa cada SRT_Dados onde está",
+            !data && NovoSettings() == Verdadeiro && VelhoSettings() == Vazio && lines.Any(l => l.Contains("stay where they are")), string.Join(" | ", lines));
+
+        var gone = await Relocate.RemoveOldDir(t.P, LinkOnly, TimeSpan.FromSeconds(1), _ => { });
+        check("Versão antiga aberta depois: a pasta antiga fica com o seu SRT_Dados (nunca se apaga)", !gone && VelhoSettings() == Vazio && NovoSettings() == Verdadeiro, "");
+    }
+
+    // A troca do exe antigo por esta versão, logo no passo 3: só exes, só com os dados já na pasta nova, só de uma versão mais antiga
+    static void TrocaDoExeAntigo(Action<string, bool, string> check)
+    {
+        static Func<string, string> Versoes(string velho, string novo) => f => f.EndsWith(AppIds.LegacyExeName, StringComparison.OrdinalIgnoreCase) ? velho : novo;
+
+        using (var t = new Pasta())
+        {
+            t.Dados(t.P.NewDir, Verdadeiro);
+            var exe = t.NovoExe();
+            var lines = new List<string>();
+            bool ok;
+            // aberto como o carregador do Windows abre um exe que corre (leitura, partilha de leitura e de apagar)
+            using (new FileStream(t.OldExe, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+                ok = Relocate.SwapOldExe(t.P, exe, Versoes("1.1.1", "1.2.0"), () => File.OpenRead(exe), LinkOnly, lines.Add);
+            var aside = t.OldExe + Relocate.AsideSuffix;
+            check("Troca: um exe antigo sem passo 1, mesmo a correr, passa a ser esta versão",
+                ok && File.ReadAllBytes(t.OldExe).SequenceEqual(File.ReadAllBytes(exe)) && lines.Any(l => l.Contains("1.1.1")), string.Join(" | ", lines));
+            check("Troca: o exe antigo fica de lado, inteiro, e não sobra nenhum .tmp",
+                File.Exists(aside) && File.ReadAllText(aside) == "exe" && !File.Exists(t.OldExe + ".tmp"), "");
+            check("Troca: os dados não se tocam", File.ReadAllText(Path.Combine(t.P.NewDir, AppIds.DataFolder, "settings.json")) == Verdadeiro && !Relocate.HasData(t.P.OldDir), "");
+        }
+
+        // Quando não se troca: tudo fica como estava
+        foreach (var (caso, prepara, velho, novo, inseguro) in new (string, Action<Pasta>, string, string, bool)[]
+        {
+            ("os dados ainda estão na pasta antiga", p => { p.Dados(p.P.NewDir, Verdadeiro); p.Dados(p.P.OldDir, Verdadeiro); }, "1.1.1", "1.2.0", false),
+            ("a pasta nova ainda não tem dados", p => { }, "1.1.1", "1.2.0", false),
+            ("o exe antigo já é a mesma versão", p => p.Dados(p.P.NewDir, Verdadeiro), "1.2.0", "1.2.0", false),
+            ("o exe antigo é mais novo", p => p.Dados(p.P.NewDir, Verdadeiro), "1.3.0", "1.2.0", false),
+            ("a versão do exe antigo não se lê", p => p.Dados(p.P.NewDir, Verdadeiro), null!, "1.2.0", false),
+            ("a pasta antiga pode ser mudada sem admin", p => p.Dados(p.P.NewDir, Verdadeiro), "1.1.1", "1.2.0", true),
+        })
+        {
+            using var t = new Pasta();
+            prepara(t);
+            var exe = t.NovoExe();
+            var ok = Relocate.SwapOldExe(t.P, exe, Versoes(velho, novo), () => File.OpenRead(exe), d => inseguro || LinkOnly(d), _ => { });
+            check("Troca: não se faz quando " + caso, !ok && File.ReadAllText(t.OldExe) == "exe" && !File.Exists(t.OldExe + Relocate.AsideSuffix) && !File.Exists(t.OldExe + ".tmp"), "");
+        }
+
+        // A cópia falha, ou o sítio de lado está preso: o exe antigo fica no seu nome
+        using (var t = new Pasta())
+        {
+            t.Dados(t.P.NewDir, Verdadeiro);
+            var exe = t.NovoExe();
+            var lines = new List<string>();
+            var a = Relocate.SwapOldExe(t.P, exe, Versoes("1.1.1", "1.2.0"), () => throw new IOException("sem acesso"), LinkOnly, lines.Add);
+            var aside = t.OldExe + Relocate.AsideSuffix;
+            File.WriteAllText(aside, "preso");
+            bool b;
+            using (new FileStream(aside, FileMode.Open, FileAccess.Read, FileShare.None))
+                b = Relocate.SwapOldExe(t.P, exe, Versoes("1.1.1", "1.2.0"), () => File.OpenRead(exe), LinkOnly, lines.Add);
+            check("Troca: se falha, o exe antigo fica no seu nome, sem .tmp, e o Log diz porquê",
+                !a && !b && File.ReadAllText(t.OldExe) == "exe" && !File.Exists(t.OldExe + ".tmp") && lines.Count(l => l.Contains("couldn't be replaced")) == 2, string.Join(" | ", lines));
+        }
+
+        var files = Relocate.OldFiles;
+        int asideIdx = Array.IndexOf(files, AppIds.LegacyExeName + Relocate.AsideSuffix), exeIdx = Array.IndexOf(files, AppIds.LegacyExeName);
+        check("Troca: o exe de lado sai antes do exe (enquanto corre, fica o exe que abre a cópia nova)", asideIdx >= 0 && asideIdx < exeIdx, string.Join(",", files));
+    }
+
+    // Pelo passo 3 inteiro: a troca vem antes da espera, e a pasta antiga acaba por sair com o exe de lado
+    static async Task TrocaNoFinish(Action<string, bool, string> check)
+    {
+        foreach (var same in new[] { false, true })
+        {
+            using var t = new Pasta();
+            var reg = @"Software\SRT-Test-" + Guid.NewGuid().ToString("N")[..8];
+            using var root = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(reg, true);
+            try
+            {
+                t.Dados(t.P.NewDir, Verdadeiro);
+                var exe = t.NovoExe();
+                var lines = new List<string>();
+                var h = new Relocate.Hooks
+                {
+                    Root = root, Schtasks = (_, _) => Task.FromResult(new ProcResult(1, "")), MakeTask = (_, _) => Task.FromResult<string>(null!),
+                    LinkFolders = Array.Empty<string>(), Unsafe = LinkOnly, StopAdb = _ => { }, Settle = TimeSpan.Zero, FileWait = TimeSpan.FromSeconds(1),
+                    Log = lines.Add, SameUser = () => same,
+                    VersionOf = f => f.EndsWith(AppIds.LegacyExeName, StringComparison.OrdinalIgnoreCase) ? "1.1.1" : "1.2.0", Self = () => File.OpenRead(exe),
+                };
+                var f = await Relocate.Finish(t.P, exe, true, h);
+                if (!same)
+                    check("Troca no passo 3: com a pasta antiga a ficar (outra conta), o exe dela é esta versão e abre a cópia nova",
+                        f.Ran && !f.OldDir && File.ReadAllBytes(t.OldExe).SequenceEqual(File.ReadAllBytes(exe)), string.Join(" | ", lines));
+                else
+                    check("Troca no passo 3: a pasta antiga sai inteira, com o exe de lado", f.Ran && f.OldDir && !Directory.Exists(t.P.OldDir), string.Join(" | ", lines));
+            }
+            finally { try { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(reg, false); } catch { } }
+        }
+        var src = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Relocate.cs"));
+        int swap = src.IndexOf("SwapOldExe(p, exe", StringComparison.Ordinal), settle = src.IndexOf("Task.Delay(h.Settle", StringComparison.Ordinal);
+        check("Troca no passo 3: feita logo, antes da espera da pasta antiga", swap > 0 && settle > swap, "");
+    }
+
     static bool LinkOnly(string dir) => Paths.IsLink(dir);
 
     /// <summary>Uma pasta antiga sem SRT_Dados (os dados já se mudaram), com o exe antigo, numa pasta temporária.</summary>
@@ -143,6 +271,24 @@ static class PastaAntigaTests
             Directory.CreateDirectory(P.OldDir);
             OldExe = Path.Combine(P.OldDir, AppIds.LegacyExeName);
             File.WriteAllText(OldExe, "exe");
+        }
+
+        /// <summary>Um SRT_Dados com este settings.json na pasta dada.</summary>
+        public string Dados(string dir, string settings)
+        {
+            var data = Path.Combine(dir, AppIds.DataFolder);
+            Directory.CreateDirectory(data);
+            File.WriteAllText(Path.Combine(data, "settings.json"), settings);
+            return data;
+        }
+
+        /// <summary>O exe da pasta nova (bytes que não são os do exe antigo).</summary>
+        public string NovoExe()
+        {
+            Directory.CreateDirectory(P.NewDir);
+            var exe = Path.Combine(P.NewDir, AppIds.ExeName);
+            File.WriteAllBytes(exe, Enumerable.Range(0, 50_000).Select(i => (byte)(i * 13)).ToArray());
+            return exe;
         }
 
         public void Dispose() { try { Directory.Delete(Root, true); } catch { } }
