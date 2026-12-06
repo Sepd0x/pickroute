@@ -437,7 +437,7 @@ public sealed class SetupWindow : Window
         // and like there it waits while there is no check to count
         CheckBox count = null;
         _body.Children.Add(Check(Loc.T("Check for updates"), Loc.T(CheckUpdatesSub), CheckUpdates, on => { CheckUpdates = on; if (count != null) count.IsEnabled = on; }, "Switch"));
-        count = Check(Loc.T("Count my daily update check"), Loc.T("A count of the daily check, and a signal every 30 minutes while the app is open. Separate from usage stats: no ID and no IP kept."), CountUpdates, on => CountUpdates = on, "Switch");
+        count = Check(Loc.T("Count my daily update check"), Loc.T("Separate from usage stats: no ID and no IP kept."), CountUpdates, on => CountUpdates = on, "Switch");
         count.IsEnabled = CheckUpdates;
         _body.Children.Add(count);
     }

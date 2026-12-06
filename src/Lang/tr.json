@@ -4091,7 +4091,6 @@
  "Regions, Network test, Automations, Log and Settings are always available. Change your feature selection anytime in Settings > Modules.": "Bölgeler, Ağ testi, Otomasyonlar, Günlük ve Ayarlar her zaman açıktır. Seçimini istediğin zaman Ayarlar > Modüller'den değiştir.",
  "Show on your Discord profile that you play CS2 through Pickroute.": "Discord profilinde CS2'yi Pickroute üzerinden oynadığını gösterir.",
  "Recommended. Network tools, Steam account switching, cleanup, CS2 configs, crosshairs and Discord.": "Önerilen. Ağ araçları, Steam hesabı değiştirme, temizlik, CS2 configleri, nişangahlar ve Discord.",
- "A count of the daily check, and a signal every 30 minutes while the app is open. Separate from usage stats: no ID and no IP kept.": "Günlük kontrolün sayımı ve uygulama açıkken her 30 dakikada bir sinyal. Kullanım istatistiklerinden ayrı: kimlik yok, IP saklanmaz.",
  "Drag a page here to pin it": "Sabitlemek için bir sayfayı buraya sürükle",
  "Attempt {0}/{1}: nothing comes through the phone's USB tethering: turning it off and on again…": "Deneme {0}/{1}: telefonun USB bağlantı paylaşımından hiçbir şey geçmiyor: kapatılıp yeniden açılıyor…",
  "Change IP stopped. Protection is as it was.": "IP değiştirme durduruldu. Koruma olduğu gibi kaldı.",
