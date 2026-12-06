@@ -174,6 +174,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - A restore never takes the coverage down: Whole PC stays Whole PC (a backup in "servers only" or "home" doesn't change it), and "whole PC while CS2 is open" stays on.
 - The CS2 lock prefers the CS2 it already knows, signed by Valve. A new CS2 counts only when Steam itself started it, and an unsigned one never does.
 - A kick or ban read from CS2's log file, or a match end only CS2's match info reported, asks on screen before an automation changes the IP or the regions.
+- Steam's sign-in list is never written when it has a second name (a hard link) somewhere else.
 - Steam cleanup holds the folders above each one while it goes to the Recycle Bin, so none of them can be swapped for a link half way.
 - A program sending wrong commands over and over fills at most 5 lines a minute in the Log, and an account name in the PowerShell command line is always sent as text.
 - Names and texts that come from outside the app (a backup's snapshots, the project's notices) lose the invisible marks that can turn text around on screen.

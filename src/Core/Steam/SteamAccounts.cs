@@ -702,7 +702,9 @@ public static partial class Steam
             var h = SafeFile.CreateFileW(Path.Combine(Real, name), rights | FileReadAttributes, share, IntPtr.Zero, disposition, OpenReparsePoint, IntPtr.Zero);
             if (h.IsInvalid) throw new IOException($"could not open {name} ({LastError()})");
             bool ok;
-            try { ok = !IsLink(h) && string.Equals(Path.GetDirectoryName(FinalPath(h)), Real, StringComparison.OrdinalIgnoreCase); }
+            // Written to (loginusers.vdf itself): one name only. A hard link put there by a program without admin rights could name a
+            // file only admins can change, and the app would write that one, as admin
+            try { ok = !IsLink(h) && string.Equals(Path.GetDirectoryName(FinalPath(h)), Real, StringComparison.OrdinalIgnoreCase) && ((rights & GenericWrite) == 0 || SafeFile.OneName(h)); }
             catch { ok = false; }
             if (!ok) { h.Dispose(); throw new IOException(Linked); }
             return h;

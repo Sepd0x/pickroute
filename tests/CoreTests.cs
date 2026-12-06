@@ -211,6 +211,18 @@ static class CoreTests
                         && System.Text.RegularExpressions.Regex.IsMatch(n1, @"^loginusers\.vdf\.srt-backup-20261205-200000-[0-9a-f]{8}$"));
                     check("Contas: a cópia datada usa CreateNew", File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Steam", "SteamAccounts.cs"))
                         .Contains("folder.Open(BackupName(name, DateTime.Now), FileMode.CreateNew, FileAccess.Write)"));
+                    // Ataque: o próprio loginusers.vdf trocado por um hard link para um ficheiro só de admins: a app reescrevia-o como admin
+                    var alvo2 = Path.Combine(root, "so-admins-2.txt");
+                    File.WriteAllText(alvo2, "original");
+                    var gemeo = "gemeo.vdf";
+                    var hard2 = CreateHardLinkW(Path.Combine(config, gemeo), alvo2, IntPtr.Zero);
+                    var escritaRecusada = false;
+                    try { folder.Open(gemeo, FileMode.Open, FileAccess.ReadWrite).Dispose(); } catch (IOException) { escritaRecusada = true; }
+                    var leitura = false;
+                    try { using (folder.Open(gemeo, FileMode.Open, FileAccess.Read)) leitura = true; } catch (IOException) { }
+                    check("Contas: um ficheiro com dois nomes (hard link) não se abre para escrever, só para ler", !hard2 || escritaRecusada && leitura && File.ReadAllText(alvo2) == "original");
+                    using (var f = folder.Open("loginusers.vdf", FileMode.Open, FileAccess.ReadWrite)) Steam.WriteAll(f, System.Text.Encoding.UTF8.GetBytes("de novo"));
+                    check("Contas: o loginusers.vdf com um nome só continua a escrever-se", File.ReadAllText(Path.Combine(config, "loginusers.vdf")) == "de novo");
                 }
                 // Uma junção na pasta config é recusada; uma pasta Steam inteira movida com junção continua a funcionar
                 var real = Path.Combine(root, "real");

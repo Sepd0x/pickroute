@@ -253,6 +253,9 @@ public static class SafeFile
     internal static extern uint GetFinalPathNameByHandleW(SafeFileHandle h, StringBuilder path, uint size, uint flags);
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool GetFileInformationByHandle(SafeFileHandle h, out FileInfo info);
+
+    /// <summary>The file has one name only: not a hard link that also names a file somewhere else (false when it can't be read).</summary>
+    internal static bool OneName(SafeFileHandle h) => GetFileInformationByHandle(h, out var info) && info.Links == 1;
     [DllImport("kernel32.dll", SetLastError = true)]
     internal static extern bool GetFileInformationByHandleEx(SafeFileHandle h, int infoClass, out AttributeTag info, uint size);
     [DllImport("kernel32.dll", SetLastError = true)]
