@@ -60,7 +60,7 @@ static class FuncoesNovasTests
         check("Extras: o tick corre os extras e o fecho fecha o Discord", Read("src", "MainWindow.xaml.cs").Contains("WatchExtras();")
             && Read("src", "Views", "MainWindow.Window.cs").Contains("StopDiscord();"), "");
         check("Extras: o Discord só liga com DiscordPresence e um ID de aplicação válido (o da Pickroute ou o da pessoa)",
-            ext.Contains("var id = DiscordText.AppIdFor(look);") && ext.Contains("if (!_s.DiscordPresence || !DiscordPresence.IsId(id)) { StopDiscord(); return; }"), "");
+            ext.Contains("var id = DiscordText.AppIdFor(look);") && ext.Contains("if (!DiscordSends(_s.DiscordPresence, _s.Parts) || !DiscordPresence.IsId(id)) { StopDiscord(); return; }"), "");
     }
 
     // ------------------------------------------------------------ Drops semanais

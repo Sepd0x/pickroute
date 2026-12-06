@@ -194,7 +194,10 @@ there.
   for the next ones, like Stream Deck; its icon a plug, U+E95F, as a chain read as a web link); from the app's core out,
   the outside last, next to the foot; Log and Settings at the foot (Modules joins them
   when it exists, with Suggestions as its tab). Pinned on top: Connection, Regions and Accounts to start with; each one pins
-  its own. A pinned page shows in Pinned and in its group, lit in both. A page's icon is a Segoe Fluent character, except
+  its own. A pinned page shows in Pinned and in its group, lit in both. Pinned is edited in three places that do the same:
+  a pencil (U+E70F, `NavStar`, `Faint`) beside the PINNED title in the list (in the tiles the PINNED label itself, with a
+  9 px pencil, is the button: `NavPinnedLabel`), a page's right-click menu (Pin to the top or Unpin, Move up, Move down,
+  Edit pinned pages…; the tiles have no star, so this is theirs), and Settings > Appearance > Pinned pages. A page's icon is a Segoe Fluent character, except
   another company's symbol: Discord's page draws Discord's own symbol (the path of the Symbol SVG on discord.com/branding,
   `PageRegistry.DiscordSymbol`, `Look.Mark`), its shape untouched (`Stretch="Uniform"`) but drawn like every other icon: in
   the icon's colour (`Muted`, `Text` under the pointer, `Accent` when picked; the Path's Fill follows the icon character's
@@ -334,9 +337,19 @@ there.
   you, as in the notice. Under it Check for updates and Count my daily update check, both `Switch` and on, the second
   disabled while the first is off (as in Settings > Updates); Get test versions stays in Settings only. Install location
   has only the places offered as radios, never a field to type a folder, then Ready to install: one `Text` line per choice.
-- **What's new** (`WhatsNewWindow`, once after each update and from Settings > About): the same frame, the version in
-  `Muted` under the title, then per new thing its name in SemiBold over one `Muted` line, its grey `Btn` on the right, all
-  buttons 170 wide, a 1 px `Line` between, and Got it as the one `Primary` (Esc too).
+- **What's new** (`WhatsNewWindow`, 600 wide, once after each update and from Settings > About and Settings > Modules): the
+  one screen an update shows. The same frame, the version and one `Muted` line under the title (what you use stays, nothing
+  changes until Save), then NEW IN THIS VERSION (11 px SemiBold capitals, `Faint`) and per new page the Settings `Switch` row
+  (its name SemiBold over one `OptSub` line, the switch on the right, set to what is on now); a page with no switch says
+  Always on (12 px `Faint`) in the switch's place. Under them a `LinkBtn` "Your other pages (4)" with a chevron opens the
+  pages that aren't new, folded at first; then one `Faint` line of the smaller new things. The foot: "Change this anytime in
+  Settings > Modules." in `Faint`, Not now (grey `Btn`, Esc too) and Save, the one `Primary`. With protection on the phone's
+  switch is greyed and its line says why. The rows scroll on a small screen; the title and the foot stay.
+- **Edit pinned pages** (`PinnedWindow`, 440 wide; from Pinned's pencil, a page's right-click menu and Settings > Appearance):
+  the same frame, one `Muted` line, PINNED and OTHER PAGES as above, a row per page with a 1 px `Line` over it: the `Check`
+  tick, the page's icon (14 px, `Accent` when pinned, else `Muted`) and its name; a pinned row has Move up and Move down
+  (28 px `Ghost` squares with the arrow characters) on the right, greyed at the ends. The foot: Reset (`LinkBtn`, back to the
+  three the app starts with), Cancel and Save (`Primary`).
 - **See what is sent** (Settings > Privacy): a grey `Btn`, first in the row with Delete my stats, that
   turns into Hide what is sent. Under the row it opens one line in `Text` (on or off, and when the last report went), one
   `OptSub` line (the server adds the country; docs/TELEMETRY.md), and a read-only box (`StatsPreviewText`: `Field`, 1 px
@@ -361,7 +374,9 @@ there.
   its 7 things), with its row in the list. Seven `Switch` rows in the sidebar's order, Connection and Servers, Accounts,
   Steam cleanup, Configs, Profiles, Show Idle and Show Achievements (both off from the start), each with one `OptSub` line, then a `SetRow` with one `OptSub` line: Regions is always on, and a page
   that is off leaves the sidebar and runs nothing in the background. Connection and Servers stays on while protection is on
-  (a toast says to turn protection off first). No colour of its own.
+  (a toast says to turn protection off first). No colour of its own. Under it a second group, More pages (so Pages keeps its
+  7 things): Crosshairs and Discord as the same `Switch` rows (on unless turned off, as they always showed; Discord off also
+  sends nothing to Discord), then a `SetRow` What's new with a grey `Btn` that opens the screen an update shows.
 - The route's colours (`Top1` to `Top3`) only on the window's top line and the toast's strip, the brand's mark. Gradients elsewhere looked cheap, so the sidebar's mark, the route on Connection (`RouteOn`, `RouteMid`) and the
   dial's lit arc are the flat accent, and no other fill is a gradient. Everything else uses the one accent.
 - A state shows with `StatusMark` (a filled square when all is well, other shapes for the rest, so it reads without its
@@ -725,7 +740,7 @@ its own). Frame is the margin of what holds the page's title; List is the page's
 | Automations | `PageAutomations` | list | `24,16,24,18` | `AutoHistory` | | |
 | Profiles | `PageProfiles` | steps | `24,16,24,24` | `ProfList` | The look, Accounts, Review and apply | |
 | Log | `PageLog` | list | `24,16,24,18` | `LogList` | | |
-| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, CS2, Privacy, Pages, Appearance, General, Notifications, Updates, Maintenance, Backup and restore, Remove Pickroute, About, What's new, View, Weekly drops | |
+| Settings | `PageSettings` | options | `24,16,12,16` | | Protection, Mobile data, Change IP, Next account, Hotkeys and sounds, Open with CS2, Player flags, Steam, CS2, Privacy, Pages, More pages, Appearance, General, Notifications, Updates, Maintenance, Backup and restore, Remove Pickroute, About, What's new, View, Weekly drops | |
 
 ### Settings, option by option
 
@@ -748,7 +763,8 @@ its ends (`Look.WheelOut`), like Profiles.
 | CS2 | `LaunchOptsBox`, `GameStateBox` |
 | Privacy | `OptStreamer`, `AutoStreamerBox`, `StatsBox`, `StatsPreviewText`, `ContactsText` |
 | Pages | `PartPhoneBox`, `PartAccountsBox`, `PartCleanupBox`, `PartConfigsBox`, `PartProfilesBox`, `PartSteamGamesBox`, `PartAchievementsBox` |
-| Appearance | `SideModeBox` |
+| More pages | `PartCrosshairsBox`, `PartDiscordBox`, `ModulesWhatsNewBtn` |
+| Appearance | `SideModeBox`, `PinnedEditBtn` |
 | General | `LanguageBox`, `StartWithWindowsBox`, `CloseToTrayBox` |
 | Notifications | `WindowsNoticesBox`, `NoticeKeepBox` |
 | Updates | `CheckUpdatesBox`, `CountUpdatesBox`, `TestVersionsBox`, `CheckNowBtn`, `ProjectNewsBox` |
@@ -765,7 +781,7 @@ To move or add an option: change it here and in `MainWindow.xaml` in the same st
 **Three levels.** Settings shows the app's own settings, one section at a time (`SettingsSections`): General (with Notifications: Windows notifications, on, and Keep notifications for, 7, 14 or 30 days; problems and protection always come as a Windows notification), Appearance,
 Quick actions and keys (Next account and Hotkeys and sounds), Steam and CS2 (Steam, CS2 and Open with CS2), Privacy, Updates,
 Maintenance (with Backup and restore: Settings backup with Back up settings… and Restore from backup…, the last backup
-under them with Show in folder, Back up automatically (off; once a week into SRT_Dados\backups, the last 5 kept, its line says the last one), and Undo last restore while a recovery copy is there; then Remove Pickroute, red, last) and About (with What's new under it); it opens at the section last open, also after a restart
+under them with Show in folder, Back up automatically (on for a new install, off after an update; once a week into SRT_Dados\backups, the last 5 kept, its line says the last one), and Undo last restore while a recovery copy is there; then Remove Pickroute, red, last) and About (with What's new under it); it opens at the section last open, also after a restart
 (`Settings.SettingsSection`). Under them, PAGE AND MODULE SETTINGS lists Connection, Servers, Accounts and Modules (the Pages
 group); the three that open on their page carry an 11 px `Faint` open-elsewhere mark (E8A7) on the right, and their line of what
 is there wraps onto a second line when it doesn't fit (it was cut with an ellipsis, and in English already lost "Change IP"; Polish and Russian are longer). A page's own groups (`PageSettingsGroups`: Connection has Protection, Mobile data and Change IP;

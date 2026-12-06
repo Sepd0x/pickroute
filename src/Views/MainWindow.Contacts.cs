@@ -15,7 +15,7 @@ public partial class MainWindow
     /// </summary>
     Contacts.State ContactsNow => new(_s.CheckUpdates, _s.CountUpdateCheck == true, !_s.StatsOff && (_s.StatsAccepted || _demo), _s.PartPhone, _s.PartAccounts, _s.PartProfiles,
         _s.PartPhone && _flags.Any(f => f.Follow), _s.Parts.Achievements,   // the achievements' pictures
-        DiscordText.AppIdFor(_s.DiscordLook) is var dcId && DiscordPresence.IsId(dcId) && dcId != DiscordPresence.ApplicationId);
+        _s.Parts.Discord && DiscordText.AppIdFor(_s.DiscordLook) is var dcId && DiscordPresence.IsId(dcId) && dcId != DiscordPresence.ApplicationId);
 
     void ShowContacts()
     {

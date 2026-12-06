@@ -802,6 +802,25 @@
         </Setter>
     </Style>
 
+    <!-- The tiles' PINNED label as a button (Edit pinned pages): Faint, Text under the pointer, no fill -->
+    <Style x:Key="NavPinnedLabel" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource NavFocusRing}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource Text}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- The star at the end of a row: pins the page to Pinned. Faint, shown under the pointer or while the page is pinned (then in the accent) -->
     <Style x:Key="NavStar" TargetType="Button">
         <Setter Property="Foreground" Value="{StaticResource Faint}"/>

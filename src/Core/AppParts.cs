@@ -8,13 +8,16 @@ namespace SRT.Core;
 /// </summary>
 /// Since 1.2 Steam cleanup (Cleanup) and Achievements are parts of their own, apart from Accounts and Idle (SteamGames): a settings
 /// file from before has neither, and each follows the part it was in, so an update shows the same pages.
-public enum AppPart { Phone, Accounts, Configs, Profiles, SteamGames, Cleanup, Achievements }
+/// Crosshairs and Discord (1.2) have a switch of their own too: on unless turned off, so whoever had them keeps them.
+public enum AppPart { Phone, Accounts, Configs, Profiles, SteamGames, Cleanup, Achievements, Crosshairs, Discord }
 
 /// <summary>Which parts are on (Settings.PartPhone and the rest). <see cref="All"/> is how the app always worked: Idle and Achievements off.
-/// Cleanup and Achievements left out follow Accounts and SteamGames (Idle), as they did when they were in those parts.</summary>
+/// Cleanup and Achievements left out follow Accounts and SteamGames (Idle), as they did when they were in those parts; Crosshairs
+/// and Discord left out are on, as they always showed.</summary>
 public readonly record struct Parts
 {
-    public Parts(bool Phone, bool Accounts, bool Configs, bool Profiles, bool SteamGames = false, bool? Cleanup = null, bool? Achievements = null)
+    public Parts(bool Phone, bool Accounts, bool Configs, bool Profiles, bool SteamGames = false, bool? Cleanup = null, bool? Achievements = null,
+        bool Crosshairs = true, bool Discord = true)
     {
         this.Phone = Phone;
         this.Accounts = Accounts;
@@ -23,6 +26,8 @@ public readonly record struct Parts
         this.SteamGames = SteamGames;
         this.Cleanup = Cleanup ?? Accounts;
         this.Achievements = Achievements ?? SteamGames;
+        this.Crosshairs = Crosshairs;
+        this.Discord = Discord;
     }
 
     public bool Phone { get; init; }
@@ -34,6 +39,9 @@ public readonly record struct Parts
     /// <summary>Steam cleanup.</summary>
     public bool Cleanup { get; init; }
     public bool Achievements { get; init; }
+    public bool Crosshairs { get; init; }
+    /// <summary>The Discord page; off, nothing goes to Discord either.</summary>
+    public bool Discord { get; init; }
 
     public static readonly Parts All = new(true, true, true, true);
 
@@ -49,6 +57,8 @@ public readonly record struct Parts
         AppPart.SteamGames => SteamGames,
         AppPart.Cleanup => Cleanup,
         AppPart.Achievements => Achievements,
+        AppPart.Crosshairs => Crosshairs,
+        AppPart.Discord => Discord,
         _ => true,
     };
 
@@ -61,6 +71,8 @@ public readonly record struct Parts
         AppPart.SteamGames => this with { SteamGames = on },
         AppPart.Cleanup => this with { Cleanup = on },
         AppPart.Achievements => this with { Achievements = on },
+        AppPart.Crosshairs => this with { Crosshairs = on },
+        AppPart.Discord => this with { Discord = on },
         _ => this,
     };
 

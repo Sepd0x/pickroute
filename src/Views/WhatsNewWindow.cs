@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using SRT.Core;
@@ -7,21 +9,35 @@ using SRT.Core;
 namespace SRT;
 
 /// <summary>
-/// What's new (Core/WhatsNew.cs): the version's lines, each with its button on the right, and Got it. The look of the app's
-/// message window (NoticeWindow): the top line, one group, one blue button. A line's button closes this and opens its place.
+/// What's new (Core/WhatsNew.cs), the one screen after an update: the version's new pages, each with the switch Settings > Modules
+/// has for it, set to what the person has now (a page with no switch says Always on), the other pages folded under them, then Not
+/// now and Save. Nothing changes until Save; Not now, Esc and the window closing leave every page as it was. The look of the app's
+/// message window (NoticeWindow): the top line, one group, one blue button.
 /// </summary>
 public sealed class WhatsNewWindow : Window
 {
-    /// <summary>Every line's button is this wide (the longest text in the four languages fits).</summary>
-    public const double ButtonWidth = 170;
+    /// <summary>The parts after Save; null when it was closed without saving (nothing changes then).</summary>
+    public Parts? Saved { get; private set; }
 
-    /// <summary>Where a line's button goes (a page's id, or "Settings:" and a group); null when it was closed with Got it.</summary>
-    public string Picked { get; private set; }
+    /// <summary>Segoe Fluent's ChevronDown and ChevronUp.</summary>
+    const string Down = "", Up = "";
 
-    public WhatsNewWindow(string version, IReadOnlyList<WhatsNew.Item> items)
+    readonly Dictionary<AppPart, CheckBox> _switches = new();
+    readonly StackPanel _others = new() { Visibility = Visibility.Collapsed };
+    readonly Parts _now;
+
+    /// <summary>The window as an update from 1.1 leaves the pages (the parts a settings file from before reads as).</summary>
+    public WhatsNewWindow(string version, IReadOnlyList<WhatsNew.Item> _) : this(version, new Settings().Parts) { }
+
+    /// <param name="now">The parts as they are: each switch starts there.</param>
+    /// <param name="phoneHeld">Protection is on: the phone's switch can't go off (it is what protection uses).</param>
+    /// <param name="look">Settings' own row styles (Switch, OptSub, SetRow), so the switches look as in Settings > Modules.</param>
+    public WhatsNewWindow(string version, Parts now, bool phoneHeld = false, ResourceDictionary look = null)
     {
+        _now = now;
+        if (look != null) foreach (var key in new[] { "Switch", "OptSub", "SetRow" }) if (look.Contains(key)) Resources[key] = look[key];
         Title = Loc.T("What's new");
-        Width = 560;
+        Width = 600;
         SizeToContent = SizeToContent.Height;
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
@@ -32,43 +48,66 @@ public sealed class WhatsNewWindow : Window
         SetResourceReference(BackgroundProperty, "Bg");
         SetResourceReference(ForegroundProperty, "Text");
         SetResourceReference(FontFamilyProperty, "UiFont");
-        FontSize = 12;
-        MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) try { DragMove(); } catch { } };
+        FontSize = 13;
+        MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed && e.OriginalSource is not ToggleButton) try { DragMove(); } catch { } };
+
+        var head = new StackPanel();
+        head.Children.Add(Text("Pickroute " + Updater.Clean(version.Split('+')[0]), "Muted", 0, 4));
+        head.Children.Add(Text(Loc.T("New pages in this version. Turn on the ones you want in the sidebar. What you already use stays as it is, and nothing changes until you save."), "Muted", 0, 14));
 
         var rows = new StackPanel();
-        var sub = new TextBlock { Text = "Pickroute " + Updater.Clean(version.Split('+')[0]), Margin = new Thickness(0, 0, 0, 12) };
-        sub.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
-        rows.Children.Add(sub);
-        foreach (var item in items)
+        rows.Children.Add(Caption(Loc.T("New in this version")));
+        foreach (var item in WhatsNew.For(version)) rows.Children.Add(Row(item, phoneHeld));
+        var others = WhatsNew.OthersFor(version);
+        if (others.Length > 0)
         {
-            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-            // The same width for every button, so they line up
-            var btn = new Button { Content = Loc.T(item.Button), Width = ButtonWidth, Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Tag = item.Target };
-            btn.Click += (_, _) => { Picked = item.Target; Close(); };
-            DockPanel.SetDock(btn, Dock.Right);
-            row.Children.Add(btn);
-            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(new TextBlock { Text = Loc.T(item.Title), FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
-            var what = new TextBlock { Text = Loc.T(item.Text), TextWrapping = TextWrapping.Wrap, LineHeight = 18, Margin = new Thickness(0, 2, 0, 0) };
-            what.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
-            text.Children.Add(what);
-            row.Children.Add(text);
-            var line = new Border { BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(0, 0, 0, 8), Child = row };
-            line.SetResourceReference(Border.BorderBrushProperty, "Line");
-            rows.Children.Add(line);
+            foreach (var item in others) _others.Children.Add(Row(item, phoneHeld));
+            // a link with a chevron, as the doors' Choose what shows: down while folded, up while open
+            var foldText = Loc.F("Your other pages ({0})", others.Length);
+            var chev = new TextBlock { Text = "", FontSize = 9, Margin = new Thickness(6, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            chev.SetResourceReference(TextBlock.FontFamilyProperty, "Icons");
+            var label = new StackPanel { Orientation = Orientation.Horizontal };
+            label.Children.Add(new TextBlock { Text = foldText, VerticalAlignment = VerticalAlignment.Center });
+            label.Children.Add(chev);
+            var fold = new Button { Content = label, Margin = new Thickness(-8, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+            fold.SetResourceReference(StyleProperty, "LinkBtn");
+            AutomationProperties.SetName(fold, foldText);
+            AutomationProperties.SetItemStatus(fold, Loc.T("closed"));
+            fold.Click += (_, _) =>
+            {
+                var open = _others.Visibility != Visibility.Visible;
+                _others.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+                chev.Text = open ? "" : "";
+                AutomationProperties.SetItemStatus(fold, Loc.T(open ? "open" : "closed"));
+            };
+            rows.Children.Add(fold);
+            rows.Children.Add(_others);
         }
-        var foot = new DockPanel { Margin = new Thickness(0, 8, 0, 0), LastChildFill = false };
-        var later = new TextBlock { Text = Loc.T("View this again in Settings > About."), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
-        later.SetResourceReference(TextBlock.ForegroundProperty, "Faint");
-        var ok = new Button { Content = Loc.T("Got it"), IsDefault = true, IsCancel = true, Margin = new Thickness(0) };
-        ok.SetResourceReference(StyleProperty, "Primary");
-        ok.Click += (_, _) => Close();
-        DockPanel.SetDock(ok, Dock.Right);
-        foot.Children.Add(ok);
-        foot.Children.Add(later);
-        rows.Children.Add(foot);
+        if (WhatsNew.AlsoFor(version) is string also) rows.Children.Add(Text(Loc.T(also), "Faint", 14, 0));
+        // a small screen: the pages scroll, the title and the buttons stay in view
+        var scroll = new ScrollViewer
+        {
+            Content = rows, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            MaxHeight = Math.Max(240, SystemParameters.WorkArea.Height - 300), Focusable = false,
+        };
 
-        var group = new HeaderedContentControl { Header = new TextBlock { Text = Loc.T("What's new") }, Content = rows, Margin = new Thickness(14, 14, 14, 6), Padding = new Thickness(18, 20, 18, 16) };
+        var foot = new DockPanel { Margin = new Thickness(0, 16, 0, 0), LastChildFill = true };
+        var save = new Button { Content = Loc.T("Save"), IsDefault = true, Margin = new Thickness(8, 0, 0, 0), MinWidth = 88 };
+        save.SetResourceReference(StyleProperty, "Primary");
+        save.Click += (_, _) => { Saved = WhatsNew.Picked(_now, SwitchStates()); Close(); };
+        var notNow = new Button { Content = Loc.T("Not now"), IsCancel = true, Margin = new Thickness(0), MinWidth = 88 };
+        notNow.Click += (_, _) => Close();
+        DockPanel.SetDock(save, Dock.Right);
+        DockPanel.SetDock(notNow, Dock.Right);
+        foot.Children.Add(save);
+        foot.Children.Add(notNow);
+        foot.Children.Add(Text(Loc.T("Change this anytime in Settings > Modules."), "Faint", 0, 0, center: true));
+
+        var body = new StackPanel();
+        body.Children.Add(head);
+        body.Children.Add(scroll);
+        body.Children.Add(foot);
+        var group = new HeaderedContentControl { Header = new TextBlock { Text = Loc.T("What's new") }, Content = body, Margin = new Thickness(14, 14, 14, 6), Padding = new Thickness(18, 20, 18, 16) };
         group.SetResourceReference(StyleProperty, "Group");
         var top = new Border();
         top.SetResourceReference(Border.BackgroundProperty, "TopLine");
@@ -83,6 +122,64 @@ public sealed class WhatsNewWindow : Window
         frame.SetResourceReference(Border.BorderBrushProperty, "Edge");
         Content = frame;
     }
+
+    /// <summary>A page: the switch of Settings > Modules (its name and line on the left), or Always on for a page with no switch.</summary>
+    FrameworkElement Row(WhatsNew.Item item, bool phoneHeld)
+    {
+        var text = new StackPanel();
+        text.Children.Add(new TextBlock { Text = Loc.T(item.Title), FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+        var held = item.Part == AppPart.Phone && phoneHeld;
+        var sub = new TextBlock { Text = held ? Loc.T("Turn protection off first: it uses the phone.") : Loc.T(item.Text) };
+        sub.SetResourceReference(StyleProperty, "OptSub");
+        text.Children.Add(sub);
+        if (item.Part is AppPart part)
+        {
+            var box = new CheckBox { Content = text, IsChecked = _now.Has(part), Tag = part, IsEnabled = !held };
+            box.SetResourceReference(StyleProperty, "Switch");
+            AutomationProperties.SetName(box, Loc.T(item.Title));
+            _switches[part] = box;
+            return box;
+        }
+        var row = new DockPanel();
+        var always = new TextBlock { Text = Loc.T("Always on"), Margin = new Thickness(24, 1, 0, 0), VerticalAlignment = VerticalAlignment.Top, FontSize = 12 };
+        always.SetResourceReference(TextBlock.ForegroundProperty, "Faint");
+        DockPanel.SetDock(always, Dock.Right);
+        row.Children.Add(always);
+        row.Children.Add(text);
+        var line = new Border { Child = row };
+        line.SetResourceReference(StyleProperty, "SetRow");
+        return line;
+    }
+
+    static TextBlock Caption(string text)
+    {
+        var t = new TextBlock { Text = text.ToUpper(Loc.Culture), FontSize = 11, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
+        t.SetResourceReference(TextBlock.ForegroundProperty, "Faint");
+        return t;
+    }
+
+    static TextBlock Text(string text, string brush, double top, double bottom, bool center = false)
+    {
+        var t = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, LineHeight = 18, Margin = new Thickness(0, top, 0, bottom), FontSize = 12.5 };
+        if (center) t.VerticalAlignment = VerticalAlignment.Center;
+        t.SetResourceReference(TextBlock.ForegroundProperty, brush);
+        return t;
+    }
+
+    /// <summary>Each switch shown and how it is now (the tests read the window without showing it).</summary>
+    public Dictionary<AppPart, bool> SwitchStates() => _switches.ToDictionary(s => s.Key, s => s.Value.IsChecked == true);
+
+    /// <summary>Turns a switch as a click would (the tests).</summary>
+    public void Flip(AppPart part) { if (_switches.TryGetValue(part, out var b) && b.IsEnabled) b.IsChecked = b.IsChecked != true; }
+
+    /// <summary>Opens the other pages as their link would (the captures).</summary>
+    public void OpenOthers()
+    {
+        foreach (var b in FindButtons(Content as DependencyObject).Where(b => b.Content is StackPanel)) b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+    }
+
+    /// <summary>Whether the other pages are folded away (they start folded).</summary>
+    public bool OthersFolded => _others.Visibility != Visibility.Visible;
 
     /// <summary>The buttons' texts, in order (the tests read the window without showing it).</summary>
     public IEnumerable<string> ButtonTexts() =>
