@@ -4387,5 +4387,8 @@
  "will use up to {0} MB of mobile data": "vai usar até {0} MB de dados móveis",
  "will use up to {0} MB": "vai usar até {0} MB",
  "Testing phone…": "Testando celular…",
- "Testing home…": "Testando casa…"
+ "Testing home…": "Testando casa…",
+ "Steps that would still run first:": "Passos que ainda rodariam antes:",
+ "They stay in SRT_Dados\\{0}.": "Eles ficam em SRT_Dados\\{0}.",
+ "Nothing restored: an automatic backup is still being saved. Try again in a minute.": "Nada foi restaurado: um backup automático ainda está sendo salvo. Tente de novo em um minuto."
 }

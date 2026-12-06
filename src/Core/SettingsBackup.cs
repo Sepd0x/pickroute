@@ -26,6 +26,13 @@ public sealed class BackupPlan
     internal List<string> Absent { get; } = new();
     /// <summary>Protection settings the backup has weaker than they can be: they stay as they are on this PC (<see cref="SettingsBackup.Weaker"/>).</summary>
     public List<string> KeptHere { get; } = new();
+    /// <summary>
+    /// Undo last restore: the config snapshots of the recovery folder past the limit one restore takes (their names). They don't come
+    /// back and stay in that folder (<see cref="SnapshotsLeftIn"/>); the question says so.
+    /// </summary>
+    public List<string> SnapshotsLeftOut { get; } = new();
+    /// <summary>The recovery folder that keeps <see cref="SnapshotsLeftOut"/> (its name in the data folder).</summary>
+    public string SnapshotsLeftIn { get; set; }
 
     // What the restore writes, checked: settings as JSON to merge, the rest as the typed lists, files by their place in the data folder
     internal JsonObject Settings;
@@ -808,8 +815,14 @@ public static class SettingsBackup
     {
         var aside = Path.Combine(dataDir, asideName);
         // The templates' pictures stay in the data folder through a restore: read from there, the templates come back with them
-        var bytes = Build(aside, now, out var parts, avatarsFrom: Rel(dataDir, AvatarsDir));
+        var bytes = Build(aside, now, out var parts, out var leftOut, avatarsFrom: Rel(dataDir, AvatarsDir));
         var plan = parts.Count > 0 ? Inspect(new MemoryStream(bytes)) : new BackupPlan();
+        // Past the limit a restore takes, some snapshots don't come back: they stay in the recovery folder, and the question says so
+        if (leftOut.Count > 0)
+        {
+            plan.SnapshotsLeftOut.AddRange(leftOut);
+            plan.SnapshotsLeftIn = asideName;
+        }
         // A list that was there and empty (servers.json with "[]") isn't in a backup, so the restored one stayed: it comes back empty.
         // A snapshots folder with none in it the same way: the restored snapshots move aside.
         void WasEmpty<T>(string rel, string id, Func<T, int> count) where T : class

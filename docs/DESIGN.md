@@ -704,7 +704,8 @@ there.
   opens the same editor at the end of Your automations, under "New automation". Test opens a box under the row (`AutoTestFrame`:
   `Surface2`, 1 px `Line`, radius 8, 12 px in; 12.5 px) and becomes Hide test: first the verdict in SemiBold, "Would run now." in `Good` or "Wouldn't run now: why." in `Muted` (the app's own:
   "Only a test, nothing changed." in `Info`), then "If … now:", a ✓ or ✗ per thing checked and a ›
-  per step it would take (under "Steps that would be skipped:" when it wouldn't run), and last "Only a test: nothing changed." in `Faint`; a test
+  per step it would take (when it wouldn't run, the steps before the first ✗ under "Steps that would still run first:" and the
+  rest under "Steps that would be skipped:"), and last "Only a test: nothing changed." in `Faint`; a test
   never goes in What happened. Turning on one that changes the IP asks first (`Ask`: its sentence, its limits, then "Can't
   be undone: the new IP, the account switch.", Turn on and Keep off). What happened (under Your automations, the last 5 and Show all (N) as a `LinkBtn`): a 7 px dot in the run's colour, "today
   14:02 · name · done" (12.5 px) and a Built-in tag, then what happened in sentences in 12 px `Muted`; Copy on the

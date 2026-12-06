@@ -131,9 +131,34 @@ public partial class MainWindow
             }
             var ask = RestoreQuestion(plan, Path.GetFileName(dlg.FileName)) + RestartCs2Note(Steam.Cs2Running, _protOn);
             if (!await Ask(Loc.T("Restore settings"), ask, Loc.T("Restore and restart"))) return;
+            if (!await AutoBackupDone()) return;
             RestoreAndRestart(plan, "Backup restored");
         }
         finally { _backingUp = false; }
+    }
+
+    /// <summary>
+    /// A restore never moves files while the automatic backup reads them: it waits for that backup (up to 30 s; with _backingUp set no
+    /// new one starts meanwhile), and if it still runs nothing is restored and the toast says why.
+    /// </summary>
+    async Task<bool> AutoBackupDone()
+    {
+        if (await WaitWhile(() => _autoBackupRunning, TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(250))) return true;
+        Log.Warn("Restore: refused, an automatic backup was still being saved.");
+        Toast(Loc.T("Nothing restored: an automatic backup is still being saved. Try again in a minute."), Tone.Warn);
+        return false;
+    }
+
+    /// <summary>Waits while <paramref name="busy"/> says so, at most <paramref name="most"/>, looking every <paramref name="step"/>. True: it stopped.</summary>
+    public static async Task<bool> WaitWhile(Func<bool> busy, TimeSpan most, TimeSpan step)
+    {
+        var end = DateTime.UtcNow + most;
+        while (busy())
+        {
+            if (DateTime.UtcNow >= end) return false;
+            await Task.Delay(step);
+        }
+        return true;
     }
 
     /// <summary>Writes a checked plan (a backup, or the recovery copy for Undo last restore) and restarts. Nothing changes if a write fails.</summary>
@@ -180,6 +205,8 @@ public partial class MainWindow
             if (!plan.Ok) { Toast(Loc.F("Nothing restored: {0}", plan.Problems.FirstOrDefault() ?? Loc.T("The backup is empty.")), Tone.Warn); return; }
             var ask = Loc.F("Put back what you had before the last restore (SRT_Dados\\{0})?", name) + "\n\n" + RestoreQuestion(plan, null) + RestartCs2Note(Steam.Cs2Running, _protOn);
             if (!await Ask(Loc.T("Undo last restore"), ask, Loc.T("Undo and restart"))) return;
+            if (!await AutoBackupDone()) return;
+            if (plan.SnapshotsLeftOut.Count > 0) Log.Warn("Undo last restore: " + SettingsBackup.LeftOutLog(plan.SnapshotsLeftOut) + $" They stay in {name}.");
             RestoreAndRestart(plan, "Last restore undone");
         }
         finally { _backingUp = false; }
@@ -239,6 +266,11 @@ public partial class MainWindow
             lines.Add("");
             lines.Add(Loc.T("Comes back off, for you to turn on again:"));
             lines.AddRange(plan.ComesBackOff.Select(c => "• " + c));
+        }
+        if (plan.SnapshotsLeftOut.Count > 0)
+        {
+            lines.Add("");
+            lines.Add(SettingsBackup.SnapshotsLeftOutText(plan.SnapshotsLeftOut.Count) + " " + Loc.F("They stay in SRT_Dados\\{0}.", plan.SnapshotsLeftIn));
         }
         lines.Add("");
         lines.Add(Loc.T("Your current settings are replaced. A recovery copy is saved in SRT_Dados first, then Pickroute restarts. Your Steam Web API key and this PC's own settings stay as they are."));

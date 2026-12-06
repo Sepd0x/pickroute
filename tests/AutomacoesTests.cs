@@ -316,6 +316,12 @@ static class AutomacoesTests
             MainWindow.PresetClash(Noite(), 0, "Evenings", [], "Region preset when CS2 opens")?.Contains("which one comes last can vary: turn one off, or pick the same preset in both") == true
             && MainWindow.PresetClash(Noite(), 0, "Evenings", [("Ban", AutoCatalog.Of(Ban()), 1)], null) == null
             && MainWindow.PresetClash(Ban(), 0, "Ban", [("Other", AutoCatalog.Of(outra), 1)], "x") == null, "");
+        // Uma ligada mas parada depois de falhas seguidas não corre: não entra no aviso nem fica como a que vence
+        var parada = new AutoSetup { Id = "p3", On = true, Paused = true, Trigger = AutoTrigger.Cs2Opened, Steps = [new() { Action = AutoCatalog.Preset, Preset = preset }] };
+        var desligada = new AutoSetup { Id = "p4", On = false, Trigger = AutoTrigger.Cs2Opened, Steps = [new() { Action = AutoCatalog.Preset, Preset = preset }] };
+        check("Livres: o aviso de preset ignora as paradas depois de falhas seguidas, as desligadas e a própria",
+            MainWindow.ClashCounts(outra, "x") && !MainWindow.ClashCounts(parada, "x") && !MainWindow.ClashCounts(desligada, "x") && !MainWindow.ClashCounts(outra, outra.Key)
+            && Src("Views", "MainWindow.AutomationEdit.cs").Contains(".Where(x => ClashCounts(x.s, d.Key))"), "");
 
         // O teste que não correria não diz "Would warn you": os passos vão para "Steps that would be skipped"
         var naoCorre = new AutoEngine(new Mundo { Cs2 = false }, r.Now).Test(Laggy(), new AutoEvent(AutoTrigger.LinkSample, r.Agora) { PingMs = 80 });
@@ -324,6 +330,17 @@ static class AutomacoesTests
         check("Livres: no teste que não corre, os passos ficam em Steps that would be skipped, sem Would:",
             naoCorre.End == RunEnd.NotRun && passos.Contains("Steps that would be skipped:") && passos.Contains("✗ CS2 isn't open") && !passos.Any(p => p.Contains("Would:"))
             && !corre.Contains("Steps that would be skipped:") && corre.Any(p => p.StartsWith("› Would:")), string.Join(" | ", passos));
+        // Um passo que falha a meio: os anteriores correm de verdade (o Idle com o CS2 aberto espera os 2 min e só não liga), só os
+        // seguintes se saltam
+        var meio = MainWindow.TestSteps(new AutoEngine(new Mundo { Cs2 = true }, r.Now).Test(Idle(), new AutoEvent(AutoTrigger.Cs2Closed, r.Agora) { Exit = Cs2Exit.Normal }));
+        int Em(string x) => meio.IndexOf(x);
+        check("Livres: no teste, os passos antes do que falha ficam em Steps that would still run first, só os seguintes em Steps that would be skipped",
+            Em("Steps that would still run first:") >= 0 && Em("› Wait") == Em("Steps that would still run first:") + 1
+            && Em("Steps that would be skipped:") > Em("› Wait") && Em("› Idle") == Em("Steps that would be skipped:") + 1
+            && meio.Contains("✗ Read again before the next step: CS2 is open again"), string.Join(" | ", meio));
+        // Nada passa das condições: nenhum passo corre, todos se saltam (como antes)
+        check("Livres: com uma condição falhada não há Steps that would still run first",
+            !passos.Contains("Steps that would still run first:") && passos.Contains("Steps that would be skipped:"), string.Join(" | ", passos));
 
         // Conta: o SteamID, nunca o login; o texto diz qual
         check("Livres: a condição da conta diz em que conta a Steam está", MainWindow.AccountCheckText(true, "atlas", "atlas") == (true, "Steam is on atlas")

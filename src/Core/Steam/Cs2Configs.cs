@@ -1202,13 +1202,17 @@ public sealed class Cs2ConfigStore
 
     public CfgSnapshot FindSnapshot(string name) => Snapshots().FirstOrDefault(x => string.Equals(x.Name, name?.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The snapshot's own folder, else a free one: two names can make the same folder name ("Retakes/A" and "Retakes_A").</summary>
+    /// <summary>
+    /// The snapshot's own folder, else a free one: two names can make the same folder name ("Retakes/A" and "Retakes_A"). A folder
+    /// whose old version waits in snapshots-old isn't free either: a swap that failed twice (the new version and the way back) left
+    /// another snapshot's only copy there, and a save in that folder would delete it after its own swap.
+    /// </summary>
     string SnapshotDir(string name)
     {
         if (FindSnapshot(name) is CfgSnapshot old) return old.Dir;
         var safe = SafeName(name);
         var dir = Path.Combine(SnapshotRoot, safe);
-        for (var i = 2; Directory.Exists(dir); i++)
+        for (var i = 2; Directory.Exists(dir) || Directory.Exists(Path.Combine(SnapshotKeep, Path.GetFileName(dir))); i++)
         {
             var suffix = "-" + i;
             dir = Path.Combine(SnapshotRoot, (safe.Length + suffix.Length > 40 ? safe[..(40 - suffix.Length)].TrimEnd(' ', '.') : safe) + suffix);

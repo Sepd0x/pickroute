@@ -178,8 +178,9 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// What a test read and would do: each check with ✓ or ✗; the steps with › when it would run, and when it wouldn't, under "Steps
-    /// that would be skipped:" without their "Would:" (so a "Would warn you" never reads against "Wouldn't run now").
+    /// What a test read and would do: each check with ✓ or ✗; the steps with › when it would run, and when it wouldn't, without their
+    /// "Would:" (so a "Would warn you" never reads against "Wouldn't run now"): a real run does the steps before the first ✗ and stops
+    /// there, so those go under "Steps that would still run first:" and only the ones after it under "Steps that would be skipped:".
     /// </summary>
     public static List<string> TestSteps(AutoRun run)
     {
@@ -187,9 +188,13 @@ public partial class MainWindow
         var steps = run.Lines.Where(l => l.Ok == null).Select(l => l.Text).ToList();
         if (steps.Count == 0) return o;
         if (run.End == RunEnd.Done) { o.AddRange(steps.Select(x => "› " + x)); return o; }
-        o.Add(Loc.T("Steps that would be skipped:"));
         var would = Loc.F("Would: {0}", "");
-        o.AddRange(steps.Select(x => "› " + (would.Length > 0 && x.StartsWith(would, StringComparison.Ordinal) ? Cap(x[would.Length..]) : x)));
+        string Step(string x) => "› " + (would.Length > 0 && x.StartsWith(would, StringComparison.Ordinal) ? Cap(x[would.Length..]) : x);
+        var stop = Math.Max(0, run.Lines.FindIndex(l => l.Ok == false));
+        var first = run.Lines.Take(stop).Where(l => l.Ok == null).Select(l => Step(l.Text)).ToList();
+        var skipped = run.Lines.Skip(stop).Where(l => l.Ok == null).Select(l => Step(l.Text)).ToList();
+        if (first.Count > 0) { o.Add(Loc.T("Steps that would still run first:")); o.AddRange(first); }
+        if (skipped.Count > 0) { o.Add(Loc.T("Steps that would be skipped:")); o.AddRange(skipped); }
         return o;
     }
 
@@ -388,11 +393,17 @@ public partial class MainWindow
         var order = AutoSetups.Where(s => s != null).ToList();
         var mine = order.FindIndex(s => s.Key == d.Key);
         var clash = PresetClash(d, mine < 0 ? order.Count : mine, AutoName(d),
-            order.Select((s, i) => (s, i)).Where(x => x.s.On && x.s.Key != d.Key).Select(x => (AutoName(x.s), AutoCatalog.Of(x.s), x.i)),
+            order.Select((s, i) => (s, i)).Where(x => ClashCounts(x.s, d.Key)).Select(x => (AutoName(x.s), AutoCatalog.Of(x.s), x.i)),
             RegionPresets.OnStart(_s.RegionPresets, _s.RegionPresetOnStart) != null ? Loc.T(BuiltinName("startpreset")) : null);
         AutoEdClash.Text = clash ?? "";
         AutoEdClashBox.Visibility = clash == null ? Visibility.Collapsed : Visibility.Visible;
     }
+
+    /// <summary>
+    /// Another of yours that would change the preset with the draft: on and not stopped after failures in a row (a paused one is held
+    /// and doesn't run, so its preset never stays).
+    /// </summary>
+    public static bool ClashCounts(AutoSetup s, string draftKey) => s.On && !s.Paused && s.Key != draftKey;
 
     /// <summary>
     /// Others that change the region preset at the same moment (the same trigger), and which preset stays: yours run in the order of

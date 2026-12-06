@@ -41,6 +41,7 @@ static class SnapshotsRestauroTests
         {
             SubstituirAMeio(check, Path.Combine(tmp, "substituir"));
             ReinicioFalhado(check);
+            EsperaCopiaAutomatica(check);
             DesfazerListaVazia(check, Path.Combine(tmp, "vazia"));
             SnapshotsAMais(check, Path.Combine(tmp, "amais"));
             ServidoresQueSaem(check, Path.Combine(tmp, "servidores"));
@@ -96,6 +97,19 @@ static class SnapshotsRestauroTests
         check("Snapshots: uma troca cortada volta ao snapshot antigo",
             again.Snapshots().Count == 1 && Cs2Config.SameText(again.ReadSnapshot("Retakes").Get(CfgPart.Keys), Keys("+duck"))
             && !Directory.Exists(Path.Combine(cut, "snapshots-old", "Retakes")) && !Directory.Exists(Path.Combine(cut, "snapshots-new")), "");
+
+        // Uma troca que falhou duas vezes (a versão nova e o regresso) deixou a única cópia de "Retakes/A" em snapshots-old, com a app
+        // aberta: guardar "Retakes_A" (a mesma pasta) não a apaga, vai para uma pasta livre, e ao abrir outra vez estão as duas
+        var duas = Path.Combine(root, "duasfalhas");
+        var aberta = new Cs2ConfigStore(null, duas) { Cs2Running = () => false };
+        Write(duas, "snapshots-old/Retakes_A/snapshot.json", "{\"Name\":\"Retakes/A\",\"Parts\":[\"Keys\"]}");
+        Write(duas, "snapshots-old/Retakes_A/" + Cs2Config.SnapshotFile(CfgPart.Keys), Keys("+duck"));
+        var outro = aberta.SaveSnapshot("Retakes_A", Set("+jump", "2"), "B");
+        var depois = new Cs2ConfigStore(null, duas) { Cs2Running = () => false };
+        check("Snapshots: guardar um nome com a mesma pasta de um snapshot à espera em snapshots-old não o apaga",
+            Path.GetFileName(outro.Dir) == "Retakes_A-2" && depois.Snapshots().Count == 2
+            && Cs2Config.SameText(depois.ReadSnapshot("Retakes/A").Get(CfgPart.Keys), Keys("+duck"))
+            && Cs2Config.SameText(depois.ReadSnapshot("Retakes_A").Get(CfgPart.Keys), Keys("+jump")), string.Join(", ", depois.Snapshots().Select(x => x.Name + "@" + Path.GetFileName(x.Dir))));
     }
 
     // Se a cópia nova não arranca depois de um restauro, esta volta a vigiar (o ciclo que segue o telemóvel e a proteção)
@@ -108,6 +122,28 @@ static class SnapshotsRestauroTests
         var stop = body.IndexOf("_tick.Stop();", StringComparison.Ordinal);
         var failed = body.IndexOf("catch (Exception ex)", StringComparison.Ordinal);
         check("Restauro: se não reinicia, o ciclo da proteção volta a correr", stop >= 0 && failed > stop && body.IndexOf("_tick.Start();", failed, StringComparison.Ordinal) > failed, "");
+    }
+
+    // Um restauro (ou desfazer o último) não mexe nos ficheiros enquanto a cópia automática os lê: espera por ela, ou recusa e diz porquê
+    static void EsperaCopiaAutomatica(Action<string, bool, string> check)
+    {
+        var vezes = 0;
+        var acabou = MainWindow.WaitWhile(() => ++vezes < 4, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(5)).GetAwaiter().GetResult();
+        var nunca = MainWindow.WaitWhile(() => true, TimeSpan.FromMilliseconds(60), TimeSpan.FromMilliseconds(10)).GetAwaiter().GetResult();
+        var livre = 0;
+        var jaLivre = MainWindow.WaitWhile(() => { livre++; return false; }, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(5)).GetAwaiter().GetResult();
+        check("Restauro: espera pela cópia automática que acaba, desiste da que não acaba, e não espera sem nada a correr",
+            acabou && vezes == 4 && !nunca && jaLivre && livre == 1, $"{acabou} {vezes} {nunca} {jaLivre} {livre}");
+
+        var bk = Src("Views", "MainWindow.Backup.cs");
+        int Depois(string de, string marca) { var a = bk.IndexOf(de, StringComparison.Ordinal); return a < 0 ? -1 : bk.IndexOf(marca, a, StringComparison.Ordinal); }
+        var restauro = Depois("async void RestoreBackup_Click", "if (!await AutoBackupDone()) return;");
+        var desfazer = Depois("async void UndoRestore_Click", "if (!await AutoBackupDone()) return;");
+        check("Restauro: o restauro e o desfazer esperam pela cópia automática antes de escrever",
+            restauro > 0 && restauro < Depois("async void RestoreBackup_Click", "RestoreAndRestart(plan, \"Backup restored\");")
+            && desfazer > 0 && desfazer < Depois("async void UndoRestore_Click", "RestoreAndRestart(plan, \"Last restore undone\");")
+            && bk.Contains("await WaitWhile(() => _autoBackupRunning,")
+            && bk.Contains("Loc.T(\"Nothing restored: an automatic backup is still being saved. Try again in a minute.\")"), "");
     }
 
     // Desfazer um restauro devolve uma lista que antes estava vazia (servers.json com "[]"), em vez de deixar a restaurada
@@ -180,6 +216,26 @@ static class SnapshotsRestauroTests
         check("Snapshots a mais: a mensagem da cópia diz quantos e o limite", said.StartsWith("Backup saved: b.zip.") && said.Contains($"as a backup holds {limit} at most: 1."), said);
         check("Snapshots a mais: sem nada de fora, a mensagem é a de sempre", MainWindow.BackupSavedText("b.zip") == "Backup saved: b.zip. Your Steam Web API key isn't in it.", "");
         check("Snapshots a mais: o Log diz os nomes", SettingsBackup.LeftOutLog(leftOut) == $"1 config snapshot left out, as a backup holds {limit} at most (\"S{limit + 1:000}\").", SettingsBackup.LeftOutLog(leftOut));
+
+        // Desfazer o último restauro com uma pasta de recuperação acima do limite: a pergunta diz quantos ficam de fora e onde ficam
+        var dados = Path.Combine(Path.GetDirectoryName(src)!, "amais-desfazer");
+        const string pasta = "before-restore-20261206-100000";
+        for (var i = 1; i <= limit + 1; i++)
+        {
+            var name = $"S{i:000}";
+            Write(dados, $"{pasta}/configs/snapshots/{name}/snapshot.json", "{\"Name\":\"" + name + "\",\"Parts\":[\"Keys\"]}");
+            Write(dados, $"{pasta}/configs/snapshots/{name}/" + Cs2Config.SnapshotFile(CfgPart.Keys), Keys("+duck"));
+        }
+        var undo = SettingsBackup.UndoPlan(dados, pasta, U(2026, 12, 6, 11));
+        var pergunta = MainWindow.RestoreQuestion(undo, null);
+        check("Snapshots a mais: desfazer o restauro diz quais ficam de fora e em que pasta ficam",
+            undo.Ok && undo.SnapshotsLeftOut.SequenceEqual(new[] { $"S{limit + 1:000}" }) && undo.SnapshotsLeftIn == pasta
+            && pergunta.Contains($"Config snapshots left out, as a backup holds {limit} at most: 1. They stay in SRT_Dados\\{pasta}."), pergunta);
+        check("Snapshots a mais: sem nada de fora, a pergunta não fala nisso",
+            !MainWindow.RestoreQuestion(plan, null).Contains("left out"), "");
+        check("Snapshots a mais: desfazer usa a construção que devolve o que ficou de fora e o Log diz os nomes",
+            Src("Core", "SettingsBackup.cs").Contains("Build(aside, now, out var parts, out var leftOut, avatarsFrom: Rel(dataDir, AvatarsDir));")
+            && Src("Views", "MainWindow.Backup.cs").Contains("if (plan.SnapshotsLeftOut.Count > 0) Log.Warn(\"Undo last restore: \" + SettingsBackup.LeftOutLog(plan.SnapshotsLeftOut)"), "");
 
         Directory.Delete(P(src, $"configs/snapshots/S{limit + 1:000}"), true);
         SettingsBackup.Build(src, U(2026, 12, 6, 9), out _, out var none);
