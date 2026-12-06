@@ -289,6 +289,20 @@ public sealed class SetupWindow : Window
         var cb = new CheckBox { Content = TwoLines(this, title, sub), IsChecked = on, Margin = new Thickness(0, 0, 0, 6) };
         cb.SetResourceReference(StyleProperty, style);
         cb.Click += (_, _) => changed(cb.IsChecked == true);
+        if (style == "Check")
+        {
+            // The theme's Check centres its box on one line; here a tick has a line under its name, so the box goes on the name's
+            // line and the name takes the step's 12 px, as the round choices and the other steps' ticks do
+            cb.FontSize = 12;
+            cb.Loaded += (_, _) =>
+            {
+                if (cb.Template?.FindName("box", cb) is Border { Parent: FrameworkElement holder })
+                {
+                    holder.VerticalAlignment = VerticalAlignment.Top;
+                    holder.Margin = new Thickness(0, 1, 0, 0);
+                }
+            };
+        }
         return cb;
     }
 

@@ -658,19 +658,21 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <DockPanel Margin="24,0,16,0" VerticalAlignment="Center" LastChildFill="True" TextElement.FontSize="13">
+                        <DockPanel x:Name="TopBarLeft" Margin="24,0,16,0" VerticalAlignment="Center" LastChildFill="True" TextElement.FontSize="13" SizeChanged="TopBar_SizeChanged">
                             <!-- "Pickroute /" only with the tiles: the list has the name in the sidebar beside it (SideLook) -->
-                            <TextBlock DockPanel.Dock="Left" x:Name="CrumbApp" Text="Pickroute" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                            <TextBlock DockPanel.Dock="Left" x:Name="CrumbApp" Text="Pickroute" Foreground="{StaticResource Muted}" VerticalAlignment="Center" SizeChanged="TopBar_SizeChanged"/>
                             <TextBlock DockPanel.Dock="Left" x:Name="CrumbSep" Text="/" Margin="8,0" Foreground="{StaticResource Faint}" Opacity="0.55" VerticalAlignment="Center"/>
-                            <TextBlock DockPanel.Dock="Left" x:Name="PageTitle" Text="Connection" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock DockPanel.Dock="Left" x:Name="PageTitle" Text="Connection" FontWeight="SemiBold" VerticalAlignment="Center" SizeChanged="TopBar_SizeChanged"/>
                             <!-- Search, Ctrl+K: pages, Quick actions and settings. A 250 x 26 field (Field, 1 px Line, rounded 6) that opens the
-                                 search under it; the result list is the same for the sidebar's list and its tiles (MainWindow.Search.cs) -->
+                                 search under it; the result list is the same for the sidebar's list and its tiles (MainWindow.Search.cs).
+                                 In a narrow window it gives up width so the bell never goes under the state chip, and drops Ctrl+K
+                                 under 170 px (MainWindow.TopBar.cs) -->
                             <Border x:Name="SearchOpen" DockPanel.Dock="Left" Width="250" Height="26" Margin="24,0,0,0" CornerRadius="6" Background="{StaticResource Field}"
                                     BorderBrush="{StaticResource Line}" BorderThickness="1" Cursor="Hand" WindowChrome.IsHitTestVisibleInChrome="True"
                                     MouseLeftButtonUp="SearchOpen_Click" AutomationProperties.Name="Search pages and actions" ToolTip="Search pages, actions and settings (Ctrl+K)">
                                 <DockPanel Margin="9,0,5,0">
                                     <TextBlock DockPanel.Dock="Left" Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
-                                    <Border DockPanel.Dock="Right" Height="16" Padding="5,0" CornerRadius="4" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" VerticalAlignment="Center">
+                                    <Border x:Name="SearchKey" DockPanel.Dock="Right" Height="16" Padding="5,0" CornerRadius="4" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" VerticalAlignment="Center">
                                         <TextBlock Text="Ctrl+K" FontFamily="{StaticResource Mono}" FontSize="10.5" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
                                     </Border>
                                     <TextBlock Text="Search pages and actions" Margin="8,0,6,0" FontSize="12.5" Foreground="{StaticResource Faint}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
@@ -1996,7 +1998,7 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Title, the state in one line, and on the right where the list and the pings come from -->
-                        <Grid x:Name="RegionsHead" Grid.ColumnSpan="3" SizeChanged="RegionsHead_SizeChanged">
+                        <Grid x:Name="RegionsHead" Grid.ColumnSpan="3" HorizontalAlignment="Left" SizeChanged="RegionsHead_SizeChanged">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" MinWidth="240"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -2022,9 +2024,9 @@
                                 <!-- 620 (was 560), room for the connection of the last measurement in Russian -->
                                 <TextBlock x:Name="RegionsSource" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="620" Visibility="Collapsed"/>
                                 <!-- 20 ICMP echoes to each allowed region; the result goes on the rows and the dial, the same word stops it -->
-                                <Button x:Name="RegionsTestBtn" Style="{StaticResource LinkBtn}" Margin="10,0,0,0" Click="RegionsTest_Click" Content="Test the connection" IsEnabled="False"
+                                <Button x:Name="RegionsTestBtn" Style="{StaticResource LinkBtn}" Margin="10,0,0,0" Click="RegionsTest_Click" SizeChanged="RegionsHead_SizeChanged" Content="Test the connection" IsEnabled="False"
                                         ToolTip="Sends 20 ICMP echoes to each region you allow, 8 at a time, on the connection the game uses now, and shows the jitter and the packet loss. An estimated ping (ICMP), not the game's own ping."/>
-                                <Button x:Name="RegionsRefreshBtn" Style="{StaticResource LinkBtn}" Margin="10,0,-8,0" Click="RegionsRefresh_Click" Content="Refresh"
+                                <Button x:Name="RegionsRefreshBtn" Style="{StaticResource LinkBtn}" Margin="10,0,-8,0" Click="RegionsRefresh_Click" SizeChanged="RegionsHead_SizeChanged" Content="Refresh"
                                         ToolTip="Reads Valve's relay list again and measures the ping to every region on the connection the game uses now"/>
                             </StackPanel>
                             <!-- Page settings' strip: three facts in three columns, in the page (the list moves down, nothing is covered); X or Esc closes it -->
@@ -2716,7 +2718,7 @@
                                                               Height="{TemplateBinding MinHeight}" IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                                                     <ToggleButton.Template>
                                                         <ControlTemplate TargetType="ToggleButton">
-                                                            <Border x:Name="row" Background="Transparent" CornerRadius="6" Padding="8,0">
+                                                            <Border x:Name="row" Background="Transparent" CornerRadius="6" Padding="8,0" Margin="-8,0">
                                                                 <Grid>
                                                                     <!-- The chevron on the right of the title's line, down when
                                                                          folded and up when open, like How it works on Connection (NetFold) -->
@@ -3590,7 +3592,7 @@
                                         <DockPanel MinHeight="28">
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                                 <TextBlock Text="Shortcut" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                                <Button x:Name="TplCopyBtn" Style="{StaticResource Pill}" Content="Copy the look of an account…" Click="TplCopyFrom_Click"
+                                                <Button x:Name="TplCopyBtn" Style="{StaticResource Pill}" Content="Copy the look of an account…" Margin="0" Click="TplCopyFrom_Click"
                                                         ToolTip="Copy from an account or any Steam profile link: its name, picture, real name, bio and country (and privacy, if you signed in to it)"/>
                                             </StackPanel>
                                             <TextBlock Text="The look" Style="{StaticResource ProfStepTitle}"/>
@@ -4553,7 +4555,7 @@
                             <!-- the frame on the content, not the ScrollViewer: the list runs down to the status bar, no slice cut 18 px over it -->
                             <StackPanel TextElement.FontSize="13" Margin="24,16,24,18">
                                 <!-- The title, Page settings, and Add crosshair on the right (the page's one filled button; not while it is empty) -->
-                                <Grid MinHeight="32">
+                                <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
@@ -4563,7 +4565,7 @@
                                         <Button Style="{StaticResource PageSettingsLink}" Tag="crosshairs" Content="Page settings" Click="PageSettingsLink_Click"
                                                 ToolTip="CS2's launch options and the programs that open with CS2"/>
                                     </StackPanel>
-                                    <Button x:Name="XhAddBtn" Grid.Column="1" Style="{StaticResource PrimaryFill}" Margin="0" Click="XhAdd_Click" VerticalAlignment="Center"
+                                    <Button x:Name="XhAddBtn" Grid.Column="1" Style="{StaticResource PrimaryFill}" Margin="0,-2" Click="XhAdd_Click" VerticalAlignment="Center"
                                             ToolTip="Paste a crosshair code, or the whole message with it" AutomationProperties.Name="Add crosshair">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="&#xE710;" FontFamily="{StaticResource Icons}" FontSize="11" VerticalAlignment="Center" Margin="0,1,6,0"/>
@@ -4572,7 +4574,7 @@
                                     </Button>
                                 </Grid>
                                 <!-- "6 saved · 6 accounts · CS2 closed" (MainWindow.Crosshairs.cs fills it; CS2 open in Warn) -->
-                                <TextBlock x:Name="XhSummary" Margin="0,4,0,0" FontSize="12.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="XhSummary" Margin="0,3,0,0" FontSize="12.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
 
                                 <!-- Add crosshair: the code (or the whole message) in a box under the title. A good code is drawn at once; an old
                                      one says it was turned into a CS2 one; a code cut short or not a crosshair says why in red under the field -->
@@ -5820,7 +5822,7 @@
                             <!-- the frame on the content, not the ScrollViewer: the list runs down to the status bar, no slice cut 18 px over it -->
                             <StackPanel TextElement.FontSize="13" Margin="24,16,24,18">
                                 <!-- The title, Page settings; Copy result and Run again on the right once it has run -->
-                                <Grid MinHeight="32">
+                                <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
@@ -5830,7 +5832,7 @@
                                         <Button Style="{StaticResource PageSettingsLink}" Tag="networktest" Content="Page settings" Click="PageSettingsLink_Click"
                                                 ToolTip="The Steam Web API key (for CS2 matchmaking) and mobile data"/>
                                     </StackPanel>
-                                    <StackPanel x:Name="NtHeadRight" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                                    <StackPanel x:Name="NtHeadRight" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,-2" Visibility="Collapsed">
                                         <Button x:Name="NtShareBtn" Style="{StaticResource LinkBtn}" Content="Share result" Foreground="{StaticResource Text}" Margin="0,0,8,0" Click="NtShare_Click"
                                                 ToolTip="A picture of phone and home side by side, to paste in Discord or Reddit. No IPs or names on it."/>
                                         <Button x:Name="NtCopyBtn" Style="{StaticResource LinkBtn}" Content="Copy result" Foreground="{StaticResource Text}" Margin="0,0,8,0" Click="NtCopy_Click"
@@ -5840,7 +5842,7 @@
                                     </StackPanel>
                                 </Grid>
                                 <!-- "Last run 16:42 · 3 s · USB cable · protected" (MainWindow.NetworkTest.cs fills it) -->
-                                <TextBlock x:Name="NtSummary" Margin="0,4,0,0" FontSize="12.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="NtSummary" Margin="0,3,0,0" FontSize="12.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
 
                                 <StackPanel x:Name="NtContent" Visibility="Collapsed">
                                     <!-- The answer: the mark, 18 px Display in its colour, the line with the connection; the counts and what changed on the right -->
@@ -6221,7 +6223,7 @@
                             </ListBox>
                         <DockPanel Grid.Row="3" LastChildFill="False" Margin="0,0,0,0">
                             <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource Line}"/>
-                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Click="LogClear_Click" Margin="0,14,0,0" Content="Clear screen" ToolTip="Clears this list. The log file stays in SRT_Dados."/>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Click="LogClear_Click" Margin="0,14,-8,0" Content="Clear screen" ToolTip="Clears this list. The log file stays in SRT_Dados."/>
                             <WrapPanel Margin="0,14,0,0">
                                 <Button Click="LogCopy_Click" Margin="0,0,8,0" Content="Copy all" ToolTip="Copies the log so you can paste it where you need it (e.g. to ask for help)"/>
                                 <Button Click="AppChanges_Click" Content="What the app changed" Margin="0,0,8,0"
@@ -7399,7 +7401,7 @@
                         <ScrollViewer x:Name="CleanScroll" Padding="0" VerticalScrollBarVisibility="Auto">
                             <StackPanel TextElement.FontSize="13" Margin="24,16,24,18">
                                 <!-- The title, Page settings, and the page's one filled button on the right (only with folders ticked) -->
-                                <Grid MinHeight="32">
+                                <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
@@ -7409,11 +7411,11 @@
                                         <Button Style="{StaticResource PageSettingsLink}" Tag="cleanup" Content="Page settings" Click="PageSettingsLink_Click"
                                                 ToolTip="The Steam settings, and which pages show"/>
                                     </StackPanel>
-                                    <Button x:Name="CleanGoBtn" Grid.Column="1" Style="{StaticResource PrimaryFill}" Content="Send to Recycle Bin" Margin="0" VerticalAlignment="Center"
+                                    <Button x:Name="CleanGoBtn" Grid.Column="1" Style="{StaticResource PrimaryFill}" Content="Send to Recycle Bin" Margin="0,-2" VerticalAlignment="Center"
                                             Visibility="Collapsed" Click="CleanGo_Click" ToolTip="The ticked folders go to the Recycle Bin, where you can put them back"/>
                                 </Grid>
                                 <!-- "6 folders · 2.41 GB · Steam closed" (MainWindow.Cleanup.cs fills it) -->
-                                <TextBlock x:Name="CleanSummaryText" Margin="0,4,0,0" FontSize="12.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="CleanSummaryText" Margin="0,3,0,0" FontSize="12.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
 
                                 <!-- What it never touches, always there: the grey line with an info icon -->
                                 <DockPanel Margin="0,12,0,0" HorizontalAlignment="Left">
@@ -7451,7 +7453,7 @@
                                                         Click="CleanAll_Click"/>
                                                 <Button x:Name="CleanNoneBtn" Style="{StaticResource LinkBtn}" Content="Deselect all" Foreground="{StaticResource Text}" Height="24" MinHeight="24"
                                                         Margin="4,0,0,0" Click="CleanNone_Click"/>
-                                                <Button x:Name="CleanRefreshBtn" Style="{StaticResource LinkBtn}" Content="Refresh" Foreground="{StaticResource Muted}" Height="24" MinHeight="24" Margin="4,0,0,0"
+                                                <Button x:Name="CleanRefreshBtn" Style="{StaticResource LinkBtn}" Content="Refresh" Foreground="{StaticResource Muted}" Height="24" MinHeight="24" Margin="4,0,-8,0"
                                                         Click="CleanRefresh_Click" ToolTip="Measures the folders again"/>
                                             </StackPanel>
                                             <TextBlock Text="Files available for cleanup" Style="{StaticResource ZoneTitle}"/>
@@ -7651,7 +7653,7 @@
                                 <Border Style="{StaticResource AutoRowBox}">
                                     <StackPanel>
                                         <DockPanel>
-                                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Tag="ban" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Tag="ban" Content="Preview actions" Foreground="{StaticResource Text}" Margin="0,0,-8,0" Click="AutoTest_Click"
                                                     VerticalAlignment="Center" ToolTip="As if a server in your list banned you now. Nothing changes."/>
                                             <StackPanel Orientation="Horizontal">
                                                 <CheckBox x:Name="AutoOn_Ban" Style="{StaticResource Switch}" Tag="ban" Click="AutoOn_Click" VerticalAlignment="Center" HorizontalAlignment="Left"
@@ -7669,7 +7671,7 @@
                                 <Border Style="{StaticResource AutoRowBox}">
                                     <StackPanel>
                                         <DockPanel>
-                                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Tag="laggy" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Tag="laggy" Content="Preview actions" Foreground="{StaticResource Text}" Margin="0,0,-8,0" Click="AutoTest_Click"
                                                     VerticalAlignment="Center" ToolTip="As if the ping stayed high now. Nothing changes."/>
                                             <StackPanel Orientation="Horizontal">
                                                 <CheckBox x:Name="AutoOn_Laggy" Style="{StaticResource Switch}" Tag="laggy" Click="AutoOn_Click" VerticalAlignment="Center" HorizontalAlignment="Left"
@@ -7703,7 +7705,7 @@
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Button Style="{StaticResource LinkBtn}" Tag="idle" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"
                                                         ToolTip="As if CS2 just closed. Nothing changes."/>
-                                                <Button x:Name="AutoIdleGamesBtn" Style="{StaticResource LinkBtn}" Content="Choose games in Idle" Foreground="{StaticResource Muted}" Margin="4,0,0,0"
+                                                <Button x:Name="AutoIdleGamesBtn" Style="{StaticResource LinkBtn}" Content="Choose games in Idle" Foreground="{StaticResource Muted}" Margin="4,0,-8,0"
                                                         Click="AutoIdleGames_Click" ToolTip="Opens Idle: the games you tick there are the ones this starts"/>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal">
@@ -7732,7 +7734,7 @@
                                         <DockPanel>
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Button Style="{StaticResource LinkBtn}" Tag="startpreset" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"/>
-                                                <Button Style="{StaticResource LinkBtn}" Tag="startpreset" Content="Change in Regions" Foreground="{StaticResource Muted}" Margin="4,0,0,0" Click="AutoEdit_Click"
+                                                <Button Style="{StaticResource LinkBtn}" Tag="startpreset" Content="Change in Regions" Foreground="{StaticResource Muted}" Margin="4,0,-8,0" Click="AutoEdit_Click"
                                                         ToolTip="Regions > Apply when CS2 starts"/>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="22,0,0,0">
@@ -7750,7 +7752,7 @@
                                         <DockPanel>
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Button Style="{StaticResource LinkBtn}" Tag="openwith" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"/>
-                                                <Button Style="{StaticResource LinkBtn}" Tag="openwith" Content="Change in Settings" Foreground="{StaticResource Muted}" Margin="4,0,0,0" Click="AutoEdit_Click"
+                                                <Button Style="{StaticResource LinkBtn}" Tag="openwith" Content="Change in Settings" Foreground="{StaticResource Muted}" Margin="4,0,-8,0" Click="AutoEdit_Click"
                                                         ToolTip="Settings > Open with CS2"/>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="22,0,0,0">
@@ -7768,7 +7770,7 @@
                                         <DockPanel>
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Button Style="{StaticResource LinkBtn}" Tag="weak" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"/>
-                                                <Button Style="{StaticResource LinkBtn}" Tag="weak" Content="Change in Connection" Foreground="{StaticResource Muted}" Margin="4,0,0,0" Click="AutoEdit_Click"
+                                                <Button Style="{StaticResource LinkBtn}" Tag="weak" Content="Change in Connection" Foreground="{StaticResource Muted}" Margin="4,0,-8,0" Click="AutoEdit_Click"
                                                         ToolTip="Connection > Page settings > Mobile data"/>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal">
@@ -7789,7 +7791,7 @@
                                         <DockPanel>
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Button Style="{StaticResource LinkBtn}" Tag="configs" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"/>
-                                                <Button Style="{StaticResource LinkBtn}" Tag="configs" Content="Change in Configs" Foreground="{StaticResource Muted}" Margin="4,0,0,0" Click="AutoEdit_Click"
+                                                <Button Style="{StaticResource LinkBtn}" Tag="configs" Content="Change in Configs" Foreground="{StaticResource Muted}" Margin="4,0,-8,0" Click="AutoEdit_Click"
                                                         ToolTip="The Configs page"/>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="22,0,0,0">
@@ -7831,7 +7833,7 @@
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Button Style="{StaticResource LinkBtn}" Tag="qanext" Content="Preview actions" Foreground="{StaticResource Text}" Click="AutoTest_Click"
                                                         ToolTip="What a click would do now. Nothing changes."/>
-                                                <Button Style="{StaticResource LinkBtn}" Tag="qanext" Content="Edit steps" Foreground="{StaticResource Muted}" Margin="4,0,0,0" Click="AutoEdit_Click"
+                                                <Button Style="{StaticResource LinkBtn}" Tag="qanext" Content="Edit steps" Foreground="{StaticResource Muted}" Margin="4,0,-8,0" Click="AutoEdit_Click"
                                                         ToolTip="Settings > Next account: which steps it runs"/>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal">

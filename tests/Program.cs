@@ -997,6 +997,8 @@ PrimeiroArranqueTests.Run(Check);
 InstaladorTests.Run(Check);
 // Uma semana de estatísticas: Refresh all com a lista vazia, cliques que contavam como sem efeito, o IP que copia, o aviso de atualização (PainelCliquesTests.cs)
 PainelCliquesTests.Run(Check);
+// Espaçamentos e alinhamentos: o título no mesmo sítio, a pesquisa numa janela estreita, a Regions a 200 %, o instalador (PolimentoUiTests.cs)
+PolimentoUiTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

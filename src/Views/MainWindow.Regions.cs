@@ -87,6 +87,10 @@ public partial class MainWindow
         if (Math.Abs(col.Width.Value - list) > 0.5) col.Width = new GridLength(list);
         var left = DialLeft(Math.Max(0, page - list - 28), PageRegions.RowDefinitions[2].ActualHeight - 16);
         if (Math.Abs(RegionDialView.Margin.Left - left) > 0.5) RegionDialView.Margin = new Thickness(left, 16, 0, 0);
+        // The header spans the three columns, which the dial's least width can make wider than the page (1080p at 200 %): it
+        // takes the page's width instead, so Refresh at its right end stays in the window
+        if (page > 0 && !(Math.Abs(RegionsHead.Width - page) <= 0.5)) RegionsHead.Width = page;
+        RegionsHead_SizeChanged(sender, e);
     }
 
     /// <summary>
@@ -129,8 +133,14 @@ public partial class MainWindow
         ShowPage(PageRegistry.Find("Connection") is PageEntry p && PageOn(p) ? "Connection" : "Settings");
     }
 
+    // Also on the two buttons' SizeChanged and from the page's (RegionDialRoom_SizeChanged). The header spans the list, the gap and the dial's column, and at
+    // 1080p and 200 % the dial's least width makes those columns wider than the page: measured on the header alone, the source
+    // line took that extra room and pushed Refresh out of the window. So the room is the narrower of the header and the page.
     void RegionsHead_SizeChanged(object sender, SizeChangedEventArgs e) =>
-        RegionsSource.MaxWidth = RegionsSourceRoom(RegionsHead.ActualWidth, RegionsRefreshBtn.ActualWidth + RegionsTestBtn.ActualWidth + 10);
+        RegionsSource.MaxWidth = RegionsSourceRoom(HeaderRoom(RegionsHead.ActualWidth, PageRegions.ActualWidth), RegionsRefreshBtn.ActualWidth + RegionsTestBtn.ActualWidth + 10);
+
+    /// <summary>The header's room: its own width, never more than the page it sits on (0 while the page isn't laid out).</summary>
+    public static double HeaderRoom(double header, double page) => page > 0 ? Math.Min(header, page) : header;
 
     /// <summary>The header's width less the title's 240, the 16 between them, Refresh and its 10 px gap; 560 at most.</summary>
     public static double RegionsSourceRoom(double header, double refresh) => Math.Clamp(header - 240 - 16 - 10 - refresh + 8, 0, 560);

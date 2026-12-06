@@ -967,7 +967,7 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Grid VerticalAlignment="Top" Margin="0,2,0,0">
-                            <Border x:Name="box" Width="13" Height="13" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" Background="{StaticResource BoxFill}"/>
+                            <Border x:Name="box" Width="13" Height="13" BorderBrush="{StaticResource RouteOff}" BorderThickness="1" Background="{StaticResource BoxFill}"/>
                             <Path x:Name="tick" Data="M 3,6.5 L 5.5,9 L 10,4" Stroke="{StaticResource AccentText}" StrokeThickness="1.8" Visibility="Collapsed"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
                         </Grid>
@@ -1095,7 +1095,7 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Grid VerticalAlignment="Top" Margin="0,2,0,0">
-                            <Border x:Name="box" Width="13" Height="13" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" Background="{StaticResource BoxFill}"/>
+                            <Border x:Name="box" Width="13" Height="13" BorderBrush="{StaticResource RouteOff}" BorderThickness="1" Background="{StaticResource BoxFill}"/>
                             <Border x:Name="dot" Width="5" Height="5" Background="{StaticResource AccentFill}" Visibility="Collapsed"/>
                         </Grid>
                         <ContentPresenter Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center"/>
