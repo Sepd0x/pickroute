@@ -131,8 +131,22 @@ public sealed class WeeklyDrops
     {
         if (!SteamIds.IsId64(steamId)) return null;
         if (Accounts.TryGetValue(steamId, out var a)) return a;
-        if (!make || Accounts.Count >= MaxAccounts) return null;
+        if (!make) return null;
+        // Full (every account with public hours counts): the one with only hours, seen the longest ago, makes room, so a mark always goes in
+        if (Accounts.Count >= MaxAccounts && RoomFor() == null) return null;
         return Accounts[steamId] = new DropAccount();
+    }
+
+    /// <summary>
+    /// Takes away the account that has only hours (no mark, history or reminder) whose week is the oldest, and returns its id; null when
+    /// every account has something marked.
+    /// </summary>
+    string RoomFor()
+    {
+        var go = Accounts.Where(kv => kv.Value.ClaimedAt == null && !kv.Value.Remind && (kv.Value.Weeks?.Count ?? 0) == 0)
+            .OrderBy(kv => kv.Value.HoursWeek ?? DateTime.MinValue).Select(kv => kv.Key).FirstOrDefault();
+        if (go != null) Accounts.Remove(go);
+        return go;
     }
 
     /// <summary>This account's drop was marked as claimed this week.</summary>

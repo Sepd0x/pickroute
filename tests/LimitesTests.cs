@@ -174,23 +174,30 @@ static class LimitesTests
         for (var i = 0; i < 2000; i++)
             File.WriteAllText(Path.Combine(steam, "steamapps", $"appmanifest_{1_000_000 + i}.acf"), $"\"AppState\"\n{{\n\t\"appid\"\t\t\"{1_000_000 + i}\"\n\t\"name\"\t\t\"{Nome(i, "Installed game")}\"\n}}\n");
         var sw = Stopwatch.StartNew();
-        var first = OwnedGames.FromLocal(steam, id64);
-        var firstMs = sw.ElapsedMilliseconds;
+        var played = OwnedGames.Played(steam, id64);
+        var playedMs = sw.ElapsedMilliseconds;
         sw.Restart();
-        var again = OwnedGames.FromLocal(steam, id64);
-        var againMs = sw.ElapsedMilliseconds;
-        check("Jogos: 300 000 no localconfig.vdf e 2 000 instalados leem-se, com os nomes dos instalados (CJK, emoji, RTL)",
-            first.Count == 300_000 && first.Count(x => x.Installed) == 2000 && first.Any(x => x.Name?.Contains("永遠") == true) && first.Any(x => x.Name?.Contains("العربية") == true), $"{first.Count}");
-        check("Jogos: a primeira leitura em menos de 8 s, e outra visita sem nada mudado devolve a mesma leitura em menos de 500 ms",
-            firstMs < 8000 && againMs < 500 && ReferenceEquals(first, again), $"{firstMs} ms e {againMs} ms");
-        File.WriteAllText(cfg, Config(1000));
-        var changed = OwnedGames.FromLocal(steam, id64);
-        check("Jogos: o localconfig.vdf mudado lê-se outra vez", !ReferenceEquals(first, changed) && changed.Count == 2000, $"{changed.Count}");
-        File.WriteAllText(Path.Combine(steam, "steamapps", "appmanifest_5.acf"), "\"AppState\"\n{\n\t\"appid\"\t\t\"5\"\n\t\"name\"\t\t\"Novo\"\n}\n");
-        var added = OwnedGames.FromLocal(steam, id64);
-        check("Jogos: um jogo instalado de novo lê-se outra vez", !ReferenceEquals(changed, added) && added.Any(x => x.AppId == 5 && x.Name == "Novo"), "");
-        var other = OwnedGames.FromLocal(steam, "76561198000000002");
-        check("Jogos: outra conta não recebe a leitura da primeira", !ReferenceEquals(added, other) && other.Count == 2001, $"{other.Count}");
+        var installed = OwnedGames.Installed(steam);
+        check("Jogos: 300 000 no localconfig.vdf leem-se em menos de 8 s (fora da janela), e os 2 000 instalados com os nomes (CJK, emoji, RTL)",
+            played.Count == 300_000 && playedMs < 8000 && installed.Count == 2000 && installed.Any(x => x.Name?.Contains("永遠") == true) && installed.Any(x => x.Name?.Contains("العربية") == true),
+            $"{playedMs} ms, {played.Count} e {installed.Count}");
+        // A biblioteca da conta (o que a Steam diz que tem): o teto de uma resposta, com os 300 000 jogados e os instalados
+        var library = Enumerable.Range(0, 300_000).Select(i => new LibraryApp { AppId = (uint)(1_000_000 + i), Name = Nome(i, "Owned game"), Kind = "game" }).ToList();
+        var owned = SteamLibrary.Owned(library, _ => true);
+        check("Biblioteca: uma resposta leva no máximo 50 000 jogos (a linha do auxiliar cabe nos 8 MB)", owned.Count == SteamLibrary.MaxApps && SteamLibrary.MaxApps == 50_000, $"{owned.Count}");
+        sw.Restart();
+        var games = OwnedGames.ForAccount(owned, id64, played, installed);
+        var forMs = sw.ElapsedMilliseconds;
+        check("Biblioteca: 50 000 da conta juntos com 300 000 jogados e 2 000 instalados em menos de 3 s (fora da janela)",
+            games.Count == SteamLibrary.MaxApps && games.Count(x => x.Installed) == 2000 && games.Count(x => x.Minutes != null) == SteamLibrary.MaxApps && forMs < 3000, $"{forMs} ms, {games.Count}");
+        var again = OwnedGames.ForAccount(owned, id64, played, installed);
+        check("Biblioteca: ler outra vez sem nada mudado dá uma lista igual (Same), e a página fica com a mesma",
+            OwnedGames.Same(games, again) && OwnedGames.Same(games, games) && !OwnedGames.Same(games, null!) && !OwnedGames.Same(games, again.Take(10).ToList())
+            && Src("Views", "MainWindow.SteamGames.cs").Contains("OwnedGames.ForAccount(apps, dir, id) is var l && OwnedGames.Same(old, l) ? old : l"), "");
+        again[7].Minutes = (again[7].Minutes ?? 0) + 1;
+        var renamed = OwnedGames.ForAccount(owned, id64, played, installed);
+        renamed[9].Name = "Outro nome";
+        check("Biblioteca: outras horas ou outro nome fazem uma lista nova", !OwnedGames.Same(games, again) && !OwnedGames.Same(games, renamed), "");
 
         // O leitor de VDF: os textos sem barra invertida tirados de uma vez dão o mesmo que antes
         var n = VdfNode.Parse("\"a\"\n{\n\t\"plain\"\t\t\"x y\"\n\t\"esc\"\t\t\"q\\\"z\\\\w\"\n\t\"empty\"\t\t\"\"\n}\n").Child("a")!;
@@ -372,6 +379,16 @@ static class LimitesTests
         var marked = ids.Count(id => drops.MarkClaimed(id, utc));
         check("Drops: com 1 000 contas, todas se marcam (a 501.ª dizia Couldn't mark this account)", marked == 1000 && ids.All(id => drops.Claimed(id, utc)), $"{marked}");
         check("Drops: o teto é o mesmo da cópia de segurança (uma cópia de 1 000 contas restaura)", WeeklyDrops.MaxAccounts == SettingsBackup.MaxAccounts && WeeklyDrops.MaxAccounts >= 1000, "");
+        // Cheio só com horas (todas as contas com perfil público contam): a mais antiga sem marca dá lugar, a marca entra sempre
+        var full = new WeeklyDrops();
+        var hoursOnly = Enumerable.Range(0, WeeklyDrops.MaxAccounts).Select(i => (76561198100000000L + i).ToString()).ToList();
+        for (var i = 0; i < hoursOnly.Count; i++) full.NoteHours(hoursOnly[i], 100 + i, utc.AddDays(-7 * (i % 3)));
+        var newcomer = "76561198199999999";
+        check("Drops: cheio de contas só com horas, marcar uma conta nova funciona e o total fica no teto",
+            full.Accounts.Count == WeeklyDrops.MaxAccounts && full.MarkClaimed(newcomer, utc) && full.Claimed(newcomer, utc) && full.Accounts.Count == WeeklyDrops.MaxAccounts, $"{full.Accounts.Count}");
+        var allMarked = new WeeklyDrops();
+        foreach (var id in hoursOnly) allMarked.MarkClaimed(id, utc);
+        check("Drops: cheio de contas marcadas, nenhuma marca é tirada (a nova não entra)", !allMarked.MarkClaimed(newcomer, utc) && hoursOnly.All(id => allMarked.Claimed(id, utc)), "");
         var bell = new NoticeCenter(null);
         for (var i = 0; i < 2000; i++) bell.Add((NoticeArea)(i % 17), (NoticeLevel)(i % 4), i % 10 == 1 ? new string('n', 5000) : Nome(i, "Notice"), AppClock.Now.AddSeconds(-i));
         check("Sino: 2 000 avisos ficam nos que ele guarda, e um texto enorme fica cortado", bell.Items.Count == NoticeCenter.Max && bell.Items.All(n => n.Text.Length <= NoticeCenter.MaxText + 1), $"{bell.Items.Count}");

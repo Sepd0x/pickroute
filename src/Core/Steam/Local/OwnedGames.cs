@@ -185,6 +185,24 @@ public static class OwnedGames
     public static List<OwnedGame> ForAccount(IEnumerable<LibraryApp> library, string steamDir, string steamId64) =>
         ForAccount(library, steamId64, Played(steamDir, steamId64), Installed(steamDir));
 
+    /// <summary>
+    /// The two lists say the same: the same games in the same order, each with the same name, minutes, last played and installed. Idle
+    /// and Achievements read the library again every 30 s; a list that didn't change is kept, and a library of hundreds of thousands
+    /// isn't sorted and drawn again each time.
+    /// </summary>
+    public static bool Same(IReadOnlyList<OwnedGame> a, IReadOnlyList<OwnedGame> b)
+    {
+        if (ReferenceEquals(a, b)) return true;
+        if (a == null || b == null || a.Count != b.Count) return false;
+        for (var i = 0; i < a.Count; i++)
+        {
+            var (x, y) = (a[i], b[i]);
+            if (x == null || y == null || x.AppId != y.AppId || x.Name != y.Name || x.Minutes != y.Minutes || x.LastPlayed != y.LastPlayed
+                || x.Installed != y.Installed || x.InstalledBy != y.InstalledBy) return false;
+        }
+        return true;
+    }
+
     /// <summary>Steam's tools that show up as apps but aren't games to idle.</summary>
     public static bool IsTool(OwnedGame g) => g.AppId == 228980 || (g.Name ?? "").Contains("Redistributable", StringComparison.OrdinalIgnoreCase);
 
