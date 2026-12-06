@@ -18,6 +18,8 @@ static class GuardFirewallTests
         public string? Off;                       // a Firewall do Windows desligada (CheckEnabled)
         public string? Refuse;                    // o nome de uma regra que o Windows recusa escrever
         public Func<Firewall.FwRule, bool>? BeforeVerify;   // o teste segura a leitura a meio
+        public string? Stuck;                     // o nome de uma regra que o Windows não tira
+        public Func<string, ProcResult>? RouteAnswer;   // o que o Windows responde ao pedido de uma rota (por defeito, feito)
         public Guard.FirewallView View => new(() => Off, Verify, Remaining);
 
         public void ApplyRule(Firewall.FwRule rule)
@@ -29,7 +31,7 @@ static class GuardFirewallTests
                 Rules[rule.Name] = rule;
             }
         }
-        public void RemoveRule(string name) { lock (Rules) { Calls.Add("remove " + name); Rules.Remove(name); } }
+        public void RemoveRule(string name) { lock (Rules) { Calls.Add("remove " + name); if (name != Stuck) Rules.Remove(name); } }
         public int BlockEverySource(string name)
         {
             lock (Rules)
@@ -42,7 +44,7 @@ static class GuardFirewallTests
         }
         public void RemoveBannedIpExcept(IEnumerable<string> keep) { lock (Rules) Calls.Add("banned-except"); }
         public (int Removed, int Left) RemoveLegacyRules() { lock (Rules) Calls.Add("legacy"); return (0, 0); }
-        public Task<ProcResult> AddRoute(string prefix, Adapter via, int metric = 1) { lock (Rules) Calls.Add($"route {prefix}"); return Task.FromResult(new ProcResult(0, "")); }
+        public Task<ProcResult> AddRoute(string prefix, Adapter via, int metric = 1) { lock (Rules) Calls.Add($"route {prefix}"); return Task.FromResult(RouteAnswer?.Invoke(prefix) ?? new ProcResult(0, "")); }
         public Task<ProcResult> DeleteRoute(Net.Route route) => Task.FromResult(new ProcResult(0, ""));
         public Task<ProcResult> KeepPcOffAdapter(int index, bool on) => Task.FromResult(new ProcResult(0, ""));
         public Task<ProcResult> ResetPhoneAdapters(IReadOnlyCollection<int> indexes) => Task.FromResult(new ProcResult(0, ""));
@@ -105,6 +107,72 @@ static class GuardFirewallTests
         await Cs2Lock(check);
         await Released(check);
         await Close(check);
+        await KeepLeftARule(check);
+        await RouteRefused(check);
+        await OwnedNotSaved(check);
+    }
+
+    static List<string> LogWhile(Action work)
+    {
+        var lines = new List<string>();
+        void On(LogEntry e) { lock (lines) lines.Add(e.Level + " " + e.Text); }
+        Log.Added += On;
+        try { work(); } finally { Log.Added -= On; }
+        lock (lines) return lines.ToList();
+    }
+
+    // Fechar com Keep quando o Windows não tira uma regra do PC inteiro: fica dito no Log, com o nome da regra
+    static async Task KeepLeftARule(CheckFn check)
+    {
+        var (g, fw) = Make();
+        await g.Sync(S("all"), Trusted());
+        fw.Stuck = Firewall.WholePcRules[0];
+        var log = LogWhile(() => g.KeepOnClose(cs2Running: false).GetAwaiter().GetResult());
+        check("Guard Firewall: uma regra do PC inteiro que ficou ao fechar com Keep vai para o Log como erro, pelo nome",
+            fw.Has(Firewall.WholePcRules[0]) && log.Any(l => l.StartsWith("Error", StringComparison.Ordinal) && l.Contains(Firewall.WholePcRules[0]) && l.Contains("didn't remove")), string.Join(" | ", log));
+
+        var (g2, _) = Make();
+        await g2.Sync(S("all"), Trusted());
+        var quiet = LogWhile(() => g2.KeepOnClose(cs2Running: false).GetAwaiter().GetResult());
+        check("Guard Firewall: com tudo tirado, fechar com Keep não escreve esse erro", !quiet.Any(l => l.Contains("didn't remove")), string.Join(" | ", quiet));
+    }
+
+    // O Windows recusa uma rota: não fica como da app e a sync seguinte pede-a outra vez; "já existe" conta como da app
+    static async Task RouteRefused(CheckFn check)
+    {
+        var (g, fw) = Make();
+        fw.RouteAnswer = _ => new ProcResult(1, "Access is denied.");
+        await g.Sync(S(), Trusted());
+        var asked = fw.Calls.Count(c => c.StartsWith("route 203.0.113.", StringComparison.Ordinal));
+        check("Guard Firewall: uma rota recusada não fica na lista das rotas da app", asked == Servers.Length && g.Owned().Routes.Count == 0, string.Join(" | ", g.Owned().Routes));
+        await g.Sync(S(), Trusted(force: true));
+        check("Guard Firewall: e a sync seguinte pede-a outra vez", fw.Calls.Count(c => c.StartsWith("route 203.0.113.", StringComparison.Ordinal)) == asked * 2, string.Join(" | ", fw.Calls));
+        check("Guard Firewall: com a rota recusada o kill switch fica na mesma", fw.Has(Firewall.RuleName), "");
+
+        var (g2, fw2) = Make();
+        fw2.RouteAnswer = _ => new ProcResult(1, "The object already exists.");
+        await g2.Sync(S(), Trusted());
+        check("Guard Firewall: uma rota que o Windows diz já existir conta como da app", Servers.All(s => g2.Owned().Routes.Any(o => o.StartsWith(s + "/32|", StringComparison.Ordinal))),string.Join(" | ", g2.Owned().Routes));
+    }
+
+    // O owned.json preso ao arrancar: as rotas não ficam registadas, e o Log di-lo uma vez
+    static async Task OwnedNotSaved(CheckFn check)
+    {
+        var file = OwnedFile();
+        File.WriteAllText(file, "{}");
+        var fw = new FakeFirewall();
+        Guard g;
+        using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
+            g = new Guard(file, routes: new Guard.RouteTable(() => Task.FromResult(new List<Net.Route>()), _ => Task.FromResult(new ProcResult(0, ""))),
+                net: fw, firewall: fw.View, scan: () => new List<Adapter> { Phone, Home });
+        var lines = new List<string>();
+        void On(LogEntry e) { lock (lines) lines.Add(e.Text); }
+        Log.Added += On;
+        try { await g.Sync(S(), Trusted()); await g.Sync(S(), Trusted(force: true)); } finally { Log.Added -= On; }
+        int said;
+        lock (lines) said = lines.Count(l => l.Contains("owned.json couldn't be opened when the app started"));
+        check("Guard Firewall: com o owned.json preso ao arrancar, o Log diz uma vez que as rotas não ficam registadas",
+            said == 1 && File.ReadAllText(file) == "{}", said + " / " + File.ReadAllText(file));
     }
 
     // Jogo só (servers) com o telemóvel confiável: o kill switch deixa os servidores sair só pelo IP local do telemóvel

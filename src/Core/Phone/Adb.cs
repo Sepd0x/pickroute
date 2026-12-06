@@ -772,6 +772,8 @@ public static class Adb
     {
         // No phone to send it to: nothing is sent, and it says the phone isn't connected (it never refused anything)
         if (!ValidSerial(serial)) return (Gone, method);
+        // "On" is sent even if the phone features were turned off while the data was off: the phone is never left without data
+        var shellOn = shell ?? (cmd => Run(adb, $"-s {serial} shell {cmd}", always: true));
         shell ??= cmd => Run(adb, $"-s {serial} shell {cmd}");
         string off, on;
         if (method == Method.Airplane)
@@ -799,11 +801,11 @@ public static class Adb
         {
             try { await Task.Delay(TimeSpan.FromSeconds(offSeconds), ct); } catch (OperationCanceledException) { }
             // Turning data or airplane mode off can drop USB tethering, and ADB with it, for a few seconds: keep trying for about 20 s.
-            var r2 = await shell(on);
+            var r2 = await shellOn(on);
             for (var i = 0; i < 4 && !r2.Ok && !(ct.IsCancellationRequested && i > 0 && IsGone(r2.Output)); i++)
             {
                 await Task.Delay(5000);
-                r2 = await shell(on);
+                r2 = await shellOn(on);
             }
             if (!r2.Ok) return ("Turned data off but could not turn it back on: " + r2.Output + " (turn it on manually on the phone)", method);
             return (null, method);

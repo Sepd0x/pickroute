@@ -497,7 +497,7 @@ public static class Firewall
 
     static readonly string[] ProtectionRules = { RuleName, EchoRuleName, Cs2RuleName, DnsUdpRuleName, DnsTcpRuleName, Ipv6RuleName };
 
-    /// <summary>The protection rules (kill switch, IP test, CS2 lock, whole PC), as <see cref="RemoveProtection"/> removes them.</summary>
+    /// <summary>The protection rules (kill switch, IP test, CS2 lock, whole PC), as the broker's RemoveProtection removes them.</summary>
     public static IReadOnlyList<string> ProtectionRuleNames => ProtectionRules;
 
     /// <summary>
@@ -547,17 +547,6 @@ public static class Firewall
         bool Matches(RegionGame candidate) =>
             current == candidate.RuleName || current.StartsWith(candidate.RuleName + Updating, StringComparison.Ordinal);
         return game != null ? Matches(game) : RegionGames.All.Any(Matches);
-    }
-
-    public static void RemoveAll(bool keepRegions = false)
-    {
-        foreach (var n in RulesToRemove(keepRegions)) Remove(n);
-    }
-
-    /// <summary>Only the protection rules (kill switch, IP test, CS2 lock, whole PC): what the no phone mode turns off.</summary>
-    public static void RemoveProtection()
-    {
-        foreach (var n in ProtectionRules) Remove(n);
     }
 
     /// <summary>
