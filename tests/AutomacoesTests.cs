@@ -400,7 +400,26 @@ static class AutomacoesTests
         check("GSI: um fim de partida só do GSI (falsificável) não aplica o preset; continua à espera", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify }) && e.Waiting == 1, string.Join(",", w.Feitos));
         w.Consola = true;
         await e.Raise(new AutoEvent(AutoTrigger.MatchEnded, r.Agora.AddMinutes(6)) { Unverified = true }, [s]);
-        check("GSI: com a consola do CS2 a confirmar, o preset entra", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify, AutoCatalog.Preset }) && e.Waiting == 0, string.Join(",", w.Feitos));
+        check("GSI: com a consola do CS2 a confirmar, o preset entra (com o teu sim no ecrã)", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify, AutoCatalog.Preset }) && e.Waiting == 0
+            && w.Perguntas == 1, string.Join(",", w.Feitos) + " " + w.Perguntas);
+        // Ataque: a consola sem servidor (ainda não lida, ou a seguir mal) e um fim de partida falso pelo GSI soltavam o preset a meio da partida
+        w = new Mundo { Partida = true, Consola = true, Sim = false }; e = new AutoEngine(w, r.Now);
+        for (var i = 0; i < 3; i++) await e.Raise(new AutoEvent(AutoTrigger.LinkSample, r.Agora.AddSeconds(30 * i)) { PingMs = 200 }, [s]);
+        w.Partida = false;
+        await e.Raise(new AutoEvent(AutoTrigger.MatchEnded, r.Agora.AddMinutes(5)) { Unverified = true }, [s]);
+        check("GSI: um fim só do GSI pede o sim no ecrã antes de soltar o preset; com não, nada", w.Feitos.SequenceEqual(new[] { AutoCatalog.Notify }) && w.Perguntas == 1, string.Join(",", w.Feitos));
+
+        // Ataque: um kick escrito no console.log por outro programa fazia a app cortar a ligação e mudar de conta sem perguntar
+        w = new Mundo { Sim = false }; r = new Relogio(); e = new AutoEngine(w, r.Now);
+        await e.Raise(Banido(r.Agora) with { NeedsYes = true }, [Ban()]);
+        check("console.log: um ban lido do ficheiro pede o sim no ecrã; com não, não muda o IP", w.Feitos.Count == 0 && w.Perguntas == 1, string.Join(",", w.Feitos));
+        w = new Mundo { Janela = false }; e = new AutoEngine(w, r.Now);
+        await e.Raise(Banido(r.Agora) with { NeedsYes = true }, [Ban()]);
+        check("console.log: com a app escondida não corre (precisa do sim no ecrã)", w.Feitos.Count == 0 && w.Perguntas == 0, string.Join(",", w.Feitos));
+        w = new Mundo(); e = new AutoEngine(w, r.Now);
+        await e.Raise(Banido(r.Agora) with { NeedsYes = true }, [Ban()]);
+        check("console.log: com o sim no ecrã, muda o IP uma vez (uma pergunta só)", w.Feitos.SequenceEqual(new[] { AutoCatalog.ChangeIpRejoin }) && w.Perguntas == 1, string.Join(",", w.Feitos));
+        check("console.log: o kick que a app lê do ficheiro vai marcado", Src("Views", "MainWindow.Kick.cs").Contains("{ Kick = kind, Server = server, NeedsYes = true }"), "");
         w = new Mundo { Partida = true }; e = new AutoEngine(w, r.Now);
         for (var i = 0; i < 3; i++) await e.Raise(new AutoEvent(AutoTrigger.LinkSample, r.Agora.AddSeconds(30 * i)) { PingMs = 200 }, [s]);
         w.Partida = false;

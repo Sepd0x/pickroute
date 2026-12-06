@@ -3812,6 +3812,8 @@
  "needs your yes on screen": "requiere tu confirmación en pantalla",
  "This step lowers protection: {0}. Do it now?": "Este paso reduce la protección: {0}. ¿Ejecutarlo ahora?",
  "Not done: you said no on screen.": "No ejecutado: dijiste que no en pantalla.",
+ "Not done: only a file any program can write said so, it needs your yes on screen, and the app was hidden.": "No ejecutado: solo lo decía un archivo que cualquier programa puede escribir. Necesita tu sí en pantalla y la app estaba oculta.",
+ "Only a file any program can write says this happened. Do this now: {0}?": "Solo lo dice un archivo que cualquier programa puede escribir. ¿Hacer esto ahora: {0}?",
  "you said no": "dijiste que no",
  "Not done: {0} was running.": "No ejecutado: {0} se estaba ejecutando.",
  "{0} was running": "{0} se estaba ejecutando",

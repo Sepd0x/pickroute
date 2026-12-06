@@ -320,6 +320,7 @@ public sealed class AutoEngine
         _cause = (t.Id, e.Depth, DateTime.MaxValue);
         var failed = false;
         var stopped = (string)null;
+        var askedYes = false;
         try
         {
             for (var i = from; i < t.Steps.Length && stopped == null && !failed; i++)
@@ -357,6 +358,25 @@ public sealed class AutoEngine
                     run.Result = Loc.T("Waiting for the match to end.");
                     Trace.Add(run);
                     return run;
+                }
+                // A kick read from console.log, or a match end only CS2's match info said: any program could have written it
+                if (e.NeedsYes && !e.Pretend && !askedYes && (AutoCatalog.TouchesNetwork(step.Action) || level >= AutoLevel.CutsConnection))
+                {
+                    if (!_w.WindowShown)
+                    {
+                        run.Lines.Add(new(false, Loc.T("Not done: only a file any program can write said so, it needs your yes on screen, and the app was hidden.")));
+                        stopped = Loc.T("needs your yes on screen");
+                        if (i == 0) Unstamp(t, e.At);
+                        break;
+                    }
+                    if (!await _w.AskOnScreen(Loc.T(t.Name), Loc.F("Only a file any program can write says this happened. Do this now: {0}?", plan.Text)))
+                    {
+                        run.Lines.Add(new(false, Loc.T("Not done: you said no on screen.")));
+                        stopped = Loc.T("you said no");
+                        if (i == 0) Unstamp(t, e.At);
+                        break;
+                    }
+                    askedYes = true;
                 }
                 if (level == AutoLevel.LowersProtection)
                 {
@@ -413,7 +433,8 @@ public sealed class AutoEngine
         {
             if (_now() > p.Until || !p.Setup.On) continue;
             var run = new AutoRun { Id = p.T.Id, Name = p.T.Name, At = _now(), When = Loc.F("The match ended ({0})", p.Run.When) };
-            runs.Add(await Execute(p.Setup, p.T, p.E with { Pretend = false }, run, p.Step));
+            // An end only CS2's match info said (the console may just not be on a server) frees the steps only with your yes on screen
+            runs.Add(await Execute(p.Setup, p.T, p.E with { Pretend = false, NeedsYes = p.E.NeedsYes || end.Unverified }, run, p.Step));
         }
     }
 

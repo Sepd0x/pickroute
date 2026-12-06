@@ -3816,6 +3816,8 @@
  "needs your yes on screen": "ekranda onayın gerekir",
  "This step lowers protection: {0}. Do it now?": "Bu adım korumayı düşürür: {0}. Şimdi yapılsın mı?",
  "Not done: you said no on screen.": "Yapılmadı: ekranda hayır dedin.",
+ "Not done: only a file any program can write said so, it needs your yes on screen, and the app was hidden.": "Yapılmadı: bunu yalnızca her programın yazabildiği bir dosya söylüyordu. Ekranda onayın gerekiyor ve uygulama gizliydi.",
+ "Only a file any program can write says this happened. Do this now: {0}?": "Bunu yalnızca her programın yazabildiği bir dosya söylüyor. Şimdi yapılsın mı: {0}?",
  "you said no": "hayır dedin",
  "Not done: {0} was running.": "Yapılmadı: {0} çalışıyordu.",
  "{0} was running": "{0} çalışıyordu",

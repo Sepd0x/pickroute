@@ -3816,6 +3816,8 @@
  "needs your yes on screen": "braucht dein Ja auf dem Bildschirm",
  "This step lowers protection: {0}. Do it now?": "Dieser Schritt senkt den Schutz: {0}. Jetzt ausführen?",
  "Not done: you said no on screen.": "Nicht ausgeführt: du hast auf dem Bildschirm Nein gesagt.",
+ "Not done: only a file any program can write said so, it needs your yes on screen, and the app was hidden.": "Nicht ausgeführt: Das stand nur in einer Datei, die jedes Programm schreiben kann. Es braucht dein Ja auf dem Bildschirm, und die App war ausgeblendet.",
+ "Only a file any program can write says this happened. Do this now: {0}?": "Das steht nur in einer Datei, die jedes Programm schreiben kann. Jetzt ausführen: {0}?",
  "you said no": "du hast Nein gesagt",
  "Not done: {0} was running.": "Nicht ausgeführt: {0} lief gerade.",
  "{0} was running": "{0} lief gerade",

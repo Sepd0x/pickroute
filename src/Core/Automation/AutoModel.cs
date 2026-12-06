@@ -37,6 +37,11 @@ public sealed record AutoEvent(AutoTrigger Trigger, DateTime At)
     /// (<see cref="IAutoWorld.Confirms"/>).
     /// </summary>
     public bool Unverified { get; init; }
+    /// <summary>
+    /// Said by something any program on the PC can write: a kick or a ban read from CS2's console.log, or a match end that only CS2's
+    /// match info said. A step that touches the network or cuts the connection runs only after your yes on screen.
+    /// </summary>
+    public bool NeedsYes { get; init; }
 }
 
 /// <summary>

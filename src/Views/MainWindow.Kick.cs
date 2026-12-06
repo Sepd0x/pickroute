@@ -429,7 +429,8 @@ public partial class MainWindow
         UpdateRejoinBtn();
         // An automation of yours that takes this ban asks nothing (it says why it ran on the Automations page); one that can't run
         // now (a limit, the server not in your list) leaves the question as it always was
-        var auto = new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Kick = kind, Server = server };
+        // Read from CS2's console.log, a file any program can write: a step that changes the IP asks on screen first
+        var auto = new AutoEvent(AutoTrigger.Kicked, DateTime.Now) { Kick = kind, Server = server, NeedsYes = true };
         var taken = AutoTakes(auto);
         if (taken) Log.Info("An automation of yours takes this one, so the app doesn't ask.");
         if (!taken && inList != null && Dialog.Visibility != Visibility.Visible && !_changingIp && !_rejoining) _ = OfferRejoin(d);
