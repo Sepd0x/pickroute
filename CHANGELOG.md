@@ -169,6 +169,20 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Usage stats that couldn't be sent wait 30 minutes (or what the server asks) before trying again, instead of 5.
 - With an Android emulator open, the app no longer takes it for your phone.
 - ADB taking too long to answer no longer counts as "no phone", which let traffic through while the phone's Wi-Fi was on.
+- When an older install moves itself to the `Pickroute` folder and the move fails half way, that folder is no longer left without the app: an older version that was already there comes back, and goes only once the new one has started.
+- A restore that stops half way puts your config snapshots back as they were. Before, the app said nothing was restored, but your snapshots could be left only in the recovery folder in SRT_Dados. If something still can't go back, the app now says which folder has it.
+- A backup made while another program held one of your files open (an antivirus scan, a sync app) left that part out and still looked fine, and the weekly automatic backup then deleted an older, complete one. Now the backup waits a moment, and if the file still can't be read it isn't made, says which file, and no older backup is deleted. A restore that can't read your current settings changes nothing.
+- A backup too big to restore (over 48 MB, which takes many config snapshots or template pictures) is no longer saved as if it were fine. The app now says it would be too big and what to remove, and the weekly backup keeps your older ones.
+- Undo last restore now takes away what the restore brought where you had none before (servers, player flags and the like). Before, if you had no servers when you restored a backup, its servers stayed after the undo. The question says what goes, and it goes to a recovery folder, not deleted.
+- Undo last restore brings your profile templates back with their pictures. Before, they came back without them.
+- Network test > Share result offers Region and Region and city again. The test under load kept no region, so the picture never showed one.
+- The offer to share a result after you get back into a server that banned your old IP no longer gets lost when your first join there lasts less than a minute. The next join that lasts a minute shows it.
+- Network test: Run again waits while Test under load runs. Before, it could start a second test that measured your ping with the app's own download on the line and saved that as a normal run.
+- Changing the day your data plan renews to a later day no longer puts the data used before that day into the new period, which could warn you about a plan you had barely used. The new period starts from zero. Moving it to an earlier day still keeps the count.
+- Pressing the up or down arrow in the notifications list when it only holds the request to star the project no longer causes an error.
+- Notifications from Network test, Crosshairs, Automations, Idle, Achievements, Steam cleanup and Discord open their page again when you click them, and say which page they came from. Before, they showed as from Pickroute and opened nothing.
+- Achievements: when Steam refuses part of an Undo, the change stays in History with what wasn't undone, so you can undo the rest later. Before, the whole change was marked as undone.
+- Crosshairs: importing a list when your list is full now says it is full, instead of "Every crosshair in that list is saved already". When only some fit, it says how many came in and that the list is full.
 
 ### Security
 - Restoring a settings backup never turns protection down. If the backup has no phone, CS2 or Steam outside the protected connection, the phone part off or "use with protection off", those stay as they are on this PC and the restore question says so. A backup someone shared, or an old one of yours, can no longer put your home IP in the next match.
@@ -176,6 +190,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - A profile template from a backup needs a plain name (letters, digits, `-` and `_`), and its picture is always saved inside the app's avatars folder.
 - Save PNG on the share card and Export the list on Crosshairs now write the file the same careful way as the other exports, so a file another program left under that name can't make the app write somewhere else.
 - Saving a settings backup, a config snapshot, the crosshair list or the share card refuses a folder that goes through a link or junction, and says to pick another folder.
+- Save bug report writes its .zip the same careful way: a Desktop that goes through a link or junction is never written through, and the .zip goes to the app's data folder instead (the message says where).
 - Automations in a restored backup, or in the settings of an older folder you install from, come back off and need your yes again. A yes saved in a settings file that other programs can change (a copy run from Downloads) only counts once you give it again in that run.
 - A restore never takes the coverage down: Whole PC stays Whole PC (a backup in "servers only" or "home" doesn't change it), and "whole PC while CS2 is open" stays on.
 - The CS2 lock prefers the CS2 it already knows, signed by Valve. A new CS2 counts only when Steam itself started it. If no CS2 signed by Valve can be found (or Windows can't check the signature), the lock still goes on the CS2 in your Steam library, and Checks and the Log say so: it never stays off because of the signature.
@@ -188,6 +203,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - A restored backup turns off its programs to open with CS2 however the file spells it, and a backup with a setting written twice is refused as damaged. A backup no longer carries each account's last server nor the IP a server saw at a ban.
 - Installing from an older folder brings its settings the same careful way as a restore: protection never comes down, programs to open with CS2 come off and never as admin, and the usage stats question is asked again.
 - Installing from an older folder no longer brings its spare copies of the settings (`.prev`, `.bak`, `.old`) nor its unsent crash reports: only the settings file itself, checked the careful way.
+- Installing from an older folder no longer brings the choices an earlier install left there (usage stats, Check for updates, pages): only the ones you pick in this install count, and anything else is asked again.
 - Steam cleanup lists folders only when Steam's folder really is a Steam install (steam.exe and steamapps in it), never Windows or a system folder.
 - The CS2 lock goes only to a CS2 inside a Steam library, or the one the app saved: another program named cs2.exe can no longer take it.
 - A Steam library added by another program counts only when its cs2.exe is signed by Valve, so a fake library can't take the CS2 lock either.

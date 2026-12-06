@@ -103,7 +103,15 @@ static class CartaoPartilharTests
         var load = NetLoad.From(r, DateTime.UtcNow, true, "mad");
         check("Cartão: o teste sob carga guarda o jitter, a perda e a região", load.IdleMs == 43 && load.IdleJitterMs == 5 && load.IdleLossPct == 25 && load.Region == "mad",
             $"{load.IdleMs} {load.IdleJitterMs} {load.IdleLossPct} {load.Region}");
-        check("Cartão: uma região que não é um id não fica", NetLoad.From(r, DateTime.UtcNow, true, "198.51.100.23")?.Region == null && NetLoad.From(r, DateTime.UtcNow, true, "C:\\x")?.Region == null, "");
+        check("Cartão: uma região que não é um id não fica", NetLoad.From(r, DateTime.UtcNow, true, "198.51.100.23")?.Region == null && NetLoad.From(r, DateTime.UtcNow, true, "C:\\x")?.Region == null
+            && NetLoad.From(r, DateTime.UtcNow, true, "2001:db8::1")?.Region == null && NetLoad.From(r, DateTime.UtcNow, true, "-x")?.Region == null
+            && NetLoad.From(r, DateTime.UtcNow, true, new string('a', 65))?.Region == null, "");
+        // Os ids que a página Regions dá (cidade-país) ficam: é com eles que o cartão encontra a cidade e o continente
+        var grupos = Regions.Group(Regions.Parse(File.ReadAllText(Path.Combine(SecurityTests.Repo(), "tests", "fixtures", "sdrconfig.json")), DateTime.UtcNow));
+        var recusados = grupos.Where(g => NetLoad.From(r, DateTime.UtcNow, true, g.Id)?.Region != g.Id).Select(g => g.Id).ToList();
+        check("Cartão: o teste sob carga guarda o id cidade-país de todas as regiões da lista", grupos.Count > 10 && recusados.Count == 0
+            && NetLoad.From(r, DateTime.UtcNow, true, "madrid-spain")?.Region == "madrid-spain" && NetLoad.From(r, DateTime.UtcNow, true, "são-paulo-brazil")?.Region == "são-paulo-brazil",
+            string.Join(", ", recusados));
         check("Cartão: sem resposta em repouso, o lado não conta", ShareSide.Of(new NetLoad { Error = "no-answer" }) == null && ShareSide.Of(null) == null
             && ShareSide.Of(load) is { PingMs: 43, JitterMs: 5, LossPct: 25 }, "");
     }

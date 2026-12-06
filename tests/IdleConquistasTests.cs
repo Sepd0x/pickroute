@@ -536,6 +536,14 @@ static class IdleConquistasTests
                 recusas.Count == 2 && recusas[0].Contains("another Steam account") && !naOutra.Undone && !semConta.Undone
                 && ficou.Count(a => a.Achieved) == 4 && hist.Entries[0] == eTudo, string.Join(" | ", recusas));
 
+            // Desfazer em parte: o ACH_3 volta a bloquear, o ACH_5 (protegido) a Steam recusa. A entrada não fica desfeita e guarda só o ACH_5
+            var emParte = new HistoryEntry { Id = "parte", AppId = 480, SteamId = FakeGame.FakeSteamId, Action = "set",
+                Changes = [new AchievementChange { Id = "ACH_3", On = true }, new AchievementChange { Id = "ACH_5", On = false }] };
+            var (depoisParte, recusadoParte) = await games.Undo(emParte, false, hist);
+            check("Processos: desfazer em parte marca só o que voltou mesmo",
+                !depoisParte.Single(a => a.Id == "ACH_3").Achieved && recusadoParte.Any(f => f.StartsWith("ACH_5")) && !emParte.Undone
+                && emParte.Changes is [{ Id: "ACH_5", On: false }], string.Join(",", emParte.Changes.Select(c => c.Id)));
+
             var cs2Bloqueado = false;
             var antes = starter.Starts;
             try { await games.SetAchievements(730, false, new[] { new AchievementChange { Id = "X", On = true } }, hist); } catch (InvalidOperationException) { cs2Bloqueado = true; }

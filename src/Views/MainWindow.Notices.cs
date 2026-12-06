@@ -146,12 +146,19 @@ public partial class MainWindow
         if (e.Key == Key.Escape) { NoticePop.IsOpen = false; NoticeBell.Focus(); e.Handled = true; return; }
         if (e.Key is not (Key.Down or Key.Up) || NoticeList.Children.Count == 0) return;
         var rows = NoticeList.Children.OfType<Button>().ToList();
-        var at = rows.FindIndex(r => r.IsKeyboardFocusWithin);
-        var next = at < 0 ? (e.Key == Key.Down ? 0 : rows.Count - 1) : Math.Clamp(at + (e.Key == Key.Down ? 1 : -1), 0, rows.Count - 1);
+        var next = NoticeNextRow(rows.Count, rows.FindIndex(r => r.IsKeyboardFocusWithin), e.Key == Key.Down);
+        if (next < 0) return;
         rows[next].Focus();
         rows[next].BringIntoView();
         e.Handled = true;
     }
+
+    /// <summary>
+    /// The row the arrows go to: the first (Down) or the last (Up) when none has the keyboard, else the next or the one before, stopping
+    /// at the ends. -1 with no rows to go to: a list with only the star request has its own buttons, not rows.
+    /// </summary>
+    public static int NoticeNextRow(int count, int at, bool down) =>
+        count <= 0 ? -1 : at < 0 || at >= count ? (down ? 0 : count - 1) : Math.Clamp(at + (down ? 1 : -1), 0, count - 1);
 
     void NoticeReadAll_Click(object sender, RoutedEventArgs e) => Notices.MarkAllRead();
 

@@ -301,14 +301,14 @@ public sealed class SteamGames : IDisposable
         : !string.Equals(entryAccount, current, StringComparison.Ordinal) ? "This change was made on another Steam account. Switch Steam to that account to undo it."
         : null;
 
-    /// <summary>Undoes one entry of the history: the inverse of what it changed, only on the Steam account it was made on, then the
-    /// entry is marked undone.</summary>
+    /// <summary>Undoes one entry of the history: the inverse of what it changed, only on the Steam account it was made on. What is back
+    /// to how it was leaves the entry; the entry is marked undone only when all of it is (what Steam refused can be undone again).</summary>
     public async Task<(List<AchievementState> Items, List<string> Failed)> Undo(HistoryEntry entry, bool cs2Running, AchievementHistory history)
     {
         var inverse = AchievementHistory.Inverse(entry);
         if (inverse.Count == 0) throw new InvalidOperationException("This change was already undone.");
         var (items, failed, _) = await SetAchievements(entry.AppId, cs2Running, inverse, history, entry.Game, "undo", entry.SteamId ?? "").ConfigureAwait(false);
-        history.MarkUndone(entry);
+        history.MarkUndone(entry, items);
         return (items, failed);
     }
 

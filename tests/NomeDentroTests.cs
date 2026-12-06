@@ -25,6 +25,7 @@ static class NomeDentroTests
         FicheiroPreso(check);
         LigacaoRecusada(check);
         DesfazTudo(check);
+        VersaoMaisVelhaVolta(check);
         AdotaOsDados(check);
         InstallDeDownloads(check);
         ChaveAntiga(check);
@@ -205,6 +206,56 @@ static class NomeDentroTests
         check("Passo 1 desfeito: o SRT_Dados volta à pasta antiga e o exe copiado sai",
             Relocate.HasData(t.P.OldDir) && !Relocate.HasData(t.P.NewDir) && !File.Exists(Relocate.NewExe(t.P)) && File.Exists(t.OldExe)
             && File.ReadAllText(Path.Combine(t.P.OldDir, "SRT_Dados", "settings.json")) == Tree.Settings);
+    }
+
+    // Uma versão mais velha já na pasta nova: fica de lado (Pickroute.exe.old) até a cópia nova arrancar; se a mudança falhar a meio
+    // (na cópia do exe, a mover os dados ou ao arrancar), volta ao seu nome, e a pasta nova nunca fica sem exe
+    static void VersaoMaisVelhaVolta(Chk check)
+    {
+        var velho = Enumerable.Range(0, 5_000).Select(i => (byte)(i * 3)).ToArray();
+        Tree Com()
+        {
+            var t = new Tree();
+            Directory.CreateDirectory(t.P.NewDir);
+            File.WriteAllBytes(Relocate.NewExe(t.P), velho);
+            return t;
+        }
+        bool SoOVelho(Tree t) => File.Exists(Relocate.NewExe(t.P)) && File.ReadAllBytes(Relocate.NewExe(t.P)).SequenceEqual(velho)
+            && !File.Exists(Relocate.NewExe(t.P) + AppIds.OldSuffix);
+
+        using (var t = Com())
+        {
+            Relocate.Moved m;
+            using (var self = File.OpenRead(t.OldExe)) m = Relocate.Move(self, "1.1.2", t.P, LinkOnly);
+            check("Mudança: a versão mais velha fica de lado como .old e a nova entra no lugar",
+                m.CopiedExe && m.Kept == Relocate.NewExe(t.P) + AppIds.OldSuffix && Same(t.OldExe, Relocate.NewExe(t.P))
+                && File.ReadAllBytes(m.Kept).SequenceEqual(velho), m.Kept ?? "sem .old");
+            Relocate.Undo(m, t.P);
+            check("Mudança: desfeita (a cópia nova não arrancou), a versão mais velha volta ao seu nome", SoOVelho(t) && Relocate.HasData(t.P.OldDir));
+        }
+        using (var t = Com())
+        {
+            using var held = new FileStream(Path.Combine(t.P.OldDir, "SRT_Dados", "log.txt"), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+            Exception err = null;
+            try { using var self = File.OpenRead(t.OldExe); Relocate.Move(self, "1.1.2", t.P, LinkOnly, TimeSpan.FromMilliseconds(600)); }
+            catch (Exception ex) { err = ex; }
+            check("Mudança: mover os dados falha a meio e a versão mais velha volta ao seu nome (nunca sem exe)",
+                err != null && SoOVelho(t) && Relocate.HasData(t.P.OldDir) && !Relocate.HasData(t.P.NewDir), err?.Message ?? "não falhou");
+        }
+        using (var t = Com())
+        {
+            Exception err = null;
+            // Um exe que não se consegue ler: a cópia falha depois de a versão mais velha ter ido para o lado
+            try { using var self = new FileStream(Path.Combine(t.Root, "so-escrita.bin"), FileMode.Create, FileAccess.Write); Relocate.Move(self, "1.1.2", t.P, LinkOnly); }
+            catch (Exception ex) { err = ex; }
+            check("Mudança: a cópia do exe falha a meio e a versão mais velha volta ao seu nome", err != null && SoOVelho(t) && Relocate.HasData(t.P.OldDir), err?.Message ?? "não falhou");
+        }
+        var upd = File.ReadAllText(Path.Combine(Root()!, "src", "Core", "Updater.cs"));
+        var win = File.ReadAllText(Path.Combine(Root()!, "src", "Views", "MainWindow.Update.cs"));
+        check("Mudança: o .old que ficou de lado sai quando a cópia nova arranca (o mesmo .old de uma atualização)",
+            upd.Contains("static string OldExe => Environment.ProcessPath + AppIds.OldSuffix;")
+            && win.IndexOf("_ = Updater.CleanupOld();", StringComparison.Ordinal) is var at and > 0
+            && at < win.IndexOf("if (!_justUpdated) return;", StringComparison.Ordinal), "");
     }
 
     // Passo 2: o exe novo arrancou primeiro com os dados ainda na pasta antiga

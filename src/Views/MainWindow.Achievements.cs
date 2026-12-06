@@ -529,7 +529,10 @@ public partial class MainWindow
         _achBusy = true;
         try
         {
+            var asked = h.Changes.Count;
             var (items, refused) = await g.Undo(h, Steam.Cs2Running, AchievementHistoryFile);
+            // What is back leaves the entry: what stays in it is what Steam didn't turn back
+            var left = h.Undone ? 0 : h.Changes.Count;
             SaveAchHistory();
             Log.Info($"Achievements: undid a change in game {h.AppId}" + (refused.Count > 0 ? $", {refused.Count} refused by Steam." : "."));
             if (h.AppId == _achApp)
@@ -538,7 +541,7 @@ public partial class MainWindow
                 _achPending.Clear();
                 BuildAchRows();
             }
-            Toast(AchAppliedText(h.Changes.Count - refused.Count, refused.Count), refused.Count == 0);
+            Toast(AchAppliedText(asked - left, left), left == 0);
         }
         catch (Exception ex)
         {

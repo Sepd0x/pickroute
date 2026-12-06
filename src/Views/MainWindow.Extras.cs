@@ -53,17 +53,14 @@ public partial class MainWindow
         finally { _noticeKind = null; }
     }
 
-    /// <summary>The page that is open ("Connection", "Servers"…), or "App" while the window is in the notification area.</summary>
+    /// <summary>
+    /// The page that is open, by its id in the sidebar's registry ("Connection", "NetworkTest"…), or "App" while the window is in the
+    /// notification area. Every page of the registry counts, so a notice from any of them opens it again from the bell.
+    /// </summary>
     string PageNow()
     {
         if (!IsVisible || PageNet == null) return "App";
-        foreach (var (page, name) in new (FrameworkElement, string)[]
-        {
-            (PageNet, "Connection"), (PageServers, "Servers"), (PageRegions, "Regions"), (PageAccounts, "Accounts"),
-            (PageConfigs, "Configs"), (PageProfiles, "Profiles"), (PageSettings, "Settings"),
-        })
-            if (page.Visibility == Visibility.Visible) return name;
-        return "App";
+        return PageRegistry.All.FirstOrDefault(p => PageOf(p.Id) is FrameworkElement el && el.Visibility == Visibility.Visible)?.Id ?? "App";
     }
 
     /// <summary>

@@ -85,6 +85,8 @@ void Check(string name, bool ok, string detail = "")
 // "--cartao": só os testes do cartão para partilhar e do CS2 max ping (CartaoPartilharTests.cs); "--cartao <pasta>": as versões em PNG
 if (args is ["--cartao"]) { CartaoPartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 if (args is ["--cartao", var cartaoDir]) return CartaoPartilharTests.Shots(cartaoDir);
+// "--funcionamento": só os das funções das páginas que tinham de fazer o que dizem (FuncionamentoPaginasTests.cs)
+if (args is ["--funcionamento"]) { FuncionamentoPaginasTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--partilhar": só os dos códigos para partilhar presets de regiões e miras (PartilharTests.cs)
 if (args is ["--partilhar"]) { PartilharTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--marcadores": só a procura de marcadores de conflito deixados por um merge (MarcadoresConflitoTests.cs)
@@ -93,6 +95,8 @@ if (args is ["--marcadores"]) { MarcadoresConflitoTests.Run(Check); return fails
 if (args is ["--config"]) { await ConfigRemotaTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--atualizacao-111": só os de quem vem da 1.1.1 pela atualização automática (Atualizacao111Tests.cs, dados em tests/Dados111)
 if (args is ["--atualizacao-111"]) { Atualizacao111Tests.Run(Check); await Desinstalar120Tests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--copia-restauro": só os da cópia e do restauro quando algo corre mal: restauro parado a meio, ficheiro que não se lê, cópia grande demais, desfazer (CopiaRestauroTests.cs)
+if (args is ["--copia-restauro"]) { CopiaRestauroTests.Run(Check); return fails == 0 ? 0 : 1; }
 RegionPresetsTests.Run(Check);
 if (args is ["--region-presets"]) return fails == 0 ? 0 : 1;
 RegionGamesTests.Run(Check);
@@ -170,6 +174,8 @@ FuncoesNovasTests.Run(Check);
 SinoCopiaDropsTests.Run(Check);
 // A terceira volta: Notifications no Settings, avisos resolvidos, cópias automáticas, somas, filtro, lote e histórico dos drops (Sino3Tests.cs)
 Sino3Tests.Run(Check);
+// A cópia e o restauro quando algo corre mal (CopiaRestauroTests.cs; "--copia-restauro" corre só estes)
+CopiaRestauroTests.Run(Check);
 // "--discord": só os do Discord à medida de cada um: marcadores, limites, links, imagens e o ID próprio (DiscordPersonalizadoTests.cs)
 if (args is ["--discord"]) { DiscordPersonalizadoTests.Run(Check); return fails == 0 ? 0 : 1; }
 DiscordPersonalizadoTests.Run(Check);
@@ -208,6 +214,7 @@ CartaoPartilharTests.Run(Check);
 // "--protecao-112": só as correções de segurança da 1.1.2 (Protecao112Tests.cs)
 if (args is ["--protecao-112"]) { Protecao112Tests.Run(Check); return fails == 0 ? 0 : 1; }
 Protecao112Tests.Run(Check);
+FuncionamentoPaginasTests.Run(Check);
 
 // Durações dos cooldowns
 Check("21h", Fmt.ParseDuration("21h") == TimeSpan.FromHours(21));
