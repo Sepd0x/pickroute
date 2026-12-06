@@ -215,7 +215,7 @@ public static class SettingsBackup
     /// off and never as admin, and the automatic profile template is off. Every key in any case: the settings are read without case.
     /// Returns which protection settings were left out, how many programs were turned off, and whether the template was.
     /// </summary>
-    public static (List<string> Kept, int OpenWith, bool Template) Tame(JsonObject s)
+    public static (List<string> Kept, int OpenWith, bool Template, int Automations) Tame(JsonObject s)
     {
         var kept = new List<string>();
         foreach (var kv in s.ToList())
@@ -238,7 +238,26 @@ public static class SettingsBackup
         }
         var template = s.Any(kv => kv.Key.Equals("ProfileAutoTemplateId", StringComparison.OrdinalIgnoreCase) && kv.Value != null);
         RemoveKey(s, "ProfileAutoTemplateId");
-        return (kept, openWith, template);
+        return (kept, openWith, template, AutomationsOff(s));
+    }
+
+    /// <summary>
+    /// Automations come off and without your yes: a file someone else wrote could otherwise bring "Change IP &amp; rejoin" on and
+    /// agreed, and the next kick would cut the connection and switch accounts with no question on this PC. The count that were on.
+    /// </summary>
+    public static int AutomationsOff(JsonObject s)
+    {
+        if (s.FirstOrDefault(kv => kv.Key.Equals("Automations", StringComparison.OrdinalIgnoreCase)).Value is not JsonArray list) return 0;
+        var on = 0;
+        foreach (var item in list.OfType<JsonObject>())
+        {
+            if (item.Any(kv => kv.Key.Equals("On", StringComparison.OrdinalIgnoreCase) && kv.Value is JsonValue v && v.GetValueKind() == JsonValueKind.True)) on++;
+            RemoveKey(item, "On");
+            RemoveKey(item, "Agreed");
+            item["On"] = false;
+            item["Agreed"] = false;
+        }
+        return on;
     }
 
     /// <summary>
@@ -349,12 +368,13 @@ public static class SettingsBackup
             if (TryJson(sb, out s)) foreach (var k in SettingsLeftOut) RemoveKey(s, k);   // before anything reads it: a key in it is never opened
             if (s != null && Store.TryParse<Settings>(s.ToJsonString(), out _))
             {
-                var (kept, openWith, template) = Tame(s);
+                var (kept, openWith, template, automations) = Tame(s);
                 plan.KeptHere.AddRange(kept);
                 // ProtectOnStart off is in almost every backup (it starts off): kept without a line of its own
                 if (plan.KeptHere.Any(k => k != "ProtectOnStart")) plan.ComesBackOff.Add(Loc.T("Protection settings: they stay as they are on this PC"));
                 if (openWith > 0) plan.ComesBackOff.Add(Loc.F("Programs to open with CS2 ({0}): off, and none as admin", openWith));
                 if (template) plan.ComesBackOff.Add(Loc.T("Apply a template to new accounts: off"));
+                if (automations > 0) plan.ComesBackOff.Add(Loc.F("Automations ({0}): off, turn them on again here", automations));
                 // Discord would show someone else's lines on your profile: it comes back off. Their links, their application and what they
                 // shared don't come at all (a link or a name on your profile is yours to put there)
                 if (s.Any(kv => kv.Key.Equals("DiscordPresence", StringComparison.OrdinalIgnoreCase) && kv.Value is JsonValue v && v.GetValueKind() == JsonValueKind.True))

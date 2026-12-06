@@ -1789,6 +1789,7 @@
  "Programs (*.exe)": "Программы (*.exe)",
  "Programs that open when the app opens CS2, if they aren't running yet.": "Программы, которые запускаются, когда приложение открывает CS2, если ещё не запущены.",
  "Programs to open with CS2 ({0}): off, and none as admin": "Программы, открываемые с CS2 ({0}): выключены, ни одна не от администратора",
+ "Automations ({0}): off, turn them on again here": "Автоматизации ({0}): выключены, включите их здесь снова",
  "Project news": "Новости проекта",
  "Project notice": "Уведомление проекта",
  "Prompt": "Спрашивать",

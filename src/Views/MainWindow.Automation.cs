@@ -19,7 +19,7 @@ public partial class MainWindow
         get
         {
             if (_auto != null) return _auto;
-            _auto = new AutoEngine(new AutoWorld(this), () => DateTime.Now, _autoTrace);
+            _auto = new AutoEngine(new AutoWorld(this), () => DateTime.Now, _autoTrace, () => DataLock.Trusted);
             _auto.Changed += SaveSettings;
             _autoTrace.Added += OnAutoRun;
             return _auto;
@@ -402,6 +402,7 @@ public partial class MainWindow
             }
             s.On = true;
             s.Agreed = t.Level >= AutoLevel.CutsConnection || s.Agreed;
+            if (t.Level >= AutoLevel.CutsConnection) Auto.AgreedHere(id);
             s.Paused = false;
             Auto.Reset(id);
             Log.Info($"Automation \"{t.Name}\" turned on.");

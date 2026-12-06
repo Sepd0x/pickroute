@@ -124,6 +124,23 @@ static class AutomacoesTests
         r.Agora = r.Agora.AddSeconds(40);
         check("Pergunta depois do ban: presa pelo intervalo, a automação não fica com ele (a pergunta volta)", !e.WouldTake(Banido(r.Agora), [Ban()]), "");
 
+        // Um "sim" guardado num settings.json que qualquer programa muda (pasta sem o DataLock) não é o teu: só o dado nesta corrida
+        w = new Mundo(); r = new Relogio(); e = new AutoEngine(w, r.Now, fileTrusted: () => false);
+        runs = await e.Raise(Banido(r.Agora), [Ban()]);
+        check("Sim do ficheiro: com a pasta de dados aberta, um Agreed guardado não chega para mudar o IP", w.Feitos.Count == 0 && runs.Count == 1 && runs[0].End == RunEnd.NotRun
+            && runs[0].Result.Contains("yes on screen"), runs.FirstOrDefault()?.Result);
+        e.AgreedHere("ban");
+        runs = await e.Raise(Banido(r.Agora), [Ban()]);
+        check("Sim do ficheiro: depois do sim no ecrã nesta corrida, corre", w.Feitos.SequenceEqual(new[] { AutoCatalog.ChangeIpRejoin }) && runs[0].End == RunEnd.Done, runs.FirstOrDefault()?.Plain);
+
+        // Uma cópia ou o settings.json da pasta antiga: as automações chegam desligadas e sem o sim
+        var cop = System.Text.Json.Nodes.JsonNode.Parse("{\"Automations\":[{\"Template\":\"ban\",\"On\":true,\"Agreed\":true},{\"Template\":\"laggy\",\"on\":false,\"agreed\":true}]}").AsObject();
+        var tame = SettingsBackup.Tame(cop);
+        var lista = cop["Automations"].AsArray().Select(n => n.AsObject()).ToList();
+        check("Cópia: as automações chegam desligadas e sem o sim (qualquer grafia), e o restauro diz quantas", tame.Automations == 1
+            && lista.All(o => o.Count(kv => kv.Key.Equals("On", StringComparison.OrdinalIgnoreCase)) == 1 && o["On"]!.GetValue<bool>() == false
+                && o.Count(kv => kv.Key.Equals("Agreed", StringComparison.OrdinalIgnoreCase)) == 1 && o["Agreed"]!.GetValue<bool>() == false), cop.ToJsonString());
+
         // Laggy: 80 ms durante 1 min com amostras de 30 s; não repete sem voltar abaixo
         w = new Mundo(); r = new Relogio(); e = new AutoEngine(w, r.Now);
         var s = Laggy();

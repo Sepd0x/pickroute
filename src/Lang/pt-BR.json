@@ -1786,6 +1786,7 @@
  "Programs (*.exe)": "Programas (*.exe)",
  "Programs that open when the app opens CS2, if they aren't running yet.": "Programas que abrem quando o app abre o CS2, se ainda não estiverem rodando.",
  "Programs to open with CS2 ({0}): off, and none as admin": "Programas para abrir com o CS2 ({0}): desligados, e nenhum como admin",
+ "Automations ({0}): off, turn them on again here": "Automações ({0}): desligadas, ligue-as de novo aqui",
  "Project news": "Novidades do projeto",
  "Project notice": "Aviso do projeto",
  "Prompt": "Prompt",

@@ -139,12 +139,27 @@ public sealed class AutoEngine
 
     sealed record Pending(AutoSetup Setup, AutoTemplate T, AutoEvent E, int Step, DateTime Until, AutoRun Run);
 
-    public AutoEngine(IAutoWorld world, Func<DateTime> now = null, AutoTrace trace = null)
+    /// <summary>
+    /// <paramref name="fileTrusted"/>: settings.json is in a folder only admins can change (<see cref="DataLock.Trusted"/>), so a saved
+    /// <see cref="AutoSetup.Agreed"/> is your own yes. Otherwise a step that changes the IP needs the yes given in this run
+    /// (<see cref="AgreedHere"/>). Null: trusted (the tests).
+    /// </summary>
+    public AutoEngine(IAutoWorld world, Func<DateTime> now = null, AutoTrace trace = null, Func<bool> fileTrusted = null)
     {
         _w = world;
         _now = now ?? (() => DateTime.Now);
         Trace = trace ?? new AutoTrace();
+        _fileTrusted = fileTrusted ?? (() => true);
     }
+
+    readonly Func<bool> _fileTrusted;
+    readonly HashSet<string> _agreedHere = new();
+
+    /// <summary>You said yes on screen to <paramref name="template"/> in this run.</summary>
+    public void AgreedHere(string template) { if (template != null) _agreedHere.Add(template); }
+
+    /// <summary>The saved yes counts: given in this run, or saved where only admins can write.</summary>
+    bool YesCounts(AutoSetup s) => s.Agreed && (s.Template != null && _agreedHere.Contains(s.Template) || _fileTrusted());
 
     /// <summary>Runs waiting for the match to end.</summary>
     public int Waiting => _afterMatch.Count;
@@ -269,7 +284,8 @@ public sealed class AutoEngine
     {
         var now = e.At;
         if (s.Paused) return Loc.F("it stopped after {0} failures in a row. Turn it on again.", BreakAfter);
-        if (t.Level >= AutoLevel.CutsConnection && !s.Agreed) return Loc.T("it changes your IP and needs your yes on screen first. Turn it on again.");
+        // A yes that came in a file someone else could write (a settings.json any program can change) isn't yours
+        if (t.Level >= AutoLevel.CutsConnection && !(test ? s.Agreed : YesCounts(s))) return Loc.T("it changes your IP and needs your yes on screen first. Turn it on again.");
         if (t.Level >= AutoLevel.LowersProtection) return Loc.T("a template never lowers protection by itself.");
         if (!test && e.CausedBy == t.Id) return Loc.T("its own run made this happen.");
         if (!test && e.Depth >= MaxDepth) return Loc.F("{0} automations in a row already led here.", MaxDepth);
