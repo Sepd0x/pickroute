@@ -629,9 +629,9 @@ static class GameStateTests
         check("GSI Discord: {score} só passa no formato do resultado (nunca um texto qualquer)", DiscordText.ScoreOf("CT 8 : 5 T") != null && DiscordText.ScoreOf("192.0.2.1") == null && DiscordText.ScoreOf("CT 8 : 5 T https://x.example") == null, "");
         check("GSI Discord: {score} é um marcador e ligar o interruptor já não é o de origem", DiscordText.Markers.Contains("{score}") && !new DiscordLook { ShareScore = true }.IsDefault && new DiscordLook().IsDefault, "");
         var backup = Src("src/Core/SettingsBackup.cs");
-        check("GSI Discord: restaurar uma cópia não liga o {score} de outra pessoa", backup.Contains("\"ShareMap\", \"ShareServer\", \"ShareScore\" }) RemoveKey(look, k)"), "");
+        check("GSI Discord: restaurar uma cópia não liga o {score} de outra pessoa", backup.Contains("\"ShareMap\", \"ShareServer\", \"ShareScore\",") && backup.Contains("foreach (var k in DiscordNotRestored) RemoveKey(l, k)"), "");
         var extras = Src("src/Views/MainWindow.Extras.cs");
-        check("GSI Discord: o resultado e o mapa do GSI chegam ao Discord", extras.Contains("_cs2Map ?? srv?.Map, name, HideLogins, Cs2GameState.ScoreForDiscord(GameScore, HideLogins))") && Src("src/Views/MainWindow.GameState.cs").Contains("_cs2Map = DiscordText.MapAfterJoin(e.State.Map)"), "");
+        check("GSI Discord: o resultado e o mapa do GSI chegam ao Discord", extras.Contains("_cs2Map ?? srv?.Map, name, HideLogins, Cs2GameState.ScoreForDiscord(GameScore, HideLogins),") && Src("src/Views/MainWindow.GameState.cs").Contains("_cs2Map = DiscordText.MapAfterJoin(e.State.Map)"), "");
         check("GSI Discord: com Hide usernames (ou modo streamer) o resultado não vai", Cs2GameState.ScoreForDiscord("CT 8 : 5 T", true) == null && Cs2GameState.ScoreForDiscord("CT 8 : 5 T", false) == "CT 8 : 5 T", "");
         var xaml = Src("src/MainWindow.xaml");
         var page = Src("src/Views/MainWindow.Discord.cs");
@@ -639,8 +639,7 @@ static class GameStateTests
             xaml.IndexOf("x:Name=\"DcMapBox\"", StringComparison.Ordinal) is var mapAt && xaml.IndexOf("x:Name=\"DcScoreBox\"", StringComparison.Ordinal) is var scoreAt
             && scoreAt > mapAt && scoreAt < xaml.IndexOf("x:Name=\"DcServerBox\"", StringComparison.Ordinal) && xaml.Contains("Tag=\"{}{score}\""), "");
         check("GSI Discord: a caixa lê e grava o ShareScore, e o {score} fica esbatido com ela desligada",
-            page.Contains("DcScoreBox.IsChecked = l.ShareScore;") && page.Contains("l.ShareScore = DcScoreBox.IsChecked == true;") && page.Contains("m == \"{score}\" && !l.ShareScore ? 0.45"
-                .Replace(" ? 0.45", "")), "");
+            page.Contains("DcScoreBox.IsChecked = l.ShareScore;") && page.Contains("l.ShareScore = DcScoreBox.IsChecked == true;") && page.Contains("m is \"{score}\" or \"{round}\" && !l.ShareScore ? 0.45"), "");
     }
 
     // ---------------------------------------------------------------- Ligações na app

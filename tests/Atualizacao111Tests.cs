@@ -143,6 +143,7 @@ static class Atualizacao111Tests
         ("DiscordPresence", false, "nada fala com o Discord sem a pessoa o ligar"),
         ("DiscordShowProtection", false, "de antes da página Discord; nunca no ecrã"),
         ("DiscordLook", new DiscordLook(), "as linhas da Pickroute, como vêm"),
+        ("DiscordProfiles", new List<DiscordProfile>(), "nenhuma aparência do Discord guardada"),
         ("GameStateOn", true, "o GSI do CS2 ligado, como numa instalação nova (Settings > Integrations desliga e tira o cfg)"),
         ("DropReminders", false, "lembrete das drops semanais só se a pessoa o pedir"),
         ("ProjectNews", true, "notícias do projeto, uma por semana no máximo; as de segurança aparecem sempre"),
