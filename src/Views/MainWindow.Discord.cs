@@ -24,10 +24,17 @@ public partial class MainWindow
             var l = Look;
             DcOnBox.IsChecked = _s.DiscordPresence;
             DcNameBox.Text = l.Name ?? "";
-            DcDetailsBox.Text = l.Details ?? DiscordText.DefaultDetails;
-            DcStateBox.Text = l.State ?? DiscordText.DefaultState;
+            if (DcPlaceBox.SelectedIndex < 0) DcPlaceBox.SelectedIndex = 0;
+            DcShowLines();
             DcTypeBox.SelectedIndex = l.Competing ? 1 : 0;
             DcTimeBox.IsChecked = l.ShowTime;
+            DcTimeFromBox.SelectedIndex = l.TimeFrom == DiscordTimeFrom.MatchStarted ? 1 : 0;
+            DcLargeUrl.Text = l.LargeUrl ?? "";
+            DcSmallUrl.Text = l.SmallUrl ?? "";
+            DcLargeText.Text = l.LargeText ?? "";
+            DcSmallText.Text = l.SmallText ?? "";
+            DcLargeLink.Text = l.LargeLink ?? "";
+            DcFillProfiles();
             DcLargeBox.ItemsSource = DiscordText.Images.Where(i => !i.Small).Select(i => Loc.T(i.Name)).ToList();
             DcSmallBox.ItemsSource = DiscordText.Images.Where(i => i.Small).Select(i => Loc.T(i.Name)).ToList();
             DcLargeBox.SelectedIndex = Array.FindIndex(DiscordText.Images.Where(i => !i.Small).ToArray(), i => i == DiscordText.Large(l.LargeImage));
@@ -48,13 +55,70 @@ public partial class MainWindow
         DcRefresh();
     }
 
-    /// <summary>The preview's example: CS2 open 1 h 05 min, on a community server (Retakes EU, Mirage), in matchmaking or in the menu.</summary>
+    /// <summary>
+    /// The preview's example: CS2 open 1 h 05 min, on a community server (Retakes EU, Mirage), in matchmaking (Premier, round 14, the
+    /// match 25 min in) or in the menu.
+    /// </summary>
     PresenceState DcSample(DateTime now) => (DcSampleBox?.SelectedIndex ?? 0) switch
     {
-        1 => new PresenceState(true, now.AddMinutes(-65), false, PlayWhere.Matchmaking, Score: "CT 8 : 5 T"),
+        1 => new PresenceState(true, now.AddMinutes(-65), false, PlayWhere.Matchmaking, Score: "CT 8 : 5 T", Round: 14, GameMode: "premier", MatchSince: now.AddMinutes(-25)),
         2 => new PresenceState(true, now.AddMinutes(-65), true, PlayWhere.Menu),
-        _ => new PresenceState(true, now.AddMinutes(-65), true, PlayWhere.Community, "de_mirage", "Retakes EU", Score: "CT 8 : 5 T"),
+        _ => new PresenceState(true, now.AddMinutes(-65), true, PlayWhere.Community, "de_mirage", "Retakes EU", Score: "CT 8 : 5 T", Round: 14, GameMode: "casual", MatchSince: now.AddMinutes(-25)),
     };
+
+    /// <summary>The place the two lines are written for: null for everywhere (Lines for).</summary>
+    PlayWhere? DcPlace => (DcPlaceBox?.SelectedIndex ?? 0) switch
+    {
+        1 => PlayWhere.Menu,
+        2 => PlayWhere.Matchmaking,
+        3 => PlayWhere.Community,
+        _ => null,
+    };
+
+    /// <summary>
+    /// The two boxes for the place picked: everywhere's lines (the app's when none), or that place's own, empty when it has none, with
+    /// everywhere's lines as the hint in the box.
+    /// </summary>
+    void DcShowLines()
+    {
+        var l = Look;
+        var was = _dcFilling;
+        _dcFilling = true;
+        try
+        {
+            var everywhereD = l.Details ?? DiscordText.DefaultDetails;
+            var everywhereS = l.State ?? DiscordText.DefaultState;
+            if (DcPlace is not PlayWhere p)
+            {
+                DcDetailsBox.Text = everywhereD;
+                DcStateBox.Text = everywhereS;
+                DcDetailsBox.Tag = DiscordText.DefaultDetails;
+                DcStateBox.Tag = DiscordText.DefaultState;
+                DcPlaceLine.Text = Loc.T("The same two lines wherever you are, or other ones for the menu, matchmaking or a community server.");
+            }
+            else
+            {
+                var (d, s) = l.LinesAt(p);
+                DcDetailsBox.Text = d ?? "";
+                DcStateBox.Text = s ?? "";
+                DcDetailsBox.Tag = everywhereD;
+                DcStateBox.Tag = everywhereS;
+                DcPlaceLine.Text = p == PlayWhere.Community ? Loc.T("Empty uses the lines for everywhere. With Hide usernames on, a community server uses those too.")
+                    : Loc.T("Empty uses the lines for everywhere.");
+            }
+        }
+        finally { _dcFilling = was; }
+    }
+
+    void DcPlace_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_dcFilling || _s == null || DcDetailsBox == null) return;
+        DcShowLines();
+        // The preview follows the place being written for
+        var sample = DcPlace switch { PlayWhere.Menu => 2, PlayWhere.Matchmaking => 1, PlayWhere.Community => 0, _ => -1 };
+        if (sample >= 0 && DcSampleBox.SelectedIndex != sample) DcSampleBox.SelectedIndex = sample;
+        DcRefresh();
+    }
 
     /// <summary>Reads the page into the settings, saves, and draws the preview, the counts, the problems and Discord's state.</summary>
     void DcSave()
@@ -62,10 +126,18 @@ public partial class MainWindow
         if (_dcFilling || _s == null) return;
         var l = Look;
         l.Name = string.IsNullOrWhiteSpace(DcNameBox.Text) ? null : DcNameBox.Text;
-        l.Details = DcDetailsBox.Text == DiscordText.DefaultDetails ? null : DcDetailsBox.Text;
-        l.State = DcStateBox.Text == DiscordText.DefaultState ? null : DcStateBox.Text;
+        if (DcPlace is PlayWhere p)
+            l.SetLinesAt(p, string.IsNullOrWhiteSpace(DcDetailsBox.Text) ? null : DcDetailsBox.Text, string.IsNullOrWhiteSpace(DcStateBox.Text) ? null : DcStateBox.Text);
+        else
+            l.SetLinesAt(null, DcDetailsBox.Text == DiscordText.DefaultDetails ? null : DcDetailsBox.Text, DcStateBox.Text == DiscordText.DefaultState ? null : DcStateBox.Text);
         l.Competing = DcTypeBox.SelectedIndex == 1;
         l.ShowTime = DcTimeBox.IsChecked == true;
+        l.TimeFrom = DcTimeFromBox.SelectedIndex == 1 ? DiscordTimeFrom.MatchStarted : DiscordTimeFrom.Cs2Opened;
+        l.LargeUrl = string.IsNullOrWhiteSpace(DcLargeUrl.Text) ? null : DcLargeUrl.Text.Trim();
+        l.SmallUrl = string.IsNullOrWhiteSpace(DcSmallUrl.Text) ? null : DcSmallUrl.Text.Trim();
+        l.LargeText = string.IsNullOrWhiteSpace(DcLargeText.Text) ? null : DcLargeText.Text;
+        l.SmallText = string.IsNullOrWhiteSpace(DcSmallText.Text) ? null : DcSmallText.Text;
+        l.LargeLink = string.IsNullOrWhiteSpace(DcLargeLink.Text) ? null : DcLargeLink.Text.Trim();
         var large = DiscordText.Images.Where(i => !i.Small).ElementAtOrDefault(DcLargeBox.SelectedIndex);
         var small = DiscordText.Images.Where(i => i.Small).ElementAtOrDefault(DcSmallBox.SelectedIndex);
         if (large != null) l.LargeImage = large.Key;
@@ -91,8 +163,13 @@ public partial class MainWindow
         var a = DiscordText.Activity(sample, l, now);
         DcDraw(a, l);
 
-        DcCount(DcDetailsCount, DiscordText.Fill(l.Details ?? DiscordText.DefaultDetails, sample, l, now));
-        DcCount(DcStateCount, DiscordText.Fill(l.State ?? DiscordText.DefaultState, sample, l, now));
+        DcCount(DcDetailsCount, DiscordText.Fill(string.IsNullOrEmpty(DcDetailsBox.Text) ? DcDetailsBox.Tag as string : DcDetailsBox.Text, sample, l, now));
+        DcCount(DcStateCount, DiscordText.Fill(string.IsNullOrEmpty(DcStateBox.Text) ? DcStateBox.Tag as string : DcStateBox.Text, sample, l, now));
+        DcShowImages(l);
+        DcTimeFromBox.IsEnabled = l.ShowTime;
+        DcTimeLine.Text = l.TimeFrom == DiscordTimeFrom.MatchStarted ? Loc.T("Discord counts it from when the match started: 00:25:00 elapsed.")
+            : Loc.T("Discord counts it from when CS2 opened: 01:05:00 elapsed.");
+        DcShowProfileState();
         DcMarkerTips(sample, l, now);
         DcCardBox.Opacity = _s.DiscordPresence ? 1 : 0.5;
         DcPvOffNote.Visibility = _s.DiscordPresence ? Visibility.Collapsed : Visibility.Visible;
@@ -104,6 +181,44 @@ public partial class MainWindow
         DcResetBtn.IsEnabled = !l.IsDefault;
         DcSmallBox.IsEnabled = DiscordText.Large(l.LargeImage).Key != "none";   // the small image goes only on a large one
         DcShowState();
+    }
+
+    /// <summary>
+    /// The images' boxes: the link box only for My own image, with what is wrong with the link (or that Discord's own file links stop
+    /// working, or that the preview couldn't load it); the hover text's hint is the image's own words; nothing to write with no image.
+    /// </summary>
+    void DcShowImages(DiscordLook l)
+    {
+        var large = DiscordText.Large(l.LargeImage);
+        var small = DiscordText.SmallOf(l.SmallImage);
+        var hasLarge = large.Key != "none";
+        DcLargeUrl.Visibility = large.Key == "url" ? Visibility.Visible : Visibility.Collapsed;
+        DcSmallUrl.Visibility = small.Key == "url" && hasLarge ? Visibility.Visible : Visibility.Collapsed;
+        DcOwnImageNote.Visibility = large.Key == "url" || small.Key == "url" && hasLarge ? Visibility.Visible : Visibility.Collapsed;
+        DcUrlNote(DcLargeUrlNote, large.Key == "url", l.LargeUrl);
+        DcUrlNote(DcSmallUrlNote, small.Key == "url" && hasLarge, l.SmallUrl);
+        DcLargeText.IsEnabled = DcLargeLink.IsEnabled = hasLarge;
+        DcSmallText.IsEnabled = hasLarge && small.Key != "none";
+        DcLargeText.Tag = large.Key is "none" or "url" ? "" : Loc.T(large.Alt ?? large.Name);
+        DcSmallText.Tag = small.Key is "none" or "url" ? "" : Loc.T(small.Alt ?? small.Name);
+        var linkProblem = DiscordText.ImageLinkProblem(l.LargeLink);
+        DcLargeLinkProblem.Text = linkProblem ?? "";
+        DcLargeLinkProblem.Visibility = linkProblem == null || !hasLarge ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    void DcUrlNote(TextBlock t, bool shown, string url)
+    {
+        var problem = shown && !string.IsNullOrWhiteSpace(url) ? DiscordText.ImageUrlProblem(url) : null;
+        string note = problem;
+        var brush = "Bad";
+        if (shown && problem == null && !string.IsNullOrWhiteSpace(url))
+        {
+            if (DiscordText.ExpiresSoon(url)) { note = Loc.T("Links to files sent in Discord stop working after about a day. Put the picture on an image host."); brush = "Warn"; }
+            else if (_dcOwnFailed.Contains(url.Trim())) { note = Loc.T("The preview couldn't load this picture. Check that the link opens the picture itself."); brush = "Warn"; }
+        }
+        t.Text = note ?? "";
+        t.Foreground = (Brush)FindResource(brush);
+        t.Visibility = note == null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>"112/128" next to a line, only from 100 characters: the limit matters only near it.</summary>
@@ -127,11 +242,11 @@ public partial class MainWindow
             var why = value != null ? "→ " + value
                 : m == "{map}" && !l.ShareMap ? Loc.T("Empty: Share the map is off")
                 : m == "{server}" && !l.ShareServer ? Loc.T("Empty: Share the server's name is off")
-                : m == "{score}" && !l.ShareScore ? Loc.T("Empty: Share the score is off")
+                : m is "{score}" or "{round}" && !l.ShareScore ? Loc.T("Empty: Share the score is off")
                 : Loc.T("Empty in this example");
             b.ToolTip = Loc.T(_dcTips[b]) + "\n" + why;
-            // {map}, {server} and {score} faded while their switch is off: they write nothing then
-            b.Opacity = m == "{map}" && !l.ShareMap || m == "{server}" && !l.ShareServer || m == "{score}" && !l.ShareScore ? 0.45 : 1;
+            // {map}, {server}, {score} and {round} faded while their switch is off: they write nothing then
+            b.Opacity = m == "{map}" && !l.ShareMap || m == "{server}" && !l.ShareServer || m is "{score}" or "{round}" && !l.ShareScore ? 0.45 : 1;
         }
     }
 
@@ -160,10 +275,10 @@ public partial class MainWindow
         }
         var large = (string)a?["assets"]?["large_image"];
         var small = (string)a?["assets"]?["small_image"];
-        DcPvLarge.ImageSource = DcImage(large);
+        DcPvLarge.ImageSource = DcPicture(large);
         DcPvImages.ToolTip = (string)a?["assets"]?["large_text"];   // as Discord shows it on hover
         DcPvImages.Visibility = large == null ? Visibility.Collapsed : Visibility.Visible;
-        DcPvSmall.ImageSource = DcImage(small);
+        DcPvSmall.ImageSource = DcPicture(small);
         DcPvSmallRing.Visibility = DcPvSmallImg.Visibility = small == null ? Visibility.Collapsed : Visibility.Visible;
         var buttons = a?["buttons"] as JsonArray;
         DcPvB1Text.Text = (string)buttons?.ElementAtOrDefault(0)?["label"] ?? "";
@@ -234,6 +349,163 @@ public partial class MainWindow
             return _dcImages[file] = b;
         }
         catch (Exception ex) when (ex is IOException or UriFormatException or NotSupportedException) { return null; }
+    }
+
+    // ------------------------------------------------------------ Own images in the preview
+
+    /// <summary>Own pictures already loaded for the preview, by link; links that didn't load; links being loaded now.</summary>
+    readonly Dictionary<string, ImageSource> _dcOwn = new();
+    readonly HashSet<string> _dcOwnFailed = new();
+    readonly HashSet<string> _dcOwnLoading = new();
+    System.Windows.Threading.DispatcherTimer _dcOwnTimer;
+
+    /// <summary>
+    /// The preview's picture for a link: the app's own copy for the site's images; an own link's picture once loaded. A new own link is
+    /// loaded 0.7 s after the typing stops (not once per letter), never in the demo.
+    /// </summary>
+    ImageSource DcPicture(string url)
+    {
+        if (url == null) return null;
+        if (url.StartsWith(DiscordText.SiteImages, StringComparison.Ordinal)) return DcImage(url);
+        if (_dcOwn.TryGetValue(url, out var img)) return img;
+        if (!_demo && !_dcOwnFailed.Contains(url) && !_dcOwnLoading.Contains(url))
+        {
+            _dcOwnTimer ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
+            _dcOwnTimer.Stop();
+            _dcOwnTimer.Tick -= DcOwnTimer_Tick;
+            _dcOwnTimer.Tick += DcOwnTimer_Tick;
+            _dcOwnTimer.Start();
+        }
+        return null;
+    }
+
+    void DcOwnTimer_Tick(object sender, EventArgs e)
+    {
+        _dcOwnTimer.Stop();
+        var l = Look;
+        foreach (var url in new[] { DiscordText.Large(l.LargeImage).Key == "url" ? l.LargeUrl : null, DiscordText.SmallOf(l.SmallImage).Key == "url" ? l.SmallUrl : null })
+            if (url != null && DiscordText.ImageUrlProblem(url) == null && !_dcOwn.ContainsKey(url.Trim()) && !_dcOwnFailed.Contains(url.Trim()) && _dcOwnLoading.Add(url.Trim()))
+                _ = DcLoadOwn(url.Trim());
+    }
+
+    async Task DcLoadOwn(string url)
+    {
+        var bytes = await DiscordOwnImages.Get(url);
+        _dcOwnLoading.Remove(url);
+        var img = bytes == null ? null : DcDecode(bytes);
+        if (img != null) _dcOwn[url] = img;
+        else _dcOwnFailed.Add(url);
+        if (IsLoaded) DcRefresh();
+    }
+
+    /// <summary>A picture's bytes (already checked to start as PNG, JPEG, GIF or WebP) as a small frozen image, or null if it doesn't decode.</summary>
+    static ImageSource DcDecode(byte[] bytes)
+    {
+        try
+        {
+            var b = new BitmapImage();
+            b.BeginInit();
+            b.StreamSource = new MemoryStream(bytes);
+            b.DecodePixelWidth = 144;
+            b.CacheOption = BitmapCacheOption.OnLoad;
+            b.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+            b.EndInit();
+            b.Freeze();
+            return b;
+        }
+        catch (Exception ex) when (ex is IOException or NotSupportedException or FileFormatException or InvalidOperationException or ArgumentException or System.Runtime.InteropServices.COMException) { return null; }
+    }
+
+    // ------------------------------------------------------------ Saved looks
+
+    /// <summary>The saved looks in their box; the one that is the page's look now is picked (none when the page differs from all).</summary>
+    void DcFillProfiles()
+    {
+        var was = _dcFilling;
+        _dcFilling = true;
+        try
+        {
+            var list = _s.DiscordProfiles ??= [];
+            DcProfileBox.ItemsSource = list.Select(p => p.Name).ToList();
+            var match = DiscordProfiles.Matching(list, Look);
+            DcProfileBox.SelectedIndex = match == null ? -1 : list.IndexOf(match);
+            if (match != null) DcProfileName.Text = match.Name;
+        }
+        finally { _dcFilling = was; }
+        DcShowProfileState();
+    }
+
+    /// <summary>The line under the saved looks, and what Save and Delete can do now.</summary>
+    void DcShowProfileState()
+    {
+        if (DcProfileBox == null || _s == null) return;
+        var list = _s.DiscordProfiles ??= [];
+        var match = DiscordProfiles.Matching(list, Look);
+        if (!_dcFilling && DcProfileBox.SelectedIndex != (match == null ? -1 : list.IndexOf(match)))
+        {
+            _dcFilling = true;
+            try { DcProfileBox.SelectedIndex = match == null ? -1 : list.IndexOf(match); }
+            finally { _dcFilling = false; }
+        }
+        var name = DcProfileName.Text?.Trim();
+        var problem = string.IsNullOrEmpty(name) ? null : DiscordProfiles.NameProblem(name);
+        var replaces = list.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+        DcProfileSave.IsEnabled = problem == null && !string.IsNullOrEmpty(name) && (replaces || list.Count < DiscordProfiles.Max);
+        DcProfileDelete.IsEnabled = DcProfileBox.SelectedIndex >= 0;
+        DcProfileLine.Text = problem
+            ?? (!replaces && list.Count >= DiscordProfiles.Max && !string.IsNullOrEmpty(name) ? Loc.F("Up to {0} saved looks: delete one first.", DiscordProfiles.Max)
+            : match != null ? Loc.F("Using {0}. Changes here aren't saved in it until you press Save.", match.Name)
+            : list.Count == 0 ? Loc.T("Save this look under a name to come back to it in one click. Up to 10.")
+            : Loc.T("This look isn't saved. Pick a saved one, or name this one and press Save."));
+        DcProfileLine.Foreground = (Brush)FindResource(problem != null ? "Bad" : "Faint");
+    }
+
+    void DcProfileName_Changed(object sender, TextChangedEventArgs e) { if (!_dcFilling) DcShowProfileState(); }
+
+    void DcProfileSave_Click(object sender, RoutedEventArgs e)
+    {
+        var name = DcProfileName.Text?.Trim();
+        if (!DiscordProfiles.Save(_s.DiscordProfiles ??= [], name, Look)) return;
+        SaveSettings();
+        Log.Info("Discord: look saved.");
+        DcFillProfiles();
+    }
+
+    async void DcProfileDelete_Click(object sender, RoutedEventArgs e)
+    {
+        var list = _s.DiscordProfiles ??= [];
+        if (DcProfileBox.SelectedIndex < 0 || DcProfileBox.SelectedIndex >= list.Count) return;
+        var p = list[DcProfileBox.SelectedIndex];
+        if (!await Ask(Loc.F("Delete {0}?", p.Name), Loc.T("The saved look goes. What the page shows now stays as it is."), Loc.T("Delete"), Loc.T("Cancel"))) return;
+        list.Remove(p);
+        SaveSettings();
+        DcProfileName.Text = "";
+        DcFillProfiles();
+    }
+
+    /// <summary>
+    /// A saved look picked: it becomes the page's look (Show CS2 on Discord stays). A look on the page that isn't saved anywhere and isn't
+    /// the app's own is asked about first, so it isn't lost by a slip.
+    /// </summary>
+    async void DcProfile_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_dcFilling || _s == null) return;
+        var list = _s.DiscordProfiles ??= [];
+        var at = DcProfileBox.SelectedIndex;
+        if (at < 0 || at >= list.Count || list[at].Look is not DiscordLook chosen) return;
+        if (chosen.SameAs(Look)) return;
+        if (!Look.IsDefault && DiscordProfiles.Matching(list, Look) == null
+            && !await Ask(Loc.F("Use {0}?", list[at].Name), Loc.T("The look on this page isn't saved. It's replaced by the saved one."), Loc.T("Use it"), Loc.T("Cancel")))
+        {
+            DcShowProfileState();
+            return;
+        }
+        // Its map, server and score switches come with it: each was asked when it was turned on, before the look was saved here
+        _s.DiscordLook = chosen.Copy();
+        SaveSettings();
+        Log.Info("Discord: a saved look is in use.");
+        DcProfileName.Text = list[at].Name;
+        ShowDiscordPage();
     }
 
     /// <summary>Under the preview: off, waiting for an application ID, on with CS2 closed, showing, or Discord not answering.</summary>

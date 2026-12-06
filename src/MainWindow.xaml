@@ -4222,6 +4222,33 @@
 
                                     <!-- ============ Left: what it says, images, buttons, what it shares, Advanced -->
                                     <StackPanel>
+                                        <!-- Saved looks: pick one to use it; a name and Save keep the look on the page under it -->
+                                        <Border Style="{StaticResource Zone}">
+                                            <TextBlock Text="Saved looks" Style="{StaticResource ZoneTitle}"/>
+                                        </Border>
+                                        <Border Style="{StaticResource DcRow}" BorderThickness="0">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="8"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="8"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="8"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <ComboBox x:Name="DcProfileBox" Style="{StaticResource FieldCombo}" SelectionChanged="DcProfile_Changed" AutomationProperties.Name="Saved looks"/>
+                                                    <TextBox x:Name="DcProfileName" Grid.Column="2" Style="{StaticResource FieldBox}" MaxLength="40" Tag="Name this look"
+                                                             TextChanged="DcProfileName_Changed" AutomationProperties.Name="Look's name"/>
+                                                    <Button x:Name="DcProfileSave" Grid.Column="4" Style="{StaticResource Pill}" Content="Save" Margin="0" Click="DcProfileSave_Click"
+                                                            ToolTip="Saves the look on this page under this name"/>
+                                                    <Button x:Name="DcProfileDelete" Grid.Column="6" Style="{StaticResource Pill}" Content="Delete" Margin="0" Click="DcProfileDelete_Click"
+                                                            ToolTip="Deletes the saved look picked in the list. The page stays as it is."/>
+                                                </Grid>
+                                                <TextBlock x:Name="DcProfileLine" Style="{StaticResource DcSub}" Margin="0,5,0,0" Text="Save this look under a name to come back to it in one click. Up to 10."/>
+                                            </StackPanel>
+                                        </Border>
                                         <Border Style="{StaticResource Zone}">
                                             <TextBlock Text="What it says" Style="{StaticResource ZoneTitle}"/>
                                         </Border>
@@ -4232,6 +4259,20 @@
                                                 <TextBox x:Name="DcNameBox" Style="{StaticResource FieldBox}" MaxLength="200" Tag="Pickroute"
                                                          TextChanged="DcText_Changed" GotKeyboardFocus="DcLine_Focus" AutomationProperties.Name="Activity name"/>
                                                 <TextBlock Text="Choose the name shown on Discord. Leave blank to use Pickroute." Style="{StaticResource DcSub}" Margin="0,5,0,0"/>
+                                                <!-- The lines below are for everywhere, or for one place of their own (empty there: the same as everywhere) -->
+                                                <DockPanel Margin="0,12,0,0">
+                                                    <ComboBox x:Name="DcPlaceBox" DockPanel.Dock="Right" Style="{StaticResource FieldCombo}" Width="200" Margin="24,1,0,0" VerticalAlignment="Top"
+                                                              SelectionChanged="DcPlace_Changed" AutomationProperties.Name="Lines for">
+                                                        <ComboBoxItem Content="Everywhere"/>
+                                                        <ComboBoxItem Content="In the menu"/>
+                                                        <ComboBoxItem Content="In matchmaking"/>
+                                                        <ComboBoxItem Content="On a community server"/>
+                                                    </ComboBox>
+                                                    <StackPanel>
+                                                        <TextBlock Text="Lines for"/>
+                                                        <TextBlock x:Name="DcPlaceLine" Text="The same two lines wherever you are, or other ones for the menu, matchmaking or a community server." Style="{StaticResource DcSub}"/>
+                                                    </StackPanel>
+                                                </DockPanel>
                                                 <TextBlock Text="First line" Style="{StaticResource DcLabel}" Margin="0,10,0,5"/>
                                                 <DockPanel>
                                                     <TextBlock x:Name="DcDetailsCount" DockPanel.Dock="Right" Style="{StaticResource DcCount}" Text="16/128"/>
@@ -4253,6 +4294,8 @@
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{map}" Tag="{}{map}" Click="DcMarker_Click" ToolTip="The map. Empty unless Share the map is on"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{server}" Tag="{}{server}" Click="DcMarker_Click" ToolTip="The server's name. Empty unless Share the server's name is on"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{score}" Tag="{}{score}" Click="DcMarker_Click" ToolTip="The score: CT 8 : 5 T. Empty unless Share the score is on"/>
+                                                    <Button Style="{StaticResource DcMarker}" Content="{}{round}" Tag="{}{round}" Click="DcMarker_Click" ToolTip="The round: Round 14. Empty unless Share the score is on"/>
+                                                    <Button Style="{StaticResource DcMarker}" Content="{}{gamemode}" Tag="{}{gamemode}" Click="DcMarker_Click" ToolTip="The game mode, as CS2 says it: Premier, Competitive, Wingman. Empty outside a match"/>
                                                 </WrapPanel>
                                             </StackPanel>
                                         </Border>
@@ -4273,9 +4316,22 @@
                                         <CheckBox x:Name="DcTimeBox" Style="{StaticResource DcSwitch}" Click="DcPick_Click">
                                             <StackPanel>
                                                 <TextBlock Text="Show time played"/>
-                                                <TextBlock Text="Discord counts it from when CS2 opened: 01:05:00 elapsed." Style="{StaticResource DcSub}"/>
+                                                <TextBlock x:Name="DcTimeLine" Text="Discord counts it from when CS2 opened: 01:05:00 elapsed." Style="{StaticResource DcSub}"/>
                                             </StackPanel>
                                         </CheckBox>
+                                        <Border Style="{StaticResource DcRow}">
+                                            <DockPanel>
+                                                <ComboBox x:Name="DcTimeFromBox" DockPanel.Dock="Right" Style="{StaticResource FieldCombo}" Width="200" Margin="24,1,0,0" VerticalAlignment="Top"
+                                                          SelectionChanged="DcPick_Changed" AutomationProperties.Name="Count from">
+                                                    <ComboBoxItem Content="When CS2 opened"/>
+                                                    <ComboBoxItem Content="When the match started"/>
+                                                </ComboBox>
+                                                <StackPanel>
+                                                    <TextBlock Text="Count from"/>
+                                                    <TextBlock Text="A match's start comes from CS2's Game State Integration (Settings). Outside a match it counts from when CS2 opened." Style="{StaticResource DcSub}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
 
                                         <!-- What it shares, right under the lines: what can go out to everyone is decided before the looks -->
                                         <Border Style="{StaticResource Zone}">
@@ -4290,7 +4346,7 @@
                                         <CheckBox x:Name="DcScoreBox" Style="{StaticResource DcSwitch}" Click="DcPick_Click">
                                             <StackPanel>
                                                 <TextBlock Text="Share the score"/>
-                                                <TextBlock Text="{}{score} shows your match's score as CS2 says it: CT 8 : 5 T. Everyone who sees your profile sees it. Empty while Hide usernames is on."
+                                                <TextBlock Text="{}{score} and {round} show your match's score and round as CS2 says them: CT 8 : 5 T, Round 14. Everyone who sees your profile sees them. Empty while Hide usernames is on."
                                                            Style="{StaticResource DcSub}"/>
                                             </StackPanel>
                                         </CheckBox>
@@ -4305,6 +4361,8 @@
                                         <Border Style="{StaticResource Zone}">
                                             <TextBlock Text="Images" Style="{StaticResource ZoneTitle}"/>
                                         </Border>
+                                        <!-- First, as Buttons' line: so the two columns' Hover text rows stay level -->
+                                        <TextBlock Text="Pick No image to hide the logo. The small image shows only with a large one." Style="{StaticResource DcSub}" Margin="0,8,0,0"/>
                                         <Border Style="{StaticResource DcRow}" BorderThickness="0">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
@@ -4315,14 +4373,33 @@
                                                 <StackPanel>
                                                     <TextBlock Text="Large image" Style="{StaticResource DcLabel}"/>
                                                     <ComboBox x:Name="DcLargeBox" Style="{StaticResource FieldCombo}" SelectionChanged="DcPick_Changed" AutomationProperties.Name="Large image"/>
-                                                    <TextBlock Text="Pick No image to hide the logo. The small image shows only with a large one." Style="{StaticResource DcSub}" Margin="0,5,0,0"/>
+                                                    <!-- My own image (link): its https link, and what is wrong with it or about it -->
+                                                    <TextBox x:Name="DcLargeUrl" Style="{StaticResource FieldBox}" MaxLength="600" Tag="https://…/picture.png" Margin="0,6,0,0" Visibility="Collapsed"
+                                                             TextChanged="DcText_Changed" AutomationProperties.Name="Large image's link"/>
+                                                    <TextBlock x:Name="DcLargeUrlNote" Style="{StaticResource DcProblem}"/>
+                                                    <TextBlock Text="Hover text" Style="{StaticResource DcLabel}" Margin="0,10,0,5"/>
+                                                    <TextBox x:Name="DcLargeText" Style="{StaticResource FieldBox}" MaxLength="200" TextChanged="DcText_Changed" GotKeyboardFocus="DcLine_Focus"
+                                                             AutomationProperties.Name="Large image's hover text"/>
+                                                    <TextBlock Text="Opens when clicked" Style="{StaticResource DcLabel}" Margin="0,10,0,5"/>
+                                                    <TextBox x:Name="DcLargeLink" Style="{StaticResource FieldBox}" MaxLength="600" Tag="https:// (optional)" TextChanged="DcText_Changed"
+                                                             AutomationProperties.Name="Link the large image opens"/>
+                                                    <TextBlock x:Name="DcLargeLinkProblem" Style="{StaticResource DcProblem}"/>
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="2">
                                                     <TextBlock Text="Small image" Style="{StaticResource DcLabel}"/>
                                                     <ComboBox x:Name="DcSmallBox" Style="{StaticResource FieldCombo}" SelectionChanged="DcPick_Changed" AutomationProperties.Name="Small image"/>
+                                                    <TextBox x:Name="DcSmallUrl" Style="{StaticResource FieldBox}" MaxLength="600" Tag="https://…/icon.png" Margin="0,6,0,0" Visibility="Collapsed"
+                                                             TextChanged="DcText_Changed" AutomationProperties.Name="Small image's link"/>
+                                                    <TextBlock x:Name="DcSmallUrlNote" Style="{StaticResource DcProblem}"/>
+                                                    <TextBlock Text="Hover text" Style="{StaticResource DcLabel}" Margin="0,10,0,5"/>
+                                                    <TextBox x:Name="DcSmallText" Style="{StaticResource FieldBox}" MaxLength="200" TextChanged="DcText_Changed" GotKeyboardFocus="DcLine_Focus"
+                                                             AutomationProperties.Name="Small image's hover text"/>
                                                 </StackPanel>
                                             </Grid>
                                         </Border>
+                                        <!-- Said only while an own image is picked: it goes out to everyone, and Discord downloads it -->
+                                        <TextBlock x:Name="DcOwnImageNote" Style="{StaticResource DcSub}" Margin="0,0,0,6" Visibility="Collapsed"
+                                                   Text="Paste a direct https link to a PNG, JPEG, GIF or WebP picture. Discord downloads it and shows it to everyone who sees your profile, so use one you may share. Never a link with an IP in it."/>
 
                                         <Border Style="{StaticResource Zone}">
                                             <TextBlock Text="Buttons" Style="{StaticResource ZoneTitle}"/>

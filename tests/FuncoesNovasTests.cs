@@ -535,8 +535,9 @@ static class FuncoesNovasTests
 
     static async Task Discord(Action<string, bool, string> check)
     {
-        check("Discord: o estado só tem sim/não, horas, onde, o mapa, o nome do servidor, o resultado e se está escondido (nenhum campo para IP, operadora, região ou conta)",
-            typeof(PresenceState).GetProperties().Select(p => p.Name).OrderBy(n => n).SequenceEqual(new[] { "Cs2Running", "Cs2Since", "Hidden", "Map", "Protected", "Score", "Server", "Where" }), "");
+        check("Discord: o estado só tem sim/não, horas, onde, o mapa, o nome do servidor, o resultado, a ronda, o modo e se está escondido (nenhum campo para IP, operadora, região ou conta)",
+            typeof(PresenceState).GetProperties().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal)
+                .SequenceEqual(new[] { "Cs2Running", "Cs2Since", "GameMode", "Hidden", "Map", "MatchSince", "Protected", "Round", "Score", "Server", "Where" }), "");
         check("Discord: CS2 fechado, nada a mostrar", DiscordPresence.Activity(new PresenceState(false, null, true)) == null, "");
         var plain = DiscordPresence.Activity(new PresenceState(true, null, true))!;
         check("Discord: de origem não diz se está protegido", plain.ContainsKey("details") && !plain.ToJsonString().Contains("rotected"), plain.ToJsonString());

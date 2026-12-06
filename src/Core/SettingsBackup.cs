@@ -76,6 +76,12 @@ public static class SettingsBackup
     /// this connection's. tests/FuncoesNovasTests.cs checks every setting whose name speaks of a key, token, secret, password, session or
     /// IP is here.
     /// </summary>
+    /// <summary>
+    /// What of a Discord look (and of each saved look) never comes from a backup: links (buttons, own images, the image's click link),
+    /// the own application and what it shared. A link or a name on your profile is yours to put there.
+    /// </summary>
+    public static readonly string[] DiscordNotRestored = { "Buttons", "OwnAppId", "ShareMap", "ShareServer", "ShareScore", "LargeUrl", "SmallUrl", "LargeLink" };
+
     public static readonly string[] SettingsLeftOut =
     {
         "SteamApiKey", "SteamApiKeySealed",
@@ -440,13 +446,19 @@ public static class SettingsBackup
                     RemoveKey(s, "DiscordPresence");
                     plan.ComesBackOff.Add(Loc.T("Show CS2 on Discord: off"));
                 }
-                if (s.FirstOrDefault(kv => kv.Key.Equals("DiscordLook", StringComparison.OrdinalIgnoreCase)).Value is JsonObject look)
+                // The same for each saved look: their image links come no more than their buttons
+                var looks = new List<JsonObject>();
+                if (s.FirstOrDefault(kv => kv.Key.Equals("DiscordLook", StringComparison.OrdinalIgnoreCase)).Value is JsonObject look) looks.Add(look);
+                if (s.FirstOrDefault(kv => kv.Key.Equals("DiscordProfiles", StringComparison.OrdinalIgnoreCase)).Value is JsonArray profiles)
+                    looks.AddRange(profiles.OfType<JsonObject>().Select(p => p.FirstOrDefault(kv => kv.Key.Equals("Look", StringComparison.OrdinalIgnoreCase)).Value).OfType<JsonObject>());
+                var had = false;
+                foreach (var l in looks)
                 {
-                    var had = new[] { "Buttons", "OwnAppId", "ShareMap", "ShareServer", "ShareScore" }.Any(k => look.Any(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)
+                    had |= DiscordNotRestored.Any(k => l.Any(kv => kv.Key.Equals(k, StringComparison.OrdinalIgnoreCase)
                         && kv.Value is not null && !(kv.Value is JsonValue jv && jv.GetValueKind() is JsonValueKind.False) && !(kv.Value is JsonArray { Count: 0 })));
-                    foreach (var k in new[] { "Buttons", "OwnAppId", "ShareMap", "ShareServer", "ShareScore" }) RemoveKey(look, k);
-                    if (had) plan.ComesBackOff.Add(Loc.T("Discord's buttons, own Application ID and shared map and server: not restored"));
+                    foreach (var k in DiscordNotRestored) RemoveKey(l, k);
                 }
+                if (had) plan.ComesBackOff.Add(Loc.T("Discord's buttons, image links, own Application ID and shared map and server: not restored"));
                 plan.Settings = s;
                 plan.Parts.Add(new("settings", Loc.T("Settings"), 1));
             }

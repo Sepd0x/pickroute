@@ -44,9 +44,110 @@ public sealed class DiscordLook
     /// <summary>Someone's own Discord application, for another name than Pickroute on top. Empty: Pickroute's.</summary>
     public string OwnAppId { get; set; }
 
+    /// <summary>The link of an own large image (<see cref="LargeImage"/> "url"): an https picture Discord downloads and shows to everyone.</summary>
+    public string LargeUrl { get; set; }
+    /// <summary>The link of an own small image (<see cref="SmallImage"/> "url").</summary>
+    public string SmallUrl { get; set; }
+    /// <summary>The large image's hover text, the person's own (markers work). Null: the image's own words.</summary>
+    public string LargeText { get; set; }
+    /// <summary>The small image's hover text, the person's own. Null: the image's own words.</summary>
+    public string SmallText { get; set; }
+    /// <summary>An https link the large image opens when someone clicks it on Discord. Null: none.</summary>
+    public string LargeLink { get; set; }
+
+    /// <summary>Lines of their own in the menu, in matchmaking and on a community server. Null: the same as <see cref="Details"/> and <see cref="State"/>.</summary>
+    public string MenuDetails { get; set; }
+    public string MenuState { get; set; }
+    public string MatchDetails { get; set; }
+    public string MatchState { get; set; }
+    public string CommunityDetails { get; set; }
+    public string CommunityState { get; set; }
+
+    /// <summary>The time Discord counts: from when CS2 opened (as it comes) or from when the match started.</summary>
+    public DiscordTimeFrom TimeFrom { get; set; }
+
     /// <summary>As the app comes: Pickroute's lines, the logo, Playing, the time, no buttons, nothing shared.</summary>
     public bool IsDefault => string.IsNullOrWhiteSpace(Name) && Details == null && State == null && LargeImage == "logo" && SmallImage == "none" && !Competing && ShowTime
-        && (Buttons == null || Buttons.Count == 0) && !ShareMap && !ShareServer && !ShareScore && string.IsNullOrEmpty(OwnAppId);
+        && (Buttons == null || Buttons.Count == 0) && !ShareMap && !ShareServer && !ShareScore && string.IsNullOrEmpty(OwnAppId)
+        && string.IsNullOrWhiteSpace(LargeUrl) && string.IsNullOrWhiteSpace(SmallUrl) && string.IsNullOrWhiteSpace(LargeText) && string.IsNullOrWhiteSpace(SmallText)
+        && string.IsNullOrWhiteSpace(LargeLink) && MenuDetails == null && MenuState == null && MatchDetails == null && MatchState == null
+        && CommunityDetails == null && CommunityState == null && TimeFrom == DiscordTimeFrom.Cs2Opened;
+
+    /// <summary>The lines written for <paramref name="where"/> (null where they are the same as everywhere).</summary>
+    public (string Details, string State) LinesAt(PlayWhere? where) => where switch
+    {
+        PlayWhere.Menu => (MenuDetails, MenuState),
+        PlayWhere.Matchmaking => (MatchDetails, MatchState),
+        PlayWhere.Community => (CommunityDetails, CommunityState),
+        _ => (Details, State),
+    };
+
+    /// <summary>Sets the lines for <paramref name="where"/> (null: everywhere).</summary>
+    public void SetLinesAt(PlayWhere? where, string details, string state)
+    {
+        switch (where)
+        {
+            case PlayWhere.Menu: MenuDetails = details; MenuState = state; break;
+            case PlayWhere.Matchmaking: MatchDetails = details; MatchState = state; break;
+            case PlayWhere.Community: CommunityDetails = details; CommunityState = state; break;
+            default: Details = details; State = state; break;
+        }
+    }
+
+    /// <summary>A copy that shares nothing with this one (a saved look keeps its own).</summary>
+    public DiscordLook Copy() =>
+        System.Text.Json.JsonSerializer.Deserialize<DiscordLook>(System.Text.Json.JsonSerializer.Serialize(this)) ?? new DiscordLook();
+
+    /// <summary>The same look (every field), as saved.</summary>
+    public bool SameAs(DiscordLook other) =>
+        other != null && System.Text.Json.JsonSerializer.Serialize(this) == System.Text.Json.JsonSerializer.Serialize(other);
+}
+
+/// <summary>What Discord's time counts from.</summary>
+public enum DiscordTimeFrom { Cs2Opened = 0, MatchStarted = 1 }
+
+/// <summary>A look saved under a name, to switch to it in one click on the Discord page.</summary>
+public sealed class DiscordProfile
+{
+    public string Name { get; set; }
+    public DiscordLook Look { get; set; }
+}
+
+/// <summary>The saved looks: at most <see cref="Max"/>, names of 1 to <see cref="MaxName"/> characters, one per name (case ignored).</summary>
+public static class DiscordProfiles
+{
+    public const int Max = 10;
+    public const int MaxName = 32;
+
+    /// <summary>Why a name can't be used, or null.</summary>
+    public static string NameProblem(string name)
+    {
+        var n = name?.Trim();
+        if (string.IsNullOrEmpty(n)) return Loc.T("Write a name for this look.");
+        if (n.Length > MaxName) return Loc.F("A look's name has at most {0} characters.", MaxName);
+        if (n.Any(c => char.IsControl(c) || CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.Format)) return Loc.T("A look's name can't have special characters.");
+        return null;
+    }
+
+    /// <summary>
+    /// Saves a copy of <paramref name="look"/> under <paramref name="name"/>: the same name is replaced in its place, a new one goes at
+    /// the end. False (nothing changes) for a bad name or an 11th look.
+    /// </summary>
+    public static bool Save(List<DiscordProfile> list, string name, DiscordLook look)
+    {
+        if (list == null || look == null || NameProblem(name) != null) return false;
+        var n = name.Trim();
+        var at = list.FindIndex(p => string.Equals(p?.Name, n, StringComparison.OrdinalIgnoreCase));
+        var copy = new DiscordProfile { Name = n, Look = look.Copy() };
+        if (at >= 0) { list[at] = copy; return true; }
+        if (list.Count >= Max) return false;
+        list.Add(copy);
+        return true;
+    }
+
+    /// <summary>The saved look that is the same as <paramref name="look"/>, or null.</summary>
+    public static DiscordProfile Matching(IEnumerable<DiscordProfile> list, DiscordLook look) =>
+        (list ?? []).FirstOrDefault(p => p?.Look != null && p.Look.SameAs(look));
 }
 
 /// <summary>
@@ -74,7 +175,7 @@ public static class DiscordText
 
     public const string SiteImages = "https://sepd0x.github.io/pickroute/img/discord/";
 
-    public static readonly string[] Markers = ["{game}", "{mode}", "{time}", "{protected}", "{map}", "{server}", "{score}"];
+    public static readonly string[] Markers = ["{game}", "{mode}", "{time}", "{protected}", "{map}", "{server}", "{score}", "{round}", "{gamemode}"];
 
     public static string DefaultDetails => "{game}";
     public static string DefaultState => "{mode}";
@@ -89,7 +190,13 @@ public static class DiscordText
         new("none", Loc.Key("No small image"), null, true),
         new("protection", Loc.Key("Shield, only while protected"), "shield-on.png", true, Loc.Key("Protected")),
         new("logo", Loc.Key("Pickroute logo"), "logo.png", true, Loc.Key("Pickroute logo")),
+        // Last in each list: a picture of the person's own, by its https link (LargeUrl, SmallUrl)
+        new("url", Loc.Key("My own image (link)"), null, false),
+        new("url", Loc.Key("My own image (link)"), null, true),
     ];
+
+    /// <summary>Discord takes an image's link up to 300 characters and an image's click link up to 256: one limit for both, the smaller.</summary>
+    public const int MaxImageUrl = 256;
 
     public static DiscordImage Large(string key) => Images.FirstOrDefault(i => !i.Small && i.Key == key) ?? Images[0];
     public static DiscordImage SmallOf(string key) => Images.FirstOrDefault(i => i.Small && i.Key == key) ?? Images.First(i => i.Small);
@@ -118,6 +225,9 @@ public static class DiscordText
             "{map}" => !s.Hidden && look?.ShareMap == true ? MapName(s.Map) ?? "" : "",
             "{server}" => !s.Hidden && look?.ShareServer == true ? ServerName(s.Server) ?? "" : "",
             "{score}" => !s.Hidden && look?.ShareScore == true ? ScoreOf(s.Score) ?? "" : "",
+            // The round goes with the score (its switch, hidden while streaming); the game mode says nothing about where you are
+            "{round}" => !s.Hidden && look?.ShareScore == true && s.Round is int r and >= 1 and <= GameStateJson.MaxCount ? Loc.F("Round {0}", r) : "",
+            "{gamemode}" => Cs2GameState.ModeName(s.GameMode) ?? "",
             _ => m.Value,
         });
         return Clean(t);
@@ -241,11 +351,28 @@ public static class DiscordText
         return UrlProblem(url);
     }
 
-    public static string UrlProblem(string url)
+    public static string UrlProblem(string url) => UrlProblem(url, Loc.T("Paste the link the button opens."), MaxUrl);
+
+    /// <summary>Why an own image's link can't go, or null: as a button's link, and at most <see cref="MaxImageUrl"/> characters.</summary>
+    public static string ImageUrlProblem(string url) => UrlProblem(url, Loc.T("Paste the image's link."), MaxImageUrl);
+
+    /// <summary>Why the large image's click link can't go, or null (empty is fine: the image opens nothing).</summary>
+    public static string ImageLinkProblem(string url) => string.IsNullOrWhiteSpace(url) ? null : UrlProblem(url, null, MaxImageUrl);
+
+    /// <summary>
+    /// A link to a file sent in Discord (cdn.discordapp.com, media.discordapp.net with its "ex=" signature): Discord stops serving those
+    /// after about a day, so the picture would vanish from the profile. Said under the field, not refused.
+    /// </summary>
+    public static bool ExpiresSoon(string url) =>
+        Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var u)
+        && (u.Host.Equals("cdn.discordapp.com", StringComparison.OrdinalIgnoreCase) || u.Host.Equals("media.discordapp.net", StringComparison.OrdinalIgnoreCase))
+        && Regex.IsMatch(u.Query, @"(^\?|&)ex=", RegexOptions.CultureInvariant);
+
+    static string UrlProblem(string url, string empty, int max)
     {
-        if (string.IsNullOrWhiteSpace(url)) return Loc.T("Paste the link the button opens.");
+        if (string.IsNullOrWhiteSpace(url)) return empty;
         var u = url.Trim();
-        if (u.Length > MaxUrl) return Loc.F("The link has at most {0} characters.", MaxUrl);
+        if (u.Length > max) return Loc.F("The link has at most {0} characters.", max);
         if (u.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c > '~')) return Loc.T("The link can't have spaces or special characters.");
         if (!Uri.TryCreate(u, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) return Loc.T("Only https:// links.");
         if (!string.IsNullOrEmpty(uri.UserInfo)) return Loc.T("The link can't have a name or password in it.");
@@ -278,6 +405,43 @@ public static class DiscordText
     public static string NameOf(DiscordLook look, PresenceState s, DateTime nowUtc) =>
         string.IsNullOrWhiteSpace(look?.Name) ? null : Fill(look.Name, s, look, nowUtc);
 
+    /// <summary>
+    /// The lines for where CS2 is now: that place's own, else the ones for everywhere, else the app's. Hide usernames on a community
+    /// server uses the ones for everywhere: the community lines would tell a stream's viewers where you are.
+    /// </summary>
+    public static (string Details, string State) LinesFor(DiscordLook look, PresenceState s)
+    {
+        look ??= new DiscordLook();
+        var (d, st) = s.Hidden && s.Where == PlayWhere.Community ? (null, null) : look.LinesAt(s.Where);
+        return (d ?? look.Details ?? DefaultDetails, st ?? look.State ?? DefaultState);
+    }
+
+    /// <summary>When Discord's time starts: the match's start (while one is on, if chosen), else when CS2 opened.</summary>
+    public static DateTime? TimeStart(DiscordLook look, PresenceState s) =>
+        look?.TimeFrom == DiscordTimeFrom.MatchStarted && s.MatchSince is DateTime m ? m : s.Cs2Since;
+
+    /// <summary>The large image shown: an own image with a bad link is the logo (as Discord shows with no image), never a broken one.</summary>
+    public static DiscordImage LargeShown(DiscordLook look)
+    {
+        var i = Large(look?.LargeImage);
+        return i.Key == "url" && ImageUrlProblem(look.LargeUrl) != null ? Large("logo") : i;
+    }
+
+    /// <summary>The small image shown: an own image with a bad link is none.</summary>
+    public static DiscordImage SmallShown(DiscordLook look)
+    {
+        var i = SmallOf(look?.SmallImage);
+        return i.Key == "url" && ImageUrlProblem(look.SmallUrl) != null ? SmallOf("none") : i;
+    }
+
+    /// <summary>The link Discord gets for an image: the site's file, the person's own link, or null for none.</summary>
+    public static string ImageUrl(DiscordImage img, string ownUrl, bool prot) =>
+        img.Key == "url" ? (ImageUrlProblem(ownUrl) == null ? ownUrl.Trim() : null) : FileOf(img, prot) is string f ? SiteImages + f : null;
+
+    /// <summary>An image's hover text: the person's own (filled and cleaned like a line), else the image's own words; null for none.</summary>
+    public static string HoverText(string own, DiscordImage img, PresenceState s, DiscordLook look, DateTime nowUtc) =>
+        !string.IsNullOrWhiteSpace(own) ? Fill(own, s, look, nowUtc) : img.Key == "url" ? null : Clean(Loc.T(img.Alt ?? img.Name));
+
     /// <summary>The activity for Discord, or null (CS2 closed). Only the fields below; every text cleaned.</summary>
     public static JsonObject Activity(PresenceState s, DiscordLook look, DateTime nowUtc)
     {
@@ -290,31 +454,85 @@ public static class DiscordText
             a["name"] = name;
             a["status_display_type"] = 0;
         }
-        var details = Fill(look.Details ?? DefaultDetails, s, look, nowUtc);
-        var state = Fill(look.State ?? DefaultState, s, look, nowUtc);
+        var (dt, st) = LinesFor(look, s);
+        var details = Fill(dt, s, look, nowUtc);
+        var state = Fill(st, s, look, nowUtc);
         if (details != null) a["details"] = details;
         if (state != null) a["state"] = state;
-        if (look.ShowTime && !s.Hidden && s.Cs2Since is DateTime since)
+        if (look.ShowTime && !s.Hidden && TimeStart(look, s) is DateTime since)
             a["timestamps"] = new JsonObject { ["start"] = new DateTimeOffset(DropReset.Utc(since)).ToUnixTimeSeconds() };
         var assets = new JsonObject();
-        var large = Large(look.LargeImage);
-        if (FileOf(large, s.Protected) is string lf)
+        var large = LargeShown(look);
+        if (ImageUrl(large, look.LargeUrl, s.Protected) is string lu)
         {
-            assets["large_image"] = SiteImages + lf;
-            if (large.Key != "none") assets["large_text"] = Clean(Loc.T(large.Alt ?? large.Name));
+            assets["large_image"] = lu;
+            if (large.Key != "none" && HoverText(look.LargeText, large, s, look, nowUtc) is string lt) assets["large_text"] = lt;
+            if (large.Key != "none" && ImageLinkProblem(look.LargeLink) == null && !string.IsNullOrWhiteSpace(look.LargeLink)) assets["large_url"] = look.LargeLink.Trim();
         }
         // The small image only on a large one, as the preview draws it: with No image there is no picture at all
-        var small = SmallOf(look.SmallImage);
-        if (large.Key != "none" && FileOf(small, s.Protected) is string sf)
+        var small = SmallShown(look);
+        if (large.Key != "none" && ImageUrl(small, look.SmallUrl, s.Protected) is string su)
         {
-            assets["small_image"] = SiteImages + sf;
-            assets["small_text"] = Clean(Loc.T(small.Alt ?? small.Name));
+            assets["small_image"] = su;
+            if (HoverText(look.SmallText, small, s, look, nowUtc) is string sht) assets["small_text"] = sht;
         }
         if (assets.Count > 0) a["assets"] = assets;
         var buttons = GoodButtons(look.Buttons);
         if (buttons.Count > 0)
             a["buttons"] = new JsonArray(buttons.Select(b => (JsonNode)new JsonObject { ["label"] = b.Label, ["url"] = b.Url }).ToArray());
         return a;
+    }
+}
+
+/// <summary>
+/// An own image, fetched once for the preview only (Discord fetches its own copy). Only a link that may go to Discord
+/// (<see cref="DiscordText.ImageUrlProblem"/>), at most <see cref="MaxBytes"/>, and only PNG, JPEG, GIF or WebP by their first bytes:
+/// anything else is never handed to the image decoder. Nothing about the person goes with it.
+/// </summary>
+public static class DiscordOwnImages
+{
+    public const int MaxBytes = 4 * 1024 * 1024;
+    static readonly HttpClient Http = MakeHttp();
+
+    static HttpClient MakeHttp()
+    {
+        var h = new HttpClient(new HttpClientHandler { AllowAutoRedirect = true, MaxAutomaticRedirections = 3 }) { Timeout = TimeSpan.FromSeconds(8) };
+        h.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
+        return h;
+    }
+
+    /// <summary>The bytes start as a PNG, JPEG, GIF or WebP file.</summary>
+    public static bool IsPicture(ReadOnlySpan<byte> b) =>
+        b.Length >= 12 && (b[..8].SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A })
+            || b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF
+            || b[..4].SequenceEqual("GIF8"u8)
+            || b[..4].SequenceEqual("RIFF"u8) && b[8..12].SequenceEqual("WEBP"u8));
+
+    /// <summary>Where a redirect landed is still an https site by name (not an IP, not this PC), as a link that may go would be.</summary>
+    public static bool GoodEnd(Uri u) =>
+        u != null && u.Scheme == Uri.UriSchemeHttps && u.HostNameType == UriHostNameType.Dns && u.Host.Contains('.') && !u.Host.EndsWith('.')
+        && !u.Host.EndsWith(".local", StringComparison.OrdinalIgnoreCase) && !u.Host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The picture's bytes, or null (a bad link, no answer, too big, a redirect off https, or not a picture).</summary>
+    public static async Task<byte[]> Get(string url)
+    {
+        if (DiscordText.ImageUrlProblem(url) != null) return null;
+        try
+        {
+            using var r = await Http.GetAsync(url.Trim(), HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+            // A redirect may only land on another https site that would pass too
+            if (!r.IsSuccessStatusCode || !GoodEnd(r.RequestMessage?.RequestUri) || r.Content.Headers.ContentLength > MaxBytes) return null;
+            using var src = await r.Content.ReadAsStreamAsync().ConfigureAwait(false);
+            using var ms = new MemoryStream();
+            await Updater.CopyWithIdle(src, ms, TimeSpan.FromSeconds(8), MaxBytes, null, CancellationToken.None).ConfigureAwait(false);
+            var bytes = ms.ToArray();
+            return IsPicture(bytes) ? bytes : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or InvalidDataException or TimeoutException)
+        {
+            Log.WarnOnce("discord-own-image", "Couldn't load the Discord image for the preview (" + ex.Message + ").");
+            return null;
+        }
     }
 }
 
