@@ -352,10 +352,12 @@ public static class Program
     internal static NoticeWindow InstallWindow(string from, string target)
     {
         var keep = Directory.Exists(Path.Combine(target, AppIds.DataFolder)) && Directory.Exists(Path.Combine(from, AppIds.DataFolder));
+        // A copy installed in the older folder has settings: Install leaves the ones next to this exe (Installer.LegacyDataWins)
+        var legacyData = LegacyDataFor(from, target, Installer.LegacyFor(target));
         // An older copy updated itself and left its protection on, which stays until the installed app starts
         // A Firewall that couldn't be read says nothing here: the note is only shown for a block that was seen
         var blockLeft = Firewall.BlockLeft(Firewall.Remaining(), unreadableCounts: false);
-        return new NoticeWindow(Loc.T("Install Pickroute"), InstallText(from, target, keep, Installer.InstalledVersion(target), AppInfo.Version, blockLeft), Loc.T("Install"), Loc.T("Close"), action: async w =>
+        return new NoticeWindow(Loc.T("Install Pickroute"), InstallText(from, target, keep, Installer.InstalledVersion(target), AppInfo.Version, blockLeft, legacyData), Loc.T("Install"), Loc.T("Close"), action: async w =>
         {
             w.Working = true;
             w.Say(Loc.F("Copying to {0}…", target));
@@ -378,7 +380,7 @@ public static class Program
             }
             var note = (r.ExeKept != null ? Loc.F("Version {0} was already there and stays.", r.ExeKept) + " " : "")
                 + (r.DataKept ? Loc.T("The SRT_Dados already there was kept.") + " " : "")
-                + (r.Skipped > 0 ? Loc.F("Left out {0} from SRT_Dados (links, files kept online by OneDrive, or in use).", Fmt.Count(r.Skipped, "file")) + " " : "");
+                + (r.Skipped > 0 ? Loc.F("Left out {0} from SRT_Dados (links, or files kept online by OneDrive).", Fmt.Count(r.Skipped, "file")) + " " : "");
             // The old SRT_Dados keeps the Steam sign-ins. Only to the Recycle Bin, and only if you say so
             var old = Installer.OldCopy(from, r);
             if (old.Count > 0 && NoticeWindow.Ask(Loc.T("The old copy"), Installer.OldCopyText(from), Loc.T("Send to Recycle Bin"), Loc.T("Keep it")))
@@ -404,17 +406,26 @@ public static class Program
         });
     }
 
+    /// <summary>
+    /// The older install folder when Install will take its settings and not the SRT_Dados next to <paramref name="from"/>'s exe: both
+    /// have one and the install folder has none yet (Installer.LegacyDataWins). Null otherwise, and the Install window says so.
+    /// </summary>
+    public static string LegacyDataFor(string from, string target, string legacyDir) =>
+        Directory.Exists(Path.Combine(from, AppIds.DataFolder)) && Installer.LegacyDataWins(target, legacyDir) ? legacyDir : null;
+
     /// <summary>What the Install window says: why the app doesn't run from <paramref name="from"/> and exactly what Install does.</summary>
-    public static string InstallText(string from, string target, bool keepData, string installed = null, string version = null, bool blockLeft = false)
+    public static string InstallText(string from, string target, bool keepData, string installed = null, string version = null, bool blockLeft = false, string legacyData = null)
     {
         var keepExe = Installer.KeepExe(installed, version);
-        if (blockLeft) return InstallText(from, target, keepData, installed, version) + "\n\n" + BlockLeftText(from);
+        if (blockLeft) return InstallText(from, target, keepData, installed, version, legacyData: legacyData) + "\n\n" + BlockLeftText(from);
         return Loc.F("Pickroute runs as admin, and programs without admin rights can change the folder it was started from:\n{0}", from) + "\n\n"
             + Loc.T("A file put next to the app there could run with admin rights, so the app doesn't run from it.") + "\n\n"
             + (installed == null ? Loc.F("Install copies {0} to {1}, where only admins can change files,", AppIds.ExeName, target)
                 : keepExe ? Loc.F("Version {0} is already in {1}, the same or newer than this one, so Install keeps it,", installed, target)
                 : Loc.F("Install replaces version {0} in {1} (only admins can change files there) with this one,", installed, target))
-            + " " + (keepData ? Loc.T("keeps the SRT_Dados that is already there (the one in that folder isn't copied),") : Loc.T("copies your SRT_Dados folder too if there is one there,"))
+            + " " + (keepData ? Loc.T("keeps the SRT_Dados that is already there (the one in that folder isn't copied),")
+                : legacyData != null ? Loc.F("uses the settings of the copy already installed in {0}, not the SRT_Dados next to this one,", legacyData)
+                : Loc.T("copies your SRT_Dados folder too if there is one there,"))
             + " " + Loc.T("and starts the app from there. Nothing in that folder is moved or deleted, so you can delete that copy afterwards.")
             + " " + Loc.T("Pickroute goes in the Start menu and on your desktop, so you can open it again after closing it.");
     }

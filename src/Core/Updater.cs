@@ -36,7 +36,12 @@ public static partial class Updater
 
     /// <summary>A release on GitHub. <see cref="Size"/> is the exe's size in bytes (0 = not known). <see cref="Test"/>: marked
     /// pre-release, a test version (Settings > Updates > Get test versions). <see cref="Asset"/>: the exe's name in the release.</summary>
-    public sealed record Release(string Version, string Tag, string PageUrl, string ExeUrl, string ShaUrl, long Size = 0, string SigUrl = null, bool Test = false, string Asset = ExeName);
+    public sealed record Release(string Version, string Tag, string PageUrl, string ExeUrl, string ShaUrl, long Size = 0, string SigUrl = null, bool Test = false, string Asset = ExeName)
+    {
+        /// <summary>A newer release on GitHub that can't be installed yet (its .sha256 or .sig isn't there): its version. Null when none.
+        /// Then this one is the newest the app can install, and the app doesn't call it the latest version.</summary>
+        public string Pending { get; init; }
+    }
 
     // ------------------------------------------------------------ Versions (SemVer 2.0)
 
@@ -139,7 +144,8 @@ public static partial class Updater
             if (best == null || Compare(rel.Version, best.Version) > 0) best = rel;
             if (exe != null && sha != null && sig != null && (installable == null || Compare(rel.Version, installable.Version) > 0)) installable = rel;
         }
-        return installable ?? best;
+        if (installable == null) return best;
+        return Compare(best.Version, installable.Version) > 0 ? installable with { Pending = best.Version } : installable;
     }
 
     static string Str(JsonElement e, string name) =>
@@ -534,7 +540,8 @@ public static partial class Updater
             }, ct);
         }
         progress?.Report(Loc.T("Checking the SHA-256…"));
-        var have = Sha256Of(part);
+        // Off the caller's thread (the window's, for Update): hashing the whole exe held it
+        var have = await Task.Run(() => Sha256Of(part), ct);
         if (have != want)
         {
             try { File.Delete(part); } catch { }

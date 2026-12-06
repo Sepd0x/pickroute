@@ -199,6 +199,12 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Crosshairs: importing a list when your list is full now says it is full, instead of "Every crosshair in that list is saved already". When only some fit, it says how many came in and that the list is full.
 - With Hide usernames (streamer mode) on, the phone's IPs are hidden like your home IP: in Previous IPs, the IP box and the sidebar, notifications, dialogs, the Log and what you copy from them. The eye shows them, and Copy IP comes back with it. Before, Previous IPs and the IP box showed them in full.
 - Regions: the Log no longer says it removed a leftover CS2 rule from another copy of the app when Windows refused. Without admin rights it now says once that the rule is still there and that the app needs to run as administrator to remove it.
+- Install no longer leaves a file out of SRT_Dados because another program had it open, which could lose your server list or accounts with no way to copy them again. It waits a moment, and if the file is still in use it copies nothing, says which file it is, and installing again copies everything.
+- After moving to the Pickroute folder, shortcuts in Start menu subfolders (Startup, or a folder you made) now open the new app too. Before, they kept pointing at the old app, which the move then deleted. A moved shortcut keeps its options, such as --tray (start in the notification area).
+- When an older copy is installed in the old CS2 IP Changer folder, the Install window now says its settings are the ones used, instead of promising to copy the SRT_Dados next to the downloaded app.
+- When a newer version is on GitHub but not signed yet, Check now and Update say so and that it can't be installed yet, instead of "You have the latest version".
+- The first step of the install says "Nothing is installed until you click Install." It said nothing was copied, but the installer had already made its temporary copy.
+- The app no longer freezes for a moment while an update is checked and put in place: the downloaded file is checked in the background.
 
 ### Security
 - Restoring a settings backup never turns protection down. If the backup has no phone, CS2 or Steam outside the protected connection, the phone part off or "use with protection off", those stay as they are on this PC and the restore question says so. A backup someone shared, or an old one of yours, can no longer put your home IP in the next match.
