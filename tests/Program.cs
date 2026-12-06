@@ -221,6 +221,9 @@ Critico112Tests.Run(Check);
 // "--usb-apos-chamada": o telemóvel sai do USB com o cabo ligado (uma chamada): nada sem serial, o adb recomeça uma vez, o Phone setup diz o que fazer (UsbAposChamadaTests.cs)
 if (args is ["--usb-apos-chamada"]) { UsbAposChamadaTests.Run(Check); return fails == 0 ? 0 : 1; }
 UsbAposChamadaTests.Run(Check);
+// "--troca-ip-cabo": o Change IP com o cabo a cair e a voltar a meio de cada passo, e o Cancel em cada passo (TrocaIpCaboTests.cs)
+if (args is ["--troca-ip-cabo"]) { await TrocaIpCaboTests.Run(Check); return fails == 0 ? 0 : 1; }
+await TrocaIpCaboTests.Run(Check);
 UiSmokeTests.Run(Check);
 MarcadoresConflitoTests.Run(Check);
 CartaoPartilharTests.Run(Check);
@@ -656,7 +659,7 @@ Check("Open recusa o que não existe", ShellLaunch.Open(@"C:\nao\existe.exe") !=
 // "--shell": abre mesmo o Bloco de Notas pela shell (só à mão, abre uma janela)
 if (args.Contains("--shell")) Check("Aberto pela shell", ShellLaunch.Open(notepad) == null);
 
-// alpha.4: sons dos comandos (WAV da Kenney embutidos no exe)
+// alpha.4: sons dos comandos (WAV embutidos no exe; desde 6 dez. feitos pelo tools/tones.mjs)
 foreach (var k in Enum.GetValues<Tones.Kind>())
 {
     var wav = Tones.Make(k);
@@ -664,7 +667,7 @@ foreach (var k in Enum.GetValues<Tones.Kind>())
         && BitConverter.ToInt16(wav, 20) == 1 && BitConverter.ToInt16(wav, 22) == 1 && BitConverter.ToInt32(wav, 24) == 44100 && BitConverter.ToInt16(wav, 34) == 16;
     Check($"Som {k}: WAV PCM 16-bit mono 44.1 kHz", ok, $"{wav.Length} bytes");
 }
-// "--sons": toca os 5 sons (só à mão)
+// "--sons": toca os sons todos (só à mão)
 if (args.Contains("--sons")) foreach (var k in Enum.GetValues<Tones.Kind>()) { Tones.Play(k); Thread.Sleep(900); }
 
 // A2S com servidor falso no loopback: desafio, uma resposta repetida que chega atrasada à pergunta seguinte, lista partida em 2 pacotes
@@ -1006,6 +1009,8 @@ await GameStateTests.Run(Check);
 PrimeiroArranqueTests.Run(Check);
 // A roda das Regions: o botão do limite arrasta o Ping under e o nome do continente muda o continente, não a cidade ao lado (CliquesRodaTests.cs)
 CliquesRodaTests.Run(Check);
+// As animações pelo Motion (curtas, com curva, nenhuma com "reduzir animações") e os sons da app com alerta e aviso (MovimentoSonsTests.cs)
+MovimentoSonsTests.Run(Check);
 // A instalação em passos (língua, o que entra, opções, onde), as portas sem repetir a escolha e o What's new (InstaladorTests.cs)
 InstaladorTests.Run(Check);
 // Instalar ou atualizar com o CS2 aberto pergunta primeiro, sem segundo UAC; Idle e Achievements dizem que não pedem password (InstalarComJogoAbertoTests.cs)

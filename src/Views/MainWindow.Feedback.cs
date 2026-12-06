@@ -42,8 +42,11 @@ public partial class MainWindow
         ToastIcon.Foreground = tone switch { Tone.Ok => Ui.Good, Tone.Error => Ui.Bad, Tone.Info => Ui.Muted, _ => Ui.Warn };
         // The strip on top: the brand line, red for an error.
         ToastStrip.Background = tone == Tone.Error ? Ui.Bad : (Brush)FindResource("TopLine");
+        // Comes up 8 px as it fades in (Motion); a toast already on screen only changes its text, it doesn't come in again
+        var showing = ToastBox.Visibility == Visibility.Visible && ToastBox.Opacity > 0.99 && !_toastLeaving;
+        _toastLeaving = false;
         ToastBox.Visibility = Visibility.Visible;
-        ToastBox.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(160)));
+        if (!showing) Motion.FadeIn(ToastBox, Motion.Enter, ToastBox.Opacity, Motion.Rise);
         _toastTimer.Stop();
         _toastTimer.Interval = TimeSpan.FromSeconds(Math.Clamp(text.Length / 14.0, 3.5, 9));
         _toastTimer.Start();
@@ -75,10 +78,13 @@ public partial class MainWindow
     void HideToast()
     {
         _toastTimer.Stop();
-        var a = new DoubleAnimation(0, TimeSpan.FromMilliseconds(220));
-        a.Completed += (_, _) => { if (ToastBox.Opacity == 0) ToastBox.Visibility = Visibility.Collapsed; };
-        ToastBox.BeginAnimation(OpacityProperty, a);
+        _toastLeaving = true;
+        // A toast that came in while this one faded keeps its place
+        Motion.FadeOut(ToastBox, () => { if (_toastLeaving) { _toastLeaving = false; ToastBox.Visibility = Visibility.Collapsed; } });
     }
+
+    /// <summary>The toast is fading out: a new one stops the fade and comes in from where it is.</summary>
+    bool _toastLeaving;
 
     static readonly Regex AttemptLine = new(@"^Attempt (\d+)/(\d+): (.+)$");
 
@@ -158,6 +164,8 @@ public partial class MainWindow
         DialogCancel.Visibility = cancel == null ? Visibility.Collapsed : Visibility.Visible;
         DialogInput.Visibility = inputs >= 1 ? Visibility.Visible : Visibility.Collapsed;
         DialogInput2.Visibility = inputs >= 2 ? Visibility.Visible : Visibility.Collapsed;
+        // The shade fades in and the box rises 6 px as it does (Motion); a question that replaces another one is just there
+        if (Dialog.Visibility != Visibility.Visible) { Motion.FadeIn(Dialog, Motion.Shade); Motion.FadeIn(DialogBox, Motion.Dialog, 0, Motion.DialogRise); }
         Dialog.Visibility = Visibility.Visible;
         if (_command != null)
         {

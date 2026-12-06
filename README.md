@@ -473,7 +473,7 @@ Pull requests aren't accepted for now. If you found a fix, describe it in an iss
 
 All rights reserved. The source is public so you can read it and check what the app does. The releases are free to download and use on your own PCs, for personal use. You can't copy, modify or redistribute the code or the exe without permission. That's so nobody can re-upload a changed exe under this name. Details in [LICENSE](LICENSE).
 
-The command sounds are from [Interface Sounds](https://kenney.nl/assets/interface-sounds) by Kenney (CC0).
+The app's sounds are made from numbers by [tools/tones.mjs](tools/tones.mjs), with no recordings from anyone else.
 
 Not affiliated with Valve. Counter-Strike and Steam are trademarks of Valve Corporation.
 

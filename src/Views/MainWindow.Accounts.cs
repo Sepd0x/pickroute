@@ -172,6 +172,7 @@ public partial class MainWindow
                 LoadAccounts(disk);
                 var fresh = NewAccounts(ref before, _accounts.Select(a => a.SteamId));
                 var added = _accounts.Where(a => fresh.Contains(a.SteamId)).ToList();
+                LaunchOptionsForNewAccounts(added.Select(a => a.SteamId));
                 if (added.Count > 0)
                 {
                     // A new account goes where the sort puts it (at the top in Most recent), not at the end of a long list
@@ -683,7 +684,15 @@ public partial class MainWindow
             if (!_accounts.All(a => before.Contains(a.SteamId))) return;   // the tick found it already (and said so)
             List<LocalAccount> disk;
             try { disk = Steam.ReadAccounts(); } catch { continue; }
-            if (disk.Any(a => !before.Contains(a.SteamId) && !AccHiddenId(a.SteamId))) { LoadAccounts(disk); _accResort = true; ApplyAccountFilter(); Toast(Loc.T("New account added."), true); return; }
+            if (disk.Any(a => !before.Contains(a.SteamId) && !AccHiddenId(a.SteamId)))
+            {
+                LoadAccounts(disk);
+                LaunchOptionsForNewAccounts(_accounts.Select(a => a.SteamId).Where(id => !before.Contains(id)));
+                _accResort = true;
+                ApplyAccountFilter();
+                Toast(Loc.T("New account added."), true);
+                return;
+            }
         }
     }
 

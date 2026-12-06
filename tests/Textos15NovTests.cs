@@ -190,14 +190,18 @@ static class Textos15NovTests
     static void AvisosDeTerceiros(Action<string, bool, string> check)
     {
         var n = Repo("THIRD-PARTY-NOTICES");
-        foreach (var part in new[] { "three.js", "Copyright © 2010-2026 three.js authors", "Lenis", "darkroom.engineering", "Permission is hereby granted", "GSAP", "GreenSock", "Kenney", "CC0",
+        foreach (var part in new[] { "three.js", "Copyright © 2010-2026 three.js authors", "Lenis", "darkroom.engineering", "Permission is hereby granted", "GSAP", "GreenSock",
             "Funnel Display", "Fragment Mono", "SIL Open Font License", "ProtectedData", "csgo-sharecode", "Copyright (c) 2017-present AkiVer", "for the four components above" })
             check("Avisos de terceiros: THIRD-PARTY-NOTICES tem '" + part + "'", n.Contains(part), "");
         var license = Repo("LICENSE");
         check("Avisos de terceiros: o LICENSE só ganha uma linha à parte (os termos não mudam)", license.Contains("see THIRD-PARTY-NOTICES") && license.Contains("All rights reserved"), "");
         // o que o aviso diz que está no repo existe
-        foreach (var f in new[] { "site/assets/js/lenis.min.js", "site/assets/js/gsap.min.js", "src/Assets/Sounds/LICENSE-kenney.txt", "site/fonts/OFL-funnel-display.txt" })
+        foreach (var f in new[] { "site/assets/js/lenis.min.js", "site/assets/js/gsap.min.js", "site/fonts/OFL-funnel-display.txt" })
             check("Avisos de terceiros: existe " + f, File.Exists(Path.Combine(SecurityTests.Repo(), f)), "");
+        // Os sons passaram a ser feitos pelo tools/tones.mjs: nenhum é de terceiros, e o aviso já não fala da Kenney
+        check("Avisos de terceiros: os sons são da app (tools/tones.mjs), sem a Kenney no aviso nem a licença dela na pasta",
+            File.Exists(Path.Combine(SecurityTests.Repo(), "tools", "tones.mjs")) && !n.Contains("Kenney")
+            && !File.Exists(Path.Combine(SecurityTests.Repo(), "src", "Assets", "Sounds", "LICENSE-kenney.txt")), "");
         // .NET 10: o ProtectedData vem com o runtime do Windows Desktop (o pacote 8.0.0 dava NU1510); o aviso diz isso
         check("Avisos de terceiros: o ProtectedData vem com o .NET 10 e o aviso diz isso", !Repo("src", "ServerRouteTool.csproj").Contains("PackageReference Include=\"System.Security.Cryptography.ProtectedData\"")
             && n.Contains("System.Security.Cryptography.ProtectedData (part of .NET 10)") && n.Contains("inside Pickroute.exe, with the rest of .NET"), "");

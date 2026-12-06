@@ -23,8 +23,9 @@ static class Untangle1106Tests
         // No hotspot nunca modo de avião, nem como recurso; e o método usado de facto volta para a verificação do tethering
         var adb = Src("Core", "Phone", "Adb.cs");
         check("Modo de avião: o recurso só quando é permitido", adb.Contains("if (method == Method.MobileData && allowAirplane) return await Cycle("), "");
-        check("Modo de avião: o Change IP proíbe-o no hotspot", phone.Contains("allowAirplane: !hotspot);"), "");
-        check("Modo de avião: o tethering volta a ligar também depois do recurso", phone.Contains("how = used;"), "");
+        // as tentativas do Change IP vivem em Core/Phone/IpChangeRun.cs; a janela passa-lhe o Adb.Cycle
+        check("Modo de avião: o Change IP proíbe-o no hotspot", phone.Contains("allowAirplane: !hotspot, ct: c)"), "");
+        check("Modo de avião: o tethering volta a ligar também depois do recurso", Src("Core", "Phone", "IpChangeRun.cs").Contains("how = used;"), "");
 
         // Um 429 a meio do refresh não pode limpar os bans de uma conta
         var prof = Src("Core", "Steam", "SteamProfiles.cs");

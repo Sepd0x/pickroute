@@ -70,7 +70,7 @@
     <Resource Include="app.ico" />
     <!-- Discord's images for the page's preview, the same files the site serves to Discord (tools/discord-images.mjs) -->
     <Resource Include="Assets\Discord\*.png" />
-    <!-- Command sounds: Kenney "Interface Sounds" (CC0), see Assets/Sounds/LICENSE-kenney.txt -->
+    <!-- The app's sounds, made by tools/tones.mjs -->
     <EmbeddedResource Include="Assets\Sounds\*.wav" LogicalName="Sounds.%(Filename).wav" />
     <!-- App languages (Loc.cs): English text -> translation, one file per language -->
     <EmbeddedResource Include="Lang\*.json" LogicalName="Lang.%(Filename).json" />
