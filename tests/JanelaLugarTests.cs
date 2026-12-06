@@ -61,7 +61,7 @@ static class JanelaLugarTests
         var tray = Src("Views", "MainWindow.Tray.cs");
         var place = Src("Views", "MainWindow.Place.cs");
         check("Lugar: lido logo depois das definições, antes de a janela aparecer",
-            Regex.IsMatch(ctor, @"_s = _demo \? new Settings\(\) : [^\n]+\n\s*PlaceAtStart\(\);"), "");
+            Regex.IsMatch(ctor, @"_s = _demo \? new Settings\(\) : [^\n]+\n\s*ApplyPartsAtStart\(\);[^\n]*\n\s*PlaceAtStart\(\);"), "");
         check("Lugar: aplicado com a janela ainda escondida, antes do return do demo",
             Regex.IsMatch(win, @"base\.OnSourceInitialized\(e\);\n\s*PlaceWithHandle\([^\n]+\n\s*if \(_demo\) return;"), "");
         check("Lugar: guardado ao fechar quando mudou, nunca depois do Remove",

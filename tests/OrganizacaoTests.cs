@@ -255,6 +255,11 @@ static class OrganizacaoTests
                 {
                     var (pg, rest) = (m.Groups[1].Value, m.Groups[2].Value.TrimEnd());
                     if (!labels.TryGetValue(pg, out var ls)) continue;
+                    // Settings > Secção > Grupo: a secção da lista à esquerda (Maintenance, Steam and CS2...) antes do grupo; o grupo tem de
+                    // ser dessa secção, e conta como se o texto começasse nele
+                    if (pg == "Settings" && SRT.MainWindow.SettingsSections.FirstOrDefault(s => rest.StartsWith(s.Name + " > ", StringComparison.Ordinal)) is { Name: not null } sec
+                        && sec.Groups.Any(g => rest[(sec.Name.Length + 3)..].StartsWith(g, StringComparison.Ordinal)))
+                        rest = rest[(sec.Name.Length + 3)..];
                     // Página > Secção > Opção: a opção tem de estar nessa secção
                     var parts = rest.Split(" > ", 2);
                     var grp = parts.Length == 2 ? groupsOf.GetValueOrDefault(pg)?.FirstOrDefault(g => Header(g) == parts[0]) : null;
