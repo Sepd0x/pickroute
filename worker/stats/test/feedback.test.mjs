@@ -188,10 +188,11 @@ test('feedback: FEEDBACK_PER_ID a day from one sender address whatever ID it sen
   assert.equal(rows(DB).length, FEEDBACK_PER_ID, 'and nothing of the refused one is kept');
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM feedback_ids').get().n, FEEDBACK_PER_ID + 1, 'nor its ID\'s mark');
   assert.equal((await send(n++, '198.51.100.21')).status, 204, 'another address still gets in');
-  // an IPv6 sender holds a whole /64: every address in it is one sender
+  // an IPv6 sender holds a whole /48 (a home line has many /64s): every address in it is one sender
   for (let i = 0; i < FEEDBACK_PER_ID; i++) assert.equal((await send(n++, `2001:db8:1:2::${i + 1}`)).status, 204);
   assert.equal(await err(await send(n++, '2001:db8:1:2:aaaa:bbbb:cccc:dddd')), 'limit');
-  assert.equal((await send(n++, '2001:db8:1:3::1')).status, 204);
+  assert.equal(await err(await send(n++, '2001:db8:1:3::1')), 'limit', 'another /64 of the same line');
+  assert.equal((await send(n++, '2001:db8:2:3::1')).status, 204);
   assert.equal((await send(n++, '198.51.100.20', now + 864e5)).status, 204, 'the next day');
   // what is kept of the address: 'ip' and FEEDBACK_IP_BITS bits of a hash, another one each day; never the address
   const mark = await ipMark('2026-12-06', '198.51.100.20');

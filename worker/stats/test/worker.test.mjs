@@ -12,6 +12,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { readTheme, tokens, apply, FILES, WEB, BLOCK, ROOT } from '../../../tools/design-tokens.mjs';
 import { SALT, keyOf, envOf, sendLive, liveRequest } from './live-key.mjs';
 import { liveKey, liveKeys } from '../src/livekey.js';
+import { drainForget } from '../src/forget.js';
 
 const ID = (n) => n.toString(16).padStart(32, '0');
 const report = (over = {}) => ({ v: 1, id: ID(1), app: '0.1.0-beta.8', os: '10.0.26300.0', mode: 'cs2open', link: 'usb', minutes: 12, dev: false, clicks: { ChangeIp_Click: 3 }, counts: { ip_changed: 2, servers: 6 }, errors: [], ...over });
@@ -517,6 +518,7 @@ test('ingest beta.9: the kept install ID is marked, and Delete my stats removes 
   assert.deepEqual(DB.raw.prepare("SELECT n FROM counts WHERE name = 'id_install'").all().map((r) => r.n), [1], 'marked once, never sent as a counter');
   const forget = (b) => new Request('https://stats.example.workers.dev/v1/forget', post(b));
   assert.equal((await ingest.fetch(forget({ v: 1, id: ID(1), app: '0.1.0-beta.9' }), { DB })).status, 204);
+  await drainForget(DB);
   for (const t of ['pings', 'clicks', 'counts', 'errors']) assert.equal(DB.raw.prepare(`SELECT COUNT(*) n FROM ${t} WHERE id = ?`).get(ID(1)).n, 0, t);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM pings WHERE id = ?').get(ID(2)).n, 1, 'other installs stay');
   assert.equal((await ingest.fetch(forget({ v: 1, id: 'nope', app: '0.1.0-beta.9' }), { DB })).status, 400);
@@ -704,11 +706,14 @@ test('Delete my stats: it has its own budget, answers an unknown ID without writ
   assert.equal((await ingest.fetch(forget(ID(77)), { DB })).status, 204, 'unknown ID: nothing to delete');
   assert.equal(budgetOf(DB, `${today0()}:forget`), 0, 'and nothing written');
   assert.equal((await ingest.fetch(forget(ID(1)), { DB })).status, 204, 'the day budget is full, the delete still works');
+  await drainForget(DB);
   for (const t of ['pings', 'clicks', 'counts', 'errors']) assert.equal(DB.raw.prepare(`SELECT COUNT(*) n FROM ${t} WHERE id = ?`).get(ID(1)).n, 0, t);
   assert.ok(budgetOf(DB, `${today0()}:forget`) > 0 && budgetOf(DB, `${today0()}:forget`) <= FORGET_ROWS);
   for (const t of ['clicks', 'counts', 'errors']) {
-    const plan = DB.raw.prepare(`EXPLAIN QUERY PLAN DELETE FROM ${t} WHERE day IN (SELECT DISTINCT day FROM pings WHERE id = ?) AND id = ?`).all(ID(1), ID(1)).map((r) => r.detail).join(' | ');
+    // the queue's delete (src/forget.js) finds an install's rows of a day by the day and the ID together, never the whole day
+    const plan = DB.raw.prepare(`EXPLAIN QUERY PLAN DELETE FROM ${t} WHERE rowid IN (SELECT rowid FROM ${t} WHERE day IN (SELECT DISTINCT day FROM pings WHERE id = ?) AND id = ? LIMIT 10)`).all(ID(1), ID(1)).map((r) => r.detail).join(' | ');
     assert.ok(!new RegExp(`SCAN ${t}\\b`).test(plan) && !/SCAN pings\b/.test(plan), `${t}: ${plan}`);
+    assert.ok(new RegExp(`${t}_day_id \\(day=\\? AND id=\\?\\)`).test(plan), `${t}: ${plan}`);
   }
 });
 
@@ -1290,6 +1295,7 @@ test('security: a cleanup cut short never leaves rows Delete my stats can no lon
   assert.deepEqual(out, { clicks: 2, counts: 0, errors: 0, pings: 0, live: 0 });
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM pings').get().n, 1, 'the ping that finds the day is still there');
   assert.equal((await ingest.fetch(forgetReq(ID(0xabc)), { DB })).status, 204);
+  await drainForget(DB);
   for (const t of ['pings', 'clicks', 'counts']) assert.equal(DB.raw.prepare(`SELECT COUNT(*) n FROM ${t}`).get().n, 0, `${t}: Delete my stats still deletes it all`);
 });
 

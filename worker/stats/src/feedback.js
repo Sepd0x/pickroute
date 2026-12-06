@@ -7,7 +7,7 @@
 // random ID (feedback.json in the app) is kept only as a hash of it with the day, in feedback_ids, for FEEDBACK_PER_ID a day, and
 // that row goes the next day: two reports from the same PC on different days can't be tied together. The ID is the sender's to
 // choose, so the same count is kept per sender address too: FEEDBACK_IP_BITS bits of a hash of the address (an IPv6 one cut to its
-// /64) with the day, a mark tens of thousands of addresses share, in the same table and gone the next day as well. It is in no
+// /48, index.js senderKey: a home line's 256 networks are one sender) with the day, a mark tens of thousands of addresses share, in the same table and gone the next day as well. It is in no
 // report's row. Each report keeps its hour, not its exact time (as the crash reports).
 //
 // Stored in this Worker's D1 database (no other service): the .zip as a BLOB of at most FEEDBACK_ZIP bytes (a D1 row holds 2 MB).

@@ -151,7 +151,9 @@ function* build(canvas, opts = {}) {
   scene.fog = new FogExp2(mul(C.bg, 0.45), 0.0105); // 6c: a darker air (OLED): at the floor's far end it was a grey plain under the town
   const camera = new PerspectiveCamera(30, 1, 0.1, 320);
   // the floor's mirror shows every object. What it must not draw (the sky and the far town, the floor's own
-  // layers, the flat shadows) lives on a layer of its own that only the picture's camera sees
+  // layers, the flat shadows) lives on a layer of its own that only the picture's camera sees. So does a one-sided flat
+  // surface that faces straight up: the mirror sees it from below, where it has no front, so it never gives the mirror a
+  // pixel, only a draw call
   const FARL = 2, noMirror = o => { o.layers.set(FARL); return o; };
   camera.layers.enable(FARL);
 
@@ -899,9 +901,9 @@ function* build(canvas, opts = {}) {
     const ped = []; for (let i = 0; i <= 11; i++) for (let j = 0; j <= 5; j++) ped.push([SX - 3.55 + i * 7.1 / 11, 0.0675, SZ - 1.55 + j * 0.62]);
     s.add(inst(new CylinderGeometry(0.03, 0.045, 0.135, 8), M.galv, ped));
     const tileLines = new Mesh(new PlaneGeometry(7.1, 3.1), new MeshStandardMaterial({ roughness: 0.7, metalness: 0, map: cvTex(512, 224, (g, w, h) => { g.fillStyle = cssv('--t-surface2'); g.fillRect(0, 0, w, h); g.strokeStyle = cssv('--t-edge'); g.lineWidth = 3; for (let x = 0; x <= w; x += w / 11) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += h / 5) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }) }));
-    tileLines.receiveShadow = true; tileLines.rotation.x = -Math.PI / 2; tileLines.position.set(SX, 0.181, SZ); s.add(tileLines);
+    tileLines.receiveShadow = true; tileLines.rotation.x = -Math.PI / 2; tileLines.position.set(SX, 0.181, SZ); s.add(noMirror(tileLines));
     const perfMat = new MeshStandardMaterial({ roughness: 0.6, metalness: 0.4, map: cvTex(128, 128, (g, w, h) => { g.fillStyle = cssv('--t-surface3'); g.fillRect(0, 0, w, h); g.fillStyle = cssv('--t-edge'); for (let y = 14; y < h - 10; y += 8) for (let x = 14; x < w - 10; x += 8) { g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); } }) });
-    const perf = inst(new PlaneGeometry(0.625, 0.6), perfMat, [2, 5, 8].map(i => [SX - 3.55 + (i + 0.5) * 7.1 / 11, 0.183, SZ + 1.24, -Math.PI / 2])); perf.receiveShadow = true; s.add(perf);
+    const perf = inst(new PlaneGeometry(0.625, 0.6), perfMat, [2, 5, 8].map(i => [SX - 3.55 + (i + 0.5) * 7.1 / 11, 0.183, SZ + 1.24, -Math.PI / 2])); perf.receiveShadow = true; s.add(noMirror(perf));
     const TY = 0.18 + RH + 0.42, TZc = SZ - 0.45;
     for (const dz of [-0.22, 0.22]) { const r = rbox(5.9, 0.07, 0.025, 0.008, M.powder); r.position.set(SX, TY, TZc + dz); s.add(r); }
     const lad = []; for (let x = -2.85; x <= 2.86; x += 0.3) lad.push([SX + x, TY - 0.02, TZc, 0, 0, 0, 0.025, 0.02, 0.44]);
@@ -985,9 +987,11 @@ function* build(canvas, opts = {}) {
     // a body and a lid with vent slots, feet, rear ports, four paddle antennas on hinge knuckles
     const body = rbox(1.9, 0.26, 1.2, 0.1, M.plastic); body.position.y = 0.17; r.add(body);
     const lid = rbox(1.74, 0.08, 1.04, 0.04, M.plastic); lid.position.y = 0.32; r.add(lid);
-    const face = new Mesh(new PlaneGeometry(1.5, 0.05), new MeshBasicMaterial({ color: C.surface3 })); face.position.set(0, 0.2, 0.602); r.add(face);
-    const rLed = new MeshBasicMaterial({ color: mul(C.text, 0.5) });
-    for (let i = 0; i < 4; i++) { const led = new Mesh(new CircleGeometry(0.025, 12), rLed); led.position.set(-0.55 + i * 0.16, 0.26, 0.604); r.add(led); }
+    // the face strip and its four lights: one mesh, their flat colours carried by the points (one draw in each pass, not two;
+    // white times the point's colour is the same pixel as the colour in the material)
+    const flat = [[new PlaneGeometry(1.5, 0.05), 0, 0.2, 0.602, C.surface3]].concat([0, 1, 2, 3].map(i => [new CircleGeometry(0.025, 12), -0.55 + i * 0.16, 0.26, 0.604, mul(C.text, 0.5)]))
+      .map(([g, x, y, z, c]) => { g.translate(x, y, z); const a = new Float32Array(g.attributes.position.count * 3); for (let k = 0; k < a.length; k += 3) c.toArray(a, k); g.setAttribute('color', new BufferAttribute(a, 3)); return g; });
+    r.add(new Mesh(mergeGeometries(flat), new MeshBasicMaterial({ vertexColors: true })));
     r.add(inst(unitBox, M.rubber, Array.from({ length: 11 }, (_, i) => [-0.6 + i * 0.12, 0.361, -0.05, 0, 0, 0, 0.04, 0.006, 0.62]).concat([0, 1, 2, 3].map(i => [-0.45 + i * 0.2, 0.15, -0.602, 0, 0, 0, 0.13, 0.09, 0.01]))));
     r.add(inst(new CylinderGeometry(0.07, 0.08, 0.04, 12), M.rubber, [[-0.75, 0.02, -0.45], [0.75, 0.02, -0.45], [-0.75, 0.02, 0.45], [0.75, 0.02, 0.45]]));
     const knGeo = new CylinderGeometry(0.055, 0.055, 0.1, 16);
@@ -1641,6 +1645,7 @@ function* build(canvas, opts = {}) {
 
     // ambient: radio rings and packets only where they mean something
     mastRings.forEach((r, i) => { const kk = ((still ? 0.3 : time * 0.32) + i / 2) % 1; r.scale.setScalar(0.4 + kk * 2.2); r.material.opacity = (1 - kk) * 0.5 * radio; });
+    let lit = false;
     for (let i = 0; i < NP; i++) {
       const u = (pSeed[i] + time * (0.035 + pSeed[i] * 0.025)) % 1;
       sampleRoute(u, tmp).addScaledVector(pJit[i], u < 0.3 ? 0 : u < 0.58 ? 0.03 : 0.02);
@@ -1652,7 +1657,10 @@ function* build(canvas, opts = {}) {
       if (s.cut > 0.02 && u > 0.3 * fJ) al = 0;   // none on the cable's moving last stretch
       if (u > reveal) al = 0;
       pA[i] = al * smooth(0, 0.03, u) * (1 - smooth(0.97, 1, u));
+      if (pA[i] > 0) lit = true;
     }
+    // with none lit (reduced motion has no packets, nor does a cut route) they add nothing to any render pass, so they are not drawn
+    packets.visible = lit;
     pGeo.attributes.position.needsUpdate = true; pGeo.attributes.aU.needsUpdate = true; pGeo.attributes.aA.needsUpdate = true;
 
     if (__gx.tick) __gx.tick(dt, time, s, p);

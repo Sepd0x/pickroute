@@ -77,6 +77,16 @@ public static class Rec
         return parts;
     }
 
+    /// <summary>The global IPv6 addresses (2000::/3, found as <see cref="V6"/> finds them) as <paramref name="mask"/>.</summary>
+    public static string GlobalV6(string text, string mask) => string.IsNullOrEmpty(text) ? text : V6.Replace(text, m =>
+    {
+        var v = m.Value;
+        if (!(v.Contains("::") || v.Count(c => c == ':') >= 4 || v.Any(char.IsLetter))) return v;
+        var first = v.Split(':')[0];
+        return first.Length > 0 && int.TryParse(first, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out var h)
+            && h >= 0x2000 && h <= 0x3fff ? mask : v;
+    });
+
     /// <summary>For Save bug report: who you are goes (IDs, logins, names, SSIDs, your Windows user) but the IPs stay, a bug report needs them.</summary>
     public static string ScrubIds(string text, Regex wordRx)
     {

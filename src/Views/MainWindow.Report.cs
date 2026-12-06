@@ -111,7 +111,8 @@ public partial class MainWindow
         });
         sb.AppendLine();
         sb.AppendLine("== Adapters");
-        foreach (var a in adapters) sb.AppendLine($"[{a.Index}] {a.Kind} · {a.Name} · {a.Description} · up={a.Up} · {a.LocalIp} gw {a.Gateway}{(a.IsWifi ? " · Wi-Fi " + (a.Ssid ?? "-") : "")}");
+        // Whether it is on a Wi-Fi network, never its name (Report.WifiOf): a network scanned now may be one the hidden words don't know
+        foreach (var a in adapters) sb.AppendLine($"[{a.Index}] {a.Kind} · {a.Name} · {a.Description} · up={a.Up} · {a.LocalIp} gw {a.Gateway}{(a.IsWifi ? Report.WifiOf(a.Ssid) : "")}");
         sb.AppendLine();
         sb.AppendLine("== The app's routes");
         foreach (var r in routes ?? new())

@@ -701,7 +701,7 @@ there.
   (New automation only: `Pill`s, Start from scratch, the three and the ideas), WHEN (a `FieldCombo` 250 wide and the trigger's own
   values: the ping and for how long, Also when it only kicks me, how CS2 closes), ONLY IF (each condition a chip: `Lift`,
   1 px `LineStrong`, radius 14, its words or boxes and an X; + Add a condition in `Accent` opens the list menu), DO (each
-  step numbered in 12 px `Faint` mono, 18 px wide, as Settings > Next account: the action's `FieldCombo` 250 wide, its
+  step numbered in 12 px `Faint` mono, 18 px wide, as Settings > Quick actions and keys > Next account: the action's `FieldCombo` 250 wide, its
   values, and up, down and X on the right; + Add a step; a `Warn` line with the warning icon when another changes the region preset at the same moment, saying which preset stays), a `Warn` line when a step cuts the connection (it asks once), and
   under a `Line` Name, Runs at most … times an hour, Cancel and Save (`Primary`; Save and turn on for a new one). New automation
   opens the same editor at the end of Your automations, under "New automation". Test opens a box under the row (`AutoTestFrame`:
@@ -737,7 +737,7 @@ there.
   group of the thing it changes.
 - One option, one place. A command can show in more than one place (Next account in the top bar and under
   Accounts' Add); an option can't. Another page can point to it (Steps of Next account…, under Accounts'
-  Add, opens Settings > Next account; the grey line under the modes on Connection names Connection > Page settings > Mobile data).
+  Add, opens Settings > Quick actions and keys > Next account; the grey line under the modes on Connection names Connection > Page settings > Mobile data).
 - A button that only makes sense sometimes shows only then (Show hidden, while some accounts are hidden), in a place kept
   for it when it sits before other buttons, so showing it never moves what was under the mouse.
 - A button that shows something switches back with the opposite name (Show hidden, then Hide hidden), never a one-way

@@ -51,6 +51,18 @@ public sealed partial class Settings
     public string ChangeMethod { get; set; } = "data";    // "data" | "airplane"
     public int OffSeconds { get; set; } = 4;
     public int MaxAttempts { get; set; } = 3;
+
+    /// <summary>
+    /// Change IP's numbers in the ranges Page settings takes (1 to 60 s off, 1 to 10 attempts), for a file edited by hand or a
+    /// backup: -5 showed "phone data off for -5 s", and 2 000 000 000 attempts ran past the end of an int. The same object.
+    /// </summary>
+    public Settings ChangeIpInRange()
+    {
+        OffSeconds = Math.Clamp(OffSeconds, 1, 60);
+        MaxAttempts = Math.Clamp(MaxAttempts, 1, 10);
+        return this;
+    }
+
     public bool RequireNew16 { get; set; }               // Change IP keeps trying until the /16 differs from the IP before
     public bool RequireGoodLink { get; set; }            // Change IP keeps trying while the new connection's jitter is too high
     public bool CheckUpdates { get; set; } = true;
@@ -156,6 +168,12 @@ public sealed partial class Settings
     public bool UseWithProtectionOff { get; set; }
     /// <summary>The window's X hides it in the notification area; the app keeps running (Quit is in the icon's menu).</summary>
     public bool CloseToTray { get; set; }
+    /// <summary>
+    /// Where the window was the last time it closed: its normal size and place, in Windows' own pixels, and whether it was maximized.
+    /// It opens there again while that still fits on a screen; else in the middle of the main screen (MainWindow.Place.cs). Null
+    /// until the window first moves.
+    /// </summary>
+    public WindowPlace LastWindow { get; set; }
     /// <summary>The "still running in the notification area" notice was shown once.</summary>
     public bool TrayHinted { get; set; }
     /// <summary>Mobile data counted through the phone's adapter this month ("2026-11"), and the monthly plan (GB, 0 = off).</summary>
@@ -818,6 +836,16 @@ public static class Ui
 /// One line of a list that shows several things side by side (Accounts' cards, Profiles' two columns). The list makes only the
 /// lines on the screen, which a grid of every item can't do (1 000 accounts made 1 000 cards).
 /// </summary>
+/// <summary>The window's normal place (Windows' pixels, as GetWindowPlacement gives them) and whether it was maximized (Settings.LastWindow).</summary>
+public sealed class WindowPlace
+{
+    public int Left { get; set; }
+    public int Top { get; set; }
+    public int Right { get; set; }
+    public int Bottom { get; set; }
+    public bool Maximized { get; set; }
+}
+
 public sealed class ListLine
 {
     public ListLine(IReadOnlyList<object> items, int columns) { Items = items; Columns = columns; }

@@ -481,7 +481,7 @@ public partial class MainWindow
         var line = NextLine(SwitchChoice.Ip && _s.Parts.Phone, ipOff, c.Account, who, _accounts.Count, c.Rejoin, rejoin);
         var tip = Loc.T("Next account") + (who == null ? "" : " " + who) + ": " + line.Plain
             + (c.Account ? "\n" + Loc.F("{0} in the rotation (no cooldown or ban).", Fmt.Count(pool, "account")) : "")
-            + "\n" + Loc.F("Pick the steps in Settings > Next account. Shortcut anywhere, even in game: {0}.", _s.HotkeySwitch);
+            + "\n" + Loc.F("Pick the steps in Settings > Quick actions and keys > Next account. Shortcut anywhere, even in game: {0}.", _s.HotkeySwitch);
         QuickBtn.ToolTip = tip;
         SideQuick.ToolTip = main == QuickAction.Next ? tip : Loc.T("Change IP & rejoin") + ": " + RejoinLineNow().Plain;
         ShowQuickMenu(line);

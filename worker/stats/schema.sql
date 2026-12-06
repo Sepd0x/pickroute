@@ -6,14 +6,19 @@ CREATE TABLE IF NOT EXISTS pings (day TEXT NOT NULL, ts INTEGER NOT NULL, id TEX
 CREATE INDEX IF NOT EXISTS pings_id_ts ON pings (id, ts);
 CREATE INDEX IF NOT EXISTS pings_day ON pings (day);
 CREATE TABLE IF NOT EXISTS clicks (day TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL, dev INTEGER NOT NULL DEFAULT 0);
-CREATE INDEX IF NOT EXISTS clicks_day ON clicks (day);
+-- 1.2.0 (migrations/0012-day-id-indexes.sql): clicks, counts and errors by day and install ID, in place of the index on the day alone.
+-- Delete my stats finds an install's rows of a day without reading everyone else's; the reads by day use the same index.
+CREATE INDEX IF NOT EXISTS clicks_day_id ON clicks (day, id);
 CREATE TABLE IF NOT EXISTS counts (day TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL, dev INTEGER NOT NULL DEFAULT 0);
-CREATE INDEX IF NOT EXISTS counts_day ON counts (day);
+CREATE INDEX IF NOT EXISTS counts_day_id ON counts (day, id);
 -- v4 (migrations/0001-v4-indexes.sql, kept here too: a database made from this file alone lacked them and the dashboard read more): the counters by day and name, and the installs with a kept ID
 CREATE INDEX IF NOT EXISTS counts_day_name ON counts (day, name);
 CREATE INDEX IF NOT EXISTS counts_install ON counts (id) WHERE name = 'id_install';
 CREATE TABLE IF NOT EXISTS errors (day TEXT NOT NULL, id TEXT NOT NULL, app TEXT NOT NULL, type TEXT NOT NULL, at TEXT NOT NULL, n INTEGER NOT NULL, dev INTEGER NOT NULL DEFAULT 0);
-CREATE INDEX IF NOT EXISTS errors_day ON errors (day);
+CREATE INDEX IF NOT EXISTS errors_day_id ON errors (day, id);
+-- 1.2.0 (src/forget.js): the IDs whose Delete my stats was asked and whose rows the dashboard Worker's cron is still deleting.
+-- first: the oldest day the ID has a report on; at: the UTC day it was asked. The row goes when nothing is left under the ID.
+CREATE TABLE IF NOT EXISTS forget_queue (id TEXT PRIMARY KEY, first TEXT NOT NULL, at TEXT NOT NULL) WITHOUT ROWID;
 -- Rows written each day (src/index.js DAILY_ROWS): a flood of fresh ids can't use up D1's daily writes. day:live is the
 -- live signal's share of the day (LIVE_ROWS) and day:forget the budget of Delete my stats (FORGET_ROWS). The triggers keep each row
 -- under its cap inside the write itself, so requests at the same moment can't pass it together. Same text as src/index.js

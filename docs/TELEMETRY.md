@@ -112,7 +112,7 @@ The server keeps a few counters of its own made from the fields above, which the
 ## The 5-minute signal
 
 `POST /v1/live`. Every 5 minutes while the app is open (and once 30 seconds after the start), so the dashboard knows how many
-use the app right now. The server keeps only the last one of each install, deletes it a day after it came (from 1.2.0; before, 90 days), and from 1.2.0 not with the ID: under a key made from it
+use the app right now. The server keeps only the last one of each install, deletes it a day or two after it came, at the next daily cleanup (from 1.2.0; before, 90 days), and from 1.2.0 not with the ID: under a key made from it
 with a secret only the server has (HMAC-SHA-256), so nothing in the database ties the time it keeps to the install's reports.
 
 | Field | What it is | Example |
@@ -177,7 +177,8 @@ day's counts are deleted after 400 days.
 ## Delete my stats
 
 `POST /v1/forget`. Only when you click Settings > Delete my stats. The server deletes every row kept under the ID, and the app
-makes a new one. If the new ID can't be saved on the PC (`SRT_Dados` can't be written), the app says so and sends nothing until
+makes a new one. The request is answered at once: the server writes the ID down and deletes its rows in small steps, starting within
+minutes (a long history, months of daily use, can take a few days, because the database allows a fixed number of deletes a day). If the new ID can't be saved on the PC (`SRT_Dados` can't be written), the app says so and sends nothing until
 it is saved, so a restart can't go back to the old ID.
 
 | Field | What it is | Example |
@@ -279,9 +280,22 @@ whether the usage stats are on or off. Cancel, <kbd>Esc</kbd> or a click beside 
 opens a GitHub issue in your browser, as Report a problem did before.
 
 Your text is cleaned the same way as the .zip before you see it: your home IP becomes `home-ip`, and logins, Steam and player names,
-SteamIDs, e-mails, Wi-Fi names and your Windows user become `(hidden)`. The .zip is the one Save bug report makes (this log, the
-app's settings and rules without the API key, the home IP and what you wrote on the Discord page, Steam's connection log and CS2's
-console, the same things left out), with less of each log when needed so it stays under 1 MB.
+SteamIDs, e-mails, Wi-Fi names and your Windows user become `(hidden)`. The .zip is the one Save bug report makes, with less of
+each log when needed so it stays under 1 MB, and the same things left out. Its files:
+
+- `now.txt`: the versions, the app's options, where Steam, CS2 and ADB are (your Windows user hidden), the Checks, the network
+  adapters with their local IPs and gateways (on Wi-Fi or not, never the network's name), the app's routes and the phone's public IP
+- `settings.json`: the app's settings without the API key, the last home IP and what you wrote on the Discord page; it keeps the
+  list of the phone's last IPs
+- `app/registo.log` and `app/registo.log.old`: this log, which holds the phone's IPs and servers' too
+- `app/crash.txt`: the app's errors, as kept for crash reports
+- `app/servers.json` and `app/owned.json`: your servers list, with your labels, and the routes and rules the app added
+- `steam/connection_log*.txt`: Steam's connection logs, with Steam's external address hidden
+- `cs2/console.log`: only CS2's network lines (connecting, leaving and why), never chat or other players' names; its first line
+  says how many lines were left out
+
+Global IPv6 addresses become `global-ipv6`. Other IPs a bug report needs (the phone's, servers', local ones) stay, and older log
+lines can still hold a home IP you had before: look through it with **View diagnostic files** before you send.
 
 | Field | What it is | Example |
 |---|---|---|
