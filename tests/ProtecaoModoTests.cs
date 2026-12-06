@@ -30,6 +30,77 @@ static class ProtecaoModoTests
     {
         TurnOff(check);
         Mode(check);
+        WeakDrop(check);
+    }
+
+    /// <summary>
+    /// O modo largado por ligação fraca só volta sozinho quando foi largado nesta execução da app e a ligação esteve boa a sério com a
+    /// proteção ligada. Um WholePcBeforeWeak guardado por outra execução, ou de antes de um modo escolhido à mão, nunca muda o modo.
+    /// </summary>
+    static void WeakDrop(CheckFn check)
+    {
+        var q = Src("Views/MainWindow.Quality.cs");
+        var start = Src("MainWindow.xaml.cs");
+        const QualityLevel Good = QualityLevel.Good, Fair = QualityLevel.Fair, Bad = QualityLevel.Bad, Unknown = QualityLevel.Unknown;
+
+        // 1. Ao arrancar, o valor de outra execução esquece-se e o modo fica o que se vê
+        var s = S("servers", game: false, weak: "game");
+        check("Queda: ao arrancar, um modo largado noutra execução é esquecido e o Game only fica",
+            MainWindow.ForgetOldWeakDrop(s) && s.WholePcBeforeWeak == null && s.Mode == "servers" && !s.GameMode);
+        check("Queda: ao arrancar sem nada largado não há nada a esquecer", !MainWindow.ForgetOldWeakDrop(S("servers", weak: null)));
+        var load = start.IndexOf("Store.Load(Paths.File(AppIds.Files.Settings)", StringComparison.Ordinal);
+        var forget = start.IndexOf("if (ForgetOldWeakDrop(_s)) Log.Info(", StringComparison.Ordinal);
+        var firstSync = start.IndexOf("SyncNow(", StringComparison.Ordinal);
+        check("Queda: o arranque esquece-o logo depois de ler o settings.json, antes de qualquer sync",
+            load > 0 && forget > load && (firstSync < 0 || forget < firstSync), $"{load},{forget},{firstSync}");
+
+        // 2. O caso visto: settings.json com "game" de outra execução, sem telemóvel, o CS2 fecha
+        check("Queda: um valor que não foi largado nesta execução não volta ao fechar o CS2",
+            !MainWindow.BackOnCs2Closed(MainWindow.MayRestore("game", droppedHere: false, fineSinceDrop: false, protOn: false, phoneOn: false), Unknown)
+            && !MainWindow.BackOnCs2Closed(MainWindow.MayRestore("game", droppedHere: false, fineSinceDrop: true, protOn: true, phoneOn: true), Good));
+
+        // 3. Largado nesta execução: volta só com uma medida boa com a proteção ligada
+        check("Queda: sem medida boa desde a queda não volta", !MainWindow.MayRestore("all", true, fineSinceDrop: false, true, true));
+        check("Queda: uma medida boa com a proteção desligada não conta",
+            !MainWindow.FineSinceDrop(false, droppedHere: true, Good, protOn: false) && !MainWindow.FineSinceDrop(false, true, Fair, protOn: false));
+        check("Queda: uma medida boa ou razoável com a proteção ligada conta e fica a contar",
+            MainWindow.FineSinceDrop(false, true, Good, true) && MainWindow.FineSinceDrop(false, true, Fair, true) && MainWindow.FineSinceDrop(true, true, Bad, false));
+        check("Queda: medidas fracas ou por saber não contam", !MainWindow.FineSinceDrop(false, true, Bad, true) && !MainWindow.FineSinceDrop(false, true, Unknown, true));
+        check("Queda: sem queda nesta execução nenhuma medida conta", !MainWindow.FineSinceDrop(true, droppedHere: false, Good, true));
+        check("Queda: com a proteção desligada agora não volta", !MainWindow.MayRestore("game", true, true, protOn: false, true));
+        check("Queda: sem o telemóvel ligado não volta", !MainWindow.MayRestore("game", true, true, true, phoneOn: false));
+        check("Queda: largado aqui, bom com a proteção ligada e o telemóvel ligado, volta", MainWindow.MayRestore("game", true, true, true, true) && MainWindow.MayRestore("all", true, true, true, true));
+
+        // 4. Ao fechar o CS2 a ligação tem de estar medida e boa: por saber (sem telemóvel, ou logo depois de um Change IP) não chega
+        check("Queda: ao fechar o CS2 com a ligação por saber não volta", !MainWindow.BackOnCs2Closed(true, Unknown));
+        check("Queda: ao fechar o CS2 com a ligação fraca não volta", !MainWindow.BackOnCs2Closed(true, Bad));
+        check("Queda: ao fechar o CS2 com a ligação boa ou razoável volta", MainWindow.BackOnCs2Closed(true, Good) && MainWindow.BackOnCs2Closed(true, Fair));
+
+        // 5. Escolher um modo à mão depois da queda: o valor vai-se e nada volta
+        s = S("servers", game: false, weak: "game");
+        MainWindow.ApplyMode(s, true, "all", game: false);
+        check("Queda: um modo escolhido à mão depois da queda apaga o modo largado e nada o repõe",
+            s.WholePcBeforeWeak == null && s.Mode == "all" && !MainWindow.MayRestore(s.WholePcBeforeWeak, true, true, true, true));
+
+        // 6. Um backup ou um restauro nunca traz o valor
+        check("Queda: o backup deixa o modo largado de fora e o restauro mantém o deste PC", SettingsBackup.SettingsLeftOut.Contains("WholePcBeforeWeak"));
+
+        // 7. O código liga as peças: a queda marca esta execução, a medida conta antes de reagir, e os três caminhos de volta usam a regra
+        var drop = Body(q, "bool TryDropWholePc(LinkQuality q)");
+        check("Queda: o TryDropWholePc marca a queda desta execução e começa sem medida boa",
+            drop.IndexOf("_droppedHere = true;", StringComparison.Ordinal) > drop.IndexOf("_s.WholePcBeforeWeak = _s.Mode", StringComparison.Ordinal)
+            && drop.Contains("_fineSinceDrop = false;"));
+        var watch = Body(q, "async Task WatchQuality()");
+        var fine = watch.IndexOf("_fineSinceDrop = FineSinceDrop(_fineSinceDrop, _droppedHere, _qualityLevel, _protOn);", StringComparison.Ordinal);
+        check("Queda: a medida conta depois de assentar o nível e antes de reagir à mudança",
+            fine > watch.IndexOf("_qualityLevel = Quality.Settled(", StringComparison.Ordinal) && fine < watch.IndexOf("OnQualityChanged(before, q)", StringComparison.Ordinal));
+        var changed = Body(q, "void OnQualityChanged(QualityLevel before, LinkQuality q)");
+        check("Queda: a volta da ligação fraca e a primeira medida depois de um recomeço usam a regra",
+            changed.Contains("if (MayRestoreWholePc) RestoreWholePc();") && changed.Contains("WholePcBack(before, _qualityLevel, MayRestoreWholePc)")
+            && !changed.Contains("_s.WholePcBeforeWeak != null"));
+        check("Queda: fechar o CS2 usa a regra e a ligação medida",
+            Body(q, "void QualityOnCs2Closed()").Contains("if (BackOnCs2Closed(MayRestoreWholePc, _qualityLevel)) RestoreWholePc();")
+            && q.Contains("MayRestore(_s.WholePcBeforeWeak, _droppedHere, _fineSinceDrop, _protOn, _last?.Egress != null)"));
     }
 
     static void TurnOff(CheckFn check)

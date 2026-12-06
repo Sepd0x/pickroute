@@ -9,6 +9,8 @@ public partial class MainWindow
     QualityLevel _qualityLevel;
     DateTime _qualityAt = DateTime.MinValue;
     bool _measuring;
+    // Whole PC was dropped for a weak link in this run of the app, and a sample since then wasn't weak with protection on
+    bool _droppedHere, _fineSinceDrop;
 
     /// <summary>Every 30 s with a trusted phone connection (the pings take about 2 s and use almost no data).</summary>
     async Task WatchQuality()
@@ -25,6 +27,7 @@ public partial class MainWindow
             Diag.Write("quality", new { q.AvgMs, q.JitterMs, q.LossPct, q.NetType, level = q.Level.ToString() });
             var before = _qualityLevel;
             _qualityLevel = Quality.Settled(_quality, _qualityLevel);
+            _fineSinceDrop = FineSinceDrop(_fineSinceDrop, _droppedHere, _qualityLevel, _protOn);
             ShowQuality(q);
             if (_qualityLevel != before) OnQualityChanged(before, q);
             AutoRaise(new AutoEvent(AutoTrigger.LinkSample, DateTime.Now) { PingMs = AutoPing(q) });
@@ -68,12 +71,12 @@ public partial class MainWindow
         else if (before == QualityLevel.Bad)
         {
             Log.Ok($"The phone connection is fine again ({Loc.En(q.Text)}).");
-            if (_s.WholePcBeforeWeak != null) RestoreWholePc();
+            if (MayRestoreWholePc) RestoreWholePc();
             else Toast(Loc.F("Mobile connection is fine again: {0}.", q.Text), true);
         }
-        // After Change IP or a new start the level starts again from Unknown, so "back from Bad" never came and
+        // After Change IP the level starts again from Unknown, so "back from Bad" never came and
         // Whole PC, dropped for a weak link, stayed off until CS2 closed. A first sample that isn't weak brings it back too.
-        else if (WholePcBack(before, _qualityLevel, _s.WholePcBeforeWeak != null))
+        else if (WholePcBack(before, _qualityLevel, MayRestoreWholePc))
         {
             Log.Ok($"The phone connection is fine ({Loc.En(q.Text)}).");
             RestoreWholePc();
@@ -83,6 +86,31 @@ public partial class MainWindow
     /// <summary>Whole PC comes back: it was dropped for a weak link, and a sample after a fresh start (Unknown) isn't weak.</summary>
     public static bool WholePcBack(QualityLevel before, QualityLevel now, bool droppedForWeak) =>
         droppedForWeak && before == QualityLevel.Unknown && now is QualityLevel.Good or QualityLevel.Fair;
+
+    /// <summary>A sample that isn't weak, with protection on, after Whole PC was dropped in this run: the connection was fine for real.</summary>
+    public static bool FineSinceDrop(bool fineBefore, bool droppedHere, QualityLevel now, bool protOn) =>
+        droppedHere && (fineBefore || (protOn && now is QualityLevel.Good or QualityLevel.Fair));
+
+    /// <summary>
+    /// The app may put back the Whole PC mode it dropped only when it dropped it in this run of the app (a value saved by another run, or
+    /// one older than a mode you picked, never changes the mode), the connection was fine since with protection on, protection is still
+    /// on and the phone is connected.
+    /// </summary>
+    public static bool MayRestore(string back, bool droppedHere, bool fineSinceDrop, bool protOn, bool phoneOn) =>
+        back != null && droppedHere && fineSinceDrop && protOn && phoneOn;
+
+    bool MayRestoreWholePc => MayRestore(_s.WholePcBeforeWeak, _droppedHere, _fineSinceDrop, _protOn, _last?.Egress != null);
+
+    /// <summary>
+    /// At start: a Whole PC mode dropped for a weak link in an earlier run isn't put back by itself, the mode you see stays. Clears it
+    /// and says whether there was one.
+    /// </summary>
+    public static bool ForgetOldWeakDrop(Settings s)
+    {
+        if (s.WholePcBeforeWeak == null) return false;
+        s.WholePcBeforeWeak = null;
+        return true;
+    }
 
     /// <summary>
     /// Bad connection with Whole PC on: the browser, Discord and downloads were sharing the weak link with CS2.
@@ -98,6 +126,8 @@ public partial class MainWindow
             return true;
         }
         _s.WholePcBeforeWeak = _s.Mode == "all" ? "all" : "game";
+        _droppedHere = true;
+        _fineSinceDrop = false;
         _s.Mode = "servers";
         _s.GameMode = false;
         SaveSettings();
@@ -132,9 +162,14 @@ public partial class MainWindow
         ? Loc.T("Mobile connection is fine again: Whole PC is back on.")
         : Loc.T("Mobile connection is fine again: Whole PC while CS2 is open is back on. The whole PC uses the phone when CS2 opens.");
 
-    /// <summary>CS2 just closed: if Whole PC was waiting for that, it comes back now.</summary>
+    /// <summary>
+    /// CS2 just closed: if Whole PC was waiting for that, it comes back now. Only with the connection measured fine (not weak, and not
+    /// unknown: no phone, or no sample yet after Change IP), so a Whole PC mode is never put back with nothing measured.
+    /// </summary>
     void QualityOnCs2Closed()
     {
-        if (_s.WholePcBeforeWeak != null && _qualityLevel != QualityLevel.Bad) RestoreWholePc();
+        if (BackOnCs2Closed(MayRestoreWholePc, _qualityLevel)) RestoreWholePc();
     }
+
+    public static bool BackOnCs2Closed(bool mayRestore, QualityLevel now) => mayRestore && now is QualityLevel.Good or QualityLevel.Fair;
 }
