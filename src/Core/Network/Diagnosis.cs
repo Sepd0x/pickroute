@@ -109,19 +109,19 @@ public static class Diagnosis
     /// <summary>The names line: none answered, a local answer (blocked), slow, or fine with the slowest time.</summary>
     public static DiagItem Dns(IReadOnlyList<DnsProbe> probes)
     {
-        var title = Loc.T("Names (DNS)");
+        var title = Loc.T("Addresses (DNS)");
         if (probes == null || probes.Count == 0) return new DiagItem("dns", title, DiagLevel.Skipped, "", "");
         if (probes.All(p => !p.Answered))
-            return new DiagItem("dns", title, DiagLevel.Bad, Loc.T("Steam's names don't resolve: the DNS server doesn't answer."),
+            return new DiagItem("dns", title, DiagLevel.Bad, Loc.T("Steam's addresses don't load: the DNS server doesn't answer."),
                 Loc.T("Restart the router or the phone's mobile data. If it keeps failing, set another DNS (like 1.1.1.1) in Windows."));
         if (probes.Any(p => p.LocalOnly))
-            return new DiagItem("dns", title, DiagLevel.Bad, Loc.T("Steam's names resolve to a local address: a filter or ad blocker is blocking Steam."),
+            return new DiagItem("dns", title, DiagLevel.Bad, Loc.T("Steam's addresses come back as local ones: a filter or ad blocker is blocking Steam."),
                 Loc.T("Allow Steam in that filter, or set another DNS in Windows."));
         var slowest = probes.Where(p => p.Answered).Max(p => p.Ms);
         if (probes.Any(p => !p.Answered) || slowest >= SlowDnsMs)
-            return new DiagItem("dns", title, DiagLevel.Warn, Loc.F("Steam's names resolve slowly or not every time ({0} ms).", slowest),
+            return new DiagItem("dns", title, DiagLevel.Warn, Loc.F("Steam's addresses load slowly or not every time ({0} ms).", slowest),
                 Loc.T("Restart the router or the phone's mobile data."));
-        return new DiagItem("dns", title, DiagLevel.Ok, Loc.F("Steam's names resolve ({0} ms).", slowest), "");
+        return new DiagItem("dns", title, DiagLevel.Ok, Loc.F("Steam's addresses load ({0} ms).", slowest), "");
     }
 
     /// <summary>

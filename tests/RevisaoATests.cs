@@ -120,7 +120,8 @@ static class RevisaoATests
               && prot.Contains("else if (quiet) { }") && prot.Contains("if (!quiet) _wasProtected = protectedNow;"), "");
         check("O silêncio da troca acaba só depois do IP novo verificado e sincronizado (Android)",
               phone.IndexOf("_ipChangeQuiet = true;") > 0 && phone.IndexOf("_ipChangeQuiet = true;") < phone.IndexOf("_verifiedKey = null;\n        await SyncNow(force: true);")
-              && phone.IndexOf("await RefreshPublicIps();\n                await SyncNow();") < phone.IndexOf("finally { _ipChangeQuiet = false; }"), "");
+              && phone.IndexOf("await RefreshPublicIps();\n                await SyncNow();") < phone.IndexOf("finally\n            {\n                _ipChangeQuiet = false;")
+              && phone.IndexOf("finally\n            {\n                _ipChangeQuiet = false;") > 0, "");
         check("O Change IP guiado do iPhone também não dá o alarme", iphoneSrc.Contains("_ipChangeQuiet = true;") && iphoneSrc.Contains("finally { _ipChangeQuiet = false; }"), "");
 
         // No iPhone o IP novo ficava "at startup", sem o verde nem a contagem

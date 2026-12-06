@@ -1,6 +1,6 @@
 # What the usage stats send, field by field
 
-Pickroute sends usage stats only if you pick **Send stats** at the first start, or **Send usage stats** in the install's Setup options step (or turn on Settings > Send usage stats later). The question opens with: "If you choose to send usage stats, Pickroute sends them when it opens and closes and every 30 minutes while it's open, so bugs get found and fixed."
+Pickroute sends usage stats only if you pick **Send stats** at the first start, or **Send usage stats** in the install's Setup options step (or turn on Settings > Privacy > Send usage stats later). The question opens with: "If you choose to send usage stats, Pickroute sends them when it opens and closes and every 30 minutes while it's open, so bugs get found and fixed."
 **Don't send**, <kbd>Esc</kbd> or closing the question sends no usage stats, and the app works the same. The daily update
 check, and the open-app signal every 30 minutes, are apart from the stats: [Update check](#update-check), at the end. Settings > Privacy >
 **See what is sent** shows the next report exactly as it would go out, and when the last one went. Why the stats exist, who
@@ -192,7 +192,7 @@ it is saved, so a restart can't go back to the old ID.
 the usage stats: it is how the app finds a new version, so it goes with Don't send too, as long as
 Settings > Updates > Count my daily update check is on (on for a new install, and for an install from before 1.1.0 whose stats were on; off for one that had said
 Don't send). The update check asks our server for the latest version once a day, at most. We count those requests per day and
-channel, keep no IP and no ID, and you can turn the count off (Settings > Count my daily update check) or the whole check off.
+channel, keep no IP and no ID, and you can turn the count off (Settings > Updates > Count my daily update check) or the whole check off.
 
 Only the query below, with the app's constant User-Agent (`Pickroute/0.1`, the same for every version): no body, no cookies, no ID, no
 version. The server answers with the newest tags only (`{"stable":"v1.1.0","test":"v1.2.0-beta.1"}`); the app checks them, never
@@ -279,9 +279,9 @@ code, so the test checks them against what the code accepts. `*.` is any name un
 
 | Service | Addresses | What for, and when |
 |---|---|---|
-| Pickroute's server | `stats.cs2ipchanger.workers.dev` | The daily update check, counted per day and channel with no ID and no IP kept (Settings > Count my daily update check) |
-| Pickroute's server | `stats.cs2ipchanger.workers.dev` | While the app is open, a signal every 30 minutes, counted per half hour and channel with no ID and no IP kept, to know how many apps are open (Settings > Count my daily update check) |
-| Pickroute's server | `stats.cs2ipchanger.workers.dev` | Usage stats, only with Settings > Send usage stats on |
+| Pickroute's server | `stats.cs2ipchanger.workers.dev` | The daily update check, counted per day and channel with no ID and no IP kept (Settings > Updates > Count my daily update check) |
+| Pickroute's server | `stats.cs2ipchanger.workers.dev` | While the app is open, a signal every 30 minutes, counted per half hour and channel with no ID and no IP kept, to know how many apps are open (Settings > Updates > Count my daily update check) |
+| Pickroute's server | `stats.cs2ipchanger.workers.dev` | Usage stats, only with Settings > Privacy > Send usage stats on |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | The test under load on the Network test page, only when you press Test under load: up to 16 MB down and up through each connection, nothing kept |
 | GitHub | `api.github.com`, `github.com`, `*.githubusercontent.com` | The update check when the count is off, once a week, by hand or when our server doesn't answer, and the download of an update you accept |
@@ -294,5 +294,5 @@ code, so the test checks them against what the code accepts. `*.` is any name un
 | ipwho.is | `ipwho.is` | The carrier and city of your home IP and of the phone's IP, each asked through its own connection, only with the phone features on |
 | Google | `dl.google.com` | The ADB phone tool, when Phone setup or Install downloads it |
 | Discord | `discord.com` | The public name of the Discord application whose ID you typed under Discord > Advanced, once, so the preview shows the name Discord will show; nothing about you goes with it |
-| Valve's relays | (from Valve's list) | Their IPs from Valve's list: the ping and Test the connection on the Regions page (ICMP) |
+| Valve's relays | (from Valve's list) | Their IPs from Valve's list: the ping and Test each region on the Regions page (ICMP) |
 | Your servers | (from your Servers page) | The game servers on your Servers page: their name, map and players (A2S) and their ping |

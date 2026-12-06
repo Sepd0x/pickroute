@@ -25,6 +25,8 @@ public static class Motion
     public const double Rise = 8, DialogRise = 6;
     /// <summary>One turn of the activity pill's arrows.</summary>
     public const int Spin = 900;
+    /// <summary>A toast moving to its new place when another comes or goes (two can be on screen).</summary>
+    public const int Restack = 120;
 
     /// <summary>Windows' Animation effects (off with "Reduce animations" and in most remote sessions).</summary>
     public static bool On => SystemParameters.ClientAreaAnimation;
@@ -57,6 +59,18 @@ public static class Motion
             if (el.RenderTransform is not TranslateTransform move) el.RenderTransform = move = new TranslateTransform();
             move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(rise, 0, t) { EasingFunction = Out });
         }
+    }
+
+    /// <summary>
+    /// Moves an element from <paramref name="fromY"/> px to where it is now, eased out: a toast going up when a new one comes under
+    /// it, or down when the one under it goes. With animations off it is just there.
+    /// </summary>
+    public static void Slide(UIElement el, double fromY, int ms = Restack)
+    {
+        if (el.RenderTransform is not TranslateTransform move) el.RenderTransform = move = new TranslateTransform();
+        var t = Time(ms, On);
+        if (t == TimeSpan.Zero || fromY == 0) { move.BeginAnimation(TranslateTransform.YProperty, null); move.Y = 0; return; }
+        move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(fromY, 0, t) { EasingFunction = Out });
     }
 
     /// <summary>Fades an element out, then <paramref name="done"/> (at once with animations off).</summary>

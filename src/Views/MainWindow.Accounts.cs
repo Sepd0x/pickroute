@@ -346,6 +346,7 @@ public partial class MainWindow
         AccountsPanel.ItemTemplate = (DataTemplate)FindResource(rows ? "AccountRow" : "AccountCardRow");
         AccountsPanel.ItemsSource = rows ? _accShown : _accCardRows;
         SetViewButton(rows);
+        ShowAccHead();
     }
 
     void SetViewButton(bool rows)
@@ -423,7 +424,18 @@ public partial class MainWindow
         AccUnhideBtn.ToolTip = HiddenBtnTip(_showHidden);
         AccountsEmpty.Visibility = AccEmptyShows(_accounts.Count, _showHidden, _accHiddenItems.Count) ? Visibility.Visible : Visibility.Collapsed;
         if (_s.AccountsView == null) ApplyAccountView();   // by itself, the view follows the number of accounts
+        ShowAccHead();
         UpdateQuickInfo();
+    }
+
+    /// <summary>The table's head (Drop, Rotation): only in the table with accounts on it, Drop only with Show weekly drops on.</summary>
+    public static (bool Head, bool Drop) AccHeadShows(bool rows, int shown, bool dropsShown) => (rows && shown > 0, rows && shown > 0 && dropsShown);
+
+    void ShowAccHead()
+    {
+        var (head, drop) = AccHeadShows(!_accCards, _accShown.Count, _s?.DropsShown != false);
+        AccHead.Visibility = head ? Visibility.Visible : Visibility.Collapsed;
+        AccHeadDrop.Visibility = drop ? Visibility.Visible : Visibility.Hidden;
     }
 
     // ------------------------------------------------------------ Quick switch

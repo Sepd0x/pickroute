@@ -97,7 +97,7 @@ static class QualidadeRegioesTests
                 tested.PingMs == 25 && tested.Tested && tested.QualityWord == "good" && silent.PingMs == -1 && silent.PingText == "no answer" && silent.QualityWord == "no answer"
                 && off.PingMs == 40 && !off.Tested, $"{tested.PingMs} {silent.PingMs} {off.PingMs}");
             check("Test the connection: verde, âmbar e vermelho para boa, razoável e fraca", RegionItem.QualityTone(steady) == "Good" && RegionItem.QualityTone(one) == "Warn" && RegionItem.QualityTone(four) == "Bad", "");
-            check("Test the connection: o botão diz Test the connection e, a correr, Stop the test", MainWindow.TestButtonText(false) == "Test the connection" && MainWindow.TestButtonText(true) == "Stop the test", "");
+            check("Test each region: o botão diz Test each region (o Network test é outro) e, a correr, Stop the test", MainWindow.TestButtonText(false) == "Test each region" && MainWindow.TestButtonText(true) == "Stop the test", "");
             var at = DateTime.Now.AddMinutes(-2);
             check("Test the connection: a linha da fonte diz que está a testar, e depois que é ICMP e não o ping do jogo",
                 MainWindow.TestSourceText(true, 3, 8, default, default) == " · testing 3 of 8…"
@@ -125,7 +125,7 @@ static class QualidadeRegioesTests
             check("Test the connection: um teste noutro caminho (proteção ligada ou desligada) fica marcado como antigo e o Closest 3 não o usa", Src("Views", "MainWindow.Regions.cs") is var rg
                 && !rg.Contains("r.PingMs = -2; r.Quality = null;") && rg.Contains("StaleText(RoundStale(state))")
                 && rg.Contains("bool RoundStale(RegionGameState s) => PingsStale(AnyMeasured(s), s.PingedHome, PingedOnHome) ||") && rg.Contains("if (Stale()) { Toast("), "");
-            var keys = new[] { "Test the connection", "Stop the test", "good", "fair", "weak", "no answer", " · testing {0} of {1}…", " · tested {0}{1} (estimated ping, not the game's own ping)",
+            var keys = new[] { "Test each region", "Stop the test", "good", "fair", "weak", "no answer", " · testing {0} of {1}…", " · tested {0}{1} (estimated ping, not the game's own ping)",
                 "Test stopped: {0} of {1} regions tested.", "No answer to the ICMP echoes. Some relays don't answer them, so this doesn't mean the region is bad.",
                 "Average {0} ms · jitter {1} ms · {2}% loss, over {3} ICMP echoes. Not the game's own ping." };
             check("Test the connection: os textos novos estão nas 4 línguas", Langs.All(c => Loc.Load(c) is var t && keys.All(t.ContainsKey)), "");

@@ -27,7 +27,8 @@
                     <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" Foreground="{StaticResource Faint}"/>
                     <ProgressBar x:Name="Busy" IsIndeterminate="True" Margin="0,8,0,0" Visibility="Collapsed"/>
                     <DockPanel Margin="0,16,0,0" LastChildFill="False">
-                        <Button x:Name="MoreBtn" DockPanel.Dock="Left" Style="{StaticResource Ghost}" Padding="0,6" Content="See the full list" Click="More_Click" Visibility="Collapsed"/>
+                        <!-- a link (LinkBtn), so it reads as something to click, not as grey text -->
+                        <Button x:Name="MoreBtn" DockPanel.Dock="Left" Style="{StaticResource LinkBtn}" Padding="0" VerticalAlignment="Center" Content="See the full list" Click="More_Click" Visibility="Collapsed"/>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                             <Button x:Name="OtherBtn" Content="Close" Click="Other_Click" IsCancel="True" Visibility="Collapsed"/>
                             <Button x:Name="OkBtn" Style="{StaticResource Primary}" Content="OK" Margin="0" Click="Ok_Click" IsDefault="True"/>

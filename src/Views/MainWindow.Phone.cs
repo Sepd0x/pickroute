@@ -359,7 +359,7 @@ public partial class MainWindow
 
     async void AdbInstall_Click(object sender, RoutedEventArgs e)
     {
-        var ok = await Ask(Loc.T("Install phone tool (ADB)"), Loc.T("Download Google's official platform-tools (about 7 MB) from dl.google.com into the app's data folder? You only need to do this once.") + MobileDataNote(), Loc.T("Download"));
+        var ok = await Ask(Loc.T("Install phone tool (ADB)"), Loc.T("Download Google's official platform-tools (about 7 MB) from dl.google.com into the app's settings folder? You only need to do this once.") + MobileDataNote(), Loc.T("Download"));
         if (!ok) return;
         await InstallAdb(t => ProgressText.Text = t, showProgress: true);
     }
@@ -992,6 +992,7 @@ public partial class MainWindow
         var tries = 0;
         QualityLevel? measured = null;
         var took = Stopwatch.StartNew();   // for the stats: how long, how many attempts, the quality (Telemetry.IpChange)
+        (string Ip, string Range, bool SameRange)? newIp = null;   // a new IP came: checked through the phone before it turns green
         _ipChangedAt = DateTime.Now.AddTicks(-(DateTime.Now.Ticks % TimeSpan.TicksPerSecond));
         Diag.Write("change-ip", new { from = first });
         try
@@ -1045,7 +1046,7 @@ public partial class MainWindow
                 AddHistory(got, _egressInfo, "trocado", _ipChangedAt);
                 ResetQuality();
                 Log.Ok($"Mobile data back on: {got} (the IP before wasn't known, so it can't be compared). {Loc.En(range)}");
-                Toast(Loc.F("New IP: {0}.", got) + " " + range + (_protOn ? "" : " " + Loc.T("Protection is off: turn it on so servers see this IP.")), !sameRange);
+                newIp = (got, range, sameRange);   // green and said once it is checked through the phone (finally)
                 return true;
             }
             else if (got != null && got != first)
@@ -1057,7 +1058,7 @@ public partial class MainWindow
                 ResetQuality();
                 if (sameRange) Log.Warn($"IP changed: {first} → {got}. {Loc.En(range)}");
                 else Log.Ok($"IP changed: {first} → {got}. {Loc.En(range)}");
-                Toast(Loc.F("New IP: {0}.", got) + " " + range + (_protOn ? "" : " " + Loc.T("Protection is off: turn it on so servers see this IP.")), !sameRange);
+                newIp = (got, range, sameRange);
                 return true;
             }
             else if (got != null && got == first)
@@ -1078,7 +1079,9 @@ public partial class MainWindow
             ShowCancel();
             ChangeIpBtn.Content = Loc.T("Change IP");
             UpdatePhoneCheck();
-            HideProgress();
+            // A new IP: "Checking new IP…" until the check through the phone; the same IP or a failure said their own way above
+            if (newIp != null) ShowIpCheck();
+            else HideProgress();
             ShowIps();
             try
             {
@@ -1087,9 +1090,31 @@ public partial class MainWindow
                 await RefreshPublicIps();
                 await SyncNow();   // waits for the sync that trust started, so no report from before it raises the alarm
             }
-            finally { _ipChangeQuiet = false; }
+            finally
+            {
+                _ipChangeQuiet = false;
+                if (newIp is var (ip, range, sameRange))
+                {
+                    HideProgress();
+                    var verified = VerifiedPhoneIp() == ip;
+                    if (verified) FlashNewIp();   // green only once the phone's IP is confirmed
+                    Toast(NewIpText(ip, verified, _protOn) + (range.Length > 0 ? " " + range : ""), (verified || !_protOn) && !sameRange);
+                }
+            }
         }
     }
+
+    /// <summary>The phone's IP once the check through the phone confirmed it (the same test the iPhone's change waits for), or null.</summary>
+    string VerifiedPhoneIp() => _egressFailSince == null && _verifiedKey != null && _verifiedKey == _last?.CandidateKey ? _egressPublic : null;
+
+    /// <summary>
+    /// What a change that brought a new IP says once it is checked: verified through the phone, or not yet (then it stays grey and
+    /// your servers stay blocked until it is). Protection off: the phone's IP changed, servers see it once protection is on.
+    /// </summary>
+    public static string NewIpText(string ip, bool verified, bool protOn) =>
+        !protOn ? Loc.F("New IP: {0}.", ip) + " " + Loc.T("Protection is off: turn it on so servers see this IP.")
+        : verified ? Loc.F("New IP verified: {0}.", ip)
+        : Loc.F("New IP {0}, not confirmed through the phone yet: your servers stay blocked until it is.", ip);
 
     /// <summary>The English error of Adb.Cycle, in the app's language for the toast (the Log keeps the English).</summary>
     static string CycleErrorText(string err)

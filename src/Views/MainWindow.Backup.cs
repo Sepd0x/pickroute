@@ -176,7 +176,7 @@ public partial class MainWindow
                 return;
             }
             if (!plan.Ok) { Toast(Loc.F("Nothing restored: {0}", plan.Problems.FirstOrDefault() ?? Loc.T("The backup is empty.")), Tone.Warn); return; }
-            var ask = Loc.F("Put back what you had before the last restore (SRT_Dados\\{0})?", name) + "\n\n" + RestoreQuestion(plan, null) + RestartCs2Note(Steam.Cs2Running, _protOn);
+            var ask = Loc.F("Put back what you had before the last restore ({0}, in the settings folder)?", name) + "\n\n" + RestoreQuestion(plan, null) + RestartCs2Note(Steam.Cs2Running, _protOn);
             if (!await Ask(Loc.T("Undo last restore"), ask, Loc.T("Undo and restart"))) return;
             RestoreAndRestart(plan, "Last restore undone");
         }
@@ -192,7 +192,7 @@ public partial class MainWindow
         if (at is DateTime t) BackupLastText.Text = LastBackupText(t, AppClock.Now);
         var aside = _demo ? null : LatestAside(Paths.Data);
         UndoRestoreRow.Visibility = aside != null ? Visibility.Visible : Visibility.Collapsed;
-        if (aside != null) UndoRestoreText.Text = Loc.F("What you had before the last restore is in SRT_Dados\\{0}.", aside);
+        if (aside != null) UndoRestoreText.Text = Loc.F("What you had before the last restore is in {0}, in the settings folder.", aside);
         ShowAutoBackupText();
     }
 
@@ -239,7 +239,7 @@ public partial class MainWindow
             lines.AddRange(plan.ComesBackOff.Select(c => "• " + c));
         }
         lines.Add("");
-        lines.Add(Loc.T("Your current settings are replaced. A recovery copy is saved in SRT_Dados first, then Pickroute restarts. Your Steam Web API key and this PC's own settings stay as they are."));
+        lines.Add(Loc.T("Your current settings are replaced. A recovery copy is saved in the settings folder first, then Pickroute restarts. Your Steam Web API key and this PC's own settings stay as they are."));
         return string.Join("\n", lines);
     }
 
@@ -279,7 +279,7 @@ public partial class MainWindow
     {
         var aside = LatestAside(Paths.Data);
         Log.Ok("Started again after restoring a backup.");
-        Toast(aside == null ? Loc.T("Backup restored.") : Loc.F("Backup restored. What you had before is in SRT_Dados\\{0}. To put it back: Settings > Backup and restore > Undo last restore.", aside), true);
+        Toast(aside == null ? Loc.T("Backup restored.") : Loc.F("Backup restored. What you had before is in {0}, in the settings folder. To put it back: Settings > Backup and restore > Undo last restore.", aside), true);
     }
 
     /// <summary>The newest before-restore folder in the data folder (its name), or null.</summary>

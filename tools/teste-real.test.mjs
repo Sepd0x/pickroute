@@ -58,23 +58,23 @@ test('every AutomationId the script looks for is an x:Name of the app or a page 
 });
 
 test('the texts the script clicks or compares are the app\'s own', () => {
-  // buttons and menu lines found by name, and the words of the Test the connection button and the Regions title
+  // buttons and menu lines found by name, and the words of the Test each region button and the Regions title
   const texts = ["Don't send", 'Send stats', 'See the full list', 'Before you start', 'Turn off and close', 'Keep and close', 'Quit', 'Open',
-    'Closest 3', 'Allow all', 'Test the connection', 'Stop the test', 'Join', '{0} only', 'not blocked yet', 'CS2 can play in {0} of {1} regions',
+    'Closest 3', 'Allow all', 'Test each region', 'Stop the test', 'Join', '{0} only', 'not blocked yet', 'CS2 can play in {0} of {1} regions',
     'All {0} regions allowed: CS2 picks as usual'];
   for (const t of texts) assert.ok(CODE.includes(t), `the app no longer says "${t}"`);
-  for (const t of ["Don't send", 'Send stats', 'Turn off and close', 'Keep and close', 'Closest 3', 'Allow all', 'Test the connection', 'Stop the test', 'Quit', 'Open']) {
+  for (const t of ["Don't send", 'Send stats', 'Turn off and close', 'Keep and close', 'Closest 3', 'Allow all', 'Test each region', 'Stop the test', 'Quit', 'Open']) {
     assert.ok(SCRIPT.includes(`'${t}'`) || SCRIPT.includes(`"${t}"`), `the script no longer uses "${t}"`);
   }
 });
 
 test('the Log lines the script waits for are written by the app', () => {
-  const lines = ['Regions: Test the connection, ', '(stopped)', 'picked in the notification area menu',
+  const lines = ['Regions: Test each region, ', '(stopped)', 'picked in the notification area menu',
     'Phone features (Connection, Servers) are off', 'is available on GitHub.', "the project's server didn't answer (", "), so GitHub is asked.",
     'Update check failed: ', 'You were ', 'marked as banned on ', 'banned the IP you have now', ', so the rejoin also switches account.',
     'log in to ', 'CS2 was started without -condebug', "the console.log the app reads isn't growing", 'Regions diagnostics'];
   for (const l of lines) assert.ok(CODE.includes(l), `the app no longer writes "${l}"`);
-  for (const re of ['Regions: Test the connection,', 'picked in the notification area menu', 'Phone features \\(Connection, Servers\\) are off',
+  for (const re of ['Regions: Test each region,', 'picked in the notification area menu', 'Phone features \\(Connection, Servers\\) are off',
     "the project's server didn't answer", 'so the rejoin also switches account', 'CS2 was started without -condebug', "the console\\.log the app reads isn''t growing"]) assert.ok(SCRIPT.includes(re), `the script no longer waits for ${re}`);
 });
 

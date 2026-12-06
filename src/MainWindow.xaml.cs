@@ -158,7 +158,7 @@ public partial class MainWindow : Window
         _checks.Add(_cEgress = new CheckItem { Title = Loc.T("Phone connection"), Help = Loc.T("The phone over a USB cable, which is how the servers are reached.") });
         _checks.Add(_cRoutes = new CheckItem { Title = Loc.T("Servers through the phone"), Help = Loc.T("Windows confirms that every server in your list goes through the phone.") });
         _checks.Add(_cCs2 = new CheckItem { Title = Loc.T("CS2 only through the phone"), Help = Loc.T("Firewall rule: cs2.exe's game traffic (UDP) only goes out through the phone. Servers not in the list (game browser, invites) never see your home IP either. Web content that CS2 loads uses the normal connection.") });
-        _checks.Add(_cKill = new CheckItem { Title = Loc.T("Block if the phone drops"), Help = Loc.T("The kill switch: a Firewall rule that blocks the listed servers on every adapter except the phone, so a dropped phone never falls back to your home IP.") });
+        _checks.Add(_cKill = new CheckItem { Title = Loc.T("Block if the phone drops"), Help = Loc.T("A Firewall rule that blocks the listed servers on every adapter except the phone, so a dropped phone never falls back to your home IP.") });
         _checks.Add(_cFirewall = new CheckItem { Title = Loc.T("Windows Firewall"), Help = Loc.T("Must be on: it enforces the block.") });
         _checks.Add(_cDiff = new CheckItem { Title = Loc.T("Phone IP is not your home IP"), Help = Loc.T("If the phone is sharing your home Wi-Fi instead of mobile data, the IP would be the same.") });
         _checks.Add(_cPhoneData = new CheckItem { Title = Loc.T("Mobile data"), Help = Loc.T("With the phone's Wi-Fi on, tethering may carry your home network instead of mobile data. Read through ADB; without ADB, check it yourself.") });
@@ -188,7 +188,7 @@ public partial class MainWindow : Window
             // a phone seen ready, and only its Wi-Fi (the 10 s tick reads the rest); RefreshPhone skips it while another read runs.
             if (PhoneInMatch(_s.Parts, _demo, _changingIp, _adb != null, DateTime.Now.Second, () => Steam.Cs2Running, _phone?.Ready == true)) _ = RefreshPhone(wifiOnly: true);
         };
-        _toastTimer.Tick += (_, _) => HideToast();
+        _toastTimer.Tick += (_, _) => ToastTick();
         // In the tray the window's texts wait (MainWindow.Tray.cs): they catch up when it comes back
         IsVisibleChanged += (_, _) => { if (IsVisible) WindowBack(); else WindowAway(); };
 

@@ -84,7 +84,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
     "@id": "https://sepd0x.github.io/pickroute/pl/#author"
    },
    "datePublished": "2026-11-28",
-   "dateModified": "2026-12-05",
+   "dateModified": "2026-12-06",
    "breadcrumb": {
     "@id": "https://sepd0x.github.io/pickroute/pl/cs2-packet-loss-test/#crumbs"
    },
@@ -106,7 +106,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
     "@id": "https://sepd0x.github.io/pickroute/pl/#author"
    },
    "datePublished": "2026-11-28",
-   "dateModified": "2026-12-05",
+   "dateModified": "2026-12-06",
    "mainEntityOfPage": {
     "@id": "https://sepd0x.github.io/pickroute/pl/cs2-packet-loss-test/#page"
    },
@@ -153,7 +153,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
      "name": "Jak sprawdzić utratę pakietów w CS2?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "W CS2 otwórz Settings > Game i przewiń w dół do Telemetry. Ustaw opcje sieciowe na Always, a gra w trakcie meczu pokaże ticki, które straciła, bo pakiety zginęły albo się spóźniły. To dotyczy serwera, na którym jesteś. Żeby porównać wszystkie regiony przed kolejką, użyj Przetestuj połączenie na stronie Regiony w Pickroute."
+      "text": "W CS2 otwórz Settings > Game i przewiń w dół do Telemetry. Ustaw opcje sieciowe na Always, a gra w trakcie meczu pokaże ticki, które straciła, bo pakiety zginęły albo się spóźniły. To dotyczy serwera, na którym jesteś. Żeby porównać wszystkie regiony przed kolejką, użyj Testuj każdy region na stronie Regiony w Pickroute."
      }
     },
     {
@@ -169,7 +169,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
      "name": "Jak przetestować utratę pakietów do każdego regionu CS2?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Otwórz Regiony w Pickroute i kliknij Przetestuj połączenie. Aplikacja wysyła 20 pakietów ICMP echo do każdego dozwolonego regionu i pokazuje ocenę dobra, średnia lub słaba dla każdego z nich, z jitterem i utratą. Jest za darmo, na Windows 10 i 11, i nie potrzebuje telefonu."
+      "text": "Otwórz Regiony w Pickroute i kliknij Testuj każdy region. Aplikacja wysyła 20 pakietów ICMP echo do każdego dozwolonego regionu i pokazuje ocenę dobra, średnia lub słaba dla każdego z nich, z jitterem i utratą. Jest za darmo, na Windows 10 i 11, i nie potrzebuje telefonu."
      }
     },
     {
@@ -919,7 +919,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
     <div class="ghero-copy">
       <p class="crumbs"><a href="../">Pickroute</a><i aria-hidden="true">/</i><a href="../guides/#server-picker-and-network-test">Poradniki</a><i aria-hidden="true">/</i><span>Test utraty pakietów w CS2</span></p>
       <h1>Test utraty pakietów CS2: straty i jitter do każdego regionu</h1>
-      <p class="lead">Lag przy dobrym pingu zwykle bierze się z utraty pakietów albo z jittera. CS2 może pokazywać jedno i drugie w trakcie gry, dla serwera, na którym jesteś. Żeby zobaczyć je dla każdego regionu przed kolejką, strona Regiony w Pickroute ma Przetestuj połączenie: 20 pakietów echo do każdego dozwolonego regionu i ocena dobra, średnia lub słaba dla każdego z nich.</p>
+      <p class="lead">Lag przy dobrym pingu zwykle bierze się z utraty pakietów albo z jittera. CS2 może pokazywać jedno i drugie w trakcie gry, dla serwera, na którym jesteś. Żeby zobaczyć je dla każdego regionu przed kolejką, strona Regiony w Pickroute ma Testuj każdy region: 20 pakietów echo do każdego dozwolonego regionu i ocena dobra, średnia lub słaba dla każdego z nich.</p>
       <div class="guide-entry"><a class="guide-start" href="#see-packet-loss-in-cs2">Przeczytaj poradnik</a><details class="guide-contents"><summary>Na tej stronie</summary><nav aria-label="Spis treści poradnika"><ol><li><a href="#see-packet-loss-in-cs2">Jak zobaczyć utratę pakietów w CS2</a></li><li><a href="#what-jitter-is-and-why-it-counts">Czym jest jitter i dlaczego ma znaczenie</a></li><li><a href="#test-every-region-with-pickroute">Przetestuj każdy region w Pickroute</a></li><li><a href="#what-to-do-with-a-weak-region">Co zrobić ze słabym regionem</a></li><li><a href="#faq">FAQ</a></li></ol></nav></details></div>
       <div class="groom" aria-hidden="true"></div>
       <div class="gw-foot">
@@ -931,7 +931,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
       <div class="ro-head"><span>Utrata pakietów do najbliższego regionu</span><span class="ro-state"><i class="led"></i>Przykład</span></div>
       <p class="ro-num" style="--em:1.20"><span class="vh">Utrata pakietów do najbliższego regionu: 0% (przykład)</span><span class="digits" aria-hidden="true">0%</span></p>
       <div class="ro-rule" aria-hidden="true"></div>
-      <div class="ro-foot"><p>Z Przetestuj połączenie na stronie Regiony. Wartości tylko przykładowe.</p></div>
+      <div class="ro-foot"><p>Z Testuj każdy region na stronie Regiony. Wartości tylko przykładowe.</p></div>
       </div>
     </div>
   </div>
@@ -980,7 +980,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
       <h2 id="what-jitter-is-and-why-it-counts">Czym jest jitter i dlaczego ma znaczenie</h2>
       <p>Jitter to to, jak bardzo ping zmienia się od jednego pakietu do następnego. Gra oczekuje pakietów w równym tempie, więc pakiet, który przyjdzie za późno, jest w tym momencie bezużyteczny, tak samo jak zgubiony. Dlatego ping skaczący między 20 a 120 ms gra się gorzej niż stałe 60, nawet gdy średnia wygląda dobrze: rubber-banding i strzały, które wchodzą za późno.</p><p>CS2 ma na to ustawienie w Settings &gt; Game: Buffering to smooth over packet loss / jitter. Daje każdemu pakietowi trochę więcej czasu na dotarcie, kosztem trochę większego opóźnienia. Pomaga przy małych skokach, ale nie naprawi połączenia, które ciągle gubi pakiety.</p><p>Pickroute mierzy jitter tak, jak pokazują go gry: średnia zmiana między dwiema kolejnymi odpowiedziami. Na połączeniu telefonu robi to Jakość połączenia w Kontrolach, co 30 sekund.</p>
       <h2 id="test-every-region-with-pickroute">Przetestuj każdy region w Pickroute</h2>
-      <ol class="tl"><li class="rv">Uruchom <code>Pickroute.exe</code> i otwórz Regiony. Telefon nie jest do tego potrzebny: test idzie przez połączenie, którego używa CS2, czyli przez telefon, gdy ochrona jest włączona, a przez domowe połączenie, gdy jest wyłączona albo w trybie Bez telefonu.</li><li class="rv">Kliknij Przetestuj połączenie, obok Odśwież. Dla każdego dozwolonego regionu aplikacja szuka relaya, który odpowiada (próbuje pierwszych 3), więc jeden niedziałający relay nie liczy się jako utrata. Potem wysyła do tego relaya 20 pakietów ICMP echo, co 200 ms, po 8 regionów naraz.</li><li class="rv">Każdy wiersz pokazuje wtedy ocenę dobra, średnia lub słaba, jitter i utratę (<code>±9 · 0%</code>), a średnia staje się pingiem regionu na liście i na tarczy. Linia na górze mówi, kiedy był test.</li><li class="rv">W trakcie testu ten sam przycisk ma napis Zatrzymaj test, a reszta okna dalej działa.</li></ol><figure class="shotfig"><a class="zoom" href="../../img/pickroute-cs2-region-connection-test.webp"><img src="../../img/pickroute-cs2-region-connection-test.webp" alt="Pickroute, server picker do CS2. Strona Regiony po Przetestuj połączenie: każdy region w Europie z oceną dobra, średnia lub słaba, jitterem i utratą, przykładowe wartości" width="1240" height="800" loading="lazy" decoding="async"></a><figcaption>Strona Regiony po Przetestuj połączenie, w trybie demo aplikacji (przykładowe wartości). Londyn zgubił 1 echo z 20 i ma ocenę średnia; Madryt zgubił 4 i ma ocenę słaba.</figcaption></figure><div class="tbl"><table><thead><tr><th scope="col">Ocena</th><th scope="col">Kiedy</th></tr></thead><tbody>
+      <ol class="tl"><li class="rv">Uruchom <code>Pickroute.exe</code> i otwórz Regiony. Telefon nie jest do tego potrzebny: test idzie przez połączenie, którego używa CS2, czyli przez telefon, gdy ochrona jest włączona, a przez domowe połączenie, gdy jest wyłączona albo w trybie Bez telefonu.</li><li class="rv">Kliknij Testuj każdy region, obok Odśwież. Dla każdego dozwolonego regionu aplikacja szuka relaya, który odpowiada (próbuje pierwszych 3), więc jeden niedziałający relay nie liczy się jako utrata. Potem wysyła do tego relaya 20 pakietów ICMP echo, co 200 ms, po 8 regionów naraz.</li><li class="rv">Każdy wiersz pokazuje wtedy ocenę dobra, średnia lub słaba, jitter i utratę (<code>±9 · 0%</code>), a średnia staje się pingiem regionu na liście i na tarczy. Linia na górze mówi, kiedy był test.</li><li class="rv">W trakcie testu ten sam przycisk ma napis Zatrzymaj test, a reszta okna dalej działa.</li></ol><figure class="shotfig"><a class="zoom" href="../../img/pickroute-cs2-region-connection-test.webp"><img src="../../img/pickroute-cs2-region-connection-test.webp" alt="Pickroute, server picker do CS2. Strona Regiony po Testuj każdy region: każdy region w Europie z oceną dobra, średnia lub słaba, jitterem i utratą, przykładowe wartości" width="1240" height="800" loading="lazy" decoding="async"></a><figcaption>Strona Regiony po Testuj każdy region, w trybie demo aplikacji (przykładowe wartości). Londyn zgubił 1 echo z 20 i ma ocenę średnia; Madryt zgubił 4 i ma ocenę słaba.</figcaption></figure><div class="tbl"><table><thead><tr><th scope="col">Ocena</th><th scope="col">Kiedy</th></tr></thead><tbody>
 <tr><td data-label="Ocena">dobra</td><td data-label="Kiedy">Żadne echo nie zginęło, poniżej 80 ms i jitter poniżej 20 ms.</td></tr>
 <tr><td data-label="Ocena">średnia</td><td data-label="Kiedy">Jakiekolwiek zgubione echo, 80 ms lub więcej albo jitter 20 ms lub więcej.</td></tr>
 <tr><td data-label="Ocena">słaba</td><td data-label="Kiedy">20% zgubionych lub więcej (4 z 20 pakietów echo), 150 ms lub więcej albo jitter 40 ms lub więcej.</td></tr>
@@ -991,9 +991,9 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
     </article>
     <section class="gfaq" aria-labelledby="faq">
       <h2 id="faq">FAQ</h2>
-      <details><summary>Jak sprawdzić utratę pakietów w CS2?</summary><p>W CS2 otwórz Settings &gt; Game i przewiń w dół do Telemetry. Ustaw opcje sieciowe na Always, a gra w trakcie meczu pokaże ticki, które straciła, bo pakiety zginęły albo się spóźniły. To dotyczy serwera, na którym jesteś. Żeby porównać wszystkie regiony przed kolejką, użyj Przetestuj połączenie na stronie Regiony w Pickroute.</p></details>
+      <details><summary>Jak sprawdzić utratę pakietów w CS2?</summary><p>W CS2 otwórz Settings &gt; Game i przewiń w dół do Telemetry. Ustaw opcje sieciowe na Always, a gra w trakcie meczu pokaże ticki, które straciła, bo pakiety zginęły albo się spóźniły. To dotyczy serwera, na którym jesteś. Żeby porównać wszystkie regiony przed kolejką, użyj Testuj każdy region na stronie Regiony w Pickroute.</p></details>
       <details><summary>Czym jest jitter w CS2?</summary><p>To, jak bardzo twój ping zmienia się od jednego pakietu do następnego. Spóźniony pakiet nic grze nie daje, więc wysoki jitter odczuwa się jak utratę pakietów: rubber-banding i strzały, które wchodzą za późno. Stabilny ping gra się lepiej niż niski, który skacze.</p></details>
-      <details><summary>Jak przetestować utratę pakietów do każdego regionu CS2?</summary><p>Otwórz Regiony w Pickroute i kliknij Przetestuj połączenie. Aplikacja wysyła 20 pakietów ICMP echo do każdego dozwolonego regionu i pokazuje ocenę dobra, średnia lub słaba dla każdego z nich, z jitterem i utratą. Jest za darmo, na Windows 10 i 11, i nie potrzebuje telefonu.</p></details>
+      <details><summary>Jak przetestować utratę pakietów do każdego regionu CS2?</summary><p>Otwórz Regiony w Pickroute i kliknij Testuj każdy region. Aplikacja wysyła 20 pakietów ICMP echo do każdego dozwolonego regionu i pokazuje ocenę dobra, średnia lub słaba dla każdego z nich, z jitterem i utratą. Jest za darmo, na Windows 10 i 11, i nie potrzebuje telefonu.</p></details>
       <details><summary>Dlaczego region pokazuje &quot;brak odpowiedzi&quot;?</summary><p>Żaden z jego pakietów echo nie wrócił. Niektóre relaye Valve w ogóle nie odpowiadają na ping, więc to nie znaczy, że region jest zły. Test używa ICMP, a nie ruchu samej gry.</p></details>
       <details><summary>Jak naprawić utratę pakietów w CS2?</summary><p>Najpierw znajdź, gdzie jest problem. Jeśli słabe są tylko niektóre regiony, wyłącz je na stronie Regiony, a CS2 znajdzie mecz w pozostałych. Jeśli słaby jest każdy region, to wina twojego połączenia: użyj kabla zamiast Wi-Fi, zatrzymaj pobieranie, a na danych mobilnych postaw telefon przy oknie. Ustawienie CS2 Buffering to smooth over packet loss / jitter pomaga przy małych skokach.</p></details>
     </section>

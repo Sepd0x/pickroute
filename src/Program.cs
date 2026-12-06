@@ -347,7 +347,7 @@ public static class Program
 
     /// <summary>Install: the exe is in place but SRT_Dados isn't. The reason is an exception's message, with or without its full stop.</summary>
     public static string DataNotCopiedText(string dataError, string exe) =>
-        Loc.F("{0} is installed, but SRT_Dados wasn't copied: {1}. Then start {2}.", AppIds.ExeName, (dataError ?? "").TrimEnd().TrimEnd('.'), exe);
+        Loc.F("{0} is installed, but the settings folder (SRT_Dados) wasn't copied: {1}. Then start {2}.", AppIds.ExeName, (dataError ?? "").TrimEnd().TrimEnd('.'), exe);
 
     internal static NoticeWindow InstallWindow(string from, string target)
     {
@@ -379,14 +379,14 @@ public static class Program
                 return;
             }
             var note = (r.ExeKept != null ? Loc.F("Version {0} was already there and stays.", r.ExeKept) + " " : "")
-                + (r.DataKept ? Loc.T("The SRT_Dados already there was kept.") + " " : "")
-                + (r.Skipped > 0 ? Loc.F("Left out {0} from SRT_Dados (links, or files kept online by OneDrive).", Fmt.Count(r.Skipped, "file")) + " " : "");
+                + (r.DataKept ? Loc.T("The settings folder already there was kept.") + " " : "")
+                + (r.Skipped > 0 ? Loc.F("Left out {0} from the settings folder (links, or files kept online by OneDrive).", Fmt.Count(r.Skipped, "file")) + " " : "");
             // The old SRT_Dados keeps the Steam sign-ins. Only to the Recycle Bin, and only if you say so
             var old = Installer.OldCopy(from, r);
             if (old.Count > 0 && NoticeWindow.Ask(Loc.T("The old copy"), Installer.OldCopyText(from), Loc.T("Send to Recycle Bin"), Loc.T("Keep it")))
             {
                 var left = old.Where(p => !Installer.Recycle(p)).ToList();
-                note += (left.Count == 0 ? Loc.T("The old SRT_Dados is in the Recycle Bin.") : Loc.F("Couldn't move {0} to the Recycle Bin: delete it yourself.", string.Join(", ", left))) + " ";
+                note += (left.Count == 0 ? Loc.T("The old settings folder is in the Recycle Bin.") : Loc.F("Couldn't move {0} to the Recycle Bin: delete it yourself.", string.Join(", ", left))) + " ";
             }
             // The Start menu and the desktop, so the app is easy to open again after you close it
             if (Shortcuts.KeepStartMenu(r.Exe, target: target) is string sm) note += Loc.F("Couldn't add it to the Start menu ({0}).", sm) + " ";
@@ -423,9 +423,9 @@ public static class Program
             + (installed == null ? Loc.F("Install copies {0} to {1}, where only admins can change files,", AppIds.ExeName, target)
                 : keepExe ? Loc.F("Version {0} is already in {1}, the same or newer than this one, so Install keeps it,", installed, target)
                 : Loc.F("Install replaces version {0} in {1} (only admins can change files there) with this one,", installed, target))
-            + " " + (keepData ? Loc.T("keeps the SRT_Dados that is already there (the one in that folder isn't copied),")
-                : legacyData != null ? Loc.F("uses the settings of the copy already installed in {0}, not the SRT_Dados next to this one,", legacyData)
-                : Loc.T("copies your SRT_Dados folder too if there is one there,"))
+            + " " + (keepData ? Loc.T("keeps the settings folder that is already there (the one in that folder isn't copied),")
+                : legacyData != null ? Loc.F("uses the settings of the copy already installed in {0}, not the settings folder next to this one,", legacyData)
+                : Loc.T("copies your settings folder (SRT_Dados) too if there is one there,"))
             + " " + Loc.T("and starts the app from there. Nothing in that folder is moved or deleted, so you can delete that copy afterwards.")
             + " " + Loc.T("Pickroute goes in the Start menu and on your desktop, so you can open it again after closing it.");
     }
@@ -490,11 +490,11 @@ public static class Program
     public static string FolderProblem(string appDir, string dataDir)
     {
         appDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(appDir));
-        var fix = Loc.F("Close this, create the folder {0}, copy {1} into it (and your SRT_Dados folder, if you have one: copy it, don't move it) and start the app from there.", AppIds.InstallDir, AppIds.ExeName);
+        var fix = Loc.F("Close this, create the folder {0}, copy {1} into it (and your settings folder, SRT_Dados, if you have one: copy it, don't move it) and start the app from there.", AppIds.InstallDir, AppIds.ExeName);
         if (Adb.UsersCanWrite(appDir))
             return Loc.F("Pickroute runs as admin, and this folder can be changed by programs without admin rights:\n{0}", appDir) + "\n\n" + Loc.T("A file put next to the app there would run with admin rights, so the app doesn't start from it.") + "\n\n" + fix;
         if ((Directory.Exists(dataDir) || File.Exists(dataDir)) && Adb.UsersCanWrite(dataDir))
-            return Loc.F("Pickroute runs as admin, and its data folder can be changed by programs without admin rights:\n{0}", dataDir) + "\n\n" + Loc.T("This happens when SRT_Dados is moved instead of copied. Close this, copy SRT_Dados to another place, delete the one here and copy it back, then start the app again.");
+            return Loc.F("Pickroute runs as admin, and its settings folder can be changed by programs without admin rights:\n{0}", dataDir) + "\n\n" + Loc.T("This happens when the settings folder (SRT_Dados) is moved instead of copied. Close this, copy it to another place, delete the one here and copy it back, then start the app again.");
         return null;
     }
 

@@ -10,7 +10,7 @@ public partial class MainWindow
 {
     async void DeleteLogs_Click(object sender, RoutedEventArgs e)
     {
-        if (!await Ask(Loc.T("Delete log files"), Loc.T("Deletes registo.log, its older copy and crash.txt from SRT_Dados. They hold your home IP, Steam names and servers. Save bug report won't have them afterwards."), Loc.T("Delete"))) return;
+        if (!await Ask(Loc.T("Delete log files"), Loc.T("Deletes the app's log, its older copy and the crash report from the settings folder. They hold your home IP, Steam names and servers. Save bug report won't have them afterwards."), Loc.T("Delete"))) return;
         var (n, left) = Log.DeleteFiles();
         LogClear_Click(sender, e);
         var (text, ok) = DeleteLogsResult(n, left);

@@ -30,11 +30,11 @@ public static class Contacts
     public static readonly Contact[] All =
     {
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
-            "The daily update check, counted per day and channel with no ID and no IP kept (Settings > Count my daily update check).", s => s.CheckUpdates && s.CountUpdates),
+            "The daily update check, counted per day and channel with no ID and no IP kept (Settings > Updates > Count my daily update check).", s => s.CheckUpdates && s.CountUpdates),
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
-            "While the app is open, a signal every 30 minutes, counted per half hour and channel with no ID and no IP kept, to know how many apps are open (Settings > Count my daily update check).", s => s.CheckUpdates && s.CountUpdates),
+            "While the app is open, a signal every 30 minutes, counted per half hour and channel with no ID and no IP kept, to know how many apps are open (Settings > Updates > Count my daily update check).", s => s.CheckUpdates && s.CountUpdates),
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
-            "Usage stats, only with Settings > Send usage stats on.", s => s.Stats),
+            "Usage stats, only with Settings > Privacy > Send usage stats on.", s => s.Stats),
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
             "Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button.", _ => true),
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
@@ -62,7 +62,7 @@ public static class Contacts
         new("Discord", ["discord.com"],
             "The public name of the Discord application whose ID you typed under Discord > Advanced, once, so the preview shows the name Discord will show; nothing about you goes with it.", s => s.DiscordOwnApp),
         new("Valve's relays", [],
-            "Their IPs from Valve's list: the ping and Test the connection on the Regions page (ICMP).", _ => true),
+            "Their IPs from Valve's list: the ping and Test each region on the Regions page (ICMP).", _ => true),
         new("Your servers", [],
             "The game servers on your Servers page: their name, map and players (A2S) and their ping.", s => s.Phone),
     };

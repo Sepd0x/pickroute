@@ -253,9 +253,9 @@ public partial class MainWindow
     {
         if (_hwnd == IntPtr.Zero) return;
         if (!Hotkey.TryParse(text, out var mods, out var vk))
-            Log.Warn($"The hotkey \"{text}\" can't be used (pick another one in Settings > Hotkeys and sounds); use {instead}.");
+            Log.Warn($"The hotkey \"{text}\" can't be used (pick another one in Settings > Quick actions and keys); use {instead}.");
         else if (!RegisterHotKey(_hwnd, id, mods | MOD_NOREPEAT, vk))
-            Log.Warn($"The {text} hotkey is already in use by another program; pick another one in Settings > Hotkeys and sounds, or use {instead}.");
+            Log.Warn($"The {text} hotkey is already in use by another program; pick another one in Settings > Quick actions and keys, or use {instead}.");
     }
 
     void UnregisterHotkeys()
@@ -742,7 +742,7 @@ public partial class MainWindow
         // Same as Restore network: no tick may put the rules back while RestoreAll runs or while the process exits.
         _restored = true;
         _tick.Stop();
-        ShowProgress(Loc.T("Undoing the routes and the kill switch…"));
+        ShowProgress(Loc.T("Turning off protection…"));
 
         // A Regions write still running finishes first (10 s at most), so the app doesn't close halfway through it. The Regions rule
         // itself stays: regions don't depend on protection.

@@ -87,7 +87,7 @@ static class CopiaRestauroTests
         notBack = SettingsBackup.PutBack(new[] { (from, to) });
         check("Repor: uma pasta vazia no lugar sai e a de lado volta", notBack.Count == 0 && File.Exists(Path.Combine(from, "Old", "keys.vcfg")) && !Directory.Exists(to), string.Join(", ", notBack));
         var aside = Path.Combine(tmp, "before-restore-20261205-130000");
-        check("Repor: a mensagem diz a pasta de recuperação", new RestoreNotUndoneException(aside, null).Message.Contains("SRT_Dados\\before-restore-20261205-130000"), new RestoreNotUndoneException(aside, null).Message);
+        check("Repor: a mensagem diz a pasta de recuperação", new RestoreNotUndoneException(aside, null).Message.Contains("before-restore-20261205-130000, in the settings folder"), new RestoreNotUndoneException(aside, null).Message);
 
         var bk = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Backup.cs"));
         check("Repor: a app mostra essa mensagem tal como é e não reinicia", bk.Contains("Toast(ex is RestoreNotUndoneException ? ex.Message : Loc.F(\"Nothing restored: {0}\", ex.Message), Tone.Error);")

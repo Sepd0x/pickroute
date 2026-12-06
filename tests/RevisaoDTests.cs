@@ -46,7 +46,7 @@ static class RevisaoDTests
 
         // Frases que não batiam
         check("A razão do SRT_Dados acaba em ponto antes de \"Then start\"",
-            SRT.Program.DataNotCopiedText("x can't be removed", "C:\\a.exe") == $"{AppIds.ExeName} is installed, but SRT_Dados wasn't copied: x can't be removed. Then start C:\\a.exe."
+            SRT.Program.DataNotCopiedText("x can't be removed", "C:\\a.exe") == $"{AppIds.ExeName} is installed, but the settings folder (SRT_Dados) wasn't copied: x can't be removed. Then start C:\\a.exe."
             && SRT.Program.DataNotCopiedText("Copy it back.", "e").Contains("Copy it back. Then start e."), SRT.Program.DataNotCopiedText("x can't be removed", "C:\\a.exe"));
         var onlyTask = App.RestoredText(null, false, "Windows didn't delete the task");
         check("--restore com só a tarefa por apagar não manda reiniciar o PC por causa das rotas",

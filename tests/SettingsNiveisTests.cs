@@ -113,7 +113,7 @@ static class SettingsNiveisTests
             && new Settings().ProjectNews, "");
         check("About: diz o que o projeto pode desligar, nunca ligar (a mesma lista do README), sem botão",
             about.Contains("Text=\"What the project can turn off\"")
-            && about.Contains("The project can turn a part off, never on: a config signed on the maintainer's PC can turn off Idle, Achievements, Discord, Feature ideas, crash reports or applying crosshairs, and show a notice. Never protection, routes or the firewall.")
+            && about.Contains("If a part breaks for everyone, the project can turn it off (Idle, Achievements, Discord, Feature ideas, crash reports or applying crosshairs) and show a notice. It can't turn anything on, and never touches protection, routes or the firewall.")
             && File.ReadAllText(Path.Combine(SecurityTests.Repo(), "README.md")).Contains("Idle, Achievements, Discord, Feature ideas, crash reports, applying crosshairs"), "");
         check("About: See all abre o que a app mudou; o uninstall diz onde está o Remove (Maintenance) e a License onde está o ficheiro",
             about.Contains("Click=\"AppChanges_Click\" Content=\"See all\"") && about.Contains("Remove Pickroute, at the end of Maintenance")

@@ -125,7 +125,7 @@ public partial class App : Application
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             NoticeWindow.Ask(Loc.T("Pickroute couldn't open"), Loc.F("Its window couldn't be made: {0}", ex.GetBaseException().Message) + "\n\n"
-                + Loc.T("The details are in crash.txt, in the SRT_Dados folder next to the app. The next start offers to send them."), Loc.T("Close"), problem: true);
+                + Loc.T("The details are in crash.txt, in the settings folder (SRT_Dados) next to the app. The next start offers to send them."), Loc.T("Close"), problem: true);
         }
         catch { }
         Shutdown(1);

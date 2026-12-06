@@ -52,7 +52,7 @@ public partial class MainWindow
             $"Region rule: {d.Rule}",
             $"Allowed: {d.Allowed.Count} of {d.Total}" + (d.Allowed.Count > 0 && d.Allowed.Count < d.Total ? $" ({string.Join(", ", d.Allowed)})" : ""),
             $"Valve's list: revision {d.Revision}, {(d.ListSaved ? "saved copy from " : "read ")}{ago(d.ListAt)}",
-            "Last measurement: " + (d.Kind == null ? "none" : $"{(d.Kind == "test" ? "Test the connection (ICMP)" : "ping")}, {ago(d.MeasuredAt)}, {path}{(d.Stale ? ", old: the connection changed since" : "")}"),
+            "Last measurement: " + (d.Kind == null ? "none" : $"{(d.Kind == "test" ? "Test each region (ICMP)" : "ping")}, {ago(d.MeasuredAt)}, {path}{(d.Stale ? ", old: the connection changed since" : "")}"),
             $"Last error on the page: {d.Error ?? "none"}",
         };
         return DiagClean(string.Join(Environment.NewLine, lines), personal);

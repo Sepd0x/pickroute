@@ -194,9 +194,9 @@ static class Estatisticas1_0Tests
         var corpo = App.StatsNoticeBody(4);
         check("Aviso 5: a quem aceitou o 4 o aviso diz que já não são obrigatórias e onde se desligam, e só isso",
             mudou != "" && corpo == Telemetry.NoticeShort + "\n\n" + mudou && mudou.StartsWith("Changed since you last accepted: ") && mudou.Contains("no longer required")
-            && mudou.Contains("(Don't send)") && mudou.Contains("Settings > Send usage stats") && !mudou.Contains("shorter") && !mudou.Contains("every 30 minutes") && mudou.Length < 200, mudou);
+            && mudou.Contains("(Don't send)") && mudou.Contains("Settings > Privacy > Send usage stats") && !mudou.Contains("shorter") && !mudou.Contains("every 30 minutes") && mudou.Length < 200, mudou);
         check("Aviso 5: quem aceitou um aviso mais antigo lê isso e o resto que mudou",
-            new[] { 1, 2, 3 }.All(h => Telemetry.NoticeChangedFor(h) is var m && m.Contains("no longer required") && m.Contains("Settings > Send usage stats") && m.Contains("shorter")), Telemetry.NoticeChangedFor(3));
+            new[] { 1, 2, 3 }.All(h => Telemetry.NoticeChangedFor(h) is var m && m.Contains("no longer required") && m.Contains("Settings > Privacy > Send usage stats") && m.Contains("shorter")), Telemetry.NoticeChangedFor(3));
         // o que a janela principal grava ao responder (o aviso de agora e a escolha): não volta a perguntar, e a escolha fica
         var s = Store.Load(beta, () => new Settings());
         s.StatsNotice = Telemetry.NoticeVersion;
@@ -221,8 +221,8 @@ static class Estatisticas1_0Tests
         {
             var j = Read("src", "Lang", lang + ".json");
             check($"Aviso 5: {lang} tem as duas frases do que mudou",
-                j.Contains("\"Changed since you last accepted: the stats are no longer required. Turn them off here (Don't send) or any time in Settings > Send usage stats.\": \"")
-                && j.Contains("\"The stats are also no longer required: turn them off here (Don't send) or any time in Settings > Send usage stats.\": \""), lang);
+                j.Contains("\"Changed since you last accepted: the stats are no longer required. Turn them off here (Don't send) or any time in Settings > Privacy > Send usage stats.\": \"")
+                && j.Contains("\"The stats are also no longer required: turn them off here (Don't send) or any time in Settings > Privacy > Send usage stats.\": \""), lang);
         }
         var readme = Read("README.md");
         var log = Read("CHANGELOG.md");

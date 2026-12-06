@@ -110,8 +110,8 @@ public partial class MainWindow
     public static (string Lead, string Tail) XhApplyHint(int n, bool cs2Open) =>
         n == 0 ? (Loc.T("No account ticked."), " " + Loc.T("Tick the accounts that get it."))
         : (n == 1 ? Loc.T("1 account will change.") : Loc.F("{0} accounts will change.", n),
-           " " + (cs2Open ? Loc.T("CS2 is open, so they change when it closes. A backup is made first; Undo last sync takes it back.")
-                          : Loc.T("A backup is made first; Undo last sync takes it back.")));
+           " " + (cs2Open ? Loc.T("CS2 is open, so they change when it closes. A backup is made first: Configs > Undo last sync takes it back.")
+                          : Loc.T("A backup is made first: Configs > Undo last sync takes it back.")));
 
     public static string XhApplyButton(int n) => n == 0 ? Loc.T("Apply") : Loc.F("Apply to {0}", Fmt.Count(n, "account"));
 
@@ -134,7 +134,7 @@ public partial class MainWindow
     public static string XhAppliedText(string name, int copied, int queued, int failed) =>
         failed > 0 ? Loc.T("Some accounts weren't changed. Details are in the Log.")
         : queued > 0 ? Loc.F("CS2 is open: {0} goes on when it closes.", name)
-        : copied > 0 ? Loc.F("{0} is on {1}. Undo last sync takes it back.", name, Fmt.Count(copied, "account"))
+        : copied > 0 ? Loc.F("{0} is on {1}. Configs > Undo last sync takes it back.", name, Fmt.Count(copied, "account"))
         : Loc.T("Those accounts already have it.");
 
     /// <summary>A row passes the search: its name, its line or its code.</summary>
@@ -674,7 +674,8 @@ public sealed class XhRow : Observable
     public Func<int, ImageSource> MakeImage { get; init; }
     /// <summary>The row picked last: Lift, as the row under the pointer.</summary>
     public bool Selected { get => _selected; set => Set(ref _selected, value); }
-    /// <summary>The row's two buttons for a screen reader: which crosshair.</summary>
+    /// <summary>The row's buttons for a screen reader: which crosshair.</summary>
+    public string ApplyName => Loc.F("Apply {0} to accounts", Name);
     public string CopyName => Loc.F("Copy the code of {0}", Name);
     public string MoreName => Loc.F("More: {0}", Name);
 }

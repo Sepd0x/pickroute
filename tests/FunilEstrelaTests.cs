@@ -243,8 +243,8 @@ static class FunilEstrelaTests
         var reg = Read("src", "Views", "MainWindow.Regions.cs");
         check("Funil: os passos contam onde a coisa correu bem (Protected, IP novo, conta trocada, região escrita)",
             prot.Contains("if (kind == \"good\") { Telemetry.ProtectedNow(); if (!_demo) Telemetry.First(\"firstprot\"); }")
-            && prot.Contains("if (reason == \"trocado\") { Telemetry.Count(\"ip_changed\"); FlashNewIp(); WentWell(\"firstip\"); }")
-            && prot.Contains("FlashNewIp();\n            WentWell(\"firstip\");")
+            && prot.Contains("if (reason == \"trocado\") { Telemetry.Count(\"ip_changed\"); if (!_changingIp) FlashNewIp(); WentWell(\"firstip\"); }")
+            && prot.Contains("if (!_changingIp) FlashNewIp();   // mid-change it turns green once checked through the phone (ChangeIp's finally)\n            WentWell(\"firstip\");")
             && prot.Contains("if (_protOn) WentWell();")
             && acc.IndexOf("WentWell(\"firstacc\");", StringComparison.Ordinal) > acc.IndexOf("Log.Ok($\"Switched to {a.Name}\"", StringComparison.Ordinal)
             && reg.Contains("if (rule != null && !quiet) WentWell();"), "");

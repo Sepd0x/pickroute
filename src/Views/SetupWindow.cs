@@ -412,8 +412,9 @@ public sealed class SetupWindow : Window
         _body.Children.Add(Check(Loc.T("Start with Windows"), Loc.T("Starts in the notification area when you sign in, without another administrator prompt."), StartWithWindows, on => StartWithWindows = on, "Switch"));
         _body.Children.Add(Sub(Loc.T(Telemetry.NoticeTitle)));
         _body.Children.Add(Para(Loc.T(Telemetry.NoticeShort), null, 12));
-        var more = new Button { Content = Loc.T(_listOpen ? "Hide the full list" : "See the full list"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(0, 4, 0, 4) };
-        more.SetResourceReference(StyleProperty, "Ghost");
+        // a link (LinkBtn, the info colour), so it reads as something to click and not as a heading over the two answers
+        var more = new Button { Content = Loc.T(_listOpen ? "Hide the full list" : "See the full list"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(0) };
+        more.SetResourceReference(StyleProperty, "LinkBtn");
         var list = new ScrollViewer { MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 4, 0, 8), Visibility = _listOpen ? Visibility.Visible : Visibility.Collapsed };
         var listText = new TextBlock { Text = Loc.T(Telemetry.NoticeList), TextWrapping = TextWrapping.Wrap, LineHeight = 19 };
         listText.SetResourceReference(TextBlock.ForegroundProperty, "Muted");

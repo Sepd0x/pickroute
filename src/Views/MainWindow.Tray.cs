@@ -546,7 +546,7 @@ public partial class MainWindow
     {
         if (_demo || _removing) return;
         if (!IsVisible) ShowFromTray();
-        if (Steam.Cs2Running) { Toast(Loc.T("Close CS2 first: removing the block now would send CS2's traffic through your home connection."), Tone.Warn); return; }
+        if (Steam.Cs2Running) { Toast(Loc.T("Close CS2 first: turning off protection now would send CS2's traffic through your home connection."), Tone.Warn); return; }
         if (!await Ask(Uninstall.Title, Uninstall.Text(), Loc.T("Remove"), danger: true, choices: Uninstall.Choices(Paths.Data, Installer.IsInstalled(Environment.ProcessPath)))) return;
         var everything = _dialogChoice == 1;
         _removing = _closingDone = _restored = _closeBusy = true;   // a second X waits for the removal (CloseWaits)

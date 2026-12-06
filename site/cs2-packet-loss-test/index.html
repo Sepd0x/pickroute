@@ -84,7 +84,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
     "@id": "https://sepd0x.github.io/pickroute/#author"
    },
    "datePublished": "2026-11-28",
-   "dateModified": "2026-12-05",
+   "dateModified": "2026-12-06",
    "breadcrumb": {
     "@id": "https://sepd0x.github.io/pickroute/cs2-packet-loss-test/#crumbs"
    },
@@ -106,7 +106,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
     "@id": "https://sepd0x.github.io/pickroute/#author"
    },
    "datePublished": "2026-11-28",
-   "dateModified": "2026-12-05",
+   "dateModified": "2026-12-06",
    "mainEntityOfPage": {
     "@id": "https://sepd0x.github.io/pickroute/cs2-packet-loss-test/#page"
    },
@@ -153,7 +153,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
      "name": "How do I check packet loss in CS2?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "In CS2, open Settings > Game and scroll down to Telemetry. Set the network options to Always and the game shows, while you play, the ticks it missed because packets were lost or late. That is for the server you are on. To compare every region before you queue, use Test the connection on the Regions page of Pickroute."
+      "text": "In CS2, open Settings > Game and scroll down to Telemetry. Set the network options to Always and the game shows, while you play, the ticks it missed because packets were lost or late. That is for the server you are on. To compare every region before you queue, use Test each region on the Regions page of Pickroute."
      }
     },
     {
@@ -169,7 +169,7 @@ addEventListener('pageshow',function(e){if(e.persisted)end()})})(document.docume
      "name": "How do I test packet loss to each CS2 region?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Open Regions in Pickroute and press Test the connection. It sends 20 ICMP echoes to every region you allow and shows good, fair or weak for each one, with the jitter and the loss. It is free, for Windows 10 and 11, and needs no phone."
+      "text": "Open Regions in Pickroute and press Test each region. It sends 20 ICMP echoes to every region you allow and shows good, fair or weak for each one, with the jitter and the loss. It is free, for Windows 10 and 11, and needs no phone."
      }
     },
     {
@@ -919,7 +919,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
     <div class="ghero-copy">
       <p class="crumbs"><a href="../">Pickroute</a><i aria-hidden="true">/</i><a href="../guides/#server-picker-and-network-test">Guides</a><i aria-hidden="true">/</i><span>CS2 packet loss test</span></p>
       <h1>CS2 packet loss test: loss and jitter to every region</h1>
-      <p class="lead">Lag with a good ping usually comes from packet loss or jitter. CS2 can show both while you play, for the server you are on. To see them for every region before you queue, the Regions page of Pickroute has Test the connection: 20 echoes to each region you allow, and good, fair or weak for each one.</p>
+      <p class="lead">Lag with a good ping usually comes from packet loss or jitter. CS2 can show both while you play, for the server you are on. To see them for every region before you queue, the Regions page of Pickroute has Test each region: 20 echoes to each region you allow, and good, fair or weak for each one.</p>
       <div class="guide-entry"><a class="guide-start" href="#see-packet-loss-in-cs2">Read the guide</a><details class="guide-contents"><summary>On this page</summary><nav aria-label="Guide contents"><ol><li><a href="#see-packet-loss-in-cs2">See packet loss in CS2</a></li><li><a href="#what-jitter-is-and-why-it-counts">What jitter is, and why it counts</a></li><li><a href="#test-every-region-with-pickroute">Test every region with Pickroute</a></li><li><a href="#what-to-do-with-a-weak-region">What to do with a weak region</a></li><li><a href="#faq">FAQ</a></li></ol></nav></details></div>
       <div class="groom" aria-hidden="true"></div>
       <div class="gw-foot">
@@ -931,7 +931,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
       <div class="ro-head"><span>Packet loss to the closest region</span><span class="ro-state"><i class="led"></i>Example</span></div>
       <p class="ro-num" style="--em:1.20"><span class="vh">Packet loss to the closest region: 0% (example)</span><span class="digits" aria-hidden="true">0%</span></p>
       <div class="ro-rule" aria-hidden="true"></div>
-      <div class="ro-foot"><p>From Test the connection on the Regions page. Example values only.</p></div>
+      <div class="ro-foot"><p>From Test each region on the Regions page. Example values only.</p></div>
       </div>
     </div>
   </div>
@@ -980,7 +980,7 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
       <h2 id="what-jitter-is-and-why-it-counts">What jitter is, and why it counts</h2>
       <p>Jitter is how much the ping moves from one packet to the next. The game expects its packets at a steady pace, so a packet that comes too late is no use for that moment, the same as a lost one. That is why a ping that swings between 20 and 120 ms plays worse than a steady 60, even when the average looks fine: rubber-banding, and shots that land late.</p><p>CS2 has a setting for it in Settings &gt; Game: Buffering to smooth over packet loss / jitter. It gives each packet a little more time to arrive, for a little more delay. It helps with small spikes, and it can't fix a connection that keeps losing packets.</p><p>Pickroute measures jitter the way games show it: the average change between two answers in a row. On the phone's connection, Connection quality in Checks does it every 30 seconds.</p>
       <h2 id="test-every-region-with-pickroute">Test every region with Pickroute</h2>
-      <ol class="tl"><li class="rv">Run <code>Pickroute.exe</code> and open Regions. You don't need the phone for this: the test goes out on the connection CS2 uses, through the phone while protection is on, and through your home connection when it is off or in No phone mode.</li><li class="rv">Press Test the connection, next to Refresh. For each region you allow, the app looks for a relay that answers (it tries the first 3), so one relay that is down doesn't count as loss. Then it sends that relay 20 ICMP echoes, 200 ms apart, 8 regions at a time.</li><li class="rv">Each row then shows good, fair or weak, the jitter and the loss (<code>±9 · 0%</code>), and the average becomes the region's ping in the list and on the dial. The line at the top says when you tested.</li><li class="rv">While it runs, the same button says Stop the test, and the rest of the window keeps working.</li></ol><figure class="shotfig"><a class="zoom" href="../img/pickroute-cs2-region-connection-test.webp"><img src="../img/pickroute-cs2-region-connection-test.webp" alt="Pickroute, the CS2 server picker. The Regions page after Test the connection: each region in Europe with good, fair or weak, its jitter and its loss, example values" width="1240" height="800" loading="lazy" decoding="async"></a><figcaption>The Regions page after Test the connection, in the app's demo mode (example values). London lost 1 echo of 20 and is fair; Madrid lost 4 and is weak.</figcaption></figure><div class="tbl"><table><thead><tr><th scope="col">Word</th><th scope="col">When</th></tr></thead><tbody>
+      <ol class="tl"><li class="rv">Run <code>Pickroute.exe</code> and open Regions. You don't need the phone for this: the test goes out on the connection CS2 uses, through the phone while protection is on, and through your home connection when it is off or in No phone mode.</li><li class="rv">Press Test each region, next to Refresh. For each region you allow, the app looks for a relay that answers (it tries the first 3), so one relay that is down doesn't count as loss. Then it sends that relay 20 ICMP echoes, 200 ms apart, 8 regions at a time.</li><li class="rv">Each row then shows good, fair or weak, the jitter and the loss (<code>±9 · 0%</code>), and the average becomes the region's ping in the list and on the dial. The line at the top says when you tested.</li><li class="rv">While it runs, the same button says Stop the test, and the rest of the window keeps working.</li></ol><figure class="shotfig"><a class="zoom" href="../img/pickroute-cs2-region-connection-test.webp"><img src="../img/pickroute-cs2-region-connection-test.webp" alt="Pickroute, the CS2 server picker. The Regions page after Test each region: each region in Europe with good, fair or weak, its jitter and its loss, example values" width="1240" height="800" loading="lazy" decoding="async"></a><figcaption>The Regions page after Test each region, in the app's demo mode (example values). London lost 1 echo of 20 and is fair; Madrid lost 4 and is weak.</figcaption></figure><div class="tbl"><table><thead><tr><th scope="col">Word</th><th scope="col">When</th></tr></thead><tbody>
 <tr><td data-label="Word">good</td><td data-label="When">No echo lost, under 80 ms and jitter under 20 ms.</td></tr>
 <tr><td data-label="Word">fair</td><td data-label="When">Any echo lost, 80 ms or more, or jitter of 20 ms or more.</td></tr>
 <tr><td data-label="Word">weak</td><td data-label="When">20% lost or more (4 of 20 echoes), 150 ms or more, or jitter of 40 ms or more.</td></tr>
@@ -991,9 +991,9 @@ html.fx .gw-ctl button[hidden]{display:inline-flex!important;visibility:hidden}
     </article>
     <section class="gfaq" aria-labelledby="faq">
       <h2 id="faq">FAQ</h2>
-      <details><summary>How do I check packet loss in CS2?</summary><p>In CS2, open Settings &gt; Game and scroll down to Telemetry. Set the network options to Always and the game shows, while you play, the ticks it missed because packets were lost or late. That is for the server you are on. To compare every region before you queue, use Test the connection on the Regions page of Pickroute.</p></details>
+      <details><summary>How do I check packet loss in CS2?</summary><p>In CS2, open Settings &gt; Game and scroll down to Telemetry. Set the network options to Always and the game shows, while you play, the ticks it missed because packets were lost or late. That is for the server you are on. To compare every region before you queue, use Test each region on the Regions page of Pickroute.</p></details>
       <details><summary>What is jitter in CS2?</summary><p>How much your ping moves from one packet to the next. A late packet is no use to the game, so high jitter feels like packet loss: rubber-banding and shots that land late. A steady ping plays better than a low one that swings.</p></details>
-      <details><summary>How do I test packet loss to each CS2 region?</summary><p>Open Regions in Pickroute and press Test the connection. It sends 20 ICMP echoes to every region you allow and shows good, fair or weak for each one, with the jitter and the loss. It is free, for Windows 10 and 11, and needs no phone.</p></details>
+      <details><summary>How do I test packet loss to each CS2 region?</summary><p>Open Regions in Pickroute and press Test each region. It sends 20 ICMP echoes to every region you allow and shows good, fair or weak for each one, with the jitter and the loss. It is free, for Windows 10 and 11, and needs no phone.</p></details>
       <details><summary>Why does a region say &quot;no answer&quot;?</summary><p>None of its echoes came back. Some of Valve's relays don't answer pings at all, so it doesn't mean the region is bad. The test is ICMP, not the game's own traffic.</p></details>
       <details><summary>How do I fix packet loss in CS2?</summary><p>First find where it is. If only some regions are weak, turn them off on the Regions page and CS2 matches in the others. If every region is weak, it is your connection: use a cable instead of Wi-Fi, stop downloads, and on mobile data put the phone near a window. CS2's Buffering to smooth over packet loss / jitter setting helps with small spikes.</p></details>
     </section>

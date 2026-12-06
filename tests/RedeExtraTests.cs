@@ -298,7 +298,7 @@ static class RedeExtraTests
         check("Diagnóstico: o resumo", Diagnosis.Summary(all) == "To fix: 2. To watch: 1." && Diagnosis.Summary(new[] { fine }) == "Nothing wrong found.", Diagnosis.Summary(all));
         var text = Diagnosis.Text(all);
         check("Diagnóstico: o texto para copiar tem uma linha por item e o que fazer por baixo", text.StartsWith("To fix: 2.") && text.Contains("[x] Windows Firewall: Off")
-            && text.Contains("     " + Diagnosis.CheckFix("firewall")) && text.Contains("[ok] Names (DNS)"), text);
+            && text.Contains("     " + Diagnosis.CheckFix("firewall")) && text.Contains("[ok] Addresses (DNS)"), text);
     }
 
     static void Counts(Action<string, bool, string> check)

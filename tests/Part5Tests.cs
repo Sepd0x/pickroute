@@ -251,7 +251,7 @@ static class Part5Tests
         var c = Uninstall.Choices(data, true);
         check("Pergunta: duas escolhas, manter primeiro; diz o que sai em cada uma",
             c.Length == 2 && c[0].StartsWith("Keep my settings and accounts\n") && c[0].Contains(data) && c[0].Contains("installing the app again")
-            && c[1].StartsWith("Delete everything\n") && c[1].Contains("SRT_Dados") && c[1].Contains("accounts") && !Uninstall.Choices(data, false)[0].Contains("installing"));
+            && c[1].StartsWith("Delete everything\n") && c[1].Contains("Your settings folder goes too") && c[1].Contains("accounts") && !Uninstall.Choices(data, false)[0].Contains("installing"));
         check("Pergunta: o que sai sempre, sem passos à mão", Uninstall.Text().Contains("Start with Windows task") && Uninstall.Text().Contains(Uninstall.Root)
             && Uninstall.Text().Contains("the app itself") && !Uninstall.Text().Contains("Delete the folder"));
         var left = new Uninstall.Leftovers();

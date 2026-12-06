@@ -1,7 +1,7 @@
 // The CS2 packet loss test guide, the ping test's section on it, and the end of the comparison's drawing:
 // node --test tools/site-perda.test.mjs
 // No browser needed. Fails when the new guide leaves its group or one of the places that list the guides, when a number the
-// site gives for Regions > Test the connection is not the one in the code (Quality.Rate in src/Core/Network/LinkQuality.cs,
+// site gives for Regions > Test each region is not the one in the code (Quality.Rate in src/Core/Network/LinkQuality.cs,
 // RegionTest in src/Core/Network/RegionQuality.cs), when a language shows other numbers than English, when the page loses its
 // structured data, its picture of the Regions page after the test or its links, and when the comparison's drawing loses where
 // the lines were going (Valve's relay) or its lines from the rule to the result.
@@ -69,7 +69,7 @@ test('Packet loss guide: the limits and the counts are the code\'s, in the guide
   const rule = `any loss, ${fairMs} ms or more, or jitter of ${fairJ} ms or more is fair; ${badLoss}% loss, ${badMs} ms or jitter of ${badJ} ms is weak`;
   assert.ok(ping.includes(rule), `the ping test: "${rule}"`);
   assert.ok(ping.includes(`sends ${echoes} ICMP echoes to every region you allow, ${atOnce} regions at a time`), 'the ping test: the counts');
-  assert.ok(read('README.md').includes(`**Test the connection** sends ${echoes} pings to each region you allow`), 'README');
+  assert.ok(read('README.md').includes(`**Test each region** sends ${echoes} pings to each region you allow`), 'README');
   const llms = read('site/llms.txt');
   assert.ok(llms.includes(`${echoes} ICMP echoes to each allowed region, ${atOnce} regions at a time, ${gap} ms apart`), 'llms.txt: the counts');
   assert.ok(llms.includes(`fair: any loss, ${fairMs} ms or more, or jitter of ${fairJ} ms or more; weak: ${badLoss}% loss, ${badMs} ms or jitter of ${badJ} ms`), 'llms.txt: the limits');
@@ -98,10 +98,10 @@ test('Packet loss guide: CS2\'s telemetry said with care, the Regions page after
   assert.ok(article.includes('<code>cl_hud_telemetry_</code>'), 'its console commands');
   assert.ok(article.includes('href="https://help.steampowered.com/en/faqs/view/5E6F-5B36-5485-F6B9"'), "Valve's own page");
   assert.match(text, /not as a share of lost packets/, 'what the numbers are');
-  // the picture: the app's Regions page after Test the connection, 1240x800 like the other captures
+  // the picture: the app's Regions page after Test each region, 1240x800 like the other captures
   const img = article.match(/<figure class="shotfig"><a class="zoom" href="\.\.\/img\/([a-z0-9-]+\.webp)"><img src="\.\.\/img\/\1" alt="([^"]+)" width="1240" height="800"/);
   assert.ok(img, 'the figure of the Regions page after the test');
-  assert.match(img[2], /^Pickroute, the CS2 server picker\. The Regions page after Test the connection/);
+  assert.match(img[2], /^Pickroute, the CS2 server picker\. The Regions page after Test each region/);
   const webp = readFileSync(join(ROOT, 'site/img', img[1]));
   assert.equal(webp.toString('ascii', 0, 4) + webp.toString('ascii', 8, 16), 'RIFFWEBPVP8L', 'a lossless WebP');
   const bits = webp.readUInt32LE(21);

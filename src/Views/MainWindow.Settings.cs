@@ -384,7 +384,8 @@ public partial class MainWindow
     // Connection's Turn off protection and the tray's (TrayCommand "off"): always with the question (TurnProtectionOff)
     async void Restore_Click(object sender, RoutedEventArgs e) => await TurnProtectionOff(ask: true);
 
-    static string TurnOffText => Loc.T("Turns off the kill switch, the routes and the CS2 lock. Until you click Turn on protection (in Connection, or the tray icon), servers see your home IP. " +
+    // One name for it on screen: protection. What it does is said in plain words (no "kill switch", "block" or "CS2 lock")
+    static string TurnOffText => Loc.T("Stops sending your servers and CS2 through the phone, and stops blocking them if it drops. Until you click Turn on protection (on Connection, or in the tray icon), servers see your home IP. " +
         "Your servers stay saved, and the regions you turned off stay off (Regions > Allow all lifts them).");
 
     /// <summary>The Turn off question. With CS2 open, the server you are on sees the home IP at once: said in the same question.</summary>
@@ -418,7 +419,7 @@ public partial class MainWindow
     void OpenData_Click(object sender, RoutedEventArgs e)
     {
         if (ShellLaunch.OpenAsUser(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"\"{Paths.Data}\"", null) is string why)   // not as admin
-            Toast(Loc.F("Couldn't open the data folder: {0}", why), Tone.Error);
+            Toast(Loc.F("Couldn't open the settings folder: {0}", why), Tone.Error);
     }
 
     void ApiKeyLink_Click(object sender, RoutedEventArgs e)

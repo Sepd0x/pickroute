@@ -81,7 +81,7 @@ static class InstalacaoAtualizacaoTests
         check("Instalar: um ficheiro largado durante a espera é copiado", got == (1, 0) && msg == "", got + " " + msg);
 
         check("Instalar: o aviso do que ficou de fora já não fala de ficheiros em uso",
-            Read("src", "Program.cs").Contains("\"Left out {0} from SRT_Dados (links, or files kept online by OneDrive).\"") && !Read("src", "Program.cs").Contains("or in use)."), "");
+            Read("src", "Program.cs").Contains("\"Left out {0} from the settings folder (links, or files kept online by OneDrive).\"") && !Read("src", "Program.cs").Contains("or in use)."), "");
     }
 
     static void Atalhos(Action<string, bool, string> check, string tmp)
@@ -131,7 +131,7 @@ static class InstalacaoAtualizacaoTests
             var text = SRT.Program.InstallText(from, target, false, null, "1.2.0", legacyData: got);
             check("Install: com duas cópias, diz que ficam as definições da cópia instalada na pasta antiga",
                 got == legacy && Installer.LegacyDataWins(target, legacy) && text.Contains(legacy)
-                && !text.Contains(Loc.T("copies your SRT_Dados folder too if there is one there,")), text);
+                && !text.Contains(Loc.T("copies your settings folder (SRT_Dados) too if there is one there,")), text);
             check("Install: com o aviso de proteção ligada, a mesma promessa", SRT.Program.InstallText(from, target, false, null, "1.2.0", true, got).Contains(legacy), "");
             Directory.CreateDirectory(Path.Combine(target, AppIds.DataFolder));
             check("Install: com SRT_Dados na pasta de instalação, a pasta antiga não conta", SRT.Program.LegacyDataFor(from, target, legacy) == null, "");

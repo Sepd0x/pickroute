@@ -409,19 +409,19 @@ function Regions-Status {
 }
 # CS2 isn't on this PC: the page picks regions but writes no rule ("not blocked yet"), so there is nothing to read back
 function No-Cs2([string]$status) { $status -match 'not blocked yet' }
-function Wait-RegionsReady { Page 'NavRegions'; Wait-For { $b = ById $script:Win 'RegionsTestBtn'; if ($b -and $b.Current.IsEnabled -and (Text $b) -eq 'Test the connection') { $b } } 90 }
+function Wait-RegionsReady { Page 'NavRegions'; Wait-For { $b = ById $script:Win 'RegionsTestBtn'; if ($b -and $b.Current.IsEnabled -and (Text $b) -eq 'Test each region') { $b } } 90 }
 
 function Test-Connection([string]$via) {
   $b = Wait-RegionsReady
-  if (-not $b) { Note '3 App' "Regions > Test the connection $via" 'FALHA' 'o botao nao ficou ativo em 90 s (lista da Valve?)' (Shot $script:Win "teste-ligacao-$via"); return }
+  if (-not $b) { Note '3 App' "Regions > Test each region $via" 'FALHA' 'o botao nao ficou ativo em 90 s (lista da Valve?)' (Shot $script:Win "teste-ligacao-$via"); return }
   $t = Get-Date; [void](Click $b)
   [void](Wait-For { (Text (ById $script:Win 'RegionsTestBtn')) -eq 'Stop the test' } 10)
-  [void](Wait-For { (Text (ById $script:Win 'RegionsTestBtn')) -eq 'Test the connection' } 240)
-  $line = Wait-Log 'Regions: Test the connection,' $t 15
+  [void](Wait-For { (Text (ById $script:Win 'RegionsTestBtn')) -eq 'Test each region' } 240)
+  $line = Wait-Log 'Regions: Test each region,' $t 15
   $src = Text (ById $script:Win 'RegionsSource')
   $m = [regex]::Match([string]$line, ', (\d+) of (\d+) regions')
   $good = $line -and $line -notmatch '\(stopped\)' -and $m.Success -and [int]$m.Groups[1].Value -gt 0
-  Note '3 App' "Regions > Test the connection $via" (Ok $good) ((Cut $line) + ' / pagina: ' + $src) (Shot $script:Win "teste-ligacao-$via")
+  Note '3 App' "Regions > Test each region $via" (Ok $good) ((Cut $line) + ' / pagina: ' + $src) (Shot $script:Win "teste-ligacao-$via")
 }
 
 function Test-Closest3([string]$via) {
@@ -440,13 +440,13 @@ function Test-Closest3([string]$via) {
 # Leaving the page half way stops the test (StopRegionTests)
 function Test-LeaveMidway {
   $b = Wait-RegionsReady
-  if (-not $b) { Note '3 App' 'Test the connection: sair da pagina a meio' 'FALHA' 'o botao nao ficou ativo'; return }
+  if (-not $b) { Note '3 App' 'Test each region: sair da pagina a meio' 'FALHA' 'o botao nao ficou ativo'; return }
   $t = Get-Date; [void](Click $b)
   $running = Wait-For { (Text (ById $script:Win 'RegionsTestBtn')) -eq 'Stop the test' } 10
   Start-Sleep 2; Page 'NavSettings'
-  $line = Wait-Log 'Regions: Test the connection, .*\(stopped\)' $t 20
+  $line = Wait-Log 'Regions: Test each region, .*\(stopped\)' $t 20
   Page 'NavRegions'; $after = Text (ById $script:Win 'RegionsTestBtn')
-  Note '3 App' 'Test the connection: sair da pagina a meio para o teste' (Ok ([bool]$running -and [bool]$line -and $after -eq 'Test the connection')) ((Cut $line) + " / botao ao voltar: $after")
+  Note '3 App' 'Test each region: sair da pagina a meio para o teste' (Ok ([bool]$running -and [bool]$line -and $after -eq 'Test each region')) ((Cut $line) + " / botao ao voltar: $after")
 }
 
 # Regions > Copy diagnostics: on the clipboard with no IP and no Windows user name
@@ -804,7 +804,7 @@ function Phase-App([string]$exe) {
         $t0 = Get-Date; [void](Click (ById $script:Win 'ChangeIpBtn'))
         $ip1 = Wait-For { $x = Text (ById $script:Win 'EgressIp'); if ($x -match '^\d+\.\d+\.\d+\.\d+$' -and $x -ne $ip0) { $x } } 150
         Note '3 App' 'SMOKE 3: Change IP da um IP novo' (Ok ([bool]$ip1)) ("{0} > {1} em {2:N0} s" -f $ip0, $ip1, ((Get-Date) - $t0).TotalSeconds) (Shot $script:Win 'ip-novo')
-        # 1.1.0: Regions > Test the connection through the phone, and Closest 3 after it
+        # 1.1.0: Regions > Test each region through the phone, and Closest 3 after it
         Test-Connection 'pelo telemovel'
         Test-Closest3 'pelo telemovel'
         # SMOKE 4

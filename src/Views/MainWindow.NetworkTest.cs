@@ -97,7 +97,7 @@ public partial class MainWindow
         NtEmpty.Visibility = Shown(last == null);
         NtContent.Visibility = NtHeadRight.Visibility = Shown(last != null);
         NtEmptyRunBtn.IsEnabled = NtRunBtn.IsEnabled = NtCanRun(_ntRunning, _ntLoading);
-        NtEmptyRunBtn.Content = Loc.T(_ntRunning ? "Running…" : "Run diagnosis");
+        NtEmptyRunBtn.Content = Loc.T(_ntRunning ? "Running…" : "Run test");
         NtRunBtn.Content = Loc.T(_ntRunning ? "Running…" : "Run again");
         if (last == null) return;
 
@@ -413,10 +413,10 @@ public partial class MainWindow
 
     async void NtWhat_Click(object sender, RoutedEventArgs e)
     {
-        if (await Ask(Loc.T("What it checks"), Loc.T(WhatItChecks), Loc.T("Run diagnosis"), Loc.T("Close"))) await RunNetworkTest();
+        if (await Ask(Loc.T("What it checks"), Loc.T(WhatItChecks), Loc.T("Run test"), Loc.T("Close"))) await RunNetworkTest();
     }
 
     public const string WhatItChecks = "The phone and its setup, the Connection page's Checks (the route, Windows Firewall, the block if the phone drops, mobile data, the signal), " +
-        "whether Steam's names resolve (DNS), whether the Valve relays of the regions you allow answer, and Steam: Valve's side, CS2 matchmaking (with a Steam Web API key) " +
+        "whether Steam's addresses load (DNS), whether the Valve relays of the regions you allow answer, and Steam: Valve's side, CS2 matchmaking (with a Steam Web API key) " +
         "and the drops of Steam on this PC. Each run is kept here (the last 20, without IPs or network names).";
 }

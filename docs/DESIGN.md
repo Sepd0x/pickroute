@@ -267,7 +267,7 @@ there.
   the key in an 11.5 px mono box with a 1 px `LineStrong` outline on the right, in `Text` ("no key" in `Faint` when it has none). A step left out is
   struck through, and why follows in `Warn` ("new IP off: iPhone"); a command that can't run has its name in `Faint` and
   the line says what it needs in `Warn` ("Needs Phone setup · a click opens it"). Under a hairline: Steps of Next
-  account… and Keys: Settings > Hotkeys and sounds (`LinkBtn`).
+  account… and Keys: Settings > Quick actions and keys (`LinkBtn`).
   A dialog covers the page, not this bar (`Dialog`, Phone setup's `SetupPane`, the safety page's `SafePane` and the doors' `StartPane`, all 40 px from
   the top, so the bar keeps its colours and the window buttons stay clickable). A dialog box (`DialogGroup`: a question, Phone
   setup, the two doors, the tour) is square, `Surface` with the `Edge` rim and a `LineStrong` line inside it, its title inside
@@ -323,6 +323,8 @@ there.
   by itself last time") is the other one, for the same reason: Send and Don't send the same grey `Btn`, Esc and closing are
   Don't send, and the report is in view from the start in the window's scrolling box (`moreShown`: up to 300 px high, the
   same `Muted` text as See the full list, no button to hide it).
+- **See the full list** (the usage stats notice and the install's step 3) is a `LinkBtn` with no padding, in `Info`: it reads as
+  something to click, not as grey text or a heading over the two answers.
 - **The install's steps** (`SetupWindow`, `src/Views/SetupWindow.cs`, a new install only; an update keeps the one
   `NoticeWindow`): the same frame as `NoticeWindow` (3 px `TopLine`, one `Group`, 560 wide), a `Faint` "Step 2 of 4" line
   over the step, Back (`Ghost`) on the left, Cancel (`Btn`) and one `Primary` on the right (Next, Install on Where, Open
@@ -447,7 +449,7 @@ there.
   four modes as cards, two by two (`UniformGrid`, 8 px between them), rounded 8 with no outline (a 1 px `Line` one under the pointer), its name, one
   `Faint` 12 px line on what it means (No phone's in `Warn`) and a 16 px round "?" on the right (`ModeHelp`) with the long
   text in its tooltip; the one picked in `Field` with a 1 px `Accent` outline, so it stands out from the three others. Under them Steam through the phone too and a
-  line with a Page settings link to Mobile data. Right: Checks first (only the rows that need you, unless Show all, with Run diagnosis before it: it opens Network test; a
+  line with a Page settings link to Mobile data. Right: Checks first (only the rows that need you, unless Show all, with Network test before it: it opens the Network test page; a
   row that can be fixed from there has its button under the detail, a `LinkBtn` at 20 px and 12 px: Kicks and bans, amber
   while CS2 runs without its console log, has Close and reopen CS2), then Leak protection with no outline, a 1 px `Line` over
   it like Phone: the shield, its name in 14 px Display, a `ModeHelp` "?" with what it is, its state on the right (On for CS2
@@ -481,7 +483,7 @@ there.
   slower). Each has the hand; the centre has none and does nothing. A continent's name has a tooltip with what its click
   does ("Europe: block all 8 regions"). Closest 3, the continent's pill and Block slower are off until Valve's list comes,
   and their tooltip then says so (`ToolTipService.ShowOnDisabled`). The list is 420 px up to a 1100 px page and then takes 0.3 of every
-  pixel more, up to 600 (`RegionListWidth`), so on a big window the list grows too and not only the dial. Test the connection is a `LinkBtn` word before Refresh, and Stop the test
+  pixel more, up to 600 (`RegionListWidth`), so on a big window the list grows too and not only the dial. Test each region is a `LinkBtn` word before Refresh, and Stop the test
   while it runs; it adds no block of text: a tested row has, in its bar's place, the word (good, fair, weak in `Good`, `Warn`,
   `Bad`; no answer in `Faint`, never weak) at 12 px and then ` ±jitter · loss%` in 11 px mono `Faint`, the whole result in its
   tooltip; a region whose ping got no answer says "no answer" in `UiFont` over the bar's room and the ping's (`NoPing`; the
@@ -505,8 +507,8 @@ there.
   and F `Bad`; a 12 px `Faint` note under it; Test under load runs only when pressed, up to 16 MB on each connection;
   with nothing answering the table goes for "Not tested: no connection." in `Bad` and the phone's last grade) and Steam
   (150 | what it says, with its mark: Steam, CS2 matchmaking with a Steam Web API key, Steam on this PC; the note says when
-  a new IP won't help and when it was checked). Empty: "Not run yet." with Run diagnosis and What it checks, and Under load
-  in the list of ways in. Connection's Checks has Run diagnosis next to Show all, which opens this page.
+  a new IP won't help and when it was checked). Empty: "Not run yet." with Run test and What it checks, and Under load
+  in the list of ways in. Connection's Checks has Network test next to Show all, which opens this page.
 - **Accounts:** the title's line counts and says the account in use; On login (Open CS2, Start Steam minimized, Offline
   mode) and Add on its right (its arrow holds Next account and Steps of Next account…); the bar
   with the search, the filters, the cards or rows switch, Most recent, Refresh and Show hidden (its place kept, as wide as
@@ -531,7 +533,8 @@ there.
   What it copies, Sync now, Undo last sync); the bar with the search (from 8 accounts), the count, Compare and Copy
   config…; the table Account (up to 600, so on a big window the rest stays next to the name), Last change (up to 180), Sync status (up to 200), Auto-sync (54 px rows, the crosshair in a 36 px box, … for more;
   a custom crosshair colour said as a word, the box draws it; with Sync off every Auto-sync switch draws off at 40 % and keeps
-  its value); Backups and snapshots folded under it (Backups, then Snapshots folded inside). An account's … also has Save
+  its value; many accounts with the same crosshair as one line, "4 accounts with the same crosshair as nightfall", with Show (`LinkBtn`, 20 px)
+  right after its name); Backups and snapshots folded under it (Backups, then Snapshots folded inside). An account's … also has Save
   crosshair to library and Copy crosshair code.
 - **Crosshairs:** the title's line counts ("6 saved · 6 accounts · CS2 closed", CS2 open in `Warn`); Add crosshair on its
   right, the page's one filled button, opens the paste box under it (`Field`, `LineStrong`, rounded 8: a 420 px field on `Bg`
@@ -540,7 +543,7 @@ there.
   search (200 px, a 12 px magnifier in it), From an account… (the accounts with a crosshair, a click saves it under the
   account's Steam name, or "Crosshair" without one, never its login) and … (Import a list…, Export the list…). The table: the crosshair drawn in a 36 px box (`#0E0E10`,
   `LineStrong`, rounded 6), the name over its line in 12.5 px mono `Muted` (as Configs says a crosshair), the code in 12 px mono
-  cut with "...", Copy and … (Apply to accounts…, Rename…, Copy code, Copy share link, Copy console commands, then Remove under
+  cut with "...", Apply… (a `RowBtn`, the same width on every row and in the head: a click on the row still opens it), Copy and … (Apply to accounts…, Rename…, Copy code, Copy share link, Copy console commands, then Remove under
   a line); the paste box also takes a share link, and says "From a share link · “name”" in `Text` right after the crosshair
   drawn, before its line in mono (an old CSGO code's note stays on the right in `Faint`); 54 px
   rows with `LineSoft` under them, the row under the pointer or picked in `Lift`, rounded 8. A click on a row opens Apply to
@@ -866,7 +869,8 @@ with a cubic ease-out and go with an ease-in; nothing waits for an animation, it
 
 | What | Time | How |
 |---|---|---|
-| A toast | 180 ms in, 140 ms out | fades in rising 8 px; one already on screen only changes its text |
+| A toast | 180 ms in, 140 ms out | fades in rising 8 px; two at most on screen, the newest at the bottom and the one before 8 px above it; the same words again only count up (×2); an OK or a note stays 3 s or more, a warning 6 s or more, an error until its X or until it is solved; an OK never pushes out a protection warning |
+| Toasts moving | 120 ms | the one on screen slides up when a new one comes under it, and down when the one under it goes |
 | A dialog | 120 ms shade, 160 ms box | the shade fades in, the box fades in rising 6 px; a question that replaces another is just there |
 | A page | 100 ms | fades up from 0.75 (never looks disabled), no movement (it happens on every click of the sidebar) |
 | The new IP on Connection | 180 ms in, 2 s green | fades in rising 4 px, holds `Good` for 1.4 s, then eases back to `Text` over 0.6 s |
