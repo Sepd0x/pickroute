@@ -4236,5 +4236,14 @@
  "Add them to a new account right away": "Сразу добавлять новому аккаунту",
  "When an account logs in on this PC for the first time, the app restarts Steam once, so its first CS2 already writes the console log.": "Когда аккаунт впервые входит на этом ПК, приложение один раз перезапускает Steam, чтобы уже первый запуск CS2 писал лог консоли.",
  "Only for an account saved with Remember me, before CS2 is opened, and when the app isn't already closing Steam. Off: a new account gets them the next time Steam closes.": "Только для аккаунта, сохранённого с «Запомнить меня», до открытия CS2 и когда приложение уже не закрывает Steam. Выключено: новый аккаунт получит их при следующем закрытии Steam.",
- "Steam restarts once so the new account gets CS2's launch options.": "Steam перезапускается один раз, чтобы новый аккаунт получил параметры запуска CS2."
+ "Steam restarts once so the new account gets CS2's launch options.": "Steam перезапускается один раз, чтобы новый аккаунт получил параметры запуска CS2.",
+ "at": "от",
+ "or more, for": "или больше, в течение",
+ "Would ask you on screen first: this preset lets every region through, so nothing would be blocked.": "Сначала спросит на экране: этот пресет пропускает все регионы, так что ничего не будет заблокировано.",
+ "the phone's ping stays at {0} ms or more for {1}": "пинг телефона держится на {0} мс или выше в течение {1}",
+ "start idling 1 game": "запустить Idle для 1 игры",
+ "start idling {0} games": "запустить Idle для игр: {0}",
+ "Steps that would be skipped:": "Шаги, которые были бы пропущены:",
+ "{0} also changes the region preset at the same moment. Yours run in the order of this list, so the preset of {1} stays.": "{0} тоже меняет пресет регионов в тот же момент. Ваши срабатывают в порядке этого списка, поэтому останется пресет «{1}».",
+ "{0} (Regions) changes it when CS2 opens too, and which one comes last can vary: turn one off, or pick the same preset in both.": "{0} (Регионы) тоже меняет его при запуске CS2, и что сработает последним, может меняться: выключите одно или выберите один и тот же пресет в обоих."
 }

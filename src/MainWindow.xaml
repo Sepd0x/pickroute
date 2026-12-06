@@ -7860,10 +7860,10 @@
                                                 <ComboBox x:Name="AutoEdTrigger" Style="{StaticResource FieldCombo}" Width="250" SelectedValuePath="Value" SelectionChanged="AutoEdWhen_Changed"
                                                           AutomationProperties.Name="When"/>
                                                 <StackPanel x:Name="AutoEdPing" Orientation="Horizontal">
-                                                    <TextBlock Text="over" Style="{StaticResource AutoEdWord}"/>
+                                                    <TextBlock Text="at" Style="{StaticResource AutoEdWord}"/>
                                                     <ComboBox x:Name="AutoEdPingMs" Style="{StaticResource FieldCombo}" Width="90" SelectedValuePath="Value" SelectionChanged="AutoEdWhen_Changed"
                                                               AutomationProperties.Name="Ping over"/>
-                                                    <TextBlock Text="for" Style="{StaticResource AutoEdWord}"/>
+                                                    <TextBlock Text="or more, for" Style="{StaticResource AutoEdWord}"/>
                                                     <ComboBox x:Name="AutoEdPingFor" Style="{StaticResource FieldCombo}" Width="90" SelectedValuePath="Value" SelectionChanged="AutoEdWhen_Changed"
                                                               AutomationProperties.Name="For how long"/>
                                                 </StackPanel>
@@ -7879,8 +7879,10 @@
                                             <Button x:Name="AutoEdAddStep" Style="{StaticResource LinkBtn}" Foreground="{StaticResource Accent}" HorizontalAlignment="Left" Margin="10,0,0,0"
                                                     Content="+ Add a step" Click="AutoEdAddStep_Click"/>
                                             <!-- another automation (or Regions' preset when CS2 opens) changes the preset at the same moment -->
-                                            <TextBlock x:Name="AutoEdClash" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left"
-                                                       Margin="0,6,0,0" Visibility="Collapsed"/>
+                                            <DockPanel x:Name="AutoEdClashBox" Margin="0,8,0,0" HorizontalAlignment="Left" Visibility="Collapsed">
+                                                <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Warn}" Margin="0,2,8,0"/>
+                                                <TextBlock x:Name="AutoEdClash" FontSize="12" Foreground="{StaticResource Warn}" TextWrapping="Wrap" MaxWidth="760"/>
+                                            </DockPanel>
                                             <DockPanel x:Name="AutoEdAsks" Margin="0,8,0,0" HorizontalAlignment="Left">
                                                 <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Warn}" Margin="0,2,8,0"/>
                                                 <TextBlock Text="A step cuts the connection: when you save or turn it on, the app says what it will do and asks you once."

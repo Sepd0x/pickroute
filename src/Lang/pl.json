@@ -4239,5 +4239,14 @@
  "Add them to a new account right away": "Dodaj je od razu do nowego konta",
  "When an account logs in on this PC for the first time, the app restarts Steam once, so its first CS2 already writes the console log.": "Gdy konto loguje się na tym PC po raz pierwszy, aplikacja raz uruchamia Steam ponownie, żeby już jego pierwszy CS2 zapisywał log konsoli.",
  "Only for an account saved with Remember me, before CS2 is opened, and when the app isn't already closing Steam. Off: a new account gets them the next time Steam closes.": "Tylko dla konta zapisanego z opcją Zapamiętaj mnie, zanim CS2 zostanie otwarty, i gdy aplikacja nie zamyka już Steam. Wyłączone: nowe konto dostanie je przy następnym zamknięciu Steam.",
- "Steam restarts once so the new account gets CS2's launch options.": "Steam uruchamia się ponownie raz, żeby nowe konto dostało opcje uruchamiania CS2."
+ "Steam restarts once so the new account gets CS2's launch options.": "Steam uruchamia się ponownie raz, żeby nowe konto dostało opcje uruchamiania CS2.",
+ "at": "od",
+ "or more, for": "lub więcej, przez",
+ "Would ask you on screen first: this preset lets every region through, so nothing would be blocked.": "Najpierw zapyta cię na ekranie: ten preset przepuszcza wszystkie regiony, więc nic nie byłoby blokowane.",
+ "the phone's ping stays at {0} ms or more for {1}": "ping telefonu utrzymuje się na {0} ms lub więcej przez {1}",
+ "start idling 1 game": "uruchom Idle dla 1 gry",
+ "start idling {0} games": "uruchom Idle dla gier: {0}",
+ "Steps that would be skipped:": "Kroki, które zostałyby pominięte:",
+ "{0} also changes the region preset at the same moment. Yours run in the order of this list, so the preset of {1} stays.": "{0} też zmienia preset regionów w tej samej chwili. Twoje działają w kolejności tej listy, więc zostaje preset z: {1}.",
+ "{0} (Regions) changes it when CS2 opens too, and which one comes last can vary: turn one off, or pick the same preset in both.": "{0} (Regiony) też go zmienia przy uruchomieniu CS2, a kolejność może się różnić: wyłącz jedno albo wybierz ten sam preset w obu."
 }

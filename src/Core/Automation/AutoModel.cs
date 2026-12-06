@@ -354,7 +354,8 @@ public static class AutoCatalog
         AutoTrigger.MatchStarted => Loc.T("a match starts"),
         AutoTrigger.MatchEnded => Loc.T("a match ends"),
         AutoTrigger.Kicked => t.AnyKick ? Loc.T("you're kicked, banned or blocked as a VPN") : Loc.T("you're banned or blocked as a VPN"),
-        AutoTrigger.LinkSample => Loc.F("the phone's ping stays over {0} ms for {1}", s?.PingMs ?? 80, Fmt.Left(TimeSpan.FromSeconds(s?.ForSeconds ?? 60))),
+        // "or more", as the engine counts it (a sample at the limit counts), and as the warning says it
+        AutoTrigger.LinkSample => Loc.F("the phone's ping stays at {0} ms or more for {1}", s?.PingMs ?? 80, Fmt.Left(TimeSpan.FromSeconds(s?.ForSeconds ?? 60))),
         _ => t.Trigger.ToString(),
     };
 
@@ -400,7 +401,8 @@ public static class AutoCatalog
         Notify => Loc.T("warn me"),
         Wait => Loc.F("wait {0} min", step.Minutes ?? s?.WaitMinutes ?? 2),
         Preset => Loc.F("use the preset {0}", preset?.Invoke(step.Preset ?? s?.Preset) ?? Loc.T("(none picked)")),
-        Idle => (step.Games?.Count ?? s?.Games.Count ?? 0) is var n && n == 0 ? Loc.T("start Idle (no games picked)") : IdleOn(n),
+        Idle => (step.Games?.Count ?? s?.Games.Count ?? 0) is var n && n == 0 ? Loc.T("start Idle (no games picked)")
+            : n == 1 ? Loc.T("start idling 1 game") : Loc.F("start idling {0} games", n),
         IdleStop => Loc.T("stop Idle"),
         ChangeIp => Loc.T("change IP"),
         ChangeIpRejoin => Loc.T("change IP & rejoin"),

@@ -4239,5 +4239,14 @@
  "Add them to a new account right away": "Adicionar a uma conta nova na hora",
  "When an account logs in on this PC for the first time, the app restarts Steam once, so its first CS2 already writes the console log.": "Quando uma conta entra neste PC pela primeira vez, o app reinicia a Steam uma vez, para que o primeiro CS2 dela já grave o log do console.",
  "Only for an account saved with Remember me, before CS2 is opened, and when the app isn't already closing Steam. Off: a new account gets them the next time Steam closes.": "Só para uma conta salva com Lembrar de mim, antes de o CS2 abrir e quando o app já não está fechando a Steam. Desligado: uma conta nova recebe as opções na próxima vez que a Steam fechar.",
- "Steam restarts once so the new account gets CS2's launch options.": "A Steam reinicia uma vez para a conta nova receber as opções de inicialização do CS2."
+ "Steam restarts once so the new account gets CS2's launch options.": "A Steam reinicia uma vez para a conta nova receber as opções de inicialização do CS2.",
+ "at": "de",
+ "or more, for": "ou mais, por",
+ "Would ask you on screen first: this preset lets every region through, so nothing would be blocked.": "Perguntaria antes na tela: este preset deixa passar todas as regiões, então nada seria bloqueado.",
+ "the phone's ping stays at {0} ms or more for {1}": "o ping do celular fica em {0} ms ou mais por {1}",
+ "start idling 1 game": "deixar 1 jogo no Idle",
+ "start idling {0} games": "deixar {0} jogos no Idle",
+ "Steps that would be skipped:": "Passos que seriam pulados:",
+ "{0} also changes the region preset at the same moment. Yours run in the order of this list, so the preset of {1} stays.": "{0} também muda o preset de regiões no mesmo momento. As suas rodam na ordem desta lista, então fica o preset de {1}.",
+ "{0} (Regions) changes it when CS2 opens too, and which one comes last can vary: turn one off, or pick the same preset in both.": "{0} (Regiões) também o muda quando o CS2 abre, e qual vem por último pode variar: desligue um ou escolha o mesmo preset nos dois."
 }
