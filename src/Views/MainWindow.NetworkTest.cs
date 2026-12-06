@@ -96,7 +96,7 @@ public partial class MainWindow
         }
         NtEmpty.Visibility = Shown(last == null);
         NtContent.Visibility = NtHeadRight.Visibility = Shown(last != null);
-        NtEmptyRunBtn.IsEnabled = NtRunBtn.IsEnabled = !_ntRunning;
+        NtEmptyRunBtn.IsEnabled = NtRunBtn.IsEnabled = NtCanRun(_ntRunning, _ntLoading);
         NtEmptyRunBtn.Content = Loc.T(_ntRunning ? "Running…" : "Run diagnosis");
         NtRunBtn.Content = Loc.T(_ntRunning ? "Running…" : "Run again");
         if (last == null) return;
@@ -146,7 +146,7 @@ public partial class MainWindow
         // Phone against home: not tested while nothing answers
         NtLoadTable.Visibility = Shown(!last.NoInternet);
         NtLoadNo.Visibility = Shown(last.NoInternet);
-        NtLoadBtn.IsEnabled = !last.NoInternet && !_ntLoading && !_ntRunning;
+        NtLoadBtn.IsEnabled = !last.NoInternet && NtCanRun(_ntRunning, _ntLoading);
         NtLoadBtn.Content = Loc.T(_ntLoading ? "Testing…" : "Test under load");
         NtPhoneRest.Text = NetworkTest.Ms(h.Phone?.IdleMs, false);
         NtHomeRest.Text = NetworkTest.Ms(h.Home?.IdleMs, false);
@@ -231,9 +231,15 @@ public partial class MainWindow
 
     async void NtRun_Click(object sender, RoutedEventArgs e) => await RunNetworkTest();
 
+    /// <summary>
+    /// One test at a time: the diagnosis and the test under load never run together. A diagnosis during the test under load would ping
+    /// the relays with the app's own load on the line and save that run, and the load's numbers would land between two runs.
+    /// </summary>
+    public static bool NtCanRun(bool running, bool loading) => !running && !loading;
+
     async Task RunNetworkTest()
     {
-        if (_ntRunning) return;
+        if (!NtCanRun(_ntRunning, _ntLoading)) return;
         if (_demo) { Toast(Loc.T("The demo doesn't test the network."), false); return; }
         _ntRunning = true;
         DrawNetworkTest();
@@ -312,7 +318,7 @@ public partial class MainWindow
     /// <summary>Phone against home: the ping at rest and under load, through the phone and at home, each up to 16 MB. Only when asked.</summary>
     async void NtLoad_Click(object sender, RoutedEventArgs e)
     {
-        if (_ntLoading || _ntRunning) return;
+        if (!NtCanRun(_ntRunning, _ntLoading)) return;
         if (_demo) { Toast(Loc.T("The demo doesn't test the network."), false); return; }
         var st = _cs2Regions;
         var relay = Bufferbloat.PickRelay(st?.Infos, st == null ? null : MeasuredPings(st));

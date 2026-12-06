@@ -61,6 +61,26 @@ public sealed class AchievementHistory
 
     public void MarkUndone(HistoryEntry e) { lock (Entries) e.Undone = true; }
 
+    /// <summary>
+    /// After an undo, from <paramref name="after"/> (the list as Steam has it now): the changes that are back to how they were leave the
+    /// entry, and the entry is undone only once none is left. What Steam refused (or didn't report) stays in it, so Undo tries only
+    /// that again. Returns how many are back.
+    /// </summary>
+    public int MarkUndone(HistoryEntry e, IEnumerable<AchievementState> after)
+    {
+        if (e == null) return 0;
+        var now = new Dictionary<string, bool>(StringComparer.Ordinal);
+        foreach (var a in after ?? []) if (a?.Id != null) now.TryAdd(a.Id, a.Achieved);
+        lock (Entries)
+        {
+            var left = e.Changes.Where(c => c?.Id == null || !now.TryGetValue(c.Id, out var on) || on == c.On).ToList();
+            var back = e.Changes.Count - left.Count;
+            e.Changes = left;
+            e.Undone = left.Count == 0;
+            return back;
+        }
+    }
+
     public IReadOnlyList<HistoryEntry> For(uint appId) { lock (Entries) return Entries.Where(e => e.AppId == appId).ToList(); }
 
     /// <summary>The history from the file. A file written by hand or by another version can say "Entries": null or "Changes": null: those are empty lists here.</summary>

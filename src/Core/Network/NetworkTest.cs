@@ -45,7 +45,7 @@ public sealed class NetLoad
     /// <summary>The ping at rest's jitter and loss (null in a file from before they were kept, or with no answer).</summary>
     public int? IdleJitterMs { get; set; }
     public int? IdleLossPct { get; set; }
-    /// <summary>The Valve region of the relay pinged (its id in Valve's list, like "mad"): the share card's place, only if asked.</summary>
+    /// <summary>The region of the relay pinged (its id in the Regions list, city and country, like "madrid-spain"): the share card's place, only if asked.</summary>
     public string Region { get; set; }
     public int? DownMs { get; set; }
     public int? UpMs { get; set; }
@@ -59,10 +59,17 @@ public sealed class NetLoad
     {
         Utc = utc, Via = r.Via == "phone" ? "phone" : "home", Grade = r.Grade, IdleMs = r.Idle?.NoAnswer == false ? r.Idle.AvgMs : null,
         IdleJitterMs = r.Idle?.NoAnswer == false ? r.Idle.JitterMs : null, IdleLossPct = r.Idle?.NoAnswer == false ? r.Idle.LossPct : null,
-        Region = region is { Length: > 0 and <= 8 } && region.All(char.IsAsciiLetterOrDigit) ? region : null,
+        Region = RegionId(region) ? region : null,
         DownMs = r.DownIncreaseMs, UpMs = r.UpIncreaseMs, Mb = (int)Math.Ceiling(r.BytesUsed / 1_000_000.0), Protected = protectedOn,
         Error = r.Error is "no-answer" or "limited" or "no-load" ? r.Error : null,
     };
+
+    /// <summary>
+    /// A region id as <see cref="Regions.Group"/> makes it: letters and digits joined by dashes ("madrid-spain", "são-paulo-brazil"), up
+    /// to 64 characters. No dots, colons or slashes, so never an IP or a path.
+    /// </summary>
+    public static bool RegionId(string id) =>
+        id is { Length: > 0 and <= 64 } && id[0] != '-' && id[^1] != '-' && id.All(c => char.IsLetterOrDigit(c) || c == '-');
 }
 
 /// <summary>

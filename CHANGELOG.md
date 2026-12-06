@@ -169,6 +169,14 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - A backup too big to restore (over 48 MB, which takes many config snapshots or template pictures) is no longer saved as if it were fine. The app now says it would be too big and what to remove, and the weekly backup keeps your older ones.
 - Undo last restore now takes away what the restore brought where you had none before (servers, player flags and the like). Before, if you had no servers when you restored a backup, its servers stayed after the undo. The question says what goes, and it goes to a recovery folder, not deleted.
 - Undo last restore brings your profile templates back with their pictures. Before, they came back without them.
+- Network test > Share result offers Region and Region and city again. The test under load kept no region, so the picture never showed one.
+- The offer to share a result after you get back into a server that banned your old IP no longer gets lost when your first join there lasts less than a minute. The next join that lasts a minute shows it.
+- Network test: Run again waits while Test under load runs. Before, it could start a second test that measured your ping with the app's own download on the line and saved that as a normal run.
+- Changing the day your data plan renews to a later day no longer puts the data used before that day into the new period, which could warn you about a plan you had barely used. The new period starts from zero. Moving it to an earlier day still keeps the count.
+- Pressing the up or down arrow in the notifications list when it only holds the request to star the project no longer causes an error.
+- Notifications from Network test, Crosshairs, Automations, Idle, Achievements, Steam cleanup and Discord open their page again when you click them, and say which page they came from. Before, they showed as from Pickroute and opened nothing.
+- Achievements: when Steam refuses part of an Undo, the change stays in History with what wasn't undone, so you can undo the rest later. Before, the whole change was marked as undone.
+- Crosshairs: importing a list when your list is full now says it is full, instead of "Every crosshair in that list is saved already". When only some fit, it says how many came in and that the list is full.
 
 ### Security
 - Restoring a settings backup never turns protection down. If the backup has no phone, CS2 or Steam outside the protected connection, the phone part off or "use with protection off", those stay as they are on this PC and the restore question says so. A backup someone shared, or an old one of yours, can no longer put your home IP in the next match.

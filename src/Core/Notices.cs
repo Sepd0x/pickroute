@@ -1,7 +1,10 @@
 namespace SRT.Core;
 
-/// <summary>Where a notice came from: the page or part of the app it is about.</summary>
-public enum NoticeArea { App, Connection, Servers, Regions, Accounts, Configs, Profiles, Settings, Update, Drops }
+/// <summary>
+/// Where a notice came from: the page or part of the app it is about. A page's area has the page's id (<see cref="PageRegistry"/>).
+/// Kept in notices.json as a number: new areas only go at the end.
+/// </summary>
+public enum NoticeArea { App, Connection, Servers, Regions, Accounts, Configs, Profiles, Settings, Update, Drops, NetworkTest, Idle, Achievements, Cleanup, Crosshairs, Automations, Discord }
 
 public enum NoticeLevel { Info, Ok, Warn, Error }
 
@@ -265,8 +268,9 @@ public sealed class NoticeCenter
     /// <summary>The window's toast tones, as notice levels.</summary>
     public static NoticeLevel LevelOf(string tone) => tone switch { "Ok" => NoticeLevel.Ok, "Error" => NoticeLevel.Error, "Info" => NoticeLevel.Info, _ => NoticeLevel.Warn };
 
-    /// <summary>The area of a page, by the title the window gives it ("Connection", "Servers"…); App for anything else.</summary>
-    public static NoticeArea AreaOf(string page) => Enum.TryParse<NoticeArea>(page, true, out var a) && a != NoticeArea.Drops && a != NoticeArea.Update ? a : NoticeArea.App;
+    /// <summary>The area of a page, by its id in the sidebar ("Connection", "NetworkTest"…); App for anything else (the Log, a module's page).</summary>
+    public static NoticeArea AreaOf(string page) =>
+        page != null && !page.Any(char.IsDigit) && Enum.TryParse<NoticeArea>(page, true, out var a) && a != NoticeArea.Drops && a != NoticeArea.Update ? a : NoticeArea.App;
 
     /// <summary>The page a notice's row opens (the weekly drops live in Accounts, an update in Settings), or null for the app as a whole.</summary>
     public static string PageOf(NoticeArea area) => area switch
@@ -309,7 +313,12 @@ public sealed class NoticeCenter
     public static string WhereText(Notice n, DateTime now)
     {
         // App: what came while the window was in the notification area, from the app as a whole
-        var where = n.Area switch { NoticeArea.Drops => Loc.T("Weekly drops"), NoticeArea.Update => Loc.T("Updates"), NoticeArea.App => "Pickroute", _ => Loc.T(n.Area.ToString()) };
+        // A page's area: the page's name as the sidebar shows it ("Network test", "Steam cleanup"); an area this version doesn't know: the app
+        var where = n.Area switch
+        {
+            NoticeArea.Drops => Loc.T("Weekly drops"), NoticeArea.Update => Loc.T("Updates"),
+            _ => PageRegistry.Find(PageOf(n.Area)) is PageEntry p ? Loc.T(p.Name) : "Pickroute",
+        };
         var when = n.At.Date == now.Date ? n.At.ToString("HH:mm") : n.At.Date == now.Date.AddDays(-1) ? Loc.F("yesterday {0}", n.At.ToString("HH:mm")) : Fmt.When(n.At);
         return where + " · " + when + (n.Times > 1 ? " · ×" + n.Times : "");
     }

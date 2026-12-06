@@ -10,6 +10,36 @@ namespace SRT;
 // a server that banned an IP let you back in with the phone's new one. It only reads what was already measured (the Network test's
 // history, the ban marks): nothing here measures, routes or touches the firewall. Before the picture is made every word goes past
 // PersonalWords() and the servers' names and addresses; Hide usernames and streamer mode leave the city and the date out.
+
+/// <summary>
+/// The share toast after a beaten ban, once per server while the app is open. A server counts as offered only when the toast shows: a
+/// join that ends (a kick, another server, CS2 closed) before its minute leaves the server free for the next join. With two joins of
+/// the same server inside the minute, only the latest one can offer.
+/// </summary>
+public sealed class ShareOfferGate
+{
+    readonly HashSet<string> _offered = new();
+    readonly Dictionary<string, long> _waiting = new();
+    long _joins;
+
+    public bool Offered(string server) => server != null && _offered.Contains(server);
+
+    /// <summary>A join starts its minute: its number, or 0 when the server already had its offer.</summary>
+    public long Join(string server)
+    {
+        if (server == null || _offered.Contains(server)) return 0;
+        return _waiting[server] = ++_joins;
+    }
+
+    /// <summary>The minute is over: true, and the server is offered from now on, only for the server's latest join and only if it is still there.</summary>
+    public bool Offer(string server, long join, bool stillThere)
+    {
+        if (server == null || join == 0 || !_waiting.TryGetValue(server, out var latest) || latest != join) return false;
+        _waiting.Remove(server);
+        return stillThere && _offered.Add(server);
+    }
+}
+
 public partial class MainWindow
 {
     /// <summary>
@@ -27,26 +57,28 @@ public partial class MainWindow
         return null;
     }
 
-    /// <summary>The servers where the card was offered in this run (once each).</summary>
-    readonly HashSet<string> _shareOffered = new();
+    /// <summary>The servers where the card was offered in this run (once each), and the joins waiting for their minute.</summary>
+    readonly ShareOfferGate _shareOffered = new();
 
     /// <summary>
     /// CS2 joined <paramref name="server"/>: if it had banned an IP and the phone's new one got in, a minute later (still there, no
-    /// kick since) a toast offers the card. Only with the phone features on, once per server while the app is open.
+    /// kick since) a toast offers the card. Only with the phone features on, once per server while the app is open; a join that
+    /// ends before its minute leaves the offer to the next join.
     /// </summary>
     async void OfferShareAfterJoin(string server)
     {
-        if (_demo || server == null || !PhoneNotices(_s.Parts, _demo) || _shareOffered.Contains(server)) return;
+        if (_demo || server == null || !PhoneNotices(_s.Parts, _demo) || _shareOffered.Offered(server)) return;
         var si = _servers.FirstOrDefault(x => x.Key == server);
         var ip = ServersSeeIp();
         var ban = BeatenBan(AllAccounts.Select(a => (a.Name, (IEnumerable<KeyValuePair<string, ServerBan>>)a.Meta.ServerBans ?? Array.Empty<KeyValuePair<string, ServerBan>>())),
             server, si?.ServerName, si?.Network, ip, PingedOnHome);
         if (ban == null) return;
-        _shareOffered.Add(server);
+        var join = _shareOffered.Join(server);
+        if (join == 0) return;
         var joinedAt = DateTime.Now;
         await Task.Delay(TimeSpan.FromSeconds(60));
-        // Kicked again, or gone somewhere else: nothing to share
-        if (_consoleServer != server || _lastKickAt >= joinedAt || !Steam.Cs2Running) return;
+        // Kicked again, or gone somewhere else: nothing to share (yet: the next join of this server waits its own minute)
+        if (!_shareOffered.Offer(server, join, _consoleServer == server && _lastKickAt < joinedAt && Steam.Cs2Running)) return;
         var newRange = IpRange.Slash16(ip) != null && IpRange.Slash16(ban.Ip) != null ? !IpRange.Same16(ip, ban.Ip) : (bool?)null;
         Log.Ok($"Back in on {server} with the phone's new IP: the ban there was on another IP.");
         Toast(Loc.F("Back in on {0} with a new IP: the ban was on the old one.", si?.Title ?? server), Tone.Ok, Loc.T("Share result"),
