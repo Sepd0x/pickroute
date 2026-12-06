@@ -54,6 +54,70 @@ static class OrcamentoDesempenhoTests
         RelogioDeUmSegundo(check);
         Bandeja(check);
         IdleSoAVista(check);
+        AjudanteSegueASteam(check);
+    }
+
+    /// <summary>Each Steam helper asks every 2 s whether Steam runs: by the handle of the Steam it found, not a listing each time.</summary>
+    static void AjudanteSegueASteam(Action<string, bool, string> check)
+    {
+        // a process that keeps running (this one) and one that has already ended
+        using var me = Process.GetCurrentProcess();
+        using var ended = Process.Start(new ProcessStartInfo("cmd.exe", "/c exit 0") { UseShellExecute = false, CreateNoWindow = true });
+        ended.WaitForExit();
+        Microsoft.Win32.SafeHandles.SafeProcessHandle H(Process p) => new(p.Handle, ownsHandle: false);
+
+        var finds = 0;
+        using (var alive = new ProcessAlive(() => { finds++; return (true, new() { H(me) }); }))
+        {
+            var answers = Enumerable.Range(0, 5).Select(_ => alive.Now()).ToList();
+            check("Ajudante: com a Steam a correr, cinco perguntas, uma só procura (o resto pelo processo guardado)", answers.All(x => x) && finds == 1 && alive.Looks == 1, $"procuras {finds}");
+        }
+
+        // the Steam it held ended: it looks again, and the answer is that look's (Steam restarted, or closed)
+        var round = 0;
+        using (var gone = new ProcessAlive(() => ++round == 1 ? (true, new() { H(ended) }) : (false, new())))
+        {
+            var first = gone.Now();
+            var second = gone.Now();
+            var third = gone.Now();
+            check("Ajudante: a Steam que fechou faz procurar outra vez, e sem nenhuma a resposta é não (sempre a procurar até voltar)",
+                first && !second && !third && round == 3, $"{first} {second} {third} procuras {round}");
+        }
+
+        // found but not opened (no rights): yes now, and the next question looks again
+        var looked = 0;
+        using (var noHandle = new ProcessAlive(() => { looked++; return (true, new()); }))
+        {
+            var ok = noHandle.Now() && noHandle.Now();
+            check("Ajudante: uma Steam que não se deixou abrir conta como aberta e volta a ser procurada", ok && looked == 2, $"procuras {looked}");
+        }
+
+        // the real one: this process, by name, held after the first look
+        using (var real = new ProcessAlive(me.ProcessName))
+        {
+            var ok = real.Now() && real.Now() && real.Now();
+            check("Ajudante: pelo nome, este processo, uma procura e depois o processo guardado", ok && real.Looks == 1, $"procuras {real.Looks}");
+        }
+        using (var none = new ProcessAlive("nao-existe-de-certeza-123"))
+            check("Ajudante: um nome que não corre diz que não", !none.Now() && !none.Now() && none.Looks == 2, "");
+
+        // Idle's page asks Steam open, CS2 open and the account in use on each letter of the search: one look for the three
+        var l0 = SessionProcesses.Looks;
+        bool s1, c1; string a1;
+        using (SessionProcesses.Reuse()) { s1 = Steam.IsRunning; c1 = Steam.Cs2Running; a1 = Steam.InUseSteamId(); }
+        var inside = SessionProcesses.Looks - l0;
+        var s2 = Steam.IsRunning; var c2 = Steam.Cs2Running; var a2 = Steam.InUseSteamId();
+        check("Idle: Steam, CS2 e a conta em uso numa só vista dos processos, com as mesmas respostas de fora",
+            inside == 1 && s1 == s2 && c1 == c2 && a1 == a2, $"vistas {inside}");
+        var idlePage = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Idle.cs")).Replace("\r\n", "\n");
+        check("Idle: a página lê o estado da Steam dentro do Reuse (a pesquisa e os filtros desenham a cada letra)",
+            Regex.IsMatch(idlePage, @"IdleNow ReadIdleNow\(\)\n    \{\n        if \(_idleDemo != null\) return _idleDemo;\n(        //.*\n)*        using \(SessionProcesses\.Reuse\(\)\) return new IdleNow\(Steam\.IsRunning, Steam\.Cs2Running, AchAccountNow\(\),"), "");
+
+        var helper = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Steam", "Local", "SteamHelper.cs")).Replace("\r\n", "\n");
+        check("Ajudante: o jogo e a biblioteca perguntam pela Steam pelo processo guardado (nunca Steam.IsRunning a cada 2 s)",
+            !helper.Contains("Steam.IsRunning") && Regex.Matches(helper, @"readonly ProcessAlive _steam = new\(Steam\.ProcessName\);").Count == 2
+            && Regex.Matches(helper, @"if \(!_steam\.Now\(\)\) return ""Steam was closed\."";").Count == 2
+            && Regex.Matches(helper, @"public void Dispose\(\) \{ _c\.Dispose\(\); _steam\.Dispose\(\); \}").Count == 2, "");
     }
 
     static void Regra(Action<string, bool, string> check)

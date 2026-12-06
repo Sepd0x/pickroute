@@ -195,6 +195,7 @@ public interface IHelperGame : IDisposable
 public sealed class RealLibrary : IHelperGame
 {
     readonly SteamClientNative _c = new();
+    readonly ProcessAlive _steam = new(Steam.ProcessName);
     string _steamDir;
     ulong _steamId;
 
@@ -204,7 +205,7 @@ public sealed class RealLibrary : IHelperGame
         if (_steamDir == null) return "Steam isn't installed on this PC.";
         return SteamHelper.ConnectWaiting(() =>
         {
-            if (!Steam.IsRunning) return ("Steam isn't running.", false);
+            if (!_steam.Now()) return ("Steam isn't running.", false);
             var why = _c.ConnectWithoutGame(_steamDir);
             var notReady = _c.NotReady;
             if (why == null && (_steamId = _c.SteamId) == 0) (why, notReady) = ("Steam isn't signed in to an account yet.", true);
@@ -228,12 +229,12 @@ public sealed class RealLibrary : IHelperGame
 
     public string Check()
     {
-        if (!Steam.IsRunning) return "Steam was closed.";
+        if (!_steam.Now()) return "Steam was closed.";
         var id = _c.SteamId;
         return id != 0 && id != _steamId ? "Steam switched to another account." : null;
     }
 
-    public void Dispose() => _c.Dispose();
+    public void Dispose() { _c.Dispose(); _steam.Dispose(); }
 }
 
 /// <summary>The game through the running Steam (<see cref="SteamClientNative"/>).</summary>
@@ -244,6 +245,9 @@ public sealed class RealGame : IHelperGame
     string _steamDir;
     ulong _steamId;
 
+    // Asked every 2 s while the game idles: held by handle, not a listing of every process each time (ProcessAlive)
+    readonly ProcessAlive _steam = new(Steam.ProcessName);
+
     public RealGame(uint appId) { _appId = appId; }
 
     public string Connect()
@@ -252,7 +256,7 @@ public sealed class RealGame : IHelperGame
         if (_steamDir == null) return "Steam isn't installed on this PC.";
         return SteamHelper.ConnectWaiting(() =>
         {
-            if (!Steam.IsRunning) return ("Steam isn't running.", false);
+            if (!_steam.Now()) return ("Steam isn't running.", false);
             var why = _c.Connect(_steamDir, _appId);
             var notReady = _c.NotReady;
             if (why == null && (_steamId = _c.SteamId) == 0) (why, notReady) = ("Steam isn't signed in.", true);
@@ -334,14 +338,14 @@ public sealed class RealGame : IHelperGame
 
     public string Check()
     {
-        if (!Steam.IsRunning) return "Steam was closed.";
+        if (!_steam.Now()) return "Steam was closed.";
         _c.Callbacks();   // nothing waits for them between requests: they don't pile up in the pipe (SAM runs them on a timer too)
         var id = _c.SteamId;
         if (id != 0 && id != _steamId) return "Steam switched to another account.";
         return null;
     }
 
-    public void Dispose() => _c.Dispose();
+    public void Dispose() { _c.Dispose(); _steam.Dispose(); }
 }
 
 /// <summary>
