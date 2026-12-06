@@ -4313,5 +4313,10 @@
  "Review your report": "Проверьте сообщение",
  "Not attached.": "Не приложены.",
  "Report sent. Thanks for helping improve Pickroute.": "Сообщение отправлено. Спасибо, что помогаете улучшить Pickroute.",
- "The diagnostic files are too big to send. Untick Attach diagnostic files, or use Save bug report and GitHub instead.": "Файлы диагностики слишком большие для отправки. Снимите «Приложить файлы диагностики» или используйте «Сохранить отчёт об ошибке» и GitHub."
+ "The diagnostic files are too big to send. Untick Attach diagnostic files, or use Save bug report and GitHub instead.": "Файлы диагностики слишком большие для отправки. Снимите «Приложить файлы диагностики» или используйте «Сохранить отчёт об ошибке» и GitHub.",
+ "Not done: you changed or deleted it meanwhile.": "Не сделано: вы её тем временем изменили или удалили.",
+ "you changed or deleted it": "вы её изменили или удалили",
+ "Next account didn't get there (the Log says why)": "Следующий аккаунт не получилось (причина в Log)",
+ "Weak mobile connection: {0}. The app can't see which server CS2 is on, so Whole PC stays on.": "Слабое мобильное соединение: {0}. Приложение не видит, на каком сервере CS2, поэтому «Весь ПК» остаётся включённым.",
+ "Whole PC stayed on: the app can't see which server CS2 is on": "«Весь ПК» остался включённым: приложение не видит, на каком сервере CS2"
 }

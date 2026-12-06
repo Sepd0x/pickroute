@@ -168,7 +168,8 @@ public partial class MainWindow
     {
         s = s.Clamp();
         if (AutoCatalog.Of(s) is not { } t) return ([Loc.T("It has no steps yet."), Loc.T("Only a test: nothing changed.")], false);
-        var run = Auto.Test(s.Agreed || t.Level < AutoLevel.CutsConnection ? s : CloneAuto(s, agreed: true), AutoPretend(t, s));
+        // the yes it really has: one that changes the IP without it says so in the verdict, and still lists its steps
+        var run = Auto.Test(s, AutoPretend(t, s));
         // the verdict first, then why: what it checked and what it would do, as if it happened now
         var lines = new List<string> { PreviewResult(run), Loc.F("If {0} now:", AutoCatalog.TriggerText(t, s)) };
         lines.AddRange(TestSteps(run));

@@ -4316,5 +4316,10 @@
  "Review your report": "Meldung prüfen",
  "Not attached.": "Nicht angehängt.",
  "Report sent. Thanks for helping improve Pickroute.": "Meldung gesendet. Danke, dass du hilfst, Pickroute besser zu machen.",
- "The diagnostic files are too big to send. Untick Attach diagnostic files, or use Save bug report and GitHub instead.": "Die Diagnosedateien sind zu groß zum Senden. Nimm den Haken bei Diagnosedateien anhängen raus, oder nutze Fehlerbericht speichern und GitHub."
+ "The diagnostic files are too big to send. Untick Attach diagnostic files, or use Save bug report and GitHub instead.": "Die Diagnosedateien sind zu groß zum Senden. Nimm den Haken bei Diagnosedateien anhängen raus, oder nutze Fehlerbericht speichern und GitHub.",
+ "Not done: you changed or deleted it meanwhile.": "Nicht ausgeführt: du hast sie inzwischen geändert oder gelöscht.",
+ "you changed or deleted it": "du hast sie geändert oder gelöscht",
+ "Next account didn't get there (the Log says why)": "Nächstes Konto hat es nicht geschafft (das Log sagt warum)",
+ "Weak mobile connection: {0}. The app can't see which server CS2 is on, so Whole PC stays on.": "Schwache mobile Verbindung: {0}. Die App sieht nicht, auf welchem Server CS2 ist, also bleibt Ganzer PC an.",
+ "Whole PC stayed on: the app can't see which server CS2 is on": "Ganzer PC blieb an: die App sieht nicht, auf welchem Server CS2 ist"
 }

@@ -101,6 +101,12 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - With protection on, CS2 open and a phone the app can't watch over USB debugging (an iPhone, or an Android without it), the phone's IP is checked every 5 seconds instead of every 15, so a phone that joins your home Wi-Fi by itself is caught sooner.
 
 ### Fixed
+- Deleting, changing or putting back an automation while it waits (a Wait step) now stops it: the steps after the wait no longer run.
+- An automation that changes the IP reads again whether you're in a match right before it does, after waiting for another command to finish or after a Wait step following a kick. If you joined a server in the meantime, it doesn't cut you off.
+- The limit of 3 IP changes in 10 minutes now counts each step that changes the IP, so one automation with several of them can't go over it, and a step that never started doesn't use one up.
+- Next account in an automation now counts as failed when the switch fails, so the automation stops after 3 failures in a row like the others.
+- Test on Automations no longer says "Would run now" for an automation that changes the IP without your yes; it says it needs your yes first, and still lists its steps.
+- The bell no longer marks a protection drop as resolved while the CS2 lock isn't confirmed yet. "Protection is back" and Resolved now wait for it, as Connection does.
 - Discord no longer says you're in the menu while you play. When CS2 was opened without -condebug (so it writes no console.log), the app now knows where you are from the server you joined through it, and from CS2's own match data: on a community server, or "In a match" when it can't tell which. If the app added its match data file while CS2 was already open, the Discord page says to restart CS2.
 - Discord shows the Pickroute logo again, also as the small image over your own picture. The logo now comes from Discord itself (Pickroute's icon there), not from Pickroute's website. Pickroute's other pictures go to Discord only once the site serves them, so Discord never shows a broken "?" in their place; until then it shows Pickroute's icon and the Discord page says why.
 - Idle and Achievements work again in the installed app. Run as admin, only the first Steam helper started (the library showed), and every game after it failed with "Couldn't keep the Steam helper under the app's control, so it was stopped". Each helper now gets its own job, so all of them start and still end when the app closes.
@@ -247,6 +253,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - The mobile data counter no longer loses what went through the phone when Windows fails to read the phone's counter once. It counts on the next reading.
 
 ### Security
+- A weak mobile connection no longer moves Whole PC to Game only while CS2 is on a server the app can't see (CS2 opened without -condebug, or a Valve server with Steam not on the phone). Whole PC stays on until CS2's match data says you're in the menu, so the server you play on never ends up on your home connection or blocked mid-match.
+- An automation that runs when a match ends now asks you on screen before it changes the IP or the account, when only CS2's match data said the match ended and CS2 is still open (on a Valve server, or without console.log). It used to take the match data's word for it, so losing that data mid-match could change your IP while you played.
 - Restoring a settings backup never turns protection down. If the backup has no phone, CS2 or Steam outside the protected connection, the phone part off or "use with protection off", those stay as they are on this PC and the restore question says so. A backup someone shared, or an old one of yours, can no longer put your home IP in the next match.
 - A restore also keeps this PC's own phone, hotspot and closing choices (protection off when the app closes, the close question), and a protection setting the backup doesn't have stays as it is here instead of going back to its default.
 - A profile template from a backup needs a plain name (letters, digits, `-` and `_`), and its picture is always saved inside the app's avatars folder.

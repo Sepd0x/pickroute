@@ -68,7 +68,7 @@ public partial class MainWindow
             {
                 _consoleServer = _kicks.Server;
                 // beta.13: CS2 joined a server (only how many times, never which one); the menu and local maps aren't one
-                if (Cs2Console.IsJoin(line)) Telemetry.Count("join");
+                if (Cs2Console.IsJoin(line)) { Telemetry.Count("join"); _joinedAt = DateTime.Now; }
                 WarnBannedIpJoin(_consoleServer);
                 if (_consoleServer != null) RejoinBack(_consoleServer);
                 // You went to another server yourself: the retry on the full one stops, or it would pull you out of this one

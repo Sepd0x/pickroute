@@ -4316,5 +4316,10 @@
  "Review your report": "Raporunu gözden geçir",
  "Not attached.": "Eklenmedi.",
  "Report sent. Thanks for helping improve Pickroute.": "Rapor gönderildi. Pickroute'u geliştirmeye yardım ettiğin için teşekkürler.",
- "The diagnostic files are too big to send. Untick Attach diagnostic files, or use Save bug report and GitHub instead.": "Tanılama dosyaları göndermek için çok büyük. Tanılama dosyalarını ekle işaretini kaldır ya da Hata raporunu kaydet ile GitHub'ı kullan."
+ "The diagnostic files are too big to send. Untick Attach diagnostic files, or use Save bug report and GitHub instead.": "Tanılama dosyaları göndermek için çok büyük. Tanılama dosyalarını ekle işaretini kaldır ya da Hata raporunu kaydet ile GitHub'ı kullan.",
+ "Not done: you changed or deleted it meanwhile.": "Yapılmadı: bu arada değiştirdin ya da sildin.",
+ "you changed or deleted it": "değiştirdin ya da sildin",
+ "Next account didn't get there (the Log says why)": "Sonraki hesap başaramadı (nedeni Log'da)",
+ "Weak mobile connection: {0}. The app can't see which server CS2 is on, so Whole PC stays on.": "Mobil bağlantı zayıf: {0}. Uygulama CS2'nin hangi sunucuda olduğunu göremiyor, bu yüzden Tüm PC açık kalır.",
+ "Whole PC stayed on: the app can't see which server CS2 is on": "Tüm PC açık kaldı: uygulama CS2'nin hangi sunucuda olduğunu göremiyor"
 }

@@ -339,6 +339,7 @@ public partial class MainWindow
 
         // Alert when protection drops (with a sound if CS2 is open).
         var protectedNow = rep.Egress != null && rep.FirewallProblem == null && rep.KillSwitchOk;
+        var cs2WaitsNow = _s.LockCs2 && rep.Cs2LockOk == false;
         // No phone mode is your choice, not a drop: no alarm, and none when you go back to the phone either.
         if (home) { _wasProtected = false; _everProtected = false; }
         // Mid-change _wasProtected keeps what it was before: back with the new IP is no news, and not back after it, the alarm comes then
@@ -363,12 +364,14 @@ public partial class MainWindow
                     break;
             }
         }
-        else if (!_wasProtected && protectedNow && _lastEgressKey != null && _everProtected && DropSeries.TellBack(_dropSeries.InSeries(DateTime.Now)))
+        // Back means the CS2 rule too when the CS2 lock is on: the bell and the toast wait for it, as the hero does
+        else if (ResolvesProtection(_wasProtected, protectedNow, quiet, home, cs2WaitsNow, _backWaitsCs2) && _lastEgressKey != null && _everProtected && DropSeries.TellBack(_dropSeries.InSeries(DateTime.Now)))
             Toast(Loc.T("Protection is back."), true);
         if (protectedNow) _everProtected = true;
         // Protection is back (with or without its toast): the notice center marks the drops before it resolved; they stay, read
-        if (ResolvesProtection(_wasProtected, protectedNow, quiet, home))
+        if (ResolvesProtection(_wasProtected, protectedNow, quiet, home, cs2WaitsNow, _backWaitsCs2))
             try { Notices.Resolve(NoticeKind.Protection); } catch (Exception ex) { Log.WarnOnce("notices-resolve", "The notice center missed a resolve (" + ex.Message + ")."); }
+        _backWaitsCs2 = BackWaitsCs2(_wasProtected, _backWaitsCs2, protectedNow, quiet, home, cs2WaitsNow);
         if (!quiet) _wasProtected = protectedNow;
 
         FillEgressCombo(rep.Adapters);
@@ -746,7 +749,16 @@ public partial class MainWindow
     /// 1.2.0. The protection notices (the phone dropped, protection on without a phone) are over: protected now and not before, not in
     /// the middle of an IP change (it drops on purpose), and not in No phone mode (no protection to come back).
     /// </summary>
-    public static bool ResolvesProtection(bool wasProtected, bool protectedNow, bool quiet, bool home) => protectedNow && !wasProtected && !quiet && !home;
+    /// <para><paramref name="cs2Waits"/>: the CS2 lock is on and its rule isn't confirmed, so it isn't back yet; <paramref name="waitedCs2"/>:
+    /// the connection came back earlier with that rule unconfirmed, so it is back when the rule is.</para>
+    public static bool ResolvesProtection(bool wasProtected, bool protectedNow, bool quiet, bool home, bool cs2Waits = false, bool waitedCs2 = false) =>
+        protectedNow && (!wasProtected || waitedCs2) && !quiet && !home && !cs2Waits;
+
+    /// <summary>The connection is back but the CS2 rule isn't confirmed yet: protection is back only when it is (kept through an IP change).</summary>
+    public static bool BackWaitsCs2(bool wasProtected, bool waitedCs2, bool protectedNow, bool quiet, bool home, bool cs2Waits) =>
+        !home && (quiet ? waitedCs2 : protectedNow && cs2Waits && (!wasProtected || waitedCs2));
+
+    bool _backWaitsCs2;
 
     /// <summary>
     /// The phone dropped with the block confirmed. CS2's traffic is said blocked only when CS2 is locked too: without it CS2 goes out
