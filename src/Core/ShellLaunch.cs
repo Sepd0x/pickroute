@@ -69,11 +69,22 @@ public static class ShellLaunch
         catch (Exception ex) { return ex.Message; }
     }
 
-    /// <summary>An existing .exe file, not CS2, Steam or this app.</summary>
+    /// <summary>
+    /// A path on another computer or a device path (\\server\share\x.exe, \\?\…, //server/…): never opened with CS2, since a
+    /// settings file written by someone else could point there.
+    /// </summary>
+    public static bool IsNetworkPath(string path)
+    {
+        var p = path?.TrimStart() ?? "";
+        return p.Length >= 2 && p[0] is '\\' or '/' && p[1] is '\\' or '/';
+    }
+
+    /// <summary>An existing .exe file on this PC, not CS2, Steam or this app.</summary>
     public static bool IsLaunchable(string exe, out string why)
     {
         why = null;
         if (string.IsNullOrWhiteSpace(exe) || !Path.IsPathFullyQualified(exe)) why = Loc.T("not a full path");
+        else if (IsNetworkPath(exe)) why = Loc.T("a network path");
         else if (!string.Equals(Path.GetExtension(exe), ".exe", StringComparison.OrdinalIgnoreCase)) why = Loc.T("not an .exe file");
         else if (!File.Exists(exe)) why = Loc.T("the file no longer exists");
         else if (new[] { "cs2", "steam", "steamwebhelper", Path.GetFileNameWithoutExtension(Environment.ProcessPath ?? "") }
