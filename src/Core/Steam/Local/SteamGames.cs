@@ -236,6 +236,32 @@ public sealed class SteamGames : IDisposable
         lock (_lock) foreach (var id in _games.Values.Where(g => g.State is GameRunState.Stopped or GameRunState.Failed).Select(g => g.AppId).ToList()) _games.Remove(id);
     }
 
+    // ------------------------------------------------------------ The library
+
+    /// <summary>
+    /// The games the account signed in to Steam owns, installed or not, through a library helper (connected without a game: Steam shows
+    /// none and counts no hours), stopped after. The SteamID is the account Steam had. Throws with the reason (Steam closed, not signed in).
+    /// </summary>
+    public async Task<(string SteamId, List<LibraryApp> Games)> ReadLibrary()
+    {
+        lock (_lock) if (_disposed) throw new InvalidOperationException("The app is closing.");
+        var c = await HelperConnection.Open(_starter, 0, _fake).ConfigureAwait(false);
+        try
+        {
+            var hello = await c.Ask(HelperProtocol.OpHello).ConfigureAwait(false);
+            if (!hello.Ok) throw new InvalidOperationException(OneLine(hello.Error) ?? "Steam didn't say which account is signed in.");
+            var r = await c.Ask(HelperProtocol.OpLibrary).ConfigureAwait(false);
+            if (!r.Ok) throw new InvalidOperationException(OneLine(r.Error) ?? "Steam didn't give the account's games.");
+            if (!SteamIds.IsId64(hello.SteamId) || r.SteamId != hello.SteamId) throw new InvalidOperationException("Steam switched to another account.");
+            return (hello.SteamId, SteamLibrary.Clean(r.Games));
+        }
+        finally
+        {
+            await c.Stop("Done with the library.").ConfigureAwait(false);
+            c.Dispose();
+        }
+    }
+
     // ------------------------------------------------------------ Achievements
 
     /// <summary>

@@ -109,8 +109,9 @@ public static class Shortcuts
     public static bool SameFile(string a, string b) =>
         !string.IsNullOrEmpty(a) && !string.IsNullOrEmpty(b) && string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Writes a .lnk that opens <paramref name="exe"/> in its folder, with its icon and the description (through a .tmp, then moved).</summary>
-    public static void Make(string link, string exe)
+    /// <summary>Writes a .lnk that opens <paramref name="exe"/> in its folder, with its icon and the description (through a .tmp, then moved).
+    /// <paramref name="arguments"/> and <paramref name="show"/> (the window state, 0 = Windows' default) are those of a link it replaces.</summary>
+    public static void Make(string link, string exe, string arguments = null, int show = 0)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(link)!);
         var sl = (IShellLinkW)new ShellLink();
@@ -120,6 +121,8 @@ public static class Shortcuts
             sl.SetWorkingDirectory(Path.GetDirectoryName(exe)!);
             sl.SetIconLocation(exe, 0);
             sl.SetDescription(Description);
+            if (!string.IsNullOrEmpty(arguments)) sl.SetArguments(arguments);
+            if (show != 0) sl.SetShowCmd(show);
             var tmp = link + ".tmp";
             ((IPersistFile)sl).Save(tmp, true);
             File.Move(tmp, link, true);
@@ -139,6 +142,23 @@ public static class Shortcuts
             return sb.Length > 0 ? Environment.ExpandEnvironmentVariables(sb.ToString()) : null;
         }
         catch { return null; }
+        finally { Marshal.FinalReleaseComObject(sl); }
+    }
+
+    /// <summary>A .lnk's arguments (--tray) and window state (normal, minimized), so a link pointed at another exe keeps them.
+    /// (null, 0) when it can't be read.</summary>
+    public static (string Args, int Show) Extras(string link)
+    {
+        var sl = (IShellLinkW)new ShellLink();
+        try
+        {
+            ((IPersistFile)sl).Load(link, 0);
+            var sb = new StringBuilder(1024);
+            sl.GetArguments(sb, sb.Capacity);
+            sl.GetShowCmd(out var show);
+            return (sb.Length > 0 ? sb.ToString() : null, show);
+        }
+        catch { return (null, 0); }
         finally { Marshal.FinalReleaseComObject(sl); }
     }
 

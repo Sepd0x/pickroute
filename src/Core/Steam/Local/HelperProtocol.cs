@@ -16,6 +16,8 @@ public static class HelperProtocol
     public const int MaxLine = 8 * 1024 * 1024;
 
     public const string OpHello = "hello", OpAchievements = "achievements", OpSet = "set", OpQuit = "quit";
+    /// <summary>The library helper only (<c>--steam-app library</c>): the games the signed-in account owns.</summary>
+    public const string OpLibrary = "library";
     public const string EventEnded = "ended";
     /// <summary>How many achievements one "set" may change: more than any game has.</summary>
     public const int MaxChanges = 10_000;
@@ -41,7 +43,7 @@ public static class HelperProtocol
     /// <summary>A request the helper can act on: a known op, and for "set" a list within the limit, each with an id.</summary>
     public static bool Valid(HelperRequest r) => r != null && r.Re > 0 && r.Op switch
     {
-        OpHello or OpAchievements or OpQuit => true,
+        OpHello or OpAchievements or OpQuit or OpLibrary => true,
         OpSet => r.Changes is { Count: > 0 and <= MaxChanges } && r.Changes.All(c => !string.IsNullOrEmpty(c?.Id) && c.Id.Length <= 512),
         _ => false,
     };
@@ -122,6 +124,9 @@ public sealed class HelperReply
     // achievements, set
     public List<AchievementState> Items { get; set; }
     public List<string> Failed { get; set; }
+
+    // library
+    public List<LibraryApp> Games { get; set; }
 }
 
 public sealed class AchievementState

@@ -4867,7 +4867,8 @@
                     <!-- ======================================== Page: Achievements (MainWindow.Achievements.cs) -->
                     <!-- Achievements: one game's achievements with the date each was unlocked. The line under the title is the game (its
                          picker, as Configs' Sync line), the Steam account, how many are unlocked and the changes waiting; Discard and Apply N
-                         changes on the right only with changes. The first time, a grey line says they are used at your own risk. The bar:
+                         changes on the right only with changes. The first time, a grey line says it uses the Steam already open (no password or
+                         token) and that they are used at your own risk. The bar:
                          the search, All / Unlocked / Locked in a capsule with their counts, … (Unlock all, Refresh, History, Lock all… in red
                          under a line). A tick only marks: the row says Unlocks on Apply or Locks on Apply. One the game's servers set has a
                          lock and no tick. Lock all asks on the page (AskDanger). Empty: pick a game and the recent ones; an error: ErrorBlock -->
@@ -5086,8 +5087,9 @@
                                     <TextBlock DockPanel.Dock="Left" Text="&#xE946;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center" Margin="0,1,8,0"/>
                                     <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Content="Got it" FontSize="12" Foreground="{StaticResource Text}" Height="22" MinHeight="22"
                                             Padding="6,0" Margin="2,-3,0,-3" Click="AchGotIt_Click"/>
-                                    <TextBlock Text="You use these at your own risk; Pickroute isn't responsible." FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center"
-                                               TextWrapping="Wrap"/>
+                                    <TextBlock FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center" TextWrapping="Wrap"><Run
+                                               Text="It uses the Steam already open on this PC: no password or token asked."/><Run Text=" "/><Run
+                                               Text="You use these at your own risk; Pickroute isn't responsible."/></TextBlock>
                                 </DockPanel>
 
                                 <!-- The error (ErrorBlock): what went wrong, what it means, Try again, Open Steam and Copy details -->
@@ -5465,8 +5467,9 @@
                                     <TextBlock DockPanel.Dock="Left" Text="&#xE946;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center" Margin="0,1,8,0"/>
                                     <Button DockPanel.Dock="Right" Style="{StaticResource LinkBtn}" Content="Got it" FontSize="12" Foreground="{StaticResource Text}" Height="22" MinHeight="22"
                                             Padding="6,0" Margin="2,-3,0,-3" Click="IdleGotIt_Click"/>
-                                    <TextBlock Text="You use these at your own risk; Pickroute isn't responsible." FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center"
-                                               TextWrapping="Wrap"/>
+                                    <TextBlock FontSize="12" Foreground="{StaticResource Faint}" VerticalAlignment="Center" TextWrapping="Wrap"><Run
+                                               Text="It uses the Steam already open on this PC: no password or token asked."/><Run Text=" "/><Run
+                                               Text="You use these at your own risk; Pickroute isn't responsible."/></TextBlock>
                                 </DockPanel>
 
                                 <!-- The error (ErrorBlock): the helper can't start. Try again, How to turn UAC back on (only for UAC), Copy details -->

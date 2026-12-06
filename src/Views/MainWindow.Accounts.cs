@@ -576,7 +576,15 @@ public partial class MainWindow
             string other;
             for (var attempt = 1; ; attempt++)
             {
-                var stamp = await Steam.SwitchTo(a.Login, a.SteamId, _s.SteamOffline, _s.SteamSilent ? "-silent" : "", WhileSteamClosed);
+                // The app is closing (or Windows is signing out): Steam isn't closed for a switch the app won't be there to finish
+                if (ClosingStopsSwitch(_closingDone, _sessionEnding)) { Log.Info($"Account switch to {a.Name} stopped: the app is closing."); return false; }
+                // Steam is closed from here until SwitchTo opens it again: closing the app waits for that (FinishSwitchThenClose)
+                var steamStep = Steam.SwitchTo(a.Login, a.SteamId, _s.SteamOffline, _s.SteamSilent ? "-silent" : "", WhileSteamClosed);
+                _steamSwitch = steamStep;
+                _steamStepWhat = null;
+                long stamp;
+                try { stamp = await steamStep; }
+                finally { if (_steamSwitch == steamStep) _steamSwitch = null; }
                 Step(Loc.F("waiting for Steam to log in to {0}…", a.Name));
                 (state, other) = await Steam.WaitForLogin(a.SteamId, stamp, TimeSpan.FromSeconds(30));
                 Diag.Write("account", new { steamId = a.SteamId, cs2, offline = _s.SteamOffline, login = state.ToString(), other, attempt });
@@ -595,6 +603,8 @@ public partial class MainWindow
                 if (got != null) { foreach (var x in _accounts) x.Active = x == got; UpdateQuickInfo(); }
                 return false;
             }
+            // Logged in while the app closes (it let the switch open Steam first): CS2 isn't opened with nothing left to protect it
+            if (cs2 && ClosingStopsSwitch(_closingDone, _sessionEnding)) { cs2 = false; Log.Info("CS2 wasn't opened after the switch: the app is closing."); }
             if (noCs2 != null) Toast(Loc.F("Logged in to {0}. CS2 wasn't opened: {1}.", a.Name, noCs2), false);
             if (cs2) Steam.Launch(Cs2Launch.SteamArgs);
             if (cs2 && openWith) OpenWithCs2();
@@ -648,8 +658,11 @@ public partial class MainWindow
     {
         if (_demo) return;
         if (!await Ask(Loc.T("Add account"), Loc.T("Steam will close and open on the login screen. Log in with the new account and check \"Remember me\". Then come back here and it shows up in the list."), Loc.T("Open login"))) return;
+        // Steam is closed from here until it opens on the login screen: closing the app waits for that (FinishSwitchThenClose)
+        if (SteamStepBegins("Add account") is not { } held) return;
         try { await Steam.AddNew(WhileSteamClosed); WaitForNewAccount(); }
         catch (Exception ex) { Toast(ex.Message, false); }
+        finally { SteamStepEnds(held); }
     }
 
     async void WaitForNewAccount()

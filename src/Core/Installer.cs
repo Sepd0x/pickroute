@@ -135,7 +135,7 @@ public static class Installer
     /// </summary>
     public static Result Install(string fromDir, string target, string version, string legacyDir = null)
     {
-        legacyDir ??= SameDir(target, Target) ? AppIds.LegacyInstallDir : null;
+        legacyDir ??= LegacyFor(target);
         if (TargetProblem(target) is string before) throw new IOException(before);
         Directory.CreateDirectory(target);
         // Made now, it takes Program Files' permissions; checked again in case something was there first
@@ -155,6 +155,10 @@ public static class Installer
         }
         catch (Exception ex) { return new Result(exe, keepExe ? installed : null, 0, 0, false, ex.Message); }
     }
+
+    /// <summary>The older install folder whose settings Install may leave in place of the ones it was started next to: only for an
+    /// install to <see cref="Target"/>. Null otherwise.</summary>
+    public static string LegacyFor(string target) => SameDir(target, Target) ? AppIds.LegacyInstallDir : null;
 
     /// <summary>Install leaves SRT_Dados to the older install folder's: it has one and the install folder has none yet.</summary>
     public static bool LegacyDataWins(string target, string legacyDir) =>
@@ -411,10 +415,13 @@ public static class Installer
     /// inside, a junction, a symbolic link, a file with more than one name (hard link) or a file whose real place isn't where it was
     /// listed (a folder swapped for a link meanwhile) is skipped: as admin that would copy someone else's file into Program Files.
     /// Returns the files copied and skipped; Files is -1 when the folder itself was refused (nothing copied, <paramref name="to"/> not made).
+    /// A file another program holds open (in use) is not skipped: it is tried again for a moment, then this throws with its name, so
+    /// the copy isn't taken for a finished one (the server list or the accounts would be lost, and a new install wouldn't copy again).
     /// </summary>
-    public static (int Files, int Skipped) CopyData(string from, string to)
+    public static (int Files, int Skipped) CopyData(string from, string to, TimeSpan? inUseWait = null)
     {
         int files = 0, skipped = 0;
+        var wait = inUseWait ?? TimeSpan.FromSeconds(2);
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(from));
         using var hold = OpenDir(root);   // held without delete sharing: it can't be renamed or swapped while the copy runs
         if (hold == null || !GetFileInformationByHandle(hold, out var info) || (info.Attributes & 0x400) != 0
@@ -431,7 +438,14 @@ public static class Installer
             {
                 var r = Path.Combine(rel, Path.GetFileName(f));
                 if (Skip(Path.GetFileName(f))) continue;
-                if (CopyFile(f, Path.Combine(root, r), Path.Combine(to, r))) files++; else skipped++;
+                var copied = CopyFile(f, Path.Combine(root, r), Path.Combine(to, r));
+                for (var until = DateTime.UtcNow + wait; copied == null && DateTime.UtcNow < until;)
+                {
+                    Thread.Sleep(200);
+                    copied = CopyFile(f, Path.Combine(root, r), Path.Combine(to, r));
+                }
+                if (copied == null) throw new IOException(Loc.F("{0} is in use by another program. Close that program and install again, or copy SRT_Dados yourself", f));
+                if (copied == true) files++; else skipped++;
             }
             foreach (var d in Directory.GetDirectories(src))
                 if (!SkipDir(Path.GetFileName(d))) Copy(Path.Combine(rel, Path.GetFileName(d)), depth + 1);
@@ -440,22 +454,33 @@ public static class Installer
         return (files, skipped);
     }
 
-    static bool CopyFile(string src, string expected, string dest)
+    /// <summary>True = copied; false = refused (a link, a folder, a hard link, not where it was listed, or unreadable); null = another
+    /// program holds it open (a sharing or lock violation), nothing left at <paramref name="dest"/>.</summary>
+    static bool? CopyFile(string src, string expected, string dest)
     {
         const uint Read = 0x80000000, OpenReparsePoint = 0x00200000;
         try
         {
             using var h = CreateFileW(src, Read, FileShare.Read, IntPtr.Zero, FileMode.Open, OpenReparsePoint, IntPtr.Zero);
-            if (h.IsInvalid) return false;
+            if (h.IsInvalid) return InUse(Marshal.GetLastWin32Error()) ? null : false;
             if (!GetFileInformationByHandle(h, out var info) || (info.Attributes & 0x410) != 0 || info.Links != 1) return false;   // reparse point or folder
             if (!string.Equals(FinalPath(h, 0), expected, StringComparison.OrdinalIgnoreCase)) return false;
             using var input = new FileStream(h, FileAccess.Read);
             using var output = new FileStream(dest, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            input.CopyTo(output);
+            try { input.CopyTo(output); }
+            catch (IOException ex) when (InUse(ex.HResult & 0xFFFF))
+            {
+                output.Dispose();
+                File.Delete(dest);
+                return null;
+            }
             return true;
         }
         catch { return false; }
     }
+
+    /// <summary>ERROR_SHARING_VIOLATION or ERROR_LOCK_VIOLATION: another program has the file open.</summary>
+    static bool InUse(int win32) => win32 is 32 or 33;
 
     /// <summary>A folder opened without following a link (a junction is opened as itself) and without delete sharing; null if it can't be.</summary>
     static SafeFileHandle OpenDir(string path)

@@ -145,10 +145,13 @@ public partial class MainWindow
         LaunchOptsBtn.IsEnabled = false;
         _launchOptsManual = true;
         ShowProgress(Loc.T("Adding -condebug -conclearlog to CS2's launch options…"));
+        TaskCompletionSource held = null;
         try
         {
             if (reopen)
             {
+                // Steam is closed from here until it opens again below: closing the app waits for that (FinishSwitchThenClose)
+                if ((held = SteamStepBegins("the launch options change")) == null) { reopen = false; return; }
                 _cs2.Closing("the launch options change");   // Steam takes CS2 along: not a crash
                 if (!await Steam.Close()) { Toast(Loc.T("Steam didn't close, so nothing was changed."), false); return; }
             }
@@ -165,6 +168,7 @@ public partial class MainWindow
             HideProgress();
             LaunchOptsBtn.IsEnabled = true;
             if (reopen) try { Steam.Launch(_s.SteamSilent ? "-silent" : ""); } catch (Exception ex) { Toast(ex.Message, Tone.Error); }
+            SteamStepEnds(held);
             ShowLaunchOptions();
         }
     }
