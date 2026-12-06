@@ -692,14 +692,14 @@ public static partial class Steam
 
     /// <summary>The name of a dated copy: the time, then 8 random hex characters.</summary>
     public static string BackupName(string name, DateTime local) =>
-        $"{name}.srt-backup-{local:yyyyMMdd-HHmmss}-{Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(4)).ToLowerInvariant()}";
+        $"{name}.srt-backup-{Paths.Stamp(local, "yyyyMMdd-HHmmss")}-{Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(4)).ToLowerInvariant()}";
 
     /// <summary>Only the 10 newest backups are kept, deleted through their own handle: a link in their place goes, never what it points to.</summary>
     public static void TidyBackups(PinnedFolder folder, string name)
     {
         try
         {
-            foreach (var old in Directory.GetFiles(folder.Real, name + ".srt-backup-*").OrderByDescending(f => f, StringComparer.Ordinal).Skip(10))
+            foreach (var old in Paths.NewestFirst(Directory.GetFiles(folder.Real, name + ".srt-backup-*")).Skip(10))
                 folder.Delete(Path.GetFileName(old));
         }
         catch (Exception ex) { Log.Warn("Could not tidy the old loginusers.vdf backups: " + ex.Message); }

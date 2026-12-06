@@ -87,6 +87,24 @@ public static class Paths
         fs.Write(bytes, 0, bytes.Length);
     }
 
+    /// <summary>
+    /// Dated copies (files or folders) newest first, by when each was made, then by name. Not by name alone: a name's date follows
+    /// Windows' regional format (2569 in Thai, 1448 in Arabic) and its clock, so after a change the clean-ups kept the old copies and
+    /// deleted the new ones.
+    /// </summary>
+    public static List<string> NewestFirst(IEnumerable<string> paths) =>
+        paths.Select(p => (Path: p, At: Made(p))).OrderByDescending(x => x.At).ThenByDescending(x => Path.GetFileName(x.Path), StringComparer.Ordinal)
+            .Select(x => x.Path).ToList();
+
+    static DateTime Made(string path)
+    {
+        try { return Directory.Exists(path) ? Directory.GetCreationTimeUtc(path) : System.IO.File.GetCreationTimeUtc(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return DateTime.MinValue; }
+    }
+
+    /// <summary>A date for a file name, the same in every regional format (yyyy is the year of the Gregorian calendar).</summary>
+    public static string Stamp(DateTime at, string format) => at.ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>A junction or symbolic link (also one whose target is gone); a path that doesn't exist isn't one.</summary>
     public static bool IsLink(string path)
     {
@@ -249,7 +267,7 @@ public static class Store
             try
             {
                 var dir = Path.GetDirectoryName(Path.GetFullPath(path))!;
-                System.IO.File.Copy(path, Paths.NoLink($"{path}{AppIds.Files.BrokenMark}{DateTime.UtcNow:yyyyMMdd-HHmmss}", dir), true);
+                System.IO.File.Copy(path, Paths.NoLink($"{path}{AppIds.Files.BrokenMark}{Paths.Stamp(DateTime.UtcNow, "yyyyMMdd-HHmmss")}", dir), true);
             }
             catch { }
             PruneBroken(path);
@@ -277,8 +295,7 @@ public static class Store
         try
         {
             var dir = Path.GetDirectoryName(Path.GetFullPath(path));
-            var old = Directory.GetFiles(dir, Path.GetFileName(path) + AppIds.Files.BrokenMark + "*")
-                .OrderByDescending(f => f, StringComparer.Ordinal).Skip(MaxBroken);
+            var old = Paths.NewestFirst(Directory.GetFiles(dir, Path.GetFileName(path) + AppIds.Files.BrokenMark + "*")).Skip(MaxBroken);
             foreach (var f in old)
                 try { System.IO.File.Delete(Paths.NoLink(f, dir)); } catch { }
         }

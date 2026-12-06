@@ -51,6 +51,18 @@ public sealed partial class Settings
     public string ChangeMethod { get; set; } = "data";    // "data" | "airplane"
     public int OffSeconds { get; set; } = 4;
     public int MaxAttempts { get; set; } = 3;
+
+    /// <summary>
+    /// Change IP's numbers in the ranges Page settings takes (1 to 60 s off, 1 to 10 attempts), for a file edited by hand or a
+    /// backup: -5 showed "phone data off for -5 s", and 2 000 000 000 attempts ran past the end of an int. The same object.
+    /// </summary>
+    public Settings ChangeIpInRange()
+    {
+        OffSeconds = Math.Clamp(OffSeconds, 1, 60);
+        MaxAttempts = Math.Clamp(MaxAttempts, 1, 10);
+        return this;
+    }
+
     public bool RequireNew16 { get; set; }               // Change IP keeps trying until the /16 differs from the IP before
     public bool RequireGoodLink { get; set; }            // Change IP keeps trying while the new connection's jitter is too high
     public bool CheckUpdates { get; set; } = true;

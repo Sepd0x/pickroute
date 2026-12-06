@@ -84,7 +84,7 @@ public partial class MainWindow : Window
             while (_log.Count > 600) _log.RemoveAt(_log.Count - 1);
         });
 
-        _s = _demo ? new Settings() : Store.FillLists(Store.Load(Paths.File(AppIds.Files.Settings), Settings.NewInstall));   // M4: no null lists; no file yet = a new install
+        _s = _demo ? new Settings() : Store.FillLists(Store.Load(Paths.File(AppIds.Files.Settings), Settings.NewInstall)).ChangeIpInRange();   // M4: no null lists; no file yet = a new install
         ApplyPartsAtStart();   // with the phone part off, nothing reaches the phone, the IP sites or ipwho.is
         // A Whole PC mode dropped for a weak link in an earlier run never comes back by itself: the mode shown now is the one that stays
         if (ForgetOldWeakDrop(_s)) Log.Info("Earlier, the app switched Whole PC to Game only for a weak connection. Game only stays: pick Whole PC again in Connection if you want it back.");

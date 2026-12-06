@@ -281,6 +281,10 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Automations: the warning that another automation changes the region preset at the same moment no longer counts one that stopped after failures in a row. It doesn't run, so its preset never stays.
 - Undo last restore with more config snapshots than one restore takes now says how many are left out and that they stay in the recovery folder. It used to leave them out without a word.
 - Restore from backup and Undo last restore now wait for an automatic backup that is being saved, so they never move your files while it reads them. If it takes longer than 30 seconds, nothing is restored and the app says why.
+- Backups are now tidied by when they were made, not by their names. The date in a name followed Windows' regional format (the year is 2569 in Thai and 1448 in Arabic), so after a change of format, or with the PC's clock set ahead once, the automatic backups, the CS2 config backups, the loginusers.vdf copies and the damaged-file copies kept the old ones and deleted the new ones, and Undo last restore could pick an older copy. New names always use the usual year.
+- A crash of the app in the few seconds Change IP has the phone's mobile data or airplane mode off now turns it back on, as closing the app already did.
+- CS2 configs and Steam's localconfig.vdf are written to the disk before they replace the old file, so a power cut right after can no longer leave an empty file.
+- Change IP's time off and number of attempts, from a settings file edited by hand or a backup, now stay within what Page settings takes (1 to 60 seconds, 1 to 10 attempts).
 - Saving a config snapshot no longer deletes another snapshot whose save had failed twice in a row and was waiting to be put back, when both names make the same folder name (like "Retakes/A" and "Retakes_A"). The new one goes in a folder of its own.
 
 ### Security
