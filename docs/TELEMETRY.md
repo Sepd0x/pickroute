@@ -283,7 +283,7 @@ code, so the test checks them against what the code accepts. `*.` is any name un
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | While the app is open, a signal every 30 minutes, counted per half hour and channel with no ID and no IP kept, to know how many apps are open (Settings > Count my daily update check) |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Usage stats, only with Settings > Send usage stats on |
 | Pickroute's server | `stats.cs2ipchanger.workers.dev` | Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button |
-| Pickroute's server | `stats.cs2ipchanger.workers.dev` | The test under load on the Network test page, only when you press Test under load: up to 16 MB down and up through each connection, nothing kept |
+| Pickroute's server | `stats.cs2ipchanger.workers.dev` | The test under load on the Network test page, only when you press Test under load: up to 16 MB down and up through the phone and 48 MB at home, nothing kept |
 | GitHub | `api.github.com`, `github.com`, `*.githubusercontent.com` | The update check when the count is off, once a week, by hand or when our server doesn't answer, and the download of an update you accept |
 | GitHub | `raw.githubusercontent.com` | The project config, once a day, only with the update check on and its count off (with the count on, it comes with our server's answer) |
 | Steam | `api.steampowered.com` | Valve's list of regions (no key) at the start and every hour while regions are off; bans and profiles with your Steam Web API key; Steam's state and CS2 matchmaking when you run the Network test |

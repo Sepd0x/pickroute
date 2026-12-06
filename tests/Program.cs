@@ -67,11 +67,13 @@ if (args.Length > 0 && args[0] == "--bufferbloat-real")
     var web = await SteamStatus.ProbeWeb(http);
     Console.WriteLine($"Steam: {SteamStatus.Text(SteamStatus.Verdict(web, null, null, 0))} ({web.Status}, {web.Ms} ms)");
     if (relay == null) return 1;
-    var budget = BloatBudget.Default with { DownBytes = mb * 1_000_000L, UpBytes = mb * 1_000_000L / 3 };
+    // sem MB: o orçamento de casa da app (BloatBudget.Home); "--bufferbloat-real 16 phone": o do telemóvel
+    var budget = args.Length > 2 && args[2] == "phone" ? BloatBudget.Default : args.Length > 1 ? BloatBudget.Default with { DownBytes = mb * 1_000_000L, UpBytes = mb * 1_000_000L / 3 } : BloatBudget.Home;
     Console.WriteLine(Bufferbloat.CostText(budget, phone: false));
     var res = await Bufferbloat.Run("home", () => Regions.PingFrom(relay, local), SpeedLoad.Download(http, budget.Streams), SpeedLoad.Upload(http, budget.Streams), budget, CancellationToken.None);
     Console.WriteLine(Bufferbloat.Text(res));
-    Console.WriteLine($"repouso {res.Idle.AvgMs} ms (perda {res.Idle.LossPct}%), descarga {res.Down?.Mbps:0.0} Mbit/s com {res.Down?.Replies.Count} ecos, envio {res.Up?.Mbps:0.0} Mbit/s com {res.Up?.Replies.Count} ecos, gastou {res.BytesUsed / 1e6:0.0} MB");
+    Console.WriteLine(Bufferbloat.Summary(res));
+    Console.WriteLine($"repouso {res.Idle.AvgMs} ms (perda {res.Idle.LossPct}%), descarga {res.Down?.Mbps:0.0} Mbit/s em {res.Down?.Took.TotalMilliseconds:0} ms com {res.Down?.Replies.Count} ecos [{string.Join(",", res.Down?.Replies ?? Array.Empty<int>())}], envio {res.Up?.Mbps:0.0} Mbit/s em {res.Up?.Took.TotalMilliseconds:0} ms com {res.Up?.Replies.Count} ecos [{string.Join(",", res.Up?.Replies ?? Array.Empty<int>())}], gastou {res.BytesUsed / 1e6:0.0} MB, curto {res.Short}, erro {res.Error ?? "-"}");
     return 0;
 }
 
@@ -153,6 +155,8 @@ if (args is ["--plafond"]) { PlafondTests.Run(Check); return fails == 0 ? 0 : 1;
 if (args is ["--rede-extra"]) { RedeExtraTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--plano-dados-rede": só os do plano de dados, teste de rede, partilha e diagnóstico (PlanoDadosRedeTests.cs)
 if (args is ["--plano-dados-rede"]) { PlanoDadosRedeTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--sob-carga": só os do Test under load numa linha rápida e do que mostra enquanto corre (TesteSobCargaTests.cs)
+if (args is ["--sob-carga"]) { TesteSobCargaTests.Run(Check); PlanoDadosRedeTests.Run(Check); RedeExtraTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--escala": só os da escala (EscalaTests.cs): milhares de marcados, centenas de contas, tetos dos ficheiros, Log rápido
 if (args is ["--escala"]) { EscalaTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--limites": só os dos limites: centenas de milhares de jogos, milhares de conquistas, centenas de contas (LimitesTests.cs)
@@ -965,6 +969,8 @@ SettingsAtualizacoesTests.Run(Check);
 RedeExtraTests.Run(Check);
 // Plano de dados, teste de rede, partilha e diagnóstico: o que a app diz bate com o que mediu (PlanoDadosRedeTests.cs)
 PlanoDadosRedeTests.Run(Check);
+// Test under load numa linha rápida: dá nota, diz o que quer dizer e o que mede enquanto corre (TesteSobCargaTests.cs)
+TesteSobCargaTests.Run(Check);
 // Idle e Achievements: regras, schema, protocolo, histórico e os helpers a sério sem a Steam (IdleConquistasTests.cs)
 await IdleConquistasTests.Run(Check, Env);
 // A app, os testes e os workflows no .NET 10 LTS, com o exe publicado como era (Dotnet10Tests.cs)

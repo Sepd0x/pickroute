@@ -50,9 +50,10 @@ static class PlanoDadosRedeTests
             MainWindow.DataWarnHeld(true, true) && MainWindow.DataWarnHeld(false, false) && !MainWindow.DataWarnHeld(false, true), "");
         check("Plafond: o WarnData usa essa regra", Src("Views", "MainWindow.Tray.cs").Contains("if (due == DataWarning.None || DataWarnHeld(_s.NoPhone, _s.PartPhone)) return;"), "");
 
-        // ---------------- 16 MB por ligação
-        check("Teste sob carga: a nota da página diz 16 MB por ligação", xaml.Contains("Uses up to 16 MB on each connection, so it runs only when you ask.")
-            && !xaml.Contains("Uses up to 16 MB, so it runs") && NetworkTest.LoadNote(null, null, DateTime.Now).EndsWith("A test uses up to 16 MB on each connection."),
+        // ---------------- 16 MB pelo telemóvel, 48 MB em casa (uma linha de casa move 16 MB antes de um eco a poder ver)
+        check("Teste sob carga: a nota da página diz 16 MB no telemóvel e 48 MB em casa", xaml.Contains("Uses up to 16 MB on the phone and 48 MB at home, so it runs only when you ask.")
+            && !xaml.Contains("Uses up to 16 MB, so it runs") && !xaml.Contains("Uses up to 16 MB on each connection")
+            && NetworkTest.LoadNote(null, null, DateTime.Now).EndsWith("A test uses up to 16 MB on the phone and 48 MB at home, about 15 s each."),
             NetworkTest.LoadNote(null, null, DateTime.Now));
 
         // ---------------- Um filtro de DNS local não é uma avaria da Valve

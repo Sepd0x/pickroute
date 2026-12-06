@@ -38,7 +38,7 @@ public static class Contacts
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
             "Feature ideas: the list when you open Log > Feature ideas, and an idea or a vote only when you press its button.", _ => true),
         new("Pickroute's server", ["stats.cs2ipchanger.workers.dev"],
-            "The test under load on the Network test page, only when you press Test under load: up to 16 MB down and up through each connection, nothing kept.", _ => true),
+            "The test under load on the Network test page, only when you press Test under load: up to 16 MB down and up through the phone and 48 MB at home, nothing kept.", _ => true),
         new("GitHub", ["api.github.com", "github.com"],
             "The update check when the count is off, once a week, by hand or when our server doesn't answer, and the download of an update you accept.", s => s.CheckUpdates,
             ["*.githubusercontent.com"]),   // github.com/.../releases/download/... answers with a redirect to GitHub's file servers
