@@ -48,7 +48,8 @@ public partial class MainWindow
             s.PlayersText = "—"; s.PingText = "—"; s.Map = "—";
             _servers.Add(s);
         }
-        if (!_demo) SaveServers();
+        // While the window is made: a full disk or a read-only servers.json said "Pickroute couldn't open"; the list stays as read
+        if (!_demo) try { SaveServers(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warn("Couldn't save servers.json (" + ex.Message + ")."); }
     }
 
     /// <summary>

@@ -132,6 +132,14 @@ static class CopiasECortesTests
         check("Settings: 5 000 000 s fica em 60 e 0 tentativas em 1", big is { OffSeconds: 60, MaxAttempts: 1 }, $"{big.OffSeconds} {big.MaxAttempts}");
         var ok = new Settings { OffSeconds = 7, MaxAttempts = 4 }.ChangeIpInRange();
         check("Settings: valores normais ficam como estão", ok is { OffSeconds: 7, MaxAttempts: 4 }, $"{ok.OffSeconds} {ok.MaxAttempts}");
+        // 5. Disco cheio ou servers.json só de leitura (ou uma pasta com esse nome): a gravação da lista ao fazer a janela lançava e a app
+        //    não abria ("Pickroute couldn't open"). Visto na build Debug com os ficheiros de SRT_Dados só de leitura.
+        var srv = Src("Views", "MainWindow.Servers.cs");
+        var load = srv.IndexOf("void LoadServers()", StringComparison.Ordinal);
+        var loadEnd = load < 0 ? -1 : srv.IndexOf("\n    }\n", load, StringComparison.Ordinal);
+        check("Servers: a lista gravada ao abrir a janela não impede a app de abrir quando não se pode escrever",
+            loadEnd > load && srv[load..loadEnd].Contains("try { SaveServers(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)", StringComparison.Ordinal)
+            && !System.Text.RegularExpressions.Regex.IsMatch(srv[load..loadEnd], @"\)\s*SaveServers\(\);"), "");
         check("Settings: a janela limita-os quando lê o settings.json", Src("MainWindow.xaml.cs").Contains("Settings.NewInstall)).ChangeIpInRange();", StringComparison.Ordinal), "");
 
         var cfg = Src("Core", "Steam", "Cs2Configs.cs");
