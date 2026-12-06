@@ -97,6 +97,8 @@ if (args is ["--config"]) { await ConfigRemotaTests.Run(Check); return fails == 
 if (args is ["--atualizacao-111"]) { Atualizacao111Tests.Run(Check); await Desinstalar120Tests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--copia-restauro": só os da cópia e do restauro quando algo corre mal: restauro parado a meio, ficheiro que não se lê, cópia grande demais, desfazer (CopiaRestauroTests.cs)
 if (args is ["--copia-restauro"]) { CopiaRestauroTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--snapshots-restauro": só os de substituir um snapshot, reiniciar depois de um restauro, desfazer listas vazias, snapshots a mais e servidores que a lista não guarda (SnapshotsRestauroTests.cs)
+if (args is ["--snapshots-restauro"]) { SnapshotsRestauroTests.Run(Check); return fails == 0 ? 0 : 1; }
 RegionPresetsTests.Run(Check);
 if (args is ["--region-presets"]) return fails == 0 ? 0 : 1;
 RegionGamesTests.Run(Check);
@@ -181,6 +183,8 @@ SinoCopiaDropsTests.Run(Check);
 Sino3Tests.Run(Check);
 // A cópia e o restauro quando algo corre mal (CopiaRestauroTests.cs; "--copia-restauro" corre só estes)
 CopiaRestauroTests.Run(Check);
+// Snapshots e restauro sem perder nada: substituir a meio, reinício falhado, listas vazias, snapshots a mais, servidores que saem (SnapshotsRestauroTests.cs; "--snapshots-restauro")
+SnapshotsRestauroTests.Run(Check);
 // "--discord": só os do Discord à medida de cada um: marcadores, limites, links, imagens e o ID próprio (DiscordPersonalizadoTests.cs)
 if (args is ["--discord"]) { DiscordPersonalizadoTests.Run(Check); DiscordLivreTests.Run(Check); DiscordEmJogoTests.Run(Check); DiscordFicheiroTests.Run(Check); return fails == 0 ? 0 : 1; }
 DiscordPersonalizadoTests.Run(Check);
