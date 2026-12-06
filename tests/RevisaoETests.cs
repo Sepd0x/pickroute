@@ -12,7 +12,30 @@ static class RevisaoETests
         string Src(params string[] p) => File.ReadAllText(Path.Combine(new[] { repo, "src" }.Concat(p).ToArray())).Replace("\r\n", "\n");
         check("Guard e rotas: as fontes leem-se", Src("MainWindow.xaml").Length > 0, "");
         Closing(check, Src);
+        UmaCopia(check, Src);
         await GuardAndRoutes(check, Src);
+    }
+
+    // O cadeado de uma cópia: uma cópia que perdeu e deixou a mensagem "already running" aberta não pode travar os arranques seguintes
+    static void UmaCopia(Action<string, bool, string> check, Func<string[], string> src)
+    {
+        var name = @"Local\srt-teste-uma-copia-" + Guid.NewGuid().ToString("N")[..8];
+        bool OnThread(Func<bool> f) { var r = false; var t = new Thread(() => r = f()); t.Start(); t.Join(); return r; }
+        using var dono = new ManualResetEventSlim(); using var largar = new ManualResetEventSlim(); using var largou = new ManualResetEventSlim();
+        var primeira = false;
+        var t1 = new Thread(() => { var (m, f) = InstanceLock.Take(name); primeira = f; dono.Set(); largar.Wait(); m.ReleaseMutex(); m.Dispose(); largou.Set(); });
+        t1.Start(); dono.Wait();
+        Mutex perdedora = null;
+        var segunda = OnThread(() => { var (m, f) = InstanceLock.Take(name); perdedora = m; return f; });   // perde e fica com o handle (a janela aberta)
+        largar.Set(); largou.Wait(); t1.Join();
+        Mutex terceiraM = null;
+        var terceira = OnThread(() => { var (m, f) = InstanceLock.Take(name); terceiraM = m; return f; });
+        check("Uma cópia: a primeira fica com o cadeado e a segunda perde", primeira && !segunda, $"{primeira} {segunda}");
+        check("Uma cópia: com a primeira fechada e a mensagem da que perdeu ainda aberta, a seguinte arranca", terceira, terceira.ToString());
+        perdedora?.Dispose(); terceiraM?.Dispose();
+        var app = src(new[] { "App.xaml.cs" });
+        check("Uma cópia: a que perde larga o cadeado antes de mostrar a mensagem", app.Contains("InstanceLock.Take(InstanceName)")
+            && app.IndexOf("_single?.Dispose();") is int d && d > 0 && d < app.IndexOf("AlreadyRunningWindow(OpenInOtherSession())"), "");
     }
 
     static string OwnedFile(int metricIf, params string[] routes)

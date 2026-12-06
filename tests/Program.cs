@@ -201,6 +201,8 @@ if (args is ["--pasta-antiga"]) { await PastaAntigaTests.Run(Check); return fail
 await PastaAntigaTests.Run(Check);
 // "--crash-report": só os do relatório de crash da 1.1.2 (CrashReportTests.cs)
 if (args is ["--crash-report"]) { CrashReportTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--revisao-e": o Guard, as rotas, o fecho e o cadeado de uma cópia (RevisaoETests.cs)
+if (args is ["--revisao-e"]) { await RevisaoETests.Run(Check); return fails == 0 ? 0 : 1; }
 CrashReportTests.Run(Check);
 // "--critico-112": só as correções da revisão crítica que entram na 1.1.2 (Critico112Tests.cs)
 if (args is ["--critico-112"]) { Critico112Tests.Run(Check); return fails == 0 ? 0 : 1; }

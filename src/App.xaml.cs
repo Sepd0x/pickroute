@@ -20,7 +20,8 @@ public partial class App : Application
         if (AppIds.Args.IsRestore(args)) { Paths.Ensure(); RestoreAndExit(); return; }
         // One instance only: two would fight over the same Firewall rules (the demo touches nothing).
         var first = true;
-        if (!AppIds.Args.IsDemo(args)) _single = new Mutex(true, InstanceName, out first);
+        // A lock nobody owns (a copy that lost keeps its handle while its message is open) is taken, not refused (Core/InstanceLock.cs)
+        if (!AppIds.Args.IsDemo(args)) (_single, first) = InstanceLock.Take(InstanceName);
         // Started by an update: the old copy is still closing, give it a few seconds.
         if (!first && args.Contains(AppIds.Args.Updated))
         {
@@ -36,6 +37,9 @@ public partial class App : Application
             // Uninstall in Windows Settings while the app runs: the running copy opens the Remove question
             if (uninstall && Signal(UninstallEventName)) { Shutdown(); return; }
             if (!args.Contains(AppIds.Args.Updated) && ShowRunning()) { Shutdown(); return; }
+            // Let go of the lock before the message waits: once the running copy closes, the next start must get it
+            _single?.Dispose();
+            _single = null;
             AlreadyRunningWindow(OpenInOtherSession()).ShowAndWait();
             Shutdown();
             return;
