@@ -151,7 +151,7 @@ if (args is ["--protecao-modo"]) { ProtecaoModoTests.Run(Check); return fails ==
 // "--contas-desempenho": só os testes do lag com muitas contas (ContasDesempenhoTests.cs), para os correr antes e depois
 if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--privacidade": só os da privacidade (PrivacidadeTests.cs)
-if (args is ["--privacidade"]) { PrivacidadeTests.Run(Check); return fails == 0 ? 0 : 1; }
+if (args is ["--privacidade"]) { PrivacidadeTests.Run(Check); PrivacidadeZipTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--janela-lugar": só os do sítio da janela, dos caminhos do Settings e do tour (JanelaLugarTests.cs)
 if (args is ["--janela-lugar"]) { JanelaLugarTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--regioes-atalhos": só os dos presets, da leitura de hora a hora, da bandeja e do aviso de dados na Regions (RegioesAtalhosTests.cs)
@@ -172,6 +172,7 @@ ContasDesempenhoTests.Run(Check);
 EscalaTests.Run(Check);
 LimitesTests.Run(Check);
 PrivacidadeTests.Run(Check);
+PrivacidadeZipTests.Run(Check);
 // "--contas-configs": só os de Accounts, Configs e Settings > Steam (ContasConfigsTests.cs)
 if (args is ["--contas-configs"]) { ContasConfigsTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--idle-conquistas": só os do Idle e Achievements (IdleConquistasTests.cs)
