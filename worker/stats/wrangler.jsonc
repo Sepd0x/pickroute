@@ -1,7 +1,7 @@
 // Anonymous usage stats for Pickroute, on the project's own Cloudflare account. Deploy (from this folder): first
-// npx wrangler d1 execute cs2ipc-stats --remote --file=schema.sql (new tables and indexes, safe to run again; it has the CREATEs of every
+// npx wrangler@4.101.0 d1 execute cs2ipc-stats --remote --file=schema.sql (new tables and indexes, safe to run again; it has the CREATEs of every
 // migration), then once each the migrations that change what exists (migrations/0003-site-budget.sql: the site counter's trigger; 0004-update-checks.sql: the update check's two tables; 0005-crash-reports.sql and 0006-ideas.sql: the crash reports, the
-// feature ideas and their triggers and index), then npx wrangler deploy. The entry is src/main.js, which exports only the handler.
+// feature ideas and their triggers and index), then npx wrangler@4.101.0 deploy. The entry is src/main.js, which exports only the handler.
 {
   "name": "stats",
   "main": "src/main.js",

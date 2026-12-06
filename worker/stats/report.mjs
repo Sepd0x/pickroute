@@ -22,7 +22,7 @@ const sql = `SELECT p.day, p.id, p.app, p.mode, p.minutes, p.country,
   (SELECT MAX(n) FROM counts c WHERE c.day = p.day AND c.id = p.id AND c.name = 'accounts') AS acc,
   (SELECT SUM(n) FROM clicks k WHERE k.day = p.day AND k.id = p.id) AS clicks
   FROM pings p WHERE p.dev = 0 AND p.day >= '${since}' ORDER BY p.ts`.replace(/\s+/g, ' ');   // one line for the shell
-const out = execSync(`npx wrangler d1 execute cs2ipc-stats --remote --json --command ${JSON.stringify(sql)}`,
+const out = execSync(`npx wrangler@4.101.0 d1 execute cs2ipc-stats --remote --json --command ${JSON.stringify(sql)}`,
   { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 const rows = JSON.parse(out)[0].results.filter((r) => !mine.includes(r.id));
 

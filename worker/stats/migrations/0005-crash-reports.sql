@@ -2,7 +2,7 @@
 -- day budget (crash_day, at most CRASH_CAP a UTC day, stopped by the triggers), and crash_seen: every report counted by day, version, kind and summary, also over the cap, so a
 -- flood of made-up reports can't hide a real one. No install ID, no IP, no country; kept 90 days.
 -- The stats Worker makes them when missing (and they are in schema.sql), so this only has them in place before the first report.
--- From worker/stats (owner), after a copy of the database:  npx wrangler d1 execute cs2ipc-stats --remote --file migrations/0005-crash-reports.sql
+-- From worker/stats (owner), after a copy of the database:  npx wrangler@4.101.0 d1 execute cs2ipc-stats --remote --file migrations/0005-crash-reports.sql
 -- Safe to run twice. To undo: DROP TABLE crash_reports; DROP TABLE crash_day; DROP TABLE crash_seen; (the Worker makes them again at the next report).
 CREATE TABLE IF NOT EXISTS crash_reports (day TEXT NOT NULL, ts INTEGER NOT NULL, app TEXT NOT NULL, kind TEXT NOT NULL, summary TEXT NOT NULL, text TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS crash_reports_day ON crash_reports (day);
