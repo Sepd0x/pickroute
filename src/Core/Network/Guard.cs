@@ -323,7 +323,13 @@ public sealed class Guard
 
     void SaveOwned()
     {
-        try { Store.Save(_ownedFile, new OwnedState { Routes = _ownedRoutes.ToList(), MetricIf = _metricAppliedTo, Boot = BootTime, BootId = BootIdNow() }); }
+        try
+        {
+            var held = Store.HeldSaves;
+            Store.Save(_ownedFile, new OwnedState { Routes = _ownedRoutes.ToList(), MetricIf = _metricAppliedTo, Boot = BootTime, BootId = BootIdNow() });
+            // Skipped without an error when the file couldn't be opened at start: said once, since a crash now leaves no record of the routes
+            if (Store.HeldSaves != held) Log.WarnOnce("owned-held|" + _ownedFile, "owned.json couldn't be opened when the app started, so the routes it adds aren't recorded until the app restarts.");
+        }
         catch (Exception ex) { Log.Warn("Could not save owned.json: " + ex.Message); }
     }
     void Own(RouteKey key) { if (_ownedRoutes.Add(key.ToString())) SaveOwned(); }
@@ -792,6 +798,11 @@ public sealed class Guard
             foreach (var n in Firewall.WholePcRules) if (rules.Error != null || Firewall.Has(rules, n)) _net.RemoveRule(n);
             // The banned-IP block only holds while the app watches the IP: with the app closed the phone's IP can change under it
             if (rules.Error != null || rules.Any(Firewall.IsBannedIpRule)) _net.RemoveRule(Firewall.BannedIpRuleName);
+            // Read back: a Whole PC rule that stayed keeps the PC's names behind the phone until the app opens again, so the Log says it
+            var left = _fw.Remaining();
+            var stayed = left.Error != null ? new List<string>() : Firewall.WholePcRules.Where(n => Firewall.Has(left, n)).ToList();
+            if (stayed.Count > 0) Log.Error("Closing with protection on: Windows Firewall didn't remove " + string.Join(", ", stayed)
+                + ". Until the app opens again, the rest of the PC may have no internet without the phone.");
             if (!cs2Running) await RemoveSplitRoutes(_scan());
             await RestoreMetric();
         }

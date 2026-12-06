@@ -19,6 +19,8 @@ public static class DiscordUpload
     /// <summary>Bigger than this isn't sent: a profile picture is small, and Discord shrinks it anyway.</summary>
     public const int MaxBytes = 8 * 1024 * 1024;
     public const string Endpoint = "https://catbox.moe/user/api.php";
+    /// <summary>The most of catbox's answer that is read (a link is under 100 bytes): a longer one is an error, never read whole.</summary>
+    public const int MaxAnswerBytes = 4096;
     public const string Host = "catbox.moe";
     static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
@@ -55,8 +57,10 @@ public static class DiscordUpload
     {
         if (Problem(picture) is string p) return (null, p);
         var kind = KindOf(picture);
-        using var http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+        // No redirects: followed, the picture would be sent again to wherever the answer pointed. The answer is one short line
+        using var http = handler == null ? new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }, true) : new HttpClient(handler, disposeHandler: false);
         http.Timeout = Timeout;
+        http.MaxResponseContentBufferSize = MaxAnswerBytes;
         http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
         using var form = new MultipartFormDataContent();
         form.Add(new StringContent("fileupload"), "reqtype");

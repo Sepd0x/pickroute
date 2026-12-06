@@ -131,6 +131,17 @@ static class DiscordFicheiroTests
         var nunca = new FakeCatbox(HttpStatusCode.OK, "https://files.catbox.moe/ab12cd.png");
         var r4 = await DiscordUpload.Send(Encoding.ASCII.GetBytes("MZ this is not a picture"), nunca);
         check("Discord ficheiro: o que não é uma imagem nem chega a sair", r4.Link == null && nunca.Calls == 0, "");
+        // Uma resposta que manda para outro sítio não é seguida (a imagem iria outra vez para lá), e uma resposta enorme não é lida inteira
+        var outro = new FakeCatbox(HttpStatusCode.TemporaryRedirect, "");
+        var r5 = await DiscordUpload.Send(Png(), outro);
+        check("Discord ficheiro: um redirecionamento do catbox é um erro e a imagem só sai uma vez", r5.Link == null && r5.Error!.Contains("307") && outro.Calls == 1, r5.Error ?? "");
+        var grande = new FakeCatbox(HttpStatusCode.OK, new string('a', DiscordUpload.MaxAnswerBytes * 4));
+        var r6 = await DiscordUpload.Send(Png(), grande);
+        check("Discord ficheiro: uma resposta maior do que o teto é um erro, sem link", r6.Link == null && r6.Error != null && DiscordUpload.MaxAnswerBytes <= 4096, r6.Error ?? "");
+        var envio = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "DiscordUpload.cs"));
+        check("Discord ficheiro: o envio a sério não segue redirecionamentos e tem teto na resposta",
+            envio.Contains("handler == null ? new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }, true)")
+            && envio.Contains("http.MaxResponseContentBufferSize = MaxAnswerBytes;"), "");
     }
 
     static void Pagina(Action<string, bool, string> check)

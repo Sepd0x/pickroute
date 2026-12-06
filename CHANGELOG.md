@@ -116,6 +116,11 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - With protection on, CS2 open and a phone the app can't watch over USB debugging (an iPhone, or an Android without it), the phone's IP is checked every 5 seconds instead of every 15, so a phone that joins your home Wi-Fi by itself is caught sooner.
 
 ### Fixed
+- Uploading a picture for Discord, reading a Discord application's name, Valve's relay list and the network test now only talk to the address they ask: an answer that points somewhere else is treated as an error instead of followed, so a picture or your Steam Web API key can't be passed on to another site. The upload's answer is read up to 4 KB.
+- A settings file with a value the app doesn't know (from a backup someone else made, or edited by hand) no longer stops the app from opening or leaves the Regions page stuck: a sidebar choice that isn't one of the three goes back to Automatic, and an empty list of blocked regions for Dota 2 or Deadlock is read as none.
+- Uninstall and Settings > Remove Pickroute now also delete the old `C:\Program Files\CS2 IP Changer` folder when the move to `C:\Program Files\Pickroute` hadn't finished (only the app's own files, and its settings folder with Delete everything). Before, the old copy stayed, and opening it installed the app again.
+- Delete everything no longer leaves `C:\Program Files\Pickroute` behind after an update that was cut short or failed: the update's leftover files (`.old`, `.new.exe`, `.part`, `.tmp`) go with the app.
+- Installing while Pickroute is still open, even only as an icon in the notification area (an older version that starts with Windows, say), now asks you to quit it first. Before, the new install only brought the old copy's window back.
 - Discord: after you leave a server you joined from the app and go back to the menu, Discord no longer stays on "Community server" with that server's name until CS2 closes (when Read live match data from CS2 is off, or CS2 hasn't read it yet). The app forgets its own join when CS2's console says the menu or another server.
 - Discord: the "Restart CS2" note no longer stays on the Discord page after you turn Read live match data from CS2 off.
 - Deleting, changing or putting back an automation while it waits (a Wait step) now stops it: the steps after the wait no longer run.
@@ -282,6 +287,11 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Undo last restore with more config snapshots than one restore takes now says how many are left out and that they stay in the recovery folder. It used to leave them out without a word.
 - Restore from backup and Undo last restore now wait for an automatic backup that is being saved, so they never move your files while it reads them. If it takes longer than 30 seconds, nothing is restored and the app says why.
 - Saving a config snapshot no longer deletes another snapshot whose save had failed twice in a row and was waiting to be put back, when both names make the same folder name (like "Retakes/A" and "Retakes_A"). The new one goes in a folder of its own.
+- An automation's Change IP step no longer stops by itself with "Change IP stopped" after you cancelled some other command earlier (or a hotkey took over one that was waiting). It kept failing until you ran a command by hand, and after 3 in a row the automation paused itself.
+- Change IP no longer leaves the app saying "Still busy with Change IP", with Change IP and Rejoin greyed out until a restart, when an error happens right as it starts.
+- Settings > Maintenance > Backup and restore: a restore no longer says it is done when it couldn't write a settings file. If another program (an antivirus, a sync tool) was holding that file when the app started, the restore now stops, puts everything back as it was and tells you to restart the app and restore again.
+- Change IP always turns the phone's data (or airplane mode) back on, also when you untick Phone in Settings > Modules while the data is off. Before, the phone could be left without mobile data until you turned it on by hand.
+- The Log now says when something went wrong quietly: a Whole PC rule that Windows Firewall didn't remove when you closed the app with protection on, a network adapter the app couldn't read (so a phone that never shows up has a reason), and routes that aren't being recorded because owned.json couldn't be opened at start.
 
 ### Security
 - Settings > Delete my stats is answered at once, as before, and the stats server now deletes your rows in small steps in the minutes after it (a long history, months of daily use, can take a few days). Before, one request deleted everything in one go, and a few large ones could use up the server's free daily limit and stop the stats, ideas and reports for everyone until the next day.
@@ -327,6 +337,7 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - The Download buttons on the website, the links in the README and the download in `llms.txt` now point at one version (for example `releases/download/v1.1.1/Pickroute.exe`) instead of "whatever GitHub marks Latest". A release that someone else marks Latest, or an exe swapped on one, no longer changes what you download, and the file you get is the one whose SHA-256 the website shows. The links move to a new version when it comes out.
 - Check your download (README and the website's Is it safe? page, in every language) now shows the full SHA-256 of the exe and a PowerShell line that compares your file with it. Before, the README compared the exe with the `.sha256` file next to it, which a fake download can bring too, and the website showed only the first 12 characters. `gh attestation verify` now also checks that the exe came from the project's Release workflow (`--signer-workflow`).
 - Every 10 minutes the project checks that the release GitHub marks Latest is signed with the project's key and that its exe is the one its `.sha256` names, so a swapped exe is noticed at once.
+- Open with CS2 no longer accepts a program on another computer (a path like `\servershareapp.exe`), and a backup or settings file that lists one is restored without it. Before, such a program came back turned off, one click from running the next time CS2 started.
 
 ## [1.1.1] - 2026-11-29
 

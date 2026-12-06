@@ -312,6 +312,11 @@ public static class SettingsBackup
         var openWith = 0;
         if (s.FirstOrDefault(kv => kv.Key.Equals("OpenWithCs2", StringComparison.OrdinalIgnoreCase)).Value is JsonArray ow && ow.Count > 0)
         {
+            openWith = ow.Count;
+            // A program on another computer (\\server\share\x.exe) doesn't come at all: off, it would still be one click from running
+            foreach (var item in ow.OfType<JsonObject>().ToList())
+                if (item.FirstOrDefault(kv => kv.Key.Equals("Path", StringComparison.OrdinalIgnoreCase)).Value is JsonValue pv
+                    && pv.TryGetValue<string>(out var exe) && ShellLaunch.IsNetworkPath(exe)) ow.Remove(item);
             foreach (var item in ow.OfType<JsonObject>())
             {
                 RemoveKey(item, "Enabled");
@@ -319,7 +324,6 @@ public static class SettingsBackup
                 item["Enabled"] = false;
                 item["AsAdmin"] = false;
             }
-            openWith = ow.Count;
         }
         var template = s.Any(kv => kv.Key.Equals("ProfileAutoTemplateId", StringComparison.OrdinalIgnoreCase) && kv.Value != null);
         RemoveKey(s, "ProfileAutoTemplateId");
@@ -696,6 +700,7 @@ public static class SettingsBackup
             moved.Add((from, to));
         }
 
+        var held = Store.HeldSaves;
         try
         {
             // 1. What each part replaces goes aside (and the settings this PC keeps are read before)
@@ -757,6 +762,9 @@ public static class SettingsBackup
                 written.Add(list);
                 Store.Save(list, added);
             }
+            // A file that couldn't be opened when the app started is never written over (Store.Save skips it without a word):
+            // the restore would say done with that file gone, so it is undone instead
+            if (Store.HeldSaves != held) throw new IOException("a settings file couldn't be opened when the app started, so it can't be written now. Restart the app and restore again.");
             return Directory.Exists(aside) ? aside : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)

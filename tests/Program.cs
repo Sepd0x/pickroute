@@ -79,6 +79,9 @@ if (args.Length > 0 && args[0] == "--bufferbloat-real")
 
 // Testes só de leitura: não mexem em rotas, Firewall nem no Steam deste PC.
 var fails = 0;
+// O que é saltado conta-se e diz-se no fim, antes do veredicto (a última linha fica "TUDO OK", que os scripts leem)
+var saltos = new Saltos(Console.Out);
+Console.SetOut(saltos);
 void Check(string name, bool ok, string detail = "")
 {
     Console.WriteLine($"{(ok ? "OK  " : "FALHA")} {name} {detail}");
@@ -187,6 +190,13 @@ SinoCopiaDropsTests.Run(Check);
 Sino3Tests.Run(Check);
 // A cópia e o restauro quando algo corre mal (CopiaRestauroTests.cs; "--copia-restauro" corre só estes)
 CopiaRestauroTests.Run(Check);
+// Falhas que não se viam: o Cancel antigo num Change IP de automação, o "ocupado" para sempre, o restauro que não escreveu, programas de rede (FalhasCaladasTests.cs; "--falhas-caladas")
+if (args is ["--falhas-caladas"]) { FalhasCaladasTests.Run(Check); return fails == 0 ? 0 : 1; }
+FalhasCaladasTests.Run(Check);
+// Os ramos do Change IP com um telemóvel de mentira (mesmo IP, mesma gama, jitter, modo avião recusado, hotspot), o "ligar" que sai sempre,
+// e a conta do que a suite salta (TrocaIpRamosTests.cs; "--troca-ip-ramos")
+if (args is ["--troca-ip-ramos"]) { await TrocaIpRamosTests.Run(Check); await GuardFirewallTests.Run(Check); return fails == 0 ? 0 : 1; }
+await TrocaIpRamosTests.Run(Check);
 // Snapshots e restauro sem perder nada: substituir a meio, reinício falhado, listas vazias, snapshots a mais, servidores que saem (SnapshotsRestauroTests.cs; "--snapshots-restauro")
 SnapshotsRestauroTests.Run(Check);
 // "--discord": só os do Discord à medida de cada um: marcadores, limites, links, imagens e o ID próprio (DiscordPersonalizadoTests.cs)
@@ -1055,5 +1065,6 @@ PluraisTests.Run(Check);
 // Os ícones: a nossa fonte à frente da Segoe, igual ao desenho, com todos os caracteres que a app usa e a mesma tinta na barra (IconesTests.cs)
 IconesTests.Run(Check);
 
+if (Saltos.Resumo(saltos.Quantos) is { } saltadas) Console.WriteLine("\n" + saltadas);
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

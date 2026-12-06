@@ -256,6 +256,19 @@ static class Critico112Tests
         check("M4: uma lista a null volta a lista vazia de umas settings novas", s.IpHistory != null && s.IpHistory.Count == 0 && s.BlockedRegions != null);
         check("M4: itens null numa lista saem", s.OpenWithCs2 != null && s.OpenWithCs2.Count == 0);
         check("M4: listas com conteúdo ficam como estão", Store.TryParse<Settings>("{\"IpHistory\": [{\"Ip\": \"198.51.100.4\"}]}", out var s2) && Store.FillLists(s2).IpHistory.Count == 1);
+        // Uma escolha escrita como número que não é nenhum dos seus valores rebentava ao fazer a janela, em cada arranque
+        check("M4: uma escolha fora da lista lê-se do ficheiro", Store.TryParse<Settings>("{\"SideMode\": -5}", out var s3) && (int)s3.SideMode == -5);
+        check("M4: uma escolha fora da lista volta à de umas settings novas", Store.FillLists(s3).SideMode == new Settings().SideMode);
+        check("M4: uma escolha da lista fica como está", Store.TryParse<Settings>("{\"SideMode\": 2}", out var s4) && Store.FillLists(s4).SideMode == SideMode.Compact);
+        // As regiões dos outros jogos são um grupo dentro das settings: as listas dele a null paravam a página Regions em cada arranque
+        check("M4: as regiões de outro jogo leem-se com a lista a null", Store.TryParse<Settings>("{\"DotaRegions\": {\"BlockedRegions\": null, \"RegionPresets\": [null]}, \"DeadlockRegions\": null}", out var s5)
+            && s5.DotaRegions.BlockedRegions == null && s5.DeadlockRegions == null);
+        Store.FillLists(s5);
+        check("M4: a lista a null dentro de um grupo volta a lista vazia", s5.DotaRegions.BlockedRegions != null && s5.DotaRegions.BlockedRegions.Count == 0 && s5.DotaRegions.RegionPresets.Count == 0);
+        check("M4: um grupo a null volta ao de umas settings novas", s5.DeadlockRegions != null && s5.DeadlockRegions.BlockedRegions != null);
+        check("M4: o que é null de propósito dentro de um grupo fica null", s5.DotaRegions.RegionsKeep == null && s5.RegionsKeep == null);
+        check("M4: um grupo com conteúdo fica como está", Store.TryParse<Settings>("{\"DotaRegions\": {\"BlockedRegions\": [\"fra\"], \"RegionsMaxPing\": 80}}", out var s6)
+            && Store.FillLists(s6).DotaRegions.BlockedRegions.Count == 1 && s6.DotaRegions.RegionsMaxPing == 80);
         var mw = Src("MainWindow.xaml.cs");
         check("M4: a janela lê as settings pelo FillLists", mw.Contains("Store.FillLists(Store.Load(Paths.File(AppIds.Files.Settings)"));
         check("M4: um [null] no flags.json não rebenta", Src("Views/MainWindow.Players.cs").Contains(".Where(f => f != null && !string.IsNullOrWhiteSpace(f.Name))"));

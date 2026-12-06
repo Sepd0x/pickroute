@@ -28,6 +28,7 @@ static class InstalarComJogoAbertoTests
     public static void Run(Action<string, bool, string> check)
     {
         Instalar(check);
+        InstalarComAppAberta(check);
         Atualizar(check);
         SemSegundoUac(check);
         Confianca(check);
@@ -55,6 +56,47 @@ static class InstalarComJogoAbertoTests
         check("Instalar: RunInstall pergunta pelo CS2 antes dos passos e da janela Install, e sai sem instalar com Cancel",
             at > 0 && at < run.IndexOf("Setup.Needed(", StringComparison.Ordinal) && at < run.IndexOf("InstallWindow(from, target)", StringComparison.Ordinal)
             && Regex.IsMatch(run, @"if \(!Cs2OpenGoOn\(Cs2Launch\.Running, [^;]+\)\) return 1;"), run.Length.ToString());
+    }
+
+    const string AppOpenKey = "Pickroute is already open, maybe only as an icon in the notification area. Right-click that icon, pick Quit, then click Continue.";
+
+    // Instalar com uma cópia da app aberta (a 1.1.1 na bandeja, que arranca com o Windows): a cópia instalada só mostrava a janela
+    // dessa, e o Uninstall da entrada nova ia para ela. O Install pede para a fechar primeiro e volta a ver depois de cada Continue.
+    static void InstalarComAppAberta(Action<string, bool, string> check)
+    {
+        var asked = 0;
+        string title = null, text = null, ok = null, other = null;
+        bool Ask(string t, string x, string o, string n, bool answer) { asked++; (title, text, ok, other) = (t, x, o, n); return answer; }
+
+        check("Instalar com a app aberta: sem cópia aberta segue sem perguntar", SRT.Program.AppOpenGoOn(() => false, (t, x, o, n) => Ask(t, x, o, n, false)) && asked == 0, asked.ToString());
+        var open = 2;   // aberta na 1.ª e na 2.ª vez que se vê, fechada à 3.ª
+        var go = SRT.Program.AppOpenGoOn(() => open-- > 0, (t, x, o, n) => Ask(t, x, o, n, true));
+        check("Instalar com a app aberta: pergunta Close Pickroute first com Continue e Cancel até ela fechar, e depois segue",
+            go && asked == 2 && title == Loc.T("Close Pickroute first") && ok == Loc.T("Continue") && other == Loc.T("Cancel") && text == SRT.Program.AppOpenInstallText(),
+            $"{asked} {title} {ok} {other}");
+        check("Instalar com a app aberta: Cancel não instala", !SRT.Program.AppOpenGoOn(() => true, (t, x, o, n) => Ask(t, x, o, n, false)) && asked == 3, asked.ToString());
+        check("Instalar com a app aberta: o texto diz onde ela está e como a fechar (botão direito, Quit)",
+            Loc.Lang != "en" || SRT.Program.AppOpenInstallText() == AppOpenKey, SRT.Program.AppOpenInstallText());
+
+        var run = Body(Read("src", "Program.cs"), "static int RunInstall(string from)");
+        var at = run.IndexOf("AppOpenGoOn(() => InstanceLock.Held(AppIds.InstanceLock)", StringComparison.Ordinal);
+        check("Instalar com a app aberta: RunInstall pergunta pelo trinco da app antes dos passos e da janela Install, e sai com Cancel",
+            at > run.IndexOf("Cs2OpenGoOn(", StringComparison.Ordinal) && at < run.IndexOf("Setup.Needed(", StringComparison.Ordinal)
+            && at < run.IndexOf("InstallWindow(from, target)", StringComparison.Ordinal)
+            && Regex.IsMatch(run, @"if \(!AppOpenGoOn\(\(\) => InstanceLock\.Held\(AppIds\.InstanceLock\), [^;]+\)\) return 1;"), run.Length.ToString());
+
+        // O trinco: livre sem ninguém, ocupado enquanto outro fio (outra cópia) o tem, livre outra vez quando o larga
+        var name = @"Local\srt-test-lock-" + Guid.NewGuid().ToString("N")[..8];
+        var free = !InstanceLock.Held(name);
+        using var taken = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        var owner = new Thread(() => { using var m = new Mutex(true, name); taken.Set(); release.Wait(5000); m.ReleaseMutex(); });
+        owner.Start();
+        taken.Wait(5000);
+        var held = InstanceLock.Held(name);
+        release.Set();
+        owner.Join(5000);
+        check("Instalar com a app aberta: o trinco conta como ocupado só enquanto outra cópia o tem", free && held && !InstanceLock.Held(name), $"{free} {held}");
     }
 
     static void Atualizar(Action<string, bool, string> check)
@@ -120,7 +162,7 @@ static class InstalarComJogoAbertoTests
         foreach (var code in LocTests.Translated)
         {
             var t = Loc.Load(code);
-            var missing = new[] { InstallKey, UpdateKey, TrustKey, "Close CS2 first", "Continue", "Cancel" }.Where(k => !t.ContainsKey(k) || string.IsNullOrWhiteSpace(t[k])).ToList();
+            var missing = new[] { InstallKey, UpdateKey, TrustKey, "Close CS2 first", "Continue", "Cancel", AppOpenKey, "Close Pickroute first" }.Where(k => !t.ContainsKey(k) || string.IsNullOrWhiteSpace(t[k])).ToList();
             check($"Textos {code}: o aviso de instalar e atualizar com o CS2 aberto e a frase do Idle traduzidos", missing.Count == 0, string.Join(" | ", missing));
         }
         check("Textos: o README diz para fechar o CS2 antes de instalar ou atualizar", Read("README.md").Contains("Close CS2 before installing or updating"), "");
