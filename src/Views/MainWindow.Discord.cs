@@ -224,8 +224,8 @@ public partial class MainWindow
         var large = DiscordText.Large(l.LargeImage);
         var small = DiscordText.SmallOf(l.SmallImage);
         var hasLarge = large.Key != "none";
-        DcLargeUrl.Visibility = large.Key == "url" ? Visibility.Visible : Visibility.Collapsed;
-        DcSmallUrl.Visibility = small.Key == "url" && hasLarge ? Visibility.Visible : Visibility.Collapsed;
+        DcLargeUrl.Visibility = DcLargeFile.Visibility = large.Key == "url" ? Visibility.Visible : Visibility.Collapsed;
+        DcSmallUrl.Visibility = DcSmallFile.Visibility = small.Key == "url" && hasLarge ? Visibility.Visible : Visibility.Collapsed;
         DcOwnImageNote.Visibility = large.Key == "url" || small.Key == "url" && hasLarge ? Visibility.Visible : Visibility.Collapsed;
         DcUrlNote(DcLargeUrlNote, large.Key == "url", l.LargeUrl);
         DcUrlNote(DcSmallUrlNote, small.Key == "url" && hasLarge, l.SmallUrl);
@@ -434,6 +434,50 @@ public partial class MainWindow
         if (IsLoaded) DcRefresh();
     }
 
+    /// <summary>
+    /// Upload image…: a picture from this PC for the large or the small image. Checked (PNG, JPEG, GIF or WebP, 8 MB), stripped of
+    /// what it carries besides the picture, then sent to catbox.moe only after Upload in a question that says it becomes public there;
+    /// its link fills the box (saved and sent like a pasted one). Nothing goes in the demo.
+    /// </summary>
+    async void DcFile_Click(object sender, RoutedEventArgs e)
+    {
+        var box = sender == DcSmallFile ? DcSmallUrl : DcLargeUrl;
+        var btn = (Button)sender;
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = Loc.T("Pictures") + " (*.png;*.jpg;*.jpeg;*.gif;*.webp)|*.png;*.jpg;*.jpeg;*.gif;*.webp", Title = Loc.T("Choose a picture") };
+        if (dlg.ShowDialog(this) != true) return;
+        byte[] bytes;
+        try
+        {
+            var info = new FileInfo(dlg.FileName);
+            if (info.Length > DiscordUpload.MaxBytes) { Toast(Loc.F("The picture is bigger than {0} MB.", DiscordUpload.MaxBytes / (1024 * 1024)), Tone.Error); return; }
+            bytes = await File.ReadAllBytesAsync(dlg.FileName);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Toast(Loc.F("Couldn't read the file: {0}", ex.Message), Tone.Error); return; }
+        if (DiscordUpload.Problem(bytes) is string problem) { Toast(problem, Tone.Error); return; }
+        var clean = DiscordUpload.Stripped(bytes);
+        if (clean == null) { Toast(Loc.T("This picture couldn't be read. Try another, or save it again as PNG."), Tone.Error); return; }
+        if (!await Ask(Loc.T("Upload this picture?"),
+                Loc.T("It goes to catbox.moe, a free image host, so Discord can show it. Anyone with its link can see it, and it can only be deleted there with a catbox account. Only the picture goes: not the file's name, and not the place or the camera a photo keeps."),
+                Loc.T("Upload"), Loc.T("Cancel"))) return;
+        if (_demo) { Toast(Loc.T("Nothing is uploaded in the demo."), Tone.Info); return; }
+        btn.IsEnabled = false;
+        var was = btn.Content;
+        btn.Content = Loc.T("Uploading…");
+        try
+        {
+            var (link, error) = await DiscordUpload.Send(clean);
+            if (link == null) { Log.Warn("Discord: the picture wasn't uploaded (" + error + ")."); Toast(error, Tone.Error); return; }
+            Log.Info("Discord: a picture from this PC was uploaded to catbox.moe for the " + (box == DcSmallUrl ? "small" : "large") + " image.");
+            box.Text = link;   // saved and sent like a pasted link (DcText_Changed)
+            Toast(Loc.T("Uploaded. Its link is in the box."), Tone.Ok);
+        }
+        finally
+        {
+            btn.Content = was;
+            btn.IsEnabled = true;
+        }
+    }
+
     /// <summary>A picture's bytes (already checked to start as PNG, JPEG, GIF or WebP) as a small frozen image, or null if it doesn't decode.</summary>
     static ImageSource DcDecode(byte[] bytes)
     {
@@ -610,7 +654,7 @@ public partial class MainWindow
 
     /// <summary>Above the markers: the box a click puts one in (the one typed in last; the first line until then).</summary>
     void DcShowMarkerTarget() =>
-        DcMarkerTarget.Text = Loc.F("Insert at the cursor in {0}:", Loc.T(System.Windows.Automation.AutomationProperties.GetName(_dcLastLine ?? DcDetailsBox)));
+        DcMarkerTarget.Text = Loc.F("Insert into: {0}",Loc.T(System.Windows.Automation.AutomationProperties.GetName(_dcLastLine ?? DcDetailsBox)));
 
     /// <summary>A marker goes where the cursor was in the line last typed in (the first line if none), with a space before it when needed.</summary>
     void DcMarker_Click(object sender, RoutedEventArgs e)

@@ -39,8 +39,8 @@ static class DiscordLivreTests
             && cs.Contains("DcHiddenNote.Visibility = HideLogins ? Visibility.Visible : Visibility.Collapsed;"), "");
         check("Discord livre: Count from só aparece com Show time played ligado",
             xaml.Contains("x:Name=\"DcTimeFromRow\"") && cs.Contains("DcTimeFromRow.Visibility = l.ShowTime ? Visibility.Visible : Visibility.Collapsed;"), "");
-        check("Discord livre: chamam-se presets, e a imagem própria Custom image (link)",
-            xaml.Contains("Text=\"Saved presets\"") && !xaml.Contains("Saved looks") && DiscordText.Large("url").Name == "Custom image (link)", "");
+        check("Discord livre: chamam-se presets, e a imagem própria Custom image (por link ou enviada do PC)",
+            xaml.Contains("Text=\"Saved presets\"") && !xaml.Contains("Saved looks") && DiscordText.Large("url").Name == "Custom image", "");
         check("Discord livre: um preset mudado na página diz que tem mudanças por guardar",
             cs.Contains("\"{0} has changes that aren't saved. Press Save to keep them.\""), "");
         check("Discord livre: Lines for marca os sítios com linhas próprias, e a pré-visualização segue a página ao rolar",

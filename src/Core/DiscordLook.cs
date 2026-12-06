@@ -226,8 +226,8 @@ public static class DiscordText
         new("protection", Loc.Key("Shield, only while protected"), "shield-on.png", true, Loc.Key("Protected")),
         new("logo", Loc.Key("Pickroute logo"), "logo.png", true, Loc.Key("Pickroute logo")),
         // Last in each list: a picture of the person's own, by its https link (LargeUrl, SmallUrl)
-        new("url", Loc.Key("Custom image (link)"), null, false),
-        new("url", Loc.Key("Custom image (link)"), null, true),
+        new("url", Loc.Key("Custom image"), null, false),
+        new("url", Loc.Key("Custom image"), null, true),
     ];
 
     /// <summary>Discord takes an image's link up to 300 characters and an image's click link up to 256: one limit for both, the smaller.</summary>

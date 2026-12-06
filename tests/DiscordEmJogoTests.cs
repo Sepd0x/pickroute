@@ -42,7 +42,7 @@ static class DiscordEmJogoTests
             && File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "MainWindow.xaml")).Contains("Tag=\"{}{phase}\""), "");
         var page = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Discord.cs"));
         check("Discord em jogo: por cima dos marcadores diz em que caixa entram (a última onde se escreveu)",
-            page.Contains("Loc.F(\"Insert at the cursor in {0}:\"") && System.Text.RegularExpressions.Regex.Matches(page, @"DcShowMarkerTarget\(\);").Count >= 2, "");
+            page.Contains("Loc.F(\"Insert into: {0}\"") && System.Text.RegularExpressions.Regex.Matches(page, @"DcShowMarkerTarget\(\);").Count >= 2, "");
         var extras = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Extras.cs"));
         check("Discord em jogo: os jogadores vêm do servidor da lista que respondeu, a fase do Game State Integration",
             extras.Contains("srv is { HasPlayers: true } && srv.Answered == true ? $\"{srv.PlayerCount}/{srv.MaxPlayers}\" : null") && extras.Contains("_match.Last?.Phase"), "");

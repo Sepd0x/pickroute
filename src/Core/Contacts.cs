@@ -62,6 +62,8 @@ public static class Contacts
             "The ADB phone tool, when Phone setup or Install downloads it.", s => s.Phone),
         new("Discord", ["discord.com"],
             "The public name of the Discord application whose ID you typed under Discord > Advanced, once, so the preview shows the name Discord will show; nothing about you goes with it.", s => s.DiscordOwnApp),
+        new("catbox.moe", ["catbox.moe"],
+            "A picture you pick with Upload image on the Discord page, only after you press Upload: it goes to this free image host so Discord can show it, and anyone with its link can see it. Only the picture goes, without its name, place or camera.", s => s.Discord),
         new("Pickroute's site", ["sepd0x.github.io"],
             "Whether it serves the Discord page's pictures you picked (Route, Servers, the shield, No image), once per picture, only with Show CS2 on Discord on, so Discord never gets a link that doesn't work; nothing about you goes with it.", s => s.Discord),
         new("Valve's relays", [],
