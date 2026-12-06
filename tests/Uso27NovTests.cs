@@ -134,7 +134,7 @@ static class Uso27NovTests
             && !MainWindow.PageSettingsGroups.ContainsKey("regions"), string.Join(",", tags));
         var headers = System.Text.RegularExpressions.Regex.Matches(mw, "<HeaderedContentControl (?:x:Name=\"\\w+\" )?Style=\"\\{StaticResource Group\\}\" Header=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToHashSet();
         var unknown = MainWindow.PageSettingsGroups.SelectMany(kv => kv.Value.Where(g => !headers.Contains(g)).Select(g => $"{kv.Key}: {g}")).ToList();
-        check("Settings for this page: cada grupo de um painel existe no XAML das Settings", unknown.Count == 0 && headers.Count == 22 /* 1.2: + Backup, Weekly drops, o grupo CS2 na secção Steam and CS2 (PrimeiroArranqueTests.cs) e What's new na About (InstaladorTests.cs) e Notifications em General */,
+        check("Settings for this page: cada grupo de um painel existe no XAML das Settings", unknown.Count == 0 && headers.Count == 23 /* 1.2: + Backup, Weekly drops, o grupo CS2 na secção Steam and CS2 (PrimeiroArranqueTests.cs) e What's new na About (InstaladorTests.cs) e Notifications em General e More pages em Modules (EntradaPinnedTests.cs) */,
             string.Join(" | ", unknown) + " / " + headers.Count);
         check("Settings for this page: Connection tem o que passa pelo telemóvel, a proteção e o Change IP; as teclas e o Next account ficam como links",
             MainWindow.PageSettingsGroups["net"].SequenceEqual(new[] { "Protection", "Mobile data", "Change IP" })

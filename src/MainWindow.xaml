@@ -7124,6 +7124,34 @@
                                     </StackPanel>
                                 </HeaderedContentControl>
 
+                                <!-- 1.2: Crosshairs and Discord got a switch (on unless turned off: they always showed), and What's new
+                                     opens the screen an update shows once, with every page's switch (Views/WhatsNewWindow.cs) -->
+                                <HeaderedContentControl Style="{StaticResource Group}" Header="More pages">
+                                    <StackPanel>
+                                        <CheckBox x:Name="PartCrosshairsBox" Style="{StaticResource Switch}" Click="PartSwitch_Click" Tag="Crosshairs">
+                                            <StackPanel>
+                                                <TextBlock Text="Crosshairs"/>
+                                                <TextBlock Text="Save crosshairs and put one on any of your accounts." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="PartDiscordBox" Style="{StaticResource Switch}" Click="PartSwitch_Click" Tag="Discord">
+                                            <StackPanel>
+                                                <TextBlock Text="Discord"/>
+                                                <TextBlock Text="Show on your Discord profile that you play CS2 through Pickroute. Off: nothing goes to Discord." Style="{StaticResource OptSub}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button x:Name="ModulesWhatsNewBtn" DockPanel.Dock="Right" Click="AboutWhatsNew_Click" Margin="24,0,0,0" VerticalAlignment="Center" Content="What's new"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="What's new"/>
+                                                    <TextBlock Text="This version's new pages, with a switch for each page, in one place." Style="{StaticResource OptSub}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </HeaderedContentControl>
+
                                 <!-- How the app looks: the sidebar (it was under Pages) -->
                                 <HeaderedContentControl Style="{StaticResource Group}" Header="Appearance">
                                     <StackPanel>
@@ -7137,6 +7165,16 @@
                                                 <StackPanel>
                                                     <TextBlock Text="Sidebar"/>
                                                     <TextBlock Text="Automatic shows the list with names when the window is wide enough, and tiles when it isn't. Expanded always shows the list, Compact always the tiles." Style="{StaticResource OptSub}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <!-- Pinned: the same Edit pinned pages as its pencil in the sidebar and a page's right-click menu (MainWindow.Nav.cs) -->
+                                        <Border Style="{StaticResource SetRow}">
+                                            <DockPanel>
+                                                <Button x:Name="PinnedEditBtn" DockPanel.Dock="Right" Click="PinnedEdit_Click" Margin="24,0,0,0" VerticalAlignment="Center" Content="Edit pinned pages"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="Pinned pages"/>
+                                                    <TextBlock Text="Choose and reorder the pages at the top of your sidebar. You can also right-click or drag pages in the sidebar." Style="{StaticResource OptSub}"/>
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>

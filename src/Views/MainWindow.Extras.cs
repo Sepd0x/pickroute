@@ -103,6 +103,9 @@ public partial class MainWindow
             try { d.Save(Paths.File(WeeklyDrops.FileName)); } catch (Exception ex) { Log.WarnOnce("drops-save", "Couldn't save the weekly drops (" + ex.Message + ")."); }
     }
 
+    /// <summary>Something goes to Discord: Rich Presence is on and so is the Discord page (Settings > Modules).</summary>
+    public static bool DiscordSends(bool presenceOn, Parts parts) => presenceOn && parts.Discord;
+
     void WatchDiscord(DateTime now)
     {
         var cs2 = Steam.Cs2Running;
@@ -114,7 +117,7 @@ public partial class MainWindow
         _dcPaused = false;
         var look = _s.DiscordLook ??= new DiscordLook();
         var id = DiscordText.AppIdFor(look);
-        if (!_s.DiscordPresence || !DiscordPresence.IsId(id)) { StopDiscord(); return; }
+        if (!DiscordSends(_s.DiscordPresence, _s.Parts) || !DiscordPresence.IsId(id)) { StopDiscord(); return; }
         if (_discord != null && _discord.ClientId != id) StopDiscord();   // another application: Discord needs a new handshake
         _discord ??= new DiscordPresence(id) { SiteHas = DiscordSiteImages.Has };
         // Pickroute's pictures go only once the site serves them (a dead link is a "?" on Discord); asked once, the next tick sends them

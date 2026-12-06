@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
+using System.Windows.Input;
 using SRT.Core;
 
 namespace SRT;
@@ -107,11 +109,17 @@ public partial class MainWindow
         var shown = PageRegistry.Shown(PageOn).ToList();
         var pinned = PageRegistry.PinnedShown(Pinned, PageOn).ToList();
         _pinnedIds = pinned.Select(p => p.Id).ToHashSet();
-        if (pinned.Count > 0)
+        _pinCopies.Clear();
+        HookNavDrop();
+        // Pinned stays with nothing pinned: its title is where a page is dragged to pin it
         {
             var (pinHead, pinItems) = (_listNow ? NavHead(PinnedKey, Loc.T("Pinned"), pinned.Count) : PinnedLabel(), new List<FrameworkElement>());
-            SideNavTop.Children.Add(pinHead);
+            // the list's title gets its pencil (Edit pinned pages); the tiles' label is a button that opens it
+            _pinHeadEl = _listNow ? PinnedHeadWithEdit((ToggleButton)pinHead) : pinHead;
+            SideNavTop.Children.Add(_pinHeadEl);
             foreach (var p in pinned) SideNavTop.Children.Add(Track(pinItems, NavItem(p, main: false)));
+            if (pinned.Count == 0 && _listNow)
+                SideNavTop.Children.Add(Track(pinItems, new TextBlock { Text = Loc.T("Drag a page here to pin it"), FontSize = 11.5, Foreground = Ui.Faint, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(SideInset, 2, 16, 8) }));
             if (_listNow) Fold(pinHead as ToggleButton, pinItems, Folded(PinnedKey));
             // the tiles: a line under the pinned ones, so a pinned page and a group's tile don't read as the same thing (the
             // list has the groups' titles for that)
@@ -212,13 +220,21 @@ public partial class MainWindow
         return h;
     }
 
-    /// <summary>The tiles' Pinned label: a small star and PINNED, 22 px, in Faint.</summary>
+    /// <summary>
+    /// The tiles' Pinned label: a small star, PINNED and a pencil, 22 px, in Faint (Text under the pointer). A click opens Edit
+    /// pinned pages: the tiles have no star on the pages, so this and the right-click menu are where Pinned is edited.
+    /// </summary>
     FrameworkElement PinnedLabel()
     {
-        var s = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Height = 22 };
-        s.Children.Add(new TextBlock { Text = "", FontFamily = (System.Windows.Media.FontFamily)FindResource("Icons"), FontSize = 7, Foreground = Ui.Faint, VerticalAlignment = VerticalAlignment.Center });
-        s.Children.Add(new TextBlock { Text = Loc.T("Pinned").ToUpper(Loc.Culture), FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = Ui.Faint, Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
-        return s;
+        var s = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+        s.Children.Add(new TextBlock { Text = "", FontFamily = (System.Windows.Media.FontFamily)FindResource("Icons"), FontSize = 7, VerticalAlignment = VerticalAlignment.Center });
+        s.Children.Add(new TextBlock { Text = Loc.T("Pinned").ToUpper(Loc.Culture), FontSize = 10, FontWeight = FontWeights.SemiBold, Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        s.Children.Add(new TextBlock { Text = "", FontFamily = (System.Windows.Media.FontFamily)FindResource("Icons"), FontSize = 9, Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        var b = new Button { Style = (Style)FindResource("NavPinnedLabel"), Content = s, Height = 22, HorizontalAlignment = HorizontalAlignment.Center, ToolTip = Loc.T("Edit pinned pages") };
+        AutomationProperties.SetName(b, Loc.T("Edit pinned pages"));
+        AutomationProperties.SetAutomationId(b, "PinnedEdit");
+        b.Click += (_, _) => EditPinned();
+        return b;
     }
 
     /// <summary>A group's tile (under 1336 px): its icon, its name and its count; a click opens it in place (kept).</summary>
@@ -284,6 +300,15 @@ public partial class MainWindow
         b.Checked += Nav_Checked;
         _navId[b] = p.Id;
         (_navs.TryGetValue(p.Id, out var l) ? l : _navs[p.Id] = new()).Add(b);
+        // right-click: pin or unpin, move it in Pinned, Edit pinned pages (the tiles have no star, so this is theirs too).
+        // Made with the sidebar, which is drawn again after every change, so it always says the state now
+        if (p.Group != NavGroup.Bottom)
+        {
+            b.ContextMenu = NavMenu(p);
+            // and a drag: onto Pinned pins it, inside Pinned moves it, out of Pinned unpins it
+            DragSource(b, p.Id, pinnedCopy: !main);
+            if (!main) _pinCopies.Add(b);
+        }
         if (!_listNow || p.Group == NavGroup.Bottom) return b;
 
         // the list: the row and its star on the right, shown under the pointer or while the page is pinned
@@ -333,6 +358,206 @@ public partial class MainWindow
         var list = (pinned ?? PageRegistry.DefaultPinned).ToList();
         if (!list.Remove(id)) list.Add(id);
         return list;
+    }
+
+    /// <summary>
+    /// Pinned with <paramref name="id"/> moved <paramref name="by"/> places (−1 up, +1 down) among the pinned ids, held at the ends;
+    /// an id that isn't pinned leaves the list as it was. Null pinned = the default three.
+    /// </summary>
+    public static List<string> PinMoved(IEnumerable<string> pinned, string id, int by)
+    {
+        var list = (pinned ?? PageRegistry.DefaultPinned).Distinct().ToList();
+        var at = list.IndexOf(id);
+        if (at < 0) return list;
+        var to = Math.Clamp(at + by, 0, list.Count - 1);
+        list.RemoveAt(at);
+        list.Insert(to, id);
+        return list;
+    }
+
+    /// <summary>
+    /// What Edit pinned pages saves: the pages ticked there, in its order, then the ids of <paramref name="original"/> whose page
+    /// doesn't show now (a module that is off), so a page comes back pinned when it is turned on again, as with the star.
+    /// </summary>
+    public static List<string> PinnedSaved(IEnumerable<string> original, IEnumerable<string> edited, IEnumerable<string> shown)
+    {
+        var showing = shown.ToHashSet();
+        var list = edited.Distinct().ToList();
+        list.AddRange((original ?? PageRegistry.DefaultPinned).Distinct().Where(id => !showing.Contains(id) && !list.Contains(id)));
+        return list;
+    }
+
+    /// <summary>A page's right-click menu in the sidebar: pin or unpin, move it in Pinned, and Edit pinned pages.</summary>
+    ContextMenu NavMenu(PageEntry p)
+    {
+        var menu = new ContextMenu { LayoutTransform = ZoomTransform(_zoom) };
+        var pinned = PageRegistry.PinnedShown(Pinned, PageOn).Select(x => x.Id).ToList();
+        var at = pinned.IndexOf(p.Id);
+        MenuItem Item(string text, string glyph, bool on, Action click)
+        {
+            var i = new MenuItem { Header = text, Tag = glyph, IsEnabled = on };
+            i.Click += (_, _) => click();
+            menu.Items.Add(i);
+            return i;
+        }
+        if (at < 0) Item(Loc.T("Pin to the top"), "", true, () => TogglePin(p.Id));
+        else
+        {
+            Item(Loc.T("Unpin"), "", true, () => TogglePin(p.Id));
+            Item(Loc.T("Move up"), "", at > 0, () => MovePin(p.Id, -1));
+            Item(Loc.T("Move down"), "", at < pinned.Count - 1, () => MovePin(p.Id, 1));
+        }
+        menu.Items.Add(new Separator());
+        Item(Loc.T("Edit pinned pages…"), "", true, EditPinned);
+        return menu;
+    }
+
+    /// <summary>Move up and Move down of a page's menu: the order is kept, the sidebar drawn again.</summary>
+    void MovePin(string id, int by)
+    {
+        // moved among the pages Pinned shows: an id whose page is off doesn't take a step
+        var showing = PageRegistry.PinnedShown(Pinned, PageOn).Select(x => x.Id).ToList();
+        var moved = PinMoved(showing, id, by);
+        _s.PinnedPages = PinnedSaved(Pinned, moved, PageRegistry.Shown(PageOn).Select(x => x.Id));
+        SaveSettings();
+        Log.Info($"Sidebar: {id} moved {(by < 0 ? "up" : "down")} in Pinned.");
+        BuildNav();
+    }
+
+    /// <summary>Edit pinned pages (Pinned's pencil, a page's menu, Settings > Appearance): Save keeps the new list and its order.</summary>
+    void EditPinned()
+    {
+        var w = new PinnedWindow(PageRegistry.Shown(PageOn), Pinned, p => PageText(p, p.Name), PageSettings.Resources) { Owner = this };
+        w.ShowDialog();
+        if (w.Saved is not { } list || list.SequenceEqual(Pinned)) return;
+        _s.PinnedPages = list;
+        SaveSettings();
+        Log.Info($"Sidebar: Pinned is now {(list.Count == 0 ? "empty" : string.Join(", ", list))}.");
+        BuildNav();
+    }
+
+    void PinnedEdit_Click(object sender, RoutedEventArgs e) => EditPinned();
+
+    /// <summary>The pencil next to Pinned's title in the list: Edit pinned pages, always in sight.</summary>
+    FrameworkElement PinnedHeadWithEdit(ToggleButton head)
+    {
+        var edit = new Button
+        {
+            Style = (Style)FindResource("NavStar"), Content = "", Margin = new Thickness(0, 0, 40, 0),
+            VerticalAlignment = VerticalAlignment.Bottom, Height = 24, ToolTip = Loc.T("Edit pinned pages"),
+        };
+        AutomationProperties.SetName(edit, Loc.T("Edit pinned pages"));
+        AutomationProperties.SetAutomationId(edit, "PinnedEdit");
+        edit.Click += (_, _) => EditPinned();
+        var g = new Grid();
+        g.Children.Add(head);
+        g.Children.Add(edit);
+        return g;
+    }
+
+    // ------------------------------------------------------------ Drag a page: onto Pinned pins it, inside Pinned moves it, out of it unpins it
+
+    const string DragFormat = "Pickroute.Page";
+    Point _dragFrom;
+    string _dragId;
+    /// <summary>The pinned copies of the pages (their buttons in Pinned), so a drop knows it landed inside Pinned.</summary>
+    readonly HashSet<RadioButton> _pinCopies = new();
+    /// <summary>Pinned's title (the list) or label (the tiles), a drop on it pins the page first.</summary>
+    FrameworkElement _pinHeadEl;
+    Adorner _dropMark;
+
+    /// <summary>
+    /// Where a dragged page goes in the pinned pages that show: dropped on Pinned's title, first; on a pinned page, before it (or
+    /// after it, in its lower half); anywhere else, out of Pinned if it came from there, else nowhere.
+    /// </summary>
+    public static List<string> PinDrop(IReadOnlyList<string> showing, string id, bool fromPinned, string target, bool onHead, bool lowerHalf)
+    {
+        var list = showing.Where(x => x != id).ToList();
+        if (onHead) { list.Insert(0, id); return list; }
+        var at = target == null ? -1 : list.IndexOf(target);
+        if (at < 0) return fromPinned ? list : showing.ToList();
+        list.Insert(lowerHalf ? at + 1 : at, id);
+        return list;
+    }
+
+    /// <summary>A page's button starts a drag once the pointer moves a few pixels with the button down (a click stays a click).</summary>
+    void DragSource(RadioButton b, string id, bool pinnedCopy)
+    {
+        b.PreviewMouseLeftButtonDown += (_, e) => { _dragFrom = e.GetPosition(this); _dragId = id; };
+        b.PreviewMouseMove += (_, e) =>
+        {
+            if (e.LeftButton != MouseButtonState.Pressed || _dragId != id) return;
+            var d = e.GetPosition(this) - _dragFrom;
+            if (Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            _dragId = null;
+            DragDrop.DoDragDrop(b, new DataObject(DragFormat, (pinnedCopy ? "pinned:" : "page:") + id), DragDropEffects.Move);
+            DropMark(null, false);
+            if (b.IsMouseCaptured) b.ReleaseMouseCapture();
+        };
+    }
+
+    /// <summary>The sidebar takes drops once (BuildNav draws its children again, not the panel).</summary>
+    bool _dropHooked;
+
+    void HookNavDrop()
+    {
+        if (_dropHooked || SideNavTop == null) return;
+        _dropHooked = true;
+        SideNavTop.AllowDrop = true;
+        SideNavTop.Background ??= System.Windows.Media.Brushes.Transparent;   // the gaps between rows take the drop too
+        SideNavTop.DragOver += (_, e) => NavDrag(e, drop: false);
+        SideNavTop.Drop += (_, e) => NavDrag(e, drop: true);
+        SideNavTop.DragLeave += (_, _) => DropMark(null, false);
+    }
+
+    void NavDrag(DragEventArgs e, bool drop)
+    {
+        e.Handled = true;
+        if (e.Data.GetData(DragFormat) is not string data || _s == null) { e.Effects = DragDropEffects.None; return; }
+        var fromPinned = data.StartsWith("pinned:", StringComparison.Ordinal);
+        var id = data[(data.IndexOf(':') + 1)..];
+        // what is under the pointer: a pinned page, Pinned's title, or anything else in the sidebar
+        RadioButton target = null;
+        var onHead = false;
+        for (var d = e.OriginalSource as DependencyObject; d != null && d != SideNavTop; d = System.Windows.Media.VisualTreeHelper.GetParent(d))
+        {
+            if (d == _pinHeadEl) { onHead = true; break; }
+            if (d is RadioButton r && _navId.ContainsKey(r)) { target = r; break; }
+        }
+        var inPinned = target != null && _pinCopies.Contains(target);
+        var lower = target != null && e.GetPosition(target).Y > target.ActualHeight / 2;
+        var showing = PageRegistry.PinnedShown(Pinned, PageOn).Select(p => p.Id).ToList();
+        var after = PinDrop(showing, id, fromPinned, inPinned ? _navId[target] : null, onHead, lower);
+        var changes = !after.SequenceEqual(showing);
+        e.Effects = changes ? DragDropEffects.Move : DragDropEffects.None;
+        DropMark(changes && (inPinned || onHead) ? (onHead ? _pinHeadEl : target) : null, onHead || lower);
+        if (!drop || !changes) return;
+        DropMark(null, false);
+        _s.PinnedPages = PinnedSaved(Pinned, after, PageRegistry.Shown(PageOn).Select(p => p.Id));
+        SaveSettings();
+        Log.Info(after.Contains(id) == showing.Contains(id) ? $"Sidebar: {id} moved in Pinned (dragged)." : after.Contains(id) ? $"Sidebar: {id} pinned (dragged)." : $"Sidebar: {id} unpinned (dragged out).");
+        // after the drop, not inside it: BuildNav takes away the button the drag started from
+        Dispatcher.BeginInvoke(BuildNav);
+    }
+
+    /// <summary>The 2 px accent line where a dragged page would land (over or under a pinned page, under Pinned's title); null hides it.</summary>
+    void DropMark(FrameworkElement on, bool below)
+    {
+        if (_dropMark != null) { AdornerLayer.GetAdornerLayer(_dropMark.AdornedElement)?.Remove(_dropMark); _dropMark = null; }
+        if (on == null || AdornerLayer.GetAdornerLayer(on) is not { } layer) return;
+        _dropMark = new DropLine(on, below);
+        layer.Add(_dropMark);
+    }
+
+    sealed class DropLine(UIElement on, bool below) : Adorner(on)
+    {
+        protected override void OnRender(System.Windows.Media.DrawingContext dc)
+        {
+            var size = AdornedElement.RenderSize;
+            dc.DrawRectangle(Ui.Accent, null, new Rect(8, below ? size.Height - 1 : -1, Math.Max(0, size.Width - 16), 2));
+        }
+
+        protected override System.Windows.Media.HitTestResult HitTestCore(System.Windows.Media.PointHitTestParameters p) => null;
     }
 
     /// <summary>The list's stars, by their row's button, and whether that page is pinned.</summary>

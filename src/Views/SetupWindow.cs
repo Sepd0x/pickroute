@@ -347,13 +347,15 @@ public sealed class SetupWindow : Window
         (AppPart.Profiles, "Profiles", "Use the same profile look across Steam accounts."),
         (AppPart.SteamGames, "Idle", "Count Steam playtime hours. Use at your own risk."),
         (AppPart.Achievements, "Achievements", "Unlock or reset Steam achievements. Use at your own risk."),
+        (AppPart.Crosshairs, "Crosshairs", "Save crosshairs and put one on any of your accounts."),
+        (AppPart.Discord, "Discord", "Show on your Discord profile that you play CS2 through Pickroute."),
     ];
 
     /// <summary>The three mixes, each with the line under it.</summary>
     public static (SetupProfile Profile, string Title, string Sub)[] ProfileRows() =>
     [
         (SetupProfile.Network, "Network essentials", "Phone routing, region selection, servers and network tests."),
-        (SetupProfile.Player, "CS2 player", "Recommended. Network tools, Steam account switching, cleanup and CS2 configs."),
+        (SetupProfile.Player, "CS2 player", "Recommended. Network tools, Steam account switching, cleanup, CS2 configs, crosshairs and Discord."),
         (SetupProfile.Everything, "Everything", "All features, including Profiles, Idle and Achievements."),
     ];
 
@@ -385,7 +387,7 @@ public sealed class SetupWindow : Window
             _partBoxes.Add(cb);
             _body.Children.Add(cb);
         }
-        _body.Children.Add(Para(Loc.T("Regions, Network test, Crosshairs, Discord, Log and Settings are always available. Change your feature selection anytime in Settings > Modules."), "Faint", 0));
+        _body.Children.Add(Para(Loc.T("Regions, Network test, Automations, Log and Settings are always available. Change your feature selection anytime in Settings > Modules."), "Faint", 0));
     }
 
     /// <summary>The ticks and the mix follow each other: a mix sets the ticks; ticks that match no mix pick Custom; a mix is

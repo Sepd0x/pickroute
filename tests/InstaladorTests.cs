@@ -42,14 +42,14 @@ static class InstaladorTests
 
     static void Perfis(Action<string, bool, string> check)
     {
-        var always = new[] { "Regions", "NetworkTest", "Crosshairs", "Discord", "Log", "Settings" };
+        var always = new[] { "Regions", "NetworkTest", "Automations", "Log", "Settings" };
         var net = Pages(Setup.PartsOf(SetupProfile.Network));
-        check("Perfis: Só rede mostra Connection, Servers e o que está sempre (Regions, Network test...), sem Accounts, Configs, Profiles, Idle",
+        check("Perfis: Só rede mostra Connection, Servers e o que está sempre (Regions, Network test...), sem Accounts, Configs, Profiles, Idle, Crosshairs nem Discord",
             new[] { "Connection", "Servers" }.Concat(always).All(net.Contains)
-            && !new[] { "Accounts", "Cleanup", "Configs", "Profiles", "Idle", "Achievements" }.Any(net.Contains), string.Join(",", net));
+            && !new[] { "Accounts", "Cleanup", "Configs", "Profiles", "Idle", "Achievements", "Crosshairs", "Discord" }.Any(net.Contains), string.Join(",", net));
         var player = Pages(Setup.PartsOf(SetupProfile.Player));
-        check("Perfis: Jogador junta Accounts, Steam cleanup e Configs; sem Profiles, Idle e Achievements",
-            new[] { "Connection", "Servers", "Accounts", "Cleanup", "Configs" }.Concat(always).All(player.Contains)
+        check("Perfis: Jogador junta Accounts, Steam cleanup, Configs, Crosshairs e Discord; sem Profiles, Idle e Achievements",
+            new[] { "Connection", "Servers", "Accounts", "Cleanup", "Configs", "Crosshairs", "Discord" }.Concat(always).All(player.Contains)
             && !new[] { "Profiles", "Idle", "Achievements" }.Any(player.Contains), string.Join(",", player));
         var all = Pages(Setup.PartsOf(SetupProfile.Everything));
         check("Perfis: Tudo mostra todas as páginas do registo", PageRegistry.All.All(e => all.Contains(e.Id)), string.Join(",", all));
@@ -57,8 +57,8 @@ static class InstaladorTests
         check("Perfis: cada perfil volta a si pelas caixas; caixas mexidas à mão não são nenhum perfil",
             Enum.GetValues<SetupProfile>().All(p => Setup.ProfileOf(Setup.PartsOf(p)) == p)
             && Setup.ProfileOf(new Parts(false, true, false, false, false)) == null, "");
-        check("Perfis: as caixas por página são as 7 partes, pela ordem do Settings > Modules",
-            SetupWindow.PartRows.Select(r => r.Part).SequenceEqual(new[] { AppPart.Phone, AppPart.Accounts, AppPart.Cleanup, AppPart.Configs, AppPart.Profiles, AppPart.SteamGames, AppPart.Achievements })
+        check("Perfis: as caixas por página são as 9 partes, pela ordem do Settings > Modules",
+            SetupWindow.PartRows.Select(r => r.Part).SequenceEqual(new[] { AppPart.Phone, AppPart.Accounts, AppPart.Cleanup, AppPart.Configs, AppPart.Profiles, AppPart.SteamGames, AppPart.Achievements, AppPart.Crosshairs, AppPart.Discord })
             && SetupWindow.PartRows.Select(r => r.Part).OrderBy(p => p).SequenceEqual(Enum.GetValues<AppPart>()), "");
 
         // Accounts e Steam cleanup, Idle e Achievements passaram a partes separadas: quem atualiza vê as mesmas páginas que via
@@ -104,9 +104,9 @@ static class InstaladorTests
     {
         var c = new Setup.Choices("pt-BR", Setup.PartsOf(SetupProfile.Player), false);
         var text = Setup.ToText(c);
-        check("Escolhas: a linha vai e volta igual", text == "lang=pt-BR;parts=phone,accounts,configs,cleanup;stats=off" && Setup.Parse(text) == c, text);
+        check("Escolhas: a linha vai e volta igual", text == "lang=pt-BR;parts=phone,accounts,configs,cleanup,crosshairs,discord;stats=off" && Setup.Parse(text) == c, text);
         check("Escolhas: o que não conhece fica de fora (língua que não há segue o Windows, parte desconhecida, stats sem resposta)",
-            Setup.Parse("lang=xx;parts=phone,root,../x;stats=maybe") is { Language: "auto", Stats: null } p && p.Parts == new Parts(true, false, false, false, false)
+            Setup.Parse("lang=xx;parts=phone,root,../x;stats=maybe") is { Language: "auto", Stats: null } p && p.Parts == new Parts(true, false, false, false, false, Crosshairs: false, Discord: false)
             && Setup.Parse("lang=en") == null && Setup.Parse("") == null && Setup.Parse(null) == null, "");
 
         var s = new Settings();
@@ -397,17 +397,12 @@ static class InstaladorTests
     {
         var items = WhatsNew.For("1.2.0");
         var xaml = Src("MainWindow.xaml");
-        check("What's new: a 1.2 tem 4 ou 5 coisas, frases curtas, cada uma com o seu botão",
-            items.Length is >= 4 and <= 5 && items.All(i => i.Text.Length <= 130 && i.Button.StartsWith("Open ") && !i.Text.Contains('—') && !i.Text.Contains('–')), items.Length.ToString());
-        check("What's new: cada botão leva a uma página que existe ou a um grupo do Settings",
-            items.All(i => i.Target.StartsWith("Settings:") ? xaml.Contains("Header=\"" + i.Target["Settings:".Length..] + "\"") : PageRegistry.Find(i.Target) != null), "");
+        check("What's new: a 1.2 tem 5 a 8 páginas novas, frases curtas, sem travessões",
+            items.Length is >= 5 and <= 8 && items.All(i => i.Text.Length <= 130 && !i.Text.Contains('—') && !i.Text.Contains('–')), items.Length.ToString());
+        check("What's new: cada linha é uma página que existe, com o interruptor da sua parte (ou nenhum quando está sempre ligada)",
+            items.Concat(WhatsNew.Others).All(i => PageRegistry.Find(i.Page) != null && i.Part == MainWindow.PartOfPage(i.Page)), "");
         check("What's new: nome a negrito à parte, sem prometer segundos nem desfazer",
             items.All(i => i.Title.Length is > 0 and <= 30) && !items.Any(i => i.Text.Contains("seconds") || i.Text.Contains("undo")), "");
-        check("What's new: uma página desligada pergunta antes de a ligar; uma ligada abre logo",
-            MainWindow.WhatsNewAsks(Setup.PartsOf(SetupProfile.Player), "Idle") && !MainWindow.WhatsNewAsks(Setup.PartsOf(SetupProfile.Everything), "Idle")
-            && !MainWindow.WhatsNewAsks(new Parts(false, false, false, false, false), "Crosshairs")
-            && Src("Views", "MainWindow.WhatsNew.cs").Contains("if (!await Ask(Loc.F(\"Turn on {0}?\""), "");
-        check("What's new: os botões têm todos a mesma largura", Src("Views", "WhatsNewWindow.cs").Contains("Width = ButtonWidth"), "");
         check("What's new: a 1.2.3 mostra as da 1.2; uma versão sem lista não mostra nada", WhatsNew.For("1.2.3").Length == items.Length && WhatsNew.For("v1.2.0-beta.2").Length == items.Length && WhatsNew.For("9.9.0").Length == 0, "");
         check("What's new: uma vez depois de cada atualização; nunca numa instalação nova nem no demo",
             WhatsNew.Due(null, "1.2.0", false) && WhatsNew.Due("1.1.1", "1.2.0", false) && !WhatsNew.Due("1.2.0", "1.2.0", false) && !WhatsNew.Due("1.2.0", "1.2.4", false)
@@ -428,24 +423,27 @@ static class InstaladorTests
         List<string> buttons = null;
         var th = new Thread(() =>
         {
-            try { buttons = new WhatsNewWindow("1.2.0", items).ButtonTexts().ToList(); }
+            try { buttons = new WhatsNewWindow("1.2.0", new Settings().Parts).ButtonTexts().Where(b => b != null).ToList(); }
             catch (Exception ex) { err = ex; }
         });
         th.SetApartmentState(ApartmentState.STA);
         th.Start();
         th.Join();
-        check("What's new: a janela tem um botão por linha e o Got it", err == null && buttons != null && buttons.Count == items.Length + 1 && buttons.Last() == "Got it", err?.Message ?? string.Join(",", buttons ?? new()));
+        check("What's new: a janela acaba em Not now e Save (sem botões por linha: os interruptores escolhem)",
+            err == null && buttons != null && buttons.SequenceEqual(new[] { "Save", "Not now" }), err?.Message ?? string.Join(",", buttons ?? new()));
     }
 
     // ------------------------------------------------------------ Textos nas 4 línguas, curtos e sem travessões
 
     static void Textos(Action<string, bool, string> check)
     {
-        var src = Src("Views", "SetupWindow.cs") + Src("Views", "WhatsNewWindow.cs") + Src("Views", "MainWindow.WhatsNew.cs") + Body(Src("Program.cs"), "static async Task<string> SetupInstall(");
+        var src = Src("Views", "SetupWindow.cs") + Src("Views", "WhatsNewWindow.cs") + Src("Views", "MainWindow.WhatsNew.cs") + Src("Views", "PinnedWindow.cs")
+            + Body(Src("Program.cs"), "static async Task<string> SetupInstall(");
         var keys = Regex.Matches(src, @"Loc\.[TF]\(""((?:[^""\\]|\\.)*)""").Select(m => Regex.Unescape(m.Groups[1].Value))
             .Concat(SetupWindow.PartRows.SelectMany(r => new[] { r.Title, r.Sub }))
             .Concat(SetupWindow.ProfileRows().SelectMany(r => new[] { r.Title, r.Sub }))
-            .Concat(WhatsNew.For("1.2.0").SelectMany(i => new[] { i.Title, i.Text, i.Button }))
+            .Concat(WhatsNew.For("1.2.0").Concat(WhatsNew.Others).SelectMany(i => new[] { i.Title, i.Text }))
+            .Append(WhatsNew.AlsoFor("1.2.0"))
             .Append(SetupWindow.WhyProgramFiles)
             .Distinct().ToList();
         foreach (var lang in Langs)
