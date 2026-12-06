@@ -12,9 +12,10 @@ public static class Contacts
     /// The settings that decide whether a service is asked now. <paramref name="Following"/>: the phone features are on and a player is
     /// followed on Servers, whose Steam profile is read every 2 minutes. <paramref name="SteamGames"/>: Idle and Achievements are on.
     /// <paramref name="DiscordOwnApp"/>: an own Discord Application ID is typed in, so the Discord page asks for its name.
+    /// <paramref name="Discord"/>: Show CS2 on Discord is on, so the app asks Pickroute's site whether it serves the pictures it would send.
     /// </summary>
     public sealed record State(bool CheckUpdates, bool CountUpdates, bool Stats, bool Phone, bool Accounts, bool Profiles, bool Following = false, bool SteamGames = false,
-        bool DiscordOwnApp = false);
+        bool DiscordOwnApp = false, bool Discord = false);
 
     /// <summary>
     /// One line: the addresses (none for Valve's relays and your servers, which come from lists), what for and when, and whether it is on
@@ -61,6 +62,8 @@ public static class Contacts
             "The ADB phone tool, when Phone setup or Install downloads it.", s => s.Phone),
         new("Discord", ["discord.com"],
             "The public name of the Discord application whose ID you typed under Discord > Advanced, once, so the preview shows the name Discord will show; nothing about you goes with it.", s => s.DiscordOwnApp),
+        new("Pickroute's site", ["sepd0x.github.io"],
+            "Whether it serves the Discord page's pictures you picked (Route, Servers, the shield, No image), once per picture, only with Show CS2 on Discord on, so Discord never gets a link that doesn't work; nothing about you goes with it.", s => s.Discord),
         new("Valve's relays", [],
             "Their IPs from Valve's list: the ping and Test the connection on the Regions page (ICMP).", _ => true),
         new("Your servers", [],
@@ -69,9 +72,10 @@ public static class Contacts
 
     /// <summary>
     /// Addresses in the code that the app only opens in your browser (or that aren't addresses at all, like XAML's namespaces). The
-    /// Discord page's images are addresses the app hands to Discord, which Discord fetches (the app draws its own copies).
+    /// Discord page's images are addresses the app hands to Discord, which Discord fetches (the app draws its own copies): the logo,
+    /// Pickroute's application icon on cdn.discordapp.com, is one.
     /// </summary>
-    public static readonly string[] BrowserOnly = { "leetify.com", "csstats.gg", "schemas.microsoft.com", "sepd0x.github.io", "www.virustotal.com" };
+    public static readonly string[] BrowserOnly = { "leetify.com", "csstats.gg", "schemas.microsoft.com", "www.virustotal.com", "cdn.discordapp.com" };
 
     /// <summary>Every address of the list that the code writes out, once.</summary>
     public static IEnumerable<string> Hosts => All.SelectMany(c => c.Hosts).Distinct(StringComparer.OrdinalIgnoreCase);

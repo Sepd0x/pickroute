@@ -638,6 +638,7 @@ public partial class MainWindow
         Diag.Write("join", new { server = s.Key, name = s.Title, isProtected = s.Protected, mode = _last?.EffectiveMode, steamOnEgress = _last?.SteamOnEgress, steamIps = _last?.Steam.LocalIps });
         Log.Ok(JoinLogText(s.Key, _s.NoPhone, OnHome, _last != null && HomeIsPhone(_last)));
         Toast(Loc.F("Opening {0} in Steam…", s.Title), true);
+        _appJoin.Joined(s.Key, DateTime.UtcNow);   // Discord's "where" when console.log can't say (MainWindow.Extras.cs, PresenceNow)
         MarkLast(s);
     }
 

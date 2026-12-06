@@ -19,8 +19,10 @@ namespace SRT.Core;
 /// no score, no time and not "Community server" (DiscordText.Fill), whatever the Discord page says: a stream's viewers could follow you there.</para>
 /// <para><see cref="Round"/>, <see cref="GameMode"/> (CS2's own word, "premier") and <see cref="MatchSince"/> come from the Game State
 /// Integration while a match is on; null otherwise.</para>
+/// <para><see cref="Players"/>: how many are on the community server from your list, as the server answers ("8/10"); <see cref="Phase"/>:
+/// the match's phase from the Game State Integration (warmup, live, half time, game over).</para>
 public readonly record struct PresenceState(bool Cs2Running, DateTime? Cs2Since, bool Protected, PlayWhere Where = PlayWhere.Menu, string Map = null, string Server = null, bool Hidden = false, string Score = null,
-    int? Round = null, string GameMode = null, DateTime? MatchSince = null);
+    int? Round = null, string GameMode = null, DateTime? MatchSince = null, string Players = null, MatchPhase Phase = MatchPhase.None);
 
 /// <summary>
 /// Discord Rich Presence through the Discord app's own local pipe (\\.\pipe\discord-ipc-0 to 9), written here instead of a library:
@@ -87,8 +89,11 @@ public sealed class DiscordPresence : IDisposable
     /// The activity Discord shows, or null for none (CS2 closed: nothing to show). Discord puts the application's name (Pickroute) on top;
     /// "details" and "state" are the two lines under it, as each person wrote them (<see cref="DiscordText.Activity"/>).
     /// </summary>
-    public static JsonObject Activity(PresenceState s, DiscordLook look = null, DateTime? nowUtc = null) =>
-        DiscordText.Activity(s, look, nowUtc ?? DateTime.UtcNow);
+    public static JsonObject Activity(PresenceState s, DiscordLook look = null, DateTime? nowUtc = null, Func<string, bool> siteHas = null) =>
+        DiscordText.Activity(s, look, nowUtc ?? DateTime.UtcNow, siteHas);
+
+    /// <summary>Which of the site's pictures may be sent (<see cref="DiscordSiteImages.Has"/> in the app); null: all of them.</summary>
+    public Func<string, bool> SiteHas { get; init; }
 
     /// <summary>The SET_ACTIVITY command for this process (a null activity clears it).</summary>
     public static string SetActivity(JsonObject activity, int pid, string nonce) => new JsonObject
@@ -146,7 +151,7 @@ public sealed class DiscordPresence : IDisposable
         try
         {
             if (!on || !IsId(_clientId)) { if (_pipe != null) await Clear(); Drop(); return; }
-            var activity = Activity(state, look, t);
+            var activity = Activity(state, look, t, SiteHas);
             var key = activity?.ToJsonString() ?? "";
             if (key == _sentKey && Connected) return;
             // Hide usernames just came on (OBS opened): the map, the server and the time leave Discord now, not 15 seconds later

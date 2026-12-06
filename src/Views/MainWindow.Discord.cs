@@ -52,6 +52,7 @@ public partial class MainWindow
             if (DcSampleBox.SelectedIndex < 0) DcSampleBox.SelectedIndex = 0;
         }
         finally { _dcFilling = false; }
+        DcShowMarkerTarget();
         DcRefresh();
     }
 
@@ -61,9 +62,10 @@ public partial class MainWindow
     /// </summary>
     PresenceState DcSample(DateTime now) => (DcSampleBox?.SelectedIndex ?? 0) switch
     {
-        1 => new PresenceState(true, now.AddMinutes(-65), false, PlayWhere.Matchmaking, Score: "CT 8 : 5 T", Round: 14, GameMode: "premier", MatchSince: now.AddMinutes(-25)),
+        1 => new PresenceState(true, now.AddMinutes(-65), false, PlayWhere.Matchmaking, Score: "CT 8 : 5 T", Round: 14, GameMode: "premier", MatchSince: now.AddMinutes(-25), Phase: MatchPhase.Live),
         2 => new PresenceState(true, now.AddMinutes(-65), true, PlayWhere.Menu),
-        _ => new PresenceState(true, now.AddMinutes(-65), true, PlayWhere.Community, "de_mirage", "Retakes EU", Score: "CT 8 : 5 T", Round: 14, GameMode: "casual", MatchSince: now.AddMinutes(-25)),
+        _ => new PresenceState(true, now.AddMinutes(-65), true, PlayWhere.Community, "de_mirage", "Retakes EU", Score: "CT 8 : 5 T", Round: 14, GameMode: "casual", MatchSince: now.AddMinutes(-25),
+            Players: "8/10", Phase: MatchPhase.Live),
     };
 
     /// <summary>The place the two lines are written for: null for everywhere (Lines for).</summary>
@@ -185,7 +187,9 @@ public partial class MainWindow
         var now = DateTime.UtcNow;
         var l = Look;
         var sample = DcSample(now);
-        var a = DiscordText.Activity(sample, l, now);
+        // The preview shows what Discord gets: Pickroute's pictures only once the site serves them (never asked in the demo)
+        if (!_demo) DiscordSiteImages.Check(DiscordSiteImages.FilesOf(l), now, () => Dispatcher.BeginInvoke(() => { if (IsLoaded) DcRefresh(); }));
+        var a = DiscordText.Activity(sample, l, now, _demo ? null : DiscordSiteImages.Has);
         DcDraw(a, l);
 
         DcCount(DcDetailsCount, DiscordText.Fill(string.IsNullOrEmpty(DcDetailsBox.Text) ? DcDetailsBox.Tag as string : DcDetailsBox.Text, sample, l, now));
@@ -269,12 +273,12 @@ public partial class MainWindow
             var value = DiscordText.Fill(m, sample, l, now);
             var why = value != null ? "→ " + value
                 : m == "{map}" && !l.ShareMap ? Loc.T("Empty: Share the map is off")
-                : m == "{server}" && !l.ShareServer ? Loc.T("Empty: Share the server's name is off")
+                : m is "{server}" or "{players}" && !l.ShareServer ? Loc.T("Empty: Share the server's name is off")
                 : m is "{score}" or "{round}" && !l.ShareScore ? Loc.T("Empty: Share the score is off")
                 : Loc.T("Empty in this example");
             b.ToolTip = Loc.T(_dcTips[b]) + "\n" + why;
             // {map}, {server}, {score} and {round} faded while their switch is off: they write nothing then
-            b.Opacity = m == "{map}" && !l.ShareMap || m == "{server}" && !l.ShareServer || m is "{score}" or "{round}" && !l.ShareScore ? 0.45 : 1;
+            b.Opacity = m == "{map}" && !l.ShareMap || m is "{server}" or "{players}" && !l.ShareServer || m is "{score}" or "{round}" && !l.ShareScore ? 0.45 : 1;
         }
     }
 
@@ -303,6 +307,8 @@ public partial class MainWindow
         }
         var large = (string)a?["assets"]?["large_image"];
         var small = (string)a?["assets"]?["small_image"];
+        // No large image: Discord draws the application's icon there, which for Pickroute's application is the logo
+        if (large == null && a != null && DiscordText.AppIdFor(l) == DiscordPresence.ApplicationId) large = DiscordText.SiteImages + "logo.png";
         DcPvLarge.ImageSource = DcPicture(large);
         DcPvImages.ToolTip = (string)a?["assets"]?["large_text"];   // as Discord shows it on hover
         DcPvSmallImg.ToolTip = (string)a?["assets"]?["small_text"];   // the small one has its own, on top of the large one's
@@ -395,6 +401,7 @@ public partial class MainWindow
     ImageSource DcPicture(string url)
     {
         if (url == null) return null;
+        if (url == DiscordText.AppIconUrl) url = DiscordText.SiteImages + "logo.png";   // the application's icon is the logo: the app's own copy
         if (url.StartsWith(DiscordText.SiteImages, StringComparison.Ordinal)) return DcImage(url);
         if (_dcOwn.TryGetValue(url, out var img)) return img;
         if (!_demo && !_dcOwnFailed.Contains(url) && !_dcOwnLoading.Contains(url))
@@ -551,10 +558,25 @@ public partial class MainWindow
             : !Steam.Cs2Running ? ("Accent", Loc.T("On"), Loc.T("Discord shows it while CS2 is open."))
             : _discord?.Connected == true ? ("Good", Loc.T("Showing on Discord"), Loc.T("Changes go to Discord within 15 seconds."))
             : ("Warn", Loc.T("Discord didn't answer"), Loc.T("Open Discord on this PC. The app tries again every minute."));
+        // On and working, but something Discord shows isn't what the page says: why, and what fixes it
+        if (_s.DiscordPresence && !_dcPaused && !_demo && brush is "Good" or "Accent" && DcStateNote(Look) is string note)
+            (brush, line) = ("Warn", note);
         DcStateMark.Brush = (Brush)FindResource(brush);
         DcStateTitle.Text = title;
         DcStateLine.Text = line;
     }
+
+    /// <summary>
+    /// What keeps Discord from showing all the page says, or null: CS2 opened before the app wrote its Game State Integration file
+    /// (a restart fixes it), or a picture of Pickroute's the site doesn't serve yet (Discord shows Pickroute's icon until it does).
+    /// </summary>
+    string DcStateNote(DiscordLook l) => DiscordStateNote(Steam.Cs2Running && _gsiNeedsRestart, DiscordSiteImages.FilesOf(l).Any(DiscordSiteImages.Missing));
+
+    /// <summary>The note under the Discord page's state (see <see cref="DcStateNote"/>); the restart first, it is the one you can act on.</summary>
+    public static string DiscordStateNote(bool restartCs2, bool sitePictureMissing) =>
+        restartCs2 ? Loc.T("Restart CS2 so Discord sees the map and the match: CS2 was already open when the app added its file.")
+        : sitePictureMissing ? Loc.T("Pickroute's pictures aren't on its site yet, so Discord shows Pickroute's icon instead. They show by themselves once they are.")
+        : null;
 
     void DcOn_Click(object sender, RoutedEventArgs e)
     {
@@ -580,7 +602,15 @@ public partial class MainWindow
     }
     void DcSample_Changed(object sender, SelectionChangedEventArgs e) { if (!_dcFilling) DcRefresh(); }
 
-    void DcLine_Focus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e) => _dcLastLine = sender as TextBox;
+    void DcLine_Focus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e)
+    {
+        _dcLastLine = sender as TextBox;
+        DcShowMarkerTarget();
+    }
+
+    /// <summary>Above the markers: the box a click puts one in (the one typed in last; the first line until then).</summary>
+    void DcShowMarkerTarget() =>
+        DcMarkerTarget.Text = Loc.F("Insert at the cursor in {0}:", Loc.T(System.Windows.Automation.AutomationProperties.GetName(_dcLastLine ?? DcDetailsBox)));
 
     /// <summary>A marker goes where the cursor was in the line last typed in (the first line if none), with a space before it when needed.</summary>
     void DcMarker_Click(object sender, RoutedEventArgs e)

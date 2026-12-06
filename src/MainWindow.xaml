@@ -4320,7 +4320,7 @@
                                                     <TextBox x:Name="DcStateBox" Style="{StaticResource FieldBox}" MaxLength="200" Tag="{}{mode}"
                                                              TextChanged="DcText_Changed" GotKeyboardFocus="DcLine_Focus" AutomationProperties.Name="Second line"/>
                                                 </DockPanel>
-                                                <TextBlock Text="Insert at the cursor:" Style="{StaticResource DcSub}" Margin="0,10,0,6"/>
+                                                <TextBlock x:Name="DcMarkerTarget" Text="Insert at the cursor in First line:" Style="{StaticResource DcSub}" Margin="0,10,0,6"/>
                                                 <WrapPanel x:Name="DcMarkers">
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{game}" Tag="{}{game}" Click="DcMarker_Click" ToolTip="Counter-Strike 2"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{mode}" Tag="{}{mode}" Click="DcMarker_Click" ToolTip="In the menu, Matchmaking or Community server"/>
@@ -4331,6 +4331,8 @@
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{score}" Tag="{}{score}" Click="DcMarker_Click" ToolTip="The score: CT 8 : 5 T. Empty unless Share the score is on"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{round}" Tag="{}{round}" Click="DcMarker_Click" ToolTip="The round: Round 14. Empty unless Share the score is on"/>
                                                     <Button Style="{StaticResource DcMarker}" Content="{}{gamemode}" Tag="{}{gamemode}" Click="DcMarker_Click" ToolTip="The game mode, as CS2 says it: Premier, Competitive, Wingman. Empty outside a match"/>
+                                                    <Button Style="{StaticResource DcMarker}" Content="{}{phase}" Tag="{}{phase}" Click="DcMarker_Click" ToolTip="The match's phase: Warmup, Live, Half time. Empty outside a match"/>
+                                                    <Button Style="{StaticResource DcMarker}" Content="{}{players}" Tag="{}{players}" Click="DcMarker_Click" ToolTip="How full a server from your list is: 8/10 players. Empty unless Share the server's name is on"/>
                                                 </WrapPanel>
                                             </StackPanel>
                                         </Border>
@@ -4375,7 +4377,7 @@
                                         </Border>
                                         <!-- While Hide usernames is on (by its switch, the streamer mode or recording): what stays empty on Discord -->
                                         <TextBlock x:Name="DcHiddenNote" Style="{StaticResource DcSub}" Foreground="{StaticResource Warn}" Margin="0,8,0,0" Visibility="Collapsed"
-                                                   Text="Hide usernames is on: {map}, {server}, {score}, {round} and the time stay empty on Discord until it's off."/>
+                                                   Text="Hide usernames is on: {map}, {server}, {score}, {round}, {players} and the time stay empty on Discord until it's off."/>
                                         <CheckBox x:Name="DcMapBox" Style="{StaticResource DcSwitch}" BorderThickness="0" Click="DcPick_Click">
                                             <StackPanel>
                                                 <TextBlock Text="Share the map"/>
