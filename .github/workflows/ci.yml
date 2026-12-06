@@ -1,8 +1,9 @@
 # Builds the app and runs the tests on every push to main and on pull requests.
 #
 # The tests in tests/ are read-only: they don't touch routes, the firewall or Steam. Checks that need this PC
-# (Steam installed, the phone, the home IP) print SALTO on the runner instead of failing. The admin tests
-# (tests/AdminTests.cs) only run by hand.
+# (Steam installed, the phone, the home IP) print SALTO on the runner instead of failing. The runner runs as admin: the
+# fake install folders are made admin-only like a real install (tests/ComoAdmin.cs), and checks that need a process
+# without admin print SALTO. The admin tests (tests/AdminTests.cs) only run by hand.
 #
 # Third-party actions are pinned to a commit. The comment next to each one says which tag it is.
 

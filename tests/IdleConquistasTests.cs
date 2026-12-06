@@ -35,6 +35,15 @@ static class IdleConquistasTests
         Lancador(check);
         Assinatura(check, env);
         Codigo(check);
+        // Os helpers a sério são este runner arrancado sem mais nada (CreateProcess): de um processo admin (o runner do GitHub) nascem
+        // admin e recusam correr, como devem (provado acima sem processos). Um helper sem admin só nasce daqui quando o runner não é admin;
+        // o caminho da app como admin (o token do Explorer) prova-se com --admin.
+        if (ComoAdmin.Agora)
+        {
+            ComoAdmin.Salto("Processos: os helpers a sério (vários jogos, Job, pipe, sem repetir, biblioteca)");
+            ComoAdmin.Salto("Idle como admin: os helpers a sério dentro de um Job do Windows e de um da app");
+            return;
+        }
         await Processos(check, env);
         await ProcessosBiblioteca(check);
         await JobsComoAdmin(check);
