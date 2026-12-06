@@ -4239,5 +4239,14 @@
  "Add them to a new account right away": "Añadirlas a una cuenta nueva al momento",
  "When an account logs in on this PC for the first time, the app restarts Steam once, so its first CS2 already writes the console log.": "Cuando una cuenta inicia sesión en este PC por primera vez, la app reinicia Steam una vez, para que su primer CS2 ya escriba el log de la consola.",
  "Only for an account saved with Remember me, before CS2 is opened, and when the app isn't already closing Steam. Off: a new account gets them the next time Steam closes.": "Solo para una cuenta guardada con Recordarme, antes de abrir CS2 y cuando la app no está ya cerrando Steam. Desactivado: una cuenta nueva las recibe la próxima vez que Steam se cierre.",
- "Steam restarts once so the new account gets CS2's launch options.": "Steam se reinicia una vez para que la cuenta nueva reciba las opciones de lanzamiento de CS2."
+ "Steam restarts once so the new account gets CS2's launch options.": "Steam se reinicia una vez para que la cuenta nueva reciba las opciones de lanzamiento de CS2.",
+ "at": "de",
+ "or more, for": "o más, durante",
+ "Would ask you on screen first: this preset lets every region through, so nothing would be blocked.": "Te preguntaría antes en pantalla: este preset deja pasar todas las regiones, así que no se bloquearía nada.",
+ "the phone's ping stays at {0} ms or more for {1}": "el ping del móvil se queda en {0} ms o más durante {1}",
+ "start idling 1 game": "dejar 1 juego en Idle",
+ "start idling {0} games": "dejar {0} juegos en Idle",
+ "Steps that would be skipped:": "Pasos que se saltarían:",
+ "{0} also changes the region preset at the same moment. Yours run in the order of this list, so the preset of {1} stays.": "{0} también cambia el preset de regiones en el mismo momento. Las tuyas se ejecutan en el orden de esta lista, así que se queda el preset de {1}.",
+ "{0} (Regions) changes it when CS2 opens too, and which one comes last can vary: turn one off, or pick the same preset in both.": "{0} (Regiones) también lo cambia al abrir CS2, y cuál va al final puede variar: desactiva uno o elige el mismo preset en los dos."
 }

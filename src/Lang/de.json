@@ -4239,5 +4239,14 @@
  "Add them to a new account right away": "Einem neuen Konto sofort hinzufügen",
  "When an account logs in on this PC for the first time, the app restarts Steam once, so its first CS2 already writes the console log.": "Wenn sich ein Konto zum ersten Mal auf diesem PC anmeldet, startet die App Steam einmal neu, damit schon sein erstes CS2 das Konsolenlog schreibt.",
  "Only for an account saved with Remember me, before CS2 is opened, and when the app isn't already closing Steam. Off: a new account gets them the next time Steam closes.": "Nur für ein Konto, das mit „Angemeldet bleiben“ gespeichert wurde, bevor CS2 geöffnet wird, und wenn die App Steam nicht schon schließt. Aus: Ein neues Konto bekommt sie, wenn Steam das nächste Mal schließt.",
- "Steam restarts once so the new account gets CS2's launch options.": "Steam startet einmal neu, damit das neue Konto die Startoptionen von CS2 bekommt."
+ "Steam restarts once so the new account gets CS2's launch options.": "Steam startet einmal neu, damit das neue Konto die Startoptionen von CS2 bekommt.",
+ "at": "bei",
+ "or more, for": "oder mehr, für",
+ "Would ask you on screen first: this preset lets every region through, so nothing would be blocked.": "Würde dich zuerst auf dem Bildschirm fragen: Dieses Preset lässt jede Region durch, also würde nichts blockiert.",
+ "the phone's ping stays at {0} ms or more for {1}": "der Ping des Handys {1} lang bei {0} ms oder mehr bleibt",
+ "start idling 1 game": "1 Spiel idlen",
+ "start idling {0} games": "{0} Spiele idlen",
+ "Steps that would be skipped:": "Schritte, die ausgelassen würden:",
+ "{0} also changes the region preset at the same moment. Yours run in the order of this list, so the preset of {1} stays.": "{0} ändert das Regions-Preset im selben Moment. Deine laufen in der Reihenfolge dieser Liste, also bleibt das Preset von {1}.",
+ "{0} (Regions) changes it when CS2 opens too, and which one comes last can vary: turn one off, or pick the same preset in both.": "{0} (Regionen) ändert es auch, wenn CS2 startet, und welches zuletzt kommt, kann variieren: Schalte eines aus oder wähle in beiden dasselbe Preset."
 }
