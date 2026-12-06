@@ -478,6 +478,14 @@ static class AutomacoesTests
         var sb3 = Ban();
         for (var i = 0; i < AutoEngine.BreakAfter; i++) { await e.Raise(Banido(r.Agora), [sb3]); r.Agora = r.Agora.AddMinutes(30); }
         check("Change IP & rejoin: 3 falhas seguidas param a automação", sb3.Paused, string.Join(" | ", e.Trace.Runs.Select(x => x.Result)));
+
+        // Testar sem fazer entrava no histórico e empurrava para fora as corridas a sério (20 por automação)
+        var tr = new AutoTrace();
+        var t0 = new DateTime(2026, 12, 6, 0, 0, 0);
+        for (var i = 0; i < AutoTrace.PerAutomation; i++) tr.Add(new AutoRun { Id = "ban", Name = "Ban", At = t0.AddMinutes(i) });
+        for (var i = 0; i < 5; i++) tr.Add(new AutoRun { Id = "ban", Name = "Ban", Test = true, At = t0.AddMinutes(30 + i) });
+        check("Histórico: testar sem fazer fica numa linha só e não tira corridas a sério", tr.Runs.Count(x => !x.Test) == AutoTrace.PerAutomation
+            && tr.Runs.Count(x => x.Test) == 1, $"{tr.Runs.Count(x => !x.Test)} {tr.Runs.Count(x => x.Test)}");
         w = new Mundo { Partida = true }; e = new AutoEngine(w, r.Now);
         for (var i = 0; i < 3; i++) await e.Raise(new AutoEvent(AutoTrigger.LinkSample, r.Agora.AddSeconds(30 * i)) { PingMs = 200 }, [s]);
         w.Partida = false;

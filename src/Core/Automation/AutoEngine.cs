@@ -41,15 +41,17 @@ public sealed class AutoTrace
 
     public void Add(AutoRun r)
     {
+        // A Test without doing keeps one line per automation and never pushes real runs out of the limits below
+        if (r.Test) _runs.RemoveAll(x => x.Test && x.Id == r.Id);
         _runs.Insert(0, r);
         var cut = r.At - Keep;
         _runs.RemoveAll(x => x.At < cut);
         foreach (var id in _runs.Select(x => x.Id).Distinct().ToList())
         {
-            var mine = _runs.Where(x => x.Id == id).ToList();
+            var mine = _runs.Where(x => x.Id == id && !x.Test).ToList();
             foreach (var old in mine.Skip(PerAutomation)) _runs.Remove(old);
         }
-        if (_runs.Count > Total) _runs.RemoveRange(Total, _runs.Count - Total);
+        foreach (var old in _runs.Where(x => !x.Test).Skip(Total).ToList()) _runs.Remove(old);
         Added?.Invoke(r);
     }
 
