@@ -23,6 +23,9 @@ public partial class MainWindow
     /// <summary>The crosshair Apply to accounts is open for.</summary>
     XhRow _xhApplying;
     readonly List<XhAccRow> _xhCan = new();
+    RowWindow<XhAccRow> _xhCanRows, _xhHasRows, _xhLaunchRows;
+    /// <summary>An account's row in Apply to accounts (the XhAccBox style's Height).</summary>
+    public const double XhAccRowHeight = 36;
     /// <summary>The control Apply to accounts was opened from (the row's ⋯): the keyboard goes back to it when the panel closes.</summary>
     IInputElement _xhOpener;
     bool _xhCountQueued;
@@ -211,14 +214,20 @@ public partial class MainWindow
     {
         if (!CrosshairCode.TryDecode(s.Code, out var x)) return null;
         var c = CrosshairCode.Preview(x);
-        return new XhRow { Name = s.Name, Code = s.Code, Summary = Cs2Config.CrosshairSummary(c), Image = CrosshairImage(c, 36), Small = CrosshairImage(c, 22) };
+        return new XhRow { Name = s.Name, Code = s.Code, Summary = Cs2Config.CrosshairSummary(c), MakeImage = size => CrosshairImage(c, size) };
     }
+
+    /// <summary>A row of the list (the XhRowBox style's Height).</summary>
+    public const double XhRowHeight = 54;
+    RowWindow<XhRow> _xhListRows;
 
     void ShowXhList()
     {
         var q = XhSearch.Text;
         var shown = _xhRows.Where(r => XhMatches(r, q)).ToList();
-        XhList.ItemsSource = shown;
+        // up to 500 saved: only the rows in sight are made (the page took several seconds to open with every row)
+        _xhListRows ??= new RowWindow<XhRow>(XhScroll, XhList, XhRowHeight);
+        _xhListRows.Show(shown);
         XhNoMatch.Visibility = _xhRows.Count > 0 && shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -330,19 +339,18 @@ public partial class MainWindow
     /// <summary>A menu of the accounts with crosshair settings: a click saves that account's crosshair under its name.</summary>
     void XhFrom_Click(object sender, RoutedEventArgs e)
     {
-        var menu = new ContextMenu { PlacementTarget = sender as UIElement, Placement = PlacementMode.Bottom, LayoutTransform = ZoomTransform(_zoom) };
+        var lines = new List<object>();
         foreach (var a in _accounts.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase))
         {
             CfgSet set;
             try { if (Cfg.IsLinked(a.SteamId)) continue; set = Cfg.Read(a.SteamId); } catch { continue; }
             if (Cs2Config.CrosshairSummary(set) is not string line) continue;
-            var mi = new MenuItem { Header = CfgAccountRow.ShownName(a.Name), Tag = "", ToolTip = line };
             var id = a.SteamId;
-            mi.Click += (_, _) => XhSaveFromAccount(id);
-            menu.Items.Add(mi);
+            // hundreds of accounts: the lines are made as the menu scrolls
+            lines.Add(new MenuLine { Text = CfgAccountRow.ShownName(a.Name), Tip = line, Pick = () => XhSaveFromAccount(id), Glyph = "" });
         }
-        if (menu.Items.Count == 0) { Toast(Loc.T("No account has crosshair settings yet: open CS2 once with it."), false); return; }
-        menu.IsOpen = true;
+        if (lines.Count == 0) { Toast(Loc.T("No account has crosshair settings yet: open CS2 once with it."), false); return; }
+        ListMenu(sender as UIElement, lines).IsOpen = true;
     }
 
     void XhSaveFromAccount(string steamId)
@@ -397,9 +405,10 @@ public partial class MainWindow
                 var cur = XhCurrent(code);
                 if (!have.Add(cur)) continue;
                 if (XhLib.Items.Count >= CrosshairLibrary.MaxItems) { full = true; break; }
-                if (XhLib.Add(name, cur) == null) continue;   // a code the list doesn't take
+                if (XhLib.Add(name, cur, save: false) == null) continue;   // a code the list doesn't take
                 added++;
             }
+            if (added > 0) XhLib.SaveNow();   // the file once, not once per crosshair
             Log.Info($"Crosshairs: imported {Fmt.CountEn(added, "crosshair")} from a list" + (full ? ", the rest didn't fit (the list is full)." : "."));
             ShowCrosshairs();
             Toast(XhImportText(added, full), added > 0 && !full);
@@ -529,7 +538,7 @@ public partial class MainWindow
             var acc = new XhAccRow
             {
                 SteamId = a.SteamId, Name = CfgAccountRow.ShownName(a.Name),
-                Image = fit == XhFit.NeedsLaunch ? null : CrosshairImage(Cs2Config.ReadCrosshair(set), 22),
+                MakeImage = fit == XhFit.NeedsLaunch ? null : () => CrosshairImage(Cs2Config.ReadCrosshair(set), 22),   // drawn when the row shows
                 Note = fit == XhFit.NeedsLaunch ? Loc.T("no CS2 settings file yet") : a.SteamId == mainId ? Loc.T("main") : "",
                 Ticked = XhTicked,
             };
@@ -540,9 +549,13 @@ public partial class MainWindow
         var lastUsed = all.Where(a => a.Meta.LastUsed != null).OrderByDescending(a => a.Meta.LastUsed).FirstOrDefault()?.SteamId;
         var ticks = XhDefaultTicks(_xhCan.Select(a => a.SteamId), _s.XhApplyTo, all.FirstOrDefault(a => a.Active)?.SteamId, lastUsed, all.Count);
         foreach (var a in _xhCan) a.Tick = ticks.Contains(a.SteamId);
-        XhCanList.ItemsSource = _xhCan.ToList();
-        XhHasList.ItemsSource = has;
-        XhLaunchList.ItemsSource = launch;
+        // hundreds of accounts: each group puts in only the rows in sight (2.5 s with 1,000 accounts when every row was made)
+        _xhCanRows ??= new RowWindow<XhAccRow>(XhApplyScroll, XhCanList, XhAccRowHeight);
+        _xhHasRows ??= new RowWindow<XhAccRow>(XhApplyScroll, XhHasList, XhAccRowHeight);
+        _xhLaunchRows ??= new RowWindow<XhAccRow>(XhApplyScroll, XhLaunchList, XhAccRowHeight);
+        _xhCanRows.Show(_xhCan);
+        _xhHasRows.Show(has);
+        _xhLaunchRows.Show(launch);
         XhCanCount.Text = _xhCan.Count.ToString();
         XhHasCount.Text = has.Count.ToString();
         XhLaunchCount.Text = launch.Count.ToString();
@@ -654,8 +667,11 @@ public sealed class XhRow : Observable
     public string Code { get; init; }
     /// <summary>"length 6 · gap 1 · thick 1 · green", as Configs says an account's crosshair.</summary>
     public string Summary { get; init; }
-    public ImageSource Image { get; init; }
-    public ImageSource Small { get; init; }
+    ImageSource _image, _small;
+    public ImageSource Image { get => _image ??= MakeImage?.Invoke(36); init => _image = value; }
+    public ImageSource Small { get => _small ??= MakeImage?.Invoke(22); init => _small = value; }
+    /// <summary>Draws the crosshair at a size (36 for the list, 22 small) the first time it is shown: 500 saved made 1,000 pictures first.</summary>
+    public Func<int, ImageSource> MakeImage { get; init; }
     /// <summary>The row picked last: Lift, as the row under the pointer.</summary>
     public bool Selected { get => _selected; set => Set(ref _selected, value); }
     /// <summary>The row's two buttons for a screen reader: which crosshair.</summary>
@@ -670,7 +686,10 @@ public sealed class XhAccRow : Observable
     public string SteamId { get; init; }
     public string Name { get; init; }
     public string Note { get; init; }
-    public ImageSource Image { get; init; }
+    ImageSource _image;
+    public ImageSource Image { get => _image ??= MakeImage?.Invoke(); init => _image = value; }
+    /// <summary>Draws the account's crosshair the first time the row is shown (hundreds of accounts: only the rows in sight).</summary>
+    public Func<ImageSource> MakeImage { get; init; }
     /// <summary>The tick. A change, however it comes (a click, the keyboard, a screen reader's Toggle), calls <see cref="Ticked"/>.</summary>
     public bool Tick { get => _tick; set { if (Set(ref _tick, value)) Ticked?.Invoke(this); } }
     /// <summary>The page's handler for a changed tick (set last when the row is made, so making it calls nothing).</summary>

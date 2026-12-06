@@ -53,15 +53,21 @@ public sealed class CrosshairLibrary
     /// Saves a code (or a text with one in it) under a name. Returns the saved crosshair (its name may have gained " (2)"), or null
     /// when the text has no crosshair code or the library is full.
     /// </summary>
-    public SavedCrosshair Add(string name, string codeOrText, string from = null)
+    public SavedCrosshair Add(string name, string codeOrText, string from = null, bool save = true)
     {
         var code = CrosshairCode.Find(codeOrText) ?? codeOrText?.Trim();
         if (!CrosshairCode.TryDecode(code, out _) || _items.Count >= MaxItems) return null;
         var item = new SavedCrosshair { Name = FreeName(name), Code = code, Added = AppClock.Now, From = from };
         _items.Add(item);
-        Save();
+        if (save) Save();
         return item;
     }
+
+    /// <summary>
+    /// Writes the list after adds made with save: false (an import of a list: the file was written once per crosshair, about 5 s
+    /// for 500 with the window stopped).
+    /// </summary>
+    public void SaveNow() => Save();
 
     /// <summary>Saves an account's crosshair, as the code CS2 makes today. Null when it has no crosshair settings.</summary>
     public SavedCrosshair AddFromAccount(string name, CfgSet account, string from) =>

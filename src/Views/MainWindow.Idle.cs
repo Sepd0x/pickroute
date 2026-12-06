@@ -277,7 +277,8 @@ public partial class MainWindow
     void ShowIdleLibrary(IdleNow now, List<GameSession> live)
     {
         var elsewhere = live.Select(s => s.AppId).Concat(_idleAsk.Keys).ToHashSet();
-        var lib = IdleLibrary(_idleGames, elsewhere, now.Cs2Open);
+        // in Library's order already: a filter keeps the order, so the search and the filters don't sort again
+        var lib = IdleLibrary(IdleSortedCached(), elsewhere, now.Cs2Open);
         IdleLibCount.Text = lib.Count.ToString(CultureInfo.InvariantCulture);
         IdleCountAll.Text = lib.Count.ToString(CultureInfo.InvariantCulture);
         IdleCountInstalled.Text = lib.Count(g => g.Installed).ToString(CultureInfo.InvariantCulture);
@@ -286,19 +287,28 @@ public partial class MainWindow
         System.Windows.Automation.AutomationProperties.SetName(IdleSortBtn, Loc.F("Order: {0}", IdleSortName.Text));
         var stops = now.Sessions.Select(s => (s.AppId, s.State, Why: IdleStopNote(s.Idle, s.State, s.Why))).Where(x => x.Why != null).GroupBy(x => x.AppId).ToDictionary(x => x.Key, x => x.Last());
         var nowUtc = DateTime.UtcNow;
-        var shown = IdleSorted(lib.Where(g => IdleMatches(g, IdleFilter, IdleSearch.Text)), _idleSort).Select(g =>
+        var lang = Loc.Lang;
+        if (_idleRowMemo.Count > 2 * lib.Count + 1000) _idleRowMemo.Clear();
+        var shown = lib.Where(g => IdleMatches(g, IdleFilter, IdleSearch.Text)).Select(g =>
         {
             var failed = _idleFailed.TryGetValue(g.AppId, out var why);
             GameRunState? noted = null;
             if (!failed && stops.TryGetValue(g.AppId, out var stop)) (noted, why) = (stop.State, stop.Why);
-            return new IdleGameRow
+            var picked = _idlePicked.Contains(g.AppId);
+            var status = IdleRowStatus(failed, noted);
+            var whyText = why == null ? null : Loc.T(SteamGames.OneLine(why));
+            // the row made last time for the same game, when nothing it shows changed (its texts cost the most with many games)
+            if (_idleRowMemo.TryGetValue(g.AppId, out var had) && IdleRowStill(had, g, lang, nowUtc) && had.Row.Picked == picked && had.Row.Status == status && had.Row.Why == whyText)
+                return had.Row;
+            var row = new IdleGameRow
             {
-                AppId = g.AppId, Name = OwnedGames.Shown(g), Initials = IdleInitials(OwnedGames.Shown(g)), Hours = IdleHoursCell(g.Minutes),
-                Last = IdleLastPlayed(g.LastPlayed, nowUtc), Picked = _idlePicked.Contains(g.AppId),
-                Status = IdleRowStatus(failed, noted),
-                Why = why == null ? null : Loc.T(SteamGames.OneLine(why)),
+                AppId = g.AppId, Name = OwnedGames.Shown(g), Game = g, NowUtc = nowUtc, Picked = picked,   // Initials, Hours and Last when shown
+                Status = status,
+                Why = whyText,
                 Ticked = IdleTicked,
             };
+            _idleRowMemo[g.AppId] = new IdleRowMade(g.Name, g.Minutes, g.LastPlayed, lang, row);
+            return row;
         }).ToList();
         // the engine said a game started or stopped while the keyboard was on a tick: back on the same game's tick after
         // A visit (or a tick of the engine) that changes nothing keeps the rows on the screen: they were all made again each time
@@ -313,6 +323,29 @@ public partial class MainWindow
         IdleNoGames.Visibility = lib.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    /// <summary>A Library row as it was made: from what name, minutes and last played, in which language.</summary>
+    public sealed record IdleRowMade(string Name, int? Minutes, long LastPlayed, string Lang, IdleGameRow Row);
+
+    readonly Dictionary<uint, IdleRowMade> _idleRowMemo = new();
+    (List<OwnedGame> Games, string Sort, string Lang, List<OwnedGame> Sorted) _idleSortMemo;
+
+    /// <summary>
+    /// The row made before still says the same: the same name, hours and language, and a last played that reads the same now (never
+    /// played, or over 40 days ago: a month that doesn't move; the days and weeks of a recent one are said again each time).
+    /// </summary>
+    public static bool IdleRowStill(IdleRowMade had, OwnedGame g, string lang, DateTime nowUtc) =>
+        had != null && g != null && had.Row != null && had.Name == g.Name && had.Minutes == g.Minutes && had.LastPlayed == g.LastPlayed && had.Lang == lang
+        && (g.LastPlayed <= 0 || nowUtc - DateTimeOffset.FromUnixTimeSeconds(g.LastPlayed).UtcDateTime > TimeSpan.FromDays(40));
+
+    /// <summary>Every game in Library's order, sorted once for the same list, order and language (a search or a filter only filters it).</summary>
+    List<OwnedGame> IdleSortedCached()
+    {
+        var games = _idleGames ?? new List<OwnedGame>();
+        if (!ReferenceEquals(_idleSortMemo.Games, games) || _idleSortMemo.Sort != _idleSort || _idleSortMemo.Lang != Loc.Lang)
+            _idleSortMemo = (games, _idleSort, Loc.Lang, IdleSorted(games, _idleSort));
+        return _idleSortMemo.Sorted;
+    }
+
     /// <summary>The library would show the same rows: the same games in the same order, with the same texts, tick and state.</summary>
     public static bool IdleSameRows(IReadOnlyList<IdleGameRow> had, IReadOnlyList<IdleGameRow> now)
     {
@@ -320,6 +353,7 @@ public partial class MainWindow
         for (var i = 0; i < had.Count; i++)
         {
             var (a, b) = (had[i], now[i]);
+            if (ReferenceEquals(a, b)) continue;
             if (a.AppId != b.AppId || a.Name != b.Name || a.Initials != b.Initials || a.Hours != b.Hours || a.Last != b.Last
                 || a.Picked != b.Picked || a.Status != b.Status || a.Why != b.Why) return false;
         }
@@ -401,7 +435,12 @@ public partial class MainWindow
         IdleList.Padding = new Thickness(0, first * IdleRowHeight, 0, (n - last) * IdleRowHeight);
     }
 
-    void IdleSearch_Changed(object sender, TextChangedEventArgs e) { if (IdleList != null && PageIdle.IsVisible) ShowIdle(); }
+    readonly SearchPause _idleSearchPause = new();
+
+    void IdleSearch_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (IdleList != null && PageIdle.IsVisible) _idleSearchPause.Run(_idleGames?.Count ?? 0, () => { if (PageIdle.IsVisible) ShowIdle(); });
+    }
 
     void IdleFilter_Changed(object sender, RoutedEventArgs e) { if (IdleList != null && PageIdle.IsVisible) ShowIdle(); }
 
@@ -653,9 +692,14 @@ public sealed class IdleGameRow : Observable
     string _why;
     public uint AppId { get; init; }
     public string Name { get; init; }
-    public string Initials { get; init; }
-    public string Hours { get; init; }
-    public string Last { get; init; }
+    string _initials, _hours, _last;
+    // Made from the game when first read (only the rows in sight are read): a library of hundreds of thousands made every text first
+    public string Initials { get => _initials ??= MainWindow.IdleInitials(Name); init => _initials = value; }
+    public string Hours { get => _hours ??= Game != null ? MainWindow.IdleHoursCell(Game.Minutes) : null; init => _hours = value; }
+    public string Last { get => _last ??= Game != null ? MainWindow.IdleLastPlayed(Game.LastPlayed, NowUtc) : null; init => _last = value; }
+    /// <summary>The game the texts come from, and the time its Last played is said at.</summary>
+    public OwnedGame Game { get; init; }
+    public DateTime NowUtc { get; init; }
     /// <summary>The tick. A change, however it comes (a click, the keyboard, a screen reader's Toggle), calls <see cref="Ticked"/>.</summary>
     public bool Picked { get => _picked; set { if (Set(ref _picked, value)) Ticked?.Invoke(this); } }
     /// <summary>The page's handler for a changed tick (set last when the row is made, so making it calls nothing).</summary>

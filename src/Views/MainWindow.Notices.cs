@@ -47,13 +47,29 @@ public partial class MainWindow
         NoticePop.IsOpen = true;
     }
 
+    /// <summary>Rows made at once when the list opens, and in each block after.</summary>
+    public const int NoticeRowsAtOnce = 25;
+    int _noticeGen;
+
     /// <summary>The list: newest first, each with its level's icon, the text (Muted once read), where and when under it.</summary>
     void ShowNoticeList()
     {
         var items = Notices.Items;
         var now = AppClock.Now;
         NoticeList.Children.Clear();
-        foreach (var n in items)
+        // A full list (200, long texts) took about 0.4 s before it showed: the first rows now, the rest just after, a block at a time
+        var gen = ++_noticeGen;
+        var first = Math.Min(items.Count, NoticeRowsAtOnce);
+        for (var i = 0; i < first; i++) Add(items[i]);
+        if (items.Count > first) AddFrom(first);
+        void AddFrom(int from) => Dispatcher.BeginInvoke(() =>
+        {
+            if (gen != _noticeGen) return;   // the list was drawn again meanwhile
+            var to = Math.Min(items.Count, from + NoticeRowsAtOnce);
+            for (var i = from; i < to; i++) Add(items[i]);
+            if (to < items.Count) AddFrom(to);
+        }, System.Windows.Threading.DispatcherPriority.Background);
+        void Add(Notice n)
         {
             var (glyph, brush) = NoticeLook(n.Level);
             var row = new Grid();
@@ -81,7 +97,7 @@ public partial class MainWindow
                 // A notice that asks (the star request): its own buttons, and the row itself does nothing on a click
                 if (NoticeAskButtons(n) is FrameworkElement buttons) text.Children.Add(buttons);
                 NoticeList.Children.Add(new Border { Padding = new Thickness(12, 9, 12, 9), Child = row, Tag = n.Id });
-                continue;
+                return;
             }
             var page = NoticeCenter.PageOf(n.Area);
             var b = new Button { Style = (Style)((FrameworkElement)NoticePop.Child).FindResource("NoticeRow"), Content = row, Tag = n.Id };

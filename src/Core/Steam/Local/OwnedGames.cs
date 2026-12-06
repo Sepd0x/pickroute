@@ -127,16 +127,41 @@ public static class OwnedGames
     {
         if (string.IsNullOrEmpty(steamDir) || !Directory.Exists(steamDir)) return new();
         string Read(string p) { try { return File.Exists(p) ? File.ReadAllText(p) : null; } catch { return null; } }
-        var installed = new List<OwnedGame>();
-        foreach (var lib in Libraries(steamDir, Read(Path.Combine(steamDir, "steamapps", "libraryfolders.vdf"))))
+        // Idle and Achievements read this on each visit: with a library of hundreds of thousands, the localconfig.vdf alone took
+        // seconds. The files' names, sizes and times say whether anything changed; when nothing did, the last reading is given again.
+        var libs = Libraries(steamDir, Read(Path.Combine(steamDir, "steamapps", "libraryfolders.vdf")));
+        var manifests = new List<FileInfo>();
+        var stamp = new System.Text.StringBuilder();
+        foreach (var lib in libs)
         {
-            string[] files;
-            try { files = Directory.GetFiles(Path.Combine(lib, "steamapps"), "appmanifest_*.acf"); } catch { continue; }
-            foreach (var f in files) if (ParseManifest(Read(f)) is OwnedGame g) installed.Add(g);
+            try
+            {
+                foreach (var fi in new DirectoryInfo(Path.Combine(lib, "steamapps")).EnumerateFiles("appmanifest_*.acf"))
+                {
+                    manifests.Add(fi);
+                    stamp.Append(fi.FullName).Append('|').Append(fi.Length).Append('|').Append(fi.LastWriteTimeUtc.Ticks).Append('\n');
+                }
+            }
+            catch { }
         }
-        var local = SteamIds.Id32(steamId64) is string id32 ? ParseLocalConfig(Read(Path.Combine(steamDir, "userdata", id32, "config", "localconfig.vdf"))) : new();
-        return Merge(installed, local);
+        var config = SteamIds.Id32(steamId64) is string id32 ? Path.Combine(steamDir, "userdata", id32, "config", "localconfig.vdf") : null;
+        var cfg = config != null ? new FileInfo(config) : null;
+        if (cfg?.Exists == true) stamp.Append(cfg.FullName).Append('|').Append(cfg.Length).Append('|').Append(cfg.LastWriteTimeUtc.Ticks);
+        var key = Path.GetFullPath(steamDir) + "\n" + steamId64;
+        var now = stamp.ToString();
+        lock (Last)
+            if (Last.Key == key && Last.Stamp == now && Last.Games != null) return Last.Games;
+        var installed = new List<OwnedGame>();
+        foreach (var f in manifests) if (ParseManifest(Read(f.FullName)) is OwnedGame g) installed.Add(g);
+        var local = config != null ? ParseLocalConfig(Read(config)) : new();
+        var games = Merge(installed, local);
+        lock (Last) (Last.Key, Last.Stamp, Last.Games) = (key, now, games);
+        return games;
     }
+
+    /// <summary>The last reading of <see cref="FromLocal"/>: for which Steam and account, the files' stamp, and the games.</summary>
+    sealed class Reading { public string Key, Stamp; public List<OwnedGame> Games; }
+    static readonly Reading Last = new();
 
     /// <summary>Steam's tools that show up as apps but aren't games to idle.</summary>
     public static bool IsTool(OwnedGame g) => g.AppId == 228980 || (g.Name ?? "").Contains("Redistributable", StringComparison.OrdinalIgnoreCase);

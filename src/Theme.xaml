@@ -1267,6 +1267,14 @@
         <Setter Property="Height" Value="28"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="ToolTipService.InitialShowDelay" Value="250"/>
+        <!-- A ComboBox's own panel makes every item: only the ones in sight, with the ScrollViewer below scrolling by row -->
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <VirtualizingStackPanel/>
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ComboBox">
@@ -1280,7 +1288,8 @@
                             <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Edge}" BorderThickness="1"
                                     MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="320">
                                 <Border BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="2">
-                                    <ScrollViewer>
+                                    <!-- by row: only the items in sight are made (a list of 1,000 accounts took 2 s to drop down) -->
+                                    <ScrollViewer CanContentScroll="True">
                                         <ItemsPresenter/>
                                     </ScrollViewer>
                                 </Border>
@@ -1343,7 +1352,8 @@
                             <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Edge}" BorderThickness="1"
                                     MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="320">
                                 <Border BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="2">
-                                    <ScrollViewer>
+                                    <!-- by row: only the items in sight are made (a list of 1,000 accounts took 2 s to drop down) -->
+                                    <ScrollViewer CanContentScroll="True">
                                         <ItemsPresenter/>
                                     </ScrollViewer>
                                 </Border>

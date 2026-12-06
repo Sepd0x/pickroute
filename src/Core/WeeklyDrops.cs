@@ -89,7 +89,11 @@ public enum DropFilter { All, Marked, NotMarked, Reminder }
 public sealed class WeeklyDrops
 {
     public const string FileName = "drops.json";
-    public const int MaxAccounts = 500;
+    /// <summary>
+    /// The accounts drops.json keeps, as many as a backup takes (<see cref="SettingsBackup.MaxAccounts"/>). It was 500: from the 501st
+    /// account on, marking a drop said "Couldn't mark this account".
+    /// </summary>
+    public const int MaxAccounts = SettingsBackup.MaxAccounts;
 
     public Dictionary<string, DropAccount> Accounts { get; set; } = new();
     /// <summary>The week the reminder was last shown, so it comes once a week.</summary>
