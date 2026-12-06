@@ -4353,5 +4353,8 @@
  "you changed or deleted it": "değiştirdin ya da sildin",
  "Next account didn't get there (the Log says why)": "Sonraki hesap başaramadı (nedeni Log'da)",
  "Weak mobile connection: {0}. The app can't see which server CS2 is on, so Whole PC stays on.": "Mobil bağlantı zayıf: {0}. Uygulama CS2'nin hangi sunucuda olduğunu göremiyor, bu yüzden Tüm PC açık kalır.",
- "Whole PC stayed on: the app can't see which server CS2 is on": "Tüm PC açık kaldı: uygulama CS2'nin hangi sunucuda olduğunu göremiyor"
+ "Whole PC stayed on: the app can't see which server CS2 is on": "Tüm PC açık kaldı: uygulama CS2'nin hangi sunucuda olduğunu göremiyor",
+ "Steps that would still run first:": "Önce yine de çalışacak adımlar:",
+ "They stay in SRT_Dados\\{0}.": "SRT_Dados\\{0} içinde kalırlar.",
+ "Nothing restored: an automatic backup is still being saved. Try again in a minute.": "Hiçbir şey geri yüklenmedi: otomatik bir yedek hâlâ kaydediliyor. Bir dakika sonra yeniden dene."
 }

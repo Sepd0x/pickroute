@@ -4353,5 +4353,8 @@
  "you changed or deleted it": "la cambiaste o la borraste",
  "Next account didn't get there (the Log says why)": "Siguiente cuenta no lo consiguió (el Log dice por qué)",
  "Weak mobile connection: {0}. The app can't see which server CS2 is on, so Whole PC stays on.": "Conexión móvil débil: {0}. La app no ve en qué servidor está CS2, así que Todo el PC sigue activo.",
- "Whole PC stayed on: the app can't see which server CS2 is on": "Todo el PC siguió activo: la app no ve en qué servidor está CS2"
+ "Whole PC stayed on: the app can't see which server CS2 is on": "Todo el PC siguió activo: la app no ve en qué servidor está CS2",
+ "Steps that would still run first:": "Pasos que se harían igualmente antes:",
+ "They stay in SRT_Dados\\{0}.": "Se quedan en SRT_Dados\\{0}.",
+ "Nothing restored: an automatic backup is still being saved. Try again in a minute.": "No se restauró nada: todavía se está guardando una copia de seguridad automática. Vuelve a intentarlo en un minuto."
 }

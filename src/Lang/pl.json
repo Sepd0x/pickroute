@@ -4353,5 +4353,8 @@
  "you changed or deleted it": "zmieniłeś ją lub usunąłeś",
  "Next account didn't get there (the Log says why)": "Następne konto się nie udało (Log mówi dlaczego)",
  "Weak mobile connection: {0}. The app can't see which server CS2 is on, so Whole PC stays on.": "Słabe połączenie mobilne: {0}. Aplikacja nie widzi, na którym serwerze jest CS2, więc Cały PC pozostaje włączony.",
- "Whole PC stayed on: the app can't see which server CS2 is on": "Cały PC został włączony: aplikacja nie widzi, na którym serwerze jest CS2"
+ "Whole PC stayed on: the app can't see which server CS2 is on": "Cały PC został włączony: aplikacja nie widzi, na którym serwerze jest CS2",
+ "Steps that would still run first:": "Kroki, które i tak zostałyby wykonane wcześniej:",
+ "They stay in SRT_Dados\\{0}.": "Zostają w SRT_Dados\\{0}.",
+ "Nothing restored: an automatic backup is still being saved. Try again in a minute.": "Nic nie przywrócono: automatyczna kopia zapasowa wciąż się zapisuje. Spróbuj ponownie za minutę."
 }

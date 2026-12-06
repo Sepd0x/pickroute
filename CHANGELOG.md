@@ -262,6 +262,11 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Network test: when a filter or ad blocker on your network answers for Steam's names, Steam's line no longer says Steam is down at Valve. Valve's state shows as unknown, and the DNS line says what to fix.
 - Network test through the phone in Game only: when Steam doesn't go through the phone in that mode, Steam's line now says it was checked through the home network.
 - The mobile data counter no longer loses what went through the phone when Windows fails to read the phone's counter once. It counts on the next reading.
+- Automations > Test: when a step in the middle can't run, the steps before it now show under "Steps that would still run first:", as a real run still does them (Idle when I close CS2, tested with CS2 open, still waits the 2 minutes). Only the steps after it show as skipped.
+- Automations: the warning that another automation changes the region preset at the same moment no longer counts one that stopped after failures in a row. It doesn't run, so its preset never stays.
+- Undo last restore with more config snapshots than one restore takes now says how many are left out and that they stay in the recovery folder. It used to leave them out without a word.
+- Restore from backup and Undo last restore now wait for an automatic backup that is being saved, so they never move your files while it reads them. If it takes longer than 30 seconds, nothing is restored and the app says why.
+- Saving a config snapshot no longer deletes another snapshot whose save had failed twice in a row and was waiting to be put back, when both names make the same folder name (like "Retakes/A" and "Retakes_A"). The new one goes in a folder of its own.
 
 ### Security
 - A weak mobile connection no longer moves Whole PC to Game only while CS2 is on a server the app can't see (CS2 opened without -condebug, or a Valve server with Steam not on the phone). Whole PC stays on until CS2's match data says you're in the menu, so the server you play on never ends up on your home connection or blocked mid-match.
