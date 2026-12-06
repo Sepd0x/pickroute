@@ -1147,7 +1147,7 @@
  "Left alone: there is a link or junction inside.": "Se deja como está: contiene un enlace o un punto de unión.",
  "Left alone: this disk has no Recycle Bin.": "Se deja como está: este disco no tiene Papelera de reciclaje.",
  "Left handed": "Zurdo",
- "Left out {0} from SRT_Dados (links, files kept online by OneDrive, or in use).": "Se omitió {0} de SRT_Dados (vínculos, archivos que OneDrive mantiene en línea o en uso).",
+ "Left out {0} from SRT_Dados (links, or files kept online by OneDrive).": "Se omitió {0} de SRT_Dados (vínculos o archivos que OneDrive mantiene en línea).",
  "Length": "Longitud",
  "Lenovo": "Lenovo",
  "Lets Pickroute read your map, mode, round and score, on this PC only, for Discord and Idle (CS2's Game State Integration). Off: no score on Discord, and Idle keeps running in a match.": "Permite que Pickroute lea tu mapa, modo, ronda y marcador, solo en este PC, para Discord e Idle (Game State Integration de CS2). Desactivado: no hay marcador en Discord e Idle sigue durante la partida.",
@@ -3737,7 +3737,7 @@
  "Count my daily update check: {0}": "Contar mi comprobación diaria de actualizaciones: {0}",
  "Pickroute needs administrator access to manage your network connection.": "Pickroute necesita permisos de administrador para gestionar tu conexión de red.",
  "It installs in Program Files to protect its files from unauthorized changes.": "Se instala en Archivos de programa para proteger sus archivos de cambios no autorizados.",
- "Nothing is copied until you click Install.": "No se copia nada hasta que hagas clic en Instalar.",
+ "Nothing is installed until you click Install.": "No se instala nada hasta que hagas clic en Instalar.",
  "Windows language": "Idioma de Windows",
  "Custom": "Personalizado",
  "Your own mix, ticked below.": "Tu propia combinación, marcada abajo.",
@@ -3995,5 +3995,9 @@
  "Steam switched to another account.": "Steam cambió a otra cuenta.",
  "CS2 is open. In full screen it can hide the Install window and Windows' own messages. Close the game, then click Continue. Continue also works with CS2 open.": "CS2 está abierto. En pantalla completa puede tapar la ventana de instalación y los mensajes de Windows. Cierra el juego y haz clic en Continuar. Continuar también funciona con CS2 abierto.",
  "CS2 is open. Close the game before you update: in full screen it can hide the app while it restarts. Update also works with CS2 open.": "CS2 está abierto. Cierra el juego antes de actualizar: en pantalla completa puede tapar la app mientras se reinicia. Actualizar también funciona con CS2 abierto.",
- "It uses the Steam already open on this PC: no password or token asked.": "Usa el Steam que ya está abierto en este PC: no pide contraseña ni token."
+ "It uses the Steam already open on this PC: no password or token asked.": "Usa el Steam que ya está abierto en este PC: no pide contraseña ni token.",
+ "{0} is in use by another program. Close that program and install again, or copy SRT_Dados yourself": "{0} está en uso por otro programa. Cierra ese programa e instala de nuevo, o copia SRT_Dados tú mismo",
+ "uses the settings of the copy already installed in {0}, not the SRT_Dados next to this one,": "usa los ajustes de la copia ya instalada en {0}, no la SRT_Dados junto a esta,",
+ "Version {0} is on GitHub but isn't signed yet, so it can't be installed. You have {1}. Checked {2}.": "La versión {0} está en GitHub, pero aún no está firmada, así que no se puede instalar. Tienes la {1}. Comprobado {2}.",
+ "Version {0} is on GitHub but isn't signed yet, so it can't be installed. Try again later.": "La versión {0} está en GitHub, pero aún no está firmada, así que no se puede instalar. Inténtalo más tarde."
 }

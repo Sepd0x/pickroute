@@ -86,7 +86,7 @@ static class CrashReportTests
         var upd = Src("Views/MainWindow.Update.cs");
         var updater = Body(Src("Core/Updater.cs"), "public static void Install(");
         check("Reinício da atualização: PrepareExitForUpdate corre antes de arrancar a cópia nova e nada põe Paths.ReadOnly antes",
-            upd.Contains("Updater.Install(sha, PrepareExitForUpdate,") && !upd.Contains("Paths.ReadOnly = true")
+            upd.Contains("Updater.Install(sha, () => Dispatcher.Invoke(PrepareExitForUpdate),") && !upd.Contains("Paths.ReadOnly = true")
             && At(updater, "beforeStart?.Invoke();") is var b && b > 0 && b < At(updater, "Process.Start("), updater);
 
         // Os reinícios do Program.Main (sem as variáveis do runtime, mudar de pasta, instalar) acontecem antes do App escrever o marcador

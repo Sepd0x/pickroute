@@ -480,28 +480,38 @@ public static class Relocate
     /// <summary>Where the app's links may be: the Start menu (everyone's and yours), the desktops and the taskbar's pinned items.</summary>
     public static IReadOnlyList<string> LinkFolders() =>
     [
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
-        Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+        .. StartMenuFolders(),
         Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory),
         Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Microsoft", "Internet Explorer", "Quick Launch", "User Pinned", "TaskBar"),
     ];
 
-    /// <summary>Every link in those folders that opens the older exe opens the new one (same name, same place). A link to anything
-    /// else isn't touched. True = none is left pointing to the older exe.</summary>
-    public static bool MoveLinks(string oldExe, string newExe, IEnumerable<string> folders, Action<string> log)
+    /// <summary>The Start menu's Programs folders (everyone's and yours): their subfolders hold links too (Startup, a folder made by hand).</summary>
+    public static IReadOnlyList<string> StartMenuFolders() =>
+    [
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
+        Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+    ];
+
+    /// <summary>Every link in those folders that opens the older exe opens the new one (same name, same place), with the same
+    /// arguments (--tray) and window state. In <paramref name="withSubfolders"/> (the Start menu by default) the subfolders are
+    /// searched too: a link left there would open nothing once the older folder goes. A link to anything else isn't touched.
+    /// True = none is left pointing to the older exe.</summary>
+    public static bool MoveLinks(string oldExe, string newExe, IEnumerable<string> folders, Action<string> log, IEnumerable<string> withSubfolders = null)
     {
         int moved = 0, failed = 0;
+        var deep = (withSubfolders ?? StartMenuFolders()).Where(d => !string.IsNullOrEmpty(d)).ToList();
         foreach (var dir in folders.Where(d => !string.IsNullOrEmpty(d) && Directory.Exists(d)))
         {
-            string[] links;
-            try { links = Directory.GetFiles(dir, "*.lnk"); } catch { continue; }
+            List<string> links;
+            try { links = LinksIn(dir, deep.Any(d => Installer.SameDir(d, dir)) ? 8 : 0); } catch { continue; }
             foreach (var link in links)
             {
                 try
                 {
                     if (Paths.IsLink(link) || !Shortcuts.SameFile(Shortcuts.Target(link), oldExe)) continue;
-                    Shortcuts.Make(link, newExe);
+                    var (args, show) = Shortcuts.Extras(link);
+                    Shortcuts.Make(link, newExe, args, show);
                     moved++;
                 }
                 catch { failed++; }
@@ -510,6 +520,20 @@ public static class Relocate
         if (moved > 0) log($"{Fmt.CountEn(moved, "shortcut")} now open {newExe}.");
         if (failed > 0) log($"{Fmt.CountEn(failed, "shortcut")} to the older folder couldn't be changed; the older folder stays until they are.");
         return failed == 0;
+    }
+
+    /// <summary>The .lnk files in <paramref name="dir"/> and, <paramref name="depth"/> levels down, in its subfolders. A subfolder that
+    /// is a link (junction) isn't followed; one that can't be listed is passed over.</summary>
+    static List<string> LinksIn(string dir, int depth)
+    {
+        var list = new List<string>(Directory.GetFiles(dir, "*.lnk"));
+        if (depth <= 0) return list;
+        foreach (var sub in Directory.GetDirectories(dir))
+        {
+            if (Paths.IsLink(sub)) continue;
+            try { list.AddRange(LinksIn(sub, depth - 1)); } catch { }
+        }
+        return list;
     }
 
     /// <summary>The older ProgramData folder goes (its ADB copy is made again from the same source, the rest is unpacked again).

@@ -1149,7 +1149,7 @@
  "Left alone: there is a link or junction inside.": "Не тронута: внутри есть ссылка или точка соединения.",
  "Left alone: this disk has no Recycle Bin.": "Не тронута: на этом диске нет корзины.",
  "Left handed": "Левша",
- "Left out {0} from SRT_Dados (links, files kept online by OneDrive, or in use).": "Из SRT_Dados пропущено: {0} (ссылки, файлы, которые OneDrive хранит онлайн, или используемые файлы).",
+ "Left out {0} from SRT_Dados (links, or files kept online by OneDrive).": "Из SRT_Dados пропущено: {0} (ссылки или файлы, которые OneDrive хранит онлайн).",
  "Length": "Длина",
  "Lenovo": "Lenovo",
  "Lets Pickroute read your map, mode, round and score, on this PC only, for Discord and Idle (CS2's Game State Integration). Off: no score on Discord, and Idle keeps running in a match.": "Позволяет Pickroute видеть вашу карту, режим, раунд и счёт, только на этом ПК, для Discord и Idle (Game State Integration в CS2). Если выключено: в Discord нет счёта, а Idle продолжает работать во время матча.",
@@ -3738,7 +3738,7 @@
  "Count my daily update check: {0}": "Учитывать мою ежедневную проверку обновлений: {0}",
  "Pickroute needs administrator access to manage your network connection.": "Pickroute нужны права администратора для управления сетевым подключением.",
  "It installs in Program Files to protect its files from unauthorized changes.": "Pickroute устанавливается в Program Files, чтобы защитить свои файлы от несанкционированных изменений.",
- "Nothing is copied until you click Install.": "Ничего не копируется, пока вы не нажмёте «Установить».",
+ "Nothing is installed until you click Install.": "Ничего не устанавливается, пока вы не нажмёте «Установить».",
  "Windows language": "Язык Windows",
  "Custom": "Свой набор",
  "Your own mix, ticked below.": "Выберите нужные функции ниже.",
@@ -3992,5 +3992,9 @@
  "Steam switched to another account.": "Steam переключился на другой аккаунт.",
  "CS2 is open. In full screen it can hide the Install window and Windows' own messages. Close the game, then click Continue. Continue also works with CS2 open.": "CS2 открыт. В полноэкранном режиме он может закрыть окно установки и сообщения самой Windows. Закройте игру, затем нажмите «Продолжить». «Продолжить» работает и с открытым CS2.",
  "CS2 is open. Close the game before you update: in full screen it can hide the app while it restarts. Update also works with CS2 open.": "CS2 открыт. Закройте игру перед обновлением: в полноэкранном режиме он может скрыть приложение во время перезапуска. «Обновить» работает и с открытым CS2.",
- "It uses the Steam already open on this PC: no password or token asked.": "Использует Steam, уже открытый на этом ПК: пароль и токен не нужны."
+ "It uses the Steam already open on this PC: no password or token asked.": "Использует Steam, уже открытый на этом ПК: пароль и токен не нужны.",
+ "{0} is in use by another program. Close that program and install again, or copy SRT_Dados yourself": "{0} используется другой программой. Закройте эту программу и установите снова или скопируйте SRT_Dados сами",
+ "uses the settings of the copy already installed in {0}, not the SRT_Dados next to this one,": "использует настройки копии, уже установленной в {0}, а не SRT_Dados рядом с этой,",
+ "Version {0} is on GitHub but isn't signed yet, so it can't be installed. You have {1}. Checked {2}.": "Версия {0} есть на GitHub, но ещё не подписана, поэтому её нельзя установить. У вас {1}. Проверено {2}.",
+ "Version {0} is on GitHub but isn't signed yet, so it can't be installed. Try again later.": "Версия {0} есть на GitHub, но ещё не подписана, поэтому её нельзя установить. Попробуйте позже."
 }
