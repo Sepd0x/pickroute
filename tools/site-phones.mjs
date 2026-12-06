@@ -24,7 +24,9 @@ const LINKS_OF = { android: ['usb', 'hotspot'], ios: ['hotspot', 'iphone_usb'] }
 
 // A maker or a model: letters and digits first, then only letters, digits, spaces and . _ + ( ) -; nothing that could be markup.
 const NAME = /^[A-Za-z0-9](?:[A-Za-z0-9 ._+()-]{0,58}[A-Za-z0-9.+)])?$/;
-const safeName = (s) => typeof s === 'string' && NAME.test(s) && !/ {2}/.test(s);
+// And never an address: a dot followed by letters (evil.gg), www or http. The answers come with no ID, so the list is checked here too.
+const NOT_A_NAME = /\.[A-Za-z]{2,}|\bwww\b|\bhttps?\b/i;
+const safeName = (s) => typeof s === 'string' && NAME.test(s) && !/ {2}/.test(s) && !NOT_A_NAME.test(s);
 const count = (n) => Number.isSafeInteger(n) && n >= 0;
 const isDay = (s) => typeof s === 'string' && /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s);
 
@@ -105,7 +107,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const file = join(root, 'site', 'phones.json');
   let d;
   if (process.argv.includes('--fetch')) {
+    const before = new Set(readPhones(join(root, 'site')).phones.map((p) => `${p.os}|${p.brand}|${p.model}`));
     d = await fetchPhones();
+    // The answers have no ID: anyone can send a name. The models that weren't in the file are listed, to be read before the site is published
+    const fresh = d.phones.filter((p) => !before.has(`${p.os}|${p.brand}|${p.model}`));
+    if (fresh.length) console.log(`New on the list, read them before publishing (${fresh.length}):\n` + fresh.map((p) => `  ${p.brand} ${p.model} (${p.os}): ${p.yes} yes, ${p.no} no`).join('\n'));
     writeFileSync(file, JSON.stringify(d, null, 1) + '\n');
   } else d = readPhones(join(root, 'site'));
   console.log(`site/phones.json: ${d.phones.length} models with ${d.min} or more answers, updated ${d.updated || 'never'}`);

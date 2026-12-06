@@ -242,7 +242,7 @@ async function appBody(request) {
     if (text === null) return json({ error: 'too big' }, 413);
     b = JSON.parse(text);
   } catch { return json({ error: 'bad json' }, 400); }
-  if (!b || typeof b !== 'object' || Array.isArray(b) || b.v !== 1 || !ID.test(b.id) || !VERSION.test(b.app)) return json({ error: 'bad' }, 400);
+  if (!b || typeof b !== 'object' || Array.isArray(b) || b.v !== 1 || typeof b.id !== 'string' || typeof b.app !== 'string' || !ID.test(b.id) || !VERSION.test(b.app)) return json({ error: 'bad' }, 400);
   return b;
 }
 

@@ -177,7 +177,8 @@ day's counts are deleted after 400 days.
 ## Delete my stats
 
 `POST /v1/forget`. Only when you click Settings > Delete my stats. The server deletes every row kept under the ID, and the app
-makes a new one. If the new ID can't be saved on the PC (`SRT_Dados` can't be written), the app says so and sends nothing until
+makes a new one. The request is answered at once: the server writes the ID down and deletes its rows in small steps, starting within
+minutes (a long history, months of daily use, can take a few days, because the database allows a fixed number of deletes a day). If the new ID can't be saved on the PC (`SRT_Dados` can't be written), the app says so and sends nothing until
 it is saved, so a restart can't go back to the old ID.
 
 | Field | What it is | Example |
