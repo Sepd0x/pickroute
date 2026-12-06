@@ -191,10 +191,11 @@ public partial class MainWindow
                 case AutoCatalog.Idle:
                 {
                     var games = StepGames(step, s);
-                    var before = w.Games?.Sessions?.Count ?? 0;
+                    var before = SteamGames.Running(w.Games?.Sessions);
                     await w.IdleStart(games.ToList(), refundOk: false);
-                    var now = w.Games?.Sessions?.Count ?? 0;
-                    return now > before || games.All(g => w.Games?.Sessions?.Any(x => x.AppId == g) == true)
+                    // a game Steam refused stays in the sessions with its reason: only the games that run count
+                    var now = SteamGames.Running(w.Games?.Sessions);
+                    return SteamGames.IdleStepRan(games, before, w.Games?.Sessions)
                         ? new(true, AutoCatalog.IdleRunning(now)) : new(false, Loc.T("Idle didn't start a game (the Idle page says why)"));
                 }
                 case AutoCatalog.ChangeIpRejoin:
