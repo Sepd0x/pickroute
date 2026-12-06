@@ -110,6 +110,9 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - Your mode no longer changes by itself when CS2 closes. A switch from Whole PC to Game only for a weak connection, left over from an earlier time the app ran or from before you picked a mode, could turn Whole PC back on with no phone connected and protection off. Now Whole PC comes back only after a switch made while the app is open, once the phone connection has been measured fine with protection on.
 - Idle and Achievements no longer say "Steam isn't signed in" for a game the Steam account in use doesn't own: it now says the account doesn't own the game. When Steam has just restarted (after an account switch) and is still signing in, the app waits up to 10 seconds before saying the game didn't start.
 - In Idle, a game that didn't start keeps saying "Didn't start" after you untick it, instead of "Stopped".
+- Idle no longer asks about Steam's refund window for a free game you added to your library today: free games have no refund, so they start right away. A game that is also sold in a paid package still asks.
+- Idle's library says "Never" for a game you installed but never played. Steam marks a game as played when it is installed, so it showed "Today".
+- Achievements > History: an undone change still says what it did ("Apply: 1 unlocked"). Before, it showed only "Apply:".
 - After Restore from backup or Undo last restore, the restarted app no longer warns in the Log that the last session didn't close normally or was ended from outside.
 - With CS2 already open, the Log now says once to restart CS2 so it reads the new Game State Integration file, instead of two warnings about refused requests.
 - A "Pickroute is already running" message left open no longer stops Pickroute from starting once the running copy has closed.

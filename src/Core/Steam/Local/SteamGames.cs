@@ -31,7 +31,7 @@ public enum StartResult { Started, AlreadyRunning, NeedsRefundOk, Refused, Faile
 /// <item>At most <see cref="MaxGames"/> games at once (Steam's own limit for "in game").</item>
 /// <item>CS2 (730) can idle while CS2 isn't open; when CS2 opens, its idle stops (the real game counts the hours then, and Steam
 /// would refuse to start it next to the helper). Its achievements are never changed (<see cref="AchievementsBlocked"/>).</item>
-/// <item>A game bought less than 14 days ago asks first: idling can use up the 2 hours of Steam's refund window.</item>
+/// <item>A game bought less than 14 days ago asks first: idling can use up the 2 hours of Steam's refund window. A free game doesn't.</item>
 /// <item>Everything stops when the app closes (the helpers' job ends them even after a crash), before Steam is closed by the
 /// app (account switch, restart), and when Steam's account changes under it.</item>
 /// <item>Nothing is ever tried again by itself: a game that fails or stops says why and waits for you.</item>
@@ -97,6 +97,10 @@ public sealed class SteamGames : IDisposable
     public static bool InRefundWindow(uint purchasedUnix, DateTime nowUtc) =>
         purchasedUnix != 0 && nowUtc - DateTimeOffset.FromUnixTimeSeconds(purchasedUnix).UtcDateTime < RefundWindow;
 
+    /// <summary>The idle asks first: bought less than 14 days ago, and not a free game (Steam refunds no free game; its license is dated
+    /// the day it was added to the library).</summary>
+    public static bool AsksForRefund(uint purchasedUnix, bool free, DateTime nowUtc) => !free && InRefundWindow(purchasedUnix, nowUtc);
+
     /// <summary>Achievements the app never changes. CS2: the account is worth too much to touch its stats.</summary>
     public static bool AchievementsBlocked(uint appId) => appId == Cs2AppId;
 
@@ -138,7 +142,7 @@ public sealed class SteamGames : IDisposable
             if (hello.AppId != appId) throw new InvalidOperationException($"Steam took the helper as game {hello.AppId}, not {appId}.");
             if (!hello.Owned) throw new InvalidOperationException("This Steam account doesn't own the game.");
             g.Purchased = hello.Purchased;
-            if (idle && !refundOk && InRefundWindow(hello.Purchased, DateTime.UtcNow))
+            if (idle && !refundOk && AsksForRefund(hello.Purchased, hello.Free, DateTime.UtcNow))
             {
                 await c.Stop("Waiting for your answer about the refund window.").ConfigureAwait(false);
                 c.Dispose();

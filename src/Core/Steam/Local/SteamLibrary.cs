@@ -115,11 +115,22 @@ public static class SteamLibrary
     {
         var licensed = new HashSet<uint>();
         var everyone = new HashSet<uint>();
-        if (data == null || data.Length < 8 || data.Length > MaxFile) return (licensed, everyone);
+        EachPackage(data, (id, _, apps) => (id == 0 ? everyone : licensed).UnionWith(apps));
+        return (licensed, everyone);
+    }
+
+    /// <summary>
+    /// Each package of packageinfo.vdf with its billing type (null when the file doesn't say) and its apps, at most
+    /// <see cref="MaxApps"/> × 4 apps in all. What reads before a broken entry is given (the file has no sizes to skip one).
+    /// </summary>
+    static void EachPackage(byte[] data, Action<uint, int?, List<uint>> each)
+    {
+        if (data == null || data.Length < 8 || data.Length > MaxFile) return;
         var r = new Reader { D = data };
         var magic = r.UInt();
-        if (magic is not (PackageMagic27 or PackageMagic28)) return (licensed, everyone);
+        if (magic is not (PackageMagic27 or PackageMagic28)) return;
         r.UInt();   // universe
+        var total = 0;
         try
         {
             while (true)
@@ -127,20 +138,47 @@ public static class SteamLibrary
                 var id = r.UInt();
                 if (id == 0xFFFFFFFF) break;
                 r.Take(20 + 4 + (magic == PackageMagic28 ? 8 : 0));   // SHA-1, change number, PICS token
-                var into = id == 0 ? everyone : licensed;
-                // "<id>" { "appids" { "0" 440 ... } ... }: only the numbers under appids are kept
+                int? billing = null;
+                var apps = new List<uint>();
+                // "<id>" { "billingtype" 12 "appids" { "0" 440 ... } ... }: only the billing type and the numbers under appids are kept
                 Entries(ref r, 0, (depth, key, value) =>
                 {
                     if (depth == 0) return true;
-                    if (depth == 1) return value == null && key.Equals("appids", StringComparison.OrdinalIgnoreCase);
-                    if (depth == 2 && value is int app && app > 0 && licensed.Count + everyone.Count < MaxApps * 4) into.Add((uint)app);
+                    if (depth == 1)
+                    {
+                        if (value is int b && key.Equals("billingtype", StringComparison.OrdinalIgnoreCase)) billing = b;
+                        return value == null && key.Equals("appids", StringComparison.OrdinalIgnoreCase);
+                    }
+                    if (depth == 2 && value is int app && app > 0 && total < MaxApps * 4) { apps.Add((uint)app); total++; }
                     return false;
                 });
+                each(id, billing, apps);
             }
         }
         catch (FormatException) { }
-        return (licensed, everyone);
     }
+
+    /// <summary>Billing types of a license that costs nothing: NoCost (0) and FreeOnDemand (12, what a free game's Play or Add to
+    /// Library gives).</summary>
+    public static readonly int[] FreeBilling = { 0, 12 };
+
+    /// <summary>
+    /// The apps only free packages hold in packageinfo.vdf: each package that lists them is package 0 or of a billing type in
+    /// <see cref="FreeBilling"/>. An app also in a paid package, or in one whose billing type the file doesn't say, isn't one: the
+    /// account may have bought it there. Steam doesn't refund a free game, so its refund window doesn't count.
+    /// </summary>
+    public static HashSet<uint> FreeApps(byte[] data)
+    {
+        var free = new HashSet<uint>();
+        var paid = new HashSet<uint>();
+        EachPackage(data, (id, billing, apps) => (id == 0 || billing is int b && FreeBilling.Contains(b) ? free : paid).UnionWith(apps));
+        free.ExceptWith(paid);
+        return free;
+    }
+
+    /// <summary>The game is free by Steam's package cache on this PC (<see cref="FreeApps"/>); false when the cache can't be read.</summary>
+    public static bool FreeGame(string steamDir, uint appId) =>
+        appId != 0 && !string.IsNullOrEmpty(steamDir) && FreeApps(ReadCache(steamDir, "packageinfo.vdf")).Contains(appId);
 
     // ------------------------------------------------------------ appinfo.vdf
 
@@ -241,17 +279,19 @@ public static class SteamLibrary
         return list;
     }
 
+    /// <summary>One of Steam's cache files (appcache/<paramref name="name"/>), or null when it isn't there, is too big or can't be read.</summary>
+    static byte[] ReadCache(string steamDir, string name)
+    {
+        var p = Path.Combine(steamDir, "appcache", name);
+        try { return File.Exists(p) && new FileInfo(p).Length <= MaxFile ? File.ReadAllBytes(p) : null; } catch { return null; }
+    }
+
     /// <summary>Reads the two cache files from Steam's folder: the candidates, or the reason they can't be read.</summary>
     public static List<LibraryApp> ReadCandidates(string steamDir, out string why)
     {
         why = null;
-        byte[] Read(string name)
-        {
-            var p = Path.Combine(steamDir, "appcache", name);
-            try { return File.Exists(p) && new FileInfo(p).Length <= MaxFile ? File.ReadAllBytes(p) : null; } catch { return null; }
-        }
-        var packages = Read("packageinfo.vdf");
-        var appinfo = Read("appinfo.vdf");
+        var packages = ReadCache(steamDir, "packageinfo.vdf");
+        var appinfo = ReadCache(steamDir, "appinfo.vdf");
         if (packages == null || appinfo == null) { why = "Steam's list of games on this PC couldn't be read. Open Steam's Library once, then Refresh."; return null; }
         var list = Candidates(PackageApps(packages), AppInfo(appinfo));
         if (list.Count == 0) why = "Steam's list of games on this PC couldn't be read. Open Steam's Library once, then Refresh.";

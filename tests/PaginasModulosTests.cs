@@ -317,7 +317,7 @@ static class PaginasModulosTests
             var a2 = AchievementHistory.Load(af);
             check("Ficheiros: achievements-history.json com Entries ou Changes a null abre, History e Undo não rebentam",
                 a1.Entries != null && a1.Entries.Count == 0 && a1.For(620).Count == 0 && a2.Entries.Count == 1 && a2.For(620).Single().Changes != null
-                && MainWindow.AchHistoryTitle(a2.Entries[0]) == "Apply: " && AchievementHistory.Inverse(a2.Entries[0]).Count == 0, "");
+                && MainWindow.AchHistoryTitle(a2.Entries[0]) == "Apply" && AchievementHistory.Inverse(a2.Entries[0]).Count == 0, "");
         }
         finally { try { Directory.Delete(dir, true); } catch { } }
 
