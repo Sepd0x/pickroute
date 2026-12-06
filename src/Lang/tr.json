@@ -4068,5 +4068,9 @@
  "{0}: allow its only region": "{0}: tek bölgesine izin ver",
  "{0}: block all {1}": "{0}: tüm bölgeleri engelle ({1})",
  "{0}: allow all {1}": "{0}: tüm bölgelere izin ver ({1})",
- "Type or paste a server's IP:port in the box first, like 1.2.3.4:27015. One or many at once, then Add.": "Önce kutuya bir sunucunun IP:port'unu yaz ya da yapıştır, örneğin 1.2.3.4:27015. Bir ya da birden fazla, sonra Ekle."
+ "Type or paste a server's IP:port in the box first, like 1.2.3.4:27015. One or many at once, then Add.": "Önce kutuya bir sunucunun IP:port'unu yaz ya da yapıştır, örneğin 1.2.3.4:27015. Bir ya da birden fazla, sonra Ekle.",
+ "Add them to a new account right away": "Yeni bir hesaba hemen ekle",
+ "When an account logs in on this PC for the first time, the app restarts Steam once, so its first CS2 already writes the console log.": "Bir hesap bu bilgisayarda ilk kez giriş yaptığında uygulama Steam'i bir kez yeniden başlatır; böylece ilk CS2'si de konsol günlüğünü yazar.",
+ "Only for an account saved with Remember me, before CS2 is opened, and when the app isn't already closing Steam. Off: a new account gets them the next time Steam closes.": "Yalnızca Beni hatırla ile kaydedilmiş bir hesap için, CS2 açılmadan önce ve uygulama Steam'i zaten kapatmıyorken. Kapalı: yeni hesap bunları Steam bir sonraki kapandığında alır.",
+ "Steam restarts once so the new account gets CS2's launch options.": "Yeni hesap CS2'nin başlatma seçeneklerini alsın diye Steam bir kez yeniden başlar."
 }
