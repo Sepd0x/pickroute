@@ -438,7 +438,7 @@
             <Border Margin="0,0,22,0" Height="24" Background="Transparent" ToolTip="{Binding Tip}" TextElement.FontSize="12">
                 <Border.ContextMenu>
                     <ContextMenu>
-                        <MenuItem Header="Flag as Staff" Tag="&#xE7C1;" Click="PlayerStaff_Click"/>
+                        <MenuItem Header="Flag as Staff" Tag="&#xF8B0;" Click="PlayerStaff_Click"/>
                         <MenuItem Header="{Binding FlagMenuText}" Tag="&#xE70F;" Click="PlayerFlag_Click"/>
                         <MenuItem Header="{Binding FollowMenuText}" Tag="&#xE7B3;" Click="PlayerFollow_Click"/>
                         <Separator/>
@@ -2084,7 +2084,7 @@
                                         <TextBlock Text="Ping goes the way CS2 goes" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                         <TextBlock FontSize="12" Foreground="{StaticResource Faint}" TextWrapping="Wrap"><Run Text="As set on Connection:"/><Run Text=" "/><Hyperlink x:Name="RegionsInfoMode" Click="RegionsInfoMode_Click" Foreground="{StaticResource Text}"><Run Text="What goes through the phone"/></Hyperlink></TextBlock>
                                     </StackPanel>
-                                    <Button Grid.Column="3" Style="{StaticResource LinkBtn}" Content="&#xE8BB;" FontFamily="{StaticResource Icons}" FontSize="10" VerticalAlignment="Top"
+                                    <Button Grid.Column="3" Style="{StaticResource LinkBtn}" Content="&#xE711;" FontFamily="{StaticResource Icons}" FontSize="10" VerticalAlignment="Top"
                                             Click="RegionsInfo_Click" ToolTip="Close (Esc)" AutomationProperties.Name="Close"/>
                                 </Grid>
                             </Border>
@@ -3634,7 +3634,7 @@
                                         <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                             <TextBlock Text="Template" Style="{StaticResource TplLabel}"/>
                                             <ComboBox x:Name="TplCombo" Style="{StaticResource FieldCombo}" Width="240" SelectionChanged="TplCombo_Changed" ToolTip="Your saved looks"/>
-                                            <Button Style="{StaticResource TplSq}" Content="&#xE710;" Click="TplNew_Click" ToolTip="New template"/>
+                                            <Button Style="{StaticResource TplSq}" Content="&#xF8B1;" Click="TplNew_Click" ToolTip="New template"/>
                                             <Button Style="{StaticResource TplSq}" Content="&#xE74D;" Click="TplDelete_Click" ToolTip="Delete this template"/>
                                         </StackPanel>
                                         <!-- The fields | the picture (150) | privacy (270), 32 apart -->
@@ -4694,7 +4694,7 @@
                                     <Button x:Name="XhAddBtn" Grid.Column="1" Style="{StaticResource PrimaryFill}" Margin="0,-2" Click="XhAdd_Click" VerticalAlignment="Center"
                                             ToolTip="Paste a crosshair code, or the whole message with it" AutomationProperties.Name="Add crosshair">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE710;" FontFamily="{StaticResource Icons}" FontSize="11" VerticalAlignment="Center" Margin="0,1,6,0"/>
+                                            <TextBlock Text="&#xF8B1;" FontFamily="{StaticResource Icons}" FontSize="11" VerticalAlignment="Center" Margin="0,1,6,0"/>
                                             <TextBlock Text="Add crosshair" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
@@ -4910,7 +4910,7 @@
                                 <DockPanel>
                                     <Button x:Name="XhCloseBtn" DockPanel.Dock="Right" Style="{StaticResource XhSq}" Margin="0,-4,-8,-4" Click="XhPanelClose_Click" ToolTip="Close"
                                             AutomationProperties.Name="Close">
-                                        <TextBlock Text="&#xE8BB;" FontFamily="{StaticResource Icons}" FontSize="11"/>
+                                        <TextBlock Text="&#xE711;" FontFamily="{StaticResource Icons}" FontSize="11"/>
                                     </Button>
                                     <TextBlock Text="Apply to accounts" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                 </DockPanel>
@@ -5437,7 +5437,7 @@
                                 <DockPanel>
                                     <Button x:Name="AchHistoryCloseBtn" DockPanel.Dock="Right" Style="{StaticResource AchSq}" Margin="0,-4,-8,-4" Click="AchHistoryClose_Click" ToolTip="Close"
                                             AutomationProperties.Name="Close">
-                                        <TextBlock Text="&#xE8BB;" FontFamily="{StaticResource Icons}" FontSize="11"/>
+                                        <TextBlock Text="&#xE711;" FontFamily="{StaticResource Icons}" FontSize="11"/>
                                     </Button>
                                     <TextBlock Text="History" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                 </DockPanel>
@@ -7839,7 +7839,7 @@
                                     <Button HorizontalAlignment="Right" Style="{StaticResource Primary}" VerticalAlignment="Top" Margin="0,2,0,0" Padding="13,0" Click="AutoNew_Click"
                                             AutomationProperties.Name="New automation" ToolTip="Pick what starts it and what it does">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="11" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,1,7,0"/>
+                                            <TextBlock Text="&#xF8B1;" Style="{StaticResource Icon}" FontSize="11" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,1,7,0"/>
                                             <TextBlock Text="New automation"/>
                                         </StackPanel>
                                     </Button>
@@ -8588,7 +8588,7 @@
                     </StackPanel>
                 </HeaderedContentControl>
                 <!-- Every question has a way out that does neither (like Esc): the X, or a click outside the box -->
-                <Button x:Name="DialogClose" Style="{StaticResource Chrome}" Width="34" Height="30" FontSize="10" Content="&#xE8BB;" HorizontalAlignment="Right" VerticalAlignment="Top"
+                <Button x:Name="DialogClose" Style="{StaticResource Chrome}" Width="34" Height="30" FontSize="10" Content="&#xE711;" HorizontalAlignment="Right" VerticalAlignment="Top"
                         Margin="0,10,8,0" Click="DialogClose_Click" ToolTip="Close without choosing (Esc)" AutomationProperties.Name="Close"/>
                 </Grid>
             </Grid>

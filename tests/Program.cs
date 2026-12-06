@@ -1034,6 +1034,8 @@ await FecharDuranteTrocaTests.Run(Check);
 RejoinRecenteTests.Run(Check);
 // Contagens com singular e plural certos no Log e nos textos (PluraisTests.cs)
 PluraisTests.Run(Check);
+// Os ícones: a nossa fonte à frente da Segoe, igual ao desenho, com todos os caracteres que a app usa e a mesma tinta na barra (IconesTests.cs)
+IconesTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;
