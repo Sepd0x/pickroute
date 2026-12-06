@@ -905,6 +905,8 @@ Feedback9NovTests.Run(Check);
 // A contagem da dashboard com os dados reais: join só num servidor, o iPhone conta como o Android, partidas em casa,
 // minutos do sinal ao vivo e os PCs de desenvolvimento (Dashboard10NovTests.cs)
 Dashboard10NovTests.Run(Check);
+// O sinal ao vivo de 15 em 15 minutos, com os minutos contados de 5 em 5 como antes (SinalVivo15Tests.cs)
+SinalVivo15Tests.Run(Check);
 // Onboarding: ADB pelo Phone setup, cabo, depuração por marca, visita guiada, nota em Regions (OnboardingTests.cs)
 OnboardingTests.Run(Check);
 // Idiomas da app (LocTests.cs)

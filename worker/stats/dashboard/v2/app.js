@@ -585,7 +585,7 @@
   P.vivo = () => {
     const today = D.days.at(-1);
     return `<div class="g">
-      <section class="gb s8"><h2>Agora <small>instalações com sinal nos últimos 6 min</small></h2>
+      <section class="gb s8"><h2>Agora <small>instalações com sinal nos últimos 16 min</small></h2>
         <div data-live-box="head">${liveHead()}</div>
         <div class="g" style="gap:14px;margin-top:14px" data-live-box="agg">${liveAggHtml()}</div>
         <p class="note">Só contagens${LIVE_MIN > 1 ? '. Abaixo de 5 diz "menos de 5"' : ', exatas (página privada)'}. Nenhuma linha por instalação, nenhum país.</p></section>

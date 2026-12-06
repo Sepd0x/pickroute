@@ -147,7 +147,7 @@ static class EstatisticasGTests
         lock (sent) sent.Clear();
         Call("SendLive");
         string live; lock (sent) live = sent.Where(x => x.Url.EndsWith("/live", StringComparison.Ordinal)).Select(x => x.Body).FirstOrDefault() ?? "";
-        check("See what is sent: o sinal de 5 minutos mostrado é o que sai", live != "" && live == Telemetry.NextSends()!.Live, live);
+        check("See what is sent: o sinal de 15 minutos mostrado é o que sai", live != "" && live == Telemetry.NextSends()!.Live, live);
         var env = Telemetry.NextSends()!.Env;
         check("See what is sent: o relatório de configuração mostrado não tem ID nem país", env.Contains("\"v\":1") && !env.Contains("\"id\"") && !env.Contains("country"), env);
 
@@ -164,7 +164,7 @@ static class EstatisticasGTests
         var blocks = body.Split("\n\n");
         bool Same(string a, string b) => System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(a), System.Text.Json.Nodes.JsonNode.Parse(b));
         check("See what is sent: a caixa tem os três envios com o seu nome, e cada JSON é o que sai",
-            blocks.Length == 3 && blocks[0].StartsWith("Report (") && blocks[1].StartsWith("5-minute signal") && blocks[2].StartsWith("Setup report")
+            blocks.Length == 3 && blocks[0].StartsWith("Report (") && blocks[1].StartsWith("15-minute signal") && blocks[2].StartsWith("Setup report")
             && Same(blocks[0][(blocks[0].IndexOf('\n') + 1)..], p.Report) && Same(blocks[1][(blocks[1].IndexOf('\n') + 1)..], p.Live) && Same(blocks[2][(blocks[2].IndexOf('\n') + 1)..], p.Env), "");
 
         // o mesmo código: o relatório, o sinal e o apagar passam pelas funções que a pré-visualização usa
@@ -208,7 +208,7 @@ static class EstatisticasGTests
         var bodies = new (string Section, List<string> Sent)[]
         {
             ("The report", Fields(Telemetry.Body(full))),
-            ("The 5-minute signal", Fields(Telemetry.LiveBody(new string('a', 32), "game", "usb", "regions", true, true, false, false))),
+            ("The 15-minute signal", Fields(Telemetry.LiveBody(new string('a', 32), "game", "usb", "regions", true, true, false, false))),
             ("The setup report", Fields(Telemetry.EnvBody("pt", 1240, 1.25, 26100, null, false))),
             ("Delete my stats", Fields(Telemetry.ForgetBody(new string('a', 32)))),
             ("Did Pickroute work on this phone?", Fields(PhoneAsk.Body(new PhoneFacts("samsung", "SM-S918B", "android", "14", "usb"), false, "tetheroff", false))),

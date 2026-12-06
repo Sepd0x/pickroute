@@ -7,7 +7,7 @@ export const SALT = 'only-for-the-tests';
 export const keyOf = (id) => liveKey(SALT, id);
 export const envOf = (DB, more = {}) => ({ DB, LIVE_SALT: SALT, ...more });
 
-/** POST /v1/live for an install ID, as the app sends it every 5 minutes. */
+/** POST /v1/live for an install ID, as the app sends it (every 15 minutes from 1.2.0). */
 export const liveRequest = (id, over = {}) => new Request('https://stats.example.workers.dev/v1/live', {
   method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.9' },
   body: JSON.stringify({ v: 1, id, app: '1.2.0', mode: 'game', link: 'usb', screen: 'connection', cs2: false, prot: false, tray: false, dev: false, ...over }),

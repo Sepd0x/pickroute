@@ -7082,7 +7082,7 @@
                                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                                             <!-- The next report as it would go out, read only, from the same code that makes it (Telemetry.NextSends) -->
                                             <Button x:Name="StatsSeeBtn" Click="StatsSee_Click" Margin="0,0,8,0" HorizontalAlignment="Left" Content="See what is sent"
-                                                    ToolTip="Shows the next report, the 5-minute signal and the setup report exactly as they would go out now, and when the last report went. Only shows: nothing is sent from here. Under them, every service the app contacts."/>
+                                                    ToolTip="Shows the next report, the 15-minute signal and the setup report exactly as they would go out now, and when the last report went. Only shows: nothing is sent from here. Under them, every service the app contacts."/>
                                             <Button Click="DeleteStats_Click" Margin="0,0,8,0" HorizontalAlignment="Left" Content="Delete my stats"
                                                     ToolTip="Deletes everything the stats server keeps under this install's ID, then the app starts over with a new ID."/>
                                             <Button Click="DeleteLogs_Click" Margin="0" Content="Delete log files" ToolTip="Deletes the log files in the settings folder (they hold your home IP, Steam names and servers). The log keeps about 14 days on its own."/>

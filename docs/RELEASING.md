@@ -144,7 +144,7 @@ The live signal (`/v1/live`) is kept under a key made from the install ID with a
    ```
    Nobody needs to know the value: if it is lost, make a new one the same way (the live rows just start again).
 2. After deploying both Workers, run `migrations/0009-hours-not-times.sql` (after a copy of the database): it rounds the times already kept and drops the old live table, which had the install IDs in it.
-3. Changing the secret later only starts the live rows again (they fill within 5 minutes); nothing else depends on it.
+3. Changing the secret later only starts the live rows again (they fill within 15 minutes); nothing else depends on it.
 
 ## Deploying the Workers
 
@@ -155,7 +155,7 @@ Two Workers share the database `cs2ipc-stats`: `stats` (`wrangler.jsonc`: what t
 3. The secrets a version needs, before its deploy (1.2.0: `LIVE_SALT` on both, [above](#once-the-live-signals-secret-from-120)). `npx wrangler@4.101.0 secret list` and the same with `-c wrangler.dashboard.jsonc` show their names, never their values.
 4. `npx wrangler@4.101.0 deploy`, then `npx wrangler@4.101.0 deploy -c wrangler.dashboard.jsonc`.
 5. The migrations of that version, in order, each once: `npx wrangler@4.101.0 d1 execute cs2ipc-stats --remote --file migrations/<file>.sql`. Each file says at the top what it does and whether it can be undone. For 1.2.0: `0009-release-watch.sql`, `0009-hours-not-times.sql` (can't be undone: the bookmark is the way back) and `0010-phones.sql`.
-6. Check: the dashboard opens with no red band, and its live count fills again within 5 minutes.
+6. Check: the dashboard opens with no red band, and its live count fills again within 15 minutes.
 
 ## The recording build
 

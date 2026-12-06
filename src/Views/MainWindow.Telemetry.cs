@@ -142,7 +142,7 @@ public partial class MainWindow
             ? Loc.F("Last report sent: {0}.", Fmt.When(t.ToLocalTime()))
             : Loc.T("No report sent yet.");
         return (p.On
-            ? Loc.T("Usage stats are on. This is the next report as it would go out now, with the 5-minute signal and the setup report.")
+            ? Loc.T("Usage stats are on. This is the next report as it would go out now, with the 15-minute signal and the setup report.")
             : Loc.T("Usage stats are off: nothing is sent. This is what would go out if you turned them on.")) + " " + last;
     }
 
@@ -155,7 +155,7 @@ public partial class MainWindow
             catch { return json; }
         }
         return Loc.T("Report (20 s after the start, every 30 minutes when something is new, before the PC sleeps and at close)") + "\n" + Pretty(p.Report) + "\n\n"
-            + Loc.T("5-minute signal (while the app is open)") + "\n" + Pretty(p.Live) + "\n\n"
+            + Loc.T("15-minute signal (while the app is open)") + "\n" + Pretty(p.Live) + "\n\n"
             + Loc.T("Setup report (once a day, with no ID and no country)") + "\n" + Pretty(p.Env);
     }
 

@@ -839,7 +839,13 @@ export function liveReal(now, t = 'live') {
 }
 
 /**
- * Who has the app open now: installs with a signal in the last 6 minutes, only as counts, and when the last signal came.
+ * How far back a live signal still counts as open now (Agora, and the hourly peaks in dashboard.js): the app sends one every
+ * 15 minutes from 1.2.0 (contract.json liveEveryMinutes), so 16, a minute for a late tick. It was 6 while the app sent every 5.
+ */
+export const LIVE_NOW_MS = 16 * 60_000;
+
+/**
+ * Who has the app open now: installs with a signal in the last 16 minutes (LIVE_NOW_MS), only as counts, and when the last signal came.
  * 1.2.0: a live row has no install ID (src/livekey.js): only real ones (real = 1, marked when written, by liveReal's rule) count,
  * and exclude holds the live keys of the developer's PCs (liveKeys), not their IDs.
  */
@@ -852,7 +858,7 @@ export async function live(db, { dev, now, exclude = [], peaks = livePeaks, off 
   peaksP.catch(() => {});
   try {
     const [r, last] = await Promise.all([
-      db.prepare(`SELECT app, mode, link, screen, cs2, prot, tray FROM live WHERE ${W.sql} AND ts >= ? AND ${R.sql}`).bind(...W.args, now - 6 * 60_000, ...R.args).all(),
+      db.prepare(`SELECT app, mode, link, screen, cs2, prot, tray FROM live WHERE ${W.sql} AND ts >= ? AND ${R.sql}`).bind(...W.args, now - LIVE_NOW_MS, ...R.args).all(),
       db.prepare(`SELECT ts FROM live WHERE ${W.sql} ORDER BY ts DESC LIMIT 1`).bind(...W.args).first(),
     ]);
     rows = r.results ?? [];

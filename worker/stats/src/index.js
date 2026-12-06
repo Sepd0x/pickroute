@@ -31,7 +31,7 @@ const MAX_BODY = contract.limits.bodyBytes;
 // Rows written a day, index updates included (D1 counts them). Well under D1's free 100,000: the per-install limit below is keyed
 // on an id the sender picks, so a flood with fresh ids stops here instead of using up the day's writes (or costing money).
 export const DAILY_ROWS = 40000;
-// The live signal (every 5 minutes from each open app) may use at most this much of the day, so it can never
+// The live signal (every 15 minutes from each open app from 1.2.0, every 5 from a 1.1 app) may use at most this much of the day, so it can never
 // leave nothing for the reports. Delete my stats has its own small budget outside the day's, so a flood can't stop it.
 export const LIVE_ROWS = 12000;
 // The live signal of an install with no report before today has its own share (budget row <day>:live-new) and doesn't touch LIVE_ROWS:
@@ -207,7 +207,8 @@ const AGES = { '0': '0', '1': '1', '2-3': '2_3', '4-6': '4_6', '7-13': '7_13', '
 const HOSTING = new Set([15169, 396982, 16509, 14618, 8075, 8068, 16276, 24940, 14061, 63949, 20473, 45102, 132203, 31898, 9009, 212238, 60068, 51167, 12876, 197540]);
 const HEAT_TABLE = 'CREATE TABLE IF NOT EXISTS heat (day TEXT NOT NULL, app TEXT NOT NULL, screen TEXT NOT NULL, kind TEXT NOT NULL, cell TEXT NOT NULL, n INTEGER NOT NULL, dev INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, app, screen, kind, cell, dev))';
 const LIVE_TABLE = LIVE_DDL[0];
-// The app sends every liveEveryMinutes; a little less here so a late tick isn't refused
+// The app sends every liveEveryMinutes (15 from 1.2.0); the 1.1 apps still send every 5, so the gap stays a little under 5
+// (liveGapMinutes) and a late tick of theirs isn't refused
 const LIVE_GAP = contract.limits.liveGapMinutes * 60 * 1000;
 // beta.9 part 2: counters the app sends in bands (src/Core/Telemetry.cs). A name in one of these families must be one of its bands,
 // so nothing else (an exact number, a made-up name) comes in through them. Names the Worker makes itself can't be sent as counters.
@@ -346,7 +347,7 @@ async function withinBudget(env, day, stmts, cost, kind = 'report') {
 }
 
 /**
- * POST /v1/live, every 5 minutes while the app is open: what is on now. One row per install, written over, keyed by an HMAC of the
+ * POST /v1/live, every 15 minutes while the app is open (every 5 from a 1.1 app): what is on now. One row per install, written over, keyed by an HMAC of the
  * install ID (src/livekey.js), never the ID itself: the row keeps the time to the millisecond, which the dashboard's Agora needs.
  * real: 1 once the install has a report with a minute (any kept day), or once a report marked it (an account or a click, in the
  * report below), so antivirus sandboxes never count as open. Without LIVE_SALT nothing is kept.
