@@ -26,7 +26,7 @@
   },
   {
    "file": "docs/screenshots/servers.png",
-   "sha256": "5521211a377218c5c892e51395a31925a048fdad2b8271ccc95d12d69cab3b50",
+   "sha256": "4ff6e0768bdecb811b48e647ec6a2afedd49f91c97d0dfdcc8e6ea9922d29bce",
    "size": [
     2480,
     1600
@@ -198,7 +198,7 @@
   },
   {
    "file": "docs/assets/shots/crop-servers-mobile.png",
-   "sha256": "0e92d17f7b05be30fddbc4d4a1202328868e3b2f8b1c1f4c583587dd53aeb4be",
+   "sha256": "f7b6caac282d6fa099c04bdbd51bbcc5477b1cecbacc55ad14ab71d93b083c7e",
    "size": [
     1152,
     508
@@ -206,11 +206,11 @@
   },
   {
    "file": "docs/assets/shots/crop-servers-mobile.webp",
-   "sha256": "7b018f2dce6b9565c0fec78e65d19a70b455dfb0a0e6d3262d71bbb818eb360a"
+   "sha256": "c3ecb5886255df0821a06a0ae1a51046f4c0fc78a1d284643703bb2367f3fdc2"
   },
   {
    "file": "docs/assets/shots/crop-servers.png",
-   "sha256": "50523d5003d1067d7117b01cce42e10381886e3c9494b74136860f73ab9efaeb",
+   "sha256": "d9516846cc168215f763eff3636c11710a03378f3340c3915707ea38a7474388",
    "size": [
     2228,
     570
@@ -218,7 +218,7 @@
   },
   {
    "file": "docs/assets/shots/crop-servers.webp",
-   "sha256": "190a5cb8a81f6cc2d037afe023661cbd7012128393f04538627876c5a0b3f57a"
+   "sha256": "ca8e4e04524266336aef1ccf6cef325197ec2143227882b38bf6011dc7082015"
   },
   {
    "file": "docs/assets/shots/crosshairs.png",
@@ -282,7 +282,7 @@
   },
   {
    "file": "docs/assets/shots/servers.png",
-   "sha256": "df1c74d07c651a826f66dd5098f5ba31e1e83c77e956563a37a78e934c6c1c7c",
+   "sha256": "38913a616c0a719597e7975458e5dcc144b3d2976366845a4ac0e451b895b0c5",
    "size": [
     2572,
     1692
@@ -290,7 +290,7 @@
   },
   {
    "file": "docs/assets/shots/servers.webp",
-   "sha256": "45f80c502221e6e07114775a36c91e91b3f57bd0bb696314394b10d205dcbf75"
+   "sha256": "410d6deebc060c4b82e715600837401f3e532654fbdb4edbf4521754feaa79c7"
   },
   {
    "file": "worker/stats/dashboard/ui/connection.png",
@@ -382,7 +382,7 @@
   },
   {
    "file": "worker/stats/dashboard/ui/automations.png",
-   "sha256": "81ca8fb957ee05c9aaa02d496d25166d09455dac1180324e715cd82dc1fcb3e1",
+   "sha256": "106fe769adf878494b5ec0b172dc00f00df90ff345838ca548cbde7057538fb6",
    "size": [
     1240,
     1681
