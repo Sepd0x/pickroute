@@ -132,7 +132,7 @@ public sealed class HelperConnection : IDisposable
     }
 
     /// <summary>Asks the helper; its answer, or an exception with the reason. A helper that takes longer than <paramref name="wait"/> is ended.</summary>
-    public async Task<HelperReply> Ask(string op, List<AchievementChange> changes = null, TimeSpan? wait = null)
+    public async Task<HelperReply> Ask(string op, List<AchievementChange> changes = null, TimeSpan? wait = null, int from = 0)
     {
         if (_ended != 0) throw new InvalidOperationException(EndedWhy ?? "The Steam helper stopped.");
         await _one.WaitAsync().ConfigureAwait(false);
@@ -141,7 +141,7 @@ public sealed class HelperConnection : IDisposable
             var re = Interlocked.Increment(ref _next);
             var tcs = new TaskCompletionSource<HelperReply>(TaskCreationOptions.RunContinuationsAsynchronously);
             lock (_waiting) _waiting[re] = tcs;
-            try { await HelperProtocol.WriteLine(_pipe, HelperProtocol.Write(new HelperRequest { Re = re, Op = op, Changes = changes }), _cts.Token).ConfigureAwait(false); }
+            try { await HelperProtocol.WriteLine(_pipe, HelperProtocol.Write(new HelperRequest { Re = re, Op = op, Changes = changes, From = from }), _cts.Token).ConfigureAwait(false); }
             catch (Exception)
             {
                 // The helper may have left saying why just before: its last line is read first (1 s at most)

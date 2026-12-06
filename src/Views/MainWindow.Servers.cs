@@ -51,6 +51,13 @@ public partial class MainWindow
         if (!_demo) SaveServers();
     }
 
+    /// <summary>
+    /// The page opens: its rows measured again for the window as it is now. Rows drawn on a wider window kept that width after the
+    /// window was made narrower on another page (columns off their titles, Join out of sight) until a scroll. After the list's own
+    /// passes (the panel measures its cache in the background and arranged the old width again at Loaded).
+    /// </summary>
+    void ServerRowsFit() => Dispatcher.BeginInvoke(() => Inside<VirtualizingStackPanel>(ServerList)?.InvalidateMeasure(), DispatcherPriority.ContextIdle);
+
     void ServerList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         var n = ServerList.SelectedItems.Count;

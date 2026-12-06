@@ -349,7 +349,7 @@ static class IdleConquistasTests
         check("Histórico: sem ficheiro começa vazio", AchievementHistory.Load(Path.Combine(dir, "nao-existe.json")).Entries.Count == 0, "");
 
         // O histórico é escrito como admin com o que o auxiliar diz: só os ids pedidos, com limite, e itens vazios não rebentam
-        var muitos = Enumerable.Range(0, HelperProtocol.MaxChanges + 50).Select(i => $"X{i}").ToList();
+        var muitos = Enumerable.Range(0, HelperProtocol.MaxApply + 50).Select(i => $"X{i}").ToList();
         var antes = new List<AchievementState> { null!, new() { Id = null! }, new() { Id = "A" }, new() { Id = "B" } };
         antes.AddRange(muitos.Select(id => new AchievementState { Id = id }));
         var depois = new List<AchievementState> { null!, new() { Id = null!, Achieved = true }, new() { Id = "A", Achieved = true }, new() { Id = "A", Achieved = true }, new() { Id = "B", Achieved = true } };
@@ -364,7 +364,7 @@ static class IdleConquistasTests
         catch (Exception ex) { erro = ex.GetType().Name; }
         check("Histórico: só guarda os ids que a app pediu, uma vez cada, e itens vazios não rebentam",
             pedidos is { Count: 1 } && pedidos[0].Id == "A" && pedidos[0].On, erro);
-        check("Histórico: nunca guarda mais do que o limite de mudanças de uma vez", todos?.Count == HelperProtocol.MaxChanges, todos?.Count.ToString() ?? erro);
+        check("Histórico: nunca guarda mais do que o limite de mudanças de um Apply (enviado aos lotes)", todos?.Count == HelperProtocol.MaxApply, todos?.Count.ToString() ?? erro);
         check("Histórico: listas que não chegaram não rebentam", AchievementHistory.Diff(null!, null!).Count == 0, "");
         var hp = new AchievementHistory();
         var ep = hp.Add(480, "S1", "Spacewar", "set", before, after, DateTime.UtcNow, new[] { "A" });

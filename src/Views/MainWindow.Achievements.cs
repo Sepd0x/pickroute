@@ -72,6 +72,11 @@ public partial class MainWindow
 
     public static string AchApplyButton(int n) => n == 1 ? Loc.T("Apply 1 change") : Loc.F("Apply {0} changes", n);
 
+    /// <summary>Apply's button while a large Apply goes in parts: "Applying 10,000 of 25,000…" (null when it isn't sending).</summary>
+    string _achProgress;
+
+    public static string AchApplyingText(int done, int total) => Loc.F("Applying {0} of {1}…", done.ToString("N0", Loc.Culture), total.ToString("N0", Loc.Culture));
+
     /// <summary>Lock all, asked on the page: what it does, how Undo takes it back (with today's date, the old ones don't come back), its button.</summary>
     public static (string Lead, string Tail, string Button) AchLockAllText(int n, string game) =>
         (n == 1 ? Loc.F("Locks 1 achievement in {0} now.", game) : Loc.F("Locks {0} achievements in {1} now.", n, game),
@@ -212,7 +217,7 @@ public partial class MainWindow
         // Discard and Apply N changes: only with changes waiting
         var n = toUnlock + toLock;
         AchChangesBox.Visibility = loaded && n > 0 ? Visibility.Visible : Visibility.Collapsed;
-        AchApplyBtn.Content = AchApplyButton(n);
+        AchApplyBtn.Content = _achProgress ?? AchApplyButton(n);
         AchApplyBtn.IsEnabled = !_achBusy;
         // The first time: you use these at your own risk
         AchNotice.Visibility = loaded && _s?.SteamGamesNoticeSeen != true ? Visibility.Visible : Visibility.Collapsed;
@@ -438,7 +443,12 @@ public partial class MainWindow
         ShowAchievements();
         try
         {
-            var (items, refused, entry) = await g.SetAchievements(app, Steam.Cs2Running, changes, AchievementHistoryFile, _achGame, action, onlyAccount: account);
+            // more than one "set" takes: the button counts the parts as they go
+            var parts = changes.Count > HelperProtocol.MaxChanges
+                ? new Progress<(int Done, int Total)>(p => { _achProgress = AchApplyingText(p.Done, p.Total); AchApplyBtn.Content = _achProgress; })
+                : null;
+            if (parts != null) { _achProgress = AchApplyingText(0, changes.Count); AchApplyBtn.Content = _achProgress; }
+            var (items, refused, entry) = await g.SetAchievements(app, Steam.Cs2Running, changes, AchievementHistoryFile, _achGame, action, onlyAccount: account, progress: parts);
             SaveAchHistory();
             var n = entry?.Changes.Count ?? 0;
             Log.Info($"Achievements: {action} in game {app}: {Fmt.CountEn(n, "achievement")} changed" + (refused.Count > 0 ? $", {refused.Count} refused by Steam." : "."));
@@ -461,6 +471,7 @@ public partial class MainWindow
         finally
         {
             _achBusy = false;
+            _achProgress = null;
             ShowAchievements();
             if (AchHistoryPanel.Visibility == Visibility.Visible) ShowAchHistory();
             FocusIfLost(PageAchievements, AchMoreBtn);
@@ -516,7 +527,7 @@ public partial class MainWindow
 
     async void AchLockNow_Click(object sender, RoutedEventArgs e)
     {
-        var changes = _achRows.Where(r => r.Achieved && !r.Protected).Select(r => new AchievementChange { Id = r.Id, On = false }).Take(HelperProtocol.MaxChanges).ToList();
+        var changes = _achRows.Where(r => r.Achieved && !r.Protected).Select(r => new AchievementChange { Id = r.Id, On = false }).Take(HelperProtocol.MaxApply).ToList();
         if (changes.Count == 0) { _achAskLock = false; ShowAchievements(); FocusLater(AchMoreBtn); return; }
         await AchSet(changes, "lock-all");
     }

@@ -223,6 +223,7 @@
  "Apply when CS2 starts": "CS2 başlayınca uygula",
  "Apply when {0} starts": "{0} başlayınca uygula",
  "Apply {0} changes": "{0} değişikliği uygula",
+ "Applying {0} of {1}…": "{1} değişikliğin {0} tanesi uygulanıyor…",
  "Approve the sign-in from the email Steam sent.": "Girişi Steam'in gönderdiği e-postadan onayla.",
  "Approve the sign-in in the Steam app on your phone.": "Girişi telefonundaki Steam uygulamasında onayla.",
  "Argentina": "Arjantin",

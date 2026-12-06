@@ -21,6 +21,8 @@ public static class HelperProtocol
     public const string EventEnded = "ended";
     /// <summary>How many achievements one "set" may change: more than any game has.</summary>
     public const int MaxChanges = 10_000;
+    /// <summary>How many achievements one Apply (or Undo) may change: sent <see cref="MaxChanges"/> at a time until the last.</summary>
+    public const int MaxApply = 100_000;
 
     static readonly JsonSerializerOptions Json = new()
     {
@@ -43,7 +45,8 @@ public static class HelperProtocol
     /// <summary>A request the helper can act on: a known op, and for "set" a list within the limit, each with an id.</summary>
     public static bool Valid(HelperRequest r) => r != null && r.Re > 0 && r.Op switch
     {
-        OpHello or OpAchievements or OpQuit or OpLibrary => true,
+        OpHello or OpAchievements or OpQuit => true,
+        OpLibrary => r.From is >= 0 and < SteamLibrary.MaxApps,
         OpSet => r.Changes is { Count: > 0 and <= MaxChanges } && r.Changes.All(c => !string.IsNullOrEmpty(c?.Id) && c.Id.Length <= 512),
         _ => false,
     };
@@ -97,6 +100,8 @@ public sealed class HelperRequest
     public int Re { get; set; }
     public string Op { get; set; }
     public List<AchievementChange> Changes { get; set; }
+    /// <summary>library: the first app of the page asked for (0, then the answer's <see cref="HelperReply.Next"/>).</summary>
+    public int From { get; set; }
 }
 
 public sealed class AchievementChange
@@ -127,6 +132,8 @@ public sealed class HelperReply
 
     // library
     public List<LibraryApp> Games { get; set; }
+    /// <summary>Where the next page starts (<see cref="HelperRequest.From"/>); 0 on the last page.</summary>
+    public int Next { get; set; }
 }
 
 public sealed class AchievementState

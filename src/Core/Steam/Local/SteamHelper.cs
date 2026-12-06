@@ -144,13 +144,33 @@ public static class SteamHelper
                 HelperProtocol.OpHello => game.Hello(),
                 HelperProtocol.OpAchievements => game.Achievements(),
                 HelperProtocol.OpSet => game.Set(req.Changes),
-                HelperProtocol.OpLibrary => game.Library(),
+                HelperProtocol.OpLibrary => LibraryPage(game, req.From),
                 _ => new HelperReply { Ok = true },
             };
         }
         catch (Exception ex) { r = new HelperReply { Error = ex.Message }; }
         r.Re = req.Re;
         return r;
+    }
+
+    /// <summary>The library read for page 0, kept for the pages after it (the same helper answers them all).</summary>
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IHelperGame, HelperReply> Libraries = new();
+
+    /// <summary>
+    /// One page of the library: up to <see cref="SteamLibrary.PageApps"/> apps from <paramref name="from"/>, with their names cut as the
+    /// app keeps them, and where the next page starts (0 on the last). Page 0 reads the library; the others reuse that reading.
+    /// </summary>
+    public static HelperReply LibraryPage(IHelperGame game, int from)
+    {
+        if (from == 0 || !Libraries.TryGetValue(game, out var all))
+        {
+            all = game.Library();
+            Libraries.AddOrUpdate(game, all);
+        }
+        if (!all.Ok || all.Games == null) return new HelperReply { Ok = all.Ok, Error = all.Error, SteamId = all.SteamId, Games = all.Games == null ? null : new() };
+        var page = all.Games.Skip(from).Take(SteamLibrary.PageApps).ToList();
+        var next = from + page.Count;
+        return new HelperReply { Ok = true, SteamId = all.SteamId, Games = SteamLibrary.Clean(page), Next = page.Count > 0 && next < all.Games.Count ? next : 0 };
     }
 
     /// <summary>

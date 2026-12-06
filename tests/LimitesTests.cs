@@ -32,6 +32,8 @@ static class LimitesTests
             Miras(check, tmp);
             Janelas(check);
             Tetos(check);
+            LinhasDoServers(check);
+            Lotes(check);
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
     }
@@ -181,15 +183,18 @@ static class LimitesTests
         check("Jogos: 300 000 no localconfig.vdf leem-se em menos de 8 s (fora da janela), e os 2 000 instalados com os nomes (CJK, emoji, RTL)",
             played.Count == 300_000 && playedMs < 8000 && installed.Count == 2000 && installed.Any(x => x.Name?.Contains("永遠") == true) && installed.Any(x => x.Name?.Contains("العربية") == true),
             $"{playedMs} ms, {played.Count} e {installed.Count}");
-        // A biblioteca da conta (o que a Steam diz que tem): o teto de uma resposta, com os 300 000 jogados e os instalados
+        // A biblioteca da conta (o que a Steam diz que tem): 300 000, sem corte (antes ficava nos primeiros 50 000 sem aviso), com os
+        // 300 000 jogados e os instalados
         var library = Enumerable.Range(0, 300_000).Select(i => new LibraryApp { AppId = (uint)(1_000_000 + i), Name = Nome(i, "Owned game"), Kind = "game" }).ToList();
         var owned = SteamLibrary.Owned(library, _ => true);
-        check("Biblioteca: uma resposta leva no máximo 50 000 jogos (a linha do auxiliar cabe nos 8 MB)", owned.Count == SteamLibrary.MaxApps && SteamLibrary.MaxApps == 50_000, $"{owned.Count}");
+        check("Biblioteca: 300 000 jogos da conta ficam todos (o teto era 50 000, o que cabia numa resposta do auxiliar)",
+            owned.Count == 300_000 && SteamLibrary.MaxApps >= 300_000, $"{owned.Count}");
         sw.Restart();
         var games = OwnedGames.ForAccount(owned, id64, played, installed);
         var forMs = sw.ElapsedMilliseconds;
-        check("Biblioteca: 50 000 da conta juntos com 300 000 jogados e 2 000 instalados em menos de 3 s (fora da janela)",
-            games.Count == SteamLibrary.MaxApps && games.Count(x => x.Installed) == 2000 && games.Count(x => x.Minutes != null) == SteamLibrary.MaxApps && forMs < 3000, $"{forMs} ms, {games.Count}");
+        check("Biblioteca: 300 000 da conta juntos com 300 000 jogados e 2 000 instalados em menos de 8 s (fora da janela)",
+            games.Count == 300_000 && games.Count(x => x.Installed) == 2000 && games.Count(x => x.Minutes != null) == 300_000 && forMs < 8000, $"{forMs} ms, {games.Count}");
+        Paginas(check);
         var again = OwnedGames.ForAccount(owned, id64, played, installed);
         check("Biblioteca: ler outra vez sem nada mudado dá uma lista igual (Same), e a página fica com a mesma",
             OwnedGames.Same(games, again) && OwnedGames.Same(games, games) && !OwnedGames.Same(games, null!) && !OwnedGames.Same(games, again.Take(10).ToList())
@@ -198,6 +203,11 @@ static class LimitesTests
         var renamed = OwnedGames.ForAccount(owned, id64, played, installed);
         renamed[9].Name = "Outro nome";
         check("Biblioteca: outras horas ou outro nome fazem uma lista nova", !OwnedGames.Same(games, again) && !OwnedGames.Same(games, renamed), "");
+        var steamGames = Src("Views", "MainWindow.SteamGames.cs");
+        check("Biblioteca: a mesma lista lida outra vez não refaz as linhas do Idle (só uma lista nova, vazia ou com erro as refaz)",
+            MainWindow.LibraryStill(games, games) && !MainWindow.LibraryStill(games, again) && !MainWindow.LibraryStill(null, null)
+            && new List<OwnedGame>() is var none && !MainWindow.LibraryStill(none, none)
+            && steamGames.Contains("var same = _libraryWhy == null && LibraryStill(_idleGames, games);") && steamGames.Contains("ShowIdle(library: !same);"), "");
 
         // O leitor de VDF: os textos sem barra invertida tirados de uma vez dão o mesmo que antes
         var n = VdfNode.Parse("\"a\"\n{\n\t\"plain\"\t\t\"x y\"\n\t\"esc\"\t\t\"q\\\"z\\\\w\"\n\t\"empty\"\t\t\"\"\n}\n").Child("a")!;
@@ -370,6 +380,156 @@ static class LimitesTests
             && bell.Contains("System.Windows.Threading.DispatcherPriority.Background"), "");
     }
 
+    // ---------------- A biblioteca vem do auxiliar aos blocos, e as conquistas vão aos lotes
+    sealed class BibliotecaFalsa : IHelperGame
+    {
+        public int Lidas;
+        public List<LibraryApp> Jogos = new();
+        public string? Connect() => null;
+        public HelperReply Hello() => new() { Ok = true, SteamId = FakeGame.FakeSteamId };
+        public HelperReply Achievements() => new() { Error = "no game" };
+        public HelperReply Set(List<AchievementChange> changes) => new() { Error = "no game" };
+        public HelperReply Library() { Lidas++; return new() { Ok = true, SteamId = FakeGame.FakeSteamId, Games = Jogos }; }
+        public string? Check() => null;
+        public void Dispose() { }
+    }
+
+    static void Paginas(Action<string, bool, string> check)
+    {
+        // 120 000 jogos com os nomes mais pesados em JSON (200 caracteres, CJK, emoji e árabe escritos como \uXXXX)
+        var falsa = new BibliotecaFalsa();
+        for (var i = 0; i < 120_000; i++)
+            falsa.Jogos.Add(new LibraryApp { AppId = (uint)(1_000_000 + i), Name = (i + " " + string.Concat(Enumerable.Repeat("测试游戏永遠の物語العربية", 20)))[..200], Kind = i % 7 == 0 ? "application" : "game", ForEveryone = i % 11 == 0 });
+        var maior = 0;
+        var pedidos = 0;
+        Task<HelperReply> Ask(int from)
+        {
+            pedidos++;
+            var req = HelperProtocol.Read<HelperRequest>(HelperProtocol.Write(new HelperRequest { Re = pedidos, Op = HelperProtocol.OpLibrary, From = from }))!;
+            var line = HelperProtocol.Write(SteamHelper.Handle(falsa, req));
+            maior = Math.Max(maior, Encoding.UTF8.GetByteCount(line));
+            return Task.FromResult(HelperProtocol.Read<HelperReply>(line)!);
+        }
+        var lidos = SteamGames.ReadPages(Ask, FakeGame.FakeSteamId).GetAwaiter().GetResult();
+        check("Biblioteca: 120 000 jogos vêm todos, aos blocos, cada resposta abaixo da linha máxima do auxiliar (8 MB), lida uma vez",
+            lidos.Count == 120_000 && lidos.Select(g => g.AppId).Distinct().Count() == 120_000 && maior < HelperProtocol.MaxLine && falsa.Lidas == 1
+            && pedidos == (120_000 + SteamLibrary.PageApps - 1) / SteamLibrary.PageApps && lidos.All(g => g.Name!.Length <= 200),
+            $"{lidos.Count} jogos em {pedidos} pedidos, maior resposta {maior} bytes, lida {falsa.Lidas} vez(es)");
+        var pequena = new BibliotecaFalsa { Jogos = falsa.Jogos.Take(3).ToList() };
+        var uma = SteamHelper.Handle(pequena, new HelperRequest { Re = 1, Op = HelperProtocol.OpLibrary });
+        check("Biblioteca: uma biblioteca pequena vem numa resposta só (Next 0)", uma.Ok && uma.Games!.Count == 3 && uma.Next == 0, "");
+        check("Biblioteca: um pedido com From fora dos limites não é válido",
+            !HelperProtocol.Valid(new HelperRequest { Re = 1, Op = HelperProtocol.OpLibrary, From = -1 }) && !HelperProtocol.Valid(new HelperRequest { Re = 1, Op = HelperProtocol.OpLibrary, From = SteamLibrary.MaxApps })
+            && HelperProtocol.Valid(new HelperRequest { Re = 1, Op = HelperProtocol.OpLibrary, From = SteamLibrary.PageApps }), "");
+        // Uma resposta que não anda (Next igual ou para trás) acaba a leitura em vez de pedir para sempre; outra conta a meio falha
+        var voltas = 0;
+        var parada = SteamGames.ReadPages(f => { voltas++; return Task.FromResult(new HelperReply { Ok = true, SteamId = FakeGame.FakeSteamId, Games = new() { new() { AppId = (uint)(10 + voltas), Name = "g", Kind = "game" } }, Next = f }); }, FakeGame.FakeSteamId).GetAwaiter().GetResult();
+        string? outra = null;
+        try { SteamGames.ReadPages(f => Task.FromResult(new HelperReply { Ok = true, SteamId = f == 0 ? FakeGame.FakeSteamId : FakeGame.OtherSteamId, Games = new(), Next = f == 0 ? 5 : 0 }), FakeGame.FakeSteamId).GetAwaiter().GetResult(); }
+        catch (InvalidOperationException e) { outra = e.Message; }
+        check("Biblioteca: um bloco que não avança acaba a leitura, e outra conta a meio dá erro", voltas == 1 && parada.Count == 1 && outra == "Steam switched to another account.", $"{voltas} {outra}");
+        check("Biblioteca: o app pede a biblioteca aos blocos", Src("Core", "Steam", "Local", "SteamGames.cs").Contains("await ReadPages(from => c.Ask(HelperProtocol.OpLibrary, from: from), hello.SteamId)"), "");
+    }
+
+    static void Lotes(Action<string, bool, string> check)
+    {
+        var items = Enumerable.Range(0, 25_000).Select(i => new AchievementState { Id = "ACH_" + i, Name = "a" + i }).ToList();
+        var changes = items.Select(a => new AchievementChange { Id = a.Id, On = true }).ToList();
+        var partes = new List<int>();
+        var vistos = new List<(int Done, int Total)>();
+        var progress = new Prog(vistos);
+        Task<HelperReply> Set(List<AchievementChange> part)
+        {
+            partes.Add(part.Count);
+            var on = part.Select(c => c.Id).ToHashSet();
+            foreach (var a in items.Where(a => on.Contains(a.Id))) a.Achieved = true;
+            return Task.FromResult(new HelperReply { Ok = true, Items = items.Select(a => new AchievementState { Id = a.Id, Achieved = a.Achieved }).ToList(), Failed = new() { "x" } });
+        }
+        var (after, failed, why) = SteamGames.SetInParts(changes, Set, items, progress).GetAwaiter().GetResult();
+        check("Conquistas: 25 000 mudanças vão em lotes de 10 000 até ao fim, com o progresso de cada lote",
+            why == null && partes.SequenceEqual(new[] { 10_000, 10_000, 5_000 }) && after.Count(a => a.Achieved) == 25_000 && failed.Count == 3
+            && vistos.SequenceEqual(new[] { (10_000, 25_000), (20_000, 25_000), (25_000, 25_000) }), string.Join(",", partes) + " | " + string.Join(",", vistos));
+        // Um lote recusado pára aí: a lista depois do último lote que respondeu, e porquê
+        var n = 0;
+        var meio = SteamGames.SetInParts(changes, part => Task.FromResult(++n == 2 ? new HelperReply { Error = "Steam refused" } : new HelperReply { Ok = true, Items = new() { new() { Id = "lote" + n } } }), items).GetAwaiter().GetResult();
+        check("Conquistas: um lote recusado pára o resto e diz porquê, com a lista do último lote que respondeu",
+            n == 2 && meio.Why == "Steam refused" && meio.After is [{ Id: "lote1" }], $"{n} {meio.Why}");
+        var games = Src("Core", "Steam", "Local", "SteamGames.cs");
+        var ach = Src("Views", "MainWindow.Achievements.cs");
+        check("Conquistas: Apply e Undo aceitam até 100 000 mudanças (o teto de um pedido continua 10 000), e Lock all não pára nas primeiras 10 000",
+            HelperProtocol.MaxApply == 100_000 && HelperProtocol.MaxChanges == 10_000 && games.Contains("if (changes.Count > HelperProtocol.MaxApply) throw new ArgumentException(\"Too many changes at once.\");")
+            && games.Contains("await SetInParts(changes, part => c.Ask(HelperProtocol.OpSet, part), before.Items, progress)")
+            && ach.Contains("On = false }).Take(HelperProtocol.MaxApply).ToList();") && !ach.Contains("Take(HelperProtocol.MaxChanges)"), "");
+        check("Conquistas: o botão Apply conta os lotes enquanto vão", ach.Contains("progress: parts);") && ach.Contains("AchApplyBtn.Content = _achProgress ?? AchApplyButton(n);")
+            && MainWindow.AchApplyingText(10_000, 25_000).Contains("25"), MainWindow.AchApplyingText(10_000, 25_000));
+        var hist = new AchievementHistory();
+        var before = Enumerable.Range(0, 25_000).Select(i => new AchievementState { Id = "ACH_" + i }).ToList();
+        var e = hist.Add(1, FakeGame.FakeSteamId, "g", "set", before, after, DateTime.UtcNow, changes.Select(c => c.Id));
+        check("Conquistas: o histórico guarda as 25 000 numa entrada, e o Undo desfaz todas", e?.Changes.Count == 25_000 && AchievementHistory.Inverse(e!).Count == 25_000, $"{e?.Changes.Count}");
+    }
+
+    /// <summary>Progress that reports at once, on the same thread (Progress&lt;T&gt; posts to the thread pool).</summary>
+    sealed class Prog(List<(int, int)> seen) : IProgress<(int Done, int Total)>
+    {
+        public void Report((int Done, int Total) v) => seen.Add(v);
+    }
+
+    // ---------------- Servers: as linhas ficavam com a largura de uma janela mais larga
+    // Servers visto numa janela larga, outra página, a janela mais estreita e Servers outra vez: o VirtualizingStackPanel deixava as
+    // linhas com a largura antiga (1 078 px numa lista de 858), as colunas saíam de baixo dos títulos e o Join ficava fora da vista
+    // até um scroll. Abrir a página mede outra vez o painel das linhas (ServerRowsFit).
+    static void LinhasDoServers(Action<string, bool, string> check)
+    {
+        var r = new List<(string, bool, string)>();
+        var t = new Thread(() =>
+        {
+            try
+            {
+                const string ns = "xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'";
+                var list = (System.Windows.Controls.ListBox)System.Windows.Markup.XamlReader.Parse($@"<ListBox {ns} VirtualizingPanel.IsVirtualizing='True' VirtualizingPanel.VirtualizationMode='Recycling'
+                    ScrollViewer.HorizontalScrollBarVisibility='Disabled'>
+                    <ListBox.ItemContainerStyle><Style TargetType='ListBoxItem'><Setter Property='HorizontalContentAlignment' Value='Stretch'/>
+                        <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='ListBoxItem'><Grid><ContentPresenter/></Grid></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate><DataTemplate><Grid MinHeight='46'><Grid.ColumnDefinitions><ColumnDefinition Width='*'/><ColumnDefinition Width='116'/><ColumnDefinition Width='80'/></Grid.ColumnDefinitions>
+                        <TextBlock Text='{{Binding}}' TextTrimming='CharacterEllipsis'/><TextBlock Grid.Column='2' Text='Join'/></Grid></DataTemplate></ListBox.ItemTemplate></ListBox>");
+                list.ItemsSource = Enumerable.Range(0, 300).Select(i => Nome(i, "EU Retakes")).ToList();
+                var page = new System.Windows.Controls.Grid();
+                page.Children.Add(list);
+                var root = new System.Windows.Controls.Grid();
+                root.Children.Add(page);
+                void Lay(double w) { root.Measure(new System.Windows.Size(w, 600)); root.Arrange(new System.Windows.Rect(0, 0, w, 600)); root.UpdateLayout(); }
+                double Row0() => (list.ItemContainerGenerator.ContainerFromIndex(0) as System.Windows.FrameworkElement)?.ActualWidth ?? -1;
+                Lay(1240);
+                var wide = Row0();
+                page.Visibility = System.Windows.Visibility.Collapsed; Lay(1240); Lay(900);
+                page.Visibility = System.Windows.Visibility.Visible; Lay(900);
+                var stale = Row0();
+                Inside<System.Windows.Controls.VirtualizingStackPanel>(list)?.InvalidateMeasure(); Lay(900);
+                var fit = Row0();
+                r.Add(("Servers: com a página a abrir, as linhas medem-se outra vez na largura da lista", wide > 1000 && fit > 0 && fit <= list.ActualWidth + 0.5,
+                    $"larga {wide}, ao voltar {stale}, depois {fit}, lista {list.ActualWidth}"));
+            }
+            catch (Exception e) { r.Add(("Servers: o ensaio das linhas correu", false, e.Message)); }
+        });
+        t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join();
+        foreach (var (n, ok, d) in r) check(n, ok, d);
+        var servers = Src("Views", "MainWindow.Servers.cs");
+        check("Servers: abrir a página mede outra vez o painel das linhas",
+            Src("Views", "MainWindow.Window.cs").Contains("if (id == \"Servers\") ServerRowsFit();")
+            && servers.Contains("void ServerRowsFit() => Dispatcher.BeginInvoke(() => Inside<VirtualizingStackPanel>(ServerList)?.InvalidateMeasure(), DispatcherPriority.ContextIdle);"), "");
+    }
+
+    static T? Inside<T>(System.Windows.DependencyObject d) where T : System.Windows.DependencyObject
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(d); i++)
+        {
+            var c = System.Windows.Media.VisualTreeHelper.GetChild(d, i);
+            if (c is T found) return found;
+            if (Inside<T>(c) is T deeper) return deeper;
+        }
+        return null;
+    }
+
     // ---------------- Tetos que seguram a interface: sino, automações, Jump List, drops
     static void Tetos(Action<string, bool, string> check)
     {
@@ -389,6 +549,24 @@ static class LimitesTests
         var allMarked = new WeeklyDrops();
         foreach (var id in hoursOnly) allMarked.MarkClaimed(id, utc);
         check("Drops: cheio de contas marcadas, nenhuma marca é tirada (a nova não entra)", !allMarked.MarkClaimed(newcomer, utc) && hoursOnly.All(id => allMarked.Claimed(id, utc)), "");
+        // Todas as contas públicas contam (NoteAllHours a cada tique): 500 e 1 000 contas marcam-se sempre, também com o ficheiro já
+        // cheio de contas antigas só com horas, e o tique seguinte não tira nenhuma marca
+        foreach (var count in new[] { 500, 1000 })
+        {
+            var week = new WeeklyDrops();
+            for (var i = 0; i < WeeklyDrops.MaxAccounts; i++) week.NoteHours((76561198300000000L + i).ToString(), 10 + i, utc.AddDays(-14));
+            var mine = Enumerable.Range(0, count).Select(i => ((76561198400000000L + i).ToString(), (double?)(50 + i))).ToList();
+            var tick = Stopwatch.StartNew();
+            var noted = week.NoteAllHours(mine, utc);
+            var firstMs = tick.ElapsedMilliseconds;
+            var undo = week.MarkAll(mine.Select(m => m.Item1), utc, true);
+            tick.Restart();
+            week.NoteAllHours(mine.Select(m => (m.Item1, (double?)(m.Item2 + 1))), utc);
+            var nextMs = tick.ElapsedMilliseconds;
+            check($"Drops: {count} contas públicas com o ficheiro cheio de antigas, todas se marcam e o tique seguinte não tira marcas, depressa",
+                noted && undo.Count == count && mine.All(m => week.Claimed(m.Item1, utc)) && week.Accounts.Count == WeeklyDrops.MaxAccounts && firstMs < 3000 && nextMs < 50,
+                $"{undo.Count} marcadas, 1.º tique {firstMs} ms, seguinte {nextMs} ms");
+        }
         var bell = new NoticeCenter(null);
         for (var i = 0; i < 2000; i++) bell.Add((NoticeArea)(i % 17), (NoticeLevel)(i % 4), i % 10 == 1 ? new string('n', 5000) : Nome(i, "Notice"), AppClock.Now.AddSeconds(-i));
         check("Sino: 2 000 avisos ficam nos que ele guarda, e um texto enorme fica cortado", bell.Items.Count == NoticeCenter.Max && bell.Items.All(n => n.Text.Length <= NoticeCenter.MaxText + 1), $"{bell.Items.Count}");
