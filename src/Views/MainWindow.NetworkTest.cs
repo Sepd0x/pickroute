@@ -290,7 +290,8 @@ public partial class MainWindow
             var key = _s.SteamApiKey;
             var hasKey = !string.IsNullOrWhiteSpace(key);
             // Steam's answers are read whole: at most 4 MB each
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(6), MaxResponseContentBufferSize = 4 * 1024 * 1024 };
+            // No redirects: one of these requests carries your Steam Web API key, which only Steam's own address may get
+            using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }, true) { Timeout = TimeSpan.FromSeconds(6), MaxResponseContentBufferSize = 4 * 1024 * 1024 };
             http.DefaultRequestHeaders.UserAgent.ParseAdd(AppIds.UserAgent);
             var dnsTask = Task.WhenAll(Diagnosis.DnsHosts.Select(h => Diagnosis.Resolve(h)));
             var webTask = SteamStatus.ProbeWeb(http);
