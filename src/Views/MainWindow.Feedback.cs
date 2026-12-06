@@ -164,8 +164,8 @@ public partial class MainWindow
         DialogCancel.Visibility = cancel == null ? Visibility.Collapsed : Visibility.Visible;
         DialogInput.Visibility = inputs >= 1 ? Visibility.Visible : Visibility.Collapsed;
         DialogInput2.Visibility = inputs >= 2 ? Visibility.Visible : Visibility.Collapsed;
-        // The shade fades in and the box rises 8 px as it does (Motion); a question that replaces another one is just there
-        if (Dialog.Visibility != Visibility.Visible) { Motion.FadeIn(Dialog, Motion.Exit); Motion.FadeIn(DialogBox, Motion.Enter, 0, Motion.Rise); }
+        // The shade fades in and the box rises 6 px as it does (Motion); a question that replaces another one is just there
+        if (Dialog.Visibility != Visibility.Visible) { Motion.FadeIn(Dialog, Motion.Shade); Motion.FadeIn(DialogBox, Motion.Dialog, 0, Motion.DialogRise); }
         Dialog.Visibility = Visibility.Visible;
         if (_command != null)
         {

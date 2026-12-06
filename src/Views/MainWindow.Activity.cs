@@ -159,7 +159,7 @@ public partial class MainWindow
         ActivityIcon.Foreground = (System.Windows.Media.Brush)FindResource("Accent");
         // With fewer animations in Windows the arrows stand still: the text already says it's busy
         if (ActivitySpin.HasAnimatedProperties == false && Motion.On)
-            ActivitySpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(1.1)) { RepeatBehavior = RepeatBehavior.Forever });
+            ActivitySpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(Motion.Spin)) { RepeatBehavior = RepeatBehavior.Forever });
         ActivityPill.Visibility = ActivityLine.Visibility = Visibility.Visible;
         Taskbar().ProgressState = TaskbarItemProgressState.Indeterminate;
     }

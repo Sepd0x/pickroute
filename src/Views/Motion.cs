@@ -11,16 +11,20 @@ namespace SRT;
 /// </summary>
 public static class Motion
 {
-    /// <summary>A toast, a dialog or a new IP coming in.</summary>
+    /// <summary>A toast or a new IP coming in.</summary>
     public const int Enter = 180;
-    /// <summary>A page coming in: shorter, it happens on every click of the sidebar.</summary>
-    public const int Page = 140;
-    /// <summary>Where a page's fade starts: the old page is gone at once and the new one is already readable.</summary>
-    public const double PageFrom = 0.4;
+    /// <summary>A dialog's box coming in, and the shade behind it: a little quicker than a toast, it stops you.</summary>
+    public const int Dialog = 160, Shade = 120;
+    /// <summary>A page coming in: the shortest, it happens on every click of the sidebar.</summary>
+    public const int Page = 100;
+    /// <summary>Where a page's fade starts: the old page is gone at once and the new one never looks disabled.</summary>
+    public const double PageFrom = 0.75;
     /// <summary>Something going away.</summary>
     public const int Exit = 140;
-    /// <summary>How far a toast or the new IP rises as it comes in, in px.</summary>
-    public const double Rise = 8;
+    /// <summary>How far a toast or the new IP rises as it comes in, in px; a dialog rises less.</summary>
+    public const double Rise = 8, DialogRise = 6;
+    /// <summary>One turn of the activity pill's arrows.</summary>
+    public const int Spin = 900;
 
     /// <summary>Windows' Animation effects (off with "Reduce animations" and in most remote sessions).</summary>
     public static bool On => SystemParameters.ClientAreaAnimation;

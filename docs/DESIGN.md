@@ -867,11 +867,11 @@ with a cubic ease-out and go with an ease-in; nothing waits for an animation, it
 | What | Time | How |
 |---|---|---|
 | A toast | 180 ms in, 140 ms out | fades in rising 8 px; one already on screen only changes its text |
-| A dialog | 140 ms shade, 180 ms box | the shade fades in, the box fades in rising 8 px; a question that replaces another is just there |
-| A page | 140 ms | fades up from 0.4, no movement (it happens on every click of the sidebar) |
+| A dialog | 120 ms shade, 160 ms box | the shade fades in, the box fades in rising 6 px; a question that replaces another is just there |
+| A page | 100 ms | fades up from 0.75 (never looks disabled), no movement (it happens on every click of the sidebar) |
 | The new IP on Connection | 180 ms in, 2 s green | fades in rising 4 px, holds `Good` for 1.4 s, then eases back to `Text` over 0.6 s |
 | Find a setting | 1.2 s | two eased pulses, never under 0.4 |
-| The activity pill | 1.1 s a turn | the only thing that turns while it runs |
+| The activity pill | 0.9 s a turn | the only thing that turns while it runs |
 
 With Windows' Animation effects off (in Windows' own Accessibility settings, under Visual effects, and in most remote sessions) nothing moves:
 every time is 0, the arrows of the activity pill stand still and Find a setting doesn't pulse. Hover colours change at once,

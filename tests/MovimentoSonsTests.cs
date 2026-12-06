@@ -40,7 +40,8 @@ static class MovimentoSonsTests
         check("Movimento: com as animações do Windows desligadas o tempo é zero (o fim chega logo)",
             Motion.Time(Motion.Enter, false) == TimeSpan.Zero && Motion.Time(Motion.Enter, true) == TimeSpan.FromMilliseconds(Motion.Enter), "");
         check("Movimento: nada demora (entrar até 200 ms, página e sair até 150 ms) e a página nunca começa ilegível",
-            Motion.Enter <= 200 && Motion.Page <= 150 && Motion.Exit <= 150 && Motion.PageFrom >= 0.4 && Motion.Rise <= 8, $"{Motion.Enter}/{Motion.Page}/{Motion.Exit}");
+            Motion.Enter <= 200 && Motion.Dialog <= Motion.Enter && Motion.Shade <= Motion.Dialog && Motion.Page <= 100 && Motion.Exit <= 150
+            && Motion.PageFrom >= 0.75 && Motion.Rise <= 8 && Motion.DialogRise < Motion.Rise && Motion.Spin == 900, $"{Motion.Enter}/{Motion.Dialog}/{Motion.Page}/{Motion.Exit}");
         var p = MainWindow.FindPulse;
         check("Movimento: o piscar de Find a setting é suave (nunca abaixo de 0.4) e acaba a 1 em 1.2 s",
             p.Min(x => x.Opacity) >= 0.4 && p[^1].Opacity == 1 && p[^1].Ms == 1200, "");
@@ -54,8 +55,8 @@ static class MovimentoSonsTests
         check("Movimento: o toast entra a subir 8 px pelo Motion e sai pelo Motion; um toast já à vista só troca o texto",
             feedback.Contains("if (!showing) Motion.FadeIn(ToastBox, Motion.Enter, ToastBox.Opacity, Motion.Rise);") && feedback.Contains("Motion.FadeOut(ToastBox,"), "");
         check("Movimento: o diálogo entra (sombra e caixa) só quando não estava aberto",
-            feedback.Contains("if (Dialog.Visibility != Visibility.Visible) { Motion.FadeIn(Dialog, Motion.Exit); Motion.FadeIn(DialogBox, Motion.Enter, 0, Motion.Rise); }"), "");
-        check("Movimento: a página que abre aparece logo a 0.4 e acaba de aparecer em 140 ms",
+            feedback.Contains("if (Dialog.Visibility != Visibility.Visible) { Motion.FadeIn(Dialog, Motion.Shade); Motion.FadeIn(DialogBox, Motion.Dialog, 0, Motion.DialogRise); }"), "");
+        check("Movimento: a página que abre aparece logo a 0.75 (nunca parece desligada) e acaba de aparecer em 100 ms",
             Src("Views", "MainWindow.Window.cs").Contains("Motion.FadeIn(el, Motion.Page, Motion.PageFrom);"), "");
         check("Movimento: a roda da atividade e o piscar das Settings param com menos animações no Windows",
             Src("Views", "MainWindow.Activity.cs").Contains("ActivitySpin.HasAnimatedProperties == false && Motion.On")
