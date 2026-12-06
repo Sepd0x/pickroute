@@ -7238,7 +7238,7 @@
                                             </DockPanel>
                                         </Border>
                                         <CheckBox x:Name="StartWithWindowsBox" Style="{StaticResource Switch}" Click="StartWithWindows_Click" ToolTipService.ShowOnDisabled="True"
-                                                  ToolTip="A scheduled task opens the app in the notification area when you sign in, with its admin rights and without the UAC prompt each time. Protection starts off, unless Connection > Page settings > Protection > Turn on protection when the app starts is on. Only for the copy the app installed in Program Files. Turning this off or Settings > Remove Pickroute deletes the task.">
+                                                  ToolTip="A scheduled task opens the app in the notification area when you sign in, with its admin rights and without the UAC prompt each time. Protection starts off, unless Connection > Page settings > Protection > Turn on protection when the app starts is on. Only for the copy the app installed in Program Files. Turning this off or Settings > Maintenance > Remove Pickroute deletes the task.">
                                             <StackPanel>
                                                 <TextBlock Text="Start with Windows"/>
                                                 <TextBlock Text="Opens in the notification area when you sign in. Protection starts as set in Connection > Page settings > Protection." Style="{StaticResource OptSub}"/>
@@ -8063,7 +8063,7 @@
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Button Style="{StaticResource LinkBtn}" Tag="openwith" Content="Test" Foreground="{StaticResource Text}" Click="AutoTest_Click"/>
                                                 <Button Style="{StaticResource LinkBtn}" Tag="openwith" Content="Change in Settings" Foreground="{StaticResource Muted}" Margin="4,0,-8,0" Click="AutoEdit_Click"
-                                                        ToolTip="Settings > Open with CS2"/>
+                                                        ToolTip="Settings > Steam and CS2 > Open with CS2"/>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="22,0,0,0">
                                                 <TextBlock Style="{StaticResource AutoName}" Text="Open with CS2"/>
@@ -8144,7 +8144,7 @@
                                                 <Button Style="{StaticResource LinkBtn}" Tag="qanext" Content="Test" Foreground="{StaticResource Text}" Click="AutoTest_Click"
                                                         ToolTip="What a click would do now. Nothing changes."/>
                                                 <Button Style="{StaticResource LinkBtn}" Tag="qanext" Content="Edit steps" Foreground="{StaticResource Muted}" Margin="4,0,-8,0" Click="AutoEdit_Click"
-                                                        ToolTip="Settings > Next account: which steps it runs"/>
+                                                        ToolTip="Settings > Quick actions and keys > Next account: which steps it runs"/>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Style="{StaticResource AutoIcon}" Text="&#xE716;"/>

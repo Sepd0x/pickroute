@@ -168,6 +168,12 @@ public sealed partial class Settings
     public bool UseWithProtectionOff { get; set; }
     /// <summary>The window's X hides it in the notification area; the app keeps running (Quit is in the icon's menu).</summary>
     public bool CloseToTray { get; set; }
+    /// <summary>
+    /// Where the window was the last time it closed: its normal size and place, in Windows' own pixels, and whether it was maximized.
+    /// It opens there again while that still fits on a screen; else in the middle of the main screen (MainWindow.Place.cs). Null
+    /// until the window first moves.
+    /// </summary>
+    public WindowPlace LastWindow { get; set; }
     /// <summary>The "still running in the notification area" notice was shown once.</summary>
     public bool TrayHinted { get; set; }
     /// <summary>Mobile data counted through the phone's adapter this month ("2026-11"), and the monthly plan (GB, 0 = off).</summary>
@@ -830,6 +836,16 @@ public static class Ui
 /// One line of a list that shows several things side by side (Accounts' cards, Profiles' two columns). The list makes only the
 /// lines on the screen, which a grid of every item can't do (1 000 accounts made 1 000 cards).
 /// </summary>
+/// <summary>The window's normal place (Windows' pixels, as GetWindowPlacement gives them) and whether it was maximized (Settings.LastWindow).</summary>
+public sealed class WindowPlace
+{
+    public int Left { get; set; }
+    public int Top { get; set; }
+    public int Right { get; set; }
+    public int Bottom { get; set; }
+    public bool Maximized { get; set; }
+}
+
 public sealed class ListLine
 {
     public ListLine(IReadOnlyList<object> items, int columns) { Items = items; Columns = columns; }

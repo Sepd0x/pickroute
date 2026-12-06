@@ -61,7 +61,7 @@ static class RevisaoHTests
         // Nomes que não existem ou que dizem outra coisa
         check("Sem 'under Steps'", !xaml.Contains("under Steps") && xaml.Contains("The steps ticked in this group, in order."), "");
         check("O rejoin só muda o IP quando pode", xaml.Contains("it changes the IP when it can and rejoins"), "");
-        check("Sem o nome antigo Remove everything nos textos", !xaml.Contains("Remove everything") && xaml.Contains("Turning this off or Settings > Remove Pickroute deletes the task.")   /* sem --restore */, "");
+        check("Sem o nome antigo Remove everything nos textos", !xaml.Contains("Remove everything") && xaml.Contains("Turning this off or Settings > Maintenance > Remove Pickroute deletes the task.")   /* sem --restore */, "");
         check("Sem 'Wait for a slot on the Servers page'", !Src("Views", "MainWindow.Kick.cs").Contains("Wait for a slot on the Servers page"), "");
         check("O atalho do rejoin funciona em qualquer lado", !xaml.Contains("Works while CS2 is in front") && xaml.Contains("Works anywhere, also in game."), "");
 
