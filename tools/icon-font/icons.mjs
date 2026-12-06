@@ -130,6 +130,7 @@ export const ICONS = [
   { id: 'pulse', cp: 'E9D9', group: 'action', name: 'Leetify (pulse)', line: ['M3,12.4H7L9.6,6.2L14.2,18.4L16.8,12.4H21'], solid: [] },
   { id: 'clear', cp: 'E894', group: 'action', name: 'Untick all (an empty box)', line: [RR(3.6, 3.6, 16.8, 16.8, 3)], solid: [] },
   { id: 'checkbox', cp: 'E73A', group: 'action', name: 'Tick all', line: [RR(3.6, 3.6, 16.8, 16.8, 3), 'M7.8,12.2L10.8,15.2L16.4,9.2'], solid: [] },
+  { id: 'up', cp: 'E74A', group: 'action', name: 'Arrow up', line: ['M12,20V4', 'M6,10L12,4L18,10'], solid: [] },
   { id: 'down', cp: 'E74B', group: 'action', name: 'Arrow down', line: ['M12,4V20', 'M6,14L12,20L18,14'], solid: [] },
   { id: 'link', cp: 'E71B', group: 'action', name: 'Link', line: ['M10.4,13.6C11.6,14.8 13.6,14.8 14.8,13.6L18.6,9.8C19.8,8.6 19.8,6.6 18.6,5.4C17.4,4.2 15.4,4.2 14.2,5.4L13,6.6', 'M13.6,10.4C12.4,9.2 10.4,9.2 9.2,10.4L5.4,14.2C4.2,15.4 4.2,17.4 5.4,18.6C6.6,19.8 8.6,19.8 9.8,18.6L11,17.4'], solid: [] },
   { id: 'unread', cp: 'E7C3', group: 'action', name: 'Mark as unread', line: [RR(3.4, 5.4, 15.2, 13.2, 2.5), 'M3.8,7.2L11,12L14.4,9.7'], solid: [C(19.4, 5.6, 2.6)] },

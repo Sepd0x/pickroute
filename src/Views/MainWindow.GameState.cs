@@ -182,6 +182,7 @@ public partial class MainWindow
         {
             case MatchEventKind.Started:
                 _matchSince = DateTime.UtcNow;
+                _joinedAt = DateTime.Now;
                 if (e.State.Map != null) _cs2Map = DiscordText.MapAfterJoin(e.State.Map);
                 Log.Info(Cs2GameState.LogLine(e));
                 StopIdleForMatch();

@@ -54,6 +54,9 @@ static class IconesTests
                 var pua = line.Where(c => c >= '' && c <= '').Select(c => ((int)c).ToString("X4")).ToList();
                 if (pua.Contains("E000") && pua.Contains("F8FF")) continue;   // the range checks
                 foreach (var cp in pua) used.TryAdd(cp, Path.GetFileName(f));
+                // and the ones written as an escape ("\uE74A" asked for a Segoe arrow the font didn't have)
+                foreach (Match m in Regex.Matches(line, @"\\u(E[0-9A-Fa-f]{3}|F[0-8][0-9A-Fa-f]{2})\b"))
+                    used.TryAdd(m.Groups[1].Value.ToUpperInvariant(), Path.GetFileName(f));
             }
         var missing = used.Where(u => !inFont.Contains(u.Key) && !SegoeOnly.Contains(u.Key)).Select(u => $"U+{u.Key} ({u.Value})").ToList();
         check("Ícones: todos os caracteres que a app usa são nossos (fora os botões da janela)", used.Count > 50 && missing.Count == 0, string.Join(", ", missing));
