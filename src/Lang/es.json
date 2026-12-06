@@ -406,6 +406,10 @@
  "Cancel": "Cancelar",
  "Cancelled.": "Cancelado.",
  "Cancelled. Nothing else was started.": "Cancelado. No se inició nada más.",
+ "Attempt {0}/{1}: nothing comes through the phone's USB tethering: turning it off and on again…": "Intento {0}/{1}: no pasa nada por la conexión compartida por USB del teléfono: apagándola y encendiéndola de nuevo…",
+ "Change IP stopped. Protection is as it was.": "Cambiar IP detenido. La protección quedó como estaba.",
+ "Stops the IP change now: the phone's data is turned back on, and protection stays as it was.": "Detiene el cambio de IP ahora: los datos del teléfono se vuelven a encender y la protección queda como estaba.",
+ "Stopping Change IP: turning the phone's data back on first…": "Deteniendo Cambiar IP: primero se vuelven a encender los datos del teléfono…",
  "Cards": "Tarjetas",
  "Change": "Cambiar",
  "Change IP": "Cambiar IP",
@@ -4068,5 +4072,9 @@
  "{0}: allow its only region": "{0}: permitir su única región",
  "{0}: block all {1}": "{0}: bloquear las {1}",
  "{0}: allow all {1}": "{0}: permitir las {1}",
- "Type or paste a server's IP:port in the box first, like 1.2.3.4:27015. One or many at once, then Add.": "Escribe o pega primero la IP:puerto de un servidor en la casilla, como 1.2.3.4:27015. Uno o varios a la vez, y luego Añadir."
+ "Type or paste a server's IP:port in the box first, like 1.2.3.4:27015. One or many at once, then Add.": "Escribe o pega primero la IP:puerto de un servidor en la casilla, como 1.2.3.4:27015. Uno o varios a la vez, y luego Añadir.",
+ "Add them to a new account right away": "Añadirlas a una cuenta nueva al momento",
+ "When an account logs in on this PC for the first time, the app restarts Steam once, so its first CS2 already writes the console log.": "Cuando una cuenta inicia sesión en este PC por primera vez, la app reinicia Steam una vez, para que su primer CS2 ya escriba el log de la consola.",
+ "Only for an account saved with Remember me, before CS2 is opened, and when the app isn't already closing Steam. Off: a new account gets them the next time Steam closes.": "Solo para una cuenta guardada con Recordarme, antes de abrir CS2 y cuando la app no está ya cerrando Steam. Desactivado: una cuenta nueva las recibe la próxima vez que Steam se cierre.",
+ "Steam restarts once so the new account gets CS2's launch options.": "Steam se reinicia una vez para que la cuenta nueva reciba las opciones de lanzamiento de CS2."
 }

@@ -69,6 +69,8 @@ public partial class MainWindow
             LanguageBox.SelectedIndex = _s.Language is null or "auto" ? 0 : Math.Max(0, Array.FindIndex(Loc.Codes, c => string.Equals(c, _s.Language, StringComparison.OrdinalIgnoreCase)) + 1);
             SideModeBox.SelectedIndex = (int)_s.SideMode;
             LaunchOptsBox.IsChecked = _s.Cs2LaunchOptions;
+            LaunchOptsNewBox.IsChecked = _s.Cs2LaunchOptionsNewAccount;
+            LaunchOptsNewBox.IsEnabled = _s.Cs2LaunchOptions;   // without the options there is nothing to add
             GameStateBox.IsChecked = _s.GameStateOn;
             (_s.DataWarnGb, DataWarnBox.Text) = DataWarnOnOpen(_s.DataWarnGb);
             _s.DataResetDay = DataResetDayOf(_s.DataResetDay.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -117,6 +119,8 @@ public partial class MainWindow
         _s.AutoJoinFollowed = AutoJoinBox.IsChecked == true;
         var launchOptsOn = !_s.Cs2LaunchOptions && LaunchOptsBox.IsChecked == true;
         _s.Cs2LaunchOptions = LaunchOptsBox.IsChecked == true;
+        _s.Cs2LaunchOptionsNewAccount = LaunchOptsNewBox.IsChecked == true;
+        LaunchOptsNewBox.IsEnabled = _s.Cs2LaunchOptions;
         if (launchOptsOn) AddLaunchOptionsIfSteamClosed();
         _s.SwitchIp = SwIpBox.IsChecked == true;
         _s.SwitchAccount = SwAccountBox.IsChecked == true;

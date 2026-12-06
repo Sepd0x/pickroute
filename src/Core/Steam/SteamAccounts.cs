@@ -790,6 +790,23 @@ public static partial class Steam
         Launch(args());
     }
 
+    /// <summary>
+    /// The account was saved with Remember me (loginusers.vdf's RememberPassword is 1), so Steam opened again logs in to it by itself.
+    /// False when it can't be read.
+    /// </summary>
+    public static bool Remembered(string steamId)
+    {
+        try
+        {
+            var path = LoginUsersPath;
+            if (steamId == null || path == null || !File.Exists(path)) return false;
+            return RememberedIn(File.ReadAllText(path), steamId);
+        }
+        catch { return false; }
+    }
+
+    public static bool RememberedIn(string loginUsers, string steamId) => VdfNode.Parse(loginUsers).Child("users")?.Child(steamId)?.Get("RememberPassword") == "1";
+
     /// <summary>The account is set to log in in offline mode (Steam does not confirm it to servers).</summary>
     public static bool WantsOffline(string steamId)
     {

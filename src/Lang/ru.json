@@ -406,6 +406,10 @@
  "Cancel": "Отмена",
  "Cancelled.": "Отменено.",
  "Cancelled. Nothing else was started.": "Отменено. Больше ничего не запущено.",
+ "Attempt {0}/{1}: nothing comes through the phone's USB tethering: turning it off and on again…": "Попытка {0}/{1}: через USB-модем телефона ничего не проходит: выключаю и снова включаю его…",
+ "Change IP stopped. Protection is as it was.": "Смена IP остановлена. Защита осталась как была.",
+ "Stops the IP change now: the phone's data is turned back on, and protection stays as it was.": "Сразу останавливает смену IP: мобильные данные телефона снова включаются, а защита остаётся как была.",
+ "Stopping Change IP: turning the phone's data back on first…": "Останавливаю смену IP: сначала снова включаю мобильные данные телефона…",
  "Cards": "Карточки",
  "Change": "Изменить",
  "Change IP": "Сменить IP",
@@ -4065,5 +4069,9 @@
  "{0}: allow its only region": "{0}: разрешить единственный регион",
  "{0}: block all {1}": "{0}: заблокировать все {1}",
  "{0}: allow all {1}": "{0}: разрешить все {1}",
- "Type or paste a server's IP:port in the box first, like 1.2.3.4:27015. One or many at once, then Add.": "Сначала введите или вставьте в поле IP:порт сервера, например 1.2.3.4:27015. Можно один или несколько сразу, затем «Добавить»."
+ "Type or paste a server's IP:port in the box first, like 1.2.3.4:27015. One or many at once, then Add.": "Сначала введите или вставьте в поле IP:порт сервера, например 1.2.3.4:27015. Можно один или несколько сразу, затем «Добавить».",
+ "Add them to a new account right away": "Сразу добавлять новому аккаунту",
+ "When an account logs in on this PC for the first time, the app restarts Steam once, so its first CS2 already writes the console log.": "Когда аккаунт впервые входит на этом ПК, приложение один раз перезапускает Steam, чтобы уже первый запуск CS2 писал лог консоли.",
+ "Only for an account saved with Remember me, before CS2 is opened, and when the app isn't already closing Steam. Off: a new account gets them the next time Steam closes.": "Только для аккаунта, сохранённого с «Запомнить меня», до открытия CS2 и когда приложение уже не закрывает Steam. Выключено: новый аккаунт получит их при следующем закрытии Steam.",
+ "Steam restarts once so the new account gets CS2's launch options.": "Steam перезапускается один раз, чтобы новый аккаунт получил параметры запуска CS2."
 }

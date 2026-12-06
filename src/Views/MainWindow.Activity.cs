@@ -61,8 +61,15 @@ public partial class MainWindow
         !command || cancelled ? CancelKind.None : waiting && !midStep ? CancelKind.Now : midStep && inSwitch ? CancelKind.AfterStep : CancelKind.None;
 
     /// <summary>Once a stop after the step is asked for, Cancel stays for the waits after it (they stop at once).</summary>
-    CancelKind CancelNow => CancelFor(_command != null, _commandWaiting > 0, _changingIp || _switching, _rejoining, CommandCancelled) is var k
-        && k == CancelKind.AfterStep && _stopAfterStep ? CancelKind.None : k;
+    CancelKind CancelNow => CancelWhile(_command != null, _commandWaiting > 0, _changingIp, _switching, _rejoining, CommandCancelled, _stopAfterStep);
+
+    /// <summary>
+    /// Cancel during a command. An Android IP change stops now at any step, alone or inside a rejoin: the phone's data is always turned
+    /// back on (Adb.Cycle) and protection stays as it is. With the cable dropping mid-change it could wait minutes with no way out.
+    /// A login still finishes its step first (Steam isn't left half switched).
+    /// </summary>
+    public static CancelKind CancelWhile(bool command, bool waiting, bool changingIp, bool switching, bool rejoining, bool cancelled, bool stopAsked) =>
+        CancelFor(command, waiting || changingIp, switching, rejoining, cancelled) is var k && k == CancelKind.AfterStep && stopAsked ? CancelKind.None : k;
 
     /// <summary>Cancel was pressed during a step of a switch: it ends after that step (see <see cref="StopAfterStep"/>).</summary>
     bool _stopAfterStep;
@@ -72,6 +79,7 @@ public partial class MainWindow
         var kind = CancelNow;
         ActivityCancel.Visibility = kind == CancelKind.None ? Visibility.Collapsed : Visibility.Visible;
         ActivityCancel.ToolTip = kind == CancelKind.AfterStep ? Loc.T("Stops after the step that is running: the IP change or the login finishes first, then nothing else starts.")
+            : _changingIp ? Loc.T("Stops the IP change now: the phone's data is turned back on, and protection stays as it was.")
             : Loc.T("Stops what the app is waiting for. Nothing that already happened is undone.");
     }
 
@@ -94,7 +102,7 @@ public partial class MainWindow
         _commandCts?.Cancel();
         if (Dialog.Visibility == Visibility.Visible) { Dialog.Visibility = Visibility.Collapsed; _dialogTcs?.TrySetResult(false); }
         ShowCancel();
-        Toast(Loc.T("Cancelled. Nothing else was started."), Tone.Info);
+        Toast(_changingIp ? Loc.T("Stopping Change IP: turning the phone's data back on first…") : Loc.T("Cancelled. Nothing else was started."), Tone.Info);
     }
 
     sealed class Scope(Action end) : IDisposable { public void Dispose() => end(); }

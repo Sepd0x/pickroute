@@ -37,6 +37,7 @@ static class IdleConquistasTests
         Codigo(check);
         await Processos(check, env);
         await ProcessosBiblioteca(check);
+        await JobsComoAdmin(check);
     }
 
     // ------------------------------------------------------------ Sem processos
@@ -1031,6 +1032,61 @@ static class IdleConquistasTests
             c.Dispose();
         }
     }
+
+    /// <summary>
+    /// Como admin (a app instalada) o helper arranca pelo CreateProcessWithTokenW, e o Secondary Logon do Windows põe cada processo
+    /// num Job seu antes de a app o ter. Simula-se isso sem admin: cada processo novo entra num Job próprio antes do da app. Com um
+    /// Job só para todos, o primeiro helper prendia esse Job ao Job do Windows e o segundo era recusado (erro 5): a biblioteca lia-se
+    /// e o Idle do jogo a seguir falhava com "Couldn't keep the Steam helper under the app's control".
+    /// </summary>
+    static async Task JobsComoAdmin(Action<string, bool, string> check)
+    {
+        var exe = Environment.ProcessPath!;
+        var doWindows = new List<SafeFileHandle>();
+        void Proprio(SafeProcessHandle p)
+        {
+            var j = CreateJobObjectW(IntPtr.Zero, null);
+            lock (doWindows) doWindows.Add(j);
+            if (!AssignProcessToJobObject(j, p)) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "o Job do Windows");
+        }
+        try
+        {
+            using (var launcher = new HelperLauncher(exe, () => false, Proprio))
+            {
+                var starter = new Contador(launcher);
+                using var games = new SteamGames(starter, fake: "ok");
+                string? why = null;
+                string? id = null;
+                try { (id, _) = await games.ReadLibrary(); } catch (Exception ex) { why = ex.Message; }
+                await Ate(() => !starter.Pids.Any(Vivo), 5000);   // o helper da biblioteca sai a seguir
+                var r = await Task.WhenAll(new uint[] { 440, 730 }.Select(a => games.StartIdle(a, cs2Running: false)));
+                var vivos = starter.Pids.Skip(1).ToList();
+                check("Idle como admin: com cada helper já num Job do Windows, a biblioteca e depois dois jogos arrancam, cada um dentro de um Job da app",
+                    id == FakeGame.FakeSteamId && r.All(x => x.Result == StartResult.Started) && starter.Starts == 3 && vivos.All(Vivo) && vivos.All(NoJob),
+                    why ?? string.Join(" | ", r.Select(x => $"{x.Result} {x.Why}")));
+                check("Idle como admin: os Jobs dos helpers que já saíram fecham-se no arranque seguinte (não se acumulam)",
+                    launcher.OpenJobs == 2, $"{launcher.OpenJobs} Jobs");
+                launcher.KillAll();
+                check("Idle como admin: KillAll acaba com todos os helpers", await Ate(() => !starter.Pids.Any(Vivo), 5000), string.Join(",", starter.Pids.Where(Vivo)));
+            }
+            {
+                var launcher = new HelperLauncher(exe, () => false, Proprio);
+                var starter = new Contador(launcher);
+                var games = new SteamGames(starter, fake: "ok");
+                await Task.WhenAll(games.StartIdle(440, false), games.StartIdle(570, false));
+                var vivos = starter.Pids.Count == 2 && starter.Pids.All(Vivo);
+                launcher.Dispose();   // a app a fechar ou a rebentar
+                check("Idle como admin: fechar a app acaba com todos os helpers", vivos && await Ate(() => !starter.Pids.Any(Vivo), 5000), string.Join(",", starter.Pids.Where(Vivo)));
+                games.Dispose();
+            }
+        }
+        finally { lock (doWindows) foreach (var j in doWindows) j.Dispose(); }
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    static extern SafeFileHandle CreateJobObjectW(IntPtr sa, string? name);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool AssignProcessToJobObject(SafeFileHandle job, SafeProcessHandle process);
 
     /// <summary>A biblioteca pelo helper a sério (o runner com --fake): a conta e os jogos dela, outra conta, a Steam fechada.</summary>
     static async Task ProcessosBiblioteca(Action<string, bool, string> check)

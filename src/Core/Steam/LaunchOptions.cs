@@ -296,6 +296,37 @@ public static class Cs2LaunchOptions
         return removed;
     }
 
+    /// <summary>What the app does for an account that just appeared on this PC while Steam is open.</summary>
+    public enum NewAccountStep { Wait, Drop, Restart }
+
+    /// <summary>A new account is looked at for this long, then left to the next time Steam closes.</summary>
+    public static readonly TimeSpan NewAccountWatch = TimeSpan.FromMinutes(10);
+
+    /// <summary>Steam is left this long after the account appears, to finish its first login, before it is closed.</summary>
+    public static readonly TimeSpan NewAccountSettle = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// An account logged in on this PC for the first time while Steam runs: Steam read its localconfig.vdf (none yet, or one without the
+    /// options) at that login and writes it back when it exits, so the options only go in with Steam closed. Without this, the new
+    /// account opened CS2 without -condebug until Steam happened to close. Restart: close Steam once, add them, open it again on the
+    /// same account. Only when that is safe: CS2 isn't open, the account is Steam's account to log in to with Remember me (otherwise
+    /// Steam would open on its login screen), and nothing else of the app's is closing Steam (<paramref name="busy"/>: wait).
+    /// Drop with a reason for the Log when it is left to the next Steam close; Drop with null when there is nothing to do.
+    /// <paramref name="localConfig"/>: the account's localconfig.vdf, null when Steam hasn't written one yet.
+    /// </summary>
+    public static (NewAccountStep Step, string Why) ForNewAccount(bool on, bool steamRunning, string inUse, string id64, bool cs2Running, bool busy,
+        bool remembered, bool autoLogin, string localConfig, TimeSpan sinceSeen)
+    {
+        if (!on || !steamRunning) return (NewAccountStep.Drop, null);   // Steam closed: the close itself puts them in
+        if (localConfig != null && Patch(localConfig) is { Changed: false } p)
+            return (NewAccountStep.Drop, p.Already ? null : p.Why.Replace(", so it was left as it is", "", StringComparison.Ordinal));
+        if (cs2Running) return (NewAccountStep.Drop, "CS2 was already open");
+        if (sinceSeen > NewAccountWatch) return (NewAccountStep.Drop, inUse != id64 ? "Steam wasn't on that account" : "Steam was busy all that time");
+        if (inUse != id64 || busy || sinceSeen < NewAccountSettle) return (NewAccountStep.Wait, null);
+        if (!remembered || !autoLogin) return (NewAccountStep.Drop, "it wasn't saved with Remember me, so Steam would open on its login screen");
+        return (NewAccountStep.Restart, null);
+    }
+
     /// <summary>Accounts whose launch options already have both (read only, Steam may be open). Null when it can't be read.</summary>
     public static (int With, int Total)? Count(string userData) => CountAll(userData) is (int with, int total, _) ? (with, total) : null;
 
