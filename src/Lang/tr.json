@@ -1962,6 +1962,7 @@
  "Routes (gone after a restart):": "Rotalar (yeniden başlatınca gider):",
  "Routes: none from the app.": "Rotalar: uygulamadan yok.",
  "Rule not confirmed": "Kural doğrulanmadı",
+ "CS2 isn't signed by Valve: the lock uses the CS2 in your Steam library": "CS2 Valve tarafından imzalı değil: kilit Steam kitaplığındaki CS2'yi kullanıyor",
  "Run again": "Yeniden çalıştır",
  "Run diagnosis": "Tanılamayı çalıştır",
  "Run it again": "Yeniden çalıştır",

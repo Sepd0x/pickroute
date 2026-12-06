@@ -418,10 +418,43 @@ public static partial class Steam
         var found = PickCs2(saved, saved != null && File.Exists(saved), running, libs, bySteam: p => pids.TryGetValue(p, out var id) && StartedBySteam(id, dir));
         if (found == null)
         {
-            // A library added to libraryfolders.vdf by another program could come first: only one signed by Valve, never one without
+            // A library added to libraryfolders.vdf by another program could come first: one signed by Valve wins
             found = libs.Select(l => Path.Combine(l, Cs2InLibrary)).Where(File.Exists).FirstOrDefault(ValveSignedCached);
         }
+        Cs2Unsigned = null;
+        if (found == null)
+        {
+            // No candidate signed by Valve (a CS2 that isn't, or a signature Windows can't check here): the lock never stays off
+            // because of it. It goes on the CS2 it went on before, with a warning: the signature only picks between candidates
+            found = PickCs2Unsigned(saved, saved != null && File.Exists(saved), running, libs, p => pids.TryGetValue(p, out var id) && StartedBySteam(id, dir, _ => true));
+            if (found != null)
+            {
+                Cs2Unsigned = found;
+                Log.WarnOnce("cs2-unsigned", "CS2 isn't signed by Valve (or Windows couldn't check it): the lock uses the CS2 in your Steam library, " + found + ".");
+            }
+        }
         return found;
+    }
+
+    /// <summary>The CS2 the lock went on without Valve's signature (<see cref="PickCs2Unsigned"/>), or null: Checks says so.</summary>
+    public static string Cs2Unsigned { get; private set; }
+
+    /// <summary>
+    /// The lock's CS2 when none is signed by Valve, as before the signature check: the saved one running; one in a Steam library that
+    /// Steam started; the saved one while it is there; the first library that has it. Never a cs2.exe outside the libraries that isn't
+    /// the saved one. <paramref name="exists"/>: File.Exists (the tests give their own).
+    /// </summary>
+    public static string PickCs2Unsigned(string saved, bool savedExists, IEnumerable<string> running, IEnumerable<string> libraries,
+        Func<string, bool> bySteam = null, Func<string, bool> exists = null)
+    {
+        var libs = (libraries ?? []).Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
+        var list = (running ?? []).Where(p => p != null).ToList();
+        bySteam ??= _ => true;
+        exists ??= File.Exists;
+        if (saved != null && list.FirstOrDefault(p => SamePath(p, saved)) is string same) return same;
+        if (list.FirstOrDefault(p => InLibrary(p, libs) && bySteam(p)) is string started) return started;
+        if (savedExists && saved != null) return saved;
+        return libs.Select(l => Path.Combine(l, Cs2InLibrary)).FirstOrDefault(exists);
     }
 
     /// <summary>

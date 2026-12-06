@@ -87,6 +87,29 @@ static class RevisaoETests
             Steam.PickCs2(saved, true, new[] { plantada, inLib }, comPlantada, valve, soSteamAbre) == inLib, "");
         check("O guardado sem a assinatura da Valve não leva a regra, nem a correr", Steam.PickCs2(saved, true, Array.Empty<string>(), libs, naoValve) == null
             && Steam.PickCs2(saved, true, new[] { saved }, libs, naoValve) == null, "");
+        // Recurso seguro: sem nenhum candidato assinado (um CS2 sem a assinatura, ou o Windows sem a conseguir ver aqui) a regra não
+        // fica de fora: vai para o CS2 de antes, com aviso. A assinatura só escolhe entre candidatos
+        var existe = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { inLib };
+        check("Sem assinatura: o guardado a correr leva a regra", Steam.PickCs2Unsigned(saved, true, new[] { saved }, libs, null, existe.Contains) == saved, "");
+        check("Sem assinatura: o CS2 que a Steam abriu numa biblioteca vem antes do guardado parado",
+            Steam.PickCs2Unsigned(saved, true, new[] { plantada, inLib }, comPlantada, soSteamAbre, existe.Contains) == inLib, "");
+        check("Sem assinatura: com o CS2 fechado, o guardado; sem guardado, o da biblioteca",
+            Steam.PickCs2Unsigned(saved, true, Array.Empty<string>(), libs, null, existe.Contains) == saved
+            && Steam.PickCs2Unsigned(null, false, Array.Empty<string>(), libs, null, existe.Contains) == inLib, "");
+        check("Sem assinatura: nunca um cs2 fora das bibliotecas nem um que a Steam não abriu, e sem nada, nenhum",
+            Steam.PickCs2Unsigned(null, false, new[] { Path.Combine(Path.GetTempPath(), "cs2.exe") }, libs, null, _ => false) == null
+            && Steam.PickCs2Unsigned(null, false, new[] { plantada }, comPlantada, ninguemAbre, _ => false) == null, "");
+        var corpoFind = Body(Src("Core", "Steam", "SteamAccounts.cs"), "public static string FindCs2(");
+        check("O FindCs2 só cai no recurso sem assinatura quando nenhum assinado aparece, e avisa no Log e nas Checks",
+            corpoFind.IndexOf("FirstOrDefault(ValveSignedCached)", StringComparison.Ordinal) < corpoFind.IndexOf("found = PickCs2Unsigned(", StringComparison.Ordinal)
+            && corpoFind.Contains("Cs2Unsigned = found;") && corpoFind.Contains("Log.WarnOnce(\"cs2-unsigned\"")
+            && Src("Views", "MainWindow.Protection.cs").Contains("rep.Cs2LockOk == true && Steam.Cs2Unsigned != null ? Loc.T(\"CS2 isn't signed by Valve: the lock uses the CS2 in your Steam library\")"), "");
+        System.Security.Cryptography.X509Certificates.X500DistinguishedName Nome(string s) => new(s);
+        check("Assinatura da Valve: aceita O=Valve Corp. e O=Valve Corporation (C=US), não outro nome nem outro país",
+            Adb.IsSubject(Nome("CN=Valve Corp., O=Valve Corp., L=Bellevue, S=Washington, C=US"), "Valve Corp.", "US")
+            && Adb.IsSubject(Nome("CN=Valve Corporation, O=Valve Corporation, C=US"), "Valve Corporation", "US")
+            && !Adb.IsSubject(Nome("CN=Valve Corp., O=Valve Corp. Fake, C=US"), "Valve Corp.", "US") && !Adb.IsSubject(Nome("O=Valve Corp., C=CA"), "Valve Corp.", "US")
+            && Src("Core", "Phone", "Adb.cs").Contains("IsSubject(cert.SubjectName, \"Valve Corp.\", \"US\") || IsSubject(cert.SubjectName, \"Valve Corporation\", \"US\")"), "");
         var pai = Steam.ParentPid(Environment.ProcessId);
         check("Processo pai: lê-se o do próprio processo, e não foi a Steam a abri-lo", pai > 0 && pai != Environment.ProcessId
             && !Steam.StartedBySteam(Environment.ProcessId, Path.GetTempPath(), _ => true) && Steam.ParentPid(-5) == 0, pai.ToString());

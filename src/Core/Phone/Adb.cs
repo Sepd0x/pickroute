@@ -291,7 +291,11 @@ public static class Adb
         catch { return false; }
     }
 
-    /// <summary>Valid Authenticode signature (WinVerifyTrust) whose signer is Valve Corp. (US): Steam's own DLLs, before the Steam helper loads one.</summary>
+    /// <summary>
+    /// Valid Authenticode signature embedded in the file (WinVerifyTrust: a chain to a root Windows trusts, no revocation check and no
+    /// network, so it works offline; a file signed only through a catalog doesn't pass) whose signer has exactly one Organization,
+    /// "Valve Corp." or "Valve Corporation", and Country US: Steam's own DLLs before the Steam helper loads one, and the CS2 lock's cs2.exe.
+    /// </summary>
     public static bool IsValveSigned(string path)
     {
         try
@@ -301,7 +305,8 @@ public static class Adb
             using var cert = new System.Security.Cryptography.X509Certificates.X509Certificate2(
                 System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(path));
 #pragma warning restore SYSLIB0057
-            return IsSubject(cert.SubjectName, "Valve Corp.", "US");
+            // Valve signs as "Valve Corp."; "Valve Corporation" too, should a renewed certificate spell it out
+            return IsSubject(cert.SubjectName, "Valve Corp.", "US") || IsSubject(cert.SubjectName, "Valve Corporation", "US");
         }
         catch { return false; }
     }

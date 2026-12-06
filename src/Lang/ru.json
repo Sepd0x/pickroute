@@ -1962,6 +1962,7 @@
  "Routes (gone after a restart):": "Маршруты (исчезают после перезагрузки):",
  "Routes: none from the app.": "Маршруты: от приложения нет.",
  "Rule not confirmed": "Правило не подтверждено",
+ "CS2 isn't signed by Valve: the lock uses the CS2 in your Steam library": "CS2 не подписан Valve: блокировка использует CS2 из вашей библиотеки Steam",
  "Run again": "Запустить снова",
  "Run diagnosis": "Запустить диагностику",
  "Run it again": "Запустите снова",
