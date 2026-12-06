@@ -859,7 +859,7 @@ Never on it: an IP, the carrier, a network's name, an account, a server or a pat
 words, the picture's text and that making it touches nothing on the network. `dotnet run --project tests -- --cartao <folder>`
 draws the cases as PNG to look at.
 
-## Motion
+## Motion and sounds
 
 Motion in the app lives in `src/Views/Motion.cs` and nowhere else (`tests/MovimentoSonsTests.cs` checks it). Things come in
 with a cubic ease-out and go with an ease-in; nothing waits for an animation, it is there and clickable at once:
@@ -877,6 +877,12 @@ With Windows' Animation effects off (in Windows' own Accessibility settings, und
 every time is 0, the arrows of the activity pill stand still and Find a setting doesn't pulse. Hover colours change at once,
 like Windows' own controls. The bell has no animation.
 
+The sounds are made by `tools/tones.mjs` (no recordings from anyone else; `tools/tones.test.mjs` checks the files are its
+output): a soft mallet, every note in A major, mono 16-bit 44.1 kHz, at most 0.7 s. Up means done (Done, a fifth up), down
+means it didn't (Failed, a fifth down, duller), Start is one short tick, Busy one low knock, Ask the same note twice, Notice
+three notes up (the player you follow is on a server, a slot opened) and Alert down twice, the loudest (protection dropped
+while CS2 is open, a kick, the phone's IP the same as home). Settings > Hotkeys and sounds turns them off; Notice and Alert
+then use Windows' own sounds, as before.
 
 ## Captures
 

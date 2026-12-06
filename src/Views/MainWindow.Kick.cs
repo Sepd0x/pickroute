@@ -153,7 +153,7 @@ public partial class MainWindow
         if ((DateTime.Now - _noSteamLogonAt).TotalSeconds < 20) return;
         _noSteamLogonAt = DateTime.Now;
         var notices = PhoneNotices(_s.Parts, _demo);
-        if (notices) System.Media.SystemSounds.Hand.Play();
+        if (notices) NeedsYou(Tones.Kind.Alert);
         // Only the code that is "No Steam logon" is called that; Steam dropping or a VAC check that timed out is the same family
         var said = Cs2Console.SaysNoSteamLogon(line);
         Log.Warn((said ? "Kicked with \"No Steam logon\": Steam" : "The server dropped you because Steam")
@@ -320,7 +320,7 @@ public partial class MainWindow
         _lastKickKind = kind;
         // With the phone features off, the Log and the ban mark on Accounts only
         if (!PhoneNotices(_s.Parts, _demo)) { KickedQuietly(d, server, inList, what); return; }
-        if (kind != KickKind.Full) System.Media.SystemSounds.Hand.Play();
+        if (kind != KickKind.Full) NeedsYou(Tones.Kind.Alert);
         var acc = KickAccount();
         var on = acc != null ? $" on {acc.Name}" : "";
         if (kind == KickKind.NoAnswer && server != null && _bannedIpTargets.Contains(server))

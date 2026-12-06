@@ -198,4 +198,15 @@ public partial class MainWindow
     TaskbarItemInfo Taskbar() => TaskbarItemInfo ??= new TaskbarItemInfo();
 
     void Sound(Tones.Kind kind) { if (_s.CommandSounds) Tones.Play(kind); }
+
+    /// <summary>
+    /// Something that needs you now, heard in game: protection dropped or a kick (Alert), the player you follow is on a server or a
+    /// slot opened (Notice). The app's own sound with the sounds on (the Windows scheme can be silent, and its sounds don't go with
+    /// the others); Windows' own sound with them off, as before.
+    /// </summary>
+    void NeedsYou(Tones.Kind kind)
+    {
+        if (_s.CommandSounds) Tones.Play(kind);
+        else (kind == Tones.Kind.Alert ? System.Media.SystemSounds.Hand : System.Media.SystemSounds.Asterisk).Play();
+    }
 }

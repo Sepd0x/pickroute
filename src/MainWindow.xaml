@@ -6820,7 +6820,7 @@
                                         <CheckBox x:Name="SoundsBox" Style="{StaticResource Switch}" Click="SettingChanged">
                                             <StackPanel>
                                                 <TextBlock Text="Sounds for commands"/>
-                                                <TextBlock Text="A short sound when a hotkey or button starts something, and another when it ends or fails. You hear them in game." Style="{StaticResource OptSub}"/>
+                                                <TextBlock Text="A short sound when a hotkey or button starts something and when it ends or fails, and an alert when something needs you (protection dropped, a kick). You hear them in game." Style="{StaticResource OptSub}"/>
                                             </StackPanel>
                                         </CheckBox>
                                     </StackPanel>

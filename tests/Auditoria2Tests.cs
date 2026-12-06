@@ -187,7 +187,7 @@ static class Auditoria2Tests
             && lines.Any(l => l.StartsWith("CS2 console (kicked from 203.0.113.20:27015)")) && ((HashSet<string>)Get(off, "_addOffered")!).Count == 0, string.Join(" | ", lines));
         var kickSrc = Src("Views", "MainWindow.Kick.cs");
         check("O caminho calado vem antes do som, e as marcas de ban continuam (são da Accounts)",
-            Body(kickSrc, "void OnKicked(Disconnect d)").Contains("if (!PhoneNotices(_s.Parts, _demo)) { KickedQuietly(d, server, inList, what); return; }\n        if (kind != KickKind.Full) System.Media.SystemSounds.Hand.Play();")
+            Body(kickSrc, "void OnKicked(Disconnect d)").Contains("if (!PhoneNotices(_s.Parts, _demo)) { KickedQuietly(d, server, inList, what); return; }\n        if (kind != KickKind.Full) NeedsYou(Tones.Kind.Alert);")
             && Body(kickSrc, "void KickedQuietly(").Contains("if (inList != null) MarkServerBan(acc, inList, d.Minutes, BanMarkIp(d, ServersSeeIp()));")
             && Body(kickSrc, "void KickedQuietly(").Contains("else MarkServerBan(acc, server, null, null, d.Minutes, BanMarkIp(d, ServersSeeIp()));"), "");
         check("O No Steam logon e o IP banido não avisam com o telemóvel desligado", Body(kickSrc, "void OnNoSteamLogon(").Contains("if (notices) Toast(NoSteamLogonToast(OnHome, said), Tone.Error);")

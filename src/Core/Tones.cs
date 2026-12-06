@@ -5,7 +5,11 @@ namespace SRT.Core;
 /// <summary>Short interface sounds inside the exe: they sound the same on every PC (the Windows sound scheme can be silent) and are heard in game.</summary>
 public static class Tones
 {
-    public enum Kind { Start, Done, Failed, Busy, Ask }
+    /// <summary>
+    /// Start, Done, Failed and Busy for commands, Ask while the app waits for an answer, Notice for something to act on (a slot, the
+    /// player you follow) and Alert for something wrong now (protection dropped in game, a kick). Made by tools/tones.mjs.
+    /// </summary>
+    public enum Kind { Start, Done, Failed, Busy, Ask, Notice, Alert }
 
     [DllImport("winmm.dll")]
     static extern bool PlaySound(IntPtr sound, IntPtr module, uint flags);

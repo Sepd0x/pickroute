@@ -13,6 +13,7 @@ static class MovimentoSonsTests
     {
         Tempos(check);
         Codigo(check);
+        Sons(check);
         Textos(check);
     }
 
@@ -65,4 +66,31 @@ static class MovimentoSonsTests
         check("Movimento: as animações passam todas pelo Motion (só a roda da atividade tem a sua)", loose.SequenceEqual(["MainWindow.Activity.cs"]), string.Join(", ", loose));
     }
 
+    static void Sons(Action<string, bool, string> check)
+    {
+        foreach (var k in Enum.GetValues<Tones.Kind>())
+        {
+            var wav = Tones.Make(k);
+            var n = (wav.Length - 44) / 2;
+            short S(int i) => BitConverter.ToInt16(wav, 44 + i * 2);
+            var peak = Enumerable.Range(0, n).Max(i => Math.Abs((int)S(i)));
+            check($"Som {k}: curto (até 0.7 s), sem passar de -3 dBFS e sem estalo no fim",
+                n <= 44100 * 0.7 && peak <= 23200 && Math.Abs((int)S(n - 1)) < 200 && Math.Abs((int)S(0)) < 200, $"{n / 44.1:0} ms, pico {peak}");
+        }
+        double Rms(Tones.Kind k)
+        {
+            var w = Tones.Make(k);
+            var s = Enumerable.Range(0, (w.Length - 44) / 2).Select(i => BitConverter.ToInt16(w, 44 + i * 2) / 32768.0).ToList();
+            var on = s.Where(x => Math.Abs(x) > s.Max(Math.Abs) * 0.05).ToList();
+            return Math.Sqrt(on.Average(x => x * x));
+        }
+        check("Som: o alerta é o mais forte (é o que se tem de ouvir com o jogo a dar)",
+            Enum.GetValues<Tones.Kind>().Where(k => k != Tones.Kind.Alert).All(k => Rms(k) < Rms(Tones.Kind.Alert)), "");
+        // Os sons do Windows só ficam para quem desligou os sons da app (como antes)
+        var views = Directory.GetFiles(Path.Combine(SecurityTests.Repo(), "src", "Views"), "*.cs").Select(File.ReadAllText).ToList();
+        var system = views.Sum(t => Regex.Matches(t, @"SystemSounds\.(Hand|Asterisk)").Count);
+        check("Som: proteção a cair, kick e IP igual tocam o alerta da app; jogador seguido e vaga tocam o aviso (os do Windows só com os sons desligados)",
+            system == 2 && views.Sum(t => Regex.Matches(t, @"NeedsYou\(Tones\.Kind\.Alert\)").Count) == 4 && views.Sum(t => Regex.Matches(t, @"NeedsYou\(Tones\.Kind\.Notice\)").Count) == 2,
+            $"{system} do Windows");
+    }
 }

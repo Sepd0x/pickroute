@@ -348,7 +348,7 @@ public partial class MainWindow
             switch (DropSeries.NoticeFor(n, safe))
             {
                 case DropNotice.Full:
-                    if (Steam.Cs2Running) System.Media.SystemSounds.Hand.Play();
+                    if (Steam.Cs2Running) NeedsYou(Tones.Kind.Alert);
                     ToastKind(NoticeKind.Protection, DropToast(rep.EgressProblem, safe, Cs2Locked(rep)), safe ? Tone.Warn : Tone.Error);
                     break;
                 case DropNotice.Counter:
@@ -1188,7 +1188,7 @@ public partial class MainWindow
                 else if (same)
                 {
                     Log.Error(SameIpText(e, unprotected: false));
-                    if (Steam.Cs2Running) System.Media.SystemSounds.Hand.Play();
+                    if (Steam.Cs2Running) NeedsYou(Tones.Kind.Alert);
                     _guard.Problems.SameIpWritten();   // the Guard's own "Servers blocked." line would say it again
                     Toast(Loc.T("The phone's IP is the same as your home IP. Servers and CS2 are now blocked."), false);
                 }
