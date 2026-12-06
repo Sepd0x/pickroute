@@ -4196,7 +4196,7 @@
                         <ScrollViewer x:Name="DcScroll" Padding="0" VerticalScrollBarVisibility="Auto">
                             <StackPanel TextElement.FontSize="13" Margin="24,16,24,18">
                                 <!-- The title; the main switch on the right -->
-                                <Grid MinHeight="32">
+                                <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
@@ -4208,7 +4208,7 @@
                                     </CheckBox>
                                 </Grid>
                                 <!-- Discord's state, as Network test's "Last run": the mark, then "Showing on Discord · changes go there within 15 seconds" -->
-                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                                     <local:StatusMark x:Name="DcStateMark" VerticalAlignment="Center" Margin="0,0,8,0" Brush="{StaticResource Faint}"/>
                                     <TextBlock x:Name="DcStateTitle" Text="Off" FontSize="12.5" Foreground="{StaticResource Text}" VerticalAlignment="Center"/>
                                     <TextBlock Text=" · " FontSize="12.5" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
@@ -5051,7 +5051,7 @@
                             <!-- the frame on the content, not the ScrollViewer: the list runs down to the status bar, no slice cut 18 px over it -->
                             <StackPanel TextElement.FontSize="13" Margin="24,16,24,18">
                                 <!-- The title, Page settings, and Discard and Apply N changes on the right (only with changes waiting) -->
-                                <Grid MinHeight="32">
+                                <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
@@ -5061,7 +5061,7 @@
                                         <Button Style="{StaticResource PageSettingsLink}" Tag="achievements" Content="Page settings" Click="PageSettingsLink_Click"
                                                 ToolTip="The Steam settings, and which pages show"/>
                                     </StackPanel>
-                                    <StackPanel x:Name="AchChangesBox" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                                    <StackPanel x:Name="AchChangesBox" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,-2" Visibility="Collapsed">
                                         <Button Style="{StaticResource LinkBtn}" Content="Discard" Foreground="{StaticResource Text}" Margin="0,0,4,0" Click="AchDiscard_Click"
                                                 ToolTip="Puts every tick back as Steam has it"/>
                                         <Button x:Name="AchApplyBtn" Style="{StaticResource PrimaryFill}" Content="Apply" Margin="0" Click="AchApply_Click"
@@ -5070,7 +5070,7 @@
                                 </Grid>
                                 <!-- "Portal 2 ⌄ · Steam: atlas · 31 of 51 unlocked · 1 set by the game's servers · 3 changes: 2 to unlock, 1 to lock"
                                      (MainWindow.Achievements.cs fills it; the changes in Text); the game's name opens the picker -->
-                                <DockPanel Margin="0,4,0,0">
+                                <DockPanel Margin="0,3,0,0">
                                     <Button x:Name="AchGameBtn" DockPanel.Dock="Left" Style="{StaticResource AchGamePick}" Click="AchGame_Click" Visibility="Collapsed"
                                             ToolTip="Pick another game" AutomationProperties.Name="Pick a game">
                                         <StackPanel Orientation="Horizontal" TextElement.FontSize="12.5">
@@ -5446,7 +5446,7 @@
                             <!-- the frame on the content, not the ScrollViewer: the list runs down to the status bar, no slice cut 18 px over it -->
                             <StackPanel TextElement.FontSize="13" Margin="24,16,24,18">
                                 <!-- The title, Page settings, and Start N games on the right (only with games ticked) -->
-                                <Grid MinHeight="32">
+                                <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
@@ -5456,11 +5456,11 @@
                                         <Button Style="{StaticResource PageSettingsLink}" Tag="idle" Content="Page settings" Click="PageSettingsLink_Click"
                                                 ToolTip="The Steam settings, and which pages show"/>
                                     </StackPanel>
-                                    <Button x:Name="IdleStartBtn" Grid.Column="1" Style="{StaticResource PrimaryFill}" Content="Start" Margin="0" VerticalAlignment="Center"
+                                    <Button x:Name="IdleStartBtn" Grid.Column="1" Style="{StaticResource PrimaryFill}" Content="Start" Margin="0,-2" VerticalAlignment="Center"
                                             Visibility="Collapsed" Click="IdleStart_Click" ToolTip="Steam counts hours in the ticked games until you stop them"/>
                                 </Grid>
                                 <!-- "4 running · 5.2 h this session · Steam: atlas · 4 of 32 at once" (MainWindow.Idle.cs fills it) -->
-                                <TextBlock x:Name="IdleSummary" Margin="0,4,0,0" FontSize="12.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="IdleSummary" Margin="0,3,0,0" FontSize="12.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
 
                                 <!-- The first time only: the grey line of Idle and Achievements, and Got it (Settings.SteamGamesNoticeSeen) -->
                                 <DockPanel x:Name="IdleNotice" Margin="0,12,0,0" Visibility="Collapsed" HorizontalAlignment="Left">

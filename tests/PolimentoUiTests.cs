@@ -20,7 +20,12 @@ static class PolimentoUiTests
         foreach (var name in new[] { "XhSummary", "NtSummary", "CleanSummaryText" })
             check($"Polimento: a linha de baixo do título ({name}) a 3 px, como Servers", xaml.Contains($"x:Name=\"{name}\" Margin=\"0,3,0,0\""), "");
         // o botão da direita (28 px) não pode fazer a linha mais alta do que o título (26.4): -2 em cima e em baixo
-        foreach (var name in new[] { "XhAddBtn", "CleanGoBtn", "NtHeadRight" })
+        // Discord, Idle e Achievements: o mesmo, à parte (os cabeçalhos destas três mudam noutros trabalhos ao mesmo tempo)
+        check("Polimento: nenhuma página com o título numa grelha de 32 px (Discord, Idle e Achievements também)", !xaml.Contains("<Grid MinHeight=\"32\">"), "");
+        check("Polimento: Discord, Idle e Achievements com a linha de baixo a 3 px",
+            Regex.IsMatch(xaml, "Margin=\"0,3,0,0\">\\s*<local:StatusMark x:Name=\"DcStateMark\"") && Regex.IsMatch(xaml, "<DockPanel Margin=\"0,3,0,0\">\\s*<Button x:Name=\"AchGameBtn\"")
+            && xaml.Contains("x:Name=\"IdleSummary\" Margin=\"0,3,0,0\""), "");
+        foreach (var name in new[] { "XhAddBtn", "CleanGoBtn", "NtHeadRight", "IdleStartBtn", "AchChangesBox" })
             check($"Polimento: {name} não aumenta a linha do título (margem -2 em cima e em baixo)",
                 Regex.IsMatch(xaml, $"x:Name=\"{name}\"[^>]*Margin=\"0,-2\""), "");
 
