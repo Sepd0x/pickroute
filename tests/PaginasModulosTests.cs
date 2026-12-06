@@ -240,7 +240,7 @@ static class PaginasModulosTests
             && MainWindow.AchAccountProblem("76561190000000001", null) == null, "");
         check("Conta: o SteamID guarda-se com a lista e vai como onlyAccount; a página lê de novo quando volta noutra conta",
             achCode.Contains("var account = Steam.InUseSteamId();") && achCode.Contains("_achSteamId = account;")
-            && achCode.Contains("await g.SetAchievements(app, Steam.Cs2Running, changes, AchievementHistoryFile, _achGame, action, onlyAccount: account);")
+            && achCode.Contains("await g.SetAchievements(app, Steam.Cs2Running, changes, AchievementHistoryFile, _achGame, action, onlyAccount: account, progress: parts);")
             && Regex.IsMatch(achCode, @"if \(AchAccountProblem\(_achSteamId, Steam\.InUseSteamId\(\)\) is string other\) \{ Toast\(other, false\); return; \}[\s\S]{0,200}var account = _achSteamId;")
             && achCode.Contains("AchAccountProblem(_achSteamId, Steam.InUseSteamId()) != null) { _ = LoadAchievements(); return; }"), "");
 

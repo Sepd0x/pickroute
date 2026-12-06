@@ -250,16 +250,33 @@ public sealed class SteamGames : IDisposable
         {
             var hello = await c.Ask(HelperProtocol.OpHello).ConfigureAwait(false);
             if (!hello.Ok) throw new InvalidOperationException(OneLine(hello.Error) ?? "Steam didn't say which account is signed in.");
-            var r = await c.Ask(HelperProtocol.OpLibrary).ConfigureAwait(false);
-            if (!r.Ok) throw new InvalidOperationException(OneLine(r.Error) ?? "Steam didn't give the account's games.");
-            if (!SteamIds.IsId64(hello.SteamId) || r.SteamId != hello.SteamId) throw new InvalidOperationException("Steam switched to another account.");
-            return (hello.SteamId, SteamLibrary.Clean(r.Games));
+            return (hello.SteamId, await ReadPages(from => c.Ask(HelperProtocol.OpLibrary, from: from), hello.SteamId).ConfigureAwait(false));
         }
         finally
         {
             await c.Stop("Done with the library.").ConfigureAwait(false);
             c.Dispose();
         }
+    }
+
+    /// <summary>
+    /// The whole library, page after page (<see cref="SteamLibrary.PageApps"/> each), so a large one isn't cut: every page for the same
+    /// account <paramref name="steamId"/>, and at most <see cref="SteamLibrary.MaxApps"/>. Throws with the reason.
+    /// </summary>
+    public static async Task<List<LibraryApp>> ReadPages(Func<int, Task<HelperReply>> ask, string steamId)
+    {
+        var all = new List<LibraryApp>();
+        for (var from = 0; ;)
+        {
+            var r = await ask(from).ConfigureAwait(false);
+            if (!r.Ok) throw new InvalidOperationException(OneLine(r.Error) ?? "Steam didn't give the account's games.");
+            if (!SteamIds.IsId64(steamId) || r.SteamId != steamId) throw new InvalidOperationException("Steam switched to another account.");
+            all.AddRange(r.Games ?? []);
+            // a page that doesn't move forward (or goes past the limit) is the last
+            if (r.Next <= from || r.Next >= SteamLibrary.MaxApps || all.Count >= SteamLibrary.MaxApps) break;
+            from = r.Next;
+        }
+        return SteamLibrary.Clean(all);
     }
 
     // ------------------------------------------------------------ Achievements
@@ -297,23 +314,47 @@ public sealed class SteamGames : IDisposable
     /// <see cref="AchievementsBlocked"/> games. Returns the list after the change and what Steam or the app refused.
     /// </summary>
     public async Task<(List<AchievementState> Items, List<string> Failed, HistoryEntry Entry)> SetAchievements(uint appId, bool cs2Running,
-        IReadOnlyList<AchievementChange> changes, AchievementHistory history, string gameName = null, string action = "set", string onlyAccount = null)
+        IReadOnlyList<AchievementChange> changes, AchievementHistory history, string gameName = null, string action = "set", string onlyAccount = null,
+        IProgress<(int Done, int Total)> progress = null)
     {
         if (AchievementsBlocked(appId)) throw new InvalidOperationException("The app doesn't change CS2's achievements.");
         if (changes == null || changes.Count == 0) throw new ArgumentException("Nothing to change.");
-        if (changes.Count > HelperProtocol.MaxChanges) throw new ArgumentException("Too many changes at once.");
+        if (changes.Count > HelperProtocol.MaxApply) throw new ArgumentException("Too many changes at once.");
         return await WithGame(appId, cs2Running, async c =>
         {
             // The account is the one the helper runs on now, checked before anything is changed
             if (onlyAccount != null && UndoAccountProblem(onlyAccount, Get(appId)?.SteamId) is string other) throw new InvalidOperationException(other);
             var before = await c.Ask(HelperProtocol.OpAchievements).ConfigureAwait(false);
             if (!before.Ok) throw new InvalidOperationException(OneLine(before.Error) ?? "Steam didn't give the achievements.");
-            var r = await c.Ask(HelperProtocol.OpSet, changes.ToList()).ConfigureAwait(false);
-            var after = r.Items ?? before.Items;
+            var (after, failed, why) = await SetInParts(changes, part => c.Ask(HelperProtocol.OpSet, part), before.Items, progress).ConfigureAwait(false);
+            // one entry for the whole Apply, whatever parts went through (Undo takes back all of it)
             var entry = history?.Add(appId, Get(appId)?.SteamId, gameName, action, before.Items ?? new(), after ?? new(), DateTime.UtcNow, changes.Select(x => x?.Id));
-            if (!r.Ok) throw new InvalidOperationException((OneLine(r.Error) ?? "Steam refused the change.") + (entry != null ? " (What did change is in the history.)" : ""));
-            return (after, r.Failed ?? new List<string>(), entry);
+            if (why != null) throw new InvalidOperationException(why + (entry != null ? " (What did change is in the history.)" : ""));
+            return (after, failed, entry);
         }).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends the changes <see cref="HelperProtocol.MaxChanges"/> at a time (a game with more achievements than one "set" takes), saying
+    /// how many went after each part. Stops at the first part Steam refuses: the list after the last part that answered, what was
+    /// refused, and why it stopped (null when every part went).
+    /// </summary>
+    public static async Task<(List<AchievementState> After, List<string> Failed, string Why)> SetInParts(IReadOnlyList<AchievementChange> changes,
+        Func<List<AchievementChange>, Task<HelperReply>> set, List<AchievementState> before, IProgress<(int Done, int Total)> progress = null)
+    {
+        var after = before;
+        var failed = new List<string>();
+        for (var done = 0; done < changes.Count;)
+        {
+            var part = changes.Skip(done).Take(HelperProtocol.MaxChanges).ToList();
+            var r = await set(part).ConfigureAwait(false);
+            after = r.Items ?? after;
+            failed.AddRange(r.Failed ?? []);
+            if (!r.Ok) return (after, failed, OneLine(r.Error) ?? "Steam refused the change.");
+            done += part.Count;
+            progress?.Report((done, changes.Count));
+        }
+        return (after, failed, null);
     }
 
     /// <summary>Every achievement of the list that can still be unlocked (not protected, not yet achieved).</summary>

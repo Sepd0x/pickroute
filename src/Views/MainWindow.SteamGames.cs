@@ -100,12 +100,19 @@ public partial class MainWindow
     {
         if (PageIdle?.IsVisible == true)
         {
-            _idleGames = LibraryNow();
+            var games = LibraryNow();
+            // read again with nothing changed (the same list): Library's rows stay, so 50 000 games aren't filtered again every 30 s
+            var same = _libraryWhy == null && LibraryStill(_idleGames, games);
+            _idleGames = games;
             IdleKeepOwned(_idlePicked, _idleGames);
-            ShowIdle();
+            ShowIdle(library: !same);
         }
         if (PageAchievements?.IsVisible == true && _achApp == 0) AchFillRecent();
     }
+
+    /// <summary>The library read again is the one the page shows (ReadLibrary keeps the old list when nothing changed). An empty or
+    /// missing one is never "still": its line (reading, Steam closed, no games) can change with the read.</summary>
+    public static bool LibraryStill(List<OwnedGame> shown, List<OwnedGame> read) => read is { Count: > 0 } && ReferenceEquals(shown, read);
 
     /// <summary>Every tick with Idle or Achievements open: Steam on another account reads that account's library; a read that failed
     /// (Steam still signing in after a switch) is made again every <see cref="LibraryAgain"/> while Steam runs.</summary>

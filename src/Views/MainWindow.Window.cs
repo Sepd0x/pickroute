@@ -55,6 +55,7 @@ public partial class MainWindow
         if (id == "Automations") ShowAutomationsPage();
         if (id == "Settings") { ShowLaunchOptions(); ShowAbout(); ShowBackupLast(); }
         if (id == "Regions") ShowRegionsPitch();
+        if (id == "Servers") ServerRowsFit();
     }
 
     void LogCopy_Click(object sender, RoutedEventArgs e)

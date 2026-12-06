@@ -16,8 +16,13 @@ public static class SteamLibrary
     /// <summary>The kinds of app the lists show: games, demos and software (Wallpaper Engine). Not DLC, tools, music, videos or configs.</summary>
     public static readonly string[] Kinds = { "game", "demo", "application" };
 
-    /// <summary>The most apps one library answer carries: more than any account has.</summary>
-    public const int MaxApps = 50_000;
+    /// <summary>The most apps a library keeps: more than Steam has games, demos and software (it was 50 000, one answer's worth).</summary>
+    public const int MaxApps = 300_000;
+    /// <summary>
+    /// The apps one library answer carries (<see cref="HelperProtocol.OpLibrary"/> with From): 5 000 with 200-character names, written
+    /// as JSON escapes, stay under <see cref="HelperProtocol.MaxLine"/>. The app asks page after page until the last.
+    /// </summary>
+    public const int PageApps = 5_000;
     /// <summary>The biggest cache file read (appinfo.vdf is tens of MB on a PC with large libraries).</summary>
     public const int MaxFile = 512 * 1024 * 1024;
     const int MaxDepth = 32, MaxString = 64 * 1024;
