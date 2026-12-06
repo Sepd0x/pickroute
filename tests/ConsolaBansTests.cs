@@ -27,6 +27,7 @@ static class ConsolaBansTests
     {
         Patch(check);
         NovaConta(check);
+        NovaContaJa(check);
         ArranqueDoCs2(check);
         LinhaDosChecks(check);
         Joined(check);
@@ -119,6 +120,56 @@ static class ConsolaBansTests
 
         var arranque = false;
         check("Conta nova: com a app a arrancar com a Steam fechada, a vigia não conta (a passagem do arranque já trata)", !MainWindow.SteamWentAway(ref arranque, closedNow: true));
+    }
+
+    // 1.2.0 no PC do dono: uma conta acabada de criar entrou com a Steam aberta e o primeiro CS2 dela abriu sem -condebug ("CS2 was started
+    // without -condebug"); as opções só iam no fecho seguinte da Steam. Agora, com a opção ligada (por defeito), a app reinicia a Steam
+    // uma vez assim que ela assentou na conta nova, antes do CS2, e só quando isso é seguro.
+    static void NovaContaJa(CheckFn check)
+    {
+        const string id = "76561198000000001";
+        var s10 = TimeSpan.FromSeconds(12);
+        (Cs2LaunchOptions.NewAccountStep Step, string Why) F(bool on = true, bool steam = true, string? inUse = id, bool cs2 = false, bool busy = false,
+            bool remembered = true, bool auto = true, string? cfg = null, TimeSpan? since = null) =>
+            Cs2LaunchOptions.ForNewAccount(on, steam, inUse!, id, cs2, busy, remembered, auto, cfg!, since ?? s10);
+        var R = Cs2LaunchOptions.NewAccountStep.Restart;
+        var W = Cs2LaunchOptions.NewAccountStep.Wait;
+        var D = Cs2LaunchOptions.NewAccountStep.Drop;
+        check("Conta nova já: assente na conta, guardada com Remember me e sem localconfig ainda, a Steam reinicia uma vez", F() == (R, null));
+        check("Conta nova já: com o localconfig sem as opções (a Steam já o escreveu) também reinicia", F(cfg: Local(Apps730)) == (R, null));
+        check("Conta nova já: com o localconfig que já as tem não reinicia (e não diz nada)", F(cfg: Local(Apps730.Replace("\"LastPlayed\"\t\t\"1764800000\"", "\"LaunchOptions\"\t\t\"-novid -condebug -conclearlog\""))) == (D, null));
+        check("Conta nova já: um localconfig que a app não consegue manter igual não reinicia a Steam por nada",
+            F(cfg: Local(Apps730.Replace("\"1764800000\"", "\"{\""))) is (Cs2LaunchOptions.NewAccountStep.Drop, string w1) && w1.Contains("can't keep") && !w1.Contains("so it was left"));
+        check("Conta nova já: a Steam ainda a entrar (menos de 10 s), noutra conta ou a app a fechar a Steam para outra coisa: espera",
+            F(since: TimeSpan.FromSeconds(3)) == (W, null) && F(inUse: "76561198000000002") == (W, null) && F(inUse: null) == (W, null) && F(busy: true) == (W, null));
+        check("Conta nova já: com o CS2 já aberto não fecha nada (fica para o próximo fecho da Steam, com a razão)",
+            F(cs2: true) is (Cs2LaunchOptions.NewAccountStep.Drop, string w2) && w2.Contains("CS2"));
+        check("Conta nova já: sem Remember me (ou sem ser a conta do próximo login) não reinicia: a Steam abria no ecrã de login",
+            F(remembered: false) is (Cs2LaunchOptions.NewAccountStep.Drop, string w3) && w3.Contains("Remember me") && F(auto: false).Step == D);
+        check("Conta nova já: desligada, ou com a Steam fechada (o fecho já as pôs), não faz nada",
+            F(on: false) == (D, null) && F(steam: false) == (D, null));
+        check("Conta nova já: passados 10 minutos sem altura, desiste e diz porquê",
+            F(inUse: "76561198000000002", since: TimeSpan.FromMinutes(11)) is (Cs2LaunchOptions.NewAccountStep.Drop, string w4) && w4.Contains("wasn't on")
+            && F(busy: true, since: TimeSpan.FromMinutes(11)).Why!.Contains("busy"));
+
+        const string users = "\"users\"\n{\n\t\"76561198000000001\"\n\t{\n\t\t\"AccountName\"\t\t\"a\"\n\t\t\"RememberPassword\"\t\t\"1\"\n\t\t\"AutoLogin\"\t\t\"1\"\n\t}\n"
+            + "\t\"76561198000000002\"\n\t{\n\t\t\"AccountName\"\t\t\"b\"\n\t\t\"RememberPassword\"\t\t\"0\"\n\t}\n}\n";
+        check("Conta nova já: Remember me lê-se do loginusers.vdf, por conta",
+            Steam.RememberedIn(users, id) && !Steam.RememberedIn(users, "76561198000000002") && !Steam.RememberedIn(users, "76561198000000003"));
+
+        check("Conta nova já: ligada por defeito", new Settings().Cs2LaunchOptionsNewAccount);
+        var lo = Src("Views/MainWindow.LaunchOptions.cs");
+        var acc = Src("Views/MainWindow.Accounts.cs");
+        check("Conta nova já: a conta nova vista na lista e a do Add account entram na vigia; a vigia corre a cada tick com as opções ligadas",
+            acc.Contains("LaunchOptionsForNewAccounts(added.Select(a => a.SteamId));") && acc.Contains("LaunchOptionsForNewAccounts(_accounts.Select(a => a.SteamId).Where(id => !before.Contains(id)));")
+            && lo.Contains("AddLaunchOptionsIfSteamClosed();\n        WatchNewAccountLaunchOptions();"));
+        check("Conta nova já: o reinício é um passo da Steam (fechar a app espera por ele), põe as opções com a Steam fechada e só abre a Steam se ela fechou",
+            lo.Contains("SteamStepBegins(\"the launch options of a new account\")") && lo.Contains("LogLaunchOptions(await Task.Run(ApplyLaunchOptions), quiet: true);")
+            && lo.Contains("if (Steam.Closed)\n                try { Steam.Launch(") && lo.Contains("SteamStepEnds(held);"));
+        var st = Src("Views/MainWindow.Settings.cs");
+        check("Conta nova já: o interruptor em Settings guarda a escolha e só se usa com as opções ligadas",
+            st.Contains("_s.Cs2LaunchOptionsNewAccount = LaunchOptsNewBox.IsChecked == true;") && st.Contains("LaunchOptsNewBox.IsEnabled = _s.Cs2LaunchOptions;")
+            && Src("MainWindow.xaml").Contains("x:Name=\"LaunchOptsNewBox\""));
     }
 
     // O CS2 aberto sem -condebug: a linha de comandos diz logo, sem esperar 90 s pelo console.log

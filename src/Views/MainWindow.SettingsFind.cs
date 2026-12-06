@@ -43,7 +43,7 @@ public partial class MainWindow
         ["What's new"] = "whats new changelog version release notes news update",
         ["Notifications"] = "notification notice bell alert toast windows history popup balloon",
         ["Steam"] = "web api key",
-        ["CS2"] = "launch options condebug console kicks bans game state integration gsi live match map score round",
+        ["CS2"] = "launch options condebug console kicks bans new account restart steam game state integration gsi live match map score round",
         ["Protection"] = "kill switch block home ip leak vpn",
         ["Open with CS2"] = "autostart cs2 launch game",
     };

@@ -1,0 +1,120 @@
+namespace SRT.Core;
+
+/// <summary>
+/// The attempts of an Android Change IP: the phone's data off and on, the wait for the new IP through the phone, and whether to try
+/// again (the same IP, the same range with the option on, a jittery connection). The phone, Windows and the waits come in as
+/// functions, so a cable that drops and comes back in the middle of any step can be played without a phone.
+/// Cancel (the token) ends it after the step that is running returns: the phone's data is always turned back on (Adb.Cycle), and
+/// nothing else is started.
+/// </summary>
+public static class IpChangeRun
+{
+    /// <param name="First">The phone's IP before the change (null: not known).</param>
+    /// <param name="Earlier">The IPs before it, for the range check.</param>
+    /// <param name="StaleTether">The phone's adapter came back from a drop and nothing answered through it since: USB tethering is
+    /// turned off and on before the first attempt.</param>
+    public sealed record Options(Adb.Method Method, int MaxAttempts, int OffSeconds, bool Hotspot, string First, IReadOnlyList<string> Earlier,
+        bool RequireNew16, bool RequireGoodLink, bool StaleTether = false);
+
+    public sealed class Ops
+    {
+        /// <summary>The phone's data (or airplane mode) off and on: the error (null when it worked) and the method really used.</summary>
+        public Func<Adb.Method, CancellationToken, Task<(string Error, Adb.Method Used)>> Cycle;
+        /// <summary>The new IP through the phone, or null when none answered within the time.</summary>
+        public Func<TimeSpan, CancellationToken, Task<string>> WaitIp;
+        /// <summary>Asks for USB tethering (true: also when Windows sees it, since nothing came through). True when Windows sees the phone after.</summary>
+        public Func<bool, CancellationToken, Task<bool>> Tether;
+        /// <summary>The connection on the new IP (attempt, of), or null when it can't be measured now.</summary>
+        public Func<string, int, int, CancellationToken, Task<LinkQuality>> Measure;
+        public Action<string> Progress = _ => { };
+        public Action<string> Info = _ => { };
+    }
+
+    /// <param name="Error">Adb.Cycle's error: the phone refused, went away, or its data couldn't be turned back on.</param>
+    /// <param name="Cancelled">Cancel was pressed: <paramref name="Got"/> is the IP seen by then, if any.</param>
+    public sealed record Result(string Got, int Tries, int GoodRetries, QualityLevel? Measured, string Error, bool Cancelled);
+
+    /// <summary>The wait for the network after the data comes back on, and after USB tethering was asked for again.</summary>
+    public static readonly TimeSpan FirstWait = TimeSpan.FromSeconds(50), AfterTether = TimeSpan.FromSeconds(30);
+
+    public static async Task<Result> Run(Options o, Ops ops, CancellationToken ct)
+    {
+        string got = null;
+        var goodRetries = 0;
+        var tries = 0;
+        QualityLevel? measured = null;
+        Result Stopped() => new(got, tries, goodRetries, measured, null, true);
+        var max = Math.Max(1, o.MaxAttempts);
+        if (ct.IsCancellationRequested) return Stopped();
+        // Started on a connection that came back from a drop with nothing through it: the data cycle alone doesn't bring it back
+        if (o.StaleTether && !o.Hotspot)
+        {
+            ops.Info("Change IP: nothing came through the phone since the connection came back, so USB tethering is turned off and on first.");
+            ops.Progress(Loc.F("Attempt {0}/{1}: nothing comes through the phone's USB tethering: turning it off and on again…", 1, max));
+            await ops.Tether(true, ct);
+            if (ct.IsCancellationRequested) return Stopped();
+        }
+        // A connection too jittery to keep adds an attempt (Quality.GoodRetries at most), so it never uses up the attempts for a new IP
+        var afterBadLink = false;   // the last attempt's new IP was too jittery to keep: this one looks for another cell
+        for (var attempt = 1; attempt <= max + goodRetries; attempt++)
+        {
+            var of = max + goodRetries;
+            tries = attempt;
+            var how = Quality.MethodFor(o.Method, afterBadLink, o.Hotspot);
+            afterBadLink = false;
+            ops.Progress(how != o.Method ? Loc.F("Attempt {0}/{1}: airplane mode for {2} s, so the phone looks for another cell…", attempt, of, o.OffSeconds)
+                : Loc.F("Attempt {0}/{1}: phone data off for {2} s…", attempt, of, o.OffSeconds));
+            var (err, used) = await ops.Cycle(how, ct);
+            // A phone that refuses airplane mode was left as it was: the retry goes the usual way
+            if (err != null && how != o.Method && err.StartsWith(Adb.Refused, StringComparison.Ordinal) && !ct.IsCancellationRequested)
+            {
+                ops.Info("The phone refused airplane mode: trying again with " + (o.Method == Adb.Method.Airplane ? "airplane mode." : "mobile data off and on."));
+                how = o.Method;
+                (err, used) = await ops.Cycle(how, ct);
+            }
+            how = used;   // the method the phone really went through (a fallback to airplane mode too)
+            if (err != null) return new(got, tries, goodRetries, measured, err, ct.IsCancellationRequested);
+            if (ct.IsCancellationRequested) return Stopped();
+
+            ops.Progress(Loc.F("Attempt {0}/{1}: waiting for the mobile network…", attempt, of));
+            got = await ops.WaitIp(FirstWait, ct);
+            if (ct.IsCancellationRequested) return Stopped();
+            // Nothing came through. Some phones drop USB tethering in airplane mode (Windows no longer sees the phone: asked for again),
+            // and after a cable that dropped and came back the phone's adapter can be there with nothing through it (turned off and on).
+            if (got == null && !o.Hotspot)
+            {
+                if (how != Adb.Method.Airplane) ops.Progress(Loc.F("Attempt {0}/{1}: nothing comes through the phone's USB tethering: turning it off and on again…", attempt, of));
+                var back = await ops.Tether(true, ct);
+                if (ct.IsCancellationRequested) return Stopped();
+                if (back) got = await ops.WaitIp(AfterTether, ct);
+                if (ct.IsCancellationRequested) return Stopped();
+            }
+            if (got == null) { ops.Progress(Loc.T("The network hasn't come back yet…")); continue; }
+            if (got == o.First) { ops.Info($"The carrier gave back the same IP ({got})."); continue; }
+            // Many admins ban the whole range: optionally keep going until the /16 is new, against every earlier IP
+            // (the same list the range note after the change uses).
+            if (o.RequireNew16 && attempt < of && IpRange.FirstSame16(got, (o.Earlier ?? []).Append(o.First).Where(x => x != null)) is string seen)
+            {
+                ops.Info($"New IP {got} is in the same range as {seen}: trying again.");
+                continue;
+            }
+            // On mobile data the lag is upload jitter, and another IP can land on another cell: measured like the Quality check
+            if (o.RequireGoodLink && await ops.Measure(got, attempt, of, ct) is LinkQuality q)
+            {
+                if (ct.IsCancellationRequested) return Stopped();
+                measured = q.Level;
+                if (Quality.ChangeAgain(q, goodRetries))
+                {
+                    goodRetries++;
+                    afterBadLink = true;
+                    ops.Info($"New IP {got}: {q.Text}. Jitter of {Quality.GoodJitterMs} ms or more, or 2 of 10 pings lost: trying again ({goodRetries}/{Quality.GoodRetries})"
+                        + (o.Hotspot ? "." : " with airplane mode, so the phone looks for another cell."));
+                    continue;
+                }
+                ops.Info($"New IP {got}: {q.Text}.");
+            }
+            break;
+        }
+        return new(got, tries, goodRetries, measured, null, false);
+    }
+}

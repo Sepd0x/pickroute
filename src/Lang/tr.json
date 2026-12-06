@@ -4099,5 +4099,13 @@
  "Show on your Discord profile that you play CS2 through Pickroute.": "Discord profilinde CS2'yi Pickroute üzerinden oynadığını gösterir.",
  "Recommended. Network tools, Steam account switching, cleanup, CS2 configs, crosshairs and Discord.": "Önerilen. Ağ araçları, Steam hesabı değiştirme, temizlik, CS2 configleri, nişangahlar ve Discord.",
  "A count of the daily check, and a signal every 30 minutes while the app is open. Separate from usage stats: no ID and no IP kept.": "Günlük kontrolün sayımı ve uygulama açıkken her 30 dakikada bir sinyal. Kullanım istatistiklerinden ayrı: kimlik yok, IP saklanmaz.",
- "Drag a page here to pin it": "Sabitlemek için bir sayfayı buraya sürükle"
+ "Drag a page here to pin it": "Sabitlemek için bir sayfayı buraya sürükle",
+ "Attempt {0}/{1}: nothing comes through the phone's USB tethering: turning it off and on again…": "Deneme {0}/{1}: telefonun USB bağlantı paylaşımından hiçbir şey geçmiyor: kapatılıp yeniden açılıyor…",
+ "Change IP stopped. Protection is as it was.": "IP değiştirme durduruldu. Koruma olduğu gibi kaldı.",
+ "Stops the IP change now: the phone's data is turned back on, and protection stays as it was.": "IP değişikliğini hemen durdurur: telefonun mobil verisi yeniden açılır ve koruma olduğu gibi kalır.",
+ "Stopping Change IP: turning the phone's data back on first…": "IP değiştirme durduruluyor: önce telefonun mobil verisi yeniden açılıyor…",
+ "Add them to a new account right away": "Yeni bir hesaba hemen ekle",
+ "When an account logs in on this PC for the first time, the app restarts Steam once, so its first CS2 already writes the console log.": "Bir hesap bu bilgisayarda ilk kez giriş yaptığında uygulama Steam'i bir kez yeniden başlatır; böylece ilk CS2'si de konsol günlüğünü yazar.",
+ "Only for an account saved with Remember me, before CS2 is opened, and when the app isn't already closing Steam. Off: a new account gets them the next time Steam closes.": "Yalnızca Beni hatırla ile kaydedilmiş bir hesap için, CS2 açılmadan önce ve uygulama Steam'i zaten kapatmıyorken. Kapalı: yeni hesap bunları Steam bir sonraki kapandığında alır.",
+ "Steam restarts once so the new account gets CS2's launch options.": "Yeni hesap CS2'nin başlatma seçeneklerini alsın diye Steam bir kez yeniden başlar."
 }

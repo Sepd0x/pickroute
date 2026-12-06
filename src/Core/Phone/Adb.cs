@@ -766,7 +766,9 @@ public static class Adb
     /// false (the phone's hotspot: airplane mode would drop it, and the PC with it).
     /// </summary>
     /// <param name="shell">Runs one "adb shell" command on the phone (the tests pass their own).</param>
-    public static async Task<(string Error, Method Used)> Cycle(string adb, string serial, Method method, int offSeconds, bool allowAirplane = true, Func<string, Task<ProcResult>> shell = null)
+    /// <param name="ct">Cancel: the time off is cut short, but "on" is always sent. With the phone gone (cable out) it is tried once more, not for 20 s.</param>
+    public static async Task<(string Error, Method Used)> Cycle(string adb, string serial, Method method, int offSeconds, bool allowAirplane = true, Func<string, Task<ProcResult>> shell = null,
+        CancellationToken ct = default)
     {
         // No phone to send it to: nothing is sent, and it says the phone isn't connected (it never refused anything)
         if (!ValidSerial(serial)) return (Gone, method);
@@ -788,17 +790,17 @@ public static class Adb
         if (!r1.Ok || r1.Output.Contains("Exception") || r1.Output.Contains("not found"))
         {
             // On some Android versions "svc data" is not available: try airplane mode.
-            if (method == Method.MobileData && allowAirplane) return await Cycle(adb, serial, Method.Airplane, offSeconds, shell: shell);
+            if (method == Method.MobileData && allowAirplane) return await Cycle(adb, serial, Method.Airplane, offSeconds, shell: shell, ct: ct);
             return (Refused + r1.Output, method);
         }
         // Until "on" goes through, closing the app sends it on the way out (SendPendingOn)
         _pendingOn = new PendingCommand(adb, serial, on);
         try
         {
-            await Task.Delay(TimeSpan.FromSeconds(offSeconds));
+            try { await Task.Delay(TimeSpan.FromSeconds(offSeconds), ct); } catch (OperationCanceledException) { }
             // Turning data or airplane mode off can drop USB tethering, and ADB with it, for a few seconds: keep trying for about 20 s.
             var r2 = await shell(on);
-            for (var i = 0; i < 4 && !r2.Ok; i++)
+            for (var i = 0; i < 4 && !r2.Ok && !(ct.IsCancellationRequested && i > 0 && IsGone(r2.Output)); i++)
             {
                 await Task.Delay(5000);
                 r2 = await shell(on);
@@ -837,4 +839,38 @@ public static class Adb
     /// <summary>Asks Android to turn on USB tethering (may not work on every model).</summary>
     public static Task<ProcResult> EnableUsbTether(string adb, string serial) =>
         Run(adb, $"-s {serial} shell svc usb setFunctions rndis");
+
+    public enum TetherStep { AlreadyOn, Ask, Reset }
+
+    /// <summary>
+    /// What a request for USB tethering does. Windows sees the phone's adapter and the phone says tethering is on: left alone, since
+    /// asking again resets the phone's USB link. Unless nothing came through it (<paramref name="nothingThrough"/>): after the cable
+    /// drops and comes back the adapter can be there, the phone still in tethering mode, and no internet through it; asking for the
+    /// same mode changes nothing then, so it is turned off and on (<see cref="ResetUsbTether"/>). Anything else asks for it.
+    /// </summary>
+    public static TetherStep TetherAsk(bool windowsSeesIt, bool phoneSaysOn, bool nothingThrough) =>
+        !windowsSeesIt || !phoneSaysOn ? TetherStep.Ask : nothingThrough ? TetherStep.Reset : TetherStep.AlreadyOn;
+
+    /// <summary>
+    /// USB tethering off and on again, as in the phone's settings: the USB mode goes to charging only, then back to tethering.
+    /// Changing the mode drops ADB for a few seconds, so the second half is tried for about 20 s, as Cycle's "on". A phone already
+    /// gone gets nothing (the first half says so). The answer of the last command sent.
+    /// </summary>
+    /// <param name="shell">Runs one "adb shell" command on the phone (the tests pass their own).</param>
+    public static async Task<ProcResult> ResetUsbTether(string adb, string serial, Func<string, Task<ProcResult>> shell = null, Func<int, Task> wait = null)
+    {
+        if (!ValidSerial(serial)) return new ProcResult(1, NoSerial);
+        shell ??= cmd => Run(adb, $"-s {serial} shell {cmd}");
+        wait ??= ms => Task.Delay(ms);
+        var off = await shell("svc usb setFunctions");
+        if (!off.Ok && IsGone(off.Output)) return off;
+        await wait(2000);
+        var on = await shell("svc usb setFunctions rndis");
+        for (var i = 0; i < 4 && !on.Ok; i++)
+        {
+            await wait(5000);
+            on = await shell("svc usb setFunctions rndis");
+        }
+        return on;
+    }
 }

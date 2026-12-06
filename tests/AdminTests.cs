@@ -181,11 +181,16 @@ static class AdminTests
                 var hello = await c.Ask(HelperProtocol.OpHello);
                 Check($"Helper da Steam ({name}): arranca sem admin a partir da app admin", elevated == false, elevated == null ? "não deu para ler o token" : "");
                 Check($"Helper da Steam ({name}): responde pelo pipe", hello.Ok && hello.AppId == 440);
-                var pid = c.Pid;
+                // o Secondary Logon põe cada helper num Job seu: um segundo helper pelo mesmo lançador também tem de arrancar
+                using var c2 = await HelperConnection.Open(launcher, 730, "ok");
+                var hello2 = await c2.Ask(HelperProtocol.OpHello);
+                Check($"Helper da Steam ({name}): um segundo helper ao mesmo tempo arranca e responde", hello2.Ok && hello2.AppId == 730 && IsElevated(c2.Pid) == false);
+                var pids = new[] { c.Pid, c2.Pid };
                 launcher.KillAll();
+                bool Gone(int pid) { try { using var p = Process.GetProcessById(pid); return p.HasExited; } catch { return true; } }
                 var gone = false;
-                for (var i = 0; i < 40 && !gone; i++) { await Task.Delay(100); try { using var p = Process.GetProcessById(pid); gone = p.HasExited; } catch { gone = true; } }
-                Check($"Helper da Steam ({name}): o Job acaba com ele", gone);
+                for (var i = 0; i < 40 && !gone; i++) { await Task.Delay(100); gone = pids.All(Gone); }
+                Check($"Helper da Steam ({name}): o Job acaba com os dois", gone);
             }
             catch (Exception ex) { Check($"Helper da Steam ({name}): arranque", false, ex.Message); }
         }
