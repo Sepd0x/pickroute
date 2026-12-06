@@ -3973,5 +3973,9 @@
  "Check for updates: {0}": "Buscar actualizaciones: {0}",
  "Fixes and improvements come out as stable versions right away. Only new features that need trying first can come out earlier as test versions (pre-releases on GitHub), signed and checked like the stable ones. Turned off, the app offers the next stable version that is newer than yours.": "Las correcciones y mejoras salen como versiones estables desde el principio. Solo las funciones nuevas que hay que probar primero pueden salir antes como versiones de prueba (pre-releases en GitHub), firmadas y verificadas como las estables. Apagado, la app ofrece la siguiente versión estable más nueva que la tuya.",
  "Once a day. It updates only when you click Update, never by itself.": "Una vez al día. Solo actualiza cuando haces clic en Actualizar, nunca sola.",
- "Try new features before they come to everyone. Off: only stable versions.": "Prueba funciones nuevas antes de que lleguen a todos. Apagado: solo versiones estables."
+ "Try new features before they come to everyone. Off: only stable versions.": "Prueba funciones nuevas antes de que lleguen a todos. Apagado: solo versiones estables.",
+ "Steam isn't signed in to an account yet.": "Steam aún no ha iniciado sesión en una cuenta.",
+ "This Steam account doesn't own the game (it may be installed by another account).": "Esta cuenta de Steam no tiene el juego (puede que lo haya instalado otra cuenta).",
+ "Steam won't run the game now, though this account has it (Family Sharing may have locked it).": "Steam no abre el juego ahora, aunque esta cuenta lo tiene (puede que Préstamo familiar lo haya bloqueado).",
+ "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam no abre el juego en esta cuenta (puede que no lo tenga, o que Préstamo familiar lo haya bloqueado)."
 }

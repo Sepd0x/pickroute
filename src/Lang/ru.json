@@ -3970,5 +3970,9 @@
  "Monthly data plan": "Месячный пакет трафика",
  "Plan renews on day": "Пакет обновляется в день",
  "The usage counter resets on this day each month, or on the last day of shorter months. Changing this day does not reset current usage or previously triggered warnings.": "Счётчик трафика обнуляется в этот день каждого месяца, а в более коротких месяцах в последний день. Смена дня не обнуляет текущий трафик и уже показанные предупреждения.",
- "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "В режиме «Весь ПК» обновления Windows и загрузки тоже тратят мобильный трафик. Переключитесь на «Только игра», чтобы экономить трафик."
+ "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "В режиме «Весь ПК» обновления Windows и загрузки тоже тратят мобильный трафик. Переключитесь на «Только игра», чтобы экономить трафик.",
+ "Steam isn't signed in to an account yet.": "Steam ещё не вошёл в аккаунт.",
+ "This Steam account doesn't own the game (it may be installed by another account).": "У этого аккаунта Steam нет этой игры (возможно, её установил другой аккаунт).",
+ "Steam won't run the game now, though this account has it (Family Sharing may have locked it).": "Steam сейчас не запускает игру, хотя она есть у этого аккаунта (возможно, её заблокировал семейный доступ).",
+ "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam не запускает игру для этого аккаунта (возможно, её нет у аккаунта или её заблокировал семейный доступ)."
 }

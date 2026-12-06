@@ -3973,5 +3973,9 @@
  "Monthly data plan": "Miesięczny plan danych",
  "Plan renews on day": "Plan odnawia się w dniu",
  "The usage counter resets on this day each month, or on the last day of shorter months. Changing this day does not reset current usage or previously triggered warnings.": "Licznik zużycia zeruje się tego dnia w każdym miesiącu albo w ostatnim dniu krótszych miesięcy. Zmiana tego dnia nie zeruje obecnego zużycia ani wcześniejszych ostrzeżeń.",
- "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "Cały PC zużywa dane mobilne także na aktualizacje Windows i pobieranie. Przełącz na Tylko gra, aby oszczędzać dane."
+ "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "Cały PC zużywa dane mobilne także na aktualizacje Windows i pobieranie. Przełącz na Tylko gra, aby oszczędzać dane.",
+ "Steam isn't signed in to an account yet.": "Steam nie jest jeszcze zalogowany na żadne konto.",
+ "This Steam account doesn't own the game (it may be installed by another account).": "To konto Steam nie ma tej gry (mogło ją zainstalować inne konto).",
+ "Steam won't run the game now, though this account has it (Family Sharing may have locked it).": "Steam nie uruchomi teraz gry, choć to konto ją ma (mogło ją zablokować Udostępnianie rodzinne).",
+ "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam nie uruchomi gry na tym koncie (może jej nie mieć albo zablokowało ją Udostępnianie rodzinne)."
 }

@@ -3973,5 +3973,9 @@
  "Monthly data plan": "Aylık veri paketi",
  "Plan renews on day": "Paketin yenilendiği gün",
  "The usage counter resets on this day each month, or on the last day of shorter months. Changing this day does not reset current usage or previously triggered warnings.": "Kullanım sayacı her ay bu gün, daha kısa aylarda ise ayın son günü sıfırlanır. Bu günü değiştirmek mevcut kullanımı ve gösterilmiş uyarıları sıfırlamaz.",
- "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "Tüm PC modunda Windows güncellemeleri ve indirmeler de mobil veri harcar. Veri tasarrufu için Yalnızca oyun moduna geç."
+ "Whole PC also uses mobile data for Windows updates and downloads. Switch to Game only to save data.": "Tüm PC modunda Windows güncellemeleri ve indirmeler de mobil veri harcar. Veri tasarrufu için Yalnızca oyun moduna geç.",
+ "Steam isn't signed in to an account yet.": "Steam henüz bir hesaba giriş yapmadı.",
+ "This Steam account doesn't own the game (it may be installed by another account).": "Bu Steam hesabında oyun yok (başka bir hesap kurmuş olabilir).",
+ "Steam won't run the game now, though this account has it (Family Sharing may have locked it).": "Bu hesapta oyun olsa da Steam şu an oyunu açmıyor (Aile Paylaşımı kilitlemiş olabilir).",
+ "Steam won't run the game for this account (it may not own it, or Family Sharing locked it).": "Steam oyunu bu hesap için açmıyor (hesapta oyun olmayabilir ya da Aile Paylaşımı kilitlemiş olabilir)."
 }

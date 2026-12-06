@@ -10,7 +10,8 @@ namespace SRT.Core;
 /// While it lives Steam shows you in that game and counts its hours (the idle), and it reads and changes that game's
 /// achievements when the app asks. It makes the pipe, waits 15 s for the app to connect, then connects to Steam as the game.
 /// It leaves by itself, saying why, when: the app goes (the pipe closes), Steam closes, Steam switches account, or Steam can't
-/// take the game. It never tries again: the app decides. It writes no file and never runs as admin.
+/// take the game. Past a short wait for a Steam still signing in (<see cref="SignInWait"/>), it never tries again: the app decides.
+/// It writes no file and never runs as admin.
 /// </summary>
 public static class SteamHelper
 {
@@ -24,6 +25,24 @@ public static class SteamHelper
     public static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(2);
     /// <summary>How long it waits for Steam's answer with the stats.</summary>
     public static readonly TimeSpan StatsWait = TimeSpan.FromSeconds(10);
+    /// <summary>How long a Steam that is still starting or signing in (an account switch restarts it) gets before the game fails.</summary>
+    public static readonly TimeSpan SignInWait = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// Connects with <paramref name="once"/>: a try that failed only because Steam wasn't ready yet is made again every second until
+    /// <paramref name="max"/> has passed; any other answer (connected, or a failure waiting won't fix) comes back at once.
+    /// </summary>
+    public static string ConnectWaiting(Func<(string Why, bool NotReady)> once, TimeSpan max, Action<TimeSpan> sleep, Func<DateTime> now = null)
+    {
+        now ??= () => DateTime.UtcNow;
+        var until = now() + max;
+        while (true)
+        {
+            var (why, notReady) = once();
+            if (why == null || !notReady || now() >= until) return why;
+            sleep(TimeSpan.FromSeconds(1));
+        }
+    }
 
     static readonly Regex PipeName = new("^pickroute-steam-[0-9a-f]{32}$", RegexOptions.CultureInvariant);
 
@@ -168,10 +187,15 @@ public sealed class RealGame : IHelperGame
     {
         _steamDir = Steam.InstallDir();
         if (_steamDir == null) return "Steam isn't installed on this PC.";
-        if (!Steam.IsRunning) return "Steam isn't running.";
-        if (_c.Connect(_steamDir, _appId) is string why) return why;
-        _steamId = _c.SteamId;
-        return _steamId == 0 ? "Steam isn't signed in." : null;
+        return SteamHelper.ConnectWaiting(() =>
+        {
+            if (!Steam.IsRunning) return ("Steam isn't running.", false);
+            var why = _c.Connect(_steamDir, _appId);
+            var notReady = _c.NotReady;
+            if (why == null && (_steamId = _c.SteamId) == 0) (why, notReady) = ("Steam isn't signed in.", true);
+            if (why != null) _c.Dispose();
+            return (why, notReady);
+        }, SteamHelper.SignInWait, Thread.Sleep);
     }
 
     public HelperReply Hello() => new()
@@ -260,7 +284,9 @@ public sealed class RealGame : IHelperGame
 /// <summary>
 /// A game without Steam, for the tests: five achievements (one protected) kept in memory. The mode says how it behaves:
 /// "ok"; "nosteam" (Connect fails); "end" (Check says Steam closed after 3 s); "slow" (each answer takes 1 s); "new" (bought
-/// 2 days ago); "notowned" (the account doesn't own it); "noisy" (the hello fails with a long error over several lines).
+/// 2 days ago); "notowned" (the account doesn't own it); "noisy" (the hello fails with a long error over several lines);
+/// "signing" (Steam is still signing in for the first two tries, then takes the game); "refused" (signed in, but Steam refuses a game
+/// the account doesn't own).
 /// </summary>
 public sealed class FakeGame : IHelperGame
 {
@@ -285,7 +311,15 @@ public sealed class FakeGame : IHelperGame
 
     void Slow() { if (_mode == "slow") Thread.Sleep(1000); }
 
-    public string Connect() => _mode == "nosteam" ? "Steam isn't running." : null;
+    int _tries;
+
+    public string Connect() => _mode switch
+    {
+        "nosteam" => "Steam isn't running.",
+        "refused" => SteamHelper.ConnectWaiting(() => SteamClientNative.Refused(signedIn: true, owns: false), SteamHelper.SignInWait, Thread.Sleep),
+        "signing" => SteamHelper.ConnectWaiting(() => ++_tries <= 2 ? SteamClientNative.Refused(signedIn: false, owns: null) : (null, false), SteamHelper.SignInWait, Thread.Sleep),
+        _ => null,
+    };
 
     public HelperReply Hello()
     {
