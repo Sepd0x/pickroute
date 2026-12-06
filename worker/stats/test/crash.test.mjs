@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fakeD1 } from './d1.mjs';
 import worker from '../src/index.js';
-import { CRASH_CAP, CRASH_SEEN_ROWS, CRASH_TEXT, CRASH_DDL, check, crashReport, listCrashes, listCrashSeen, crashesPage, pruneCrashes } from '../src/crash.js';
+import { CRASH_CAP, CRASH_SEEN_ROWS, CRASH_TEXT, CRASH_DDL, CRASH_ONCE_DAYS, check, crashReport, listCrashes, listCrashSeen, crashesPage, pruneCrashes } from '../src/crash.js';
 
 const report = (over = {}) => ({ v: 1, app: '1.1.2', kind: 'dotnet', summary: 'Fatal_DllNotFoundException@unknown|wpfgfx_cor3.dll',
   text: 'Pickroute crash report\nWhen: 2026-12-04 10:00 (local time)\nWhat happened: Pickroute closed because of an error.\n\nApp: 1.1.2\n', ...over });
@@ -72,7 +72,7 @@ test('crash: over the day\'s cap the version, kind and summary are still counted
   const DB = fakeD1();
   const now = Date.UTC(2026, 11, 4, 12);
   // a flood of junk closes the day's texts
-  for (let i = 0; i < CRASH_CAP + 5; i++) await crashReport(post(report({ kind: 'dotnet', summary: '', text: 'junk' })), { DB }, { now });
+  for (let i = 0; i < CRASH_CAP + 5; i++) await crashReport(post(report({ kind: 'dotnet', summary: '', text: `junk ${i}` })), { DB }, { now });
   assert.equal(rows(DB).length, CRASH_CAP);
   // the real crash is refused as a text (429) but counted
   const real = await crashReport(post(report({ kind: 'native', summary: 'Fatal_Native_c0000005@wpfgfx_cor3.dll' })), { DB }, { now: now + 1000 });
@@ -87,7 +87,8 @@ test('crash: over the day\'s cap the version, kind and summary are still counted
   assert.equal(DB.raw.prepare("SELECT COUNT(*) n FROM crash_seen WHERE summary <> '*'").get().n, CRASH_SEEN_ROWS);
   // the ones with no room left (2 rows were there before, so 12) are still counted under their version and kind (1.2.0)
   assert.equal(DB.raw.prepare("SELECT n FROM crash_seen WHERE summary = '*'").get().n, 12);
-  await crashReport(post(report({ kind: 'native', summary: 'Fatal_Native_c0000005@wpfgfx_cor3.dll' })), { DB }, { now });
+  // another crash in the same place (its own text: another time) counts again
+  await crashReport(post(report({ kind: 'native', summary: 'Fatal_Native_c0000005@wpfgfx_cor3.dll', text: 'Pickroute crash report\nWhen: 2026-12-04 11:00 (local time)\n' })), { DB }, { now });
   assert.equal(DB.raw.prepare("SELECT n FROM crash_seen WHERE kind = 'native'").get().n, 2);
   // kept 90 days like the reports
   await crashReport(post(report()), { DB }, { now: now + 91 * 864e5 });
@@ -97,6 +98,28 @@ test('crash: over the day\'s cap the version, kind and summary are still counted
   assert.match(src, /json\(\{ reports: rows, seen \}\)/);
   // and the migration makes the table
   assert.match(readFileSync(new URL('../migrations/0005-crash-reports.sql', import.meta.url), 'utf8'), /CREATE TABLE IF NOT EXISTS crash_seen/);
+});
+
+test('crash: the app sending the same report again (its text not kept, the day full) counts it once; a new one counts', async () => {
+  const DB = fakeD1();
+  const now = Date.UTC(2026, 11, 4, 12);
+  for (let i = 0; i < CRASH_CAP; i++) await crashReport(post(report({ summary: '', text: `junk ${i}` })), { DB }, { now });
+  const real = report({ kind: 'native', summary: 'Fatal_Native_c0000005@wpfgfx_cor3.dll' });
+  const n = () => DB.raw.prepare("SELECT SUM(n) n FROM crash_seen WHERE kind = 'native'").get().n;
+  // the first send and two tries at the next starts the same day, then one the next day: all refused as a text, counted once
+  for (const at of [now, now + 3600e3, now + 7200e3]) assert.equal((await crashReport(post(real), { DB }, { now: at })).status, 429);
+  assert.equal(n(), 1);
+  // the next day the text is kept, and the report is still counted once in all
+  assert.equal((await crashReport(post(real), { DB }, { now: now + 864e5 })).status, 204);
+  assert.equal(n(), 1);
+  assert.equal(rows(DB).filter((r) => r.kind === 'native').length, 1);
+  // another crash in the same place has another text (its time) and counts
+  assert.equal((await crashReport(post(report({ ...real, text: real.text.replace('10:00', '10:05') })), { DB }, { now: now + 864e5 })).status, 204);
+  assert.equal(n(), 2);
+  // the marks go with the daily cron once the app no longer tries (CRASH_ONCE_DAYS), and never hold a text
+  assert.deepEqual(DB.raw.prepare("SELECT name FROM pragma_table_info('crash_once')").all().map((c) => c.name).sort(), ['day', 'h']);
+  await pruneCrashes(DB, now + (CRASH_ONCE_DAYS + 2) * 864e5);
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) c FROM crash_once').get().c, 0);
 });
 
 test('crash: a database made before 1.1.2 gets its tables at the first report', async () => {

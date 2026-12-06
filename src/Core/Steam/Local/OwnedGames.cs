@@ -12,16 +12,20 @@ public sealed class OwnedGame
     /// <summary>Total minutes played, as Steam counts them (null when the source doesn't say).</summary>
     public int? Minutes { get; set; }
     public bool Installed { get; set; }
-    /// <summary>"api" (Steam Web API), "local" (this PC's Steam files) or both.</summary>
+    /// <summary>The account that installed it on this PC (the appmanifest's LastOwner, a SteamID64), when the manifest says.</summary>
+    public string InstalledBy { get; set; }
+    /// <summary>"steam" (the library helper), "api" (Steam Web API), "local" (this PC's Steam files), or several.</summary>
     public string Source { get; set; }
     /// <summary>Last played, Unix seconds (0 = never or unknown).</summary>
     public long LastPlayed { get; set; }
 }
 
 /// <summary>
-/// The account's games from two places, merged: the Steam Web API with the key you put in Settings (every game, with names and
-/// hours), and this PC's Steam files without any key (installed games by their appmanifest, and every game the account ran here
-/// from its localconfig.vdf, named when it is installed). Reading only: nothing is written to Steam's files.
+/// The account's games. The Idle and Achievements lists come from ForAccount:
+/// the library Steam itself says the signed-in account owns (<see cref="SteamLibrary"/>, installed or not), with the hours and last
+/// played of the account's localconfig.vdf and the installed mark of the appmanifests. Without Steam, <see cref="FromLocal"/> gives
+/// what this PC's files say of that account alone. The Steam Web API (a key in Settings) reads the same list from Steam's servers.
+/// Reading only: nothing is written to Steam's files.
 /// </summary>
 public static class OwnedGames
 {
@@ -87,7 +91,8 @@ public static class OwnedGames
         {
             var st = VdfNode.Parse(acf ?? "").Child("AppState");
             if (st == null || !uint.TryParse(st.Get("appid"), NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id == 0) return null;
-            return new OwnedGame { AppId = id, Name = Steam.Visible(st.Get("name")), Installed = true, Source = "local" };
+            var owner = st.Get("LastOwner");
+            return new OwnedGame { AppId = id, Name = Steam.Visible(st.Get("name")), Installed = true, InstalledBy = SteamIds.IsId64(owner) ? owner : null, Source = "local" };
         }
         catch { return null; }
     }
@@ -118,50 +123,67 @@ public static class OwnedGames
         return list;
     }
 
+    static string ReadText(string p) { try { return File.Exists(p) ? File.ReadAllText(p) : null; } catch { return null; } }
+
+    /// <summary>Every game installed on this PC, by any account (its appmanifest in each Steam library).</summary>
+    public static List<OwnedGame> Installed(string steamDir)
+    {
+        var installed = new List<OwnedGame>();
+        if (string.IsNullOrEmpty(steamDir) || !Directory.Exists(steamDir)) return installed;
+        foreach (var lib in Libraries(steamDir, ReadText(Path.Combine(steamDir, "steamapps", "libraryfolders.vdf"))))
+        {
+            string[] files;
+            try { files = Directory.GetFiles(Path.Combine(lib, "steamapps"), "appmanifest_*.acf"); } catch { continue; }
+            foreach (var f in files) if (ParseManifest(ReadText(f)) is OwnedGame g) installed.Add(g);
+        }
+        return installed;
+    }
+
+    /// <summary>The games the account's localconfig.vdf lists (what it ran), with minutes and last played. Empty without an account.</summary>
+    public static List<OwnedGame> Played(string steamDir, string steamId64) =>
+        !string.IsNullOrEmpty(steamDir) && SteamIds.Id32(steamId64) is string id32
+            ? ParseLocalConfig(ReadText(Path.Combine(steamDir, "userdata", id32, "config", "localconfig.vdf"))) : new();
+
     /// <summary>
-    /// The local list for an account: installed games, plus the ones its localconfig.vdf lists. Games known only by number get no
-    /// name (the page shows "App 12345" and the Web API fills it in when there is a key). Tools that aren't games are left out:
-    /// Steam's own redistributables (228980) and anything the manifests name "Steamworks Common Redistributables".
+    /// The list for an account without Steam's word (Steam closed, or the library couldn't be read): the games its localconfig.vdf lists,
+    /// plus the ones it installed itself (the appmanifest's LastOwner). Never a game installed by another account; nothing without an
+    /// account. Games known only by number get no name (the page shows "App 12345"). Tools that aren't games are left out.
     /// </summary>
     public static List<OwnedGame> FromLocal(string steamDir, string steamId64)
     {
-        if (string.IsNullOrEmpty(steamDir) || !Directory.Exists(steamDir)) return new();
-        string Read(string p) { try { return File.Exists(p) ? File.ReadAllText(p) : null; } catch { return null; } }
-        // Idle and Achievements read this on each visit: with a library of hundreds of thousands, the localconfig.vdf alone took
-        // seconds. The files' names, sizes and times say whether anything changed; when nothing did, the last reading is given again.
-        var libs = Libraries(steamDir, Read(Path.Combine(steamDir, "steamapps", "libraryfolders.vdf")));
-        var manifests = new List<FileInfo>();
-        var stamp = new System.Text.StringBuilder();
-        foreach (var lib in libs)
-        {
-            try
-            {
-                foreach (var fi in new DirectoryInfo(Path.Combine(lib, "steamapps")).EnumerateFiles("appmanifest_*.acf"))
-                {
-                    manifests.Add(fi);
-                    stamp.Append(fi.FullName).Append('|').Append(fi.Length).Append('|').Append(fi.LastWriteTimeUtc.Ticks).Append('\n');
-                }
-            }
-            catch { }
-        }
-        var config = SteamIds.Id32(steamId64) is string id32 ? Path.Combine(steamDir, "userdata", id32, "config", "localconfig.vdf") : null;
-        var cfg = config != null ? new FileInfo(config) : null;
-        if (cfg?.Exists == true) stamp.Append(cfg.FullName).Append('|').Append(cfg.Length).Append('|').Append(cfg.LastWriteTimeUtc.Ticks);
-        var key = Path.GetFullPath(steamDir) + "\n" + steamId64;
-        var now = stamp.ToString();
-        lock (Last)
-            if (Last.Key == key && Last.Stamp == now && Last.Games != null) return Last.Games;
-        var installed = new List<OwnedGame>();
-        foreach (var f in manifests) if (ParseManifest(Read(f.FullName)) is OwnedGame g) installed.Add(g);
-        var local = config != null ? ParseLocalConfig(Read(config)) : new();
-        var games = Merge(installed, local);
-        lock (Last) (Last.Key, Last.Stamp, Last.Games) = (key, now, games);
-        return games;
+        if (string.IsNullOrEmpty(steamDir) || !Directory.Exists(steamDir) || !SteamIds.IsId64(steamId64)) return new();
+        return Merge(Installed(steamDir).Where(g => g.InstalledBy == steamId64), Played(steamDir, steamId64));
     }
 
-    /// <summary>The last reading of <see cref="FromLocal"/>: for which Steam and account, the files' stamp, and the games.</summary>
-    sealed class Reading { public string Key, Stamp; public List<OwnedGame> Games; }
-    static readonly Reading Last = new();
+    /// <summary>
+    /// The Idle and Achievements list: every game of <paramref name="library"/> (what Steam says the signed-in account owns), named by it,
+    /// with the account's minutes and last played (<paramref name="played"/>, its localconfig.vdf) and installed when an appmanifest on
+    /// this PC has it (whoever installed it: the files are there for this account too). A game of package 0, which Steam says every
+    /// account owns, stays only when the account ran it or installed it itself. Nothing comes from the other two lists alone.
+    /// </summary>
+    public static List<OwnedGame> ForAccount(IEnumerable<LibraryApp> library, string steamId64, IEnumerable<OwnedGame> played, IEnumerable<OwnedGame> installed)
+    {
+        var ran = (played ?? []).GroupBy(g => g.AppId).ToDictionary(g => g.Key, g => g.First());
+        var disk = (installed ?? []).GroupBy(g => g.AppId).ToDictionary(g => g.Key, g => g.ToList());
+        var list = new List<OwnedGame>();
+        foreach (var a in library ?? [])
+        {
+            if (a == null || a.AppId == 0) continue;
+            ran.TryGetValue(a.AppId, out var r);
+            disk.TryGetValue(a.AppId, out var d);
+            if (a.ForEveryone && r == null && d?.Any(x => x.InstalledBy == steamId64) != true) continue;
+            list.Add(new OwnedGame
+            {
+                AppId = a.AppId, Name = string.IsNullOrWhiteSpace(a.Name) ? d?.FirstOrDefault()?.Name : a.Name, Minutes = r?.Minutes,
+                LastPlayed = r?.LastPlayed ?? 0, Installed = d != null, InstalledBy = d?.FirstOrDefault()?.InstalledBy, Source = "steam",
+            });
+        }
+        return Merge(list);
+    }
+
+    /// <summary>ForAccount with this PC's files: the account's localconfig.vdf and every appmanifest.</summary>
+    public static List<OwnedGame> ForAccount(IEnumerable<LibraryApp> library, string steamDir, string steamId64) =>
+        ForAccount(library, steamId64, Played(steamDir, steamId64), Installed(steamDir));
 
     /// <summary>Steam's tools that show up as apps but aren't games to idle.</summary>
     public static bool IsTool(OwnedGame g) => g.AppId == 228980 || (g.Name ?? "").Contains("Redistributable", StringComparison.OrdinalIgnoreCase);
@@ -179,10 +201,11 @@ public static class OwnedGames
                 if (IsTool(g)) continue;
                 if (!by.TryGetValue(g.AppId, out var have))
                 {
-                    by[g.AppId] = new OwnedGame { AppId = g.AppId, Name = g.Name, Minutes = g.Minutes, Installed = g.Installed, Source = g.Source, LastPlayed = g.LastPlayed };
+                    by[g.AppId] = new OwnedGame { AppId = g.AppId, Name = g.Name, Minutes = g.Minutes, Installed = g.Installed, InstalledBy = g.InstalledBy, Source = g.Source, LastPlayed = g.LastPlayed };
                     continue;
                 }
                 if (string.IsNullOrWhiteSpace(have.Name)) have.Name = g.Name;
+                have.InstalledBy ??= g.InstalledBy;
                 if (g.Minutes is int m && (have.Minutes ?? -1) < m) have.Minutes = m;
                 have.Installed |= g.Installed;
                 have.LastPlayed = Math.Max(have.LastPlayed, g.LastPlayed);

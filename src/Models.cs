@@ -235,6 +235,13 @@ public sealed class IpHistoryEntry
     [JsonIgnore] public string ReasonText => Reason switch { "trocado" => Loc.T("changed"), "detetado" => Loc.T("detected"), _ => Reason };   // not only at startup (also when the phone comes back)
     /// <summary>"ISP · City · Country" without the country, so the city still fits at the smallest window (the tooltip has it all).</summary>
     [JsonIgnore] public string IspShort => Isp?.Split(" · ") is { Length: >= 3 } p ? string.Join(" · ", p[..^1]) : Isp;
+
+    /// <summary>
+    /// The row as Previous IPs shows it. With Hide usernames on (and the eye not pressed) a copy: the IP as •••.•••.•••.•••, as the home IP
+    /// then, and only the carrier (its town and country say where you are). Off, the entry itself. Never saved.
+    /// </summary>
+    public IpHistoryEntry Shown(bool hide) => !hide ? this
+        : new IpHistoryEntry { Time = Time, Ip = Ip == null ? null : Fmt.MaskIp(Ip, all: true), Isp = Isp?.Split(" · ")[0], Reason = Reason };
 }
 
 public sealed class CheckItem : Observable
@@ -308,9 +315,6 @@ public static class ChecksView
 
     public static string VpnHelpFor(bool unprotected) => unprotected ? VpnHelpOff : VpnHelp;
 
-    // An IPv4 address in a row's text (the phone connection's local IP), not part of a longer dotted number
-    static readonly System.Text.RegularExpressions.Regex Ipv4 = new(@"(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?!\w|\.\d)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
-
     /// <summary>
     /// A row's text as Connection's Checks and the Network test's lines show it. With Hide usernames on, every IP is •••.•••.•••.•••
     /// (as the home IP then) and each network name in <paramref name="networks"/> (the hotspot's SSID) is •••. Off, the text as it is.
@@ -318,7 +322,7 @@ public static class ChecksView
     public static string Hidden(string text, bool hide, IEnumerable<string> networks = null)
     {
         if (!hide || string.IsNullOrEmpty(text)) return text;
-        text = Ipv4.Replace(text, m => Fmt.MaskIp(m.Value, all: true));
+        text = Fmt.MaskIps(text);
         // the longest first: "Casa 5G" goes whole before "Casa" could leave "••• 5G"
         foreach (var n in (networks ?? Enumerable.Empty<string>()).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim())
                      .Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(n => n.Length))

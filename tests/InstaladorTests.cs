@@ -263,8 +263,10 @@ static class InstaladorTests
                 var w = new SetupWindow(from, new[] { Installer.Target, other }, _ => Task.FromResult<string>(null));
                 var t0 = w.Texts();
                 results.Add(("Janela: começa na língua, com as 5 línguas e Next", w.At == SetupWindow.Step.Language && Loc.Names.All(t0.Contains) && t0.Contains("Next") && t0.Contains("Install Pickroute"), string.Join(" | ", t0.Take(6))));
-                results.Add(("Janela: o passo 1 é curto, diz que nada se copia antes do Install e não mostra o caminho dos Downloads",
-                    t0.Any(x => x.Contains("Nothing is copied until you click Install.")) && !t0.Any(x => x.Contains(from)), ""));
+                // Não "nothing is copied": esta janela já corre da cópia temporária em ProgramData
+                results.Add(("Janela: o passo 1 é curto, diz que nada se instala antes do Install e não mostra o caminho dos Downloads",
+                    t0.Any(x => x.Contains("Nothing is installed until you click Install.")) && !t0.Any(x => x.Contains("Nothing is copied"))
+                    && !t0.Any(x => x.Contains(from)), ""));
                 w.Go(SetupWindow.Step.Parts);
                 var t1 = w.Texts();
                 results.Add(("Janela: Choose your features tem os 3 perfis e as 7 caixas por página", SetupWindow.ProfileRows().All(r => t1.Contains(r.Title)) && SetupWindow.PartRows.All(r => t1.Contains(r.Title)) && t1.Contains("Step 2 of 4") && t1.Contains("Choose your features"),

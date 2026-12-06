@@ -31,8 +31,12 @@ export const OVERFLOW = '*';
 // (the count, crash_seen, its count, and under CRASH_CAP the report and its index), so ~5,000 writes a day at most.
 export const CRASH_REQUESTS = 1000;
 // What each request adds to the sum of the day budgets (all.js ALL_ROWS): the most one writes (the count, the summary's row and its count,
-// the day's texts count, the report and its index)
-export const CRASH_WRITES = 6;
+// the report's mark in crash_once, the day's texts count, the report and its index)
+export const CRASH_WRITES = 7;
+// A report is counted in crash_seen once: the app sends the same one again at its next starts (up to 3 times in 7 days) while its text
+// wasn't kept (the day's texts full: 429), and each try used to count again. crash_once keeps a hash of each report counted (its
+// version, kind, summary and text, which has the crash's time) for CRASH_ONCE_DAYS, longer than the app tries.
+export const CRASH_ONCE_DAYS = 8;
 
 export const CRASH_DDL = [
   'CREATE TABLE IF NOT EXISTS crash_reports (day TEXT NOT NULL, ts INTEGER NOT NULL, app TEXT NOT NULL, kind TEXT NOT NULL, summary TEXT NOT NULL, text TEXT NOT NULL)',
@@ -47,6 +51,8 @@ export const CRASH_DDL = [
   "CREATE TRIGGER IF NOT EXISTS crash_seen_count AFTER INSERT ON crash_seen BEGIN INSERT INTO budget (day, rows) VALUES (NEW.day || ':crashseen', 1) ON CONFLICT (day) DO UPDATE SET rows = rows + 1; END",
   // The rows of made-up versions a day (<day>:crashother, for CRASH_SEEN_OTHER), kept the same way ('0.0.0-other' is versions.js OTHER_VERSION)
   "CREATE TRIGGER IF NOT EXISTS crash_seen_other AFTER INSERT ON crash_seen WHEN NEW.app = '0.0.0-other' BEGIN INSERT INTO budget (day, rows) VALUES (NEW.day || ':crashother', 1) ON CONFLICT (day) DO UPDATE SET rows = rows + 1; END",
+  // The reports already counted (CRASH_ONCE_DAYS), by a hash of the report; the daily cron deletes the old ones (pruneCrashes)
+  'CREATE TABLE IF NOT EXISTS crash_once (h TEXT PRIMARY KEY, day TEXT NOT NULL) WITHOUT ROWID',
 ];
 
 import { allKey } from './all.js';
@@ -89,6 +95,13 @@ export function check(b) {
   return null;
 }
 
+/** The report's mark in crash_once: SHA-256 (hex, first 128 bits) of its version, kind, summary and text as sent. */
+export async function reportHash(b) {
+  const data = new TextEncoder().encode(JSON.stringify([b.app, b.kind, b.summary || '', b.text]));
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+  return [...d.slice(0, 16)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
 // Made once per database in this isolate, before the first report: the count of the day's summaries is kept by a trigger, so a database
 // made before it (crash_seen there, the trigger not) would never stop at CRASH_SEEN_ROWS
 const made = new WeakSet();
@@ -124,19 +137,23 @@ export async function crashReport(request, env, { allowed = true, now = Date.now
   if (!made.has(env.DB)) await ready(env.DB);
   const app = await appVersion(env.DB, b.app, now);
   const key = [day, app, b.kind, b.summary || ''];
-  const room = `COALESCE((SELECT rows FROM budget WHERE day = ?), 0) < ?${app === OTHER_VERSION ? ' AND COALESCE((SELECT rows FROM budget WHERE day = ?), 0) < ?' : ''}`;
+  const h = await reportHash(b);
+  const room =`COALESCE((SELECT rows FROM budget WHERE day = ?), 0) < ?${app === OTHER_VERSION ? ' AND COALESCE((SELECT rows FROM budget WHERE day = ?), 0) < ?' : ''}`;
   const roomArgs = [`${day}:crashseen`, CRASH_SEEN_ROWS, ...(app === OTHER_VERSION ? [`${day}:crashother`, CRASH_SEEN_OTHER] : [])];
   // Counted first and on its own, so it is kept even when the day's texts are closed (see CRASH_SEEN_ROWS); the route's request
-  // count in the same batch, so past CRASH_REQUESTS nothing of it is written
+  // count in the same batch, so past CRASH_REQUESTS nothing of it is written. A report counted already (crash_once: the app trying
+  // again a report whose text wasn't kept) isn't counted again
+  const fresh = 'NOT EXISTS (SELECT 1 FROM crash_once WHERE h = ?)';
   const seen = () => [
     env.DB.prepare('INSERT INTO budget (day, rows) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET rows = rows + 1').bind(`${day}:crash`),
     env.DB.prepare('INSERT INTO budget (day, rows) VALUES (?, ?) ON CONFLICT (day) DO UPDATE SET rows = rows + excluded.rows').bind(allKey(day), CRASH_WRITES),
-    env.DB.prepare('UPDATE crash_seen SET n = n + 1 WHERE day = ? AND app = ? AND kind = ? AND summary = ?').bind(...key),
+    env.DB.prepare(`UPDATE crash_seen SET n = n + 1 WHERE day = ? AND app = ? AND kind = ? AND summary = ? AND ${fresh}`).bind(...key, h),
     // A summary not seen today gets its own row while there is room; with none, it is counted under its version and kind with the
     // place OVERFLOW (one statement, so the room is read once)
     env.DB.prepare(`INSERT INTO crash_seen (day, app, kind, summary, n) SELECT ?, ?, ?, CASE WHEN ${room} THEN ? ELSE ? END, 1 WHERE NOT EXISTS `
-      + '(SELECT 1 FROM crash_seen WHERE day = ? AND app = ? AND kind = ? AND summary = ?) ON CONFLICT (day, app, kind, summary) DO UPDATE SET n = n + 1')
-      .bind(day, app, b.kind, ...roomArgs, b.summary || '', OVERFLOW, ...key),
+      + `(SELECT 1 FROM crash_seen WHERE day = ? AND app = ? AND kind = ? AND summary = ?) AND ${fresh} ON CONFLICT (day, app, kind, summary) DO UPDATE SET n = n + 1`)
+      .bind(day, app, b.kind, ...roomArgs, b.summary || '', OVERFLOW, ...key, h),
+    env.DB.prepare('INSERT INTO crash_once (h, day) VALUES (?, ?) ON CONFLICT (h) DO NOTHING').bind(h, day),
     env.DB.prepare('DELETE FROM crash_seen WHERE day < ?').bind(ymd(now - CRASH_KEEP_DAYS * 864e5)),
   ];
   const over = (e) => /over budget/i.test(String(e && e.message));
@@ -180,6 +197,8 @@ export async function pruneCrashes(db, now = Date.now()) {
   for (const t of ['crash_reports', 'crash_seen']) {
     try { n += Number((await db.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(cut).run())?.meta?.changes ?? 0); } catch (e) { if (!noTable(e)) throw e; }
   }
+  // The marks of reports counted once go sooner: past CRASH_ONCE_DAYS the app no longer tries them again (not in the count returned)
+  try { await db.prepare('DELETE FROM crash_once WHERE day < ?').bind(ymd(now - CRASH_ONCE_DAYS * 864e5)).run(); } catch (e) { if (!noTable(e)) throw e; }
   return n;
 }
 

@@ -81,13 +81,8 @@ public partial class MainWindow
     void WatchDrops(DateTime now)
     {
         if (Drops is not WeeklyDrops d) return;
-        var changed = false;
-        foreach (var a in _accounts.Where(a => a.Meta.Profile?.Cs2Hours != null && d.Accounts.ContainsKey(a.SteamId)))
-        {
-            var week = d.Accounts[a.SteamId].HoursWeek;
-            d.NoteHours(a.SteamId, a.Meta.Profile.Cs2Hours, now);
-            changed |= d.Accounts[a.SteamId].HoursWeek != week;
-        }
+        // every account with public hours, also one never marked: its first reading starts the week (WeeklyDrops.NoteAllHours)
+        var changed = d.NoteAllHours(_accounts.Select(a => (a.SteamId, a.Meta.Profile?.Cs2Hours)), now);
         var due = d.Due(_s.DropReminders && _s.DropsShown, _accounts.Select(a => a.SteamId), now);   // Show weekly drops off: no reminder either
         if (due.Count > 0)
         {

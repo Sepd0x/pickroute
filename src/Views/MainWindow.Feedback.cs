@@ -29,6 +29,8 @@ public partial class MainWindow
         // What the notification said stays in the Log after it fades (in English)
         Log.Notice(tone switch { Tone.Ok => LogLevel.Ok, Tone.Error => LogLevel.Error, Tone.Info => LogLevel.Info, _ => LogLevel.Warn }, Loc.En(text));
         NoteNotice(text, tone.ToString());   // the notice center (MainWindow.Extras.cs), only with the extras on
+        // From here on it is on screen: with Hide usernames on, its IPs (the phone's new IP, a server's) as ••• (the Log keeps them)
+        text = Screen(text);
         // The window is in the notification area: what a tray command or the tick has to say comes as a Windows notification.
         // At most a few an hour, never the same text twice in 10 minutes (BalloonGate): the Log and the window keep the rest
         // Settings > General > Notifications > Windows notifications off: only problems and the protection notices (NoticeCenter.WindowsNotice)
@@ -145,7 +147,7 @@ public partial class MainWindow
         if (ToastBox.Visibility == Visibility.Visible) HideToast();   // the dialog says it already
         if (_command != null) { Sound(Tones.Kind.Ask); Step(Loc.T("waiting for your answer in the app")); }   // in game only the sound gets through
         DialogTitle.Text = Loc.T(title);
-        DialogText.Text = Loc.T(text);
+        DialogText.Text = Screen(Loc.T(text));   // with Hide usernames on, no IP in it (a banned phone IP, a server)
         DialogOk.Content = Loc.T(ok);
         DialogOk.Style = (Style)FindResource(danger ? "DangerStrong" : "Primary");
         DialogLabel1.Text = Loc.T(label1);

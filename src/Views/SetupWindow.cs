@@ -297,7 +297,8 @@ public sealed class SetupWindow : Window
         // Short: what it needs and why Program Files. Why not Downloads is in the Log and the old window, not here
         _body.Children.Add(Para(Loc.T("Pickroute needs administrator access to manage your network connection.") + "\n"
             + Loc.T("It installs in Program Files to protect its files from unauthorized changes.") + "\n"
-            + Loc.T("Nothing is copied until you click Install.")));
+            // Not "nothing is copied": this window already runs from the temporary copy in ProgramData (Installer.StageDir)
+            + Loc.T("Nothing is installed until you click Install.")));
         _body.Children.Add(Sub(Loc.T("Language")));
         var windows = Loc.Resolve(null);
         for (var i = 0; i < Loc.Codes.Length; i++)

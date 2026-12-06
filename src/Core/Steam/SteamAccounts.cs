@@ -460,12 +460,17 @@ public static partial class Steam
     /// <summary>
     /// Starts Steam as the signed-in user (through Explorer), so Steam, CS2 and what they open never get the app's admin rights.
     /// There is no fallback that starts it from this process: that would pass the admin rights on. Call it on the UI thread (STA).
+    /// <paramref name="dir"/>: Steam's folder when it isn't the one Windows names (picked by hand in Steam cleanup); null = Windows' one.
     /// </summary>
-    public static void Launch(string args)
+    public static void Launch(string args, string dir = null)
     {
-        var err = ShellLaunch.OpenAsUser(Exe, args ?? "", InstallDir());
+        dir ??= InstallDir();
+        var err = ShellLaunch.OpenAsUser(ExeIn(dir), args ?? "", dir);
         if (err != null) throw new InvalidOperationException(Loc.F("Explorer could not start Steam ({0}). Open Steam yourself and try again.", err));
     }
+
+    /// <summary>steam.exe in <paramref name="dir"/> (null for none).</summary>
+    public static string ExeIn(string dir) => dir == null ? null : Path.Combine(dir, "steam.exe");
 
     /// <summary>A steam:// or https:// link, opened as the signed-in user. Never opened from this process (see <see cref="Launch"/>).</summary>
     public static void OpenUrl(string url)
@@ -497,13 +502,14 @@ public static partial class Steam
         catch (Exception ex) { Log.Warn("Stopping the Steam games before closing Steam: " + ex.Message); }
     }
 
-    static async Task CloseSteam(Action whileClosed)
+    static async Task CloseSteam(Action whileClosed, string dir = null)
     {
         await StopBeforeClose();
         // Already closed (by you): the files are changed now all the same, before the app opens it again
         if (SteamClosedNow()) { await WhileClosed(whileClosed); return; }
         // "-shutdown" only signals the running Steam, but it is still steam.exe started by this process: through Explorer, like the rest.
-        if (ShellLaunch.OpenAsUser(Exe, "-shutdown", InstallDir()) is string err) Log.Warn($"Could not ask Steam to close ({err}); closing it the hard way.");
+        dir ??= InstallDir();
+        if (ShellLaunch.OpenAsUser(ExeIn(dir), "-shutdown", dir) is string err) Log.Warn($"Could not ask Steam to close ({err}); closing it the hard way.");
         for (var i = 0; i < 80 && !SteamClosedNow(); i++) await Task.Delay(250);
         if (!SteamClosedNow())
         {
@@ -528,8 +534,11 @@ public static partial class Steam
     /// <summary>Steam and its web helper are both closed.</summary>
     public static bool Closed => SteamClosedNow();
 
-    /// <summary>Closes Steam the clean way (see <see cref="CloseSteam"/>); true when it is closed.</summary>
-    public static async Task<bool> Close(Action whileClosed = null) { await CloseSteam(whileClosed); return SteamClosedNow(); }
+    /// <summary>
+    /// Closes Steam the clean way (see <see cref="CloseSteam"/>); true when it is closed. <paramref name="dir"/>: as for
+    /// <see cref="Launch"/>.
+    /// </summary>
+    public static async Task<bool> Close(Action whileClosed = null, string dir = null) { await CloseSteam(whileClosed, dir); return SteamClosedNow(); }
 
     const string Linked = SafeFile.SteamLinked;
 
@@ -767,14 +776,17 @@ public static partial class Steam
         const int FileAttributeTagInfo = 9, FileDispositionInfo = 4;
     }
 
-    /// <summary>Closes and reopens Steam on the same account (e.g. so it connects through the protected connection).</summary>
-    public static async Task Restart(string args, Action whileClosed = null)
+    /// <summary>
+    /// Closes and reopens Steam on the same account (e.g. so it connects through the protected connection). The arguments are read only
+    /// once Steam is closed: the app closing meanwhile opens Steam without CS2.
+    /// </summary>
+    public static async Task Restart(Func<string> args, Action whileClosed = null)
     {
         if (Exe == null || !File.Exists(Exe)) throw new InvalidOperationException(Loc.T("Could not find Steam installed on this PC."));
         await CloseSteam(whileClosed);
         // A Steam still running would only get the arguments, on the network it was on
         if (!SteamClosedNow()) throw new InvalidOperationException(Loc.T("Steam didn't close, so it wasn't restarted. Close Steam yourself and try again."));
-        Launch(args);
+        Launch(args());
     }
 
     /// <summary>The account is set to log in in offline mode (Steam does not confirm it to servers).</summary>

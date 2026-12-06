@@ -99,6 +99,8 @@ CREATE TRIGGER IF NOT EXISTS budget_crash_update BEFORE UPDATE ON budget WHEN NE
 CREATE TRIGGER IF NOT EXISTS crash_seen_count AFTER INSERT ON crash_seen BEGIN INSERT INTO budget (day, rows) VALUES (NEW.day || ':crashseen', 1) ON CONFLICT (day) DO UPDATE SET rows = rows + 1; END;
 -- 1.2.0: the rows of versions that can't be one (kept as 0.0.0-other, src/versions.js) a day, for CRASH_SEEN_OTHER. The Worker makes it too.
 CREATE TRIGGER IF NOT EXISTS crash_seen_other AFTER INSERT ON crash_seen WHEN NEW.app = '0.0.0-other' BEGIN INSERT INTO budget (day, rows) VALUES (NEW.day || ':crashother', 1) ON CONFLICT (day) DO UPDATE SET rows = rows + 1; END;
+-- 1.2.0: the reports already counted in crash_seen (a hash of each, CRASH_ONCE_DAYS), so the app trying one again isn't counted twice. The Worker makes it too.
+CREATE TABLE IF NOT EXISTS crash_once (h TEXT PRIMARY KEY, day TEXT NOT NULL) WITHOUT ROWID;
 -- Feature ideas (src/ideas.js, migrations/0006-ideas.sql): the ideas sent from the app, one vote per install (a hash of a random ideas ID,
 -- not the usage stats ID), and the budget row <day>:ideas capped at IDEAS_ROWS (votes' share <day>:ivotes at IDEAS_VOTE_ROWS). Same text as src/ideas.js; made by the Stats Worker if missing.
 CREATE TABLE IF NOT EXISTS ideas (n INTEGER PRIMARY KEY, ts INTEGER NOT NULL, t TEXT NOT NULL, norm TEXT NOT NULL, s TEXT NOT NULL DEFAULT 'new', hidden INTEGER NOT NULL DEFAULT 0, merged INTEGER, k INTEGER NOT NULL DEFAULT 0, author TEXT, app TEXT);

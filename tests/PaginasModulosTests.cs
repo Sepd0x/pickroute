@@ -239,10 +239,10 @@ static class PaginasModulosTests
             && MainWindow.AchAccountProblem("76561190000000001", "76561190000000001") == null && MainWindow.AchAccountProblem(null, "76561190000000002") == null
             && MainWindow.AchAccountProblem("76561190000000001", null) == null, "");
         check("Conta: o SteamID guarda-se com a lista e vai como onlyAccount; a página lê de novo quando volta noutra conta",
-            achCode.Contains("var account = Steam.ActiveSteamId();") && achCode.Contains("_achSteamId = account;")
+            achCode.Contains("var account = Steam.InUseSteamId();") && achCode.Contains("_achSteamId = account;")
             && achCode.Contains("await g.SetAchievements(app, Steam.Cs2Running, changes, AchievementHistoryFile, _achGame, action, onlyAccount: account);")
-            && Regex.IsMatch(achCode, @"if \(AchAccountProblem\(_achSteamId, Steam\.ActiveSteamId\(\)\) is string other\) \{ Toast\(other, false\); return; \}[\s\S]{0,200}var account = _achSteamId;")
-            && achCode.Contains("AchAccountProblem(_achSteamId, Steam.ActiveSteamId()) != null) { _ = LoadAchievements(); return; }"), "");
+            && Regex.IsMatch(achCode, @"if \(AchAccountProblem\(_achSteamId, Steam\.InUseSteamId\(\)\) is string other\) \{ Toast\(other, false\); return; \}[\s\S]{0,200}var account = _achSteamId;")
+            && achCode.Contains("AchAccountProblem(_achSteamId, Steam.InUseSteamId()) != null) { _ = LoadAchievements(); return; }"), "");
 
         // ---------------- as caixas: Click, teclado e o Toggle do leitor de ecrã passam todos pela propriedade; a lista não se refaz
         var calls = 0;
@@ -635,8 +635,8 @@ static class PaginasModulosTests
             && code.Contains("else if (!want && _idleClock.IsEnabled) _idleClock.Stop();") && page.Contains("IsVisibleChanged=\"PageIdle_VisibleChanged\""), "");
         check("Motor: arranca pelo StartIdle, o sim do reembolso pelo refundOk, para pelo Stop e StopAll", code.Contains("await g.StartIdle(a, cs2, refundOk)")
             && code.Contains("await IdleStart(new List<uint> { r.AppId }, refundOk: true);") && code.Contains("await _games.Stop(r.AppId);") && code.Contains("await _games.StopAll(\"Stopped.\");"), "");
-        check("Motor: nada arranca sozinho ao abrir a página (só lê os jogos deste PC)", Regex.Match(code, @"void ShowIdlePage\(\)[\s\S]*?\n    \}").Value is var open
-            && open.Contains("AchReadGames()") && !open.Contains("StartIdle") && !open.Contains("Games is"), "");
+        check("Motor: nada arranca sozinho ao abrir a página (só lê a biblioteca da conta)", Regex.Match(code, @"void ShowIdlePage\(bool force = false\)[\s\S]*?\n    \}").Value is var open
+            && open.Contains("LibraryNow()") && open.Contains("RefreshLibrary(force)") && !open.Contains("StartIdle") && !open.Contains("Games is"), "");
     }
 
     // A página Achievements (src/Views/MainWindow.Achievements.cs) e a parte Idle e Achievements, escondida de origem
@@ -769,7 +769,7 @@ static class PaginasModulosTests
             && MainWindow.AchHistoryTitle(new HistoryEntry { Action = "set", Changes = { new() { Id = "a", On = true }, new() { Id = "b", On = true }, new() { Id = "c", On = false } } }) == "Apply: 2 unlocked, 1 locked", "");
         var code = Repo("src", "Views", "MainWindow.Achievements.cs");
         check("Undo: só na conta da Steam em que foi feito, dito antes de abrir o jogo, e pelo SteamGames.Undo",
-            code.Contains("SteamGames.UndoAccountProblem(h.SteamId, Steam.ActiveSteamId())") && code.Contains("await g.Undo(h, Steam.Cs2Running, AchievementHistoryFile)")
+            code.Contains("SteamGames.UndoAccountProblem(h.SteamId, Steam.InUseSteamId())") && code.Contains("await g.Undo(h, Steam.Cs2Running, AchievementHistoryFile)")
             && code.Contains("_achievementHistory.Save(Paths.File(AchievementHistory.FileName))"), "");
         check("Unlock all só marca; Lock all vai depois da pergunta", code.Contains("foreach (var c in SteamGames.UnlockAll(_achItems)) _achPending[c.Id] = true;")
             && code.Contains("await AchSet(changes, \"lock-all\");"), "");

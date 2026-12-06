@@ -43,6 +43,12 @@ public static class DropReset
     /// </summary>
     public static bool StillCounts(DateTime claimedUtc, DateTime utc) => Utc(claimedUtc) >= Earliest(Last(utc)) && Utc(claimedUtc) <= Utc(utc) + Spread;
 
+    /// <summary>
+    /// The week (its likely reset) a drop claimed at <paramref name="claimedUtc"/> is kept under in the history: the same rule as
+    /// <see cref="StillCounts"/>, so a claim in the hour before the likely reset is the new week's.
+    /// </summary>
+    public static DateTime WeekOf(DateTime claimedUtc) => Last(Utc(claimedUtc) + Spread);
+
     /// <summary>Within an hour of the likely reset: the countdown says "resetting about now".</summary>
     public static bool Near(DateTime utc)
     {
@@ -115,7 +121,7 @@ public sealed class WeeklyDrops
     static List<DateTime> WeeksOf(DropAccount a)
     {
         var weeks = (a.Weeks ?? new()).Select(DropReset.Utc).ToList();
-        if (weeks.Count == 0 && a.ClaimedAt is DateTime c) weeks.Add(DropReset.Last(DropReset.Utc(c) + DropReset.Spread));
+        if (weeks.Count == 0 && a.ClaimedAt is DateTime c) weeks.Add(DropReset.WeekOf(c));
         return weeks.Distinct().OrderByDescending(w => w).Take(HistoryWeeks).ToList();
     }
 
@@ -140,17 +146,19 @@ public sealed class WeeklyDrops
 
     /// <summary>
     /// Sets when this account's drop was marked (null: not marked), and the history of this week with it (Undo puts back what was).
-    /// False for an id that isn't an account.
+    /// The mark is kept under <see cref="DropReset.WeekOf"/>: one in the hour before the likely reset is the new week's, as the
+    /// summary counts it. False for an id that isn't an account.
     /// </summary>
     public bool SetClaimedAt(string steamId, DateTime? at, DateTime utc)
     {
         var a = Get(steamId, at != null);
         if (a == null) return at == null;
+        var old = a.ClaimedAt is DateTime o && DropReset.StillCounts(o, utc) ? DropReset.WeekOf(o) : (DateTime?)null;
         a.ClaimedAt = at is DateTime t ? DropReset.Utc(t) : null;
         var week = DropReset.Last(utc);
         a.Weeks ??= new();
-        a.Weeks.RemoveAll(w => DropReset.Utc(w) == week);
-        if (Claimed(steamId, utc)) a.Weeks.Insert(0, week);
+        a.Weeks.RemoveAll(w => DropReset.Utc(w) == week || DropReset.Utc(w) == old);
+        if (Claimed(steamId, utc)) a.Weeks.Insert(0, DropReset.WeekOf(a.ClaimedAt.Value));
         a.Weeks = a.Weeks.Select(DropReset.Utc).Distinct().OrderByDescending(w => w).Take(HistoryWeeks).ToList();
         return true;
     }
@@ -185,7 +193,8 @@ public sealed class WeeklyDrops
 
     /// <summary>
     /// 1.2.0. The drop history of these accounts: for each of the last <paramref name="weeks"/> weeks (this one first), its likely
-    /// reset and the accounts marked that week.
+    /// reset and the accounts marked that week. This week's are the ones the summary counts (<see cref="Claimed"/>), so the two
+    /// agree in the hour around the reset too.
     /// </summary>
     public List<(DateTime Week, List<string> Marked)> History(IEnumerable<string> steamIds, DateTime utc, int weeks = 8)
     {
@@ -193,7 +202,7 @@ public sealed class WeeklyDrops
         var now = DropReset.Last(utc);
         return Enumerable.Range(0, Math.Clamp(weeks, 1, HistoryWeeks))
             .Select(i => now - TimeSpan.FromDays(7 * i))
-            .Select(w => (w, ids.Where(id => WeeksMarked(id).Contains(w)).ToList())).ToList();
+            .Select(w => (w, ids.Where(id => (w == now && Claimed(id, utc)) || WeeksMarked(id).Contains(w)).ToList())).ToList();
     }
 
     /// <summary>One line of the drop history: "Week of 2 Dec: 3 of 8 marked (Ana, Rui, Zé)", "this week" for the current one.</summary>
@@ -227,6 +236,25 @@ public sealed class WeeklyDrops
         if (a.HoursWeek != week || a.HoursAtWeekStart == null) { a.HoursWeek = week; a.HoursAtWeekStart = h; return null; }
         var played = h - a.HoursAtWeekStart.Value;
         return played >= 0 ? played : null;
+    }
+
+    /// <summary>
+    /// Every account's CS2 hours as its public profile has them (null: none, a private profile). An account with hours starts
+    /// counting at its first reading, marked or not. True when a week's start was written (drops.json to save).
+    /// </summary>
+    public bool NoteAllHours(IEnumerable<(string SteamId, double? Hours)> accounts, DateTime utc)
+    {
+        var changed = false;
+        foreach (var (id, hours) in accounts)
+        {
+            if (hours == null) continue;
+            var a = Get(id, false);
+            var (week, start) = (a?.HoursWeek, a?.HoursAtWeekStart);
+            NoteHours(id, hours, utc);
+            a = Get(id, false);
+            changed |= a != null && (a.HoursWeek != week || a.HoursAtWeekStart != start);
+        }
+        return changed;
     }
 
     /// <summary>

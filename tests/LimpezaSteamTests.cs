@@ -34,6 +34,7 @@ static class LimpezaSteamTests
             Limpa(check, Path.Combine(tmp, "c"));
             Ligacoes(check, Path.Combine(tmp, "d"));
             Regras(check);
+            Reciclagem(check);
             Pagina(check);
             Raiz(check, Path.Combine(tmp, "e"));
         }
@@ -134,9 +135,20 @@ static class LimpezaSteamTests
             && r.Left.All(l => l.Why == SteamCleanup.SteamIsOpen) && items.All(i => Directory.Exists(i.Path)), "");
         check("Limpeza: sem quem diga se a Steam está fechada, nada sai", SteamCleanup.Run(items, null, Lixo(root, moved), _ => true).SteamOpen && moved.Count == 0, "");
 
-        // a Steam abre a meio: a primeira sai, o resto fica
+        // a Steam abre durante a medição da primeira pasta (a 3.ª pergunta, logo antes da ida para a Reciclagem): nada sai
         var asks = 0;
         r = SteamCleanup.Run(items, () => ++asks <= 2, Lixo(root, moved), _ => true);
+        check("Limpeza: a Steam que abre enquanto a pasta é medida deixa-a onde está", r.Moved == 0 && moved.Count == 0 && r.Left.Count == items.Count
+            && r.Left.All(l => l.Why == SteamCleanup.SteamIsOpen) && items.All(i => Directory.Exists(i.Path)), $"{r.Moved} {r.Left.Count}");
+        var code = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Steam", "SteamCleanup.cs")).Replace("\r\n", "\n");
+        int link = code.IndexOf("if (LinkOnTheWay(item.Path)) { left.Add((item, LinkOnPath)); continue; }\n                // Measuring", StringComparison.Ordinal),
+            again = code.IndexOf("if (!steamClosed()) { left.Add((item, SteamIsOpen)); continue; }\n                gone = recycle(item.Path);", StringComparison.Ordinal);
+        check("Limpeza: a Steam é vista outra vez depois da medição, logo antes da Reciclagem", link > 0 && again > link
+            && again > code.IndexOf("var (bytes, _, links) = Measure(item.Path);", StringComparison.Ordinal), "");
+
+        // a Steam abre a meio: a primeira sai, o resto fica
+        asks = 0;
+        r = SteamCleanup.Run(items, () => ++asks <= 3, Lixo(root, moved), _ => true);
         check("Limpeza: a Steam que abre a meio para o resto", r.Moved == 1 && moved.Count == 1 && r.Left.Count == items.Count - 1
             && r.Left.All(l => l.Why == SteamCleanup.SteamIsOpen) && NuncaTocados(steam, lib), $"{r.Moved} {r.Left.Count}");
     }
@@ -291,12 +303,20 @@ static class LimpezaSteamTests
             !SteamCleanup.RealSteam(win) && !SteamCleanup.RealSteam(Path.GetPathRoot(win)) && !SteamCleanup.RealSteam(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles))
             && !SteamCleanup.RealSteam(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)), "");
         check("Limpeza: uma Steam dentro da pasta do Windows também não (steam.exe posto lá não chega)", !SteamCleanup.RealSteam(steam, windowsDir: root), "");
+        // Um SteamPath antigo (a pasta ficou, sem steam.exe) não esconde a pasta escolhida à mão, e sem ela a página oferece o seletor
+        check("Limpeza: a pasta antiga sem steam.exe não ganha à escolhida à mão", SteamCleanup.SteamFolder(semExe, steam) == Path.GetFullPath(steam), SteamCleanup.SteamFolder(semExe, steam));
+        check("Limpeza: a pasta antiga sem steam.exe e nada escolhido conta como Steam não encontrada (com o seletor)",
+            SteamCleanup.SteamFolder(semExe, null) == null && SteamCleanup.SteamFolder(win, null) == null && SteamCleanup.SteamFolder(null, null) == null
+            && SteamCleanup.SteamFolder(semExe, semExe) == null, "");
+        check("Limpeza: a Steam do Windows, quando é a sério, ganha à escolhida; sem ela, a escolhida serve",
+            SteamCleanup.SteamFolder(steam, semExe) == Path.GetFullPath(steam) && SteamCleanup.SteamFolder(null, steam) == Path.GetFullPath(steam), "");
         check("Limpeza: uma biblioteca precisa de steamapps e nunca é uma pasta do Windows ou do sistema",
             SteamCleanup.RealLibrary(lib) && !SteamCleanup.RealLibrary(root) && !SteamCleanup.RealLibrary(win)
             && !SteamCleanup.RealLibrary(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)) && !SteamCleanup.RealLibrary(lib, windowsDir: root), "");
         var code = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Steam", "SteamCleanup.cs"));
         check("Limpeza: a lista deste PC só sai de uma raiz e de bibliotecas a sério",
             code.Contains("if (steam == null || !RealSteam(steam)) return new();") && code.Contains(".Where(l => RealLibrary(l))"), "");
+        check("Limpeza: a lista deste PC escolhe a raiz pela mesma regra que a página", code.Contains("var steam = SteamFolder(Steam.InstallDir(), picked);"), "");
     }
 
     static void Regras(Action<string, bool, string> check)
@@ -313,6 +333,56 @@ static class LimpezaSteamTests
         check("Limpeza: a Reciclagem verdadeira não mexe em links nem no que não existe", !SteamCleanup.Recycle(Path.Combine(Path.GetTempPath(), "nao-existe-" + Guid.NewGuid().ToString("N"))), "");
         var src = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Core", "Steam", "SteamCleanup.cs"));
         check("Limpeza: nunca apaga de vez (ALLOWUNDO e o aviso do Windows antes de apagar)", src.Contains("0x40 | 0x10 | 0x4 | 0x4000") && !src.Contains("File.Delete(") && !src.Contains("Directory.Delete("), "");
+    }
+
+    /// <summary>
+    /// Antes de limpar: o que vai para cada disco contra o espaço livre da Reciclagem desse disco. Se não cabe, o Windows apaga de vez
+    /// os itens mais antigos da Reciclagem, por isso a página avisa. A Reciclagem é uma função do teste: a verdadeira nunca é lida aqui.
+    /// </summary>
+    static void Reciclagem(Action<string, bool, string> check)
+    {
+        const long G = 1024L * 1024 * 1024;
+        var items = new List<CleanupItem>
+        {
+            new(CleanupKind.Appcache, @"C:\S\appcache", 7 * G, 10, null),
+            new(CleanupKind.Logs, @"C:\S\logs", 1 * G, 2, null),
+            new(CleanupKind.ShaderCache, @"d:\Jogos\steamapps\shadercache", 3 * G, 5, null),
+            new(CleanupKind.Dumps, @"C:\S\dumps", 50 * G, 1, SteamCleanup.LinkInside),
+        };
+        var asked = new List<string>();
+        SteamCleanup.BinRoom? Room(string root, SteamCleanup.BinRoom? c, SteamCleanup.BinRoom? d) { asked.Add(root); return root == @"C:\" ? c : root == @"D:\" ? d : null; }
+
+        var tight = SteamCleanup.BinTooSmall(items, r => Room(r, new(17 * G, 12 * G), new(20 * G, 0)));
+        check("Limpeza: 8 GB marcados no C: com 5 GB livres na Reciclagem não cabem", tight.Count == 1 && tight[0] == ("C:", 8 * G, 5 * G),
+            string.Join(" | ", tight));
+        check("Limpeza: cada disco é visto uma vez, e o D: (minúsculo no caminho) conta à parte", asked.Count == 2 && asked.Contains(@"C:\") && asked.Contains(@"D:\"), string.Join(",", asked));
+        check("Limpeza: uma pasta recusada não conta para o espaço", SteamCleanup.BinTooSmall(items, r => Room(r, new(10 * G, 2 * G), null)).Count == 0, "");
+        check("Limpeza: exatamente o espaço livre ainda cabe", SteamCleanup.BinTooSmall(items, r => Room(r, new(8 * G, 0), new(3 * G, 0))).Count == 0, "");
+        var both = SteamCleanup.BinTooSmall(items, r => Room(r, new(8 * G, 8 * G), new(4 * G, 2 * G)));
+        check("Limpeza: os dois discos cheios dizem-se os dois, pela ordem das pastas", both.Count == 2 && both[0].Disk == "C:" && both[1] == ("D:", 3 * G, 2 * G), string.Join(" | ", both));
+        check("Limpeza: com mais na Reciclagem do que o máximo, o livre é zero", new SteamCleanup.BinRoom(5 * G, 9 * G).Free == 0
+            && SteamCleanup.BinTooSmall([new(CleanupKind.Logs, @"C:\S\logs", 1, 1, null)], _ => new SteamCleanup.BinRoom(5 * G, 9 * G)).Count == 1, "");
+        check("Limpeza: Reciclagem desconhecida (ou desligada) não avisa", SteamCleanup.BinTooSmall(items, _ => null).Count == 0
+            && SteamCleanup.BinTooSmall(items, _ => throw new InvalidOperationException()).Count == 0 && SteamCleanup.BinTooSmall(null, _ => new(0, 0)).Count == 0, "");
+        check("Limpeza: a Reciclagem de uma partilha de rede não se lê", SteamCleanup.BinRoomOf(@"\\servidor\partilha\") == null && SteamCleanup.BinRoomOf(null) == null, "");
+
+        var before = Loc.Lang;
+        try
+        {
+            Loc.Init("en");
+            var text = MainWindow.CleanBinText(both);
+            check("Limpeza: o aviso diz o disco, o marcado, o livre e o que o Windows faz", text.StartsWith("The ticked folders (8.00 GB) don't fit in the Recycle Bin on C:, which has 0 KB free.\n")
+                && text.Contains("\nThe ticked folders (3.00 GB) don't fit in the Recycle Bin on D:, which has 2.00 GB free.\n\n")
+                && text.EndsWith("delete the oldest items in the Recycle Bin for good, without asking. Restore anything you want to keep first."), text);
+        }
+        finally { Loc.Init(before); }
+
+        var code = File.ReadAllText(Path.Combine(SecurityTests.Repo(), "src", "Views", "MainWindow.Cleanup.cs")).Replace("\r\n", "\n");
+        int bin = code.IndexOf("SteamCleanup.BinTooSmall(picked, SteamCleanup.BinRoomOf)", StringComparison.Ordinal), close = code.IndexOf("await Steam.Close(dir: steamDir)", StringComparison.Ordinal);
+        check("Limpeza: o aviso da Reciclagem vem antes de fechar a Steam e de mexer, com Continuar ou Cancelar", bin > 0 && close > bin
+            && code.Contains("Loc.T(\"Clean anyway\"), Loc.T(\"Cancel\"))) return;"), "");
+        check("Limpeza: o que vem marcado de origem não mudou", SteamCleanup.OnByDefault(CleanupKind.Appcache) && SteamCleanup.OnByDefault(CleanupKind.Logs) && SteamCleanup.OnByDefault(CleanupKind.Dumps)
+            && !SteamCleanup.OnByDefault(CleanupKind.ShaderCache) && !SteamCleanup.OnByDefault(CleanupKind.WebCache) && !SteamCleanup.OnByDefault(CleanupKind.Depotcache), "");
     }
 
     /// <summary>A página no grupo Steam: registo, parte, XAML, textos e o DESIGN.md.</summary>
@@ -342,7 +412,20 @@ static class LimpezaSteamTests
         var code = Read("src", "Views", "MainWindow.Cleanup.cs");
         check("Limpeza: o teclado chega à página e cada caixa diz o seu nome", code.Contains("FocusIfLost(PageCleanup, CleanAllBtn, CleanRefreshBtn, CleanPickBtn);")
             && page.Contains("AutomationProperties.Name=\"{Binding Name}\"") && page.Contains("local:Look.TrimTip=\"True\""), "");
-        check("Limpeza: fecha a Steam como a troca de contas e volta a abri-la", code.Contains("await Steam.Close()") && code.Contains("Steam.Launch(") && code.Contains("SteamCleanup.Run(picked, () => Steam.Closed)"), "");
+        check("Limpeza: fecha a Steam como a troca de contas e volta a abri-la", code.Contains("await Steam.Close(dir: steamDir)") && code.Contains("Steam.Launch(") && code.Contains("SteamCleanup.Run(picked, () => Steam.Closed)"), "");
+        // Com a pasta escolhida à mão (o Windows não a conhece), a Steam fecha e volta a abrir a partir dessa pasta
+        var go = code.IndexOf("async Task CleanGo(bool closeOnly)", StringComparison.Ordinal);
+        var dirAt = code.IndexOf("var steamDir = await Task.Run(() => SteamCleanup.SteamFolder(Steam.InstallDir(), pickedDir));", go, StringComparison.Ordinal);
+        check("Limpeza: fecha e reabre a Steam da pasta escolhida à mão",
+            go > 0 && dirAt > go && code.IndexOf("await Steam.Close(dir: steamDir)", StringComparison.Ordinal) > dirAt
+            && code.IndexOf("Steam.Launch(_s.SteamSilent ? \"-silent\" : \"\", steamDir)", StringComparison.Ordinal) > dirAt, "");
+        check("Limpeza: a medição usa a mesma regra da pasta", code.Contains("var dir = SteamCleanup.SteamFolder(Steam.InstallDir(), picked);"), "");
+        check("Limpeza: o steam.exe sai da pasta dada", Steam.ExeIn(@"D:\Jogos\Steam") == @"D:\Jogos\Steam\steam.exe" && Steam.ExeIn(null) == null, "");
+        var steamCode = Read("src", "Core", "Steam", "SteamAccounts.cs");
+        check("Limpeza: Launch e o -shutdown abrem o steam.exe da pasta dada, ou o do Windows sem ela",
+            steamCode.Contains("dir ??= InstallDir();\n        var err = ShellLaunch.OpenAsUser(ExeIn(dir), args ?? \"\", dir);")
+            && steamCode.Contains("dir ??= InstallDir();\n        if (ShellLaunch.OpenAsUser(ExeIn(dir), \"-shutdown\", dir) is string err)")
+            && steamCode.Contains("await CloseSteam(whileClosed, dir); return SteamClosedNow();"), "");
 
         var before = Loc.Lang;
         try
