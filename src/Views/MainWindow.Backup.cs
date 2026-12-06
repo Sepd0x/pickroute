@@ -29,14 +29,15 @@ public partial class MainWindow
         try
         {
             SaveSettings();   // what the window holds goes to the disk first: the backup reads the files
-            var parts = SettingsBackup.Export(Paths.Data, dlg.FileName, DateTime.Now);
+            var parts = SettingsBackup.Export(Paths.Data, dlg.FileName, DateTime.Now, out var leftOut);
             Log.Ok("Backup saved: " + string.Join(", ", parts.Select(p => $"{p.Id} {p.Count}")) + ".");
+            if (leftOut.Count > 0) Log.Warn("Backup: " + SettingsBackup.LeftOutLog(leftOut));
             _s.LastBackupAt = DateTime.Now;
             _s.LastBackupFile = dlg.FileName;
             SaveSettings();
             ShowBackupLast();
             var file = dlg.FileName;
-            Toast(BackupSavedText(Path.GetFileName(file)), Tone.Ok, "Show in folder", () => { ShowInFolder(file); return Task.CompletedTask; });
+            Toast(BackupSavedText(Path.GetFileName(file), leftOut.Count), leftOut.Count > 0 ? Tone.Warn : Tone.Ok, "Show in folder", () => { ShowInFolder(file); return Task.CompletedTask; });
         }
         catch (Exception ex)
         {
@@ -100,9 +101,10 @@ public partial class MainWindow
         }));
     }
 
-    /// <summary>What a saved backup says: the file, and that the key isn't in it.</summary>
-    public static string BackupSavedText(string file) =>
-        Loc.F("Backup saved: {0}. Your Steam Web API key isn't in it.", file);
+    /// <summary>What a saved backup says: the file, and that the key isn't in it; and the config snapshots it couldn't hold, when some.</summary>
+    public static string BackupSavedText(string file, int snapshotsLeftOut = 0) =>
+        Loc.F("Backup saved: {0}. Your Steam Web API key isn't in it.", file)
+        + (snapshotsLeftOut > 0 ? " " + SettingsBackup.SnapshotsLeftOutText(snapshotsLeftOut) : "");
 
     async void RestoreBackup_Click(object sender, RoutedEventArgs e)
     {
@@ -263,12 +265,14 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            // The files are restored but this copy can't start the next: it stays open, writing nothing, until you close it
+            // The files are restored but this copy can't start the next: it stays open, writing nothing, until you close it. Its tick
+            // runs again meanwhile, so protection keeps following the phone and the connection (a copy that writes nothing still does)
             Telemetry.AfterFailedRestart();
             _closingDone = false;
             RegisterHotkeys();
             App.ReacquireSingleInstance();
             Crash.Resume();
+            _tick.Start();
             Log.Error("Restore: the app couldn't restart (" + ex.Message + ").");
             Toast(Loc.T("Backup restored. Close Pickroute and open it again to finish."), Tone.Warn);
         }

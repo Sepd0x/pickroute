@@ -538,6 +538,7 @@
  "Competing in": "Tritt an in",
  "Config copied to {0}.": "Config nach {0} kopiert.",
  "Config snapshots": "Config-Snapshots",
+ "Config snapshots left out, as a backup holds {0} at most: {1}.": "Nicht aufgenommene Config-Snapshots, da ein Backup höchstens {0} fasst: {1}.",
  "Configs": "Configs",
  "Confirm": "Bestätigen",
  "Connect the iPhone first:": "Verbinde zuerst das iPhone:",
