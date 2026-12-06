@@ -149,6 +149,8 @@ if (args is ["--protecao-modo"]) { ProtecaoModoTests.Run(Check); return fails ==
 if (args is ["--contas-desempenho"]) { ContasDesempenhoTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--privacidade": só os da privacidade (PrivacidadeTests.cs)
 if (args is ["--privacidade"]) { PrivacidadeTests.Run(Check); return fails == 0 ? 0 : 1; }
+// "--janela-lugar": só os do sítio da janela, dos caminhos do Settings e do tour (JanelaLugarTests.cs)
+if (args is ["--janela-lugar"]) { JanelaLugarTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--regioes-atalhos": só os dos presets, da leitura de hora a hora, da bandeja e do aviso de dados na Regions (RegioesAtalhosTests.cs)
 if (args is ["--regioes-atalhos"]) { RegioesAtalhosTests.Run(Check); return fails == 0 ? 0 : 1; }
 // "--plafond": só os do plafond de dados móveis (PlafondTests.cs)
@@ -1054,6 +1056,8 @@ RejoinRecenteTests.Run(Check);
 PluraisTests.Run(Check);
 // Os ícones: a nossa fonte à frente da Segoe, igual ao desenho, com todos os caracteres que a app usa e a mesma tinta na barra (IconesTests.cs)
 IconesTests.Run(Check);
+// A janela abre onde ficou e volta ao centro sem o ecrã; os caminhos "Settings > X" dizem a secção; o tour diz o que o Next account faz (JanelaLugarTests.cs)
+JanelaLugarTests.Run(Check);
 
 Console.WriteLine(fails == 0 ? "\nTUDO OK" : $"\n{fails} FALHA(S)");
 return fails;

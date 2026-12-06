@@ -230,6 +230,7 @@ public partial class MainWindow
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+        PlaceWithHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle);   // before it shows (MainWindow.Place.cs)
         if (_demo) return;
         if (Application.Current != null) Application.Current.SessionEnding += (_, _) => OnSessionEnding();
         _hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
@@ -320,7 +321,8 @@ public partial class MainWindow
         _tray?.Dispose();
         _tray = null;
         // The data counted since the last save. Closing goes on if it can't be written, but the Log says why.
-        if (!_demo && _s.DataMonthBytes > 0) { try { SaveSettings(); } catch (Exception ex) { Log.Warn("Couldn't save the settings while closing: " + ex.Message); } }
+        // And the window's place, when it moved (not after Remove: the settings folder may be gone)
+        if (!_demo && (_s.DataMonthBytes > 0 || (_placeMoved && !_removing))) { try { SaveSettings(); } catch (Exception ex) { Log.Warn("Couldn't save the settings while closing: " + ex.Message); } }
         base.OnClosed(e);
     }
 
