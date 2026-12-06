@@ -99,6 +99,22 @@ static class Protecao112Tests
             check("A7: passados 7 dias já não vai e sai do disco", Send(works, now.AddDays(8)) == false && sends.Count == 0 && !File.Exists(file));
             CrashReport.Queue("x", now, file);
             check("A7: um que rebenta ao enviar conta como falhado", Send(_ => throw new InvalidOperationException(), now) == false && File.Exists(file));
+
+            // Um relatório novo (Send) enquanto o anterior ainda vai a caminho: a chegada do anterior não apaga o novo
+            File.Delete(file);
+            CrashReport.Queue("antigo", now, file);
+            Func<string, Task<bool>> novoPeloMeio = b => { sends.Add(b); CrashReport.Queue("novo", now.AddMinutes(1), file); return Task.FromResult(true); };
+            sends.Clear();
+            check("Fila de crash: o anterior chega e o novo, guardado entretanto, fica para o seu envio",
+                Send(novoPeloMeio, now) == true && CrashReport.LoadOutgoing(file) is { Body: "novo", Tries: 0 } && sends.SequenceEqual(new[] { "antigo" }));
+            check("Fila de crash: o novo vai depois e só então sai do disco", Send(works, now.AddMinutes(2)) == true && !File.Exists(file) && sends.Last() == "novo");
+            // O mesmo quando o anterior desiste (sem tentativas): o novo não se perde
+            CrashReport.Queue("antigo", now, file);
+            var o = CrashReport.LoadOutgoing(file)!;
+            o.Tries = CrashReport.MaxTries - 1;
+            File.WriteAllText(file, System.Text.Json.JsonSerializer.Serialize(o));
+            Func<string, Task<bool>> falhaComNovo = b => { CrashReport.Queue("novo", now.AddMinutes(1), file); return Task.FromResult(false); };
+            check("Fila de crash: o anterior sem tentativas sai sem levar o novo", Send(falhaComNovo, now) == false && CrashReport.LoadOutgoing(file)?.Body == "novo");
         }
         finally { try { File.Delete(file); } catch { } }
 
