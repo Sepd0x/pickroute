@@ -290,6 +290,8 @@ Notable changes to this project are listed here. The format follows [Keep a Chan
 - An automation's Change IP step no longer stops by itself with "Change IP stopped" after you cancelled some other command earlier (or a hotkey took over one that was waiting). It kept failing until you ran a command by hand, and after 3 in a row the automation paused itself.
 - Change IP no longer leaves the app saying "Still busy with Change IP", with Change IP and Rejoin greyed out until a restart, when an error happens right as it starts.
 - Settings > Maintenance > Backup and restore: a restore no longer says it is done when it couldn't write a settings file. If another program (an antivirus, a sync tool) was holding that file when the app started, the restore now stops, puts everything back as it was and tells you to restart the app and restore again.
+- Change IP always turns the phone's data (or airplane mode) back on, also when you untick Phone in Settings > Modules while the data is off. Before, the phone could be left without mobile data until you turned it on by hand.
+- The Log now says when something went wrong quietly: a Whole PC rule that Windows Firewall didn't remove when you closed the app with protection on, a network adapter the app couldn't read (so a phone that never shows up has a reason), and routes that aren't being recorded because owned.json couldn't be opened at start.
 
 ### Security
 - Save bug report (and the .zip of Report a problem) leaves out what you write on the Discord page: your lines, button links, picture links, your own Application ID and saved presets. The folder of your last settings backup is left out too.
