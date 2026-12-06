@@ -55,7 +55,7 @@ static class RevisaoATests
         check("Proteção desligada, IP igual ao de casa sem 'blocked'", !MainWindow.SameIpText("1.2.3.4", unprotected: true).Contains("blocked")
               && MainWindow.SameIpText("1.2.3.4", unprotected: false).Contains("blocked"), "");
         check("Proteção desligada, o som e o toast de bloqueio não saem",
-              prot.Contains("if (same && unprotected) Log.Warn(SameIpText(e, unprotected: true));\n                else if (same)\n                {\n                    Log.Error(SameIpText(e, unprotected: false));\n                    if (Steam.Cs2Running) System.Media.SystemSounds.Hand.Play();"), "");
+              prot.Contains("if (same && unprotected) Log.Warn(SameIpText(e, unprotected: true));\n                else if (same)\n                {\n                    Log.Error(SameIpText(e, unprotected: false));\n                    if (Steam.Cs2Running) NeedsYou(Tones.Kind.Alert);"), "");
         check("Proteção desligada, sem IP de casa não diz 'blocked'", !MainWindow.NoHomeText(true).Contains("blocked") && MainWindow.NoHomeText(false).Contains("blocked"), "");
         check("Proteção desligada, o IP verificado não diz que os servidores já o veem",
               MainWindow.CheckedText("1.2.3.4", true).Contains("once protection is on") && MainWindow.CheckedText("1.2.3.4", false) == "Phone connection checked: servers see 1.2.3.4.", "");

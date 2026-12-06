@@ -59,12 +59,6 @@ Copyright 2026, GreenSock. All rights reserved. Not open source: it is used unde
 with its owner. The notice is also at the top of each file.
 
 ----------------------------------------------------------------------------------------------------
-Interface Sounds (1.0), by Kenney    https://www.kenney.nl
-Where: src/Assets/Sounds/*.wav (the app's sounds). The license text is in src/Assets/Sounds/LICENSE-kenney.txt.
-License: Creative Commons Zero (CC0 1.0), http://creativecommons.org/publicdomain/zero/1.0/
-Crediting Kenney is not required; it is done here anyway.
-
-----------------------------------------------------------------------------------------------------
 Funnel Display and Funnel Sans    https://github.com/Dicotype/Funnel
 Copyright 2024 The Funnel Project Authors
 Fragment Mono                     https://github.com/weiweihuanghuang/fragment-mono

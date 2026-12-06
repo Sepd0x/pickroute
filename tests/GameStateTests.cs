@@ -587,7 +587,8 @@ static class GameStateTests
         var a4 = await Curl([.. json, "--data-binary", "@" + huge, url]);
         var a5 = await Curl([url]);
         var a6 = await Curl([.. json, "-H", "Origin: https://evil.example", "--data-binary", "@" + good, url]);
-        var a7 = await Curl([.. json, "-H", "Transfer-Encoding: chunked", "--data-binary", "@" + huge, url]);
+        // "Expect:" off: with 100-continue curl reports 100 when the server cuts the connection after it (a cut, as wanted; seen once under load)
+        var a7 = await Curl([.. json, "-H", "Transfer-Encoding: chunked", "-H", "Expect:", "--data-binary", "@" + huge, url]);
         var a8 = await Curl([.. json, "-X", "PUT", "--data-binary", "@" + good, url]);
         var a9 = await Curl([.. json, "-H", "Transfer-Encoding: chunked", "--data-binary", "@" + noToken, url]);
         var a10 = await Curl([.. json, "-H", "Transfer-Encoding: gzip", "--data-binary", "@" + good, url]);

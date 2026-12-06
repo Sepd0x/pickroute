@@ -328,6 +328,8 @@ public partial class MainWindow
             else Log.Ok($"Phone connection: {rep.Egress.Name} ({rep.Egress.LocalIp}).");
         }
         _lastEgressKey = egressKey;
+        // The phone's connection went away (the cable, most often): until its IP answers again, it may be back with nothing through it
+        if (rep.Candidate == null && _last?.Candidate != null) _droppedSinceAnswer = true;
         _last = rep;
         UpdateVpnCheck(rep);
         // A connection that went away (or changed) loses its trust: back with the same adapter and DHCP lease, it is measured again
@@ -348,7 +350,7 @@ public partial class MainWindow
             switch (DropSeries.NoticeFor(n, safe))
             {
                 case DropNotice.Full:
-                    if (Steam.Cs2Running) System.Media.SystemSounds.Hand.Play();
+                    if (Steam.Cs2Running) NeedsYou(Tones.Kind.Alert);
                     ToastKind(NoticeKind.Protection, DropToast(rep.EgressProblem, safe, Cs2Locked(rep)), safe ? Tone.Warn : Tone.Error);
                     break;
                 case DropNotice.Counter:
@@ -1066,7 +1068,14 @@ public partial class MainWindow
         ? (Loc.T("The phone has no internet"), Loc.F("{0} stay blocked. The phone's IP doesn't answer: check that mobile data is on on the phone. The app keeps checking.", blocked))
         : (Loc.T("Checking the phone's IP…"), Loc.F("{0} stay blocked until the app confirms the phone's public IP is not your home IP.", blocked));
 
-    /// <summary>No answer through the phone: mobile data may be off (the app turns it on), then the IP is checked again.</summary>
+    /// <summary>The phone's connection went away since its IP last answered (set by the report, cleared by an answer).</summary>
+    bool _droppedSinceAnswer;
+
+    /// <summary>
+    /// No answer through the phone: mobile data may be off (the app turns it on), then the IP is checked again. With data on, after
+    /// the cable dropped and came back, the phone can stay in USB tethering mode with nothing going through (Windows sees it, the app
+    /// said "already on" and waited): tethering is turned off and on, as Phone setup's request did by hand.
+    /// </summary>
     async Task PhoneDataOnWhenNoAnswer()
     {
         try
@@ -1074,13 +1083,28 @@ public partial class MainWindow
             if (_adb == null || _phone?.Ready != true || _iphone) return;
             var serial = _phone.Serial;
             var dataOn = await Adb.MobileDataOn(_adb, serial);
-            if (dataOn != false) return;
-            await TurnPhoneDataOn(serial, dataOn);
-            await Task.Delay(5000);
+            if (dataOn == false)
+            {
+                await TurnPhoneDataOn(serial, dataOn);
+                await Task.Delay(5000);
+                await RefreshPublicIps();
+                return;
+            }
+            if (!TetherAgainWhenNoAnswer(_droppedSinceAnswer, PhoneLink.IsHotspot(_s.EgressSsid, PhoneLink.Exit(_last)?.IsWifi), _changingIp || _command != null)) return;
+            _droppedSinceAnswer = false;   // once per drop: a phone that has no signal isn't reset again and again
+            var (adapter, _) = await TurnOnTethering(null, nothingThrough: true);
+            if (adapter == null) return;
+            await Task.Delay(3000);
             await RefreshPublicIps();
         }
         catch (Exception ex) { Log.Warn("Checking the phone's mobile data: " + ex.Message); }
     }
+
+    /// <summary>
+    /// The phone's IP hasn't answered for 30 s with mobile data on: USB tethering is turned off and on only after a drop (the cable
+    /// out and in), never on the hotspot, and not while a command runs (Change IP does its own, a join or a login isn't cut).
+    /// </summary>
+    public static bool TetherAgainWhenNoAnswer(bool droppedSinceAnswer, bool hotspot, bool busy) => droppedSinceAnswer && !hotspot && !busy;
 
     async Task RefreshPublicIps()
     {
@@ -1150,6 +1174,7 @@ public partial class MainWindow
         // answer the Status says so, and the phone's mobile data is turned on if it is off.
         _noAnswerSince = NoAnswerSince(e, key, _noAnswerSince, DateTime.Now);
         _noAnswerChecks = _noAnswerSince == null ? 0 : _noAnswerChecks + 1;
+        if (e != null) _droppedSinceAnswer = false;
         if (_noAnswerSince == null) _noAnswerHandled = false;
         else if (!_noAnswerHandled && !_changingIp && NoAnswerTooLong(_noAnswerSince, DateTime.Now))
         {
@@ -1188,7 +1213,7 @@ public partial class MainWindow
                 else if (same)
                 {
                     Log.Error(SameIpText(e, unprotected: false));
-                    if (Steam.Cs2Running) System.Media.SystemSounds.Hand.Play();
+                    if (Steam.Cs2Running) NeedsYou(Tones.Kind.Alert);
                     _guard.Problems.SameIpWritten();   // the Guard's own "Servers blocked." line would say it again
                     Toast(Loc.T("The phone's IP is the same as your home IP. Servers and CS2 are now blocked."), false);
                 }
@@ -1378,7 +1403,7 @@ public partial class MainWindow
         var streamer = HideLogins;
         EgressIp.Text = _egressPublic == null ? "—" : isHome ? HomeIpShown(_egressPublic, streamer, _reveal) : PhoneIpShown(_egressPublic, streamer, _reveal);
         // Mid-change the IP shown is the old one (faint); a new one is green for two seconds, next to the toast that announces it.
-        EgressIp.Foreground = !inUse || _changingTitle != null || _egressFailSince != null ? Ui.Faint : DateTime.Now < _ipFlashUntil ? Ui.Good : Ui.Text;
+        EgressIp.Foreground = !inUse || _changingTitle != null || _egressFailSince != null ? Ui.Faint : DateTime.Now < _ipFlashUntil ? _ipFlashBrush ?? Ui.Good : Ui.Text;
         EgressIsp.Text = _egressPublic == null ? (_last?.Candidate != null ? Loc.T("Checking the IP through the phone…") : Loc.T("No phone connection"))
             : !inUse ? Loc.T("Not in use: servers are blocked")
             : _egressFailSince != null ? (_egressFails < 2 ? Loc.T("Checking again through the phone…") : Loc.F("Not confirmed since {0}: weak connection?", $"{_egressFailSince:HH:mm}"))
@@ -1421,13 +1446,24 @@ public partial class MainWindow
     DateTime _ipFlashUntil;
     DispatcherTimer _ipFlashTimer;
 
-    /// <summary>The new IP in Status turns green for two seconds after a change.</summary>
+    /// <summary>The green the new IP has now: it holds, then eases back to the text colour (Motion.Settle).</summary>
+    System.Windows.Media.SolidColorBrush _ipFlashBrush;
+
+    /// <summary>How long the new IP is green, and the end of it that eases back to white.</summary>
+    public const int IpFlashMs = 2000, IpSettleMs = 600;
+
+    /// <summary>
+    /// The new IP in Status comes up as it fades in and is green for two seconds after a change, then eases back to white over the
+    /// last 0.6 s instead of jumping (green for the two seconds and no motion with fewer animations in Windows).
+    /// </summary>
     void FlashNewIp()
     {
-        _ipFlashUntil = DateTime.Now.AddSeconds(2);
+        _ipFlashUntil = DateTime.Now.AddMilliseconds(IpFlashMs);
+        _ipFlashBrush = Motion.Settle(((System.Windows.Media.SolidColorBrush)Ui.Good).Color, ((System.Windows.Media.SolidColorBrush)Ui.Text).Color, IpFlashMs - IpSettleMs, IpSettleMs);
+        Motion.FadeIn(EgressIp, Motion.Enter, 0, Motion.Rise / 2);
         if (_ipFlashTimer == null)
         {
-            _ipFlashTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.1) };
+            _ipFlashTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(IpFlashMs + 100) };
             _ipFlashTimer.Tick += (_, _) => { _ipFlashTimer.Stop(); ShowIps(); };
         }
         _ipFlashTimer.Stop();

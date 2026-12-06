@@ -32,8 +32,10 @@ public interface IHelperStarter
 }
 
 /// <summary>
-/// Starts the Steam helpers as you without admin, each inside one Job Object the app holds: when the app closes or crashes,
-/// Windows closes the job and ends every helper with it.
+/// Starts the Steam helpers as you without admin, each inside a Job Object of its own that the app holds: when the app closes or
+/// crashes, Windows closes the jobs and ends every helper with them. One job per helper, never one for all: started as admin, the
+/// helper comes from Windows' Secondary Logon already in a job of its own, a new one each time. A job the app puts such a process
+/// in nests under that one for good, so a second helper in the same job is refused (error 5) and only the first would ever run.
 /// <list type="bullet">
 /// <item>App without admin (the Debug build, the tests): CreateProcess as it is.</item>
 /// <item>App as admin: the token of the desktop shell (Explorer), the same rights "Open with CS2" gives a program, through
@@ -47,15 +49,19 @@ public sealed class HelperLauncher : IHelperStarter, IDisposable
 {
     readonly string _exe;
     readonly Func<bool> _elevated;
-    SafeFileHandle _job;
+    readonly Action<SafeProcessHandle> _created;
+    readonly List<SafeFileHandle> _jobs = new();
     readonly object _lock = new();
 
     /// <param name="exe">The exe to start: the app's own (Environment.ProcessPath), or the test runner.</param>
     /// <param name="elevated">Whether this process is admin (tests pass false).</param>
-    public HelperLauncher(string exe, Func<bool> elevated = null)
+    /// <param name="created">Tests only: runs on each new process while it is still suspended, before it goes in the app's job
+    /// (to do what Windows' Secondary Logon does to a process started as admin: put it in a job of its own first).</param>
+    public HelperLauncher(string exe, Func<bool> elevated = null, Action<SafeProcessHandle> created = null)
     {
         _exe = exe;
         _elevated = elevated ?? (() => Adb.Elevated);
+        _created = created;
     }
 
     /// <summary>The environment a helper gets: this one without the variables that load code into .NET, plus <paramref name="extra"/>.</summary>
@@ -96,36 +102,58 @@ public sealed class HelperLauncher : IHelperStarter, IDisposable
 
     public static string CommandLine(string exe, IEnumerable<string> args) => string.Join(" ", new[] { Quote(exe) }.Concat(args.Select(Quote)));
 
-    SafeFileHandle Job()
+    /// <summary>A new job for one helper: everything in it ends when its last handle (the app's) closes.</summary>
+    static SafeFileHandle NewJob()
     {
-        lock (_lock)
+        var job = CreateJobObjectW(IntPtr.Zero, null);
+        if (job.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error(), "Couldn't create the helpers' job");
+        var info = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION();
+        info.Basic.LimitFlags = KillOnJobClose | DieOnUnhandledException;
+        var size = Marshal.SizeOf<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>();
+        var p = Marshal.AllocHGlobal(size);
+        try
         {
-            if (_job is { IsInvalid: false, IsClosed: false }) return _job;
-            var job = CreateJobObjectW(IntPtr.Zero, null);
-            if (job.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error(), "Couldn't create the helpers' job");
-            var info = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION();
-            info.Basic.LimitFlags = KillOnJobClose | DieOnUnhandledException;
-            var size = Marshal.SizeOf<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>();
-            var p = Marshal.AllocHGlobal(size);
-            try
+            Marshal.StructureToPtr(info, p, false);
+            if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, p, (uint)size))
             {
-                Marshal.StructureToPtr(info, p, false);
-                if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, p, (uint)size))
-                {
-                    var err = Marshal.GetLastWin32Error();
-                    job.Dispose();
-                    throw new Win32Exception(err, "Couldn't set up the helpers' job");
-                }
+                var err = Marshal.GetLastWin32Error();
+                job.Dispose();
+                throw new Win32Exception(err, "Couldn't set up the helpers' job");
             }
-            finally { Marshal.FreeHGlobal(p); }
-            return _job = job;
         }
+        finally { Marshal.FreeHGlobal(p); }
+        return job;
     }
+
+    /// <summary>How many processes are still in <paramref name="job"/> (0 also when it can't be read: the job is closed then).</summary>
+    static uint Active(SafeFileHandle job)
+    {
+        var size = Marshal.SizeOf<JOBOBJECT_BASIC_ACCOUNTING_INFORMATION>();
+        var p = Marshal.AllocHGlobal(size);
+        try { return QueryInformationJobObject(job, JobObjectBasicAccountingInformation, p, (uint)size, IntPtr.Zero) ? Marshal.PtrToStructure<JOBOBJECT_BASIC_ACCOUNTING_INFORMATION>(p).ActiveProcesses : 0; }
+        finally { Marshal.FreeHGlobal(p); }
+    }
+
+    /// <summary>The jobs the app holds, one per helper still running (those of helpers that left close at the next start).</summary>
+    public int OpenJobs { get { lock (_lock) return _jobs.Count; } }
 
     public HelperProcess Start(IReadOnlyList<string> args)
     {
         if (!File.Exists(_exe)) throw new FileNotFoundException("The app's exe isn't there", _exe);
-        var job = Job();
+        lock (_lock)
+            foreach (var old in _jobs.Where(j => Active(j) == 0).ToList()) { old.Dispose(); _jobs.Remove(old); }
+        var job = NewJob();
+        try
+        {
+            var proc = Start(args, job);
+            lock (_lock) _jobs.Add(job);
+            return proc;
+        }
+        catch { job.Dispose(); throw; }
+    }
+
+    HelperProcess Start(IReadOnlyList<string> args, SafeFileHandle job)
+    {
         var extra = new Dictionary<string, string> { ["__COMPAT_LAYER"] = "RunAsInvoker" };
         var elevated = _elevated();
         if (elevated && System.Environment.GetEnvironmentVariable("DOTNET_BUNDLE_EXTRACT_BASE_DIR") is string unpacked && unpacked.Length > 0)
@@ -149,6 +177,7 @@ public sealed class HelperLauncher : IHelperStarter, IDisposable
         }
         var proc = new SafeProcessHandle(pi.hProcess, true);
         using var thread = new SafeProcessHandle(pi.hThread, true);   // a thread handle, closed the same way
+        _created?.Invoke(proc);
         if (!AssignProcessToJobObject(job, proc))
         {
             var err = Marshal.GetLastWin32Error();
@@ -195,22 +224,22 @@ public sealed class HelperLauncher : IHelperStarter, IDisposable
         finally { Marshal.FreeHGlobal(p); }
     }
 
-    /// <summary>Ends every helper at once (the app closing does the same by closing the job).</summary>
+    /// <summary>Ends every helper at once (the app closing does the same by closing the jobs).</summary>
     public void KillAll()
     {
-        lock (_lock) { if (_job is { IsInvalid: false, IsClosed: false }) TerminateJobObject(_job, 1); }
+        lock (_lock) foreach (var j in _jobs) if (j is { IsInvalid: false, IsClosed: false }) TerminateJobObject(j, 1);
     }
 
     public void Dispose()
     {
-        lock (_lock) { _job?.Dispose(); _job = null; }
+        lock (_lock) { foreach (var j in _jobs) j.Dispose(); _jobs.Clear(); }
     }
 
     // ------------------------------------------------------------ Win32
 
     const uint CreateSuspended = 0x4, CreateUnicodeEnvironment = 0x400, CreateNoWindow = 0x08000000;
     const uint KillOnJobClose = 0x2000, DieOnUnhandledException = 0x400;
-    const int JobObjectExtendedLimitInformation = 9;
+    const int JobObjectExtendedLimitInformation = 9, JobObjectBasicAccountingInformation = 1;
     const uint ProcessQueryLimitedInformation = 0x1000;
     const uint TokenAssignPrimary = 0x1, TokenDuplicate = 0x2, TokenQuery = 0x8, TokenAdjustDefault = 0x80, TokenAdjustSessionId = 0x100;
     const int SecurityImpersonation = 2, TokenPrimary = 1, TokenElevationClass = 20;
@@ -237,6 +266,13 @@ public sealed class HelperLauncher : IHelperStarter, IDisposable
     struct IO_COUNTERS { public ulong a, b, c, d, e, f; }
 
     [StructLayout(LayoutKind.Sequential)]
+    struct JOBOBJECT_BASIC_ACCOUNTING_INFORMATION
+    {
+        public long TotalUserTime, TotalKernelTime, ThisPeriodTotalUserTime, ThisPeriodTotalKernelTime;
+        public uint TotalPageFaultCount, TotalProcesses, ActiveProcesses, TotalTerminatedProcesses;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
     struct JOBOBJECT_EXTENDED_LIMIT_INFORMATION
     {
         public JOBOBJECT_BASIC_LIMIT_INFORMATION Basic; public IO_COUNTERS Io;
@@ -247,6 +283,8 @@ public sealed class HelperLauncher : IHelperStarter, IDisposable
     static extern SafeFileHandle CreateJobObjectW(IntPtr sa, string name);
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool SetInformationJobObject(SafeFileHandle job, int cls, IntPtr info, uint size);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool QueryInformationJobObject(SafeFileHandle job, int cls, IntPtr info, uint size, IntPtr ret);
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool AssignProcessToJobObject(SafeFileHandle job, SafeProcessHandle process);
     [DllImport("kernel32.dll", SetLastError = true)]

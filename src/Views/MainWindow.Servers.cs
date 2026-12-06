@@ -794,7 +794,7 @@ public partial class MainWindow
             // Cancel (or another wait) while the server was being asked: this answer no longer belongs to a wait, so nothing joins
             if (!ReferenceEquals(_slotServer, s)) return;
             if (IsFull(s.PlayerCount, s.Bots, s.MaxPlayers)) { SlotText.Text = Loc.F("Waiting for a slot on {0} ({1}).", s.Title, s.PlayersText); return; }
-            System.Media.SystemSounds.Asterisk.Play();
+            NeedsYou(Tones.Kind.Notice);
             var auto = SlotAutoBox.IsChecked == true;
             if (SlotAutoJoins(auto, CommandBusy, Dialog.Visibility == Visibility.Visible))
             {

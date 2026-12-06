@@ -192,6 +192,8 @@ public sealed partial class Settings
     public bool AutoJoinFollowed { get; set; }            // a followed player moves to another server while CS2 is open: offer to join
     /// <summary>-condebug -conclearlog in CS2's launch options of every account, added while Steam is closed (Cs2LaunchOptions).</summary>
     public bool Cs2LaunchOptions { get; set; } = true;
+    /// <summary>An account new on this PC while Steam is open: Steam is restarted once so it gets them before CS2 opens (Cs2LaunchOptions.ForNewAccount).</summary>
+    public bool Cs2LaunchOptionsNewAccount { get; set; } = true;
     public string HotkeySwitch { get; set; } = DefaultHotkeySwitch;   // global hotkey for Switch (never Ctrl+Alt: that is AltGr)
     public string HotkeyRejoin { get; set; } = DefaultHotkeyRejoin;   // global hotkey for Change IP & rejoin
     public const string DefaultHotkeySwitch = "Ctrl+Shift+F9", DefaultHotkeyRejoin = "Ctrl+Shift+F10";
