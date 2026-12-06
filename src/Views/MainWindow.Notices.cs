@@ -140,6 +140,18 @@ public partial class MainWindow
         return m;
     }
 
+    /// <summary>
+    /// Esc closes the open list wherever the keyboard is: a click on the bell leaves the focus on the bell, outside the list, so the
+    /// list's own key handler never sees it (the window's OnPreviewKeyDown asks this first).
+    /// </summary>
+    public static bool NoticePopEsc(bool open, Key key) => open && key == Key.Escape;
+
+    /// <summary>The list closes when another page opens (the sidebar, Ctrl+K, a shortcut, a notice) or the search opens: it is not a page's.</summary>
+    void CloseNoticePop()
+    {
+        if (NoticePop != null) NoticePop.IsOpen = false;
+    }
+
     /// <summary>The list from the keyboard: Esc closes it, the arrows move from row to row (Enter opens one, as a click).</summary>
     void NoticePop_Key(object sender, KeyEventArgs e)
     {

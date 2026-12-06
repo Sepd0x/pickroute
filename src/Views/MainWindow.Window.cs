@@ -28,6 +28,7 @@ public partial class MainWindow
     {
         if (PageRegistry.Find(id) is not PageEntry entry) return;
         _page = id;
+        CloseNoticePop();
         if (!PanelStays(_panelPage, id)) ClosePagePanel();
         MarkNav();
         foreach (var p in PageRegistry.All)

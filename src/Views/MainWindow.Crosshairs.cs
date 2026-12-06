@@ -112,6 +112,21 @@ public partial class MainWindow
 
     public static string XhApplyButton(int n) => n == 0 ? Loc.T("Apply") : Loc.F("Apply to {0}", Fmt.Count(n, "account"));
 
+    /// <summary>
+    /// The accounts Apply to accounts opens with ticked, out of those that can change: the ones ticked at the last Apply (that can
+    /// change now); else the account Steam is on, or the one used last when Steam is on none; else the only account there is. Never all
+    /// by default: a click on Apply must not change accounts nobody picked.
+    /// </summary>
+    public static HashSet<string> XhDefaultTicks(IEnumerable<string> can, IEnumerable<string> remembered, string inUse, string lastUsed, int accounts)
+    {
+        var canSet = (can ?? Enumerable.Empty<string>()).ToHashSet();
+        var kept = (remembered ?? Enumerable.Empty<string>()).Where(canSet.Contains).ToHashSet();
+        if (kept.Count > 0) return kept;
+        var first = inUse ?? lastUsed;
+        if (first != null) return canSet.Contains(first) ? new HashSet<string> { first } : new HashSet<string>();
+        return accounts == 1 && canSet.Count == 1 ? canSet : new HashSet<string>();
+    }
+
     /// <summary>The toast after Apply to accounts.</summary>
     public static string XhAppliedText(string name, int copied, int queued, int failed) =>
         failed > 0 ? Loc.T("Some accounts weren't changed. Details are in the Log.")
@@ -513,13 +528,18 @@ public partial class MainWindow
             var fit = XhFitOf(set, x);
             var acc = new XhAccRow
             {
-                SteamId = a.SteamId, Name = CfgAccountRow.ShownName(a.Name), Tick = true,
+                SteamId = a.SteamId, Name = CfgAccountRow.ShownName(a.Name),
                 Image = fit == XhFit.NeedsLaunch ? null : CrosshairImage(Cs2Config.ReadCrosshair(set), 22),
                 Note = fit == XhFit.NeedsLaunch ? Loc.T("no CS2 settings file yet") : a.SteamId == mainId ? Loc.T("main") : "",
                 Ticked = XhTicked,
             };
             (fit == XhFit.Can ? _xhCan : fit == XhFit.Has ? has : launch).Add(acc);
         }
+        // only the account in use (or the ones picked at the last Apply) comes ticked; a hidden account in use still counts as in use
+        var all = _accounts.Concat(_accHiddenItems).ToList();
+        var lastUsed = all.Where(a => a.Meta.LastUsed != null).OrderByDescending(a => a.Meta.LastUsed).FirstOrDefault()?.SteamId;
+        var ticks = XhDefaultTicks(_xhCan.Select(a => a.SteamId), _s.XhApplyTo, all.FirstOrDefault(a => a.Active)?.SteamId, lastUsed, all.Count);
+        foreach (var a in _xhCan) a.Tick = ticks.Contains(a.SteamId);
         XhCanList.ItemsSource = _xhCan.ToList();
         XhHasList.ItemsSource = has;
         XhLaunchList.ItemsSource = launch;
@@ -591,6 +611,9 @@ public partial class MainWindow
         if (_xhApplying is not XhRow r || ProjectSays(ProjectSwitch.Crosshairs)) return;
         var targets = _xhCan.Where(a => a.Tick).Select(a => a.SteamId).ToList();
         if (targets.Count == 0) { Toast(Loc.T("Tick the accounts that get it."), false); return; }
+        // the next Apply opens with these ticked (those that can change then)
+        _s.XhApplyTo = targets.ToList();
+        SaveSettings();
         List<CfgResult> results;
         try { results = Cfg.ApplyCrosshair(r.Code, targets, NewSyncId(), r.Name); }
         catch (Exception ex) { Log.Error("Crosshairs: " + Cs2ConfigStore.Why(ex)); Toast(Loc.T("Couldn't apply: ") + Cs2ConfigStore.WhyText(ex), Tone.Error); return; }
