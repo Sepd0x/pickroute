@@ -2111,6 +2111,7 @@
  "Steam's notes of past downloads. A paused download may start over.": "El historial de descargas de Steam. Una descarga en pausa podría empezar de nuevo.",
  "Steam's own logs. Only diagnostic information is removed.": "Los registros del propio Steam. Solo se quita información de diagnóstico.",
  "Stored only on this PC. Up to 200 notifications.": "Se guarda solo en este PC. Hasta 200 notificaciones.",
+ "Taken away, as you had none before:": "Se quita, porque antes no tenías:",
  "That folder isn't there.": "Esa carpeta no existe.",
  "That folder's path goes through a link or junction. Pick the real folder.": "La ruta de esa carpeta pasa por un enlace o un punto de unión. Elige la carpeta real.",
  "That isn't Steam's folder: there is no steam.exe in it.": "Esa no es la carpeta de Steam: no tiene steam.exe.",

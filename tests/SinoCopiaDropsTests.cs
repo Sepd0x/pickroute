@@ -132,7 +132,7 @@ static class SinoCopiaDropsTests
         check("Restauro: a cópia nova arranca como depois de uma atualização (espera o trinco e mantém a proteção) e com --restored",
             AppIds.Args.ForRestore(AppIds.Args.On) == "--updated --on --restored" && AppIds.Args.ForRestore(AppIds.Args.Off) == "--updated --off --restored", "");
         var bk = Read("src", "Views", "MainWindow.Backup.cs");
-        int Pos(string s) => bk.IndexOf(s, StringComparison.Ordinal);
+        int Pos(string s, int from = 0) => bk.IndexOf(s, from, StringComparison.Ordinal);
         check("Restauro: escreve, depois reinicia; a cópia velha deixa de escrever (Paths.ReadOnly) antes de largar o trinco e fechar",
             Pos("SettingsBackup.Restore(plan, Paths.Data") < Pos("RestartAfterRestore();") && Pos("Paths.ReadOnly = true;") > 0
             && Pos("Paths.ReadOnly = true;") < Pos("PrepareExitForUpdate();") && Pos("PrepareExitForUpdate();") < Pos("AppIds.Args.ForRestore(")
@@ -141,8 +141,8 @@ static class SinoCopiaDropsTests
             Pos("SettingsBackup.Inspect(dlg.FileName)") < Pos("if (!plan.Ok)") && Pos("if (!plan.Ok)") < Pos("await Ask(Loc.T(\"Restore settings\")")
             && Pos("await Ask(Loc.T(\"Restore settings\")") < Pos("SettingsBackup.Restore(plan"), "");
         check("Undo last restore: a cópia de recuperação lê-se e verifica-se como um backup, pergunta-se e volta pelo mesmo caminho (com cópia própria)",
-            Pos("SettingsBackup.Build(Path.Combine(Paths.Data, name)") is int b0 and > 0 && b0 < Pos("plan = SettingsBackup.Inspect(new MemoryStream(bytes));")
-            && Pos("plan = SettingsBackup.Inspect(new MemoryStream(bytes));") < Pos("await Ask(Loc.T(\"Undo last restore\")")
+            Pos("plan = SettingsBackup.UndoPlan(Paths.Data, name, DateTime.Now);") is int b0 and > 0 && b0 < Pos("if (!plan.Ok)", b0)
+            && Pos("if (!plan.Ok)", b0) < Pos("await Ask(Loc.T(\"Undo last restore\")")
             && Pos("await Ask(Loc.T(\"Undo last restore\")") < Pos("RestoreAndRestart(plan, \"Last restore undone\");"), "");
         check("Cópia e restauro: na demo não escrevem nada", Regex.Matches(bk, "if \\(_demo\\) \\{ Toast\\(").Count == 3, "");
         check("Cópia: guarda quando e onde, e o toast tem Show in folder (o Explorer abre como a pessoa, nunca como admin)",

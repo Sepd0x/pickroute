@@ -39,6 +39,7 @@ static class CopiaRestauroTests
             ParaAMeio(check, Path.Combine(tmp, "meio"));
             Bloqueado(check, Path.Combine(tmp, "bloqueado"));
             GrandeDemais(check, Path.Combine(tmp, "grande"));
+            DesfazerSemFicheiro(check, Path.Combine(tmp, "desfazer"));
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
     }
@@ -171,5 +172,46 @@ static class CopiaRestauroTests
         Write(data, "settings.json", "{\"Mode\":\"all\",\"Note\":\"" + new string('a', 17 * 1024 * 1024) + "\"}");
         ex = Catch(() => SettingsBackup.Build(data, now, out _));
         check("Grande demais: um ficheiro acima do teto de um ficheiro diz qual", ex is IOException && ex.Message.Contains("settings.json"), ex?.Message ?? "fez-se");
+    }
+
+    // Desfazer um restauro volta ao que havia, também quando não havia ficheiro: os servidores e as marcas importados saem outra vez
+    static void DesfazerSemFicheiro(Action<string, bool, string> check, string tmp)
+    {
+        var src = Path.Combine(tmp, "origem");
+        Write(src, "settings.json", "{\"Mode\":\"all\",\"Language\":\"de\"}");
+        Write(src, "servers.json", "[{\"Ip\":\"198.51.100.20\",\"Port\":27015,\"Label\":\"Retakes\"}]");
+        Write(src, "flags.json", "[{\"Name\":\"cheater\",\"Label\":\"wall\"}]");
+        var plan = SettingsBackup.Inspect(new MemoryStream(SettingsBackup.Build(src, U(2026, 12, 6, 9), out _)));
+
+        var dst = Path.Combine(tmp, "aqui");
+        Write(dst, "settings.json", "{\"Mode\":\"all\",\"Language\":\"tr\"}");
+        var aside = SettingsBackup.Restore(plan, dst, U(2026, 12, 6, 10));
+        check("Desfazer: o restauro traz os servidores e as marcas que aqui não havia", File.Exists(P(dst, "servers.json")) && File.Exists(P(dst, "flags.json")), "");
+        check("Desfazer: a pasta de recuperação diz o que o restauro acrescentou", aside != null
+            && Store.Peek<List<string>>(Path.Combine(aside, SettingsBackup.AddedFile)) is { } added && added.Contains("servers.json") && added.Contains("flags.json") && !added.Contains("settings.json"), aside ?? "");
+
+        var undo = SettingsBackup.UndoPlan(dst, Path.GetFileName(aside!), U(2026, 12, 6, 11));
+        check("Desfazer: passa nas verificações e diz o que sai", undo.Ok && undo.TakenAway.Contains("Servers") && undo.TakenAway.Contains("Player flags") && undo.TakenAway.Count == 2,
+            string.Join(" | ", undo.Problems) + " / " + string.Join(", ", undo.TakenAway));
+        var ask = MainWindow.RestoreQuestion(undo, null);
+        check("Desfazer: a pergunta diz o que sai por não haver antes", ask.Contains("Taken away, as you had none before:\n• Servers") && ask.Contains("• Player flags"), ask);
+        var aside2 = SettingsBackup.Restore(undo, dst, U(2026, 12, 6, 12));
+        check("Desfazer: sem os servidores nem as marcas, como antes", !File.Exists(P(dst, "servers.json")) && !File.Exists(P(dst, "flags.json")), "");
+        check("Desfazer: as definições voltam às de antes", File.ReadAllText(P(dst, "settings.json")).Contains("\"tr\""), File.ReadAllText(P(dst, "settings.json")));
+        check("Desfazer: o que sai vai para a recuperação nova, nada apagado", aside2 != null && File.ReadAllText(Path.Combine(aside2, "servers.json")).Contains("198.51.100.20")
+            && File.Exists(Path.Combine(aside2, "flags.json")), aside2 ?? "");
+
+        // Só nomes de partes da cópia: outro ficheiro ou um caminho para fora da pasta ficam onde estão
+        var other = Path.Combine(tmp, "outro");
+        Write(other, "settings.json", "{\"Mode\":\"all\"}");
+        Write(other, "servers.json", "[]");
+        Write(other, "registo.log", "x");
+        Write(other, "before-restore-20261206-100000/" + SettingsBackup.AddedFile, "[\"registo.log\",\"../fora.txt\",\"servers.json\",\"configs/state.json\"]");
+        Write(tmp, "fora.txt", "x");
+        var p2 = SettingsBackup.UndoPlan(other, "before-restore-20261206-100000", U(2026, 12, 6, 13));
+        check("Desfazer: só tira partes da cópia, nunca outros ficheiros", p2.Ok && p2.TakenAway.SequenceEqual(new[] { "Servers" }) && p2.Parts.Count == 0, string.Join(", ", p2.TakenAway) + " " + string.Join(" | ", p2.Problems));
+        SettingsBackup.Restore(p2, other, U(2026, 12, 6, 14));
+        check("Desfazer: os outros ficheiros ficam", File.Exists(P(other, "registo.log")) && File.Exists(Path.Combine(tmp, "fora.txt")) && !File.Exists(P(other, "servers.json"))
+            && File.Exists(P(other, "settings.json")), "");
     }
 }

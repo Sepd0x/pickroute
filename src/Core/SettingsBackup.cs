@@ -19,7 +19,11 @@ public sealed class BackupPlan
     public List<string> Problems { get; } = new();
     /// <summary>What the backup had on and comes back off, for you to turn on again (Open with CS2 programs, the automatic template).</summary>
     public List<string> ComesBackOff { get; } = new();
-    public bool Ok => Problems.Count == 0 && Parts.Count > 0;
+    /// <summary>Undo last restore: what the restore added where there was nothing, by name. It moves aside and isn't replaced.</summary>
+    public List<string> TakenAway { get; } = new();
+    public bool Ok => Problems.Count == 0 && (Parts.Count > 0 || Absent.Count > 0);
+    /// <summary>The files and folders behind <see cref="TakenAway"/>, by their place in the data folder.</summary>
+    internal List<string> Absent { get; } = new();
     /// <summary>Protection settings the backup has weaker than they can be: they stay as they are on this PC (<see cref="SettingsBackup.Weaker"/>).</summary>
     public List<string> KeptHere { get; } = new();
 
@@ -582,10 +586,13 @@ public static class SettingsBackup
             for (var i = made.Count - 1; i >= 0; i--) written.Add(made[i]);
         }
 
-        void MoveAside(string rel)
+        // What the restore writes where there was nothing: listed in the recovery folder, so Undo last restore takes it away again
+        var added = new List<string>();
+
+        void MoveAside(string rel, bool writes = true)
         {
             var from = Rel(dataDir, rel);
-            if (!File.Exists(from) && !Directory.Exists(from)) return;
+            if (!File.Exists(from) && !Directory.Exists(from)) { if (writes) added.Add(rel); return; }
             if (Paths.IsLink(from)) throw new IOException(rel + " is a link, so nothing is written through it.");
             var to = Rel(aside, rel);
             Directory.CreateDirectory(Path.GetDirectoryName(to)!);
@@ -600,6 +607,7 @@ public static class SettingsBackup
             if (plan.Settings != null) MoveAside(SettingsFile);
             foreach (var rel in plan.Json.Keys) MoveAside(rel);
             if (plan.Snapshots.Count > 0) MoveAside(SnapshotsDir);
+            foreach (var rel in plan.Absent) MoveAside(rel, writes: false);
 
             // 2. The settings: the backup's, with what this PC keeps (the key, the home IP, …) from the ones before
             if (plan.Settings != null)
@@ -642,6 +650,13 @@ public static class SettingsBackup
                     written.Add(path);
                     SafeFile.Write(path, jpg);
                 }
+            }
+            if (added.Count > 0)
+            {
+                MakeDir(aside);
+                var list = Path.Combine(aside, AddedFile);
+                written.Add(list);
+                Store.Save(list, added);
             }
             return Directory.Exists(aside) ? aside : null;
         }
@@ -688,6 +703,43 @@ public static class SettingsBackup
         }
         return notBack;
     }
+
+    /// <summary>The list, in a recovery folder, of what that restore added where there was nothing (places in the data folder).</summary>
+    public const string AddedFile = "restore-added.json";
+
+    /// <summary>
+    /// Undo last restore: the recovery folder <paramref name="asideName"/> of <paramref name="dataDir"/> read and checked as a backup,
+    /// plus what that restore added where there was nothing (<see cref="AddedFile"/>), which moves aside again so it is as before.
+    /// </summary>
+    public static BackupPlan UndoPlan(string dataDir, string asideName, DateTime now)
+    {
+        var aside = Path.Combine(dataDir, asideName);
+        var bytes = Build(aside, now, out var parts);
+        var plan = parts.Count > 0 ? Inspect(new MemoryStream(bytes)) : new BackupPlan();
+        foreach (var rel in (Store.PeekOrFail<List<string>>(Path.Combine(aside, AddedFile)) ?? new()).Distinct())
+        {
+            if (PartTitle(rel) is not string title || plan.Json.ContainsKey(rel) || rel == SettingsFile && plan.Settings != null
+                || rel == SnapshotsDir && plan.Snapshots.Count > 0 || !File.Exists(Rel(dataDir, rel)) && !Directory.Exists(Rel(dataDir, rel))) continue;
+            plan.Absent.Add(rel);
+            plan.TakenAway.Add(title);
+        }
+        if (parts.Count == 0 && plan.Absent.Count == 0) plan.Problems.Add(Loc.T("The backup is empty."));
+        return plan;
+    }
+
+    /// <summary>A part's name by its place in the data folder; null for any other place.</summary>
+    static string PartTitle(string rel) => rel switch
+    {
+        SettingsFile => Loc.T("Settings"),
+        ServersFile => Loc.T("Servers"),
+        FlagsFile => Loc.T("Player flags"),
+        AccountsFile => Loc.T("Account notes and tags"),
+        CrosshairsFile => Loc.T("Saved crosshairs"),
+        TemplatesFile => Loc.T("Profile templates"),
+        SnapshotsDir => Loc.T("Config snapshots"),
+        _ when rel == DropsFile => Loc.T("Weekly drops"),
+        _ => null,
+    };
 
     /// <summary>A snapshot's folder: its name with only letters, digits, space, - _ . (as the Configs page makes them), not taken yet.</summary>
     static string FolderName(string name, HashSet<string> taken)
